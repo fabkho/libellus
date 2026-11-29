@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.5](https://github.com/fabkho/libellus/compare/v1.51.4...v1.51.5) (2026-11-29)
+
+
+### Fixes
+
+* **shelf:** a friend's shelf carries the blurb for its Book backs ([#626](https://github.com/fabkho/libellus/issues/626)) ([3f2d3d7](https://github.com/fabkho/libellus/commit/3f2d3d7d29437b9c2e6e74d38a5bd024623b1312))
+
 ## [1.51.4](https://github.com/fabkho/libellus/compare/v1.51.3...v1.51.4) (2026-11-29)
 
 
