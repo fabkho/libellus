@@ -148,6 +148,77 @@ function retryShelf() {
   void readWholeShelf()
 }
 
+// The hero hands off to a header row as the pile moves under it. Regal owns that
+// movement (its camera, not the page: the page itself never scrolls and the stage
+// emits no progress, only `ready`), so the page keeps its own proxy of it: wheel and
+// drag gestures over the stage's box accumulate into `scrollDist`, and the handoff plays
+// out over MORPH_PX of them. A proxy, not the camera: it can sit slightly off the pile
+// after a long scroll, and it resets whenever the document is rebuilt (a new document
+// restarts the camera at the top). While a Book is out the pile does not move, so the
+// handoff holds still too.
+const MORPH_PX = 120
+const scrollDist = ref(0)
+const reduceMotion = ref(false)
+const stageWrap = ref<HTMLElement | null>(null)
+const stage = ref<{ picked: boolean; putAway: () => void } | null>(null)
+function addDist(px: number) {
+  if (stage.value?.picked || !stageWrap.value) return
+  scrollDist.value = Math.min(MORPH_PX, Math.max(0, scrollDist.value + px))
+}
+function onStageWheel(event: WheelEvent) {
+  addDist(event.deltaY)
+}
+let lastY = 0
+let tracking = false
+function onStagePointerDown(event: PointerEvent) {
+  tracking = true
+  lastY = event.clientY
+}
+function onPointerMove(event: PointerEvent) {
+  if (!tracking) return
+  if (event.pointerType === 'mouse' && (event.buttons & 1) !== 1) return
+  const dy = event.clientY - lastY
+  lastY = event.clientY
+  if (dy !== 0) addDist(-dy)
+}
+function endTracking() {
+  tracking = false
+}
+function onKey(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  if (!stageWrap.value || (target && /INPUT|TEXTAREA|SELECT/.test(target.tagName))) return
+  if (event.key === 'ArrowDown') addDist(24)
+  else if (event.key === 'ArrowUp') addDist(-24)
+  else if (event.key === 'PageDown') addDist(96)
+  else if (event.key === 'PageUp') addDist(-96)
+  else if (event.key === 'End') addDist(MORPH_PX)
+  else if (event.key === 'Home') addDist(-MORPH_PX)
+}
+onMounted(() => {
+  reduceMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', endTracking)
+  window.addEventListener('pointercancel', endTracking)
+  window.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+  window.removeEventListener('pointermove', onPointerMove)
+  window.removeEventListener('pointerup', endTracking)
+  window.removeEventListener('pointercancel', endTracking)
+  window.removeEventListener('keydown', onKey)
+})
+// A rebuilt document restarts the camera at the top of the pile: the handoff with it.
+watch(library, () => {
+  scrollDist.value = 0
+})
+/** 0 at rest, 1 handed off; Reduce Motion snaps between the two states instead of morphing. */
+const morph = computed(() => (reduceMotion.value ? (scrollDist.value > 8 ? 1 : 0) : scrollDist.value / MORPH_PX))
+const heroStyle = computed(() => ({
+  opacity: String(1 - morph.value),
+  transform: `translateY(${-12 * morph.value}px)`,
+}))
+const headerStyle = computed(() => ({ opacity: String(morph.value) }))
+
 // Back to her page, where she came from (or to it, opened from an address), as her year page's Back.
 function back() {
   if (canGoBack(window.history.state)) router.back()
@@ -159,6 +230,17 @@ function back() {
   <div class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink" data-testid="memberShelf">
     <UiAmbient :colors="books[0]?.book.coverColors ?? null" />
     <UiTopBar :back-label="t('member.back')" back-testid="memberShelf.back" @back="back" />
+    <!-- The header the hero hands off to: an overlay, never layout, so the 3D's box does not
+         move when it arrives. A visual mirror of the hero (aria-hidden: the hero's h1 stays
+         the page's one name); it fades in over the pile's first gestures, count and all. -->
+    <div class="member-header pointer-events-none absolute inset-x-0 top-0 z-10" :style="headerStyle" aria-hidden="true" data-testid="memberShelf.header">
+      <div class="bar-top safe-x">
+        <div class="flex h-(--size-touch) items-center justify-center gap-sm px-xl">
+          <p class="text-body font-medium" data-testid="memberShelf.headerTitle">{{ t('member.shelf') }}</p>
+          <p v-if="total > 0" class="figures text-meta text-ink-muted" data-testid="memberShelf.headerCount">{{ countText }}</p>
+        </div>
+      </div>
+    </div>
 
     <FriendsNote v-if="missing" heading :title="t('follow.missingTitle')" data-testid="memberShelf.missing" />
 
@@ -176,7 +258,7 @@ function back() {
     <FriendsNote v-else-if="!pending && !shelfFailed && !library" heading :text="t('member.shelfEmpty', { name })" data-testid="memberShelf.empty" />
 
     <template v-else>
-      <section class="relative flex flex-col items-center px-xl pt-md text-center">
+      <section class="member-hero relative flex flex-col items-center px-xl pt-md text-center" :style="heroStyle">
         <!-- The h1 carries her name too (hidden), so the page is named in full; the drawn eyebrow is not read twice. -->
         <p class="eyebrow" aria-hidden="true" data-testid="memberShelf.eyebrow">{{ t('member.shelfTitle', { name }) }}</p>
         <h1 class="title mt-sm" data-testid="memberShelf.title"><span class="sr-only">{{ t('member.shelfTitle', { name }) }}, </span>{{ t('member.shelf') }}</h1>
@@ -208,9 +290,9 @@ function back() {
              its view reaches up behind the heading and the bar, so the pile fills the screen and a Book taken out
              stands clear of the bar. -->
         <div class="safe-bottom relative min-h-0 flex-1" :aria-busy="!ready || undefined">
-          <div class="relative h-full">
+          <div ref="stageWrap" class="relative h-full" @wheel.passive="onStageWheel" @pointerdown="onStagePointerDown">
             <div v-if="!noChunk" class="lift absolute inset-x-0 bottom-0">
-              <LazyShelfStage :library="library" :class="ready && 'ready'" data-testid="memberShelf.stage" @ready="ready = true" />
+              <LazyShelfStage ref="stage" :library="library" :class="ready && 'ready'" data-testid="memberShelf.stage" @ready="ready = true" />
             </div>
             <p v-else class="absolute inset-0 flex items-center justify-center px-xl text-center text-subhead text-ink-muted" data-testid="memberShelf.noChunk">
               {{ t('shelf.noChunk') }}
@@ -230,6 +312,19 @@ function back() {
   line-height: 1;
   font-weight: var(--font-weight-light);
   letter-spacing: var(--text-figure--letter-spacing);
+}
+/* The handoff: the hero rises a touch and fades as the header arrives over it, so the
+   two read as one title moving up rather than two swapping. The pile scrolls in its own
+   box below; the Books never draw over the hero's text. Reduce Motion: the two states
+   swap instead of morphing (the global rule shortens the transitions, `morph` snaps). */
+.member-hero {
+  transition: opacity var(--duration-standard) var(--ease-standard), transform var(--duration-standard) var(--ease-standard);
+  will-change: opacity, transform;
+}
+.member-header {
+  background: linear-gradient(to bottom, var(--color-surface) 55%, transparent);
+  transition: opacity var(--duration-standard) var(--ease-standard);
+  will-change: opacity;
 }
 /* Regal starts with the top of the pile in the middle of its view. Its view reaches up behind the heading and the bar,
    so the pile starts above the middle and fills the rest, as on the Library's own shelf (pages/profile/shelf.vue). */
