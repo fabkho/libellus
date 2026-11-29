@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.4](https://github.com/fabkho/libellus/compare/v1.51.3...v1.51.4) (2026-11-29)
+
+
+### Fixes
+
+* **shelf:** her whole history drawn once, and her row's last hundred ([#624](https://github.com/fabkho/libellus/issues/624)) ([a184133](https://github.com/fabkho/libellus/commit/a184133fae511a9d779fcce072f0e28459c579cf))
+
 ## [1.51.3](https://github.com/fabkho/libellus/compare/v1.51.2...v1.51.3) (2026-11-28)
 
 
