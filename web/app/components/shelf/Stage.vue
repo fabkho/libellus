@@ -13,6 +13,12 @@
 // onto D's tokens (`regal-themed`, assets/css/regal-themed.css), so it wears the
 // room it stands in. It fills the box
 // it is put in (a positioned one).
+//
+// `rotate="turntable"` is written out (it is Regal's stage default): the row
+// (components/shelf/Row.vue) sets the same mode, so the vertical Stack turns a
+// picked Book exactly as the horizontal row does. The row's quick-flick turn-over
+// lives in Regal's row component only (fabkho/regal#follow-up); nothing here can
+// wire it into the stage without forking Regal.
 import '#build/nuxt-fonts-global.css'
 // BetterReads' look for Regal's tooltip and Book detail panel: the `regal-themed` class
 // (with `theme="auto"`), in a stylesheet of its own so it travels with the regal chunk.
@@ -76,7 +82,7 @@ defineExpose({
 </script>
 
 <template>
-  <RegalBooksStage class="shelf-stage regal-themed" theme="auto" :library="props.library ?? null">
+  <RegalBooksStage class="shelf-stage regal-themed" theme="auto" :library="props.library ?? null" rotate="turntable">
     <!-- Regal's panel takes D's tokens (regal-themed.css); two parts of it are D's own components, which no
          token can make: the meta line in the eyebrow's mono, and the actions as D's pills. Regal keeps the
          frame, the sheet and the Book's own controls (a drag, a click, Escape). Regal main, without these
