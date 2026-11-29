@@ -10,6 +10,9 @@ AS $function$
       'title', p_book.title,
       'authors', to_jsonb(p_book.authors),
       'published_year', p_book.published_year,
+      -- Withheld until the server's check has read it at its source (private.description_shown),
+      -- as `member_reading_record` already withholds it.
+      'description', case when private.description_shown(p_book) then p_book.description end,
       'cover_url', case when private.cover_shown(p_book) then p_book.cover_url end,
       'cover_thumbhash', case when private.cover_shown(p_book) then p_book.cover_thumbhash end,
       'cover_dominant', case when private.cover_shown(p_book) then p_book.cover_dominant end,
