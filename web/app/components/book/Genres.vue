@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A Book's genres (issue #168), the chips under the facts line on the Book page: up to three,
+// A Book's genres (issue #168), the chips in the Book page's hero, under the series line: up to three,
 // hers where she chose them, else the computed ones (stores/genres.ts). Plain chips, not links;
 // beside them one quiet word opens the sheet where she sets or corrects them (Add genres, or
 // Edit). A Book of her Library always has the row, at the height of a chip, so the chips arriving
