@@ -140,8 +140,9 @@ select is((select description from public.books where id = (select id from ids w
   'her own Library reads the row as she added it');
 
 reset role;
-select ok(not private.social_book_json((select b from public.books b where b.id = (select id from ids where name = 'b_open'))) ? 'description',
-  'the social json of a Book carries no description at all');
+select ok((private.social_book_json((select b from public.books b where b.id = (select id from ids where name = 'b_open'))) ? 'description')
+  and (private.social_book_json((select b from public.books b where b.id = (select id from ids where name = 'b_open'))) ->> 'description') is null,
+  'the social json of an unchecked Book carries no description (withheld until the check reads it, 20261129010000)');
 
 select tests.act_as((select id from ids where name = 'ada'));
 select public.set_reading_page(true);
