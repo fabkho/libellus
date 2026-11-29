@@ -19,7 +19,7 @@ const ROW_CARD = 'components/shelf/RowCard.vue'
 /** The member profile's shelf section, from its `UiReveal` to the closing of the `<section>` inside it. */
 function section(): string {
   const source = read(MEMBER)
-  const start = source.indexOf('<UiReveal :show="shelfBooks.length > 0">')
+  const start = source.indexOf('<UiReveal :show="shelfRows.length > 0">')
   expect(start, 'her profile has no shelf section gate').toBeGreaterThan(-1)
   const end = source.indexOf('</section>', start)
   return source.slice(start, end)
@@ -36,10 +36,36 @@ describe('her shelf on her profile', () => {
   })
 
   it('is gated on her finished reads, as before: her *Finished* off, or nothing finished, draws nothing', () => {
-    expect(section()).toContain('<UiReveal :show="shelfBooks.length > 0">')
+    expect(section()).toContain('<UiReveal :show="shelfRows.length > 0">')
     const source = read(MEMBER)
-    // Her *Finished* switch and Regal's build decide `shelfBooks`; a build without Regal has no row at all.
-    expect(source).toMatch(/const shelfBooks = computed\(\(\) => \(useAppConfig\(\)\.regal === true && open\.value\?\.sections\.finished \? open\.value\.finished : \[\]\)\)/)
+    // Her *Finished* switch and Regal's build decide `shelfRows`; a build without Regal has no row at all.
+    expect(source).toMatch(/const shelfRows = computed\(\(\) => \{\s*if \(useAppConfig\(\)\.regal !== true \|\| !open\.value\?\.sections\.finished\) return \[\]/)
+    // And nothing of her history is asked for before her profile says it is hers to show.
+    expect(source).toMatch(/watch\(\(\) => open\.value\?\.sections\.finished, \(finished\) => finished && void readShelfRows\(\), \{ immediate: true \}\)/)
+  })
+
+  it('draws the first page of her finished history, not the twelve her profile carries', () => {
+    const source = read(MEMBER)
+    // `member_finished`'s first page (`SHELF_PAGE` rows), kept for the session by the store — and nothing before it:
+    // the twelve drawn first and replaced by the hundred are two documents in sequence, a reload of the row's scene.
+    expect(source).toMatch(/const shelfRows = computed\(\(\) => \{\s*if \(useAppConfig\(\)\.regal !== true \|\| !open\.value\?\.sections\.finished\) return \[\]\s*return view\.value\.shelf\.items/)
+    expect(source).not.toMatch(/return shelf\.items\.length \? shelf\.items : open\.value\.finished/)
+    expect(source).toMatch(/await members\.loadShelf\(id\.value\)/)
+    // The profile asks nothing new of the database: her history is the store's own call, as the Stack's is.
+    expect(source).not.toMatch(/rpc\(|createSocial|useBackend/)
+    // The row is a card with its own limit: it is not paged further.
+    expect(source).not.toMatch(/loadMoreShelf|loadWholeShelf/)
+  })
+
+  it('builds one document for the row, from the one list, never two in sequence', () => {
+    const source = read(MEMBER)
+    // One document, built once per list: a second build would be a second Library to Regal, not an append.
+    expect(source).toMatch(/let builtFrom: readonly MemberFinished\[\] \| null = null/)
+    expect(source).toMatch(/let built: ReturnType<typeof memberShelfFromFinished> \| null = null/)
+    expect(source).toMatch(/if \(rows !== builtFrom\) \{/)
+    expect(source).toMatch(/return built\b/)
+    expect(source).toContain('memberShelfFromFinished(rows, { timeZone:')
+    expect(source).not.toMatch(/memberShelfFromFinished\(shelfRows\.value/)
   })
 
   it('hands the row her finished reads, built on the device exactly as her shelf page builds them', () => {
@@ -50,10 +76,12 @@ describe('her shelf on her profile', () => {
       expect(page).toMatch(/timeZone: Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/)
     }
     // One mapping: the document is her finished reads, and nothing else of her Library is read here.
-    expect(source).toMatch(/memberShelfFromFinished\(shelfBooks\.value, \{ timeZone:/)
+    expect(source).toMatch(/memberShelfFromFinished\(rows, \{ timeZone:/)
     expect(source).toContain('const covers = { ...useCoverHosts(), proxy: false }')
     expect(source).toContain('const origin = useRequestURL().origin')
     expect(section()).toMatch(/<ShelfRowCard\b[^>]*:library="shelfLibrary"/)
+    // Its `limit` is the row's own cap: 100 since #623, which is her history's first page too.
+    expect(section()).toMatch(/<ShelfRowCard\b[^>]*:limit="SHELF_ROW_LIMIT"/)
     // Not the signed-in member's Library (her own shelf's store), and nothing fetched for it.
     expect(source).not.toMatch(/useShelfStore/)
   })
@@ -93,40 +121,57 @@ describe('ShelfRowCard can be handed its document', () => {
 })
 
 describe('her shelf page reads her whole history, and the row stays a glance', () => {
-  it('asks for the first page once her profile says her *Finished* switch is on', () => {
+  it('asks for all of it once her profile says her *Finished* switch is on', () => {
     const page = read(SHELF_PAGE)
-    // The pages are the store's (`stores/memberProfile.ts` `loadShelf`), never a Supabase call in the page.
-    expect(page).toMatch(/members\.loadShelf\(id\.value\)/)
+    // The pages are the store's (`stores/memberProfile.ts` `loadWholeShelf`), never a Supabase call in the page.
+    expect(page).toMatch(/await members\.loadWholeShelf\(id\.value\)/)
     expect(page).not.toMatch(/rpc\(|createSocial|useBackend/)
     // Gated on her switch, the way the document is: nothing is asked for a member it is not hers to show.
-    expect(page).toMatch(/watch\(\s*\(\) => open\.value\?\.sections\.finished,\s*\(finished\) => finished && void members\.loadShelf\(id\.value\),/)
+    expect(page).toMatch(/watch\(\(\) => open\.value\?\.sections\.finished, \(finished\) => finished && void readWholeShelf\(\), \{ immediate: true \}\)/)
   })
 
-  it('asks for the pages behind the first one per idle turn, never all at once and never at the end', () => {
+  it('reads every page before it draws, one at a time and never in parallel', () => {
     const page = read(SHELF_PAGE)
-    // One idle tick, one page, and the next queued only once that page came back: a member with hundreds of
-    // finished reads costs one request per idle turn, not a wall of them when the page opens.
-    expect(page).toMatch(/cancelMore = onIdle\(pullMore\)/)
-    expect(page).toMatch(/void members\.loadMoreShelf\(id\.value\)\.then\(\(\) => \{/)
-    // `ended` is the store's keyset: null is the end, so nothing is asked past it (`pullMore` returns first).
-    expect(page).toMatch(/const ended = computed\(\(\) => !view\.value\.shelf\.next\)/)
-    expect(page).toMatch(/if \(stopped \|\| ended\.value \|\| morePending\.value\) return/)
-    // Leaving the page stops the chain where it stands; what was read stays in the store for the next visit.
-    expect(page).toMatch(/onDeactivated\(\(\) => \{\s*stopped = true\s*cancelMore\?\.\(\)/)
+    // One read, and it is the store's loop over the keyset: a page after the one before it, never a wall of requests.
+    expect(page).toMatch(/await members\.loadWholeShelf\(id\.value\)/)
+    expect(page).not.toMatch(/loadMoreShelf|onIdle|Promise\.all/)
+    // One read at a time, however many times the page shows.
+    expect(page).toMatch(/if \(reading \|\| !open\.value\?\.sections\.finished\) return/)
   })
 
-  it('builds the document from her whole history once it is read, and from the profile\'s twelve until then', () => {
+  it('reads her whole history before drawing anything, and builds the document once from all of it', () => {
     const page = read(SHELF_PAGE)
-    expect(page).toMatch(/const books = computed\(\(\) => \{[\s\S]{0,200}shelf\.items\.length \? shelf\.items : open\.value\.finished/)
-    // The count is her whole shelf, not the part that is drawn yet (her profile knows the total).
-    expect(page).toMatch(/const total = computed\(\(\) => view\.value\.shelf\.total \?\? books\.value\.length\)/)
+    // Every page, sequentially, before there is a list to draw: the store's `loadWholeShelf` (one page after the other).
+    expect(page).toMatch(/await members\.loadWholeShelf\(id\.value\)/)
+    expect(page).not.toMatch(/loadMoreShelf/)
+    expect(page).not.toMatch(/onIdle/)
+    // The document's rows are her whole list and nothing else: her profile's twelve are never a stand-in.
+    expect(page).toMatch(/const books = computed\(\(\) => \(whole\.value \? view\.value\.shelf\.items : \[\]\)\)/)
+    expect(page).toMatch(/const whole = computed\(\(\) => view\.value\.shelf\.whole\)/)
+    // The count is her whole shelf once it is read, what the first page knows until then, and nothing at all when a
+    // page did not come back: never more than the pile holds.
+    expect(page).toMatch(/const total = computed\(\(\) => \(shelfFailed\.value \? 0 : whole\.value \? books\.value\.length : \(view\.value\.shelf\.total \?\? 0\)\)\)/)
     expect(page).toMatch(/t\('shelf\.count', \{ count: count\(total\.value\) \}, total\.value\)/)
+  })
+
+  it('draws nothing while her history is read: the plain surface and the quiet line, no partial pile', () => {
+    const page = read(SHELF_PAGE)
+    // The stage mounts only once there is a document, and the document only from the whole list.
+    expect(page).toMatch(/const library = computed\(\(\) =>/)
+    expect(page).toMatch(/const pending = computed\(\(\) => !library\.value && !shelfFailed\.value/)
+    expect(page).toMatch(/<div v-if="pending"[\s\S]{0,300}data-testid="memberShelf\.loading"/)
+    expect(page).toMatch(/<LazyShelfStage :library="library"/)
+    // A page counts as busy while it is on its way, so the failure line never sits over a read that is still going.
+    expect(page).toMatch(/const busy = computed\(\(\) => view\.value\.shelf\.loading \|\| view\.value\.shelf\.more\)/)
   })
 
   it('says so where a page of her history could not be read, and asks again on a tap', () => {
     const page = read(SHELF_PAGE)
-    expect(page).toMatch(/const shelfFailed = computed\(\(\) => !!view\.value\.shelf\.error && !ended\.value\)/)
-    expect(page).toMatch(/members\.loadShelf\(id\.value, \{ again: true \}\)/)
+    // A page missing (a refusal, or a keyset still left): nothing is drawn, so no pile claims to be all of her.
+    expect(page).toMatch(/const shelfFailed = computed\(\(\) => !whole\.value && !busy\.value && \(!!view\.value\.shelf\.error \|\| !!view\.value\.shelf\.next\)\)/)
+    expect(page).toMatch(/<FriendsNote\s+v-else-if="shelfFailed"/)
+    // The tap resumes the read where it stopped (the store asks only for the pages it has not got).
+    expect(page).toMatch(/function retryShelf\(\) \{\s*void readWholeShelf\(\)/)
     expect(page).toContain('data-testid="memberShelf.moreRetry"')
   })
 })

@@ -31,9 +31,15 @@ export type MemberShelf = {
   more: boolean
   /** The last refusal, with the first page still unread: the shelf page says so rather than showing nothing. */
   error: SocialErrorCode | null
+  /**
+   * Every page is held: `next` was null on the last answer of one whole read (`loadWholeShelf`), so `items` is her
+   * whole history and the shelf page may build its document once. Never set by a read that failed or stopped early:
+   * a tail that was not fetched is never drawn as if it were all of it.
+   */
+  whole: boolean
 }
 
-const emptyShelf = (): MemberShelf => ({ items: [], total: null, next: null, loading: false, more: false, error: null })
+const emptyShelf = (): MemberShelf => ({ items: [], total: null, next: null, loading: false, more: false, error: null, whole: false })
 
 /** The key of `MemberView.bothRead`: one year, or `all`. */
 export const bothReadKey = (year: number | null): string => (year === null ? 'all' : String(year))
@@ -165,8 +171,9 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
   /**
    * Her whole finished history, one `SHELF_PAGE` page at a time, for her shelf's Stack: her profile's `finished`
    * stops at 12, the pile must not. The first page is read by the shelf page when it mounts (`loadShelf`), and
-   * the pages behind it as it comes near the end of what it holds (`loadMoreShelf`): both are kept for the
-   * session, so going back never asks again.
+   * the pages behind it either as the pile comes near the end of what it holds (`loadMoreShelf`) or, for the Stack,
+   * all of them before anything is drawn (`loadWholeShelf`): every page is kept for the session, so going back
+   * never asks again.
    *
    * Online only, and refused where it is not hers to show: her profile is what says she may be seen at all and
    * that her *Finished* switch is on, so nothing is asked before it is read, and nothing is kept for a member it
@@ -197,7 +204,7 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     // A page that came after this one (a re-read raced a first read) keeps what it added.
     const now = viewOf(id).shelf
     const items = now.items.length > answer.data.items.length ? now.items : answer.data.items
-    patch(id, { shelf: { ...now, items, total: answer.data.total, next: answer.data.next, loading: false, error: null } })
+    patch(id, { shelf: { ...now, items, total: answer.data.total, next: answer.data.next, loading: false, error: null, whole: answer.data.next === null && items.length >= answer.data.total } })
   }
 
   /** The page after the rows held, when the pile comes near their end. Never past the end, never twice. */
@@ -220,7 +227,32 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     // One row per Book: a page read after her profile's 12 (or after another page) must not repeat one.
     const seen = new Set(now.items.map((item) => item.book.id))
     const items = [...now.items, ...answer.data.items.filter((item) => !seen.has(item.book.id))]
-    patch(id, { shelf: { ...now, items, total: answer.data.total, next: answer.data.next, more: false } })
+    patch(id, { shelf: { ...now, items, total: answer.data.total, next: answer.data.next, more: false, whole: answer.data.next === null && items.length >= answer.data.total } })
+  }
+
+  /**
+   * Her whole history in one go, for the shelf's Stack: the first page, then every page behind it until `next` is
+   * null, one after the other and never in parallel (the keyset is what says where a page begins, so a page may only
+   * be asked for once the one before it has answered). Resolves when the read is over: with `shelf.whole` set, the
+   * caller may build its document once and never replace it; with `error` or a `next` still left, the stack page
+   * says so above what it holds rather than drawing a partial pile as if it were all of her.
+   *
+   * Nothing is asked again for a history this session already holds whole: the end of her list does not grow during
+   * a session, and re-entering the page must not refetch or rebuild it. A read that stopped early (a refusal) is
+   * resumed by the next call, from the cursor it stopped at.
+   */
+  async function loadWholeShelf(id: string): Promise<void> {
+    if (!mayReadShelf(id) || !isOnline()) return
+    await loadShelf(id)
+    // The first page itself was refused (`shelf.error`); the page above the pile offers the retry.
+    while (viewOf(id).shelf.next && !viewOf(id).shelf.loading && !viewOf(id).shelf.more) {
+      const before = viewOf(id).shelf
+      await loadMoreShelf(id)
+      const now = viewOf(id).shelf
+      // A page that did not come back (offline, a refusal) ends the walk where it stands; so does a stored cursor
+      // that did not move on, which no answer of the database's makes.
+      if (!now.next || now.items.length === before.items.length || now.next === before.next) break
+    }
   }
   /** Bumped when the member changes: an answer that began before it is thrown away. */
   let generation = 0
@@ -406,6 +438,7 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     prefetchBothRead,
     loadShelf,
     loadMoreShelf,
+    loadWholeShelf,
     setYear,
     setChart,
     follow,

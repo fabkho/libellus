@@ -468,6 +468,93 @@ describe("her whole finished history, a page at a time (her shelf's Stack)", () 
     expect(members.viewOf('ida').shelf.items).toHaveLength(2)
     // Nothing of her shelf stays when the relation ends (a block, an unfollow, a removed follower).
     members.relationChanged('ida', { kind: 'block' })
-    expect(members.viewOf('ida').shelf).toEqual({ items: [], total: null, next: null, loading: false, more: false, error: null })
+    expect(members.viewOf('ida').shelf).toEqual({ items: [], total: null, next: null, loading: false, more: false, error: null, whole: false })
+  })
+})
+
+/**
+ * Her whole history in one go (`loadWholeShelf`), as her shelf's Stack asks for it (#623): every page, one after the
+ * other, and one list that only ever grows into the finished one. This is what lets the page build its Regal document
+ * exactly once: a document is a new Library to Regal, so a second one after the first is a teardown mid-gesture.
+ */
+describe('her whole history, read before anything is drawn', () => {
+  const page = (n: number, from: number, total: number, next: Page['next'] = null): Page => ({
+    total,
+    items: Array.from({ length: n }, (_, i) => ({ book: { id: `b${from + i}` } })),
+    next,
+  })
+  const cursor = (entry: string): Page['next'] => ({ day: '2026-01-01', at: '2026-01-01T00:00:00Z', entry })
+
+  it('walks three pages, in order, one request at a time and one row per Book', async () => {
+    // A history of 250: 100, 100, 50. The order the pages are asked in is what the keyset makes safe: one at a time.
+    finishedAnswers = [
+      { data: page(100, 1, 250, cursor('b100')), error: null },
+      { data: page(100, 101, 250, cursor('b200')), error: null },
+      { data: page(50, 201, 250), error: null },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.loadWholeShelf('ida')
+    // The cursors in the order the store sent them: the first page (null), then each page after the one before it.
+    expect(finishedCalls).toEqual([null, cursor('b100'), cursor('b200')])
+    const shelf = members.viewOf('ida').shelf
+    expect(shelf.items.map((item) => item.book.id)).toEqual(Array.from({ length: 250 }, (_, i) => `b${i + 1}`))
+    expect(new Set(shelf.items.map((item) => item.book.id)).size).toBe(250)
+    expect(shelf).toMatchObject({ total: 250, next: null, loading: false, more: false, error: null, whole: true })
+  })
+
+  it('holds one list that grows into her whole history, and nothing asks again once it is held', async () => {
+    finishedAnswers = [{ data: page(2, 1, 3, cursor('b2')), error: null }, { data: page(1, 3, 3), error: null }]
+    const members = await store()
+    await members.load('ida')
+    // The list the stack is handed while a page is on its way is not a fresh array per page: what is held grows, and
+    // the page's document is only built from the one that is complete (shelf.whole, next null).
+    const before = members.viewOf('ida').shelf.items
+    expect(before).toEqual([])
+    await members.loadWholeShelf('ida')
+    expect(finishedCalls).toEqual([null, cursor('b2')])
+    expect(members.viewOf('ida').shelf.items).toHaveLength(3)
+    // A re-entry: her history is held whole, so nothing is fetched (loadShelf returns early, no page is behind it).
+    await members.loadWholeShelf('ida')
+    expect(finishedCalls).toEqual([null, cursor('b2')])
+    expect(members.viewOf('ida').shelf.whole).toBe(true)
+  })
+
+  it('is not "whole" when a page fails: the read stops, what it holds stays, and the next call resumes it', async () => {
+    finishedAnswers = [
+      { data: page(2, 1, 5, cursor('b2')), error: null },
+      { data: null, error: 'offline' },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.loadWholeShelf('ida')
+    const stopped = members.viewOf('ida').shelf
+    // Two rows held, the page it stopped at still the next one, and never drawn as all of her.
+    expect(stopped).toMatchObject({ total: 5, next: cursor('b2'), whole: false, more: false, error: null })
+    expect(stopped.items.map((item) => item.book.id)).toEqual(['b1', 'b2'])
+    // The tap (or coming back online): the rest, from where it stopped, and nothing already held asked for again.
+    finishedAnswers = [{ data: page(3, 3, 5), error: null }]
+    await members.loadWholeShelf('ida')
+    expect(finishedCalls).toEqual([null, cursor('b2'), cursor('b2')])
+    expect(members.viewOf('ida').shelf).toMatchObject({ whole: true, next: null })
+    expect(members.viewOf('ida').shelf.items.map((item) => item.book.id)).toEqual(['b1', 'b2', 'b3', 'b4', 'b5'])
+  })
+
+  it('is not "whole" when the first page itself is refused, and says so', async () => {
+    finishedAnswers = [{ data: null, error: 'unknown' }]
+    const members = await store()
+    await members.load('ida')
+    await members.loadWholeShelf('ida')
+    expect(members.viewOf('ida').shelf).toMatchObject({ items: [], total: null, next: null, error: 'unknown', whole: false })
+    expect(finishedCalls).toEqual([null])
+  })
+
+  it('asks nothing for a member it is not hers to show', async () => {
+    const members = await store()
+    answer = { ...followed, sections: { ...OPEN, finished: false } }
+    await members.load('ida')
+    await members.loadWholeShelf('ida')
+    expect(finishedCalls).toEqual([])
+    answer = followed
   })
 })
