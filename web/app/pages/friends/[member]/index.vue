@@ -13,6 +13,7 @@
 // A Book opens its page with the cover flying into it, a Manual book opens nothing (it is not in the
 // Catalogue). Read each time the page shows (stores/memberProfile.ts), online only.
 import { memberShelfFromFinished } from '~/data/memberShelf'
+import type { MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
 import { figuresWithRatings, libraryLine, memberBlocks } from '~/utils/memberProfile'
@@ -72,7 +73,22 @@ watch(online, (now) => {
   if (!now || !showing) return
   void members.load(id.value)
   void profileLinks.loadFor(id.value)
+  void readShelfRows()
 })
+// Her shelf's row (below) draws the first page of her finished history, not the twelve her profile carries: asked
+// once her profile says her *Finished* switch is on (the same gate the Stack has: who may see her is its answer),
+// kept for the session by the store. `immediate`: opened from a feed card her switch never changes here.
+let readingShelf = false
+async function readShelfRows() {
+  if (readingShelf || useAppConfig().regal !== true || !open.value?.sections.finished) return
+  readingShelf = true
+  try {
+    await members.loadShelf(id.value)
+  } finally {
+    readingShelf = false
+  }
+}
+watch(() => open.value?.sections.finished, (finished) => finished && void readShelfRows(), { immediate: true })
 
 // ------------------------------------------------------------------ her reading, in figures
 const thisYear = Number(isoDay().slice(0, 4))
@@ -111,29 +127,49 @@ const bothReadShown = computed(() => bothRead.value.length > 0 || bothReadPendin
 prefetchBothReadReel(useAppConfig().regal === true)
 const wantAll = computed(() => view.value.want ?? open.value?.want ?? [])
 /**
- * Her shelf's Books (wave E): the finished reads her profile carries, newest first, and only where she
- * shows her *Finished* (the database sends none otherwise, so the row is not there for her either), in
- * a build with Regal (`appConfig.regal`, regal.config.ts): without it there is no shelf to draw or open.
- * The newest twelve: a row is a glance. The full-screen Stack (`/friends/<id>/shelf`) reads her whole history
- * page by page there (`stores/memberProfile.ts` `loadShelf`), so this page's payload is what it always was.
- */
-const shelfBooks = computed(() => (useAppConfig().regal === true && open.value?.sections.finished ? open.value.finished : []))
 /**
- * How many Books her shelf holds in all — the figure beside the row's eyebrow, which her profile knows even
- * where it carries only the newest twelve (`counts.read`), so the row's glance and the count agree.
+ * Her row's Books (wave E): the **first page of her finished history**, newest first — `member_finished`'s hundred
+ * (`SHELF_PAGE`, stores/memberProfile.ts `loadShelf`), not the newest twelve her profile carries. Only where she
+ * shows her *Finished* (the database sends none otherwise, so the row is not there for her either), and in a build
+ * with Regal (`appConfig.regal`, regal.config.ts): without it there is no shelf to draw or open.
+ *
+ * Nothing until that page lands: not her profile's twelve either. Twelve drawn first and the hundred handed on after
+ * them is two documents in sequence, and Regal keys a document by its identity (`memorySource`) — the second is not an
+ * append to the first but a new Library, so the row's scene, its scroll and a Book mid-gesture are torn down and built
+ * again under the finger. So the row is built once, from the first page, and never replaced (the section is gated on
+ * these rows: while the page is on its way the row is simply not there yet).
  */
-const shelfTotal = computed(() => open.value?.counts.read ?? shelfBooks.value.length)
+const shelfRows = computed(() => {
+  if (useAppConfig().regal !== true || !open.value?.sections.finished) return []
+  return view.value.shelf.items
+})
+/**
+ * How many Books her shelf holds in all — the figure beside the row's eyebrow, which her profile knows even where it
+ * carries only the newest twelve (`counts.read`), so the row's glance and the count agree.
+ */
+const shelfTotal = computed(() => open.value?.counts.read ?? shelfRows.value.length)
 // The covers' hosts and the page's origin, exactly as her shelf page asks for them (`pages/friends/[member]/shelf.vue`):
 // the hosts direct, as this screen asked before own covers, our stored copies made absolute against the origin.
 const covers = { ...useCoverHosts(), proxy: false }
 const origin = useRequestURL().origin
+/** The rows her row's document was built from, so a redraw of her profile does not rebuild the same Library. */
+let builtFrom: readonly MemberFinished[] | null = null
+let built: ReturnType<typeof memberShelfFromFinished> | null = null
 /**
- * Her finished Books as her shelf's library document, built on the device and never fetched: the row is handed it, so
- * her profile asks nothing more of the database than it did, and her own Library is not on this device.
+ * Her row's library document, built on the device (never fetched, her own Library is not on this device): built once
+ * from whichever list wins, and handed on unchanged while that list stands. The profile is read again on every visit
+ * to her page, and a fresh object per render would be a fresh Library to Regal: a reload of the row's scene, its
+ * scroll and its gesture state mid-interaction.
  */
-const shelfLibrary = computed(() =>
-  shelfBooks.value.length ? memberShelfFromFinished(shelfBooks.value, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', covers, origin }) : null,
-)
+const shelfLibrary = computed(() => {
+  const rows = shelfRows.value
+  if (!rows.length) return null
+  if (rows !== builtFrom) {
+    builtFrom = rows
+    built = memberShelfFromFinished(rows, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', covers, origin })
+  }
+  return built
+})
 
 // ------------------------------------------------------------------ sheets
 // A month's books, a star row's, an author's reads of the period, the reads without a page count or the ones
@@ -381,11 +417,11 @@ function back() {
         </UiReveal>
 
         <!-- Her shelf (wave E): the Books she has finished, as Regal's row in a card — the same row as the Profile's own
-             Your shelf (ShelfRowCard, drawn in place, a Book tapped breaks out), built here from her profile's finished
-             reads (data/memberShelf.ts `memberShelfFromFinished`) and handed to the card, never fetched. Show all opens her
-             shelf, the full-screen Stack. Only when she has finished something, and nothing when her *Finished* switch is
-             off (her profile carries no finished Book then). -->
-        <UiReveal :show="shelfBooks.length > 0">
+             Your shelf (ShelfRowCard, drawn in place, a Book tapped breaks out), built here from the first page of her
+             finished history (data/memberShelf.ts `memberShelfFromFinished`) and handed to the card, never fetched. Show
+             all opens her shelf, the full-screen Stack. Only when she has finished something, and nothing when her
+             *Finished* switch is off (her profile carries and its pages send no finished Book then). -->
+        <UiReveal :show="shelfRows.length > 0">
           <section aria-labelledby="memberShelfTitle" class="flex flex-col gap-md pb-xl" data-testid="member.shelfSection">
             <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
               <h2 id="memberShelfTitle" class="eyebrow">
@@ -393,7 +429,7 @@ function back() {
                 <span class="figures ml-xs text-ink-faint" data-testid="member.shelfCount">{{ count(shelfTotal) }}</span>
               </h2>
               <UiSeeAll
-                v-if="shelfBooks.length"
+                v-if="shelfRows.length"
                 :to="`/friends/${id}/shelf`"
                 :aria-label="t('member.shelfAllLabel', { name, count: count(shelfTotal) }, shelfTotal)"
                 data-testid="member.shelfAll"

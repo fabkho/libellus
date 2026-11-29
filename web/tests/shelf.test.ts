@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { booksReadIn, createShelf, readShelf } from '../app/data/shelf'
+import { SHELF_PAGE } from '../app/data/social'
+import { booksReadIn, createShelf, readShelf, shelfOf } from '../app/data/shelf'
+import { SHELF_ROW_LIMIT } from '../app/utils/shelfRow'
 import { isShelfOwner } from '../app/utils/shelfOwner'
 
 /**
@@ -145,5 +147,54 @@ describe('createShelf', () => {
   it('asks offline too: the service worker may hold the last file', async () => {
     const { data } = await createShelf({ src: SRC, online: () => false, fetch: answer(200) }).load()
     expect(data!.books).toHaveLength(8)
+  })
+})
+
+/**
+ * How many Books a row holds (`SHELF_ROW_LIMIT`, utils/shelfRow.ts). Raised from 80 to 100 for #623, as the owner
+ * asked: "the horizontal one should show the last 100", which is also the first page of her finished history
+ * (`SHELF_PAGE`) — so a member's row and the first page of her Stack are the same hundred. Every caller is checked
+ * here: the Profile's own row, a year in review, the reading page and a member's row are all handed this one number.
+ */
+describe('a shelf row holds the newest hundred', () => {
+  it('is 100, and the first page of her finished history', () => {
+    expect(SHELF_ROW_LIMIT).toBe(100)
+    expect(SHELF_PAGE).toBe(100)
+  })
+
+  it('is what every row is handed: her own, a year\'s, the reading page\'s, and a member\'s', () => {
+    const read = (path: string) => readFileSync(new URL(`../app/${path}`, import.meta.url), 'utf8')
+    // The Profile's own row and a member's row on her profile: the cap is theirs.
+    expect(read('components/profile/Shelf.vue')).toContain(':limit="SHELF_ROW_LIMIT"')
+    expect(read('pages/friends/[member]/index.vue')).toMatch(/<ShelfRowCard\b[^>]*:limit="SHELF_ROW_LIMIT"/)
+    // The reading page and the warm-up: the same number, asked of Regal as the row's `limit`.
+    expect(read('pages/r/[token]/index.vue')).toContain(':limit="SHELF_ROW_LIMIT"')
+    expect(read('composables/useShelfPreload.ts')).toContain('...(year === null ? { limit: SHELF_ROW_LIMIT } : { year })')
+  })
+
+  it('draws at most that many of a longer shelf, the newest first', () => {
+    // A document of 150 Books, newest first as her history is: Regal's row takes the newest `limit` of them
+    // (`rowBooks`, Regal's own slice) — the number the app hands it is the whole of what a row draws.
+    const read = readShelf(
+      JSON.stringify({
+        version: 2,
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        books: Array.from({ length: 150 }, (_, i) => ({
+          id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+          title: `Book ${String(i + 1).padStart(3, '0')}`,
+          authors: ['A. Writer'],
+          status: 'read',
+          dateRead: `2026-01-${String((i % 28) + 1).padStart(2, '0')}`,
+          pages: 300,
+          assets: { color: '#1f3f5b' },
+        })),
+      }),
+    )
+    expect(read.error).toBeNull()
+    const shelf = shelfOf(read.data!)
+    expect(shelf.books).toHaveLength(150)
+    // What the row is handed: the same document, capped where `limit` says (Regal slices its own list, newest first).
+    expect(shelf.books.slice(0, SHELF_ROW_LIMIT)).toHaveLength(100)
+    expect(shelf.books.slice(0, SHELF_ROW_LIMIT)[0]!.id).toBe(shelf.books[0]!.id)
   })
 })

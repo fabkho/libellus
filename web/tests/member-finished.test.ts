@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { BookSnapshot } from '@/data/books'
 import { createLibrary } from '@/data/library'
@@ -170,5 +171,55 @@ describe('a member’s whole finished history, a page at a time', () => {
 
     const offline = createSocial(stranger.client, { online: () => false })
     expect(await offline.memberFinished(ada.id)).toEqual({ data: null, error: 'offline' })
+  })
+})
+
+/**
+ * 150 finished Books, written in one go (150 `addToLibrary` calls and 150 sign-ups' worth of round trips is minutes):
+ * the Catalogue Books and their entries over SQL as the owner, the reads as the trigger accepts them. Only the read
+ * under test goes through a member's client.
+ */
+async function finishedVolumes(member: TestMember, count: number): Promise<string[]> {
+  const base = randomInt(1, 2 ** 40)
+  const titles = Array.from({ length: count }, (_, i) => runTitle(`Volume ${i + 1}`))
+  await sql(
+    `with b as (
+       insert into public.books (title, authors, source, apple_id, publisher, page_count, published_year, language)
+       select t.title, array['Ursula K. Le Guin'], 'apple', '99' || lpad(($2::bigint + t.n)::text, 15, '0'), $3, 250, 1969, 'en'
+         from unnest($1::text[]) with ordinality as t(title, n)
+       returning id, title),
+     e as (
+       insert into public.library_entries (member_id, book_id, added_at)
+       select $4, id, now() from b returning id, book_id)
+     insert into public.reading_sessions (entry_id, started_on, ended_on, outcome)
+     select e.id, $5::date - ((row_number() over (order by b.title)) + 10)::int, $5::date - (row_number() over (order by b.title))::int, 'finished'
+       from e join b on b.id = e.book_id`,
+    [titles, base, TEST_PUBLISHER, member.id, today],
+  )
+  return titles
+}
+
+describe('her shelf\'s hundred: the row on her profile, and the first page of the Stack', () => {
+  it('is the first page of her finished history: 100 rows of 150, not the twelve her profile carries', async () => {
+    const ada = await signUpMember()
+    const ben = await signUpMember()
+    await connected(ada, ben)
+    await finishedVolumes(ada, 150)
+    const social = createSocial(ben.client, { online: () => true })
+
+    // Her profile still carries a glance (twelve), which is what the row drew before #623.
+    const profile = (await social.profile(ada.id)).data!
+    if (!profile.visible) throw new Error('unreachable')
+    expect(profile.counts.read).toBe(150)
+    expect(profile.finished).toHaveLength(12)
+
+    // The row is fed `member_finished`'s first page: a hundred, newest first, its keyset still saying there is more.
+    const first = (await social.memberFinished(ada.id)).data!
+    expect(first).not.toBeNull()
+    expect(first!.total).toBe(150)
+    expect(first!.items).toHaveLength(100)
+    expect(first!.next).not.toBeNull()
+    // The same hundred the page's hundred is: the newest rows of her history, not a different order.
+    expect(profile.finished.map((row) => row.book.title)).toEqual(first!.items.slice(0, 12).map((row) => row.book.title))
   })
 })
