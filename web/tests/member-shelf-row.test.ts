@@ -160,7 +160,7 @@ describe('her shelf page reads her whole history, and the row stays a glance', (
     expect(page).toMatch(/const library = computed\(\(\) =>/)
     expect(page).toMatch(/const pending = computed\(\(\) => !library\.value && !shelfFailed\.value/)
     expect(page).toMatch(/<div v-if="pending"[\s\S]{0,300}data-testid="memberShelf\.loading"/)
-    expect(page).toMatch(/<LazyShelfStage :library="library"/)
+    expect(page).toMatch(/<LazyShelfStage [^>]*:library="library"/)
     // A page counts as busy while it is on its way, so the failure line never sits over a read that is still going.
     expect(page).toMatch(/const busy = computed\(\(\) => view\.value\.shelf\.loading \|\| view\.value\.shelf\.more\)/)
   })
