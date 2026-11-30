@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.0](https://github.com/fabkho/libellus/compare/v1.51.5...v1.52.0) (2026-11-30)
+
+
+### Features
+
+* **shelf:** a friend's shelf hero hands off to a header row on scroll ([#629](https://github.com/fabkho/libellus/issues/629)) ([5be0915](https://github.com/fabkho/libellus/commit/5be091596ad0e46cb19b3e40bd7c3f6de37ad764))
+
 ## [1.51.5](https://github.com/fabkho/libellus/compare/v1.51.4...v1.51.5) (2026-11-29)
 
 
