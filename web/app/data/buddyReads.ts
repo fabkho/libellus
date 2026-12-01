@@ -7,7 +7,7 @@ import { cardFromJson, socialBookFromJson, type MemberCard, type SocialBook } fr
 
 /**
  * Buddy reads, the data layer (docs/plans/buddy-read-shared.md part 4.3; the database: supabase/migrations/20261113*, the
- * current definition of every function in supabase/schema-snapshot/functions/public.*buddy*.sql). One Book read together by 2 to 12
+ * current definition of every function in supabase/schema-snapshot/functions/buddy/). One Book read together by 2 to 12
  * Members in a room, divided into Sections; every read and write is one RPC that first proves the caller is a joined member.
  * Framework-free like every repository here (no Vue, no Nuxt, no auto-imports): it takes the Supabase client and a connection
  * word, so Vitest drives it in plain Node against the stack and a native port copies it 1:1.
