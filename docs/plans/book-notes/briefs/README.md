@@ -14,7 +14,7 @@ self-contained: a worker reads **its brief and the plan**, nothing else is assum
 
 ## What no brief may touch
 
-- **Production.** Never `supabase db query --linked`, `supabase db push`, the dashboard or production secrets. Releases are the
+- **Production.** Never `supabase db query --remote`, `supabase db push`, the dashboard or production secrets. Releases are the
   coordinator's.
 - **The shared local stack** (ports 553xx, `project_id = "libellus"`) and other workers' stacks. Never `supabase stop --all`.
 - **Applied migrations** (`supabase/migrations/*` on `main`): never edited or deleted (`AGENTS.md`); CI refuses it.

@@ -3,9 +3,10 @@
 //
 //   pnpm schema:snapshot                     local stack -> supabase/schema-snapshot/
 //   node run.mjs --out <dir>                 local stack -> <dir>
-//   node run.mjs --linked --out <dir>        the linked project (read-only catalog query through
-//                                            `supabase db query --linked`) -> <dir>; the release
-//                                            job's drift check compares it with the committed one
+//   node run.mjs --remote --out <dir>        the linked project (read-only catalog query through
+//                                            `supabase db query --remote --read-only`) -> <dir>; the
+//                                            release job's drift check compares it with the committed one
+//                                            (`--linked`, the v2 spelling, is still accepted as an alias)
 //
 // The query is snapshot.sql (next to this file). Which local database: the container of the
 // project_id in $SUPABASE_WORKDIR/supabase/config.toml (CI sets SUPABASE_WORKDIR; default: this
@@ -20,7 +21,10 @@ const repo = resolve(here, '../..')
 const sqlFile = join(here, 'snapshot.sql')
 
 const args = process.argv.slice(2)
-const linked = args.includes('--linked')
+// The Supabase CLI v3 renamed the target flag: `--remote` targets the linked project (or one named
+// `--remote=<ref>`), `--linked` is deprecated and prints a warning. Both are read here so an older
+// checkout, or a hand run with the v2 spelling, still works.
+const linked = args.includes('--remote') || args.includes('--linked')
 const outIdx = args.indexOf('--out')
 const out = resolve(outIdx >= 0 ? args[outIdx + 1] : join(repo, 'supabase/schema-snapshot'))
 
@@ -43,7 +47,13 @@ const maxBuffer = 256 * 1024 * 1024
 let raw
 try {
   if (linked) {
-    raw = execFileSync('supabase', ['db', 'query', '--linked', '-o', 'json', '-f', sqlFile], { encoding: 'utf8', maxBuffer })
+    // `--read-only`: v3 asks for confirmation before a statement against a hosted project and, with
+    // no terminal (CI), fails with HostedMutationConsentRequiredError unless `--yes`. This query is a
+    // read (`snapshot.sql` selects the catalog), and a read-only transaction is exempt from the
+    // prompt, so this asks for exactly what the query does rather than blanket-confirming a write.
+    // The `Target: …` line v3 prints goes to stderr, which execFileSync hands to ours: stdout stays
+    // the JSON below, and no stderr line is ever parsed as an answer.
+    raw = execFileSync('supabase', ['db', 'query', '--remote', '--read-only', '-o', 'json', '-f', sqlFile], { encoding: 'utf8', maxBuffer })
   } else {
     raw = execFileSync('docker', ['exec', '-i', container(), 'psql', '-U', 'postgres', '-At', '-q', '-v', 'ON_ERROR_STOP=1'], {
       input: readFileSync(sqlFile), encoding: 'utf8', maxBuffer, stdio: ['pipe', 'pipe', 'inherit'],

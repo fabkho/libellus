@@ -522,7 +522,7 @@ Mock-ups kept from the first version for that phase: [first use](../images/book-
 
 ## Appendix C: method, queries, what I could not verify
 
-`supabase db query --linked` from the main checkout against production (`ltedflcewdcqtqzcjeyr`), read-only, counts only; no
+`supabase db query --remote --read-only` from the main checkout against production (`ltedflcewdcqtqzcjeyr`), read-only, counts only; no
 member id, name or title printed.
 
 ```sql

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reads the output of `supabase db diff --linked --use-pg-delta` on stdin (pg-delta answers a JSON
+// Reads the output of `supabase db diff --remote --use-pg-delta` on stdin (pg-delta answers a JSON
 // object {"diff": "<sql>", ...}; plain SQL is accepted too), drops the statements about objects that
 // are meant to exist only in production, and prints what is left. The release job's drift check
 // (release.yml) treats an empty output as "no difference".
