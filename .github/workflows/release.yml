@@ -140,7 +140,12 @@ jobs:
     permissions:
       contents: read
     env:
-      SUPABASE_CLI: 2.118.0 # pinned like ci.yml
+      # v3: `--remote` replaces `--linked`, and every change to the hosted project needs `--yes`
+      # here (no terminal, so the CLI cannot ask). Both are in the calls below; `link` still takes
+      # `--project-ref` in v3, unchanged. `SUPABASE_ENV` keeps a `.env.<env>` file out of the config
+      # (v3: flags and env beat config.toml; the CLI's default env is `development`).
+      SUPABASE_CLI: 3.5.0 # pinned like ci.yml
+      SUPABASE_ENV: production
       EVENT: ${{ github.event_name }}
       INPUT_TAG: ${{ inputs.tag }}
       INPUT_MIGRATIONS: ${{ inputs.migrations }}
@@ -227,6 +232,8 @@ jobs:
 
       # Fails here, before anything changed, when the database has a migration the tag
       # does not (an older tag: run it with migrations off) or one cannot be read.
+      # `--yes` as well: v3 asks before a hosted change and a runner cannot answer. Nothing is
+      # written either way with `--dry-run`; the flag only lets the question be skipped.
       - name: Migrations (dry run)
         id: dryrun
         if: steps.which.outputs.migrations == 'true'
@@ -236,7 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -z "$DB_PASSWORD" ] || export SUPABASE_DB_PASSWORD="$DB_PASSWORD"
-          supabase db push --linked --include-all --dry-run 2>&1 | tee "$RUNNER_TEMP/db-dry-run.txt"
+          supabase db push --remote --include-all --dry-run --yes 2>&1 | tee "$RUNNER_TEMP/db-dry-run.txt"
 
       - name: Migrations
         id: migrate
@@ -247,7 +254,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -z "$DB_PASSWORD" ] || export SUPABASE_DB_PASSWORD="$DB_PASSWORD"
-          supabase db push --linked --include-all --yes
+          supabase db push --remote --include-all --yes
 
       # Dashboard changes that never became a migration (`supabase db diff` misses grants).
       # The committed supabase/schema-snapshot/ is what the migrations of this tag add up to (the
@@ -275,7 +282,7 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if node scripts/schema-snapshot/run.mjs --linked --out "$prod" > "$RUNNER_TEMP/drift-run.txt" 2>&1; then
+          if node scripts/schema-snapshot/run.mjs --remote --out "$prod" > "$RUNNER_TEMP/drift-run.txt" 2>&1; then
             # `-` lines: in the migrations, missing in production. `+` lines: in production, in no migration.
             if diff -ru -x README.md supabase/schema-snapshot "$prod" > "$RUNNER_TEMP/drift-snapshot.diff"; then
               echo "Functions (public and private), tables, policies, triggers, grants (anon, authenticated, service_role, public), cron jobs and the realtime publication match the migrations." >> "$GITHUB_STEP_SUMMARY"
@@ -299,25 +306,26 @@ jobs:
           # pg-delta: a shadow built from supabase/migrations against production.
           # pg-delta answers a JSON object; pgdelta-filter.mjs prints the SQL of it minus the objects that
           # live only in production on purpose (its IGNORED_ROLES, each with the reason), nothing when none is left.
-          if timeout 600 supabase db diff --linked --use-pg-delta > "$RUNNER_TEMP/drift-pgdelta.raw" 2> "$RUNNER_TEMP/drift-pgdelta.err" \
+          # `--remote` (not `--from`/`--to`): v3 rejects the two together, and the baseline stays the migrations.
+          if timeout 600 supabase db diff --remote --use-pg-delta > "$RUNNER_TEMP/drift-pgdelta.raw" 2> "$RUNNER_TEMP/drift-pgdelta.err" \
             && node scripts/schema-snapshot/pgdelta-filter.mjs < "$RUNNER_TEMP/drift-pgdelta.raw" > "$RUNNER_TEMP/drift-pgdelta.sql"; then
             if [ -s "$RUNNER_TEMP/drift-pgdelta.sql" ]; then
               drift=true
               {
                 echo
-                echo "**\`supabase db diff --linked --use-pg-delta\`** (what would turn production into the migrations):"
+                echo "**\`supabase db diff --remote --use-pg-delta\`** (what would turn production into the migrations):"
                 echo
                 echo '```sql'
                 head -c 60000 "$RUNNER_TEMP/drift-pgdelta.sql"
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
             else
-              { echo; echo "\`supabase db diff --linked --use-pg-delta\`: no difference."; } >> "$GITHUB_STEP_SUMMARY"
+              { echo; echo "\`supabase db diff --remote --use-pg-delta\`: no difference."; } >> "$GITHUB_STEP_SUMMARY"
             fi
           else
             cat "$RUNNER_TEMP/drift-pgdelta.err"
-            echo "::warning::Drift check: supabase db diff --linked did not finish (see the log)."
-            { echo; echo "\`supabase db diff --linked --use-pg-delta\` did not finish:"; echo '```'; head -c 4000 "$RUNNER_TEMP/drift-pgdelta.err"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Drift check: supabase db diff --remote did not finish (see the log)."
+            { echo; echo "\`supabase db diff --remote --use-pg-delta\` did not finish:"; echo '```'; head -c 4000 "$RUNNER_TEMP/drift-pgdelta.err"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [ "$drift" = true ]; then
@@ -328,7 +336,8 @@ jobs:
       # Every function under supabase/functions (not `_shared`-style folders), each
       # with its own settings from config.toml ([functions.<name>]: verify_jwt,
       # entrypoint, import_map, static_files). Bundled by the API, no Docker. The
-      # functions' secrets (`supabase secrets set`) stay as they are.
+      # functions' secrets (`supabase secrets set`) stay as they are. `--yes`: v3 asks before it
+      # deploys, and a runner has no terminal to answer with.
       - name: Edge functions
         id: functions
         env:
@@ -340,7 +349,7 @@ jobs:
             name="$(basename "$dir")"
             case "$name" in _*|.*) continue ;; esac
             echo "::group::$name"
-            supabase functions deploy "$name" --use-api
+            supabase functions deploy "$name" --use-api --yes
             echo "::endgroup::"
             deployed+=("$name")
           done
