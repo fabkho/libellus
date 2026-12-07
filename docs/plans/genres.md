@@ -265,9 +265,17 @@ authenticated`, as `set_entry_genres`.
 
 - `book_genres` keeps its shape and its rule: `mapGenres` over the signals. PR 1 only moves its call next to the
   label resolver and adds a test that recomputes every enriched Book from its stored signals with no change (186
-  of them on 15 Oct 2026; read the count from production when PR 1 lands — the Catalogue has grown). Later
-  (PR 5) a curated tag's `genre_ids` may feed `mapGenres` as one more signal (Romantasy from the DNB's VLB group
-  making a German romantasy book *Fantasy* + *Romance*), under a new `GENRE_MAP_VERSION` and `remap`.
+  of them on 15 Oct 2026; **measured again on production, read-only, 7 Dec 2026: 909 Books, 881 of them
+  enriched**). Later (PR 5) a curated tag's `genre_ids` may feed `mapGenres` as one more signal (Romantasy from
+  the DNB's VLB group making a German romantasy book *Fantasy* + *Romance*), under a new `GENRE_MAP_VERSION` and
+  `remap`.
+- **PR 1's equivalence test has a blocker its own wording does not survive as written.** The same production read
+  shows only **495 of the 881 enriched Books have a `book_genres` row; 386 (44 %) have signals and no genre row**
+  (`book_genres` holds 676 rows in total, `entry_genres` 65). So "recompute every enriched Book from its stored
+  signals with no change" cannot hold for those 386 against today's `book_genres`. Either enrichment writes
+  signals without ever running `mapGenres`, or `mapGenres` yields nothing for them. **Settle which before PR 1**:
+  the test must assert equivalence for the Books that have a genre row and *nothing* about the rest, or the refactor
+  will look like a regression on the day it lands. This is a prerequisite the plan did not anticipate.
 - Recomputed whenever the labels change: `enrich` (new Book, 30-day refresh, member request) and `remap` (a new
   vocabulary or mapping version) write `book_genres` and `book_labels` together.
 - `entry_genres` stays her explicit choice of the twenty (0 rows on 15 Oct 2026; keeping it costs nothing). **Her tags
@@ -642,7 +650,12 @@ StoryGraph scraping, automatic promotion of unknown labels, public or voted tags
 tags, search matching tags, tags on Regal's shelf, a chart of tags. Each can come later without changing the
 model.
 
-## 7. Open questions for the owner
+## 7. Questions for the owner — answered
+
+**Answered 7 Dec 2026: all 16.** The owner took every recommendation ("all defaults"), with one narrowing the
+evidence forced: **10** imports less than it recommended, because his own export turned out to hold the crowd's
+labels rather than his (the measurement is under the question). **13** stands as written — the 75-tag appendix
+is the first vocabulary. Nothing here blocks PR 1 any more.
 
 Each with my recommendation; "yes" takes it, "default" means the same.
 
@@ -664,9 +677,28 @@ export's `genre` (`data/export/regal.ts`), still left out with the same comment;
 8. **Content notes never as chips**, only behind the "Content notes" row in the sheet. *Recommend: yes.*
 9. **Ask the German National Library in `enrich`** for German ISBNs (CC0; the best trope source measured).
    *Recommend: yes.*
-10. **Hardcover CSV's Genres, Moods, Tags and Content Warnings become her own tags.** Unverified: whether the
-    export holds her own tags or the book's community tags; a real export settles it (your own file, if you have
-    one). *Recommend: yes, after one look at a real export.*
+10. **Hardcover's Content Warnings and Moods become candidates for her own tags; its Genres and Tags do not.**
+    *Answered on 7 Dec 2026 from the owner's own export (`hardcover-export-3921`, 113 Books, 31 Oct 2026), which
+    settles what the plan could only guess at.* The export is **JSON, not CSV**, and it separates them cleanly:
+    `tags.json` and `taggings.json` — the member's *own* tags — are **empty arrays**, so every label in it is
+    **community data**. `books.json` → `cached_tags` carries them by category with the crowd behind each:
+    `{"tag": "Unloveable Characters", "count": 15, "category": "Tag”}`. `count: 15` is fifteen other readers, so
+    "become her own tags" cannot be implemented as written — it would present the crowd's opinion as hers.
+    What each category actually holds, measured over the 113 Books:
+    - **Content Warning** — 54 Books, 81 distinct (`Abandonment`, `Ableism`, `Addiction`, `Child abuse`,
+      `Cannibalism`, `Colonisation`…). **The best data in the export** and exactly what the "Content notes" row
+      needs. Import as candidates.
+    - **Mood** — 89 Books, 39 distinct (`Adventurous`, `Dark Ambiance`, `Gory`, `Mind-Bending`,
+      `Thought-Provoking`…). Usable. Import as candidates.
+    - **Genre** — 107 Books, **155** distinct, and mostly not genres: `American`, `Communist`, `English`,
+      `Russian`, `Antiquities`, `Africa`, `Algeria` are settings and nationalities. **Do not import**: feeding
+      these into a curated vocabulary would pollute it, and it confirms the plan's rule that genres come from
+      signals rather than an import's genre column.
+    - **Tag** — 96 Books, 96 distinct, noisy (`Character driven`, `Female Leads`, `#digitally-own`,
+      `Calibre Import`, stray years). Gray after a curation pass; not a first-vocabulary source.
+    Some values are malformed JSON-in-strings (`"mysterious"]`, `["Adventurous"`, `["tense"]`); the importer must
+    tolerate or drop them. The export is a 113-Book slice as of 31 Oct 2026, not her whole library.
+    *Decision: import Content Warnings and Moods as vocabulary candidates; do not import Genres; Tags later.*
 11. **Goodreads shelves stay Collections** (as the import does now), not tags. *Recommend: default.*
 12. **The Regal export fills its `genre` field** with her first genre of the twenty. *Recommend: yes.*
 13. **The first vocabulary as in the appendix** (75 tags; *Spicy* in, *BookTok* out as marketing), and you review a
