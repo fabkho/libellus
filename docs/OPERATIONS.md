@@ -37,10 +37,10 @@ writes the version and the notes from the conventional commits (CONTRIBUTING.md)
    `flows` passed:
    1. checks the tag against `main` and `production` (the tag must be on `main`; `production` only moves
       forward).
-   2. links the hosted project (`SUPABASE_PROJECT_REF`), prints `supabase db push --linked --include-all
+   2. links the hosted project (`SUPABASE_PROJECT_REF`), prints `supabase db push --remote --include-all
       --dry-run` (the migrations it is about to apply), then applies them. A failure stops here: nothing
       else changes.
-   3. deploys every function under `supabase/functions/` (`supabase functions deploy <name> --use-api`;
+   3. deploys every function under `supabase/functions/` (`supabase functions deploy <name> --use-api --yes`;
       each function's `[functions.<name>]` settings in `supabase/config.toml` apply: `verify_jwt`,
       `entrypoint`, `import_map`, `static_files`). Their secrets (`supabase secrets set`) are not touched.
    4. moves the branch **`production`** to the tag. Cloudflare Pages builds `production` as the live site
@@ -464,7 +464,7 @@ job does not. After a restore every account still names its photo (`accounts.ava
 new project's bucket is empty: the app finds the file missing and shows the initials (devices that kept
 the photo show it until their next start online), and a member who wants it back picks it again. To
 keep the photos of a project you are leaving, download the bucket first with the CLI linked to the
-old project (`supabase storage cp -r ss:///avatars ./avatars --linked --experimental`) and copy the
+old project (`supabase storage cp -r ss:///avatars ./avatars --remote --experimental`) and copy the
 folders back into the new project's `avatars` bucket the same way; the paths stay the same, so the
 restored accounts find their photos again.
 

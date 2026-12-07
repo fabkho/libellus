@@ -584,6 +584,28 @@ The images are pulled from `ghcr.io` (`SUPABASE_INTERNAL_IMAGE_REGISTRY` in the 
 CLI's default, `public.ecr.aws`, throttled the parallel pulls of the shards (`toomanyrequests: Rate exceeded`);
 `supabase start took N s` in each job's log shows what the start costs.
 
+### The Supabase CLI
+
+The three workflows that use it pin one version in `SUPABASE_CLI` (`ci.yml`, `e2e.yml`, `release.yml`): **3.5.0**,
+the v3 line. Pinned rather than `latest`, which resolves through the GitHub API and gets rate-limited. Two things
+of v3 matter here and are the reason the calls read the way they do:
+
+- **`--remote`, not `--linked`.** Database commands target the local stack by default in v3; `--remote` is the
+  linked project (`--remote=<ref>` another one). `--linked`, `--project-ref` and `--db-url` still work but print a
+  deprecation warning. `supabase link --project-ref <ref>` is unchanged. `db diff` refuses `--remote` together with
+  `--from`/`--to`, which is why the drift check uses the plain form.
+- **A hosted change needs `--yes`.** With no terminal (a runner) v3 fails with
+  `HostedMutationConsentRequiredError` instead of prompting, and a piped `y` no longer confirms. `db push` and
+  `functions deploy` in `release.yml` pass it. A read-only statement is the exception:
+  `supabase db query --remote --read-only` (`scripts/schema-snapshot/run.mjs` in the drift check) needs no `--yes`,
+  so the drift check never holds a confirmation for a write.
+
+v3 also lets a flag or a `SUPABASE_*` variable beat `config.toml`, and reads `.env.<SUPABASE_ENV>` files into its
+config (`SUPABASE_ENV` defaults to `development`). CI sets `SUPABASE_ENV` in all three workflows so no such file can
+apply. The variables CI does set are `SUPABASE_INTERNAL_IMAGE_REGISTRY` (images, not config) and, in the `e2e` job,
+the `SUPABASE_URL`/`_ANON_KEY`/`_DB_URL`/`_SERVICE_ROLE_KEY` the suites read; neither names a config key, and
+`supabase/config.toml` has no `[remotes.*]` block for one to override.
+
 ### The schema snapshot and the drift check
 
 `supabase/schema-snapshot/` is the current definition of every database object — functions of `public` and
@@ -602,11 +624,12 @@ The `backend` job runs it right after pgTAP, on the stack the migrations just bu
 `git diff` finds a change: no extra job, no extra run, about a second. The message names the fix —
 `supabase db reset`, then `pnpm schema:snapshot` in `web/`, and commit the result with the migration.
 
-The `deploy` job of `release.yml` runs the same query read-only against production (`supabase db query --linked`)
+The `deploy` job of `release.yml` runs the same query read-only against production
+(`supabase db query --remote --read-only`)
 right after "Migrations", diffs it with the snapshot of the tag and adds
-`supabase db diff --linked --use-pg-delta` next to it (grants included, which `db diff` alone misses). Drift is a
+`supabase db diff --remote --use-pg-delta` next to it (grants included, which `db diff` alone misses). Drift is a
 `::warning::` and a job summary; `continue-on-error` and a final `exit 0` mean it never fails a deploy. It was also
-run by hand against production (`--linked`) when it landed: the two differences it found were the platform's, not
+run by hand against production (`--remote`) when it landed: the two differences it found were the platform's, not
 drift, and the query now leaves them out (below). Nothing runs against production in a pull request.
 
 pg-delta also sees cluster roles, which no migration creates. `scripts/schema-snapshot/pgdelta-filter.mjs` drops the

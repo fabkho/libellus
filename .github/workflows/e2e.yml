@@ -66,7 +66,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(inputs.shards) }}
     env:
-      SUPABASE_CLI: 2.118.0 # pinned like ci.yml and release.yml
+      SUPABASE_CLI: 3.5.0 # pinned like ci.yml and release.yml
+      SUPABASE_ENV: ci # v3 reads `.env.<SUPABASE_ENV>` into its config; CI has none (ci.yml)
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io # as in ci.yml's `backend` (docs/TESTING.md)
       # Built in its own step above (web/playwright.config.ts would build it otherwise).
       LIBELLUS_E2E_PREBUILT: '1'
@@ -176,7 +177,8 @@ jobs:
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_DB_URL=$DB_URL"
-            echo "MAILPIT_URL=${MAILPIT_URL:-$INBUCKET_URL}"
+            # v3 prints MAILPIT_URL and no longer prints INBUCKET_URL at all.
+            echo "MAILPIT_URL=$MAILPIT_URL"
             # The shelf's owner is made with a given id, which only the auth admin can do (e2e/shelfOwner.ts).
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
           } >> "$GITHUB_ENV"

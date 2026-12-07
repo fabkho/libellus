@@ -268,7 +268,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SUPABASE_CLI: 2.118.0 # pinned: "latest" resolves via the GitHub API and gets rate-limited; matches local
+      # v3: database commands target the local stack unless `--remote` says otherwise, and a hosted
+      # change needs `--yes` (docs/TESTING.md, "The Supabase CLI"). Pinned: "latest" resolves via the
+      # GitHub API and gets rate-limited. `SUPABASE_ENV` keeps the CLI from reading a `.env.development`
+      # file into its config in CI (v3: env beats config.toml; there is none here today, this keeps it so).
+      SUPABASE_CLI: 3.5.0
+      SUPABASE_ENV: ci
       # The stack's images come from GitHub's registry, not the CLI's default (public.ecr.aws),
       # which throttled parallel pulls ("toomanyrequests: Rate exceeded"). See docs/TESTING.md.
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
