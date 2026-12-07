@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.2](https://github.com/fabkho/libellus/compare/v1.52.1...v1.52.2) (2026-12-07)
+
+
+### Fixes
+
+* **e2e:** a stack that did not come up says so where it broke ([#653](https://github.com/fabkho/libellus/issues/653)) ([0c1abd7](https://github.com/fabkho/libellus/commit/0c1abd7edffcc7872c79844e1574050f4643a912))
+
 ## [1.52.1](https://github.com/fabkho/libellus/compare/v1.52.0...v1.52.1) (2026-12-07)
 
 
