@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url'
 // the committed snapshot must have exactly one folder per domain named in them.
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const sql = readFileSync(join(repo, 'scripts/schema-snapshot/snapshot.sql'), 'utf8')
-const domains = JSON.parse(readFileSync(join(repo, 'scripts/schema-snapshot/domains.json'), 'utf8')) as Record<string, string>
+const rawDomains = readFileSync(join(repo, 'scripts/schema-snapshot/domains.json'), 'utf8')
+const domains = JSON.parse(rawDomains) as Record<string, string>
 
 /** The `domains(fname, domain) as (values ...)` list, as snapshot.sql holds it. */
 function inlinedDomains(): Record<string, string> {
@@ -25,11 +26,34 @@ function inlinedDomains(): Record<string, string> {
   return out
 }
 
+/**
+ * The domains.json key a snapshot file spells: `<schema>.<name>`.
+ *
+ * A function's file is named after its signature, `format('%I.%I(%s)', nspname, proname,
+ * oidvectortypes(proargtypes))` (snapshot.sql, `funcs`), so `<schema>.<name>(<argtypes>).sql`. `%I`
+ * quotes a name that is a reserved word (`public."like"(uuid).sql`), hence the quotes to take out.
+ * Argument types carry commas but never a parenthesis, and the name cannot, so the first `(` opens
+ * the list.
+ *
+ * A signature longer than 150 characters is written as `left(sig, 140) || '-' || left(md5(sig), 8)`
+ * (snapshot.sql, `func_files`): that cuts the argument list, never the `<schema>.<name>(` before it,
+ * so the key of a truncated file comes out the same.
+ */
+function keyOf(file: string): string {
+  const signature = file.endsWith('.sql') ? file.slice(0, -'.sql'.length) : file
+  const open = signature.indexOf('(')
+  return (open === -1 ? signature : signature.slice(0, open)).replaceAll('"', '')
+}
+
 describe('schema snapshot domains', () => {
   it('files every function under exactly one domain', () => {
     const keys = Object.keys(domains)
     expect(keys.length).toBeGreaterThan(0)
-    expect(new Set(keys).size, 'no function twice').toBe(keys.length)
+    // `JSON.parse` keeps the last of two identical keys, so a function filed twice is invisible in
+    // `domains` (`inlinedDomains()` reads snapshot.sql the same last-wins way, so its test cannot
+    // see it either): count the keys as the file writes them.
+    const filed = rawDomains.match(/"[^"]+"\s*:/g) ?? []
+    expect(filed.length, 'a function is filed twice in domains.json').toBe(keys.length)
     // <schema>.<name>, schema included: the one name two schemas share
     // (cover_store_kick) is two functions.
     for (const key of keys) expect(key, key).toMatch(/^(public|private)\.[a-z0-9_]+$/)
@@ -46,8 +70,31 @@ describe('schema snapshot domains', () => {
     const named = [...new Set(Object.values(domains))].sort()
     expect(folders.sort()).toEqual(named)
     expect(folders, 'a function domains.json does not name lands in unfiled/').not.toContain('unfiled')
-    // Every function is one file: the count of files equals the count of names.
-    const files = folders.flatMap((f) => readdirSync(join(dir, f)).filter((n) => n.endsWith('.sql')))
-    expect(files.length).toBe(Object.keys(domains).length)
+
+    // One file per function, and its folder is the one domains.json gives it. Both directions:
+    // the file's own name says which function it is, and every name has exactly one file. A count
+    // of files is not enough: moving a file to a neighbouring domain keeps the count.
+    const files = folders.flatMap((folder) =>
+      readdirSync(join(dir, folder))
+        .filter((name) => name.endsWith('.sql'))
+        .map((name) => ({ folder, name, key: keyOf(name) })),
+    )
+    for (const file of files) {
+      expect(
+        domains[file.key],
+        `${file.folder}/${file.name} is filed under ${file.folder}; domains.json files ${file.key} under ${domains[file.key] ?? '(no domain: the function is not in domains.json)'}`,
+      ).toBe(file.folder)
+    }
+    for (const [key, domain] of Object.entries(domains)) {
+      const mine = files.filter((file) => file.key === key)
+      expect(
+        mine.length,
+        `${key} is in domains.json under ${domain}: one file expected there, found ${mine.map((file) => `${file.folder}/${file.name}`).join(', ') || 'none'}`,
+      ).toBe(1)
+      expect(
+        mine[0]!.folder,
+        `${mine[0]!.name} is filed under ${mine[0]!.folder}; domains.json files ${key} under ${domain}`,
+      ).toBe(domain)
+    }
   })
 })

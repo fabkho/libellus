@@ -8,6 +8,8 @@
 //                                            release job's drift check compares it with the committed one
 //                                            (`--linked`, the v2 spelling, is still accepted as an alias)
 //
+// Any other argument is an error: see `ACCEPTED` below.
+//
 // The query is snapshot.sql (next to this file). Which local database: the container of the
 // project_id in $SUPABASE_WORKDIR/supabase/config.toml (CI sets SUPABASE_WORKDIR; default: this
 // repo), or $SNAPSHOT_DB_CONTAINER. `docker exec`, so no psql on the host is needed.
@@ -24,14 +26,28 @@ const args = process.argv.slice(2)
 // The Supabase CLI v3 renamed the target flag: `--remote` targets the linked project (or one named
 // `--remote=<ref>`), `--linked` is deprecated and prints a warning. Both are read here so an older
 // checkout, or a hand run with the v2 spelling, still works.
-const linked = args.includes('--remote') || args.includes('--linked')
-const outIdx = args.indexOf('--out')
-const out = resolve(outIdx >= 0 ? args[outIdx + 1] : join(repo, 'supabase/schema-snapshot'))
-
+//
+// Anything else is refused. A flag this script does not read is not a harmless extra: a checkout
+// whose script predates `--remote` silently fell through to the local `docker exec` branch, whose
+// `No such container: supabase_db_libellus` says nothing about the real cause.
 function fail(msg) {
   console.error(`schema-snapshot: ${msg}`)
   process.exit(1)
 }
+
+const ACCEPTED = '--remote, --linked, --remote=<ref>, --out <dir>'
+const linked = args.includes('--remote') || args.includes('--linked') || args.some((a) => a.startsWith('--remote='))
+const outIdx = args.indexOf('--out')
+// `--out` takes the next argument as its value: a directory, not a flag, so it is skipped rather
+// than read. Everything else must be one of the four spellings (`--remote=<ref>` by prefix).
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i]
+  if (outIdx >= 0 && i === outIdx + 1) continue
+  else if (arg === '--out' || arg === '--remote' || arg === '--linked' || arg.startsWith('--remote=')) continue
+  else fail(`unknown argument '${arg}' (accepted: ${ACCEPTED})`)
+}
+if (outIdx >= 0 && args[outIdx + 1] === undefined) fail(`--out needs a directory (accepted: ${ACCEPTED})`)
+const out = resolve(outIdx >= 0 ? args[outIdx + 1] : join(repo, 'supabase/schema-snapshot'))
 
 function container() {
   if (process.env.SNAPSHOT_DB_CONTAINER) return process.env.SNAPSHOT_DB_CONTAINER

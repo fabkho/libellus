@@ -600,11 +600,25 @@ of v3 matter here and are the reason the calls read the way they do:
   `supabase db query --remote --read-only` (`scripts/schema-snapshot/run.mjs` in the drift check) needs no `--yes`,
   so the drift check never holds a confirmation for a write.
 
-v3 also lets a flag or a `SUPABASE_*` variable beat `config.toml`, and reads `.env.<SUPABASE_ENV>` files into its
-config (`SUPABASE_ENV` defaults to `development`). CI sets `SUPABASE_ENV` in all three workflows so no such file can
-apply. The variables CI does set are `SUPABASE_INTERNAL_IMAGE_REGISTRY` (images, not config) and, in the `e2e` job,
-the `SUPABASE_URL`/`_ANON_KEY`/`_DB_URL`/`_SERVICE_ROLE_KEY` the suites read; neither names a config key, and
-`supabase/config.toml` has no `[remotes.*]` block for one to override.
+v3 also lets a flag or a `SUPABASE_*` variable beat `config.toml`, and reads `.env.<SUPABASE_ENV>`, `.env.local`
+and `.env` from the working directory into its config whatever `SUPABASE_ENV` is (`SUPABASE_ENV` only picks
+which `.env.<env>` file is read; it does not switch the other two off). Setting `SUPABASE_ENV` in CI therefore
+makes the file it names absent, not `.env` or `.env.local`: those are read if they exist, and both are
+`.gitignore`d with none committed, so no CI checkout has one. The risk is a stray file, not the guarantee the
+earlier version of this sentence claimed. The variables CI does set are `SUPABASE_INTERNAL_IMAGE_REGISTRY`
+(images, not config) and, in the `e2e` job, the `SUPABASE_URL`/`_ANON_KEY`/`_DB_URL`/`_SERVICE_ROLE_KEY` the
+suites read; neither names a config key, and `supabase/config.toml` has no `[remotes.*]` block for one to
+override.
+
+**Pin the CLI, not just Postgres.** `supabase/config.toml` pins only the database's major version
+(`db.major_version = 17`), so the exact Postgres image follows the CLI: the 2.x line embeds
+`postgres:17.11.0.002` (2.119.0 on this machine does), and CI's pinned 3.5.0 starts `17.12.0.006`. The
+catalog the two answer with is what `supabase/schema-snapshot/` comes out as, so a snapshot generated
+on the older pair and committed against the newer one gives the `backend` job a `git diff` that
+regenerating cannot clear: the dev regenerates on 17.11 and gets the same 17.11 output back. Regenerate
+it with the CLI version CI pins — `supabase --version` should print 3.5.0 before `pnpm schema:snapshot`,
+or the file set is not the one CI will produce. (Spotted this way: a deploy check ran the snapshot script
+on a CLI that did not know `--remote`, and the failure read `No such container: supabase_db_libellus`.)
 
 ### The schema snapshot and the drift check
 
