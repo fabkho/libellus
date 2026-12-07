@@ -1,6 +1,7 @@
 CREATE OR REPLACE FUNCTION public.save_reader_highlight(p_id uuid, p_entry_id uuid, p_file_hash text, p_cfi text, p_section_index integer, p_color text, p_excerpt text DEFAULT ''::text, p_note text DEFAULT NULL::text, p_deleted boolean DEFAULT false, p_at timestamp with time zone DEFAULT now(), p_created_at timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS reader_highlights
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
 declare
@@ -56,12 +57,16 @@ begin
       and excluded.updated_at > h.updated_at
   returning h.* into v_row;
 
-  -- Nothing was written: a newer change is stored already, and that one stands.
+  -- Nothing was written. Two things can be behind that, and they are not the
+  -- same answer: a newer change of hers is stored already and stands (the normal
+  -- case), or the id is in use for a row that is not hers on this entry. The
+  -- select below tells them apart because this function is SECURITY DEFINER and
+  -- so sees the row a member's own select cannot. Read it against the row's
+  -- owner, not through RLS: the collision is a refusal (`highlight_invalid`),
+  -- never a policy error, and never "written".
   if v_row.id is null then
-    select * into v_row from public.reader_highlights
-     where id = p_id and member_id = v_member and entry_id = p_entry_id;
-    if not found then
-      -- The id is in use for something that is not hers or not on this entry.
+    select * into v_row from public.reader_highlights where id = p_id;
+    if not found or v_row.member_id <> v_member or v_row.entry_id <> p_entry_id then
       raise exception 'highlight_invalid' using errcode = '22023';
     end if;
   end if;
@@ -69,4 +74,4 @@ begin
 end;
 $function$
 ;
-comment on function public.save_reader_highlight(p_id uuid, p_entry_id uuid, p_file_hash text, p_cfi text, p_section_index integer, p_color text, p_excerpt text, p_note text, p_deleted boolean, p_at timestamp with time zone, p_created_at timestamp with time zone) is 'Issue #131: saves one of the member''s highlights, or its removal (a tombstone with no words), and returns the row that stands. Last write wins per id: a change older than the stored one is ignored.';
+comment on function public.save_reader_highlight(p_id uuid, p_entry_id uuid, p_file_hash text, p_cfi text, p_section_index integer, p_color text, p_excerpt text, p_note text, p_deleted boolean, p_at timestamp with time zone, p_created_at timestamp with time zone) is 'Issue #131: saves one of the member''s highlights, or its removal (a tombstone with no words), and returns the row that stands. Last write wins per id: a change older than the stored one is ignored. An id that is already another member''s, or hers on another entry, is highlight_invalid (22023) on every PostgreSQL version, not a row-level security error.';
