@@ -320,7 +320,7 @@ jobs:
           version: 12
 
       # cache: pnpm keeps the pnpm store between runs.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -395,7 +395,7 @@ jobs:
         with:
           version: 12
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.web == 'true' || needs.changes.outputs.tokens == 'true'
         with:
           node-version: 24
