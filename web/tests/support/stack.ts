@@ -181,6 +181,37 @@ export async function sql<T = Record<string, unknown>>(
   }
 }
 
+/**
+ * Puts the import queue back to "nobody is importing", so a test that asserts on a *position* in the line
+ * (`import_job_place`'s `ahead`, tests/import-job.test.ts) sees only the jobs it started itself.
+ *
+ * Emptying `public.import_queue` alone is not enough, and doing only that was a flake (CI run 47835819640):
+ * pg_cron's `import-job-tick` (`* * * * *`) calls `private.import_job_tick()`, which re-enqueues **every** job whose
+ * state is still `queued` or `running` (or `paused` and due) and which holds no place — so deleting the queue rows
+ * hands cron a list to resurrect, and a job another test file left alive comes back in the middle of this one and
+ * inflates `ahead`. (`select private.import_job_tick()` was confirmed to re-enqueue an orphaned `queued` job on the
+ * local stack.) A job whose state is over has nothing to resurrect: end every live job first, then empty the queue.
+ *
+ * One statement, under the queue's own advisory lock, so a tick landing at that moment either finished before it
+ * (and its jobs are ended here too) or finds nothing left to enqueue.
+ */
+export async function clearImportWorld() {
+  await sql(`
+    do $$
+    begin
+      perform pg_advisory_xact_lock(hashtext('import_queue'));
+      -- Cancelled, not done: the notify trigger fires on done and failed only, and nobody is told about a fixture.
+      update public.import_jobs
+         set state = 'cancelled', finished_at = now(), runner = null, lease_until = null
+       where state in ('queued', 'running', 'paused');
+      delete from public.import_queue;
+      -- Hands the slot to nobody: a sweep only gives it to a place that is still there.
+      perform private.import_slot_sweep();
+    end
+    $$;
+  `)
+}
+
 type InviteFixture = { maxUses?: number; uses?: number; expiresAt?: Date | null }
 
 /** A fresh code per test, so nothing depends on the seed's stock being unused. */
