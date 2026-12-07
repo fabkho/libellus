@@ -13,7 +13,7 @@ import {
 } from '@/data/importJob'
 import { prepareUpload } from '@/data/importUpload'
 import { signUpMember } from './support/member'
-import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
+import { clearImportWorld, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
  * The app's side of the import job (data/importJob.ts), as a signed-in member against the local stack: she starts a job with her rows,
@@ -51,12 +51,18 @@ describe('starting an import job', () => {
   })
 
   it('says how many imports are in line before hers: none when she has the slot, the one running when she waits', async () => {
-    // The queue is the database's, one for every test run on this stack: an empty one first.
-    await sql('delete from public.import_queue')
+    // The queue is the database's, one for every test run on this stack. Emptied is not enough: `import-job-tick`
+    // (pg_cron, every minute) re-enqueues every job still `queued`/`running`, so a job another file left alive would
+    // come back and be counted here. `clearImportWorld` ends those first, then empties the queue (tests/support/stack.ts).
+    await clearImportWorld()
     const bea = await signUpMember()
     const ada = await signUpMember()
     const first = await startImportJob(bea.client, start())
     const second = await startImportJob(ada.client, start())
+    // The line is these two and nothing else: if the world is not clean after all, say so here, where the reason reads,
+    // rather than as a count further down. This is the precondition the two counts below are taken on.
+    const line = await sql<{ holder: string }>('select holder from public.import_queue order by joined_at, member_id')
+    expect(line.map((one) => one.holder).sort()).toEqual([`job:${first.data!}`, `job:${second.data!}`].sort())
     expect((await importJobAhead(bea.client, first.data!)).data).toBe(0)
     expect((await importJobAhead(ada.client, second.data!)).data).toBe(1)
     await cancelImportJob(bea.client, first.data!)
