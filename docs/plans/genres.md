@@ -621,6 +621,17 @@ tag (most Christmas novels get it from the sources), "Advent 2026" the Collectio
 Small PRs in order; each ships something a member sees or makes the next one safe. Tiers as the owner's agent setup names them
 (hard: Opus, normal: DeepSeek V4.1 Flash on GOAT, simple: Haiku; Sonnet at high for UI-heavy ones).
 
+**The owner's decision, 7 Dec 2026: all of it goes out as one release.** `release-please` opens a release pull
+request on every push to `main`, but nothing merges it — so the release is whatever the owner does not merge. The
+slices merge as usual and **the release pull request is left open until the last one**, which makes the whole arc a
+single version bump and a single `user flows` run. This costs nothing: `release.yml` pushes with
+`--include-all`, so one release ships every migration pending, and nothing here needs an owner of its own.
+
+The one thing that must not happen is a slice merging its own release pull request early. That would split the arc
+across versions for no benefit and force a second flows run. A slice that is merged as `feat` therefore has a
+release pull request sitting open and **waiting** — that is the intended state, not an oversight.
+
+
 **Order re-checked against `main` on 29 Nov 2026.** It holds, and nothing shipped since makes a PR easier or harder
 in substance. What landed and does *not* touch this order: `composables/useShelfRow.ts` and `utils/bookStatus.ts`
 (#601) are one view model for shelf rows — the search row of PR 2 keeps its own third line, and the row's status
