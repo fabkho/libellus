@@ -31,14 +31,16 @@ function localStackValue(name: string): string {
  * CI sets them from `supabase status -o env`.
  */
 let anonKey: string | undefined
+// `||`, not `??`: an empty variable is one CI wrote and did not fill (`e2e.yml`'s step could fail without
+// failing), and `??` keeps the empty string, pointing the suite at nothing.
 export const stack = {
-  url: process.env.SUPABASE_URL ?? 'http://127.0.0.1:55321',
+  url: process.env.SUPABASE_URL || 'http://127.0.0.1:55321',
   // Asked when first read, so a module that only imports this (e2e/build.ts) needs no stack up.
   get anonKey(): string {
-    return (anonKey ??= process.env.SUPABASE_ANON_KEY ?? localStackValue('ANON_KEY'))
+    return (anonKey ??= process.env.SUPABASE_ANON_KEY || localStackValue('ANON_KEY'))
   },
-  dbUrl: process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:55322/postgres',
-  mailUrl: process.env.MAILPIT_URL ?? 'http://127.0.0.1:55324',
+  dbUrl: process.env.SUPABASE_DB_URL || 'postgresql://postgres:postgres@127.0.0.1:55322/postgres',
+  mailUrl: process.env.MAILPIT_URL || 'http://127.0.0.1:55324',
 }
 
 /**

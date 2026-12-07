@@ -172,7 +172,19 @@ jobs:
       # them keeps the run explicit about which stack it talks to.
       - name: Point the suite at the stack
         run: |
-          eval "$(supabase status -o env)"
+          # `eval` of a failed command substitutes nothing and still succeeds. This step is two steps before the
+          # flows run, so it stayed green with every variable empty, and the failure surfaced in the flows' own
+          # `global-setup.ts` as `No Supabase stack answering at .` — an empty URL, naming neither the CLI nor the
+          # key that was missing. So the output is checked first, and each variable after it: a stack that did not
+          # come up now fails here, on the step that caused it.
+          status_env="$(supabase status -o env)" || { echo "::error::supabase status failed: the stack did not come up"; exit 1; }
+          eval "$status_env"
+          for name in API_URL ANON_KEY DB_URL MAILPIT_URL SERVICE_ROLE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::supabase status printed no $name; the suite needs it (v3 prints MAILPIT_URL, never INBUCKET_URL)"
+              exit 1
+            fi
+          done
           {
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
