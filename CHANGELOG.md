@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.1](https://github.com/fabkho/libellus/compare/v1.52.0...v1.52.1) (2026-12-07)
+
+
+### Fixes
+
+* **db:** a highlight id that is not hers is highlight_invalid on every server build ([#639](https://github.com/fabkho/libellus/issues/639)) ([878f4f2](https://github.com/fabkho/libellus/commit/878f4f27ebd3c82fff7eeae33b624502d31af4d1))
+
 ## [1.52.0](https://github.com/fabkho/libellus/compare/v1.51.5...v1.52.0) (2026-11-30)
 
 
