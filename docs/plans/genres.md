@@ -269,13 +269,17 @@ authenticated`, as `set_entry_genres`.
   enriched**). Later (PR 5) a curated tag's `genre_ids` may feed `mapGenres` as one more signal (Romantasy from
   the DNB's VLB group making a German romantasy book *Fantasy* + *Romance*), under a new `GENRE_MAP_VERSION` and
   `remap`.
-- **PR 1's equivalence test has a blocker its own wording does not survive as written.** The same production read
-  shows only **495 of the 881 enriched Books have a `book_genres` row; 386 (44 %) have signals and no genre row**
-  (`book_genres` holds 676 rows in total, `entry_genres` 65). So "recompute every enriched Book from its stored
-  signals with no change" cannot hold for those 386 against today's `book_genres`. Either enrichment writes
-  signals without ever running `mapGenres`, or `mapGenres` yields nothing for them. **Settle which before PR 1**:
-  the test must assert equivalence for the Books that have a genre row and *nothing* about the rest, or the refactor
-  will look like a regression on the day it lands. This is a prerequisite the plan did not anticipate.
+- **PR 1's equivalence test is stated more loosely than the data allows, and the difference is settled.** The
+  production read shows 495 of the 881 enriched Books carrying a `book_genres` row and 386 carrying none
+  (`book_genres` 676 rows in total, `entry_genres` 65), so "recompute every enriched Book from its stored signals
+  with no change" is not a claim the catalogue can satisfy for those 386. Measured on 7 Dec 2026, they are two
+  different populations and both are correct: **204 have an empty `signals` array** (nothing to resolve) and
+  **182 hold signals that map onto none of the twenty** — `"English literature"`, `"New York Times bestseller"`,
+  `"Series:Boys-of-Tommen"`, `nyt:` bestseller flags. `mapGenres` scores each `genresOfSignal` onto the canonical
+  list and keeps nothing below `THRESHOLD`, so it writes no row, which is the designed behaviour and not a fault
+  (`web/app/data/enrich/genres.ts:461`, `:484`). **PR 1's test therefore asserts equivalence for the 495 Books
+  that have a row, and says nothing about the output for the other 386** — asserting emptiness across all of them
+  would pin a coincidence, since the 182 may legitimately gain a genre when the vocabulary grows.
 - Recomputed whenever the labels change: `enrich` (new Book, 30-day refresh, member request) and `remap` (a new
   vocabulary or mapping version) write `book_genres` and `book_labels` together.
 - `entry_genres` stays her explicit choice of the twenty (0 rows on 15 Oct 2026; keeping it costs nothing). **Her tags
