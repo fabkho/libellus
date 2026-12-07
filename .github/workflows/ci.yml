@@ -124,6 +124,9 @@ jobs:
               - 'scripts/*backup*'
               - 'supabase/schema-snapshot/**'
               - 'scripts/schema-snapshot/**'
+              # The script that starts the stack and applies the migrations on it: this job's own
+              # setup, and the one file a change to which must run the database jobs.
+              - 'scripts/ci-supabase.sh'
             web:
               - *ci
               - 'web/**'
