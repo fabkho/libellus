@@ -19,7 +19,7 @@
 -- test made, never about how many rows a table holds.
 
 begin;
-select plan(57);
+select plan(58);
 
 create schema if not exists tests;
 
@@ -232,6 +232,16 @@ select throws_ok(
   format($$select public.save_reader_highlight(%L, %L, %L, 'epubcfi(/6/2!/4/2:0)', 0, 'sky', 'x', null, false, now())$$, :h1, :'ubik', :hash_a),
   '22023', 'highlight_invalid', 'he cannot take over the id of one of hers on his own entry');
 select is((tests.stored(:h1)).member_id, :'ada_id'::uuid, 'which stays hers');
+
+-- The refusal above must not depend on the server's PostgreSQL patch level: before 9c677791d3
+-- (CVE-2026-120154) the ON CONFLICT WHERE clause ran ahead of the update policy's USING check, so
+-- 22023 came from the upsert returning no row, and after it the USING check runs first and RLS
+-- raised 42501 instead. The function answers for itself now (SECURITY DEFINER, its own ownership
+-- checks), so the code is the same on both; this pins the posture that keeps it that way.
+select is(
+  (select prosecdef from pg_proc
+    where oid = 'public.save_reader_highlight(uuid, uuid, text, text, integer, text, text, text, boolean, timestamptz, timestamptz)'::regprocedure),
+  true, 'the function checks ownership itself, not through RLS: a collision is 22023 on every server build');
 
 select is(
   (public.save_reader_highlight(:h6, :'ubik', :hash_b, 'epubcfi(/6/12!/4/2,/1:0,/1:3)', 2, 'lamp', 'Ubik', null, false,

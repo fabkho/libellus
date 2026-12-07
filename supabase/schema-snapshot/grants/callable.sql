@@ -391,7 +391,7 @@ public.reset_entry_genres(uuid)  anon=no  authenticated=yes  security_definer=ye
 public.reset_entry_series(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.retry_import_job(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.save_push_subscription(text,text,text,text)  anon=no  authenticated=yes  security_definer=yes
-public.save_reader_highlight(uuid,uuid,text,text,integer,text,text,text,boolean,timestampwithtimezone,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=no
+public.save_reader_highlight(uuid,uuid,text,text,integer,text,text,text,boolean,timestampwithtimezone,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
 public.save_reader_place(uuid,text,real,text,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=no
 public.search_books(text,integer)  anon=no  authenticated=yes  security_definer=yes
 public.send_buddy_voice(uuid,uuid,uuid,text,integer,integer[],uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
