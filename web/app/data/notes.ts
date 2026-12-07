@@ -10,7 +10,7 @@ export { REPORT_REASONS, type ReportReason } from './buddyReads'
 
 /**
  * Notes on a Book, the data layer (docs/plans/book-notes.md; the database: supabase/migrations/20261116010000_book_notes.sql, the current
- * definition of every function in supabase/schema-snapshot/functions/public.*note*.sql). One call per function of the contract (docs/plans/book-notes/briefs/N1-database.md,
+ * definition of every function in supabase/schema-snapshot/functions/social/, public.*note*.sql). One call per function of the contract (docs/plans/book-notes/briefs/N1-database.md,
  * "Public functions"): a Book's chapters are shared by everyone who has the Book, every note has its own audience (`private`, `friends`,
  * `public`), and the database decides who sees what. Framework-free like every repository here (no Vue, no Nuxt, no auto-imports): it takes the
  * Supabase client and a connection word, so Vitest drives it in plain Node against the stack and a native port copies it 1:1.
