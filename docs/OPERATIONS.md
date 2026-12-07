@@ -21,6 +21,17 @@ writes the version and the notes from the conventional commits (CONTRIBUTING.md)
    release: a `fix:` or `perf:` is a patch, a `feat:` a minor, a `!` or `BREAKING CHANGE:` footer a major.
    The notes list *Features*, *Fixes*, *Performance* and *Reverts*; `docs`, `test`, `ci`, `build`,
    `refactor`, `style` and `chore` commits are left out (`release-please-config.json`).
+   **A dependency bump is a `chore`, so it does not release — and it cannot be made to.**
+   `.github/dependabot.yml` sets `prefix: chore` with `include: scope`, which is why every dependabot pull
+   request is titled `chore(deps): bump …`. `changelog-sections` only controls what the notes *show*: the
+   version is bumped by release-please's default strategy, which reacts to breaking changes, `feat` and `fix`
+   and nothing else, so listing a `deps` section would display the bumps without ever releasing them. The
+   consequence is the one that matters: **a merged dependency bump, including a security fix, sits on `main`
+   until the next `fix`/`feat` release.** That is the chosen cadence — bumps ride along with the next real
+   change rather than each cutting a release of its own. To ship one sooner, either merge a `feat`/`fix` beside
+   it or give dependabot `prefix: fix` (titles become `fix(deps): …`, which does bump a patch — but then every
+   dependabot wave releases). Neither is done up front; a security bump that must not wait is a reason to cut a
+   release deliberately.
 2. When `main` is in a state to ship, read the release pull request (it is the release notes and the
    What's new members will see, below) and **merge it**. Release-please rewrites it on every push to
    `main`, so a hand edit to its branch only lasts until the next merge: edit, then merge. A line in
