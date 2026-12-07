@@ -635,6 +635,19 @@ the server job now, so PR 6's "the preview says Tags: 4" reads its count from th
 to thread it through. PR 1 is bigger than it was written: the chip row is now the only content row in a shorter hero,
 so its two-line cap and reserved height must be measured at 360 px German again before the shots are taken.
 
+**Re-derived against the code on 7 Dec 2026, because the numbering below is not the order to build in.** Row 1 is
+four slices' worth of work wearing one number: `labels.ts`, a five-table migration, `enrich` writing labels, and
+the chip row all land in it, and only the "move `mapGenres` next to the resolver" part of it was already true
+(`supabase/functions/enrich/enrich.ts:350`, `handler.ts:148`) — that is done, the rest is unbuilt. Build it as
+four: **(1) the equivalence test** over the Books that have a `book_genres` row, as a `test` commit, which is the
+guard every later slice leans on and risks nothing; **(2)** `labels.ts` alone, pure and unit-tested, no database;
+**(3)** the migration and the remap backfill; **(4)** the chip row, which is the first thing a member ever sees.
+Everything after row 1 keeps its number. Two constraints that ordering exists to protect: **`GENRE_MAP_VERSION`
+is bumped exactly once, in row 5**, because `remapCandidates` re-queues every Book behind the version
+(`supabase/functions/enrich/store.ts:89`) — so vocabulary growth goes through a separate `LABEL_MAP_VERSION` and
+monthly curation never recomputes `book_genres`; and a migration is append-only, so row 3 cannot precede the
+module it imports or row 5's `book_genres_source` widening cannot move into an earlier file.
+
 | # | PR | Size | Tier | Visible value |
 |---|---|---|---|---|
 | 1 | **Tags on the Book page**: `labels.ts` (vocabulary, aliases, resolver, block list, tests incl. the prototype's false positives), migration (`labels`, `book_labels`, `book_tags`, `library_tags`, `enrich_save_tags`), `enrich` writes `book_labels` beside `book_genres` (equivalence test: no Book's genres move; the Google pass-through is part of it), `remap` backfill from stored signals (0 requests), the chip row with +N and a read-only sheet | L | hard | every Catalogue Book with Apple/Open Library/Wikidata/Google labels shows its tags (108 of 194 on 15 Oct 2026) |
@@ -642,7 +655,7 @@ so its two-line cap and reserved height must be measured at 360 px German again 
 | 3 | **Her own tags**: `entry_labels`, `add_entry_tag` / `remove_entry_tag` / `set_entry_tag_hidden` in `QUEUED_ACTIONS` and `sync_write` (and `set_entry_genres` / `reset_entry_genres` with them), the Tags sheet (yours, from the book with hide, the twenty as a nested picker, content notes), typeahead, device copy v2 | M–L | hard (or Sonnet high) | she adds *Comfort read*, *Summer*, hides *Spicy* |
 | 4 | **Library filter by tag**: the facet, AND, counts, search above twelve, view-bar chips | S–M | normal | "all my Christmas romances" in two taps |
 | 5 | **The DNB in `enrich`**: ISBN lookup for German Books, 653/655/VLB parsed, codes dropped, `source: 'dnb'`; `label-candidates.ts`; curated `genre_ids` feed `mapGenres` (new `GENRE_MAP_VERSION`, `remap`; the `book_genres_source` check widened to `dnb` on top of its four values) | M | normal | tropes for German Books (14 vs 4 in the sample); German romance gets *Romance* reliably |
-| 6 | **Hardcover CSV tags** → her tags; the preview's count | S | normal | a Hardcover member keeps her tags |
+| 6 | **Hardcover's Content Warnings and Moods** → vocabulary candidates, not her tags (question 10, answered 7 Dec 2026: the export's labels are the crowd's, with `count` naming how many readers; its Genres are nationalities and settings, and are not imported) | S | normal | a Hardcover member's content notes fill from what other readers warned about |
 | 7 | **Profile drill-down**: tag pills in the genre reads sheet; Regal export's `genre` (and its comment) | S | normal | "what kind of romance did I read this year" |
 | 8 | **Curation round 1**: the first candidates report, 10–20 tags with German names, `remap` | S | simple | more Books with tags; then monthly |
 
