@@ -53,7 +53,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.3",
-    "nuxt": "^4.7.1",
+    "nuxt": "~4.6.4",
     "papaparse": "^5.7.1",
     "pinia": "^4.1.0",
     "thumbhash": "^0.1.1",
