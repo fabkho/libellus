@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.3](https://github.com/fabkho/libellus/compare/v1.52.2...v1.52.3) (2026-12-11)
+
+
+### Fixes
+
+* **deps:** hold nuxt at the 4.6 line, whose build of the shelf's chunk loads ([#658](https://github.com/fabkho/libellus/issues/658)) ([56d330d](https://github.com/fabkho/libellus/commit/56d330deff2df4d76d955af921da5293d50e1ec8))
+
 ## [1.52.2](https://github.com/fabkho/libellus/compare/v1.52.1...v1.52.2) (2026-12-07)
 
 
