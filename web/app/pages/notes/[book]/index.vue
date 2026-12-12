@@ -4,7 +4,7 @@
 // (her own chapter, which only she sees and which keeps later chapters closed for her), then one row a chapter (number, count, the faces of the authors she may see, a dot for what is new) and
 // "The whole book" last. A chapter not open to her is **veiled**: number, count and "hidden", never faces or a dot, and opening it asks first ("Show it anyway?", kept on this device).
 // While nobody has made the chapters, the page asks one question, "How many chapters does this book have?"; a member without the Book (`canWrite` false) only reads: "No chapters yet." and
-// the Book's own *Add to Library*. The ⋯ holds *Add chapters*; chapters are never removed from here. A Book hidden from her followers says in one line that her friends see her notes anyway.
+// the Book's own *Add to Library*. The ⋯ holds *Add chapters*, and *Chapter count* only while the page says the count is hers to change (`chapterEdit`); chapters are never removed from here. A Book hidden from her followers says in one line that her friends see her notes anyway.
 //
 // The whole page is one call (`book_notes`), read when it opens, when the app comes back to the front and on Refresh. No Realtime: this route never loads the live client
 // (tests/notes-entry.test.ts). Offline: what was read stays, writes say Offline.
@@ -128,6 +128,7 @@ const onChapter = computed(() => {
 const chapterOpen = ref(false)
 const menuOpen = ref(false)
 const addOpen = ref(false)
+const countOpen = ref(false)
 
 /** The chapters are made (by her, or somebody was first and her page shows theirs). */
 const making = (count: number) => store.setChapters(bookId.value, count)
@@ -238,10 +239,12 @@ function back() {
       <template v-if="room">
         <NotesChapterSheet v-model:open="chapterOpen" :book-id="bookId" :room="room" />
         <NotesAddChaptersSheet v-model:open="addOpen" :book-id="bookId" :chapter-count="room.chapterCount" />
+        <NotesChapterCountSheet v-if="page.chapterEdit" v-model:open="countOpen" :book-id="bookId" :room="room" :chapter-edit="page.chapterEdit" />
         <UiSheet v-model:open="menuOpen" :title="t('notes.menu.title')" :cancel="false" :action="t('notes.done')" testid="notes.menu" @action="menuOpen = false">
           <div class="pt-xs pb-lg">
             <UiRowGroup>
               <UiRow as="button" icon="plus" :label="t('notes.menu.add')" chevron data-testid="notes.menu.add" @click="(menuOpen = false), (addOpen = true)" />
+              <UiRow v-if="page.chapterEdit" as="button" icon="contents" :label="t('notes.menu.count')" chevron data-testid="notes.menu.count" @click="(menuOpen = false), (countOpen = true)" />
             </UiRowGroup>
           </div>
         </UiSheet>

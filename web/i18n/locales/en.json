@@ -2541,10 +2541,18 @@
       "action": "Add",
       "adding": "Adding…"
     },
+    "editCount": {
+      "title": "Chapter count",
+      "label": "Number of chapters",
+      "action": "Save",
+      "saving": "Saving…",
+      "owner": "An administrator changes the count for everyone here. A chapter holding a note is not removed: the change is refused instead."
+    },
     "menu": {
       "label": "Notes options",
       "title": "Notes",
-      "add": "Add chapters"
+      "add": "Add chapters",
+      "count": "Chapter count"
     },
     "chapterSheet": {
       "title": "Which chapter are you on?",

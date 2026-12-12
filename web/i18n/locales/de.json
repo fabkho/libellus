@@ -2541,10 +2541,18 @@
       "action": "Hinzufügen",
       "adding": "Füge hinzu …"
     },
+    "editCount": {
+      "title": "Kapitelzahl",
+      "label": "Anzahl der Kapitel",
+      "action": "Speichern",
+      "saving": "Speichere …",
+      "owner": "Hier ändert eine Administratorin oder ein Administrator die Kapitelzahl für alle. Ein Kapitel mit einer Notiz wird nicht entfernt: Die Änderung wird abgelehnt."
+    },
     "menu": {
       "label": "Optionen für Notizen",
       "title": "Notizen",
-      "add": "Kapitel hinzufügen"
+      "add": "Kapitel hinzufügen",
+      "count": "Kapitelzahl"
     },
     "chapterSheet": {
       "title": "Bei welchem Kapitel bist du?",
