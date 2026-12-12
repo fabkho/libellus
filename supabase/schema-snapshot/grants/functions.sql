@@ -346,6 +346,8 @@ grant execute on function public.session_likers(uuid) to authenticated;
 grant execute on function public.session_likers(uuid) to service_role;
 grant execute on function public.set_avatar(text) to authenticated;
 grant execute on function public.set_avatar(text) to service_role;
+grant execute on function public.set_book_chapter_count(uuid,integer) to authenticated;
+grant execute on function public.set_book_chapter_count(uuid,integer) to service_role;
 grant execute on function public.set_book_chapters(uuid,integer) to authenticated;
 grant execute on function public.set_book_chapters(uuid,integer) to service_role;
 grant execute on function public.set_buddy_hand(uuid,integer) to authenticated;

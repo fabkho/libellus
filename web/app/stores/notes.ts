@@ -166,6 +166,38 @@ export const useNotesStore = defineStore('notes', () => {
     return null
   }
 
+  /**
+   * Corrects the chapter count while the Book holds no note at all (`chapterEdit: 'free'`); `chapter_has_notes` once one does —
+   * any direction, any count, and the database says nothing about which chapter holds it. The page is read again (the ids of the
+   * chapters there are kept).
+   */
+  async function setChapterCount(bookId: string, count: number): Promise<NoteErrorCode | null> {
+    const r = repo()
+    if (!r) return 'offline'
+    const since = epoch
+    const answer = await r.setChapterCount(bookId, count)
+    if (stale(since)) return 'not_signed_in'
+    if (answer.error) return answer.error
+    return loadPage(bookId)
+  }
+
+  /**
+   * The instance owner's way in (`chapterEdit: 'override'`): the room's count, whatever notes are there, logged by the database.
+   * The page is read again, as after a correction (`not_owner` for everyone else). A room the store has no page for is
+   * `not_found`, not `offline`: nothing about it will change by trying again (`offline` is in RETRYABLE_NOTE_ERRORS).
+   */
+  async function ownerSetChapterCount(roomId: string, count: number): Promise<NoteErrorCode | null> {
+    const found = roomById(roomId)
+    const r = repo()
+    if (!r) return 'offline'
+    if (!found) return 'not_found'
+    const since = epoch
+    const answer = await r.ownerSetChapterCount(roomId, count)
+    if (stale(since)) return 'not_signed_in'
+    if (answer.error) return answer.error
+    return loadPage(found.bookId)
+  }
+
   /** Adds chapters at the end; the page is read again (the ids of the ones there are kept). */
   async function addChapters(bookId: string, count: number): Promise<NoteErrorCode | null> {
     const room = roomOf(bookId)
@@ -768,6 +800,8 @@ export const useNotesStore = defineStore('notes', () => {
     roomById,
     loadPage,
     setChapters,
+    setChapterCount,
+    ownerSetChapterCount,
     addChapters,
     setChapter,
     refresh,

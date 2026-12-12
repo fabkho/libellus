@@ -2638,6 +2638,7 @@
       "notes_need_book": "Add this book to your Library to write notes.",
       "notes_public_off": "Everyone is paused right now. Pick Friends or Only me.",
       "chapters_already_set": "Somebody already made the chapters. Here they are.",
+      "chapter_has_notes": "This book already has notes, so its chapter count can’t be changed.",
       "invalid_count": "A book has 1 to 300 chapters.",
       "invalid_chapter": "That chapter doesn’t exist.",
       "invalid_visibility": "That choice isn’t available.",

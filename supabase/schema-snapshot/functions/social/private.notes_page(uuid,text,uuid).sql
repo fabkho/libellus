@@ -9,16 +9,21 @@ declare
   v_chapter  integer;
   v_finished boolean;
   v_parts    integer;
+  v_notes    boolean;
   v_chapters jsonb;
 begin
   if p_room is null then
-    return jsonb_build_object('workKey', p_work_key, 'canWrite', private.has_work(p_viewer, p_work_key), 'room', null);
+    return jsonb_build_object('workKey', p_work_key, 'canWrite', private.has_work(p_viewer, p_work_key),
+                              'chapterEdit', null, 'room', null);
   end if;
 
   v_me := private.note_chapter(p_viewer, p_room);
   v_chapter := (v_me ->> 'chapter')::integer;
   v_finished := (v_me ->> 'finished')::boolean;
   select count(*)::integer into v_parts from public.room_sections s where s.room_id = p_room and s.kind = 'part';
+  v_notes := exists (select 1 from public.room_messages m
+                       join public.room_sections s on s.id = m.section_id
+                      where s.room_id = p_room and s.kind = 'part');
 
   with v as materialized (
     select n.section_id, n.author_id, n.created_at
@@ -68,6 +73,10 @@ begin
   return jsonb_build_object(
     'workKey', p_work_key,
     'canWrite', private.has_work(p_viewer, p_work_key),
+    'chapterEdit', case
+                     when not v_notes and private.has_work(p_viewer, p_work_key) then 'free'
+                     when private.is_instance_owner() then 'override'
+                   end,
     'room', jsonb_build_object('id', p_room, 'chapterCount', v_parts, 'me', v_me, 'chapters', v_chapters));
 end;
 $function$

@@ -390,6 +390,7 @@
   "public.series_works": "catalogue",
   "public.session_likers": "social",
   "public.set_avatar": "account",
+  "public.set_book_chapter_count": "social",
   "public.set_book_chapters": "social",
   "public.set_buddy_hand": "buddy",
   "public.set_buddy_sections": "buddy",

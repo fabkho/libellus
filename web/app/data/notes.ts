@@ -31,6 +31,7 @@ export const NOTE_ERROR_CODES = [
   'notes_need_book',
   'notes_public_off',
   'chapters_already_set',
+  'chapter_has_notes',
   'invalid_count',
   'invalid_chapter',
   'invalid_visibility',
@@ -92,8 +93,13 @@ export type NotesChapter = { id: string; position: number; kind: 'part' | 'end';
 
 export type NotesRoom = { id: string; chapterCount: number; me: NoteMe; chapters: NotesChapter[] }
 
-/** The Notes page of a Book: `room` is null while nobody has set the chapters; `canWrite`: she has the Book in her Library. */
-export type NotesPage = { workKey: string; canWrite: boolean; room: NotesRoom | null }
+/**
+ * The Notes page of a Book: `room` is null while nobody has set the chapters; `canWrite`: she has the Book in her Library.
+ * `chapterEdit` is which way she may change the chapter count, decided by the database beside `canWrite`: `free` (no chapter
+ * of the Book holds a note, so `set_book_chapter_count` takes it), `override` (she is the instance owner: `ownerSetChapterCount`),
+ * or null (neither call would be accepted).
+ */
+export type NotesPage = { workKey: string; canWrite: boolean; chapterEdit: 'free' | 'override' | null; room: NotesRoom | null }
 
 /** The quote of the note a reply answers: its excerpt and author when she may see it, "hidden" when she may not, "removed" for a tombstone. Never words in the last two. */
 export type NoteQuote = { kind: 'note'; id: string; author: MemberCard; excerpt: string; /** The note is a voice note: no words, the app says "Voice message". */ voice: boolean } | { kind: 'hidden' } | { kind: 'removed' }
@@ -165,7 +171,7 @@ export const CHAPTERS_MAX = 300
 type CardJson = Parameters<typeof cardFromJson>[0]
 type MeJson = { chapter: number; finished: boolean; hand: boolean; auto: { chapter: number; finished: boolean } }
 type ChapterJson = { id: string; position: number; kind: 'part' | 'end'; count: number; unread: number; open: boolean; faces: CardJson[] | null }
-type PageJson = { workKey: string; canWrite: boolean; room: null | { id: string; chapterCount: number; me: MeJson; chapters: ChapterJson[] } }
+type PageJson = { workKey: string; canWrite: boolean; chapterEdit?: 'free' | 'override' | null; room: null | { id: string; chapterCount: number; me: MeJson; chapters: ChapterJson[] } }
 type QuoteJson = { hidden: true } | { removed: true } | { id: string; author: CardJson; excerpt: string; voice?: boolean }
 type NoteJson = {
   id: string
@@ -214,6 +220,7 @@ export function pageFromJson(json: PageJson): NotesPage {
   return {
     workKey: json.workKey,
     canWrite: Boolean(json.canWrite),
+    chapterEdit: json.chapterEdit === 'free' || json.chapterEdit === 'override' ? json.chapterEdit : null,
     room: room
       ? {
           id: room.id,
@@ -302,6 +309,26 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
     summary: (bookId: string) => call<SummaryJson, NotesSummary>('notes_summary', { p_book: bookId }, summaryFromJson),
     /** Makes the Book's chapters, once (any member with the Book): `chapters_already_set` when somebody was first, then the page is asked again. */
     setChapters: (bookId: string, count: number) => call<PageJson, NotesPage>('set_book_chapters', { p_book: bookId, p_count: count }, pageFromJson),
+    /**
+     * Corrects the count (`set_book_chapter_count`, the page's `chapterEdit: 'free'`): the gate is the chapters' notes, so
+     * `chapter_has_notes` means some chapter of the Book holds a note (a tombstone included) and the count is not a member's to
+     * change — any direction, any count. A note on *The whole book* is in no chapter and does not block. The answer is the new
+     * count and the old (`was`).
+     */
+    setChapterCount: (bookId: string, count: number) =>
+      call<{ chapterCount: number; was: number }, { chapterCount: number; was: number }>('set_book_chapter_count', { p_book: bookId, p_count: count }, (j) => ({
+        chapterCount: Number(j.chapterCount),
+        was: Number(j.was),
+      })),
+    /**
+     * The instance owner's way in (`owner_set_chapter_count`, keyed on the room, not the Book: the page's `chapterEdit: 'override'`):
+     * it may remove chapters that hold notes, so it is logged. Refused for everyone else (`not_owner`).
+     */
+    ownerSetChapterCount: (roomId: string, count: number) =>
+      call<{ chapterCount: number; was: number }, { chapterCount: number; was: number }>('owner_set_chapter_count', { p_room: roomId, p_count: count }, (j) => ({
+        chapterCount: Number(j.chapterCount),
+        was: Number(j.was),
+      })),
     /** Adds chapters at the end (before *The whole book*); the ones there keep their ids and notes. */
     addChapters: (roomId: string, count: number) => call('add_book_chapters', { p_room: roomId, p_count: count }, nothing),
     /** Her chapter by hand (`chapter`), or *I've finished* (`finished`), or null for Automatic. */
