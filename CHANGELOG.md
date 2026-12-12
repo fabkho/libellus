@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.53.0](https://github.com/fabkho/libellus/compare/v1.52.3...v1.53.0) (2026-12-12)
+
+
+### Features
+
+* **db:** the chapter count is editable while no note exists, and the instance owner always ([#660](https://github.com/fabkho/libellus/issues/660)) ([ee4ece6](https://github.com/fabkho/libellus/commit/ee4ece61028990ab194bada6066fb4f2fc6afa45))
+* **notes:** the chapter count can be changed from the menu while no chapter holds a note ([#662](https://github.com/fabkho/libellus/issues/662)) ([d6d9ffd](https://github.com/fabkho/libellus/commit/d6d9ffdb1ef929e92f4b0ee64a0c9b7cd5836d21))
+
 ## [1.52.3](https://github.com/fabkho/libellus/compare/v1.52.2...v1.52.3) (2026-12-11)
 
 
