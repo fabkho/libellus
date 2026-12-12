@@ -10,7 +10,6 @@ declare
   v_key    text;
   v_room   public.rooms;
   v_parts  integer;
-  v_used   integer;
 begin
   if v_caller is null then
     raise exception 'not_signed_in' using errcode = '42501';
@@ -39,15 +38,14 @@ begin
   -- The room's lock, the one add_book_chapters takes: a concurrent add or correct waits here.
   perform private.notes_lock('notes_room', v_room.id::text);
   select count(*)::integer into v_parts from public.room_sections s where s.room_id = v_room.id and s.kind = 'part';
-  select coalesce(max(s.position), 0)::integer into v_used
-    from public.room_messages m
-    join public.room_sections s on s.id = m.section_id
-   where s.room_id = v_room.id and s.kind = 'part';
-  if p_count < v_used then
-    raise exception 'chapter_has_notes' using errcode = 'PT409';
-  end if;
 
   if p_count <> v_parts then
+    -- The gate: one note anywhere in the Book's chapters, and no member edits the count (either way).
+    -- Book-level, so the answer never says which chapter holds it.
+    if exists (select 1 from public.room_messages m where m.room_id = v_room.id) then
+      raise exception 'chapter_has_notes' using errcode = 'PT409';
+    end if;
+
     perform private.note_rate(v_caller, 'chapters', 20, interval '1 day');
     if p_count > v_parts then
       update public.room_sections set position = (p_count + 1)::smallint where room_id = v_room.id and kind = 'end';

@@ -167,8 +167,9 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Corrects the chapter count: only chapters at the end that hold no note from anyone go (`chapter_has_notes` when
-   * the count asked for would take one). The page is read again (the ids of the chapters there are kept).
+   * Corrects the chapter count while the Book holds no note at all (`chapterEdit: 'free'`); `chapter_has_notes` once one does —
+   * any direction, any count, and the database says nothing about which chapter holds it. The page is read again (the ids of the
+   * chapters there are kept).
    */
   async function setChapterCount(bookId: string, count: number): Promise<NoteErrorCode | null> {
     const r = repo()
@@ -178,6 +179,21 @@ export const useNotesStore = defineStore('notes', () => {
     if (stale(since)) return 'not_signed_in'
     if (answer.error) return answer.error
     return loadPage(bookId)
+  }
+
+  /**
+   * The instance owner's way in (`chapterEdit: 'override'`): the room's count, whatever notes are there, logged by the database.
+   * The page is read again, as after a correction (`not_owner` for everyone else).
+   */
+  async function ownerSetChapterCount(roomId: string, count: number): Promise<NoteErrorCode | null> {
+    const found = roomById(roomId)
+    const r = repo()
+    if (!r || !found) return 'offline'
+    const since = epoch
+    const answer = await r.ownerSetChapterCount(roomId, count)
+    if (stale(since)) return 'not_signed_in'
+    if (answer.error) return answer.error
+    return loadPage(found.bookId)
   }
 
   /** Adds chapters at the end; the page is read again (the ids of the ones there are kept). */
@@ -783,6 +799,7 @@ export const useNotesStore = defineStore('notes', () => {
     loadPage,
     setChapters,
     setChapterCount,
+    ownerSetChapterCount,
     addChapters,
     setChapter,
     refresh,

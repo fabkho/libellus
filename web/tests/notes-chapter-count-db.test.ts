@@ -8,8 +8,9 @@ import { makeChapters, notesOf, shelveBook, sharedBook, writeNote } from './supp
 /**
  * Correcting a Book's chapter count through the store and the repository, on the real stack (stores/notes.ts →
  * data/notes.ts → `public.set_book_chapter_count`, supabase/migrations/20261211010000_set_book_chapter_count.sql; the
- * rules are pgTAP's, supabase/tests/book_notes_rules_test.sql). What this keeps: a refusal that can never succeed
- * arrives as its code `chapter_has_notes` — never `unknown`, which RETRYABLE_NOTE_ERRORS would retry for ever (the
+ * rules are pgTAP's, supabase/tests/book_notes_rules_test.sql). What this keeps: the gate is the Book's, so one note
+ * anywhere refuses every count change (down and up alike), and a refusal that can never succeed arrives as its code
+ * `chapter_has_notes` — never `unknown`, which RETRYABLE_NOTE_ERRORS would retry for ever (the
  * 42501 defect of #639 again) — and a correction that goes through reads the page again, so the list redraws with the
  * chapters there are. The store runs as it does in Nuxt (tests/notes-store.test.ts stands the auto-imports in), the
  * repository answers through real RPCs (tests/notes-db.test.ts).
@@ -26,7 +27,7 @@ beforeAll(async () => {
   ;[ida, anna] = await Promise.all([signUpMember(), signUpMember()])
 })
 
-/** A Book both have, its chapters made by Ida (20: a count typed one digit too long), and a note in chapter 10. */
+/** A Book both have, its chapters made by Ida (20: a count typed one digit too long), and a note of Anna's in one chapter. */
 async function bookWith(parts: number, noteIn: number | null = null) {
   const snapshot = sharedBook('Corrected Count')
   const [idaBook] = await Promise.all([shelveBook(ida, snapshot), shelveBook(anna, snapshot)])
@@ -71,10 +72,12 @@ describe('correcting the chapter count', () => {
     const notes = await store()
     expect(await notes.loadPage(bookId)).toBeNull()
 
-    // 7 would remove chapter 10, which holds a note Anna wrote (private: Ida cannot even see it).
-    const answer = await notes.setChapterCount(bookId, 7)
-    expect(answer).toBe('chapter_has_notes')
-    expect(isRetryableNoteError(answer!)).toBe(false)
+    // Anna's note in chapter 10 (private: Ida cannot even see it) closes the whole Book's count, and it closes it in
+    // both directions: 7 takes that chapter, 25 takes none, and 25 is refused just the same.
+    const down = await notes.setChapterCount(bookId, 7)
+    expect(down).toBe('chapter_has_notes')
+    expect(isRetryableNoteError(down!)).toBe(false)
+    expect(await notes.setChapterCount(bookId, 25)).toBe('chapter_has_notes')
     expect(notes.pageOf(bookId)!.room!.chapterCount).toBe(12)
     expect(notes.pageOf(bookId)!.room!.chapters).toHaveLength(13)
   })

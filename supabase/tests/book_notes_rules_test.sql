@@ -5,15 +5,17 @@
 --
 -- One chapter list per Work: set once (a second edition of the Work gets chapters_already_set and the
 -- same room), editions tied by Open Library or ISBN share it, a title match does not, no Notes on a
--- Manual book; chapters are added at the end with their ids kept and removed at the end only while no
--- note (a tombstone included) is in them. Her chapter: the worked examples of the plan (43 chapters,
+-- Manual book; chapters are added at the end with their ids kept, and a member changes the count (down or up,
+-- chapters at the end) only while the Book holds no note (a tombstone included) at all — the owner's decision of
+-- 7 December 2026, a Book-level gate; the instance owner always may (20261211010000_set_book_chapter_count.sql).
+-- Her chapter: the worked examples of the plan (43 chapters,
 -- page 119 of 384 is chapter 13, 50 % is 21, a finished read, no read, two editions, her hand both
 -- ways, Automatic). The limits. Reports, the owner's switch and removal, the record's purge. block()
 -- and can_see_photo through a note. Her account deleted. Who sees a note: book_notes_test.sql.
 -- Assertions ask about rows this test made, never counts of a table.
 
 begin;
-select plan(145);
+select plan(153);
 
 create schema if not exists tests;
 
@@ -191,7 +193,7 @@ select is(private.book_work_key(:'e3'), 'b:' || :'e3', 'a title match is not tru
 select tests.act_as(:'n');
 select is(tests.outcome(format('select public.set_book_chapters(%L, 5)', :'e1')), 'PT403 notes_need_book',
   'without an entry of the Work she cannot set chapters');
-select is(public.book_notes(:'e1'), jsonb_build_object('workKey', 'w:' || :'w', 'canWrite', false, 'room', null),
+select is(public.book_notes(:'e1'), jsonb_build_object('workKey', 'w:' || :'w', 'canWrite', false, 'chapterEdit', null, 'room', null),
   'book_notes before anyone set them: no room');
 select tests.act_as(:'x');
 select is(tests.outcome(format('select public.set_book_chapters(%L, 0)', :'e1')), '22023 invalid_count', '0 chapters: invalid_count');
@@ -295,9 +297,9 @@ select is(public.owner_set_chapter_count(:'room', 50) ->> 'chapterCount', '50', 
 reset role;
 select is(tests.end_of(:'room') ->> 'position', '51', '(The whole book after them)');
 
--- A member corrects the count too: the rule the plan decided (docs/plans/book-notes.md, 2.2 "Removing":
--- only chapters at the end that hold no note from anyone) and the owner's resize, without the moderation
--- log. Her own Book of 20, one digit too many.
+-- A member corrects the count too, while the Book holds no note at all: the owner's decision (7 December 2026,
+-- replacing the plan's per-chapter rule and 721fe8ec's) is a Book-level gate — with one note anywhere in the
+-- Book's chapters, no member edits the count at all, either way. Her own Book of 20, one digit too many.
 select tests.member('cc@rules.test', 'Cleo') as cc_me \gset
 select tests.act_as(:'cc_me');
 select (public.add_to_library(tests.snap('Corrected Book', 384))).id as cc_e \gset
@@ -307,8 +309,9 @@ select tests.tie(:'cc_book', null, 'openlibrary') as cc_work \gset
 select tests.act_as(:'cc_me');
 select public.set_book_chapters(:'cc_book', 20) -> 'room' ->> 'id' as cc_room \gset
 select tests.section_ids(:'cc_room') as cc_ids \gset
+select is(public.book_notes(:'cc_book') ->> 'chapterEdit', 'free', 'no note in the Book: the page offers the count (chapterEdit free)');
 select is(public.set_book_chapter_count(:'cc_book', 7), '{"chapterCount": 7, "was": 20}'::jsonb,
-  'a member removes the empty 8th to 20th');
+  'a member lowers 20 to 7 while no chapter holds a note');
 reset role;
 select is((select count(*)::integer from public.room_sections where room_id = :'cc_room'::uuid and kind = 'part'),
   7, 'and the parts above 7 are gone');
@@ -317,30 +320,45 @@ select is(tests.end_of(:'cc_room'), jsonb_build_object('id', (:'cc_ids'::uuid[])
   'The whole book keeps its id and is last, at 8');
 select tests.act_as(:'cc_me');
 select is(public.set_book_chapter_count(:'cc_book', 12), '{"chapterCount": 12, "was": 7}'::jsonb,
-  'and raises the count again');
+  'and raises 7 to 12, still with no note');
 reset role;
-select tests.section_ids(:'cc_room') as cc_ids12 \gset
 select is((select count(*)::integer from public.room_sections where room_id = :'cc_room'::uuid and kind = 'part'),
   12, 'five parts more');
 select is(tests.end_of(:'cc_room') ->> 'position', '13', 'The whole book moves up to 13');
+select tests.act_as(:'cc_me');
+select is(public.set_book_chapter_count(:'cc_book', 20) ->> 'chapterCount', '20', 'and back up to 20, no note yet');
+reset role;
+select tests.section_ids(:'cc_room') as cc_ids20 \gset
 
--- A note she cannot see still holds its chapter: no note from anyone, whoever wrote it and whoever may see it.
+-- One note in chapter 3, which she cannot see (Cora's, Only me, in another edition of the Work), and the Book's
+-- count is nobody's to edit: not down to 7 (which would keep chapter 3), and not up to 25 either.
 select tests.member('co@rules.test', 'Cora') as co_me \gset
 select tests.act_as(:'co_me');
 select (public.add_to_library(tests.snap('Corrected Book, other edition', 400))).id as co_e \gset
 reset role;
 select tests.tie(tests.book_of(:'co_e'), :'cc_work', 'isbn');
 select tests.act_as(:'co_me');
-select tests.note(:'cc_room', 10, 'Cora, hidden in chapter 10', 'private') as co_note \gset
+select tests.note(:'cc_room', 3, 'Cora, hidden in chapter 3', 'private') as co_note \gset
 reset role;
 select tests.act_as(:'cc_me');
 select is(tests.outcome(format('select public.set_book_chapter_count(%L, 7)', :'cc_book')), 'PT409 chapter_has_notes',
-  'never below the highest chapter holding a note');
+  'a note in chapter 3 blocks lowering 20 to 7, which would keep it');
+select is(tests.outcome(format('select public.set_book_chapter_count(%L, 25)', :'cc_book')), 'PT409 chapter_has_notes',
+  'and blocks raising 20 to 25 too: the gate is the edit, not the direction');
 reset role;
 select is((select count(*)::integer from public.room_sections where room_id = :'cc_room'::uuid and kind = 'part'),
-  12, 'nothing changed: still 12 parts');
-select is(tests.end_of(:'cc_room') ->> 'position', '13', 'and The whole book is where it was');
-select is(tests.section_ids(:'cc_room'), :'cc_ids12'::uuid[], 'and the sections are the ones there were');
+  20, 'a refusal changes nothing: still 20 parts');
+select is(tests.end_of(:'cc_room') ->> 'position', '21', 'The whole book where it was');
+select is(tests.section_ids(:'cc_room'), :'cc_ids20'::uuid[], 'and the sections are the ones there were');
+select is(public.book_notes(:'cc_book') -> 'chapterEdit', 'null'::jsonb, 'a member on a Book with notes: no count editor');
+select tests.act_as(:'boss');
+select is(public.owner_set_chapter_count(:'cc_room', 7) -> 'chapterCount', '7', 'the instance owner may, where the member is refused');
+select is(public.book_notes(:'cc_book') ->> 'chapterEdit', 'override', 'and the page says which call it is (chapterEdit override)');
+reset role;
+select is((select reason from private.note_moderation_log where action = 'chapter_count' and room_id = :'cc_room'::uuid),
+  'chapters 20 -> 7', 'the owner''s removal of noted chapters is in her record');
+select is((select count(*)::integer from public.room_sections where room_id = :'cc_room'::uuid and kind = 'part'),
+  7, 'and it took the chapters the member could not');
 
 -- Who may correct, and what counts.
 select tests.act_as(:'n');
@@ -352,11 +370,15 @@ select is(tests.outcome(format('select public.set_book_chapter_count(%L, 0)', :'
 select is(tests.outcome(format('select public.set_book_chapter_count(%L, 301)', :'cc_book')), '22023 invalid_count',
   '301 chapters: invalid_count');
 
--- The count that is there: not an error, and nothing changes.
-select is(public.set_book_chapter_count(:'cc_book', 12), '{"chapterCount": 12, "was": 12}'::jsonb,
-  'the same count again is no error');
+-- The count that is there: not an error, and nothing changes. The gate is the edit, not the call: a no-op is
+-- no edit, so a Book with notes answers it as it answers one without.
 reset role;
-select is(tests.section_ids(:'cc_room'), :'cc_ids12'::uuid[], 'and nothing changes');
+select tests.section_ids(:'cc_room') as cc_ids7 \gset
+select tests.act_as(:'cc_me');
+select is(public.set_book_chapter_count(:'cc_book', 7), '{"chapterCount": 7, "was": 7}'::jsonb,
+  'the same count again is no error, even with a note in the Book');
+reset role;
+select is(tests.section_ids(:'cc_room'), :'cc_ids7'::uuid[], 'and nothing changes');
 select tests.act_as(:'cc_me');
 select (public.add_to_library(tests.snap('Corrected Book, no chapters yet', 300))).id as cc_e2 \gset
 reset role;
