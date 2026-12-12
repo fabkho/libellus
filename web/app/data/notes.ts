@@ -95,8 +95,8 @@ export type NotesRoom = { id: string; chapterCount: number; me: NoteMe; chapters
 
 /**
  * The Notes page of a Book: `room` is null while nobody has set the chapters; `canWrite`: she has the Book in her Library.
- * `chapterEdit` is which way she may change the chapter count, decided by the database beside `canWrite`: `free` (the Book
- * holds no note at all, so `set_book_chapter_count` takes it), `override` (she is the instance owner: `ownerSetChapterCount`),
+ * `chapterEdit` is which way she may change the chapter count, decided by the database beside `canWrite`: `free` (no chapter
+ * of the Book holds a note, so `set_book_chapter_count` takes it), `override` (she is the instance owner: `ownerSetChapterCount`),
  * or null (neither call would be accepted).
  */
 export type NotesPage = { workKey: string; canWrite: boolean; chapterEdit: 'free' | 'override' | null; room: NotesRoom | null }
@@ -310,9 +310,10 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
     /** Makes the Book's chapters, once (any member with the Book): `chapters_already_set` when somebody was first, then the page is asked again. */
     setChapters: (bookId: string, count: number) => call<PageJson, NotesPage>('set_book_chapters', { p_book: bookId, p_count: count }, pageFromJson),
     /**
-     * Corrects the count (`set_book_chapter_count`, the page's `chapterEdit: 'free'`): the whole Book's gate is the notes in it, so
-     * `chapter_has_notes` means the Book holds a note somewhere and its count is not a member's to change — any direction, any count.
-     * The answer is the new count and the old (`was`).
+     * Corrects the count (`set_book_chapter_count`, the page's `chapterEdit: 'free'`): the gate is the chapters' notes, so
+     * `chapter_has_notes` means some chapter of the Book holds a note (a tombstone included) and the count is not a member's to
+     * change — any direction, any count. A note on *The whole book* is in no chapter and does not block. The answer is the new
+     * count and the old (`was`).
      */
     setChapterCount: (bookId: string, count: number) =>
       call<{ chapterCount: number; was: number }, { chapterCount: number; was: number }>('set_book_chapter_count', { p_book: bookId, p_count: count }, (j) => ({

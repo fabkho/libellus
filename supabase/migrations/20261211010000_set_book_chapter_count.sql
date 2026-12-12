@@ -4,8 +4,11 @@
 -- "Removing" and the per-chapter rule an earlier draft of this file implemented): the gate is the
 -- Book's, not a chapter's. While no chapter of the Book's room holds a single public.room_messages row
 -- — anyone's, any audience, a tombstone included — any member with the Book may set the count freely,
--- down or up, removing or adding chapters at the end. The moment one does, no member may change the
--- count at all, in either direction; the instance owner always may, through
+-- down or up, removing or adding chapters at the end. Only a row on a 'part' section counts: a note on
+-- the room's one 'end' section (*The whole book*) is not in a chapter, and a count change only moves that
+-- section's position, never a row of it; a row whose section_id is null belongs to no chapter either, so
+-- the join through public.room_sections drops it and it does not block. The moment a part holds one, no
+-- member may change the count at all, in either direction; the instance owner always may, through
 -- public.owner_set_chapter_count (unchanged: keyed on the room, logged, and still never below the
 -- highest chapter holding a note).
 --
@@ -13,9 +16,9 @@
 -- member function that removes chapters "would tell her [a chapter with a note] exists", because
 -- whether a chapter holds one may depend on notes she cannot see. The owner overruled that concern on
 -- purpose: under this gate a refusal no longer depends on where a note is or on which count is asked
--- for, so it says exactly one thing — this Book has notes — and a member probing counts learns nothing
--- about any chapter. The per-chapter rule an earlier draft of this file had did leak: probing counts
--- binary-searched the highest chapter holding a note.
+-- for, so it says exactly one thing — a chapter of this Book holds a note — and a member probing counts
+-- learns nothing about any chapter. The per-chapter rule an earlier draft of this file had did leak:
+-- probing counts binary-searched the highest chapter holding a note.
 --
 --   public.set_book_chapter_count(p_book uuid, p_count integer) returns jsonb
 --
@@ -27,9 +30,9 @@
 -- Refusals, as stable messages (the client maps by message): not_signed_in 42501; not_found PT404
 -- (a Book that is not hers, or one whose chapters nobody has made yet); notes_unavailable 22023 (a
 -- Manual book, no Work); invalid_count 22023 (p_count outside 1..300); notes_need_book PT403 (no
--- entry of the Work in her Library); chapter_has_notes PT409 (the Book has notes, so its chapter count
--- is no member's to change — the message and its code are the ones the per-chapter rule used, the rule
--- behind them is not).
+-- entry of the Work in her Library); chapter_has_notes PT409 (a chapter of the Book holds a note, so its
+-- chapter count is no member's to change — the message and its code are the ones the per-chapter rule
+-- used, the rule behind them is not).
 --
 -- The answer is owner_set_chapter_count's shape, {"chapterCount": p_count, "was": <parts before>},
 -- and a no-op (p_count = the count there is) is not an error — it changes nothing, so it is not the
@@ -85,7 +88,9 @@ begin
   if p_count <> v_parts then
     -- The gate: one note anywhere in the Book's chapters, and no member edits the count (either way).
     -- Book-level, so the answer never says which chapter holds it.
-    if exists (select 1 from public.room_messages m where m.room_id = v_room.id) then
+    if exists (select 1 from public.room_messages m
+                 join public.room_sections s on s.id = m.section_id
+                where s.room_id = v_room.id and s.kind = 'part') then
       raise exception 'chapter_has_notes' using errcode = 'PT409';
     end if;
 
@@ -110,12 +115,17 @@ grant execute on function public.set_book_chapter_count(uuid, integer) to authen
 
 -- The Notes page of a Work for this viewer (book_notes' answer, and set/add_book_chapters'), with the
 -- field the chapter sheet reads: "chapterEdit" is
---   'free'     — the room holds no message at all and she has the Book: set_book_chapter_count takes it;
+--   'free'     — no chapter of the room holds a note and she has the Book: set_book_chapter_count takes
+--                it (a note on the 'end' section, or on no section, does not close it — the gate above);
 --   'override' — the caller is the instance owner: owner_set_chapter_count takes it, whatever is there
 --                (it is keyed on the room and asks for nothing else, so it is offered to the owner even
 --                without an entry of the Work — 'free' is tried first, the simpler call);
 --   null       — neither call would be accepted.
 -- Computed here, next to "canWrite", so the sheet cannot offer what the database refuses.
+-- One assumption, kept rather than restructured: 'override' asks private.is_instance_owner(), which reads
+-- auth.uid(), while 'free' uses p_viewer. The two agree because every caller passes auth.uid() (book_notes,
+-- set_book_chapters and add_book_chapters); a caller serving a different viewer would need a viewer-taking
+-- owner test.
 create or replace function private.notes_page(p_viewer uuid, p_work_key text, p_room uuid)
 returns jsonb
 language plpgsql
@@ -139,7 +149,9 @@ begin
   v_chapter := (v_me ->> 'chapter')::integer;
   v_finished := (v_me ->> 'finished')::boolean;
   select count(*)::integer into v_parts from public.room_sections s where s.room_id = p_room and s.kind = 'part';
-  v_notes := exists (select 1 from public.room_messages m where m.room_id = p_room);
+  v_notes := exists (select 1 from public.room_messages m
+                       join public.room_sections s on s.id = m.section_id
+                      where s.room_id = p_room and s.kind = 'part');
 
   with v as materialized (
     select n.section_id, n.author_id, n.created_at

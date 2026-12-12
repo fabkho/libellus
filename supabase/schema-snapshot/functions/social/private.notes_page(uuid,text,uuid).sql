@@ -21,7 +21,9 @@ begin
   v_chapter := (v_me ->> 'chapter')::integer;
   v_finished := (v_me ->> 'finished')::boolean;
   select count(*)::integer into v_parts from public.room_sections s where s.room_id = p_room and s.kind = 'part';
-  v_notes := exists (select 1 from public.room_messages m where m.room_id = p_room);
+  v_notes := exists (select 1 from public.room_messages m
+                       join public.room_sections s on s.id = m.section_id
+                      where s.room_id = p_room and s.kind = 'part');
 
   with v as materialized (
     select n.section_id, n.author_id, n.created_at

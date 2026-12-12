@@ -6,8 +6,9 @@
 -- One chapter list per Work: set once (a second edition of the Work gets chapters_already_set and the
 -- same room), editions tied by Open Library or ISBN share it, a title match does not, no Notes on a
 -- Manual book; chapters are added at the end with their ids kept, and a member changes the count (down or up,
--- chapters at the end) only while the Book holds no note (a tombstone included) at all — the owner's decision of
--- 7 December 2026, a Book-level gate; the instance owner always may (20261211010000_set_book_chapter_count.sql).
+-- chapters at the end) only while no chapter of the Book holds a note (a tombstone included) — the owner's decision
+-- of 7 December 2026, a Book-level gate: a note on *The whole book* is not in a chapter and closes nothing; the
+-- instance owner always may (20261211010000_set_book_chapter_count.sql).
 -- Her chapter: the worked examples of the plan (43 chapters,
 -- page 119 of 384 is chapter 13, 50 % is 21, a finished read, no read, two editions, her hand both
 -- ways, Automatic). The limits. Reports, the owner's switch and removal, the record's purge. block()
@@ -15,7 +16,7 @@
 -- Assertions ask about rows this test made, never counts of a table.
 
 begin;
-select plan(153);
+select plan(165);
 
 create schema if not exists tests;
 
@@ -248,9 +249,11 @@ select is(tests.outcome(format('select public.add_book_chapters(%L, 1)', gen_ran
 select is(tests.outcome(format('select public.add_book_chapters(%L, 2147483647)', :'room')), '22023 invalid_count',
   'a huge count is invalid_count, not an integer overflow');
 
--- Where a member function's answer depends on notes she cannot see: only the correction's refusal (a chapter
--- holding a note is never removed — anyone's, a tombstone included), and nothing else: there is no
--- remove_book_chapters, and adding answers the same with a hidden note in the last chapter.
+-- Where a member function's answer depends on notes she cannot see: only the correction's refusal, and that at the
+-- Book's level — while any chapter of the room holds a single row (anyone's, any audience, a tombstone included) no
+-- member changes the count, so the refusal says only that some chapter has one. Nothing else: there is no
+-- remove_book_chapters, and adding answers the same with a hidden note in the last chapter. A note on *The whole
+-- book* is not in a chapter and closes nothing (below).
 reset role;
 select is(to_regprocedure('public.remove_book_chapters(uuid, integer)'), null::regprocedure, 'there is no remove_book_chapters');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -390,6 +393,70 @@ select tests.act_as(:'cc_me');
 select is(tests.outcome(format('select public.set_book_chapter_count(%L, 5)', gen_random_uuid())), 'PT404 not_found',
   'no such Book: not_found');
 reset role;
+
+-- A note on the Book's one 'end' section (*The whole book*) is not in a chapter, so it closes nothing: a count
+-- change only moves that section's position, never a row of it.
+select tests.member('wb@rules.test', 'Willa') as wb_me \gset
+select tests.act_as(:'wb_me');
+select (public.add_to_library(tests.snap('Whole Book Note', 320))).id as wb_e \gset
+reset role;
+select tests.book_of(:'wb_e') as wb_book \gset
+select tests.tie(:'wb_book', null, 'openlibrary') as wb_work \gset
+select tests.act_as(:'wb_me');
+select public.set_book_chapters(:'wb_book', 20) -> 'room' ->> 'id' as wb_room \gset
+select tests.note(:'wb_room', 21, 'Willa, about the whole book', 'private') as wb_note \gset
+select is(public.book_notes(:'wb_book') ->> 'chapterEdit', 'free',
+  'a note on The whole book is in no chapter: the page still offers the count');
+select is(public.set_book_chapter_count(:'wb_book', 7) ->> 'chapterCount', '7',
+  'and 20 to 7 goes through with a whole-book note in the room');
+reset role;
+select is((select count(*)::integer from public.room_sections where room_id = :'wb_room'::uuid and kind = 'part'), 7,
+  'seven chapters');
+select is((select count(*)::integer from public.room_messages m join public.room_sections s on s.id = m.section_id
+            where m.id = :'wb_note'::uuid and s.kind = 'end'), 1,
+  'and the whole-book note still sits on The whole book');
+
+-- A tombstone is still the note of its chapter: deleted, it closes the count as a live one does.
+select tests.member('ts@rules.test', 'Tessa') as ts_me \gset
+select tests.act_as(:'ts_me');
+select (public.add_to_library(tests.snap('Tombstone Count', 300))).id as ts_e \gset
+reset role;
+select tests.book_of(:'ts_e') as ts_book \gset
+select tests.act_as(:'ts_me');
+select public.set_book_chapters(:'ts_book', 20) -> 'room' ->> 'id' as ts_room \gset
+select tests.note(:'ts_room', 3, 'Tessa, then gone', 'private') as ts_note \gset
+select is(public.delete_note(:'ts_note') ->> 'id', :'ts_note', 'her note is deleted: a tombstone in chapter 3');
+reset role;
+select tests.section_ids(:'ts_room') as ts_ids \gset
+select tests.act_as(:'ts_me');
+select is(tests.outcome(format('select public.set_book_chapter_count(%L, 7)', :'ts_book')), 'PT409 chapter_has_notes',
+  'a tombstone in chapter 3 still blocks 20 to 7');
+reset role;
+select is((select count(*)::integer from public.room_sections where room_id = :'ts_room'::uuid and kind = 'part'), 20,
+  'the refusal changed nothing: still 20 parts');
+select is(tests.section_ids(:'ts_room'), :'ts_ids'::uuid[], 'and the sections are the ones there were');
+
+-- The count that is there is no edit: it is neither refused nor drawn from the 20 a day ('chapters').
+select tests.member('nc@rules.test', 'Nina') as nc_me \gset
+select tests.act_as(:'nc_me');
+select (public.add_to_library(tests.snap('No-op Count', 280))).id as nc_e \gset
+reset role;
+select tests.book_of(:'nc_e') as nc_book \gset
+select tests.act_as(:'nc_me');
+select public.set_book_chapters(:'nc_book', 9) -> 'room' ->> 'id' as nc_room \gset
+reset role;
+select tests.clear_calls(:'nc_me');
+select tests.act_as(:'nc_me');
+select is(public.set_book_chapter_count(:'nc_book', 9), '{"chapterCount": 9, "was": 9}'::jsonb,
+  'the same count again is no error');
+reset role;
+select is((select count(*)::integer from private.note_calls where member_id = :'nc_me'::uuid and kind = 'chapters'), 0,
+  'and spends none of the 20 a day');
+select tests.act_as(:'nc_me');
+select is(public.set_book_chapter_count(:'nc_book', 5) ->> 'was', '9', 'a real correction goes through');
+reset role;
+select is((select count(*)::integer from private.note_calls where member_id = :'nc_me'::uuid and kind = 'chapters'), 1,
+  'and it is the correction that draws one');
 
 -- The deferred backstop on the order: a part after the end fails at commit.
 select is(tests.outcome(format(

@@ -42,7 +42,9 @@ begin
   if p_count <> v_parts then
     -- The gate: one note anywhere in the Book's chapters, and no member edits the count (either way).
     -- Book-level, so the answer never says which chapter holds it.
-    if exists (select 1 from public.room_messages m where m.room_id = v_room.id) then
+    if exists (select 1 from public.room_messages m
+                 join public.room_sections s on s.id = m.section_id
+                where s.room_id = v_room.id and s.kind = 'part') then
       raise exception 'chapter_has_notes' using errcode = 'PT409';
     end if;
 

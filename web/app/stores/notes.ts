@@ -183,12 +183,14 @@ export const useNotesStore = defineStore('notes', () => {
 
   /**
    * The instance owner's way in (`chapterEdit: 'override'`): the room's count, whatever notes are there, logged by the database.
-   * The page is read again, as after a correction (`not_owner` for everyone else).
+   * The page is read again, as after a correction (`not_owner` for everyone else). A room the store has no page for is
+   * `not_found`, not `offline`: nothing about it will change by trying again (`offline` is in RETRYABLE_NOTE_ERRORS).
    */
   async function ownerSetChapterCount(roomId: string, count: number): Promise<NoteErrorCode | null> {
     const found = roomById(roomId)
     const r = repo()
-    if (!r || !found) return 'offline'
+    if (!r) return 'offline'
+    if (!found) return 'not_found'
     const since = epoch
     const answer = await r.ownerSetChapterCount(roomId, count)
     if (stale(since)) return 'not_signed_in'

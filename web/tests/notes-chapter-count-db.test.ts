@@ -103,4 +103,16 @@ describe('correcting the chapter count', () => {
     expect(again.data).toEqual({ chapterCount: 7, was: 7 })
     expect(notes.pageOf(bookId)!.room!.chapters).toHaveLength(8)
   })
+
+  it('a room the store has no page for is a refusal that cannot change, not a retry', async () => {
+    const bookId = await bookWith(9)
+    const notes = await store()
+    expect(await notes.loadPage(bookId)).toBeNull()
+
+    // `roomById` only knows the pages it has read, so the owner's call can miss (`stores/notes.ts`): that is `not_found`,
+    // never `offline`, which RETRYABLE_NOTE_ERRORS would try again for ever on a condition that will not change.
+    const answer = await notes.ownerSetChapterCount('00000000-0000-0000-0000-000000000000', 5)
+    expect(answer).toBe('not_found')
+    expect(isRetryableNoteError(answer!)).toBe(false)
+  })
 })
