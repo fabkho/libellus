@@ -2638,6 +2638,7 @@
       "notes_need_book": "Füge dieses Buch zu deiner Bibliothek hinzu, um Notizen zu schreiben.",
       "notes_public_off": "„Alle“ ist gerade pausiert. Wähl „Freunde“ oder „Nur ich“.",
       "chapters_already_set": "Jemand hat die Kapitel schon angelegt. Hier sind sie.",
+      "chapter_has_notes": "Ein Kapitel mit einer Notiz kann nicht entfernt werden.",
       "invalid_count": "Ein Buch hat 1 bis 300 Kapitel.",
       "invalid_chapter": "Dieses Kapitel gibt es nicht.",
       "invalid_visibility": "Diese Auswahl ist nicht möglich.",

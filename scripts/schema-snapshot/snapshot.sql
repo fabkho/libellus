@@ -200,6 +200,7 @@ with
     ('public.renew_reading_page_link', 'social'),
     ('public.report_note', 'social'),
     ('public.session_likers', 'social'),
+    ('public.set_book_chapter_count', 'social'),
     ('public.set_book_chapters', 'social'),
     ('public.set_note_chapter', 'social'),
     ('public.set_note_visibility', 'social'),

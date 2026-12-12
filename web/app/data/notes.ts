@@ -31,6 +31,7 @@ export const NOTE_ERROR_CODES = [
   'notes_need_book',
   'notes_public_off',
   'chapters_already_set',
+  'chapter_has_notes',
   'invalid_count',
   'invalid_chapter',
   'invalid_visibility',
@@ -302,6 +303,15 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
     summary: (bookId: string) => call<SummaryJson, NotesSummary>('notes_summary', { p_book: bookId }, summaryFromJson),
     /** Makes the Book's chapters, once (any member with the Book): `chapters_already_set` when somebody was first, then the page is asked again. */
     setChapters: (bookId: string, count: number) => call<PageJson, NotesPage>('set_book_chapters', { p_book: bookId, p_count: count }, pageFromJson),
+    /**
+     * Corrects the count (`set_book_chapter_count`, the owner's rule for everyone): only chapters at the end that hold no note from anyone go,
+     * so `chapter_has_notes` when the count asked for is below the highest chapter with one. The answer is the new count and the old (`was`).
+     */
+    setChapterCount: (bookId: string, count: number) =>
+      call<{ chapterCount: number; was: number }, { chapterCount: number; was: number }>('set_book_chapter_count', { p_book: bookId, p_count: count }, (j) => ({
+        chapterCount: Number(j.chapterCount),
+        was: Number(j.was),
+      })),
     /** Adds chapters at the end (before *The whole book*); the ones there keep their ids and notes. */
     addChapters: (roomId: string, count: number) => call('add_book_chapters', { p_room: roomId, p_count: count }, nothing),
     /** Her chapter by hand (`chapter`), or *I've finished* (`finished`), or null for Automatic. */

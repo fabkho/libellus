@@ -166,6 +166,20 @@ export const useNotesStore = defineStore('notes', () => {
     return null
   }
 
+  /**
+   * Corrects the chapter count: only chapters at the end that hold no note from anyone go (`chapter_has_notes` when
+   * the count asked for would take one). The page is read again (the ids of the chapters there are kept).
+   */
+  async function setChapterCount(bookId: string, count: number): Promise<NoteErrorCode | null> {
+    const r = repo()
+    if (!r) return 'offline'
+    const since = epoch
+    const answer = await r.setChapterCount(bookId, count)
+    if (stale(since)) return 'not_signed_in'
+    if (answer.error) return answer.error
+    return loadPage(bookId)
+  }
+
   /** Adds chapters at the end; the page is read again (the ids of the ones there are kept). */
   async function addChapters(bookId: string, count: number): Promise<NoteErrorCode | null> {
     const room = roomOf(bookId)
@@ -768,6 +782,7 @@ export const useNotesStore = defineStore('notes', () => {
     roomById,
     loadPage,
     setChapters,
+    setChapterCount,
     addChapters,
     setChapter,
     refresh,

@@ -398,6 +398,7 @@ public.send_buddy_voice(uuid,uuid,uuid,text,integer,integer[],uuid,boolean)  ano
 public.series_works(uuid,text)  anon=no  authenticated=yes  security_definer=no
 public.session_likers(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.set_avatar(text)  anon=no  authenticated=yes  security_definer=yes
+public.set_book_chapter_count(uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.set_book_chapters(uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.set_buddy_hand(uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.set_buddy_sections(uuid,jsonb,text,integer)  anon=no  authenticated=yes  security_definer=yes
