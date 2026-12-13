@@ -37,6 +37,7 @@ import { buddyErrorKey } from '~/utils/buddyRead'
 import { sectionTitle } from '~/utils/buddySectionTitle'
 import { isRetryableBuddyError } from '~/data/buddyReads'
 import { sameAuthorRun, type ThreadItem } from '~/utils/roomThread'
+import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { useThreadScreen } from '~/composables/useThreadScreen'
 import { revealThread } from '~/utils/threadReveal'
 import { buddyThreadAdapter } from '~/utils/buddyThreadAdapter'
@@ -135,6 +136,20 @@ const reportMessage = screen.report
 
 // The read, the Section opening when her marker lets her in, and the room's live channel kept while this screen shows.
 screen.start()
+
+/**
+ * A message's body as the thread draws it, its own text with each page or line reference a chip (utils/pageRefs.ts,
+ * components/notes/PageRef.vue). Null when the base draws the body as it is: a voice message has no words, a tombstone is a system
+ * line and never reaches a bubble, and a text without a reference is the plain string it was. Cut once per message per read, by key,
+ * for the body slot's condition and for the words it draws.
+ */
+const chipsOf = computed(() => new Map(items.value.map((item) => [item.key, bodyChips(item)])))
+
+function bodyChips(item: { kind: string; body: string }): Segment[] | null {
+  if (item.kind !== 'text' || !item.body) return null
+  const segments = pageRefSegments(item.body)
+  return segments.some((segment) => segment.kind === 'ref') ? segments : null
+}
 
 const chat = useTemplateRef<{ scroller: HTMLElement | null; jumpTo: (id: string) => Promise<void>; toNewest: () => void }>('chat')
 
@@ -276,6 +291,35 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
         <template #face>
           <FriendsAvatar :card="{ id: item.authorId ?? '', name: item.author, photo: read?.members.find((m) => m.id === item.authorId)?.photo ?? null }" />
         </template>
+        <!-- A page or line reference in a message is a chip (utils/pageRefs.ts, components/notes/PageRef.vue; the owner's direction A of
+             docs/prototypes/page-refs/chips.html): the message keeps the body it was written in, and the chip only draws what he typed.
+             `UiBubble`'s `#body` slot is the base's whole card and not the words alone, so it is taken only for a text message that holds a
+             reference — and the card below is that same card copied: `@fabkho/ui` `app/components/ui/Bubble.vue`, the default body's
+             wrapper (`relative rounded-lg px-inset py-sm text-body`, and `bg-ink text-on-ink` for her own or `edge bg-surface-raised
+             text-ink shadow-raised` for theirs), its quote (the base's own `UiQuote`, drawn exactly as that default draws it: a buddy
+             read's quotes have none of a note's "you can't see this" / "removed" words, so there is nothing here for
+             components/notes/Quote.vue to say) and its words span (`block break-words whitespace-pre-wrap`). A UI bump checks it
+             against that file; docs/plans/page-refs.md records why the app draws a card at all. A voice message (`kind: 'media'`), a
+             tombstone (a system line, drawn above a bubble that is never made) and a text without a reference take no slot at all, so
+             the base draws their body itself.
+             The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for nothing but the message's
+             key; everything drawn inside is the slot's own `bodyItem`. -->
+        <template v-if="chipsOf.get(item.key)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+          <div
+            class="relative rounded-lg px-inset py-sm text-body"
+            :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
+            data-testid="buddyThread.bubble"
+          >
+            <UiQuote v-if="bodyQuote" class="mb-xs" :quote="bodyQuote" :mine="bodyItem.mine" testid="buddyThread" @tap="tapQuote" />
+            <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
+            <span class="block break-words whitespace-pre-wrap">
+              <template v-for="segment in chipsOf.get(bodyItem.key) ?? []" :key="segment.start">
+                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="buddyThread.pageRef" />
+                <template v-else>{{ segment.text }}</template>
+              </template>
+            </span>
+          </div>
+        </template>
         <!-- A message that was refused: why, "Try again" unless nothing can change it (removed, blocked, archived, invalid), and "Delete" for good. -->
         <template v-if="item.delivery === 'failed'" #meta="{ time, showTime }">
           <time :datetime="item.createdAt" class="px-xs pt-xs text-caption text-ink-faint tabular-nums" :class="showTime ? '' : 'sr-only'">{{ time }}</time>
@@ -344,5 +388,13 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
   max-width: calc(100vw - var(--spacing-xxl) - var(--spacing-lg));
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* Her own message is an ink ground: the chip's words are on-ink at 74 %, like every other muted word on it, instead of the ink the chip
+   is drawn in on theirs (components/notes/PageRef.vue, direction A's inversion in the prototype; a confirmed ring is a quarter of it). */
+.together-thread :deep([data-mine] .page-ref) {
+  color: color-mix(in srgb, var(--color-on-ink) 74%, transparent);
+}
+.together-thread :deep([data-mine] .page-ref.is-confirmed) {
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-on-ink) 24%, transparent);
 }
 </style>

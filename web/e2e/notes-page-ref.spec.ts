@@ -180,8 +180,8 @@ test('Ida writes a page reference and it comes back as a chip, with the note sti
  * there is no backfill, no migration and nothing that has to know when a note was written — a note from before the chip exists looks
  * exactly like one written after it.
  *
- * Scope: the **notes thread only**. A buddy read's messages never draw chips (`app/pages/together/[id]/[section].vue` is untouched, and the
- * owner asked for this in Notes alone), so a page marker there stays plain text — left out on purpose, not forgotten.
+ * Scope: this test is the **notes thread**. A buddy read draws the same chip now too (docs/plans/page-refs.md, slice 2;
+ * `web/e2e/buddy-page-ref.spec.ts` is its flow) — the chip drawn here is unchanged either way.
  */
 test('a page marker written long before the chip existed is drawn with the chip too', async ({ page }) => {
   const member = await signedIn(page)
