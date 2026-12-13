@@ -25,6 +25,7 @@ import { isRetryableNoteError, NOTE_EMOJI, type NoteQuote } from '~/data/notes'
 import type { ReportReason } from '~/data/buddyReads'
 import { isBookId, isChapterSegment, notesPath } from '~/utils/notesRoute'
 import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
+import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { sameAuthorRun } from '~/utils/roomThread'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
 import { clampToOffer, noteSendOptions, noteVoiceAllowed, settleLevel, startLevel, type NoteLevel } from '~/utils/noteVisibility'
@@ -133,6 +134,17 @@ const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, qu
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
 const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!
+
+/**
+ * A note's body as the thread draws it, its own text with each page or line reference a chip (utils/pageRefs.ts,
+ * components/notes/PageRef.vue). Null when the base draws the body as it is: a voice note has no words, a removed note is a system
+ * line and never reaches a bubble, and a text without a reference is the plain string it was.
+ */
+function bodyChips(item: { kind: string; body: string }): Segment[] | null {
+  if (item.kind !== 'text' || !item.body) return null
+  const segments = pageRefSegments(item.body)
+  return segments.some((segment) => segment.kind === 'ref') ? segments : null
+}
 
 // ------------------------------------------------------------------ title
 
@@ -449,6 +461,39 @@ onMounted(() => {
             <span class="text-caption italic" :class="mine ? 'text-on-ink opacity-70' : 'text-ink-muted'" data-testid="notesThread.quotePreview">{{ quote.preview }}</span>
           </span>
         </template>
+        <!-- A page or line reference in a note's words is a chip (utils/pageRefs.ts, components/notes/PageRef.vue; the owner's
+             direction A of docs/prototypes/page-refs/chips.html): the note keeps the body it was written in, and the chip only draws
+             what he typed. The slot is taken only for a text note that holds a reference — a voice note (`kind: 'media'`) and a text
+             without one keep the base's own body, and a removed note is a system line, drawn above a bubble that is never made.
+             This slot is the base's whole body (its bubble, its quote and its words), so the bubble and the quote are drawn here as
+             the base draws them, and a chip is drawn nowhere else in the app. -->
+        <template v-if="bodyChips(item)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+          <div
+            class="relative rounded-lg px-inset py-sm text-body"
+            :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
+            data-testid="notesThread.bubble"
+          >
+            <!-- The quote, as the #quote slot above draws it: a body of its own cannot reach a sibling slot's content. -->
+            <UiQuote v-if="bodyQuote?.id" class="mb-xs not-italic" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />
+            <span
+              v-else-if="bodyQuote"
+              class="quote mb-xs flex w-full min-w-0 items-center gap-sm rounded-sm px-sm py-xs"
+              :class="bodyItem.mine ? 'bg-on-ink/10' : 'bg-fill'"
+              data-deleted="true"
+              data-testid="notesThread.quote"
+            >
+              <span class="w-(--stroke-focus) shrink-0 self-stretch rounded-pill bg-accent" aria-hidden="true" />
+              <span class="text-caption italic" :class="bodyItem.mine ? 'text-on-ink opacity-70' : 'text-ink-muted'" data-testid="notesThread.quotePreview">{{ bodyQuote.preview }}</span>
+            </span>
+            <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
+            <span class="block break-words whitespace-pre-wrap">
+              <template v-for="segment in bodyChips(item) ?? []" :key="segment.start">
+                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />
+                <template v-else>{{ segment.text }}</template>
+              </template>
+            </span>
+          </div>
+        </template>
         <template #face>
           <FriendsAvatar :card="{ id: item.authorId ?? '', name: noteOf(item).author, photo: noteOf(item).authorPhoto }" />
         </template>
@@ -602,6 +647,14 @@ onMounted(() => {
 /* The capsule's own send arrow is not the edit's: its two actions are the named pair under it (and Enter saves from the field). */
 .edit-bar :deep([data-testid='notesThread.edit.send']) {
   display: none;
+}
+/* Her own note is an ink ground: the chip's words are on-ink at 74 %, like every other muted word on it, instead of the ink the chip
+   is drawn in on theirs (components/notes/PageRef.vue, direction A's inversion in the prototype; a confirmed ring is a quarter of it). */
+.notes-thread :deep([data-mine] .page-ref) {
+  color: color-mix(in srgb, var(--color-on-ink) 74%, transparent);
+}
+.notes-thread :deep([data-mine] .page-ref.is-confirmed) {
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-on-ink) 24%, transparent);
 }
 .notes-thread :deep([data-testid$='.reactionBar']) {
   max-width: calc(100vw - var(--spacing-xxl) - var(--spacing-lg));

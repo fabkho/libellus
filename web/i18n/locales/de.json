@@ -2638,6 +2638,17 @@
       "voiceQuote": "Sprachnachricht",
       "voicePlayFailed": "Diese Sprachnotiz konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal."
     },
+    "pageRef": {
+      "page": "Seite {n}",
+      "pages": "Seiten {from} bis {to}",
+      "pageNext": "Seite {n} und die nächste",
+      "pageNextMany": "Seite {n} und die folgenden",
+      "line": "Zeile {n}",
+      "lines": "Zeilen {from} bis {to}",
+      "lineNext": "Zeile {n} und die nächste",
+      "lineNextMany": "Zeile {n} und die folgenden",
+      "pageAndLine": "{page}, {line}"
+    },
     "error": {
       "not_signed_in": "Bitte melde dich neu an.",
       "not_found": "Diese Notiz oder dieses Kapitel ist für dich nicht mehr verfügbar.",
