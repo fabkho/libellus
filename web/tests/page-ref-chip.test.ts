@@ -107,18 +107,37 @@ describe('the chip', () => {
     expect(template).not.toMatch(/<a\b|<button\b|tabindex|href/)
     // The ring is the one thing `confirmed` draws, and the thread never passes it: every chip is unconfirmed until the EPUB arrives.
     expect(CHIP).toMatch(/confirmed\?: boolean/)
-    expect(CHIP).toMatch(/\.page-ref\.is-confirmed \{\n {2}box-shadow: inset 0 0 0 var\(--stroke-hairline\)/)
+    expect(CHIP).toMatch(/\.page-ref\.is-confirmed \{\n {2}padding-inline: 5px;\n {2}box-shadow: inset 0 0 0 var\(--stroke-hairline\)/)
     expect(THREAD).not.toMatch(/:confirmed=/)
   })
 
   it('keeps the line height: a 16 px box and 3 px of padding taken back by a negative block margin, under the body’s 20 px', () => {
     const rule = /\.page-ref \{([\s\S]*?)\}/.exec(CHIP)?.[1] ?? ''
     expect(rule).toMatch(/line-height: 1rem;/)
-    expect(rule).toMatch(/padding: 1\.5px 5px;/)
+    expect(rule).toMatch(/padding: 1\.5px 0;/)
     expect(rule).toMatch(/margin-block: -1\.5px;/)
     // The join is the chip's own gap, never a space of any face.
     expect(rule).toMatch(/gap: 2\.6px;/)
     expect(rule).toMatch(/white-space: nowrap;/)
+  })
+
+  it('takes the ring’s 5 px of room only when the ring is drawn, so an unconfirmed chip leaves no hole beside its figures', () => {
+    // Direction A's 5 px exists for the ring: unconfirmed (this slice always), nothing sideways, so `S. 120: the sentence` has no gap
+    // between the figure and the colon; confirmed, exactly the room the ring's hairline needs, and nothing else changes.
+    const style = (block: string) => block.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = style(/\.page-ref \{([\s\S]*?)\}/.exec(CHIP)?.[1] ?? '')
+    expect(rule).not.toMatch(/padding-inline/)
+    // No sideways padding at all: the shorthand is `1.5px 0` (the 5 px of `1.5px` is the vertical room, not the ring's).
+    expect(rule).toMatch(/padding: 1\.5px 0;/)
+    const confirmed = style(/\.page-ref\.is-confirmed \{([\s\S]*?)\}/.exec(CHIP)?.[1] ?? '')
+    expect(confirmed).toMatch(/padding-inline: 5px;/)
+    expect(
+      confirmed
+        .replace('padding-inline: 5px;', '')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    ).toEqual(['box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);'])
   })
 
   it('finds every one of its accessible names in both locales, with the names it fills', () => {
@@ -142,8 +161,12 @@ describe('the chip', () => {
 
 describe('the thread’s body slot', () => {
   it('is taken only for a text note that holds a reference', () => {
-    // The slot's condition, on the template: a voice note, a system line and a text without a reference never take it.
-    expect(THREAD).toMatch(/<template v-if="bodyChips\(item\)" #body=/)
+    // The slot's condition, on the template: a voice note, a system line and a text without a reference never take it. The condition is
+    // the parent's (a slot's `v-if` cannot see the slot's own scope) and asks for the message's key only; what is drawn inside is the
+    // slot's own `bodyItem`, cut once per note by `chipsOf`.
+    expect(THREAD).toMatch(/const chipsOf = computed\(\(\) => new Map\(items\.value\.map\(\(note\) => \[note\.key, bodyChips\(note\)\]\)\)\)/)
+    expect(THREAD).toMatch(/<template v-if="chipsOf\.get\(item\.key\)" #body=/)
+    expect(THREAD).toContain('v-for="segment in chipsOf.get(bodyItem.key) ?? []"')
     const guard = /function bodyChips[\s\S]*?\n\}/.exec(THREAD)?.[0] ?? ''
     expect(guard).toContain("if (item.kind !== 'text' || !item.body) return null")
     expect(guard).toContain('const segments = pageRefSegments(item.body)')
@@ -154,10 +177,33 @@ describe('the thread’s body slot', () => {
   it('draws a text run as text and a reference as the chip, inside the bubble the base draws', () => {
     expect(THREAD).toContain('<NotesPageRef v-if="segment.kind === \'ref\'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />')
     expect(THREAD).toContain('<template v-else>{{ segment.text }}</template>')
-    // The slot is the base's whole body, so the bubble keeps its test id and its ground (hers is ink).
+    // The slot is the base's whole body, so the bubble keeps its test id and its ground (hers is ink), copied from `@fabkho/ui`
+    // `Bubble.vue`'s default body — and the comment says so, which is what a UI bump has to check against.
     expect(THREAD).toContain('data-testid="notesThread.bubble"')
     expect(THREAD).toContain("bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised'")
+    expect(THREAD).toContain('`@fabkho/ui` `app/components/ui/Bubble.vue`')
     // Her own note inverts the chip's words (on-ink at 74 %), so the chip is not ink on ink.
     expect(THREAD).toContain('color: color-mix(in srgb, var(--color-on-ink) 74%, transparent);')
+  })
+})
+
+// ------------------------------------------------------------------ the quote, in one place
+
+describe('the quote over a note', () => {
+  const QUOTE = source('components/notes/Quote.vue')
+
+  it('is drawn once, by components/notes/Quote.vue, for both slots and for both of its branches', () => {
+    // The thread names the component in the two places a quote is drawn, and holds neither branch itself.
+    expect(THREAD).toContain('<NotesQuote v-if="quote" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />')
+    expect(THREAD).toContain('<NotesQuote v-if="bodyQuote" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />')
+    expect(THREAD).not.toContain('<UiQuote')
+    expect(THREAD).not.toContain('data-testid="notesThread.quote"')
+    // The base's quote for a message that is still there, and the app's own block for one that is gone.
+    expect(QUOTE).toMatch(/<UiQuote v-if="quote\.id"/)
+    expect(QUOTE).toMatch(/v-else\n/)
+    expect(QUOTE).toContain('data-deleted="true"')
+    expect(QUOTE).toContain('min-height: calc(var(--text-caption--line-height) * 2);')
+    // The one thing a tap on a live quote still means: the thread jumps to the message.
+    expect(QUOTE).toMatch(/emit\('tap', id, event\)/)
   })
 })

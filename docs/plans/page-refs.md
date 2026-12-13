@@ -5,9 +5,12 @@ the page number, then a colon, then what I want to say about that page. I want t
 auto-detected." So `S120: the sentence that struck me` is written today and comes out as plain text; a note should
 show the reference as a chip and leave the words alone. Lines come too, later: `S120 L21`.
 
-Status: **the parser and this plan, nothing user-visible yet.** No database change, no component: the body a note was
-written in stays the only thing stored. `utils/pageRefs.ts` reads references out of a body at render time and returns
-offsets and numbers; `tests/page-refs.test.ts` pins every marker and every refusal below.
+Status: **the parser and the chip in the thread** (slice 1, below). A note's words are drawn as they were typed, with each
+reference a chip (`components/notes/PageRef.vue`, the owner's direction A of `docs/prototypes/page-refs/chips.html`); it is a
+**label** in this slice — no tap, no link, and no ring until a reader's EPUB can confirm the page. No database change and no
+column: the body a note was written in stays the only thing stored, and `utils/pageRefs.ts` reads references out of it at
+render time. `tests/page-refs.test.ts` pins every marker and every refusal below; `tests/page-ref-chip.test.ts` and
+`e2e/notes-page-ref.spec.ts` pin the chip itself.
 
 ## Render time, not a column
 
@@ -41,10 +44,15 @@ initial: no digit follows an initial in ordinary prose. All of it, with reasons,
 
 ## Next slices
 
-1. **The chip in the bubble.** `pages/notes/[book]/[chapter].vue` draws each note with `UiBubble` and already
-   overrides `#sender`, `#quote` and `#face`; `#body` is free over a plain `{{ item.body }}`. Map
-   `pageRefSegments(item.body)` there — no change to `@fabkho/ui` or `@fabkho/chat`. The chip's look needs a mock-up
-   first, and this plan does not design it.
+1. **The chip in the bubble — landed.** `pages/notes/[book]/[chapter].vue` maps `pageRefSegments(item.body)` in
+   `UiBubble`'s `#body` slot, taken only for a text note that holds a reference (a voice note, a tombstone and a text
+   without one keep the base's body). The chip is direction A of `docs/prototypes/page-refs/chips.html`, and it is a label:
+   the ring, the tap and the confirmation from the reader's EPUB come later, as `PageRef.vue`'s one `confirmed` prop.
+   **Why the app draws a card at all.** `#body` is the base's *whole* card, not its words: supplying it means drawing the
+   wrapper, the ground and the quote, which the page copies from `@fabkho/ui` `app/components/ui/Bubble.vue`'s default body
+   (the comment on the slot names them, for a UI bump). The clean fix is upstream — a narrower `words` slot over
+   `{{ item.body }}` — and it is not cheap today: `~/code/ui` is mid-migration. Note it for the next `@fabkho/ui` move
+   rather than keeping a second copy of the card here.
 2. **The composer**, which is the risky one: it means reading text while it is being typed, and typed text is the
    member's own. Recognising there should be sold in a mock-up before any code (what happens mid-word, on undo, on
    paste, in a text selection).

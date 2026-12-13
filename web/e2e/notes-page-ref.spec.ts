@@ -40,9 +40,10 @@ const bubbleOf = (page: Page, words: string) =>
   page.getByTestId('notesThread.bubble').filter({ hasText: new RegExp(`^${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
 
 /**
- * What the chip does to the body it sits in, measured in the page: the chip's own box, the join it draws, and the body's height with
- * the chip against the same body cloned with the chip's characters put back as text at the same width — a chip that grew the line
- * would make the first taller than the second. Plus both scroll boxes, the test an overflowing chip fails.
+ * What the chip does to the body it sits in, measured in the page: the body's own line height and height (a body is whole lines: a chip
+ * that grew one would make the height more than whole lines of `line-height`), the chip's box and its margins (its margin box is what
+ * takes part in the line), the join it draws, the gap it leaves before the text that follows it (the hole a ring's unearned padding
+ * showed), and both scroll boxes, the test an overflowing chip fails.
  */
 const measurement = (bubble: Locator) =>
   bubble.evaluate((element) => {
@@ -50,25 +51,30 @@ const measurement = (bubble: Locator) =>
     const chip = bubble.querySelector<HTMLElement>('[data-testid="notesThread.pageRef"]')
     const body = chip?.parentElement
     if (!chip || !body) throw new Error('this bubble draws no chip')
-    const plain = body.cloneNode(true) as HTMLElement
-    for (const drawn of plain.querySelectorAll('[data-testid="notesThread.pageRef"]')) drawn.replaceWith(document.createTextNode(drawn.textContent ?? ''))
-    plain.style.width = `${body.getBoundingClientRect().width}px`
-    plain.style.position = 'absolute'
-    plain.style.visibility = 'hidden'
-    body.parentElement!.append(plain)
-    const height = (node: HTMLElement) => node.getBoundingClientRect().height
-    const measured = {
-      withChip: height(body),
-      withoutChip: height(plain),
-      chip: height(chip),
-      join: getComputedStyle(chip).gap,
+    const style = getComputedStyle(chip)
+    // The first character of the text after the chip (Vue leaves empty text nodes between a template's fragments).
+    let next = chip.nextSibling
+    while (next && !(next.nodeType === Node.TEXT_NODE && next.textContent)) next = next.nextSibling
+    let after: number | null = null
+    if (next) {
+      const first = document.createRange()
+      first.setStart(next, 0)
+      first.setEnd(next, 1)
+      after = first.getBoundingClientRect().left - chip.getBoundingClientRect().right
+    }
+    return {
+      lineHeight: parseFloat(getComputedStyle(body).lineHeight),
+      bodyHeight: Math.round(body.getBoundingClientRect().height),
+      chip: chip.getBoundingClientRect().height,
+      chipMarginBox: chip.getBoundingClientRect().height + parseFloat(style.marginBlockStart) + parseFloat(style.marginBlockEnd),
+      join: style.gap,
+      padding: style.paddingInline,
+      after,
       chipScroll: chip.scrollWidth,
       chipClient: chip.clientWidth,
       bubbleScroll: bubble.scrollWidth,
       bubbleClient: bubble.clientWidth,
     }
-    plain.remove()
-    return measured
   })
 
 test('Ida writes a page reference and it comes back as a chip, with the note still the words she typed', async ({ page }) => {
@@ -130,10 +136,19 @@ test('Ida writes a page reference and it comes back as a chip, with the note sti
     await expect(chip).toHaveAttribute('aria-label', form.label)
     expect(await drawn.evaluate((element) => element.textContent), form.body).toBe(form.body)
 
-    // The line does not grow, the chip stays inside its bubble, and the join is the chip's own 2.6 px and not a space.
+    // The line does not grow, the chip stays inside its bubble, the join is the chip's own 2.6 px and not a space, and the ring's 5 px
+    // of room is not spent while no ring is drawn: the colon right after the figures sits against them, with no hole.
     const measured = await measurement(drawn)
-    expect(Math.abs(measured.withChip - measured.withoutChip), form.body).toBeLessThanOrEqual(0.5)
+    expect(measured.lineHeight, form.body).toBe(20)
+    // A body is whole lines: a chip taller than the line would leave a remainder.
+    expect(measured.bodyHeight % measured.lineHeight, form.body).toBe(0)
+    // What a chip contributes to the line is its margin box, and it is no taller than the body's own line.
+    expect(measured.chipMarginBox, form.body).toBeLessThanOrEqual(measured.lineHeight)
     expect(parseFloat(measured.join), form.body).toBeCloseTo(2.6, 1)
+    expect(measured.padding, form.body).toBe('0px')
+    // The colon abuts the figures (a text run starts where the chip's border box ends; the residue is subpixel rounding), where the
+    // ring's 5 px of padding used to stand: half a pixel of slack, never the 5 px hole.
+    expect(Math.abs(measured.after ?? Number.POSITIVE_INFINITY), form.body).toBeLessThan(1)
     expect(measured.chipScroll, form.body).toBeLessThanOrEqual(measured.chipClient)
     expect(measured.bubbleScroll, form.body).toBeLessThanOrEqual(measured.bubbleClient)
   }

@@ -77,8 +77,8 @@ const label = computed(() => {
 
 <style scoped>
 /* The chip of direction A, as the prototype draws it: a 19 px box on the text's baseline whose negative block margin gives the body
-   back the 3 px its padding takes, so the line stays 20 px and a note does not grow. Its three lengths are measurements of that
-   direction — the 2.6 px join, and 1.5/5 px as the ring's room — and no steps of the spacing scale, which has none of them. */
+   back the 3 px its padding takes, so the line stays 20 px and a note does not grow. Its lengths are measurements of that direction —
+   the 2.6 px join, and 1.5/5 px as the ring's room — and no steps of the spacing scale, which has none of them. */
 .page-ref {
   display: inline-flex;
   align-items: baseline;
@@ -87,7 +87,9 @@ const label = computed(() => {
   /* No wrap inside a chip, and the space between the marker and the number collapses instead of widening the join. */
   white-space: nowrap;
   margin-block: -1.5px;
-  padding: 1.5px 5px;
+  /* Nothing sideways while no ring is drawn: the prototype's 5 px is the room the ring needs, and this slice never draws one, so a chip
+     that kept it left a hole between the figure and what follows it (`S. 120 : the sentence`). */
+  padding: 1.5px 0;
   border-radius: var(--radius-sm);
   font-size: var(--text-caption);
   line-height: 1rem;
@@ -103,8 +105,10 @@ const label = computed(() => {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
-/* Confirmed: the hairline ring, and nothing else changes (a later slice's one prop). */
+/* Confirmed: the ring, and the room it needs — direction A's 5 px, which is the only thing a confirmation changes. A later slice's one
+   prop. */
 .page-ref.is-confirmed {
+  padding-inline: 5px;
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
 }
 </style>
