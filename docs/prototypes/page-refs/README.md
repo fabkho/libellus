@@ -1,138 +1,128 @@
-# The page-reference chip inside a note
+# The page-reference chip: three directions
 
-A static mock-up for the first slice of [docs/plans/page-refs.md](../../plans/page-refs.md): the chip in a note's
-bubble, in place on the Notes page, at 360 px and in both themes. The visual design only. No `.vue`, no test, no
-migration; nothing in `web/` imports it.
+A static mock-up for the first slice of [docs/plans/page-refs.md](../../plans/page-refs.md) — the chip inside a note's
+bubble — with **three directions** to choose between instead of one. The same bodies, the same bubble, the same
+tokens; only the reference differs. Visual design only: no `.vue`, no test, no migration, nothing in `web/` imports it.
 
-Open `chips.html` in a browser (it is one file: no build, no server, no request — the faces are embedded).
+Open `chips.html` (one file: no build, no server, no request — the faces are embedded). Two controls for reviewing:
+**Theme** (Light · Both · Dark, default Both) and **Chip language** (Deutsch · English), and the page measures itself
+in your browser and prints every number it argues with.
 
-The page has two controls for reviewing it: **Theme** (Light · Both · Dark, default Both, so every case shows the two
-rooms side by side) and **Chip language** (Deutsch · English). Case 6 ignores both and always shows German and
-English in both themes, so the wording can be checked without clicking.
+## What changed since the last round
 
-The parser the mock is drawn against lives on `fabkho/page-refs` (`web/app/utils/pageRefs.ts`), not yet on `main`.
-Nothing here depends on it, but the wording rules below are why it returns numbers, never words.
+**The gap was the font, not the padding.** A space in Geist Mono at 13 px is **7.8 px**; in the proportional Geist at
+13 px it is **3.16 px** — 2.4× wider, exactly as measured. A chip that keeps a mono space between marker and number
+therefore reads `S.` + a hole + `120` at any padding. No direction below uses a font space at all: the marker and the
+number are two runs in an inline-flex token and the **join is a CSS `gap` the direction sets** (2.5–3 px), so the mono
+space cannot come back by accident. What the member typed still decides whether there is a join at all — `raw` carries
+it, and `S.120` renders with `gap: 0`.
 
-## What it looks like
+**The ring no longer means "an EPUB 3 with print pages".** A ring (A), a rule (B), the filled pill (C) means **"this
+jumps, and the edition behind it is confirmed against the member's own"** — ISBN or page count. Where it cannot be
+confirmed the reference is a **label**, never a dead or disabled link. Case 3 in each direction shows the same words
+in a Book that is confirmed and one that is not.
 
-A reference is set in **the figure register**: `Geist Mono` 500, 13 px (the `text-caption` size), tabular figures,
-`inkMuted` (74 %) — the same quiet the app gives authors and meta lines — sitting on the body's baseline in the 15/20
-prose. The chip is inline, `radius-sm`, and it is **not** the lamp colour: the accent is for the one thing that is
-lit, and a note with three references must not glow.
+**The three defects from the last round are fixed, and measured:**
 
-The reference is findable because the *register* changes (mono, tabular, one step quieter), not because it shouts.
-That is the whole thesis: the note is the member's writing, the chip is an annotation on it.
+| | `S. 120` | `S. 120–125` | `S. 120ff` | `S. 120 Z. 21` | box height | padding |
+|---|---|---|---|---|---|---|
+| **A** box / client / scroll | 47.0 / 47 / 47 | 78.2 / 78 / 78 | 62.6 / 63 / 63 | 80.9 / 81 / 81 | 19 px | `1.5px 5px` |
+| **B** box / client / scroll | 35.1 / 35 / 35 | 61.5 / 62 / 62 | 48.3 / 48 / 48 | 68.5 / 69 / 69 | 20 px | `0` |
+| **C** box / client / scroll | 54.7 / 55 / 55 | 83.5 / 84 / 84 | 69.1 / 69 / 69 | 86.8 / 87 / 87 | 24.2 px | `4px 10px` |
 
-Two forms, and only one difference:
+`scrollWidth <= clientWidth` in all twelve (`overflow: no` on the page's own form table). The old direction failed
+this because of two things, both gone: the 44 px tap target was drawn with a pseudo-element that extended 4 px past
+the box on each side (it now extends vertically only, so it cannot inflate the measurement), and `ref--tight` had cut
+the end padding to 1 px. **The padding is not decorative** — at 13 px the widest form (`S. 120 Z. 21`) needs 5 px to
+keep its glyphs inside the ring, and the component must not shave it to fit a line.
 
-| | Words | Ring | Rest of it |
+The colon is ordinary text: A and C leave a **2 px hair outside the box** when punctuation follows straight after
+(a margin, not padding — padding is inside the ring and would only move the digits), and B, having no box, lets the
+colon follow the figure as it would follow any number.
+
+## The three directions
+
+### A · the figure register, tightened
+
+The number in Geist Mono 500 (tabular), the marker in the interface face at the same 13 px, one token on the prose
+baseline, a hairline `hairlineStrong` ring at `radius-sm` when the edition is confirmed and nothing when it is not.
+Join 2.6 px (the thin space). **Claims:** an annotation on the writing — the number is a figure, the marker a word.
+**Costs:** it is the quietest of the three; without the ring it is almost only type, so it is found by looking rather
+than by being told. **Suits** prose notes with a few references, which is how he writes them now.
+
+### B · prose first, no box
+
+The marker keeps the prose face at prose size; the number drops to an 11 px mono figure raised 3.6 px over the
+baseline — a footnote inside the line. No box at rest, and no line growth: its box is 20 px in a 20 px line.
+A confirmed reference answers hover, press or focus with a 1 px lamp rule under the token (`accentInk`, `accent` on
+her ink bubble). **Claims:** a mark inside the sentence; the reference belongs to the prose, not the interface.
+**Costs:** no resting affordance — a member cannot see which reference taps until she touches it, and a label and a
+link are identical at rest (case 3 shows it). **Suits** long, literary notes with many references, where the prose
+must not be interrupted.
+
+### C · the tag, in the app's own pill language
+
+The token the app already uses for pills and chips (the genre chips under a Book page): sans words, mono figures, a
+`radius-pill` capsule with `4px 10px` padding, 24.2 px tall. Confirmed is the filled pill (`fillStrong` on `ink`;
+`onInk` at 12 % on her own ink bubble), unconfirmed the ringed one (`hairlineStrong` on `inkMuted`). **Claims:** a
+tag — the object the plan asked for ("make some kind of tag out of this"). **Costs:** weight, and it is measurable:
+the same long note's bubble is **249 px** against A's and B's **236 px**, because every line holding a capsule grows;
+three references take over a short note. **Suits** short, list-like notes: a chapter read with a pen.
+
+## The comparison, and what I recommend
+
+| | A · figure register | B · mark in the prose | C · tag |
 |---|---|---|---|
-| **Link** (the jump can be honoured) | identical | `inset 0 0 0 0.5px hairlineStrong`, radius `sm` — the app's `edge`, the ring a pill under a book page wears | press fills `fill`, then `fillStrong`; focus is the 2 px `accentInk` ring; a 44 px target under it |
-| **Label** (it cannot) | identical | none | nothing to press, nothing to focus, `cursor: text` |
+| What it claims | an annotation on the writing | a mark inside the sentence | a tag: an object with a shape |
+| Confirmed, at rest | a hairline ring around the figure | nothing — a rule on hover, press, focus | the filled pill |
+| Not confirmed | the same words, no ring | the same words, identical at rest | the same words in a ringed pill |
+| The long note's bubble | 236 px | 236 px | 249 px |
+| One `S. 120` | 47.0 px | 35.1 px | 54.7 px |
+| What it costs | the quietest; the ring does all the noticing | no resting affordance | weight, and lines grow |
+| Body it suits | prose notes with a few references | long, literary notes, many references | short, list-like notes |
 
-On her own note the bubble is ink, so the chip inverts: `onInk` at 74 % for the words, a 24 % ring, an 8 % ground
-while pressed, and the focus ring takes the brighter `accent` (the light-theme `accentInk` is too dark on ink).
+**Recommendation: A.** It is the only one of the three that keeps the line at 20 px and still says "reference" at
+rest: B's mark is invisible as a reference until it is touched, and C's capsule lengthens every line it sits in — by
+13 px on the same long note — and at three references in a short note the pills take over the note. A is also the
+smallest step from the direction already approved: the figure register and the hairline ring stay, and the only thing
+that changes is the space, which was never a space but a mono cell. If the tag feel is what he wants, **C** is the
+honest one — its filled pill is the strongest "this jumps" on the page — and I would spend that weight only on notes
+that are mostly references. B is the one to pick if the prose must never be interrupted and he accepts that a
+reference is discovered by touching it.
 
-The colon he types stays ordinary text and is pulled tight against the ring: a chip followed straight by punctuation
-gives back its inner end padding, so it reads `S. 120: der Satz` and not `S. 120 : der Satz`. A component knows this
-from the next segment's first character; the mock finds it with a small script.
+## The five questions, answered once per direction
 
-## The five questions, and what I recommend
+| Question | A | B | C |
+|---|---|---|---|
+| How is a reference findable without being louder than the words? | the figure register: mono digits, tabular, one step quieter (`inkMuted`), 13 px inside 15 px prose | the raised small figure — a footnote's mark | the capsule's shape |
+| Which words? | i18n, never the parser: `S.`/`Z.` in German, `p.`/`L.` in English, ranges with the en dash he typed, `ff` left as written | same | same |
+| Affordance before the tap? | the hairline ring | none at rest; a 1 px lamp rule on interaction | the filled pill against the ringed one |
+| Is the label distinct? | yes, by the ring | no, and that is its stated cost | yes: fill against ring |
+| Inline or its own line? | inline, on the baseline, in all three — the segments are offsets into a body, i.e. into a flow of text, and the long note stays three sentences instead of a list of places | | |
 
-### 1. What does the chip look like, so a reference is findable without being louder than the words?
+Proposed i18n keys (the plan settles the names, this is the shape): `notes.refs.page` (`S. {n}` / `p. {n}`),
+`pageRange`, `pageF`, `pageFF`, `line`, `lineRange`, `pageLine`. The markers and the join live in the component; the
+parser keeps returning numbers and offsets only.
 
-**Mono 13/16, tabular, `inkMuted`, on the text's baseline, `radius-sm`, and no colour.** The register switch does the
-finding: a number set in mono inside Geist prose reads as a different kind of thing without being bigger, bolder,
-darker or coloured. Nothing about the chip is a new idea — it is the app's own figure treatment (`figures`,
-`text-meta`, the mono meta line) applied inline.
+## Motion, accessibility, and what the mock keeps
 
-Rejected: the lamp amber (`accentInk`) on every reference — it makes chips the loudest thing in the bubble and breaks
-principle 2 of `docs/DESIGN.md`; a heavier pill with `surfaceRaised` and a shadow, which turns a note into a list of
-tags; and `inkFaint` (62 %), which is one step too quiet to carry a number the member has to read.
-
-### 2. Which words does it show — his marker, or the reader's language?
-
-**The reader's language, from i18n, never from the parser.** The parser returns `{ from, to, next }` numbers and
-offsets; the marker he typed (`S`, `P`, `s.`, `p.`) is not carried into the chip's words. A German reader sees
-`S. 120` (*Seite*) and `Z. 21` (*Zeile*); an English one sees `p. 120` and `L. 21`. Case 6 shows the four frames;
-the English `L.` is a capital so it cannot be read as a one.
-
-Proposed keys (names are the plan's to settle, the shape is this):
-
-| Key | de | en |
-|---|---|---|
-| `notes.refs.page` | `S. {n}` | `p. {n}` |
-| `notes.refs.pageRange` | `S. {from}–{to}` | `p. {from}–{to}` |
-| `notes.refs.pageF` / `pageFF` | `S. {n}f` / `S. {n}ff` | `p. {n}f` / `p. {n}ff` |
-| `notes.refs.line` / `lineRange` | `Z. {n}` / `Z. {from}–{to}` | `L. {n}` / `L. {from}–{to}` |
-| `notes.refs.pageLine` | `{page} {line}` | `{page} {line}` |
-
-A range keeps the en dash the owner typed (it is the typography of `120–125`, not a word), and `ff`/`f` stay as
-written — the chip does not count them out (`S. 120ff` is not "120–121"), which answers the plan's first open
-question the same way the plan does. The `page-line` form joins the two halves with a space and no comma, as the
-parser does.
-
-### 3. Does a tappable chip need an affordance before the tap?
-
-**Yes: the ring. No underline, no chevron, no second colour.** A ring is what this design uses to say "an object you
-can touch" (`.edge`, the pills under a book page, the composer's chips), and a half-pixel hairline is as quiet as an
-affordance can be while still being one. The underline is taken: in this app it means a link out (`LegalLinks`,
-`UiPressLink`), and this chip does not leave the page — it scrolls the reader it is already open on. A chevron inside
-a sentence reads as a menu and puts row furniture in prose.
-
-The rest of the affordance is after the tap, where it costs nothing: the ground fills while pressed (`fill`), and the
-app's 2 px `accentInk` ring for a keyboard or VoiceOver. Nothing moves, so there is nothing to reduce under
-`prefers-reduced-motion` — the only transition is a 100 ms background colour, which `main.css` already flattens to
-1 ms.
-
-The 44 px target needs no layout change: the chip is ~18 px tall in a 20 px line, so the target is drawn under it with
-a pseudo-element on the inline box, as a pill does. It overlaps the line above and below; those lines hold no other
-control, so nothing is stolen from them.
-
-### 4. Is the label visually distinct, or identical?
-
-**Distinct — and the whole difference is the ring.** A reference is equally findable as a link and as a label: the
-words, the register and the size are identical. Only the promise differs, and the promise is exactly what the ring
-says. That is the honest answer to "why does one tap and the other not": one of them is a box you can press, the
-other is figures in a sentence.
-
-The three frames of case 3 are the test. 3a (EPUB 3 with `page-list` / `doc-pagebreak`) has the ring, 3b (an EPUB
-without them) has none, 3c has none because `S. 9999` in a 200-page Book is a page that cannot be honoured — the same
-label, for the same reason, even though the EPUB could have jumped. Never approximate, never a dead link, never a
-disabled style: a label is not a broken button, it is what he wrote.
-
-If the ring alone turns out to be too quiet for a member's eye, the fix is one lever, not a redesign: the label's
-figures move to `inkFaint` (still ≥ 4.5:1) so the link's `inkMuted` is a step up as well. I would not do that first —
-it makes a Book's notes look different depending on the edition, for a difference in promise rather than in content.
-
-### 5. Inline with the text flow, or on its own line?
-
-**Inline, on the baseline, wrapping with the sentence.** Case 5 is the evidence: a long note with a reference at the
-start, one in the middle and one at the end still reads as three sentences. A chip on its own line would break the
-sentence it belongs to, and a note with three references would become a list of places with fragments under them —
-which is not what he writes and not what the parser's segments describe (they are offsets into a body, i.e. into a
-flow of text).
-
-Case 4 is where this costs something: three rings in a short bubble are as loud as the chip ever gets. They are still
-quieter than the words (74 % against 100 %, hairlines, no fill), and the third is written `S. 130ff` rather than a
-range for exactly that reason — but it is the case to look at twice before the component is written.
-
-## What the mock keeps
-
-- Tokens only: `inkMuted`, `hairlineStrong`, `fill`, `fillStrong`, `onInk`, `accentInk`, `accent`, `radius-sm`,
-  `text-caption`, `size-touch`, `duration-instant`. No new colour, no new size, no theme-specific variant.
-- The bubble, the sender line with a public note's globe, the avatar and the reaction pill are a copy of
-  `UiBubble`, `pages/notes/[book]/[chapter].vue` and `UiReactionBar`'s pill, at 360 px, with the reaction pill on the
-  bubble's inner corner as the app draws it (`bottom: -15px`; the app's own holder leaves it `mb-ms`).
-- Both themes from `tokens.generated.css`; the stage, the controls and the captions belong to the review harness,
-  not to the app.
+- **Nothing moves** in any direction: A's pressed state is a 100 ms background colour, B's rule and C's fill are the
+  same `duration-instant`; the focus ring is the app's 2 px `accentInk`. Reduce Motion has nothing to flatten.
+- The tap target is 44 px high and as wide as the token (35 px for B's `S. 120`, 47 for A's, 55 for C's), drawn under
+  the box by a pseudo-element that adds no width — WCAG 2.5.8's 24 px floor is met comfortably; the app's own 44 px
+  rule is met in height on all three and in width on A and C.
+- Tokens only (`docs/DESIGN.md`): `inkMuted`, `hairlineStrong`, `fill`, `fillStrong`, `onInk`, `accentInk`, `accent`,
+  `radius-sm`, `radius-pill`, `text-caption`, `size-touch`. No new colour, no new size, no theme-specific variant.
+- Both themes and both languages at 360 px, and the numbers above are from WebKit at DPR 2 with the app's own
+  embedded faces: `getBoundingClientRect()` for boxes, `canvas.measureText(' ')` for the space advances (the box
+  method rounds to the device pixel and reports 8.0/4.0 instead of the true 7.8/3.16).
 
 ## What it does not decide
 
-- **What a tap does.** The mock assumes it is honoured and does not draw the jump. Scrolling the reader it is already
-  open on is the small version; opening the reader on that page is the bigger one. Not this slice.
-- **The composer.** Recognising a reference while it is typed is the plan's risky second slice and is not designed
-  here (what happens mid-word, on paste, on undo, in a selection).
-- **The i18n key names** above, and whether `page-line` is one key or two joined by the component.
-- **Which edition's page list counts.** The plan's fourth question (line numbers differ per edition) is untouched: a
-  line reference is his own note, so a line never makes a chip a link on its own; only the page half can.
+- **What a tap does**: scrolling the reader it is already open on, or opening it there. Not this slice, in any of the
+  three.
+- **The composer** — recognising a reference while it is typed (`docs/plans/page-refs.md`, slice 2) is not designed
+  here.
+- **How confirmation is stored**: the mock only assumes the reader knows the edition's identity (ISBN or page count)
+  and that the chip is told, per Book, whether a page can be honoured. That is the next plan's question, not the
+  chip's.

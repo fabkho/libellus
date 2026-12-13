@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The page-reference chip inside a note — Libellus prototype</title>
+<title>Three directions for the page-reference chip — Libellus prototype</title>
 <!--
-  A static mock-up for docs/plans/page-refs.md (slice 1: the chip in the bubble). Not app code: the tokens below
-  are a copy of web/app/assets/css/tokens.generated.css, the classes imitate UiBubble / UiComposer / UiAvatar as
-  docs/DESIGN.md and @fabkho/ui draw them, and the chip itself is the thing under review. One file, no build, no
-  external request: the three faces are embedded base64 from @fontsource in web/node_modules.
-  The page around the screens (stage, controls, captions) is the review harness, not app chrome.
+  A static mock-up for docs/plans/page-refs.md, slice 1 (the chip in a note's bubble). Three directions to choose
+  between, the same bodies and the same chrome in each, so only the chip differs. Not app code: the tokens are a copy
+  of web/app/assets/css/tokens.generated.css, the bubble and composer imitate @fabkho/ui as on the Notes page. One
+  file, no build, no request: the faces are embedded base64 from @fontsource in web/node_modules.
+  The page measures itself in the browser (widths, joins, overflow) and prints the numbers; nothing is eyeballed.
 -->
 <style>
+
 /* The app's own faces, embedded (base64 woff2, latin subset from @fontsource): one file, no request. */
 @font-face {
   font-family: 'Geist';
@@ -42,7 +43,7 @@
   src: url(data:font/woff2;base64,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) format('woff2');
 }
 
-/* ------------------------------------------------------------------ tokens (copy of tokens.generated.css) */
+/* ------------------------------------------------------------------ tokens (copy of web/app/assets/css/tokens.generated.css) */
 :root {
   color-scheme: light;
   --color-surface: #f4f0e9;
@@ -58,15 +59,14 @@
   --color-on-ink: #f8f5ef;
   --color-accent: #b8782a;
   --color-accent-ink: #845418;
+  --color-accent-soft: rgb(184 120 42 / 0.12);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 14px 34px rgb(60 40 20 / 0.14);
-  --shadow-float: 0 12px 30px rgb(60 40 20 / 0.18);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
   --font-sans: 'Geist', -apple-system, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
-  --font-serif: 'Newsreader', Georgia, serif;
   --size-avatar: 32px;
   --size-composer: 52px;
   --size-button-md: 40px;
@@ -89,224 +89,169 @@
   --color-on-ink: #0e0c0a;
   --color-accent: #efb768;
   --color-accent-ink: #efb768;
+  --color-accent-soft: rgb(239 183 104 / 0.14);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 40px rgb(0 0 0 / 0.5);
-  --shadow-float: 0 12px 30px rgb(0 0 0 / 0.35);
 }
 
 /* ------------------------------------------------------------------ the review harness (not app chrome) */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #e5dfd5; }
-body {
-  font-family: var(--font-sans);
-  color: #1c1915;
-  -webkit-font-smoothing: antialiased;
-  padding: 44px 32px 112px;
-}
+body { font-family: var(--font-sans); color: #1c1915; -webkit-font-smoothing: antialiased; padding: 44px 32px 96px; }
 button { font: inherit; color: inherit; background: none; border: 0; }
-.review { max-width: 1080px; margin: 0 auto 52px; }
-.eyebrow {
-  font-family: var(--font-mono); font-size: 10.5px; line-height: 12px; letter-spacing: 0.12em;
-  text-transform: uppercase; font-weight: 500; color: rgb(28 25 21 / 0.62);
-}
-.review h1 { font-size: 28px; line-height: 34px; letter-spacing: -0.03em; font-weight: 600; margin-top: 10px; }
-.review .lede { font-size: 15px; line-height: 22px; color: rgb(28 25 21 / 0.74); max-width: 66ch; margin-top: 12px; }
+code { font-family: var(--font-mono); font-size: 0.92em; background: rgb(40 30 20 / 0.06); padding: 1px 4px; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 10.5px; line-height: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; color: rgb(28 25 21 / 0.62); }
+.review, .dir, .closing { max-width: 1120px; margin: 0 auto; }
+.review { margin-bottom: 56px; }
+.review h1 { font-size: 30px; line-height: 36px; letter-spacing: -0.03em; font-weight: 600; margin-top: 12px; }
+.review .lede { font-size: 15px; line-height: 22px; color: rgb(28 25 21 / 0.78); max-width: 74ch; margin-top: 12px; }
 .review .lede + .lede { margin-top: 8px; }
+.review .lede b { font-weight: 600; color: #1c1915; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 24px; padding: 14px 18px; border-radius: var(--radius-md); background: rgb(40 30 20 / 0.05); box-shadow: inset 0 0 0 0.5px rgb(40 30 20 / 0.14); }
+.facts span { font-size: 13px; line-height: 18px; color: rgb(28 25 21 / 0.74); }
+.facts b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: #1c1915; }
 .controls { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 26px; align-items: center; }
 .control { display: flex; align-items: center; gap: 10px; }
 .control .label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(28 25 21 / 0.62); }
 .seg { display: inline-flex; padding: 2px; border-radius: var(--radius-pill); background: rgb(40 30 20 / 0.07); }
-.seg button {
-  height: 30px; padding: 0 14px; border-radius: var(--radius-pill); font-size: 13px; color: rgb(28 25 21 / 0.74);
-  cursor: pointer; white-space: nowrap;
-}
+.seg button { height: 30px; padding: 0 14px; border-radius: var(--radius-pill); font-size: 13px; color: rgb(28 25 21 / 0.74); cursor: pointer; white-space: nowrap; }
 .seg button[aria-pressed='true'] { background: #fbf9f5; color: #1c1915; font-weight: 500; box-shadow: var(--shadow-raised); }
 .seg button:focus-visible { outline: 2px solid #845418; outline-offset: 2px; }
 
-/* the chip at 2x, with its two forms and its states */
-.anatomy { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 34px; }
-.anat { display: flex; flex-direction: column; gap: 10px; }
-.anat .zoom { display: inline-flex; align-items: center; font-size: 15px; line-height: 20px; color: #1c1915; }
-.anat .zoom .ref { font-size: 26px; line-height: 32px; padding: 2px 7px; border-radius: var(--radius-md); }
-.anat .zoom .ref--label { padding: 2px 0; }
-.anat .zoom .ref--tight { padding-inline-end: 2px; }
-.anat .zoom .ref--link { box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); }
-.anat .zoom .on-ink { background: #1c1915; color: #f8f5ef; padding: 6px 10px; border-radius: 12px; }
-.anat .zoom .on-ink .ref { font-size: 24px; line-height: 30px; }
-.anat .zoom .on-ink .ref--link { box-shadow: inset 0 0 0 0.5px rgb(248 245 239 / 0.24); }
-.anat .cap { font-size: 12.5px; line-height: 17px; color: rgb(28 25 21 / 0.74); max-width: 30ch; }
-.anat .cap b { font-weight: 600; color: #1c1915; }
-.states { display: inline-flex; gap: 10px; align-items: center; }
-.states .ref { font-size: 19px; line-height: 24px; padding: 2px 6px; }
-
-/* ------------------------------------------------------------------ the cases */
-.case { max-width: 1180px; margin: 0 auto 64px; }
-.case > header { max-width: 66ch; margin-bottom: 20px; }
-.case h2 { font-size: 19px; line-height: 25px; letter-spacing: -0.02em; font-weight: 600; margin-top: 8px; }
-.case .lede { font-size: 14px; line-height: 20px; color: rgb(28 25 21 / 0.74); margin-top: 8px; max-width: 62ch; }
-.frames { display: grid; grid-template-columns: 360px 360px; gap: 28px; align-items: start; }
-body[data-view='light'] .frames:not([data-lock]) .frame[data-theme='dark'],
-body[data-view='dark'] .frames:not([data-lock]) .frame[data-theme='light'] { display: none; }
-body[data-view='light'] .frames:not([data-lock]),
-body[data-view='dark'] .frames:not([data-lock]) { grid-template-columns: 360px; }
-.frames + .sub { margin-top: 34px; }
-.sub {
-  display: flex; align-items: baseline; gap: 10px; max-width: 66ch;
-  font-size: 13px; line-height: 19px; color: rgb(28 25 21 / 0.74); margin-bottom: 14px;
-}
+.dir { padding-top: 44px; border-top: 0.5px solid rgb(40 30 20 / 0.18); margin-bottom: 64px; }
+.dir > header { max-width: 74ch; margin-bottom: 8px; }
+.dir h2 { font-size: 22px; line-height: 28px; letter-spacing: -0.025em; font-weight: 600; margin-top: 8px; }
+.dir .lede { font-size: 14.5px; line-height: 21px; color: rgb(28 25 21 / 0.8); margin-top: 10px; }
+.dir .lede.cost { color: rgb(28 25 21 / 0.66); }
+.sub { display: flex; align-items: baseline; gap: 10px; max-width: 74ch; font-size: 13px; line-height: 19px; color: rgb(28 25 21 / 0.74); margin: 30px 0 14px; }
 .sub .n { font-family: var(--font-mono); font-size: 11px; color: rgb(28 25 21 / 0.5); letter-spacing: 0.08em; }
-.sub b { font-weight: 600; color: #1c1915; }
+.frames { display: grid; grid-template-columns: 360px 360px; gap: 28px; align-items: start; }
+body[data-view='light'] .frames .frame[data-theme='dark'],
+body[data-view='dark'] .frames .frame[data-theme='light'] { display: none; }
+body[data-view='light'] .frames, body[data-view='dark'] .frames { grid-template-columns: 360px; }
 figure.frame { width: 360px; }
-figure.frame figcaption {
-  font-family: var(--font-mono); font-size: 10.5px; line-height: 14px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: rgb(28 25 21 / 0.55); margin-top: 12px;
-}
+figure.frame figcaption { font-family: var(--font-mono); font-size: 10.5px; line-height: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(28 25 21 / 0.55); margin-top: 12px; }
 
 /* ------------------------------------------------------------------ a 360 px screen (the app's room) */
-.screen {
-  width: 360px; min-height: 340px;
-  display: flex; flex-direction: column;
-  background: var(--color-surface); color: var(--color-ink);
-  border-radius: 16px; overflow: hidden;
-  box-shadow: inset 0 0 0 0.5px rgb(40 30 20 / 0.16), 0 12px 30px rgb(60 40 20 / 0.16);
-}
-.screen.tall { min-height: 480px; }
+.screen { width: 360px; min-height: 340px; display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-ink); border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 0.5px rgb(40 30 20 / 0.16), 0 12px 30px rgb(60 40 20 / 0.16); }
+.screen.tall { min-height: 470px; }
 .bar { display: grid; grid-template-columns: var(--size-touch) 1fr var(--size-touch); align-items: center; height: 56px; padding: 0 8px; }
 .bar .title { text-align: center; }
 .bar h3 { font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .bar .who { font-size: 12.5px; line-height: 16px; color: var(--color-ink-faint); margin-top: 1px; }
-.bar .btn {
-  width: var(--size-touch); height: var(--size-touch); display: flex; align-items: center; justify-content: center;
-  color: var(--color-ink); border-radius: var(--radius-pill);
-}
+.bar .btn { width: var(--size-touch); height: var(--size-touch); display: flex; align-items: center; justify-content: center; color: var(--color-ink); border-radius: var(--radius-pill); }
 .bar .btn.menu { justify-self: end; color: var(--color-ink-faint); }
 svg.ico { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 svg.ico.sm { width: 14px; height: 14px; }
-
 .thread { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 6px 16px 22px; }
 .day { align-self: center; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-faint); margin-bottom: 2px; }
-
 .msg { display: flex; flex-direction: column; align-items: flex-start; }
 .msg.mine { align-items: flex-end; }
-.sender {
-  display: flex; align-items: center; gap: 4px; padding: 0 4px 4px;
-  font-size: 13px; line-height: 18px; color: var(--color-ink-faint);
-}
+.sender { display: flex; align-items: center; gap: 4px; padding: 0 4px 4px; font-size: 13px; line-height: 18px; color: var(--color-ink-faint); }
 .sender .pub { display: inline-flex; align-items: center; gap: 2px; }
 .row { display: flex; gap: 4px; align-items: flex-end; width: 100%; }
 .msg.mine .row { justify-content: flex-end; }
-.face {
-  width: var(--size-avatar); height: var(--size-avatar); flex: none; border-radius: var(--radius-pill);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.02em;
-  color: var(--color-ink-muted); background: var(--color-fill-strong);
-  box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong);
-}
-.bubble {
-  position: relative; max-width: 78%; padding: 8px 14px;
-  border-radius: var(--radius-lg); border-bottom-left-radius: 6px;
-  background: var(--color-surface-raised); color: var(--color-ink);
-  box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong);
-  font-size: 15px; line-height: 20px; letter-spacing: -0.005em;
-  overflow-wrap: break-word;
-}
-.msg.mine .bubble {
-  background: var(--color-ink); color: var(--color-on-ink); box-shadow: none;
-  border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: 6px;
-}
-.pill {
-  position: absolute; bottom: -15px; right: 8px;
-  display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 6px;
-  border-radius: var(--radius-pill); background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong);
-  font-size: 12px; line-height: 1;
-}
+.face { width: var(--size-avatar); height: var(--size-avatar); flex: none; border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--color-ink-muted); background: var(--color-fill-strong); box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); }
+.bubble { position: relative; max-width: 78%; padding: 8px 14px; border-radius: var(--radius-lg); border-bottom-left-radius: 6px; background: var(--color-surface-raised); color: var(--color-ink); box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong); font-size: 15px; line-height: 20px; letter-spacing: -0.005em; overflow-wrap: break-word; }
+.msg.mine .bubble { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: 6px; }
+.pill { position: absolute; bottom: -15px; right: 8px; display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-surface-raised); box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong); font-size: 12px; line-height: 1; }
 .msg.mine .pill { right: auto; left: 8px; }
 .pill .n { font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-muted); }
-
 .composer { padding: 8px 12px 14px; }
-.capsule {
-  display: flex; align-items: center; gap: 8px; min-height: var(--size-composer); padding: 0 6px 0 18px;
-  border-radius: calc(var(--size-composer) / 2); background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong);
-}
+.capsule { display: flex; align-items: center; gap: 8px; min-height: var(--size-composer); padding: 0 6px 0 18px; border-radius: calc(var(--size-composer) / 2); background: var(--color-surface-raised); box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--color-hairline-strong); }
 .capsule .ph { flex: 1; font-size: 15px; line-height: 20px; color: var(--color-ink-faint); }
-.capsule .send {
-  width: var(--size-button-md); height: var(--size-button-md); border-radius: var(--radius-pill);
-  display: flex; align-items: center; justify-content: center;
-  background: var(--color-fill-strong); color: var(--color-ink-faint);
-}
+.capsule .send { width: var(--size-button-md); height: var(--size-button-md); border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: center; background: var(--color-fill-strong); color: var(--color-ink-faint); }
 
-/* ------------------------------------------------------------------ the chip (the thing under review) */
-/*
-  A reference is set in the figure register: mono, tabular figures, 13 px, one step quieter than the words it
-  stands in (ink-muted, 74 %, as authors and meta are), on the same baseline. That alone makes it findable: the
-  register changes, the sentence does not.
-  A chip that can be honoured (the reader is open on an EPUB 3 that declares print pages) adds the app's hairline
-  ring — `edge`, the same 0.5 px `hairlineStrong` a pill under a book page wears — and nothing else: no lamp
-  colour (the accent is for what is lit), no underline (underlines in this app mean a link out), no chevron.
-  A chip that cannot be honoured is the same words with no ring: a label, a record of what he wrote.
-*/
-.ref {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  white-space: nowrap;
-  padding: 1px 0;
-  margin: -1px 0;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink-muted);
-  text-align: start;
-  transition: background-color var(--duration-instant) var(--ease-standard);
-}
-.ref--link { padding: 1px 3px; box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); cursor: pointer; }
-.ref--link:hover { background: var(--color-fill); }
-.ref--link:active { background: var(--color-fill-strong); }
-.ref--link:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
-/* On her own note the bubble is ink, so the chip is the same idea inverted: onInk at 74 %, a 24 % ring. */
+/* ------------------------------------------------------------------ the chip: shared geometry
+   The join is the component's, not a font's: an inline-flex gap, so the mono space (7.81 px at 13 px, 2.4x the
+   proportional space) can never come back. Each direction sets its own --join; the strips override it per sample. */
+.ref { display: inline-flex; align-items: baseline; gap: var(--join, 2.6px); white-space: nowrap; position: relative; vertical-align: baseline; color: var(--color-ink-muted); transition: background-color var(--duration-instant) var(--ease-standard), box-shadow var(--duration-instant) var(--ease-standard); }
+.ref .num { font-variant-numeric: tabular-nums; }
+.ref .mk.second { margin-inline-start: var(--half, 3px); }
+.ref.link { cursor: pointer; }
+/* A link keeps the 44 px target under it without widening the box: the ring's box is the only thing that could
+   overflow, and nothing does (scrollWidth = clientWidth for every form). */
+.ref.link::after { content: ''; position: absolute; inset: 50% 0 auto; height: var(--size-touch); transform: translateY(-50%); }
+.ref.label { cursor: text; }
+
+/* A · the figure register: marker in the interface face, number in the figure face, ring when confirmed. */
+.d-a { --join: 2.6px; }
+.d-a .ref { padding: 1.5px 5px; margin: -1.5px 0; border-radius: var(--radius-sm); font-size: 13px; line-height: 16px; }
+.d-a .ref .mk { font-family: var(--font-sans); font-weight: 500; }
+.d-a .ref .num { font-family: var(--font-mono); font-weight: 500; }
+.d-a .ref.link { box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); }
+.d-a .ref.link:hover { background: var(--color-fill); }
+.d-a .ref.link:active { background: var(--color-fill-strong); }
+.d-a .ref.link:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
+.d-a .ref.hair { margin-inline-end: 2px; }
+
+/* B · prose first: prose face and prose size for the marker, an 11 px figure raised over the baseline, no box. */
+.d-b { --join: 3px; }
+.d-b .ref { padding: 0; font-size: 15px; line-height: 20px; }
+.d-b .ref .mk { font-family: var(--font-sans); font-weight: 400; }
+.d-b .ref .num { font-family: var(--font-mono); font-size: 11px; line-height: 1; font-weight: 500; position: relative; top: -3.6px; }
+.d-b .ref.link:hover, .d-b .ref.link:active, .d-b .ref.link:focus-visible { box-shadow: inset 0 -1px 0 0 var(--color-accent-ink); }
+.d-b .ref.link:focus-visible { box-shadow: inset 0 -2px 0 0 var(--color-accent-ink); outline: none; }
+
+/* C · the tag: the app's pill, sans words, mono figures, filled when confirmed and ringed when not. */
+.d-c { --join: 2.5px; }
+.d-c .ref { padding: 4px 10px; border-radius: var(--radius-pill); font-family: var(--font-sans); font-size: 12.5px; line-height: 16px; box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); }
+.d-c .ref .mk { font-weight: 500; }
+.d-c .ref .num { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+.d-c .ref.link { background: var(--color-fill-strong); color: var(--color-ink); box-shadow: none; }
+.d-c .ref.link:active { background: var(--color-fill); box-shadow: inset 0 0 0 0.5px var(--color-hairline-strong); }
+.d-c .ref.link:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
+.d-c .ref.hair { margin-inline-end: 2px; }
+
+/* Her own note is ink: every direction inverts, the same way. */
 .msg.mine .ref { color: color-mix(in srgb, var(--color-on-ink) 74%, transparent); }
-.msg.mine .ref--link { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--color-on-ink) 24%, transparent); }
-.msg.mine .ref--link:hover { background: color-mix(in srgb, var(--color-on-ink) 8%, transparent); }
-.msg.mine .ref--link:active { background: color-mix(in srgb, var(--color-on-ink) 14%, transparent); }
-.msg.mine .ref--link:focus-visible { outline-color: var(--color-accent); }
-/* A reference followed straight by punctuation (`S120:`, `S120,`) gives back its inner end padding, so the colon
-   hugs the ring instead of floating a space away from it. The mock finds these with a small script; a component
-   knows it from the next segment's first character. */
-.ref--link.ref--tight { padding-inline-end: 1px; }
-/* A tappable chip keeps the 44 px target under it without changing the line's height (as a pill does). */
-.ref { position: relative; }
-.ref--link::after { content: ''; position: absolute; inset: 50% -4px auto; height: var(--size-touch); transform: translateY(-50%); }
-/* The label: no ring, no target, no press. */
-.ref--label { cursor: text; }
+.d-a .msg.mine .ref.link { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--color-on-ink) 24%, transparent); }
+.d-a .msg.mine .ref.link:hover { background: color-mix(in srgb, var(--color-on-ink) 8%, transparent); }
+.d-a .msg.mine .ref.link:active { background: color-mix(in srgb, var(--color-on-ink) 14%, transparent); }
+.d-a .msg.mine .ref.link:focus-visible { outline-color: var(--color-accent); }
+.d-b .msg.mine .ref.link:hover, .d-b .msg.mine .ref.link:active { box-shadow: inset 0 -1px 0 0 var(--color-accent); }
+.d-b .msg.mine .ref.link:focus-visible { box-shadow: inset 0 -2px 0 0 var(--color-accent); }
+.d-c .msg.mine .ref.link { background: color-mix(in srgb, var(--color-on-ink) 12%, transparent); color: var(--color-on-ink); box-shadow: none; }
+.d-c .msg.mine .ref.link:active { background: color-mix(in srgb, var(--color-on-ink) 6%, transparent); }
 
-/* states in the anatomy strip, drawn still */
-.state { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.state .k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(28 25 21 / 0.55); }
-.state .ref.is-hover { background: var(--color-fill); }
-.state .ref.is-active { background: var(--color-fill-strong); }
-.state .ref.is-focus { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
-.stage-ink { background: #1c1915; border-radius: var(--radius-md); padding: 8px 10px; }
-.stage-ink .ref { color: rgb(248 245 239 / 0.74); }
-.stage-ink .ref.is-hover { background: rgb(248 245 239 / 0.08); }
-.stage-ink .ref.is-active { background: rgb(248 245 239 / 0.14); }
-.stage-ink .ref.is-focus { outline-color: #b8782a; }
+/* ------------------------------------------------------------------ the evidence strips */
+.evidence { margin-top: 34px; padding-top: 18px; border-top: 0.5px solid rgb(40 30 20 / 0.14); }
+.evidence .k { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(28 25 21 / 0.62); }
+table.strip tr.used td.k { color: #1c1915; font-weight: 500; }
+table.strip tr.used td.k .gloss { color: #845418; }
+table.strip tr.dim td { color: rgb(28 25 21 / 0.55); }
+table.strip tr.dim td .suffix { color: rgb(28 25 21 / 0.6); }
+.evidence .note { font-size: 12.5px; line-height: 18px; color: rgb(28 25 21 / 0.66); margin-top: 10px; max-width: 80ch; }
+table.strip { border-collapse: collapse; margin-top: 12px; }
+table.strip th { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; color: rgb(28 25 21 / 0.55); text-align: left; padding: 0 26px 8px 0; }
+table.strip td { padding: 7px 26px 7px 0; vertical-align: middle; border-top: 0.5px solid rgb(40 30 20 / 0.12); }
+table.strip td.k { font-size: 13px; color: #1c1915; }
+table.strip td.k .gloss { display: block; font-size: 11.5px; line-height: 16px; color: rgb(28 25 21 / 0.55); margin-top: 2px; }
+table.strip td .suffix { font-size: 15px; line-height: 20px; color: #1c1915; letter-spacing: -0.005em; }
+table.strip td.w { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; color: rgb(28 25 21 / 0.74); white-space: nowrap; }
+table.strip td.ok { font-family: var(--font-mono); font-size: 12px; color: #4f7a3c; }
+table.strip td.ok.bad { color: #b03a20; }
+.locale-row { display: flex; flex-wrap: wrap; gap: 18px 34px; margin-top: 12px; align-items: center; }
+.locale-row .pair { display: inline-flex; align-items: center; gap: 8px; }
+.locale-row .pair .sep { color: rgb(28 25 21 / 0.4); font-size: 13px; }
 
-/* ------------------------------------------------------------------ the rules the page follows */
-.rules { max-width: 1080px; margin: 0 auto; }
-.rules h2 { font-size: 19px; line-height: 25px; letter-spacing: -0.02em; font-weight: 600; }
-.rules ol { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 74ch; }
-.rules li { font-size: 14px; line-height: 21px; color: rgb(28 25 21 / 0.8); }
-.rules li b { color: #1c1915; font-weight: 600; }
-.rules code { font-family: var(--font-mono); font-size: 12.5px; background: rgb(40 30 20 / 0.06); padding: 1px 4px; border-radius: 4px; }
+/* the comparison */
+.closing { padding-top: 44px; border-top: 0.5px solid rgb(40 30 20 / 0.18); }
+.closing h2 { font-size: 22px; line-height: 28px; letter-spacing: -0.025em; font-weight: 600; }
+table.compare { border-collapse: collapse; margin-top: 20px; font-size: 13.5px; line-height: 19px; }
+table.compare th, table.compare td { text-align: left; padding: 11px 22px 11px 0; border-top: 0.5px solid rgb(40 30 20 / 0.12); vertical-align: top; }
+table.compare thead th { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(28 25 21 / 0.6); border-top: 0; padding-bottom: 10px; }
+table.compare tbody th { font-weight: 500; color: rgb(28 25 21 / 0.72); white-space: nowrap; }
+table.compare td b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; color: #1c1915; }
+.recommend { margin-top: 26px; max-width: 78ch; font-size: 14.5px; line-height: 22px; color: rgb(28 25 21 / 0.8); }
+.recommend b { color: #1c1915; }
+.rules { max-width: 1120px; margin: 48px auto 0; }
+.rules ol { list-style: none; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; max-width: 84ch; }
+.rules li { font-size: 13.5px; line-height: 20px; color: rgb(28 25 21 / 0.76); }
 
-/* Opened on a phone: one 360 px screen to the column, so the page itself can be read there too. */
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   body { padding: 24px 16px 64px; }
   .frames, body[data-view='light'] .frames, body[data-view='dark'] .frames { grid-template-columns: 360px; }
-  .case, .review, .rules { max-width: 100%; }
+  .review, .dir, .closing, .rules { max-width: 100%; }
 }
 </style>
 </head>
@@ -314,18 +259,28 @@ svg.ico.sm { width: 14px; height: 14px; }
 
 <header class="review">
   <p class="eyebrow">Libellus · prototype · not app code</p>
-  <h1>The page-reference chip inside a note</h1>
+  <h1>Three directions for the page-reference chip</h1>
   <p class="lede">
-    The note bubble as it is on the Notes page, at 360 px, with a reference in the body. The chip is the only new
-    thing here: the bubble, the sender line, the audience mark and the reactions are a copy of
-    <code>UiBubble</code> and <code>pages/notes/[book]/[chapter].vue</code>, drawn with the app's own tokens.
+    The same note, the same bubble, the same tokens — three ways of drawing a reference inside it. The previous round
+    had one design; this has three, to choose between. The marker, the numbers and the wording are identical in all
+    three. What differs is what a reference <em>is</em>: an annotation set in the figure register (A), a mark inside
+    the sentence (B), or a tag drawn with the app's own pill (C).
   </p>
   <p class="lede">
-    The markers are <code>docs/plans/page-refs.md</code>'s and are not designed here. What is decided here is what
-    the reference <em>looks like</em>, what it says, and how a member can tell a chip that jumps from one that
-    cannot. Every question with a recommendation is in <code>docs/prototypes/page-refs/README.md</code>.
+    The gap that broke the last round was the font, not the padding: a space in Geist Mono at 13 px is
+    <b data-space="mono13">–</b> against <b data-space="sans13">–</b> in the proportional face, 2.4× wider. No direction
+    below puts a mono space between marker and number: each sets the join itself, in px, so it is the design's number
+    and not the font's. A reference is only ever <em>linked</em> — a ring in A, a rule in B, the filled pill in C —
+    when the edition behind it is confirmed against the member's own (ISBN or page count). Where it cannot be
+    confirmed it is a label, and looks like one.
   </p>
-
+  <div class="facts">
+    <span>mono space, 13 px <b data-space="mono13">–</b></span>
+    <span>sans space, 13 px <b data-space="sans13">–</b></span>
+    <span>sans space, 15 px <b data-space="sans15">–</b></span>
+    <span>mono space, 15 px <b data-space="mono15">–</b></span>
+    <span>every number on this page is measured in your browser</span>
+  </div>
   <div class="controls">
     <div class="control">
       <span class="label">Theme</span>
@@ -343,661 +298,391 @@ svg.ico.sm { width: 14px; height: 14px; }
       </div>
     </div>
   </div>
-
-  <!-- The two forms at 2x, and the states a tappable chip has before it is tapped. -->
-  <div class="anatomy">
-    <div class="anat">
-      <span class="zoom"><span class="ref ref--link ref--tight" aria-hidden="true" data-de="S. 120" data-en="p. 120">S. 120</span>: the sentence</span>
-      <p class="cap"><b>Chip as a link.</b> The words, plus the app's hairline ring. The ring is the whole
-        affordance: it is what a pill under a book page wears, and it says "this is a thing you can touch"
-        without colour.</p>
-    </div>
-    <div class="anat">
-      <span class="zoom"><span class="ref ref--label" aria-hidden="true" data-de="S. 120" data-en="p. 120">S. 120</span>: the sentence</span>
-      <p class="cap"><b>Chip as a label.</b> The same words, no ring. Nothing here promises a jump, so nothing
-        here can break one. The reference is just as findable: the register changed.</p>
-    </div>
-    <div class="anat">
-      <span class="zoom on-ink"><span class="ref ref--link" aria-hidden="true" data-de="S. 120" data-en="p. 120">S. 120</span></span>
-      <p class="cap"><b>On her own note</b> the bubble is ink. Same chip, inverted: <code>onInk</code> at 74 %
-        for the words, a 24 % ring, a 8 % ground while it is pressed.</p>
-    </div>
-    <div class="anat">
-      <div class="states">
-        <span class="state"><span class="k">rest</span><span class="ref ref--link" data-de="S. 120" data-en="p. 120">S. 120</span></span>
-        <span class="state"><span class="k">pressed</span><span class="ref ref--link is-active" data-de="S. 120" data-en="p. 120">S. 120</span></span>
-        <span class="state"><span class="k">focus</span><span class="ref ref--link is-focus" data-de="S. 120" data-en="p. 120">S. 120</span></span>
-      </div>
-      <p class="cap"><b>States.</b> Nothing moves and nothing grows: the ground under the words, and the app's
-        2 px lamp ring for a keyboard or VoiceOver. No motion to reduce.</p>
-    </div>
-    <div class="anat">
-      <div class="states">
-        <span class="state"><span class="k">rest</span><span class="stage-ink"><span class="ref ref--link" data-de="S. 120" data-en="p. 120">S. 120</span></span></span>
-        <span class="state"><span class="k">pressed</span><span class="stage-ink"><span class="ref ref--link is-active" data-de="S. 120" data-en="p. 120">S. 120</span></span></span>
-        <span class="state"><span class="k">focus</span><span class="stage-ink"><span class="ref ref--link is-focus" data-de="S. 120" data-en="p. 120">S. 120</span></span></span>
-      </div>
-      <p class="cap">The same three states on her ink bubble, where the lamp takes its brighter value.</p>
-    </div>
-  </div>
 </header>
 
 <main>
+  <section class="dir d-a" id="dir-a">
+      <header>
+        <p class="eyebrow">Direction A</p>
+        <h2>A · the figure register, tightened</h2>
+        <p class="lede">Mono digits for the number, the marker in the interface face, the two joined by a space the direction owns — 2.6 px, not the 7.8 px a mono space is. A hairline ring when the jump is confirmed, nothing when it is not. The line stays where it was.</p>
+        <p class="lede cost">What it costs: it is the quietest of the three. Without the ring it is almost only type, so a reference is found by looking rather than by being told. In exchange the prose is untouched and this is the smallest step from the direction you already approved.</p>
+      </header>
 
-  <!-- ---------------------------------------------------------------- 1 -->
-  <section class="case" id="case-1">
-    <header>
-      <p class="eyebrow">Case 1 · the case that must look right first</p>
-      <h2>One reference, and the colon he typed after it</h2>
-      <p class="lede">
-        Her own note on a Book whose EPUB declares print pages, so the chip is a link. The body is the sentence he
-        writes today, <code>S120: the sentence that struck me</code>; the chip takes <code>S120</code> and the
-        colon stays ordinary text right after it, where the markup leaves it. The sender line of her own public
-        note is the globe mark alone, at her side.
-      </p>
-    </header>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who" data-de="The Salt Orchard" data-en="The Salt Orchard">The Salt Orchard</p></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <p class="day" data-de="Heute" data-en="Today">Heute</p>
-            <div class="msg mine">
-              <p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+      <p class="sub"><span class="n">1</span><span>His own note, <code>S120: the sentence that struck me</code>, the colon ordinary text — then a range and a page-and-line from two members.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-a">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Light · 360 px</figcaption>
       </figure>
-
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <p class="day" data-de="Heute" data-en="Today">Heute</p>
-            <div class="msg mine">
-              <p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-a">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Dark · 360 px</figcaption>
       </figure>
-    </div>
-  </section>
+      </div>
 
-  <!-- ---------------------------------------------------------------- 2 -->
-  <section class="case" id="case-2">
-    <header>
-      <p class="eyebrow">Case 2 · the forms</p>
-      <h2>A range, a page with a line, and the academic <code>ff</code></h2>
-      <p class="lede">
-        The three shapes a note takes besides a single page, in one thread: <code>S. 120–125</code> (the en dash
-        he typed, kept), <code>S120 L21</code> (two halves in one chip, the page part jumping and the line part
-        riding along), and <code>S. 120ff</code> — left as written, not counted out, because <code>ff</code> has
-        no number.
-      </p>
-    </header>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen tall">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <p class="day" data-de="Heute" data-en="Today">Heute</p>
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120–125" data-en="p. 120–125" aria-label="S. 120–125">S. 120–125</button><span data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster</span>
-                  <span class="pill"><span aria-hidden="true">📚</span></span>
-                </div>
-              </div>
-            </div>
-            <div class="msg mine">
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120 Z. 21" data-en="p. 120 L. 21" aria-label="S. 120">S. 120 Z. 21</button><span data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese Zeile</span>
-                </div>
-              </div>
-            </div>
-            <div class="msg">
-              <p class="sender"><span>Jonas</span></p>
-              <div class="row">
-                <div class="face">J</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120ff" data-en="p. 120ff" aria-label="S. 120">S. 120ff</button><span data-de=": die drei Seiten über den Winter." data-en=": the three pages about the winter.">: die drei Seiten über den Winter</span>
-                  <span class="pill"><span aria-hidden="true">🔥</span><span class="n">3</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+      <p class="sub"><span class="n">2</span><span>Three references in one body, and a long body with one at the start, one in the middle and one at the end.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-a tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Light · 360 px</figcaption>
       </figure>
-
-      <figure class="frame" data-theme="dark">
-        <div class="screen tall">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <p class="day" data-de="Heute" data-en="Today">Heute</p>
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120–125" data-en="p. 120–125" aria-label="S. 120–125">S. 120–125</button><span data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster</span>
-                  <span class="pill"><span aria-hidden="true">📚</span></span>
-                </div>
-              </div>
-            </div>
-            <div class="msg mine">
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120 Z. 21" data-en="p. 120 L. 21" aria-label="S. 120">S. 120 Z. 21</button><span data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese Zeile</span>
-                </div>
-              </div>
-            </div>
-            <div class="msg">
-              <p class="sender"><span>Jonas</span></p>
-              <div class="row">
-                <div class="face">J</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120ff" data-en="p. 120ff" aria-label="S. 120">S. 120ff</button><span data-de=": die drei Seiten über den Winter." data-en=": the three pages about the winter.">: die drei Seiten über den Winter</span>
-                  <span class="pill"><span aria-hidden="true">🔥</span><span class="n">3</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-a tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Dark · 360 px</figcaption>
       </figure>
-    </div>
-  </section>
+      </div>
 
-  <!-- ---------------------------------------------------------------- 3 -->
-  <section class="case" id="case-3">
-    <header>
-      <p class="eyebrow">Case 3 · the question the owner asked</p>
-      <h2>Link or label: the same note, three Books</h2>
-      <p class="lede">
-        The same words by the same person, three times. The only difference is whether the jump can be honoured:
-        an EPUB 3 that declares print pages (<code>page-list</code> / <code>doc-pagebreak</code>), an EPUB that does
-        not, and a page the Book does not have. If the difference is not legible at a glance, a member will tap the
-        label and wonder.
-      </p>
-    </header>
-
-    <p class="sub"><span class="n">3a</span><span><b>EPUB 3 with print pages.</b> The chip is a link: the ring, the press, the jump.</span></p>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Light · link</figcaption>
-      </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Dark · link</figcaption>
-      </figure>
-    </div>
-
-    <p class="sub" style="margin-top:34px"><span class="n">3b</span><span><b>EPUB without print pages.</b> Nothing to jump to: the same words, no ring, no press, no target.</span></p>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <span class="ref ref--label" data-de="S. 120" data-en="p. 120">S. 120</span><span data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Light · label</figcaption>
-      </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <span class="ref ref--label" data-de="S. 120" data-en="p. 120">S. 120</span><span data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte</span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Dark · label</figcaption>
-      </figure>
-    </div>
-
-    <p class="sub" style="margin-top:34px"><span class="n">3c</span><span><b>A page the Book does not have.</b> <code>S9999</code> in a 200-page Book: the EPUB has print pages, this one is not among them. Never approximated, never a dead link — a label.</span></p>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Jonas</span></p>
-              <div class="row">
-                <div class="face">J</div>
-                <div class="bubble">
-                  <span class="ref ref--label" data-de="S. 9999" data-en="p. 9999">S. 9999</span><span data-de=": so steht es in meiner Ausgabe, ich finde die Seite nicht." data-en=": that is what my edition says, I cannot find the page.">: so steht es in meiner Ausgabe</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Light · label</figcaption>
-      </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Jonas</span></p>
-              <div class="row">
-                <div class="face">J</div>
-                <div class="bubble">
-                  <span class="ref ref--label" data-de="S. 9999" data-en="p. 9999">S. 9999</span><span data-de=": so steht es in meiner Ausgabe, ich finde die Seite nicht." data-en=": that is what my edition says, I cannot find the page.">: so steht es in meiner Ausgabe</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Dark · label</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ---------------------------------------------------------------- 4 -->
-  <section class="case" id="case-4">
-    <header>
-      <p class="eyebrow">Case 4 · several references in one note</p>
-      <h2>Three in a sentence: does the chip become noise?</h2>
-      <p class="lede">
-        A note that gathers three places from one chapter. Three rings in a 140 px bubble is the worst case for
-        "louder than the words"; the third one is set the way an <code>ff</code> is written, so no chip is wider
-        than it needs to be.
-      </p>
-    </header>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=", " data-en=", ">, </span><button type="button" class="ref ref--link" data-de="S. 128 Z. 14" data-en="p. 128 L. 14" aria-label="S. 128">S. 128 Z. 14</button><span data-de=" und " data-en=" and "> und </span><button type="button" class="ref ref--link" data-de="S. 130ff" data-en="p. 130ff" aria-label="S. 130">S. 130ff</button><span data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."></span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+      <p class="sub"><span class="n">3</span><span>The same words in two Books: the edition confirmed against his own in the first (ISBN and page count), unknown in the second. Confirmed is a link, unknown is a label.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-a">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Light · 360 px</figcaption>
       </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=", " data-en=", ">, </span><button type="button" class="ref ref--link" data-de="S. 128 Z. 14" data-en="p. 128 L. 14" aria-label="S. 128">S. 128 Z. 14</button><span data-de=" und " data-en=" and "> und </span><button type="button" class="ref ref--link" data-de="S. 130ff" data-en="p. 130ff" aria-label="S. 130">S. 130ff</button><span data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."></span>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-a">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Dark · 360 px</figcaption>
       </figure>
-    </div>
-  </section>
+      </div>
 
-  <!-- ---------------------------------------------------------------- 5 -->
-  <section class="case" id="case-5">
-    <header>
-      <p class="eyebrow">Case 5 · a long note</p>
-      <h2>A reference at the start, one in the middle, one at the end</h2>
-      <p class="lede">
-        The long-body evidence for the last design question: a chip inline, where the member put it, against a chip
-        that takes its own line. Here it stays in the flow, so the note still reads as three sentences rather than a
-        list of places with comments under them.
-      </p>
-    </header>
-    <div class="frames">
-      <figure class="frame" data-theme="light">
-        <div class="screen tall">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg mine">
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter</span>
-                  <span data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. "></span>
-                  <button type="button" class="ref ref--link" data-de="S. 148" data-en="p. 148" aria-label="S. 148">S. 148</button><span data-de=" nimmt das Bild wieder auf, aber leiser, als hätte sie es selbst vergessen. " data-en=" takes the image up again, but more quietly, as if she had forgotten it herself. "> nimmt das Bild wieder auf</span>
-                  <span data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: "></span>
-                  <button type="button" class="ref ref--link" data-de="S. 190" data-en="p. 190" aria-label="S. 190">S. 190</button>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="evidence">
+        <p class="k">The join, measured in this browser</p>
+        <table class="strip" data-joins><thead><tr><th>join</th><th>rendered</th><th>width</th><th>the join</th></tr></thead><tbody><tr class=""><td class="k">ordinary space<span class="gloss">U+0020 in the marker's own face</span></td><td><span class="ref link sample" style="--join: 3.16px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="3.16"></td></tr><tr class="used"><td class="k">thin space<span class="gloss">U+2009, about 0.2 em</span></td><td><span class="ref link sample" style="--join: 2.6px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="2.6"></td></tr><tr class="" data-none="1"><td class="k">none<span class="gloss">no gap at all</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">typed <code>S.120</code><span class="gloss">no space in the body; the chip reads <code>raw</code> and keeps it</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">mono space <span class="gloss">rejected</span><span class="gloss">what the last round did, without meaning to</span></td><td><span class="ref link sample" style="--join: 7.8px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="7.8"></td></tr></tbody></table><table class="strip" data-forms><thead><tr><th>form</th><th>box</th><th>clientWidth</th><th>scrollWidth</th><th>overflows</th></tr></thead><tbody><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr></tbody></table><p class="note">The box is the ring's border box; <code>scrollWidth &lt;= clientWidth</code> is the test the last round failed. The 44 px target is drawn under the box by a pseudo-element that adds no width, so it cannot inflate this.</p>
+        <p class="note">Every width is <code>getBoundingClientRect().width</code> of the whole token, printed by the page itself; the join column is that width minus the width with no join at all. The mono space is the defect this round removes: at 13 px it is <b data-space="mono13">–</b>, against <b data-space="sans13">–</b> in the proportional face of the same size — 2.4&times;.</p>
+      </div>
+      <div class="evidence">
+        <p class="k">The words, from i18n — both languages whichever the toggle says</p>
+        <div class="locale-row"><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120–125</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120–125</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span><span class="mk second">Z.</span><span class="num">21</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span><span class="mk second">L.</span><span class="num">21</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120ff</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120ff</span></span></span></div>
+        <p class="note">The parser returns numbers (<code>{ from, to, next }</code>) and offsets; the marker he typed is not carried into the words. A German reader sees <code>S.</code>/<code>Z.</code>, an English one <code>p.</code>/<code>L.</code>.</p>
+      </div>
+    </section>
+  <section class="dir d-b" id="dir-b">
+      <header>
+        <p class="eyebrow">Direction B</p>
+        <h2>B · prose first, no box</h2>
+        <p class="lede">The sentence stays a sentence. The marker keeps the prose face at prose size; the number drops to 11 px and rises 3.6 px, a footnote inside the line. No box at rest. A confirmed reference answers a hover, a press or a focus with a 1 px lamp rule under the token, and nothing else happens.</p>
+        <p class="lede cost">What it costs: there is no resting affordance. A member cannot see which reference taps until she touches it — the price of leaving the prose untouched, and the reason this is the only direction where a label and a link are identical at rest.</p>
+      </header>
+
+      <p class="sub"><span class="n">1</span><span>His own note, <code>S120: the sentence that struck me</code>, the colon ordinary text — then a range and a page-and-line from two members.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-b">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Light · 360 px</figcaption>
       </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen tall">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg mine">
-              <div class="row">
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" data-de="S. 120" data-en="p. 120" aria-label="S. 120">S. 120</button><span data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter</span>
-                  <span data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. "></span>
-                  <button type="button" class="ref ref--link" data-de="S. 148" data-en="p. 148" aria-label="S. 148">S. 148</button><span data-de=" nimmt das Bild wieder auf, aber leiser, als hätte sie es selbst vergessen. " data-en=" takes the image up again, but more quietly, as if she had forgotten it herself. "> nimmt das Bild wieder auf</span>
-                  <span data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: "></span>
-                  <button type="button" class="ref ref--link" data-de="S. 190" data-en="p. 190" aria-label="S. 190">S. 190</button>
-                  <span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-b">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
           <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
         </div>
         <figcaption>Dark · 360 px</figcaption>
       </figure>
-    </div>
+      </div>
+
+      <p class="sub"><span class="n">2</span><span>Three references in one body, and a long body with one at the start, one in the middle and one at the end.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-b tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Light · 360 px</figcaption>
+      </figure>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-b tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Dark · 360 px</figcaption>
+      </figure>
+      </div>
+
+      <p class="sub"><span class="n">3</span><span>The same words in two Books: the edition confirmed against his own in the first (ISBN and page count), unknown in the second. Confirmed is a link, unknown is a label.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-b">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Light · 360 px</figcaption>
+      </figure>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-b">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Dark · 360 px</figcaption>
+      </figure>
+      </div>
+
+      <div class="evidence">
+        <p class="k">The join, measured in this browser</p>
+        <table class="strip" data-joins><thead><tr><th>join</th><th>rendered</th><th>width</th><th>the join</th></tr></thead><tbody><tr class=""><td class="k">ordinary space<span class="gloss">U+0020 in the marker's own face</span></td><td><span class="ref link sample" style="--join: 3.75px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="3.75"></td></tr><tr class="used"><td class="k">thin space<span class="gloss">U+2009, about 0.2 em</span></td><td><span class="ref link sample" style="--join: 3.0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="3.0"></td></tr><tr class="" data-none="1"><td class="k">none<span class="gloss">no gap at all</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">typed <code>S.120</code><span class="gloss">no space in the body; the chip reads <code>raw</code> and keeps it</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">mono space <span class="gloss">rejected</span><span class="gloss">what the last round did, without meaning to</span></td><td><span class="ref link sample" style="--join: 7.8px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="7.8"></td></tr></tbody></table><table class="strip" data-forms><thead><tr><th>form</th><th>box</th><th>clientWidth</th><th>scrollWidth</th><th>overflows</th></tr></thead><tbody><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr></tbody></table><p class="note">The box is the ring's border box; <code>scrollWidth &lt;= clientWidth</code> is the test the last round failed. The 44 px target is drawn under the box by a pseudo-element that adds no width, so it cannot inflate this.</p>
+        <p class="note">Every width is <code>getBoundingClientRect().width</code> of the whole token, printed by the page itself; the join column is that width minus the width with no join at all. The mono space is the defect this round removes: at 13 px it is <b data-space="mono13">–</b>, against <b data-space="sans13">–</b> in the proportional face of the same size — 2.4&times;.</p>
+      </div>
+      <div class="evidence">
+        <p class="k">The words, from i18n — both languages whichever the toggle says</p>
+        <div class="locale-row"><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120–125</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120–125</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span><span class="mk second">Z.</span><span class="num">21</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span><span class="mk second">L.</span><span class="num">21</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120ff</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120ff</span></span></span></div>
+        <p class="note">The parser returns numbers (<code>{ from, to, next }</code>) and offsets; the marker he typed is not carried into the words. A German reader sees <code>S.</code>/<code>Z.</code>, an English one <code>p.</code>/<code>L.</code>.</p>
+      </div>
+    </section>
+  <section class="dir d-c" id="dir-c">
+      <header>
+        <p class="eyebrow">Direction C</p>
+        <h2>C · the tag, in the app's pill language</h2>
+        <p class="lede">The tag the plan asked for, in the token the app already uses for pills and chips (the genre chips under a Book page): sans words, mono figures, a capsule at pill radius. Confirmed is the filled pill (fillStrong on ink), unconfirmed the ringed one (hairlineStrong on inkMuted).</p>
+        <p class="lede cost">What it costs: weight, and it can be measured. The capsule is 24 px tall in a 20 px line, so every line that holds a reference grows; three of them take over a short note. In exchange it is the most obviously tappable of the three.</p>
+      </header>
+
+      <p class="sub"><span class="n">1</span><span>His own note, <code>S120: the sentence that struck me</code>, the colon ordinary text — then a range and a page-and-line from two members.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-c">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Light · 360 px</figcaption>
+      </figure>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-c">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><p class="day" data-de="Heute" data-en="Today">Heute</p><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": the sentence that struck me" data-en=": the sentence that struck me">: the sentence that struck me</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Mira K.</span><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span><span class="run" data-de=": das Gespräch am Fenster, das ich zweimal gelesen habe." data-en=": the conversation at the window, which I read twice.">: das Gespräch am Fenster, das ich zweimal gelesen habe.</span><span class="pill"><span aria-hidden="true">📚</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" — diese eine Zeile, immer wieder." data-en=" — this one line, again and again."> — diese eine Zeile, immer wieder.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Dark · 360 px</figcaption>
+      </figure>
+      </div>
+
+      <p class="sub"><span class="n">2</span><span>Three references in one body, and a long body with one at the start, one in the middle and one at the end.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-c tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Light · 360 px</figcaption>
+      </figure>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-c tall">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg mine"><p class="sender"><span class="pub"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z"/></svg><span data-de="Alle" data-en="Everyone">Alle</span></span></p><div class="row"><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", " data-en=", ">, </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span><span class="run" data-de=" und " data-en=" and "> und </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span><span class="run" data-de=" — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist." data-en=" — three places that belong together, and I do not yet know which one matters most."> — drei Stellen, die zusammengehören, und ich weiß noch nicht, welche die wichtigste ist.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg mine"><div class="row"><div class="bubble" data-probe="long"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. " data-en=": Here she describes the winter for the first time, and everything after hangs on this paragraph. ">: Hier beschreibt sie den Winter zum ersten Mal, und alles Weitere hängt an diesem Absatz. </span><span class="run" data-de="Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. " data-en="I have read the passage three times and still cannot decide whether it is a beginning or an end. ">Ich habe die Stelle dreimal gelesen und immer noch nicht entschieden, ob das ein Anfang oder ein Ende ist. </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=", das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. " data-en=", the image comes back, but more quietly, as if she had forgotten it herself. ">, das Bild kommt wieder, aber leiser, als hätte sie es selbst vergessen. </span><span class="run" data-de="Und dann der letzte Satz, den ich nicht loswerde: " data-en="And then the last sentence, which I cannot get rid of: ">Und dann der letzte Satz, den ich nicht loswerde: </span><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Dark · 360 px</figcaption>
+      </figure>
+      </div>
+
+      <p class="sub"><span class="n">3</span><span>The same words in two Books: the edition confirmed against his own in the first (ISBN and page count), unknown in the second. Confirmed is a link, unknown is a label.</span></p>
+      <div class="frames">
+        <figure class="frame" data-theme="light">
+        <div class="screen d-c">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Light · 360 px</figcaption>
+      </figure>
+        <figure class="frame" data-theme="dark">
+        <div class="screen d-c">
+          <div class="bar"><button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><div class="title"><h3 data-de="Kapitel 5" data-en="Chapter 5">Kapitel 5</h3><p class="who">The Salt Orchard</p></div><button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div>
+          <div class="thread"><div class="msg "><p class="sender"><span>Mira K.</span></p><div class="row"><div class="face">MK</div><div class="bubble"><span class="ref link "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span><span class="pill"><span aria-hidden="true">❤️</span><span class="n">2</span></span></div></div></div><div class="msg "><p class="sender"><span>Jonas</span></p><div class="row"><div class="face">J</div><div class="bubble"><span class="ref label "><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="run" data-de=": der Satz, den ich meinte." data-en=": the sentence I meant.">: der Satz, den ich meinte.</span></div></div></div></div>
+          <div class="composer"><div class="capsule"><span class="ph" data-de="Eine Notiz zu Kapitel 5" data-en="A note on chapter 5">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
+        </div>
+        <figcaption>Dark · 360 px</figcaption>
+      </figure>
+      </div>
+
+      <div class="evidence">
+        <p class="k">The join, measured in this browser</p>
+        <table class="strip" data-joins><thead><tr><th>join</th><th>rendered</th><th>width</th><th>the join</th></tr></thead><tbody><tr class=""><td class="k">ordinary space<span class="gloss">U+0020 in the marker's own face</span></td><td><span class="ref link sample" style="--join: 3.04px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="3.04"></td></tr><tr class="used"><td class="k">thin space<span class="gloss">U+2009, about 0.2 em</span></td><td><span class="ref link sample" style="--join: 2.5px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="2.5"></td></tr><tr class="" data-none="1"><td class="k">none<span class="gloss">no gap at all</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">typed <code>S.120</code><span class="gloss">no space in the body; the chip reads <code>raw</code> and keeps it</span></td><td><span class="ref link sample" style="--join: 0px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="0"></td></tr><tr class="dim"><td class="k">mono space <span class="gloss">rejected</span><span class="gloss">what the last round did, without meaning to</span></td><td><span class="ref link sample" style="--join: 7.8px"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span><span class="suffix">: the sentence</span></td><td class="w" data-w="ref"></td><td class="w" data-joinfrom="7.8"></td></tr></tbody></table><table class="strip" data-forms><thead><tr><th>form</th><th>box</th><th>clientWidth</th><th>scrollWidth</th><th>overflows</th></tr></thead><tbody><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120–125" data-en="120–125">120–125</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120ff" data-en="120ff">120ff</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr><tr><td><span class="ref link form"><span class="mk" data-de="S." data-en="p.">S.</span><span class="num" data-de="120" data-en="120">120</span><span class="mk second" data-de="Z." data-en="L.">Z.</span><span class="num" data-de="21" data-en="21">21</span></span></td><td class="w" data-fw="box"></td><td class="w" data-fw="client"></td><td class="w" data-fw="scroll"></td><td class="w ok" data-fw="ok"></td></tr></tbody></table><p class="note">The box is the ring's border box; <code>scrollWidth &lt;= clientWidth</code> is the test the last round failed. The 44 px target is drawn under the box by a pseudo-element that adds no width, so it cannot inflate this.</p>
+        <p class="note">Every width is <code>getBoundingClientRect().width</code> of the whole token, printed by the page itself; the join column is that width minus the width with no join at all. The mono space is the defect this round removes: at 13 px it is <b data-space="mono13">–</b>, against <b data-space="sans13">–</b> in the proportional face of the same size — 2.4&times;.</p>
+      </div>
+      <div class="evidence">
+        <p class="k">The words, from i18n — both languages whichever the toggle says</p>
+        <div class="locale-row"><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120–125</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120–125</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120</span><span class="mk second">Z.</span><span class="num">21</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120</span><span class="mk second">L.</span><span class="num">21</span></span></span><span class="pair"><span class="ref link "><span class="mk">S.</span><span class="num">120ff</span></span><span class="sep">·</span><span class="ref link "><span class="mk">p.</span><span class="num">120ff</span></span></span></div>
+        <p class="note">The parser returns numbers (<code>{ from, to, next }</code>) and offsets; the marker he typed is not carried into the words. A German reader sees <code>S.</code>/<code>Z.</code>, an English one <code>p.</code>/<code>L.</code>.</p>
+      </div>
+    </section>
+  <section class="closing">
+    <h2>What each direction claims, and what it costs</h2>
+    <table class="compare">
+      <thead>
+        <tr><th></th><th>A · figure register</th><th>B · mark in the prose</th><th>C · tag</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>What it claims</th>
+          <td>an annotation on the writing: the number is a figure, the marker is a word</td>
+          <td>a mark inside the sentence: the reference belongs to the prose, not to the interface</td>
+          <td>a tag: an object with a shape, the thing the plan asked for</td></tr>
+        <tr><th>Confirmed, at rest</th>
+          <td>a hairline ring around the figure</td>
+          <td>nothing — the rule comes on hover, press or focus</td>
+          <td>the filled pill (<code>fillStrong</code> on <code>ink</code>)</td></tr>
+        <tr><th>Not confirmed</th>
+          <td>the same words, no ring</td>
+          <td>the same words: identical at rest, and never a rule</td>
+          <td>the same words in a ringed pill (<code>hairlineStrong</code> on <code>inkMuted</code>)</td></tr>
+        <tr><th>The long note's bubble</th>
+          <td><b data-cell="height-a">–</b></td><td><b data-cell="height-b">–</b></td><td><b data-cell="height-c">–</b></td></tr>
+        <tr><th>One <code>S. 120</code></th>
+          <td><b data-cell="width-a">–</b></td><td><b data-cell="width-b">–</b></td><td><b data-cell="width-c">–</b></td></tr>
+        <tr><th>What it costs</th>
+          <td>the quietest: without the ring it is almost only type, and the ring does all the noticing</td>
+          <td>no resting affordance: a member learns which reference taps by tapping it</td>
+          <td>weight, and every line holding a reference grows (see the bubble heights above)</td></tr>
+        <tr><th>Body it suits</th>
+          <td>prose notes with a few references, the way he writes them now</td>
+          <td>long, literary notes with many references, where the prose must not be interrupted</td>
+          <td>short, list-like notes: a chapter read with a pen, three places and a thought</td></tr>
+      </tbody>
+    </table>
+    <p class="recommend">
+      <b>My recommendation: A.</b> It is the only one of the three that keeps the line at 20 px and still says
+      "reference" at rest: B's mark is invisible as a reference until it is touched, and C's capsule lengthens every
+      line it sits in — in the long note that is <b data-cell="height-c">–</b> against A's <b data-cell="height-a">–</b>
+      for the same words, and at three references in a short note the pills take over the note. A is also the smallest
+      step from the direction you already approved: the figure register and the hairline ring stay, and the only thing
+      that changes is the space that was never a space but a mono cell. If you want the tag feel, C is the honest one
+      — its filled pill is the strongest "this jumps" on this page — but I would spend that weight only on notes that
+      are mostly references.
+    </p>
   </section>
 
-  <!-- ---------------------------------------------------------------- 6 -->
-  <section class="case" id="case-6">
-    <header>
-      <p class="eyebrow">Case 6 · both languages, always shown</p>
-      <h2>«S. 120» or «p. 120»: the words come from i18n, never from the parser</h2>
-      <p class="lede">
-        The parser returns numbers and offsets; the marker he typed is not carried into the chip's words. A German
-        reader sees <code>S.</code> for <em>Seite</em> and <code>Z.</code> for <em>Zeile</em>, an English one
-        <code>p.</code> and <code>L.</code> — even when the note was written as <code>P 120</code>, or as
-        <code>S120</code> on an English phone. These four frames ignore the controls above so both languages are
-        always visible.
-      </p>
-    </header>
-
-    <p class="sub"><span class="n">6a</span><span><b>Deutsch.</b> <code>S.</code> <em>Seite</em>, <code>Z.</code> <em>Zeile</em>, the en dash of a range, the <code>ff</code> as typed.</span></p>
-    <div class="frames" data-lock>
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3>Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" aria-label="S. 120">S. 120</button>: der Satz, den ich meinte. <button type="button" class="ref ref--link" aria-label="S. 120">S. 120–125</button> und <span class="ref ref--label">S. 130ff</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Deutsch · light</figcaption>
-      </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3>Kapitel 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" aria-label="S. 120">S. 120</button>: der Satz, den ich meinte. <button type="button" class="ref ref--link" aria-label="S. 120">S. 120–125</button> und <span class="ref ref--label">S. 130ff</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph">Eine Notiz zu Kapitel 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>Deutsch · dark</figcaption>
-      </figure>
-    </div>
-
-    <p class="sub" style="margin-top:34px"><span class="n">6b</span><span><b>English.</b> <code>p.</code> <em>page</em>, <code>L.</code> <em>line</em> (a capital, so it is not read as a one).</span></p>
-    <div class="frames" data-lock>
-      <figure class="frame" data-theme="light">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3>Chapter 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" aria-label="p. 120">p. 120</button>: the sentence I meant. <button type="button" class="ref ref--link" aria-label="p. 128">p. 128 L. 14</button> and <span class="ref ref--label">p. 130ff</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph">A note on chapter 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>English · light</figcaption>
-      </figure>
-      <figure class="frame" data-theme="dark">
-        <div class="screen">
-          <div class="bar">
-            <button class="btn" type="button" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-            <div class="title"><h3>Chapter 5</h3></div>
-            <button class="btn menu" type="button" aria-label="More"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button>
-          </div>
-          <div class="thread">
-            <div class="msg">
-              <p class="sender"><span>Mira K.</span></p>
-              <div class="row">
-                <div class="face">MK</div>
-                <div class="bubble">
-                  <button type="button" class="ref ref--link" aria-label="p. 120">p. 120</button>: the sentence I meant. <button type="button" class="ref ref--link" aria-label="p. 128">p. 128 L. 14</button> and <span class="ref ref--label">p. 130ff</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="composer"><div class="capsule"><span class="ph">A note on chapter 5</span><span class="send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></span></div></div>
-        </div>
-        <figcaption>English · dark</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ---------------------------------------------------------------- what the mock keeps -->
   <section class="rules">
-    <h2>What this mock keeps, and what it does not decide</h2>
+    <h2>What the mock keeps</h2>
     <ol>
-      <li><b>Tokens only.</b> No hex value, no one-off size in the chip: <code>ink-muted</code>, <code>hairline-strong</code>, <code>fill</code>, <code>fill-strong</code>, <code>radius-sm</code>, <code>text-caption</code>, <code>accent-ink</code> (the focus ring), <code>on-ink</code> on her own bubble, <code>size-touch</code> under the target.</li>
-      <li><b>Inline, not on its own line.</b> The chip is an <code>inline-block</code> on the text's baseline, so it wraps with the sentence and sits exactly where he typed it.</li>
-      <li><b>Three faces embedded, nothing fetched.</b> Geist 400/500 and Geist Mono 400/500, base64 from <code>@fontsource</code> in the app's own <code>node_modules</code>; the page makes no network request. Newsreader is not needed here and is not embedded.</li>
-      <li><b>Not decided here.</b> Whether a chip jumps (only when the reader's EPUB declares print pages — this mock assumes it), what a tap does exactly (scroll to the page in the reader, or open it), the composer's side of <code>pageRefSegments</code>, and the i18n keys' final names.</li>
-      <li><b>Not app code.</b> Nothing in <code>web/</code> imports this page; it carries no Vue, no test, no migration.</li>
+      <li>Tokens only, from <code>docs/DESIGN.md</code>: <code>inkMuted</code>, <code>hairlineStrong</code>, <code>fill</code>, <code>fillStrong</code>, <code>onInk</code>, <code>accentInk</code> (focus), <code>accent</code> (B's rule on her ink bubble), <code>radius-sm</code>, <code>radius-pill</code>, <code>text-caption</code>, <code>size-touch</code>. No new colour, no new size.</li>
+      <li>The join is a CSS gap on an inline-flex token: it is the component's number, not a font's, which is why the mono space cannot come back by accident.</li>
+      <li>The bubble, the sender line with a public note's globe, the avatar, the reaction pill and the composer are a copy of <code>UiBubble</code>, <code>UiReactionBar</code> and <code>pages/notes/[book]/[chapter].vue</code> at 360 px.</li>
+      <li>Not decided here, in all three: what a tap does (the reader it is already open on, or opening it there), the composer's slice, and the final i18n key names. The wording is <code>S.</code>/<code>Z.</code> in German and <code>p.</code>/<code>L.</code> in English, never from the parser.</li>
     </ol>
   </section>
 
 </main>
-
 <script>
-// Two controls for the reviewer, nothing else: the theme of the frames, and the chip's language (the app's i18n).
+// The page measures itself: the three space widths, each direction's join and widths, and whether any form
+// overflows the box it is drawn in. Everything printed below is a getBoundingClientRect() of the real element.
 const body = document.body
+const fmt = (n) => n.toFixed(1)
+
 function press(selector, attr, value) {
-  for (const button of document.querySelectorAll(selector)) {
-    button.setAttribute('aria-pressed', String(button.dataset[attr] === value))
-  }
+  for (const button of document.querySelectorAll(selector)) button.setAttribute('aria-pressed', String(button.dataset[attr] === value))
 }
+
+function setLocale(locale) {
+  body.dataset.locale = locale
+  document.documentElement.lang = locale
+  press('[data-locale-to]', 'localeTo', locale)
+  for (const element of document.querySelectorAll('[data-en]')) element.textContent = element.dataset[locale] ?? element.dataset.en
+}
+for (const button of document.querySelectorAll('[data-locale-to]')) button.addEventListener('click', () => setLocale(button.dataset.localeTo))
 for (const button of document.querySelectorAll('[data-view-to]')) {
   button.addEventListener('click', () => {
     body.dataset.view = button.dataset.viewTo
     press('[data-view-to]', 'viewTo', button.dataset.viewTo)
   })
 }
-function setLocale(locale) {
-  body.dataset.locale = locale
-  document.documentElement.lang = locale
-  press('[data-locale-to]', 'localeTo', locale)
-  for (const element of document.querySelectorAll('[data-en]')) {
-    element.textContent = element.dataset[locale] ?? element.dataset.en
-  }
-}
-for (const button of document.querySelectorAll('[data-locale-to]')) {
-  button.addEventListener('click', () => setLocale(button.dataset.localeTo))
-}
-// The prose runs carry their German in `data-de` only, so the page starts in German with every word in place.
 setLocale('de')
 
-// A chip followed straight by punctuation hugs it (a component reads this from the next segment).
-function tighten() {
-  for (const ref of document.querySelectorAll('.ref--link')) {
+// A reference followed straight by punctuation leaves it a hair of air outside its box (a component reads this
+// from the next segment's first character). B has no box, so its rule never fires.
+function hairs() {
+  for (const ref of document.querySelectorAll('.ref.link')) {
     const next = ref.nextElementSibling
     const text = next?.textContent ?? ''
     if (!text || /^\s/.test(text)) continue
-    if (/^[:;,.!?)\]]/.test(text)) ref.classList.add('ref--tight')
+    if (/^[:;,.!?)\]]/.test(text)) ref.classList.add('hair')
   }
 }
-tighten()
-</script>
+hairs()
 
+function measureAll() {
+// The space advances come from the font itself (canvas measureText: the advance, not a rounded box).
+const spaceWidth = (font) => {
+  const ctx = document.createElement('canvas').getContext('2d')
+  ctx.font = font
+  return ctx.measureText(' ').width
+}
+const spaces = {
+  mono13: spaceWidth('500 13px "Geist Mono"'),
+  sans13: spaceWidth('500 13px Geist'),
+  sans15: spaceWidth('400 15px Geist'),
+  mono15: spaceWidth('500 15px "Geist Mono"'),
+}
+for (const el of document.querySelectorAll('[data-space]')) el.textContent = fmt(spaces[el.dataset.space]) + ' px'
+
+// the join strips: width of each sample, and the join = width(with join) - width(none)
+for (const table of document.querySelectorAll('table[data-joins]')) {
+  const rows = [...table.querySelectorAll('tbody tr')]
+  const widths = rows.map((row) => row.querySelector('.ref').getBoundingClientRect().width)
+  const none = table.querySelector('[data-none] .ref').getBoundingClientRect().width
+  rows.forEach((row, i) => {
+    row.querySelector('[data-w="ref"]').textContent = fmt(widths[i]) + ' px'
+    const cell = row.querySelector('[data-joinfrom]')
+    if (cell) cell.textContent = fmt(widths[i] - none) + ' px'
+  })
+}
+
+// the forms table: box, client, scroll, and whether anything overflows
+for (const table of document.querySelectorAll('table[data-forms]')) {
+  for (const row of table.querySelectorAll('tbody tr')) {
+    const ref = row.querySelector('.ref')
+    const box = ref.getBoundingClientRect().width
+    const ok = ref.scrollWidth <= ref.clientWidth
+    row.querySelector('[data-fw="box"]').textContent = fmt(box)
+    row.querySelector('[data-fw="client"]').textContent = ref.clientWidth
+    row.querySelector('[data-fw="scroll"]').textContent = ref.scrollWidth
+    const cell = row.querySelector('[data-fw="ok"]')
+    cell.textContent = ok ? 'no' : 'YES'
+    cell.classList.toggle('bad', !ok)
+  }
+}
+
+// what the same long note costs in height, per direction; and one reference's width
+for (const key of ['a', 'b', 'c']) {
+  const long = document.querySelector('.d-' + key + ' [data-probe="long"]')
+  const width = document.querySelector('.d-' + key + ' table[data-forms] .ref')
+  if (long) for (const cell of document.querySelectorAll('[data-cell="height-' + key + '"]')) cell.textContent = Math.round(long.getBoundingClientRect().height) + ' px'
+  if (width) for (const cell of document.querySelectorAll('[data-cell="width-' + key + '"]')) cell.textContent = fmt(width.getBoundingClientRect().width) + ' px'
+}
+}
+// Canvas needs the faces to be in before it can measure them: wait for them.
+document.fonts.ready.then(measureAll)
+</script>
 </body>
 </html>
