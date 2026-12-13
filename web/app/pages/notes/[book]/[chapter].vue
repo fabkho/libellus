@@ -25,6 +25,7 @@ import { isRetryableNoteError, NOTE_EMOJI, type NoteQuote } from '~/data/notes'
 import type { ReportReason } from '~/data/buddyReads'
 import { isBookId, isChapterSegment, notesPath } from '~/utils/notesRoute'
 import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
+import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { sameAuthorRun } from '~/utils/roomThread'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
 import { clampToOffer, noteSendOptions, noteVoiceAllowed, settleLevel, startLevel, type NoteLevel } from '~/utils/noteVisibility'
@@ -133,6 +134,20 @@ const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, qu
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
 const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!
+
+/**
+ * A note's body as the thread draws it, its own text with each page or line reference a chip (utils/pageRefs.ts,
+ * components/notes/PageRef.vue). Null when the base draws the body as it is: a voice note has no words, a removed note is a system
+ * line and never reaches a bubble, and a text without a reference is the plain string it was. Cut once per note per read, by key, for
+ * the body slot's condition and for the words it draws.
+ */
+const chipsOf = computed(() => new Map(items.value.map((note) => [note.key, bodyChips(note)])))
+
+function bodyChips(item: { kind: string; body: string }): Segment[] | null {
+  if (item.kind !== 'text' || !item.body) return null
+  const segments = pageRefSegments(item.body)
+  return segments.some((segment) => segment.kind === 'ref') ? segments : null
+}
 
 // ------------------------------------------------------------------ title
 
@@ -435,19 +450,37 @@ onMounted(() => {
             </span>
           </p>
         </template>
-        <!-- A quote with an id is the base's. One without says what it is in the app's words: "A note you can't see" (no name, no jump), or the tombstone's. -->
+        <!-- A quote with an id is the base's. One without says what it is in the app's words: "A note you can't see" (no name, no jump), or the tombstone's. Both branches live in components/notes/Quote.vue: the body slot below draws the same quote above a note that holds a reference. -->
         <template #quote="{ quote, mine, tap }">
-          <UiQuote v-if="quote?.id" class="mb-xs not-italic" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />
-          <span
-            v-else-if="quote"
-            class="quote mb-xs flex w-full min-w-0 items-center gap-sm rounded-sm px-sm py-xs"
-            :class="mine ? 'bg-on-ink/10' : 'bg-fill'"
-            data-deleted="true"
-            data-testid="notesThread.quote"
+          <NotesQuote v-if="quote" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />
+        </template>
+        <!-- A page or line reference in a note is a chip (utils/pageRefs.ts, components/notes/PageRef.vue; the owner's direction A of
+             docs/prototypes/page-refs/chips.html): the note keeps the body it was written in, and the chip only draws what he typed.
+             `UiBubble`'s `#body` slot is the base's whole card and not the words alone, so it is taken only for a text note that holds a
+             reference — and the card below is that same card copied: `@fabkho/ui` `app/components/ui/Bubble.vue`, the default body's
+             wrapper (`relative rounded-lg px-inset py-sm text-body`, and `bg-ink text-on-ink` for her own or `edge bg-surface-raised
+             text-ink shadow-raised` for theirs), its quote (`components/notes/Quote.vue`, the one home of both branches) and its words
+             span (`block break-words whitespace-pre-wrap`). A UI bump checks it against that file; docs/plans/page-refs.md records why
+             the app draws a card at all, and that a narrower `words` slot upstream is the clean fix. A voice note (`kind: 'media'`), a
+             removed note (a system line, drawn above a bubble that is never made) and a text without a reference take no slot at all,
+             so the base draws their body itself.
+             The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for nothing but the message's
+             key; everything drawn inside is the slot's own `bodyItem`. -->
+        <template v-if="chipsOf.get(item.key)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+          <div
+            class="relative rounded-lg px-inset py-sm text-body"
+            :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
+            data-testid="notesThread.bubble"
           >
-            <span class="w-(--stroke-focus) shrink-0 self-stretch rounded-pill bg-accent" aria-hidden="true" />
-            <span class="text-caption italic" :class="mine ? 'text-on-ink opacity-70' : 'text-ink-muted'" data-testid="notesThread.quotePreview">{{ quote.preview }}</span>
-          </span>
+            <NotesQuote v-if="bodyQuote" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />
+            <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
+            <span class="block break-words whitespace-pre-wrap">
+              <template v-for="segment in chipsOf.get(bodyItem.key) ?? []" :key="segment.start">
+                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />
+                <template v-else>{{ segment.text }}</template>
+              </template>
+            </span>
+          </div>
         </template>
         <template #face>
           <FriendsAvatar :card="{ id: item.authorId ?? '', name: noteOf(item).author, photo: noteOf(item).authorPhoto }" />
@@ -584,9 +617,6 @@ onMounted(() => {
 <style scoped>
 /* The bar (reactions, Reply, Copy, then Who can see this or Report and Block) is wider than a 360 px phone beside a face: it stops at the screen's edge and scrolls,
    its arrow keys and its focus bring a button into view, instead of running off the screen. */
-.quote {
-  min-height: calc(var(--text-caption--line-height) * 2);
-}
 /* The field of an edit and its two words: the capsule over the thread, its actions under it, never off the screen. */
 .edit-bar {
   display: flex;
@@ -602,6 +632,14 @@ onMounted(() => {
 /* The capsule's own send arrow is not the edit's: its two actions are the named pair under it (and Enter saves from the field). */
 .edit-bar :deep([data-testid='notesThread.edit.send']) {
   display: none;
+}
+/* Her own note is an ink ground: the chip's words are on-ink at 74 %, like every other muted word on it, instead of the ink the chip
+   is drawn in on theirs (components/notes/PageRef.vue, direction A's inversion in the prototype; a confirmed ring is a quarter of it). */
+.notes-thread :deep([data-mine] .page-ref) {
+  color: color-mix(in srgb, var(--color-on-ink) 74%, transparent);
+}
+.notes-thread :deep([data-mine] .page-ref.is-confirmed) {
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-on-ink) 24%, transparent);
 }
 .notes-thread :deep([data-testid$='.reactionBar']) {
   max-width: calc(100vw - var(--spacing-xxl) - var(--spacing-lg));

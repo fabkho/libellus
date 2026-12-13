@@ -2638,6 +2638,17 @@
       "voiceQuote": "Voice message",
       "voicePlayFailed": "Couldn’t load this voice note. Check your connection and try again."
     },
+    "pageRef": {
+      "page": "page {n}",
+      "pages": "pages {from} to {to}",
+      "pageNext": "page {n} and the next",
+      "pageNextMany": "page {n} and the following",
+      "line": "line {n}",
+      "lines": "lines {from} to {to}",
+      "lineNext": "line {n} and the next",
+      "lineNextMany": "line {n} and the following",
+      "pageAndLine": "{page}, {line}"
+    },
     "error": {
       "not_signed_in": "Please sign in again.",
       "not_found": "This note or chapter isn’t available to you anymore.",
