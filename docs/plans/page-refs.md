@@ -5,12 +5,13 @@ the page number, then a colon, then what I want to say about that page. I want t
 auto-detected." So `S120: the sentence that struck me` is written today and comes out as plain text; a note should
 show the reference as a chip and leave the words alone. Lines come too, later: `S120 L21`.
 
-Status: **the parser and the chip in the thread** (slice 1, below). A note's words are drawn as they were typed, with each
-reference a chip (`components/notes/PageRef.vue`, the owner's direction A of `docs/prototypes/page-refs/chips.html`); it is a
-**label** in this slice — no tap, no link, and no ring until a reader's EPUB can confirm the page. No database change and no
-column: the body a note was written in stays the only thing stored, and `utils/pageRefs.ts` reads references out of it at
-render time. `tests/page-refs.test.ts` pins every marker and every refusal below; `tests/page-ref-chip.test.ts` and
-`e2e/notes-page-ref.spec.ts` pin the chip itself.
+Status: **the parser, and the chip in both threads** (slices 1 and 2, below). A note's words — and a buddy read's message's —
+are drawn as they were typed, with each reference a chip (`components/notes/PageRef.vue`, the owner's direction A of
+`docs/prototypes/page-refs/chips.html`); it is a **label** in this slice — no tap, no link, and no ring until a reader's EPUB can
+confirm the page. No database change and no column: the body a note was written in stays the only thing stored, and
+`utils/pageRefs.ts` reads references out of it at render time. `tests/page-refs.test.ts` pins every marker and every refusal below;
+`tests/page-ref-chip.test.ts` and `e2e/notes-page-ref.spec.ts` pin the chip itself, and `e2e/buddy-page-ref.spec.ts` the same chip
+in a buddy read.
 
 ## Render time, not a column
 
@@ -53,7 +54,15 @@ initial: no digit follows an initial in ordinary prose. All of it, with reasons,
    (the comment on the slot names them, for a UI bump). The clean fix is upstream — a narrower `words` slot over
    `{{ item.body }}` — and it is not cheap today: `~/code/ui` is mid-migration. Note it for the next `@fabkho/ui` move
    rather than keeping a second copy of the card here.
-2. **The composer**, which is the risky one: it means reading text while it is being typed, and typed text is the
+2. **The chip in a buddy read — landed.** `pages/together/[id]/[section].vue` draws the same chip for a message that holds a
+   reference, through the same `#body` slot taken the same way (only a text message with a reference; a voice message, a
+   tombstone and a plain text keep the base's body). The card is that same copy of `Bubble.vue`'s default body again — with the
+   **base's own `UiQuote`** for the quote it answers: a buddy read's quotes are the base's data (`quoteFor`) and have none of a
+   note's "you can't see this" / "removed" words, so `components/notes/Quote.vue` stays the Notes' alone, the notes thread draws
+   exactly what it drew (`e2e/notes-page-ref.spec.ts` proves it), and the quote the card draws is byte for byte what the base's
+   default body drew before. `components/notes/PageRef.vue` is reused as it is (same label, same accessible names), and her own
+   ink message inverts the chip's words as a note's does. `web/e2e/buddy-page-ref.spec.ts` is the flow.
+3. **The composer**, which is the risky one: it means reading text while it is being typed, and typed text is the
    member's own. Recognising there should be sold in a mock-up before any code (what happens mid-word, on undo, on
    paste, in a text selection).
 
