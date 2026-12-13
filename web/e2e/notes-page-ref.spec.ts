@@ -170,3 +170,55 @@ test('Ida writes a page reference and it comes back as a chip, with the note sti
   await expect(plain.getByTestId('notesThread.pageRef')).toHaveCount(0)
   expect(await plain.evaluate((element) => element.textContent)).toBe('A note with no reference at all')
 })
+
+/**
+ * The owner's question, kept as a test: does a note that carried a page marker long before any of this existed get the chip too?
+ *
+ * The note below never passes through the composer or the repository: it goes straight into `public.room_messages` with `sql`, stamped a
+ * year and a month ago, the way the rows written before this feature were. It is drawn with the chip anyway, and with its body unchanged,
+ * because a chip is not stored: `pageRefSegments` runs while the bubble draws (docs/plans/page-refs.md, *Render time, not a column*). So
+ * there is no backfill, no migration and nothing that has to know when a note was written — a note from before the chip exists looks
+ * exactly like one written after it.
+ *
+ * Scope: the **notes thread only**. A buddy read's messages never draw chips (`app/pages/together/[id]/[section].vue` is untouched, and the
+ * owner asked for this in Notes alone), so a page marker there stays plain text — left out on purpose, not forgotten.
+ */
+test('a page marker written long before the chip existed is drawn with the chip too', async ({ page }) => {
+  const member = await signedIn(page)
+  const bookId = await shelveBook(member, sharedBook('Page Refs Before The Chip'), 'reading')
+  const room = await makeChapters(member, bookId, 3)
+  const chapter = room.chapters.find((one) => one.position === 1)!
+  const body = 'S. 120: written long before any of this existed'
+
+  // Bypassing the repository and the composer both: this is the row an import, a migration or an old client would have left.
+  const inserted = await sql<{ id: string; created_at: string }>(
+    `insert into public.room_messages (room_id, section_id, author_id, client_id, kind, body, visibility, created_at)
+     values ($1, $2, $3, gen_random_uuid(), 'text', $4, 'private', now() - interval '400 days')
+     returning id, created_at`,
+    [room.id, chapter.id, member.id, body],
+  )
+  expect(Date.now() - new Date(inserted[0]!.created_at).getTime()).toBeGreaterThan(300 * 24 * 60 * 60 * 1000)
+
+  await goto(page, `/notes/${bookId}/1`)
+  const bubble = bubbleOf(page, body)
+  await expect(bubble).toBeVisible()
+
+  // The chip, its own words, and the reader's words for it.
+  const chip = bubble.getByTestId('notesThread.pageRef')
+  await expect(chip).toHaveCount(1)
+  await expect(chip).toHaveText('S. 120')
+  await expect(chip).toHaveAttribute('aria-label', en.notes.pageRef.page.replace('{n}', '120'))
+
+  // The colon and everything after it are the bubble's ordinary text, and the body is its own characters, character for character.
+  expect(
+    await chip.evaluate((element) => {
+      let after = ''
+      for (let node = element.nextSibling; node; node = node.nextSibling) after += node.textContent ?? ''
+      return after
+    }),
+  ).toBe(': written long before any of this existed')
+  expect(await bubble.evaluate((element) => element.textContent)).toBe(body)
+
+  // And the row is untouched: drawing the note wrote nothing back.
+  expect((await sql<{ body: string }>('select body from public.room_messages where id = $1', [inserted[0]!.id]))[0]!.body).toBe(body)
+})
