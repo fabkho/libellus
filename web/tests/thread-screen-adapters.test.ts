@@ -152,16 +152,16 @@ describe('the Notes adapter', () => {
     expect(call(store.send.calls)).toEqual(['room-1', 'ch5', 'Everyone', 'public', { replyTo: null, quote: null }])
   })
 
-  it('refuses a voice note anywhere but Only me, before the store is called, with `voice_private_only`', async () => {
+  it('refuses a voice note the microphone’s gate does not allow, before the store is called, with `voice_private_only`', async () => {
     const { adapter, store, allowed, level } = fakeNotes()
     level.value = 'friends'
     expect(await adapter.sendVoice(voice, { replyToId: null, quote: null })).toEqual({ ok: false, error: 'voice_private_only' })
     expect(store.sendVoice.calls).toEqual([])
 
-    // The gate is the page's (the microphone is offered at Only me and on her own private note only).
+    // The gate is the page's (the microphone is offered at Only me or Friends, on a note the database takes a voice answer to).
     allowed.value = true
     expect(await adapter.sendVoice(voice, { replyToId: null, quote: null })).toEqual({ ok: true })
-    expect(call(store.sendVoice.calls)).toEqual(['room-1', 'ch5', voice, { replyTo: null, quote: null }])
+    expect(call(store.sendVoice.calls)).toEqual(['room-1', 'ch5', voice, 'friends', { replyTo: null, quote: null }])
   })
 
   it('reads the pages of its own thread, and its own refresh', async () => {

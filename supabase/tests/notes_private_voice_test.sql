@@ -1,21 +1,24 @@
--- Notes: voice notes, for your own private notes (20261118010000_notes_private_voice.sql):
+-- Notes: voice notes at Only me and at Friends (20261118010000_notes_private_voice.sql, 20261212030000_notes_voice_friends.sql):
 --   supabase test db
 --
 -- A member records a voice note in a chapter of a Book's Notes at Only me and posts it with post_note_voice (the object was uploaded
 -- to the private bucket `note-voice` first). Every call below runs as the real role (`authenticated`) and is followed, as that role,
 -- by `set constraints all immediate`, so the deferred trigger of the replies check fires as it does at a real commit.
 --
--- What is proved: the author posts, reads, hears, replies to herself and deletes; nobody else (a mutual friend, a member of Everyone, a
--- stranger who has no Book, a member blocked with her, the owner, a signed-out caller) can see the note, count it, fetch its row, hear
--- it or sign a URL for it (the storage select policy answers nothing), react to it, report it, change its level or delete it; it can
--- never be widened (voice_private_only, and the table's own check as a backstop); post_note refuses a voice client id; the reply
--- rules; the caps (type, length, waveform, 3 MB, 10 a minute, the 30 a minute of every note) and the hourly upload cap; her own delete,
--- the owner's removal and her account's deletion queue the object (bucket note-voice) and the sweep hands it out, removes the
+-- What is proved: the author posts at Only me and at Friends, reads, hears, replies to herself and deletes; at Only me nobody else (a
+-- mutual friend, a member of Everyone, a stranger who has no Book, a member blocked with her, the owner, a signed-out caller) can see
+-- the note, count it, fetch its row, hear it or sign a URL for it (the storage select policy answers nothing), react to it, report it,
+-- change its level or delete it; at Friends exactly her mutual friends hear it and sign for it — a friend does, a non-friend (a member
+-- of Everyone, a stranger, a blocked member, the owner, a signed-out caller) gets no note, no count and no URL; a voice note is never
+-- Everyone (voice_private_only, and the table's own check as a backstop), it is widened to Friends and no further; post_note refuses a
+-- voice client id; the reply rules (her own live note of the chapter: a private one of whatever kind, or a Friends voice note, never
+-- wider than it); the caps (type, length, waveform, 3 MB, 10 a minute, the 30 a minute of every note) and the hourly upload cap; her own
+-- delete, the owner's removal and her account's deletion queue the object (bucket note-voice) and the sweep hands it out, removes the
 -- orphans older than the grace and leaves attached objects, and the buddy side of the queue never sees a note-voice path.
 -- Assertions ask about rows this test made, never counts of a table.
 
 begin;
-select plan(147);
+select plan(175);
 
 create schema if not exists tests;
 select set_config('storage.allow_delete_query', 'true', true);
@@ -204,14 +207,14 @@ end;
 $$;
 
 -- One voice note posted as the acting member: the object is put in the bucket past RLS (the upload is tested on its own), then the call.
-create or replace function tests.say(p_room uuid, p_section uuid, p_client uuid, p_reply uuid default null, p_mime text default 'audio/mp4')
+create or replace function tests.say(p_room uuid, p_section uuid, p_client uuid, p_reply uuid default null, p_mime text default 'audio/mp4', p_visibility text default 'private')
 returns jsonb language plpgsql as $$
 declare
   v_me   uuid := auth.uid();
   v_path text := v_me || '/' || p_room || '/' || p_client || '.' || case p_mime when 'audio/mp4' then 'm4a' when 'audio/webm' then 'webm' else 'ogg' end;
 begin
   perform tests.obj(v_path, v_me, p_mime);
-  return public.post_note_voice(p_room, p_section, p_client, v_path, p_mime, 4200, array[10, 40, 90, 20]::integer[], p_reply);
+  return public.post_note_voice(p_room, p_section, p_client, v_path, p_mime, 4200, array[10, 40, 90, 20]::integer[], p_reply, p_visibility);
 end;
 $$;
 
@@ -454,17 +457,81 @@ select is(tests.visible_to(:'m', :'room', :'n1'), true, 'visible_notes agrees: h
 -- ------------------------------------------------------------------ never wider
 
 select tests.act_as(:'m');
-select is(tests.outcome(format('select public.set_note_visibility(%L, %L)', :'n1', 'friends')), '22023 voice_private_only', 'widening to Friends is voice_private_only');
+select is(public.set_note_visibility(:'n1', 'friends') ->> 'visibility', 'friends', 'a voice note is widened to Friends');
 select is(tests.outcome(format('select public.set_note_visibility(%L, %L)', :'n1', 'public')), '22023 voice_private_only', 'widening to Everyone is voice_private_only');
-select is(public.set_note_visibility(:'n1', 'private') ->> 'visibility', 'private', 'asking for Only me again is no change');
-select is(tests.commit_point(), 'authenticated: ok', 'the refusals and the no-op commit as a member');
+select is(public.set_note_visibility(:'n1', 'private') ->> 'visibility', 'private', 'and narrowing it back to Only me follows the rules text notes use');
+select is(tests.outcome(format('select public.set_note_visibility(%L, %L)', :'rv2', 'friends')), '22023 note_wider_than_parent',
+          'widening a private voice answer to Friends is wider than its parent (the parent''s rule, as for any note)');
+select is(tests.commit_point(), 'authenticated: ok', 'the refusals and the changes commit as a member');
 reset role;
-select is(tests.raw_voice(:'room', :'ch1', :'m', 'friends'), '23514', 'the table says no to a voice note at Friends, whoever writes it');
-select is(tests.raw_voice(:'room', :'ch1', :'m', 'public'), '23514', 'and at Everyone');
-select is(tests.raw_voice(:'room', :'ch1', :'m', 'private'), 'ok', 'and yes at Only me (the check is the backstop, not the way)');
-select is(tests.outcome(format('update public.room_messages set visibility = %L where id = %L', 'friends', :'n1')), '23514 voice_private_only',
-          'an update that widens it is refused');
+select is(tests.raw_voice(:'room', :'ch1', :'m', 'friends'), 'ok', 'the table takes a voice note at Friends, whoever writes it');
+select is(tests.raw_voice(:'room', :'ch1', :'m', 'public'), '23514', 'and refuses it at Everyone');
+select is(tests.raw_voice(:'room', :'ch1', :'m', 'private'), 'ok', 'and at Only me (the checks are the backstop, not the way)');
+select is(tests.outcome(format('update public.room_messages set visibility = %L where id = %L', 'friends', :'n1')), 'ok',
+          'an update to Friends is the table''s to take (the functions are the way)');
+select is(tests.outcome(format('update public.room_messages set visibility = %L where id = %L', 'public', :'n1')), '23514 voice_private_only',
+          'an update that widens it to Everyone is refused');
+select is(tests.outcome(format('update public.room_messages set visibility = %L where id = %L', 'private', :'n1')), 'ok',
+          'and one that narrows it back is the table''s too');
 select is(tests.outcome(format('update public.room_messages set kind = %L where id = %L', 'voice', :'t1')), '23514 room_message_invalid: a note does not change its kind', 'a note never changes its kind');
+
+-- ------------------------------------------------------------------ a voice note at Friends
+
+-- Friends is a voice note's second audience: exactly her mutual friends hear it (the rule that shows them the note) and nobody else.
+select tests.act_as(:'m');
+select gen_random_uuid() as fnc, gen_random_uuid() as fnc2 \gset
+select tests.say(:'room', :'ch1', :'fnc', null, 'audio/mp4', 'friends') as fj \gset
+select is(:'fj'::jsonb ->> 'visibility', 'friends', 'post_note_voice: Friends');
+select is(:'fj'::jsonb -> 'voice' ->> 'path', tests.path(:'m', :'room', :'fnc'), 'and its answer names the object (to her)');
+select :'fj'::jsonb ->> 'id' as fn \gset
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 1, 'she hears it (the select policy lets the viewers of the note through)');
+select is((select x -> 'voice' ->> 'mime' from jsonb_array_elements(public.note_messages(:'room', :'ch1')) x where x ->> 'id' = :'fn'),
+          'audio/mp4', 'and her thread carries its voice object');
+
+-- A Friends voice note may be answered at private or friends, never wider and never Everyone.
+select tests.say(:'room', :'ch1', :'fnc2', :'fn', 'audio/mp4', 'friends') as fj2 \gset
+select :'fj2'::jsonb ->> 'id' as fn2 \gset
+select is(:'fj2'::jsonb ->> 'visibility', 'friends', 'a voice note may answer her own friends voice note at Friends');
+select is(tests.say(:'room', :'ch1', gen_random_uuid(), :'fn', 'audio/mp4', 'private') ->> 'visibility', 'private', 'and at Only me');
+select is(tests.outcome(format('select tests.say(%L, %L, gen_random_uuid(), %L, %L, %L)', :'room', :'ch1', :'fn', 'audio/mp4', 'public')),
+          '22023 voice_private_only', 'but an answer at Everyone is voice_private_only');
+select is(tests.outcome(format('select tests.say(%L, %L, gen_random_uuid(), %L, %L, %L)', :'room', :'ch1', :'n1', 'audio/mp4', 'friends')),
+          '22023 note_wider_than_parent', 'and a Friends answer to a private parent is wider than it');
+
+-- A mutual friend hears it: the note, the name of its object, and a URL for it.
+select tests.act_as(:'k');
+select is((select x -> 'voice' ->> 'path' from jsonb_array_elements(public.note_messages(:'room', :'ch1')) x where x ->> 'id' = :'fn'),
+          tests.path(:'m', :'room', :'fnc'), 'a mutual friend: the thread names its object to her');
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 1, 'and she may sign a URL for it');
+select is((select count(*)::int from jsonb_array_elements(public.note_messages(:'room', :'ch1')) x where x ->> 'id' in (:'n1', :'rv', :'rv2', :'ta')), 0,
+          'while the Only me ones are still not in her thread');
+select is(tests.heard(tests.path(:'m', :'room', :'c1')), 0, 'and their objects are still not hers to sign');
+select is(tests.can_see(:'k', :'fn'), true, 'can_see_note: her mutual friend');
+select is(tests.visible_to(:'k', :'room', :'fn'), true, 'visible_notes agrees: her mutual friend');
+
+-- A non-friend hears nothing of it.
+select tests.act_as(:'p');
+select is((select count(*)::int from jsonb_array_elements(public.note_messages(:'room', :'ch1')) x where x ->> 'id' in (:'fn', :'fn2')), 0,
+          'a member who is no friend: not in her thread');
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 0, 'and no URL is signed for her');
+select is(tests.can_see(:'p', :'fn'), false, 'can_see_note: not a friend');
+select is(tests.visible_to(:'p', :'room', :'fn'), false, 'visible_notes agrees: not a friend');
+
+select tests.act_as(:'s');
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 0, 'a stranger cannot see the object');
+select tests.act_as(:'b');
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 0, 'a blocked member cannot see the object');
+select tests.act_as(:'own');
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 0, 'the owner of the instance cannot see the object either');
+select tests.act_anon();
+select is(tests.heard(tests.path(:'m', :'room', :'fnc')), 0, 'signed out cannot see the object');
+reset role;
+
+-- Narrowing a friends voice note follows the rules text notes use.
+select tests.act_as(:'m');
+select is(public.set_note_visibility(:'fn', 'private') ->> 'visibility', 'private', 'narrowing it back to Only me works');
+select is((tests.row_of(:'fn2') ->> 'visibility'), 'private', 'and narrows its wider answer with it');
+select is(tests.commit_point(), 'authenticated: ok', 'the Friends audience commits as a member');
 
 -- ------------------------------------------------------------------ the caps
 
@@ -570,8 +637,8 @@ select is(tests.in_trash('note-voice', tests.path(:'m', :'room', :'c1')), false,
 
 -- ------------------------------------------------------------------ grants
 
-select is(has_function_privilege('authenticated', 'public.post_note_voice(uuid, uuid, uuid, text, text, integer, integer[], uuid)', 'execute'), true, 'authenticated: post_note_voice');
-select is(has_function_privilege('anon', 'public.post_note_voice(uuid, uuid, uuid, text, text, integer, integer[], uuid)', 'execute'), false, 'anon: no post_note_voice');
+select is(has_function_privilege('authenticated', 'public.post_note_voice(uuid, uuid, uuid, text, text, integer, integer[], uuid, text)', 'execute'), true, 'authenticated: post_note_voice');
+select is(has_function_privilege('anon', 'public.post_note_voice(uuid, uuid, uuid, text, text, integer, integer[], uuid, text)', 'execute'), false, 'anon: no post_note_voice');
 select is(has_function_privilege('authenticated', 'public.voice_sweep_batch(integer, interval, boolean)', 'execute'), false, 'authenticated: no voice_sweep_batch');
 select is(has_function_privilege('authenticated', 'public.voice_sweep_done(jsonb)', 'execute'), false, 'authenticated: no voice_sweep_done');
 select is(has_function_privilege('service_role', 'public.voice_sweep_batch(integer, interval, boolean)', 'execute'), true, 'service_role: voice_sweep_batch');

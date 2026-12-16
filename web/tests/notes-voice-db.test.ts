@@ -13,11 +13,12 @@ import { serviceRoleKey, sql, stack } from './support/stack'
 /**
  * Voice notes through the repository and the real Storage API on the local stack (data/notes.ts, data/noteVoice.ts; the rules are pgTAP's,
  * supabase/tests/notes_private_voice_test.sql). Every call is its own transaction through supabase-js as a signed-in member, so what has to commit as the role
- * `authenticated` does (pgTAP never commits). What this keeps: a recording is stored in her own folder of the private bucket `note-voice` and posted as a private
- * voice note; she signs a short-lived URL for it and gets the bytes; **nobody else** (a mutual friend, a member of Everyone, a stranger without the Book, a member
- * blocked with her, a signed-out caller) gets the note in a thread, a count, a URL or the bytes; it can never be widened; and a deleted note, an owner's removal and
- * a deleted account queue the audio, which the Edge Function's sweep (its own pure module, run here against the real service role) removes: the object is gone
- * from the bucket. Fixtures carry the run's tag (tests/support/buddy.ts).
+ * `authenticated` does (pgTAP never commits). What this keeps: a recording is stored in her own folder of the private bucket `note-voice` and posted at Only me
+ * or Friends (Everyone is a text note's audience, refused `voice_private_only`); she signs a short-lived URL for it and gets the bytes, and so does a mutual friend
+ * for a Friends note — **nobody else** (a member who is no friend, a stranger without the Book, a member blocked with her, a signed-out caller) gets the note in a
+ * thread, a count, the name of its object, a URL or the bytes; it is widened to Friends and narrowed back, but never to Everyone; and a deleted note, an owner's
+ * removal and a deleted account queue the audio, which the Edge Function's sweep (its own pure module, run here against the real service role) removes: the object
+ * is gone from the bucket. Fixtures carry the run's tag (tests/support/buddy.ts).
  */
 
 const M4A = readFileSync(new URL('./fixtures/voice.m4a', import.meta.url))
@@ -54,14 +55,14 @@ const objectThere = async (path: string) => !(await service.storage.from(NOTE_VO
 const clearVoice = (memberId: string) => sql(`delete from private.note_calls where member_id = $1 and kind in ('voice', 'voice_day')`, [memberId])
 
 /** Stores the fixture as the member and posts it; the stored note. */
-async function say(member: TestMember, over: { sectionId?: string; replyTo?: string | null; mime?: 'audio/mp4' | 'audio/webm' } = {}) {
+async function say(member: TestMember, over: { sectionId?: string; replyTo?: string | null; mime?: 'audio/mp4' | 'audio/webm'; visibility?: 'private' | 'friends' } = {}) {
   const repo = notesOf(member)
   await clearVoice(member.id)
   const clientId = crypto.randomUUID()
   const mime = over.mime ?? 'audio/mp4'
   const stored = await repo.uploadVoice(room, member.id, clientId, asBlob(mime === 'audio/mp4' ? M4A : WEBM, mime), mime)
   expect(stored.error).toBeNull()
-  const sent = await repo.sendVoice({ roomId: room, sectionId: over.sectionId ?? chapter, clientId, path: stored.data!, media: { mime, durationMs: 2_000, peaks: [10, 50, 100, 40] }, replyTo: over.replyTo })
+  const sent = await repo.sendVoice({ roomId: room, sectionId: over.sectionId ?? chapter, clientId, path: stored.data!, media: { mime, durationMs: 2_000, peaks: [10, 50, 100, 40] }, replyTo: over.replyTo, visibility: over.visibility ?? 'private' })
   expect(sent.error).toBeNull()
   return { clientId, path: stored.data!, note: sent.data! as NoteMessage }
 }
@@ -108,7 +109,7 @@ describe('saying it', () => {
     expect(note).toMatchObject({ kind: 'voice', body: '', threadId: chapter, clientId, visibility: 'private', effectiveVisibility: 'private', voice: { path, mime: 'audio/mp4', durationMs: 2_000, peaks: [10, 50, 100, 40] } })
     expect(JSON.stringify(note)).not.toMatch(/https?:/)
     // A retry of the same send answers the note it made, whatever the retry says about it.
-    const again = await notesOf(mia).sendVoice({ roomId: room, sectionId: chapter, clientId, path, media: { mime: 'audio/mp4', durationMs: 999, peaks: [] } })
+    const again = await notesOf(mia).sendVoice({ roomId: room, sectionId: chapter, clientId, path, media: { mime: 'audio/mp4', durationMs: 999, peaks: [] }, visibility: 'private' })
     expect(again.data?.id).toBe(note.id)
     // And the upload of the same send again is as good as stored.
     expect(await notesOf(mia).uploadVoice(room, mia.id, clientId, asBlob(M4A, 'audio/mp4'), 'audio/mp4')).toEqual({ data: path, error: null })
@@ -127,22 +128,22 @@ describe('saying it', () => {
     expect((await repo.post({ roomId: room, sectionId: chapter, clientId: crypto.randomUUID(), body: 'wide', visibility: 'friends', replyTo: spoken.note.id })).error).toBe('note_wider_than_parent')
   })
 
-  it('refuses what the database refuses: an object that is not there, a length that is none, a reply to a note that is not hers or not private', async () => {
+  it('refuses what the database refuses: an object that is not there, a length that is none, a reply to a note that is not hers or not one a voice answer goes to', async () => {
     const repo = notesOf(mia)
     const missing = crypto.randomUUID()
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId: missing, path: notePath(mia.id, room, missing, 'audio/mp4'), media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] } })).error).toBe('voice_missing')
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId: missing, path: notePath(mia.id, room, missing, 'audio/mp4'), media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, visibility: 'private' })).error).toBe('voice_missing')
     const clientId = crypto.randomUUID()
     const stored = await repo.uploadVoice(room, mia.id, clientId, asBlob(M4A, 'audio/mp4'), 'audio/mp4')
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 120_001, peaks: [] } })).error).toBe('voice_invalid')
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 120_001, peaks: [] }, visibility: 'private' })).error).toBe('voice_invalid')
     // Not her object's name.
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: notePath(kai.id, room, clientId, 'audio/mp4'), media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] } })).error).toBe('voice_invalid')
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: notePath(kai.id, room, clientId, 'audio/mp4'), media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, visibility: 'private' })).error).toBe('voice_invalid')
     // A friends note of her own, and a friend's.
     const friends = (await repo.post({ roomId: room, sectionId: chapter, clientId: crypto.randomUUID(), body: 'for friends', visibility: 'friends' })).data!
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, replyTo: friends.id })).error).toBe('reply_not_visible')
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, replyTo: friends.id, visibility: 'private' })).error).toBe('reply_not_visible')
     const theirs = (await notesOf(kai).post({ roomId: room, sectionId: chapter, clientId: crypto.randomUUID(), body: 'Kai for friends', visibility: 'friends' })).data!
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, replyTo: theirs.id })).error).toBe('reply_not_visible')
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, replyTo: theirs.id, visibility: 'private' })).error).toBe('reply_not_visible')
     // And for the good send, the same object posts.
-    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] } })).error).toBeNull()
+    expect((await repo.sendVoice({ roomId: room, sectionId: chapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, visibility: 'private' })).error).toBeNull()
   })
 
   it('refuses the bucket\'s own rules: another member\'s folder, a room she has no Book for, a type that is no recording, a file over 3 MB', async () => {
@@ -164,11 +165,11 @@ describe('saying it', () => {
     const offline = createNotes(mia.client, { online: () => false })
     expect(await offline.voiceUrl(path)).toEqual({ data: null, error: 'offline' })
     expect(await offline.uploadVoice(room, mia.id, crypto.randomUUID(), asBlob(M4A, 'audio/mp4'), 'audio/mp4')).toEqual({ data: null, error: 'offline' })
-    expect((await offline.sendVoice({ roomId: room, sectionId: chapter, clientId: crypto.randomUUID(), path, media: { mime: 'audio/mp4', durationMs: 1000, peaks: [] } })).error).toBe('offline')
+    expect((await offline.sendVoice({ roomId: room, sectionId: chapter, clientId: crypto.randomUUID(), path, media: { mime: 'audio/mp4', durationMs: 1000, peaks: [] }, visibility: 'private' })).error).toBe('offline')
   })
 })
 
-describe('hearing it: only the one who said it', () => {
+describe('hearing it: her, and the friends a Friends note is for', () => {
   it('gives her a URL that lives five minutes and plays the bytes that were recorded; the page of the thread carries none', async () => {
     const { path, note } = await say(mia)
     const row = (await thread(mia)).find((n) => n.id === note.id)!
@@ -213,7 +214,7 @@ describe('hearing it: only the one who said it', () => {
     expect((await thread(kai)).length).toBe(friendsNotes)
     expect(await counts(pia)).toBe(0)
     expect(await counts(mia)).toBeGreaterThan(friendsNotes)
-    // Mia's face is in her friend's chapter only for a note he may see: none of them is a voice note, and a chapter with only voice notes has no face of hers.
+    // Mia's face is in her friend's chapter only for a note he may see, voice notes included once they are at Friends.
     const [{ n: friendsOfMia }] = await sql<{ n: number }>(`select count(*)::int as n from public.room_messages where deleted_at is null and visibility = 'friends' and author_id = $1`, [mia.id])
     expect((await notesOf(kai).summary(bookId)).data!.friends.count).toBe(friendsOfMia)
     expect((await anon.storage.from(NOTE_VOICE_BUCKET).createSignedUrl(path, 60)).error).toBeTruthy()
@@ -225,16 +226,44 @@ describe('hearing it: only the one who said it', () => {
     expect((await service.storage.from(NOTE_VOICE_BUCKET).download(path)).error).toBeNull()
   })
 
-  it('cannot be widened: not to Friends, not to Everyone, and Only me again is no change', async () => {
-    const { note } = await say(mia)
-    expect((await notesOf(mia).setVisibility(note.id, 'friends')).error).toBe('voice_private_only')
+  it('hands a Friends voice note to her mutual friend: its name in the thread, a signed URL and the bytes; and to nobody else', async () => {
+    const { path, note } = await say(mia, { visibility: 'friends' })
+    expect(note).toMatchObject({ kind: 'voice', visibility: 'friends', effectiveVisibility: 'friends' })
+    // Her mutual friend reads the note and the name of its object, and Storage signs him a URL and hands over the bytes.
+    expect((await thread(kai)).find((n) => n.id === note.id)).toMatchObject({ kind: 'voice', voice: { path } })
+    const signed = await notesOf(kai).voiceUrl(path)
+    expect(signed.error).toBeNull()
+    const response = await fetch(signed.data!)
+    expect(response.status).toBe(200)
+    expect(Buffer.from(await response.arrayBuffer()).equals(M4A)).toBe(true)
+    expect((await kai.client.storage.from(NOTE_VOICE_BUCKET).download(path)).error).toBeNull()
+    // Not a friend of hers (the Book is on her shelf), not a stranger, not the owner: no note, no name, no URL, no bytes.
+    for (const member of [pia, sam, owner]) {
+      expect((await thread(member)).some((n) => n.id === note.id), member.email).toBe(false)
+      expect(JSON.stringify(await thread(member)), member.email).not.toContain(path)
+      expect((await notesOf(member).voiceUrl(path)).error, member.email).toBeTruthy()
+      expect((await member.client.storage.from(NOTE_VOICE_BUCKET).download(path)).error, member.email).toBeTruthy()
+    }
+  })
+
+  it('goes to Friends and back — her friend hears it then, and not before — and never to Everyone', async () => {
+    const { path, note } = await say(mia)
+    expect((await thread(kai)).some((n) => n.id === note.id)).toBe(false)
+    expect((await notesOf(kai).voiceUrl(path)).error).toBeTruthy()
+    // Friends: her mutual friend reads it and may sign a URL for it.
+    expect((await notesOf(mia).setVisibility(note.id, 'friends')).error).toBeNull()
+    expect((await thread(kai)).some((n) => n.id === note.id)).toBe(true)
+    expect((await notesOf(kai).voiceUrl(path)).error).toBeNull()
+    // Everyone is refused (`voice_private_only`), and Only me again takes it back out of her friend's thread.
     expect((await notesOf(mia).setVisibility(note.id, 'public')).error).toBe('voice_private_only')
     expect((await notesOf(mia).setVisibility(note.id, 'private')).error).toBeNull()
     expect((await thread(kai)).some((n) => n.id === note.id)).toBe(false)
+    expect((await notesOf(kai).voiceUrl(path)).error).toBeTruthy()
   })
 
-  it('is a bucket nobody browses: a friend lists none of her folder, and not even she sees an upload no note points at', async () => {
+  it('is a bucket nobody browses: a friend lists only the objects of the notes he may see, and not even she sees an upload no note points at', async () => {
     const { clientId, path } = await say(mia)
+    const friend = await say(mia, { visibility: 'friends' })
     const bucket = (member: TestMember) => member.client.storage.from(NOTE_VOICE_BUCKET)
     const folder = `${mia.id}/${room}`
     const namesOf = async (member: TestMember, path = folder) => ((await bucket(member).list(path, { limit: 100 })).data ?? []).map((o) => o.name)
@@ -248,8 +277,13 @@ describe('hearing it: only the one who said it', () => {
     expect(unposted.error).toBeNull()
     expect(await namesOf(mia)).toEqual(hers)
     expect(hers).not.toContain(`${unpostedId}.m4a`)
-    // A friend, a member of Everyone, the owner: nothing at all, not even the folder.
-    for (const member of [kai, pia, owner]) {
+    // A friend: the objects of the notes he may see (the Friends one among them) and nothing else, never the folder itself.
+    const forHim = await namesOf(kai)
+    expect(forHim).toContain(`${friend.clientId}.m4a`)
+    expect(forHim.every((n) => hers.includes(n))).toBe(true)
+    // Her folder's name is her own member id, which every note of hers he reads already carries; the objects under it are what the policy guards.
+    // A member of Everyone, the owner: nothing at all, not even the folder.
+    for (const member of [pia, owner]) {
       expect(await namesOf(member), member.email).toEqual([])
       expect(await namesOf(member, ''), member.email).not.toContain(mia.id)
     }
@@ -314,7 +348,7 @@ describe('no audio outlives its note', () => {
     const goneChapter = page.data!.room!.chapters[0]!.id
     const clientId = crypto.randomUUID()
     const stored = await notesOf(goner).uploadVoice(goneRoom, goner.id, clientId, asBlob(M4A, 'audio/mp4'), 'audio/mp4')
-    expect((await notesOf(goner).sendVoice({ roomId: goneRoom, sectionId: goneChapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] } })).error).toBeNull()
+    expect((await notesOf(goner).sendVoice({ roomId: goneRoom, sectionId: goneChapter, clientId, path: stored.data!, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [] }, visibility: 'private' })).error).toBeNull()
     expect(await objectThere(stored.data!)).toBe(true)
     expect((await goner.client.rpc('delete_my_account')).error).toBeNull()
     await runSweep()

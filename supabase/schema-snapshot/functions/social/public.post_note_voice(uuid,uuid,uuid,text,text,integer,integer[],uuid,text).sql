@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION public.post_note_voice(p_room uuid, p_section uuid, p_client_id uuid, p_object text, p_mime text, p_duration_ms integer, p_peaks integer[], p_reply_to uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.post_note_voice(p_room uuid, p_section uuid, p_client_id uuid, p_object text, p_mime text, p_duration_ms integer, p_peaks integer[], p_reply_to uuid DEFAULT NULL::uuid, p_visibility text DEFAULT 'private'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -18,6 +18,12 @@ begin
   end if;
   if p_client_id is null then
     raise exception 'client_id_required' using errcode = '22023';
+  end if;
+  if p_visibility is null or p_visibility not in ('private', 'friends', 'public') then
+    raise exception 'invalid_visibility' using errcode = '22023';
+  end if;
+  if p_visibility = 'public' then
+    raise exception 'voice_private_only' using errcode = '22023';
   end if;
   if private.buddy_voice_ext(p_mime) is null
      or p_duration_ms is null or p_duration_ms not between 1 and 120000
@@ -59,12 +65,16 @@ begin
     raise exception 'voice_invalid' using errcode = '22023';
   end if;
 
-  -- A reply: only to her own live private note of the same chapter.
+  -- A reply: only to her own live note of the chapter this may answer (her private note, or a Friends voice note), never wider than it.
   if p_reply_to is not null then
     select * into v_parent from public.room_messages m where m.id = p_reply_to;
     if not found or v_parent.room_id <> p_room or v_parent.section_id is distinct from p_section
-       or v_parent.deleted_at is not null or v_parent.author_id <> v_caller or v_parent.visibility <> 'private' then
+       or v_parent.deleted_at is not null or v_parent.author_id <> v_caller
+       or (v_parent.visibility <> 'private' and not (v_parent.visibility = 'friends' and v_parent.kind = 'voice')) then
       raise exception 'reply_not_visible' using errcode = '22023';
+    end if;
+    if private.note_level(p_visibility) > private.note_level(v_parent.visibility) then
+      raise exception 'note_wider_than_parent' using errcode = '22023';
     end if;
   end if;
 
@@ -98,7 +108,7 @@ begin
 
   insert into public.room_messages (room_id, section_id, author_id, client_id, kind, body, reply_to, visibility,
                                     voice_object, voice_mime, voice_duration_ms, voice_peaks, created_at)
-  values (p_room, p_section, v_caller, p_client_id, 'voice', '', p_reply_to, 'private',
+  values (p_room, p_section, v_caller, p_client_id, 'voice', '', p_reply_to, p_visibility,
           v_path, p_mime, p_duration_ms, p_peaks::smallint[],
           greatest(clock_timestamp(),
                    (select max(m.created_at) + interval '1 microsecond'

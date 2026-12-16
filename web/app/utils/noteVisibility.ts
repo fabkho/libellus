@@ -99,10 +99,18 @@ export function noteSendOptions(publicEnabled: boolean, parent: NoteLevel | null
 }
 
 /**
- * Whether the microphone is offered with this audience: **Only me** alone, and only when the note is new or answers her own **live private** note (the database takes
- * a voice answer to nothing else, `voice_private_only`). The screen passes `sendAs`; the gate is a rule, so it is tested in Node (tests/note-visibility.test.ts).
+ * Whether the microphone is offered with this audience: **Only me** and **Friends** (Everyone is a text note's audience, the database refuses a
+ * recording there, `voice_private_only`), and only on a new note or an answer the database takes (`post_note_voice`): her own live note of the
+ * chapter — her private one of whatever kind, or a Friends **voice** one — never wider than it. The screen passes `sendAs`; the gate is a rule,
+ * so it is tested in Node (tests/note-visibility.test.ts).
  */
-export function noteVoiceAllowed(level: NoteLevel, parent: { mine: boolean; visibility: NoteLevel; removed: boolean } | null): boolean {
-  if (level !== 'private') return false
-  return !parent || (parent.mine && parent.visibility === 'private' && !parent.removed)
+export function noteVoiceAllowed(level: NoteLevel, parent: { mine: boolean; visibility: NoteLevel; removed: boolean; voice: boolean } | null): boolean {
+  if (level !== 'private' && level !== 'friends') return false
+  if (!parent) return true
+  return (
+    parent.mine &&
+    !parent.removed &&
+    (parent.visibility === 'private' || (parent.visibility === 'friends' && parent.voice)) &&
+    levelRank(level) <= levelRank(parent.visibility)
+  )
 }

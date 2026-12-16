@@ -8,12 +8,12 @@ import { finger, objectInBucket, runVoiceSweep, watchBucket } from './buddyVoice
 import { expectAccessible, goto, signedIn, untilStill } from './support'
 
 /**
- * Voice notes, for her own private notes (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a
- * generated tone: WebKit cannot fake one). Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is there **only at Only me**, on the split send button
- * (at Friends or Everyone it is gone — the button shows Send — and back again); a recording is a private note of her own (a lock, the same words as her other private notes), stored in the private bucket
- * `note-voice`; after a reload nothing of the sound is asked of the bucket until she presses play (then one URL is signed, and the sound is fetched); Anna sees no note,
- * no count and no sound and asks the bucket for nothing; it can't be widened (the sheet shows Only me alone and says why; the database refuses too); deleting it leaves a
- * tombstone, queues the object, and once the sweep has run (the Edge Function's work) it is not in the bucket. Then a hold of the microphone, a send without a
+ * Voice notes, for her own notes at Only me or Friends (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a
+ * generated tone: WebKit cannot fake one). Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is on the split send button at **Only me
+ * and Friends** (Everyone is a text note's audience and is gone — the button shows Send — and back again); a recording is a note of her own at that audience, stored in the private bucket
+ * `note-voice`; after a reload nothing of the sound is asked of the bucket until she presses play (then one URL is signed, and the sound is fetched); Anna sees no note of a private one,
+ * no count and no sound and asks the bucket for nothing, and reads and hears a Friends one; the sheet offers Only me and Friends and says why not Everyone (the database refuses Everyone too);
+ * deleting it leaves a tombstone, queues the object, and once the sweep has run (the Edge Function's work) it is not in the bucket. Then a hold of the microphone, a send without a
  * connection that fails and is sent again by a tap, and the scan of the thread. The rules behind each step are pgTAP's (supabase/tests/notes_private_voice_test.sql) and
  * Vitest's (tests/notes-voice*.test.ts); this is the screens joined up.
  *
@@ -78,7 +78,7 @@ async function bar(page: Page, target: ReturnType<Page['locator']>, action: 'vis
   await page.getByTestId(`notesThread.reactionAction.${action}`).click()
 }
 
-test('Ida records a private voice note: the microphone is there only at Only me; it plays after a reload, signed on play; her friend sees nothing; it can’t be widened; deleting removes the object @full', { tag: '@full' }, async ({ page: ida, browser }) => {
+test('Ida records a private voice note: the microphone is there at Only me and Friends; it plays after a reload, signed on play; her friend sees nothing of it and hears it once it is Friends; Everyone is not offered; deleting removes the object @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.setTimeout(240_000)
   const context = await browser.newContext(options())
   try {
@@ -101,19 +101,19 @@ test('Ida records a private voice note: the microphone is there only at Only me;
     await expect(anna.getByTestId('notesThread.screen')).toHaveAttribute('data-status', 'ready')
     await expect(anna.getByTestId('notesThread.bubble').filter({ hasText: 'A note for friends, in words' })).toBeVisible()
 
-    // Ida: at Friends (the device's start) there is no microphone; at Only me there is; at Friends again it is gone.
+    // Ida: at Friends (the device's start) there is a microphone — a voice note is Only me or Friends; at Only me there is one too.
     const idaAsked = watchBucket(ida, NOTE_VOICE_BUCKET)
     await goto(ida, thread)
     await expect(ida.getByTestId('notesThread.screen')).toHaveAttribute('data-status', 'ready')
     await expectLevel(ida, 'friends')
-    await expect(ida.getByTestId(MIC)).toHaveCount(0)
+    await expect(ida.getByTestId(MIC)).toBeVisible()
     await chooseLevel(ida, 'private')
     await expectLevel(ida, 'private')
     await expect(ida.getByTestId(MIC)).toBeVisible()
     await expect(ida.getByTestId(MIC)).toHaveAccessibleName(en.uiText.chat.voice.record)
     // (Everyone is not on offer in this flow: the owner's switch is off here. book-notes.spec.ts asserts that Everyone has no microphone either.)
     await chooseLevel(ida, 'friends')
-    await expect(ida.getByTestId(MIC)).toHaveCount(0)
+    await expect(ida.getByTestId(MIC)).toBeVisible()
     await chooseLevel(ida, 'private')
     await expect(ida.getByTestId(MIC)).toBeVisible()
 
@@ -183,19 +183,37 @@ test('Ida records a private voice note: the microphone is there only at Only me;
     await expect(anna.getByTestId('notes.chapter.row').first()).toBeVisible()
     expect(annaAsked).toEqual([])
 
-    // Widening: the sheet shows Only me alone and says why; the database refuses all the same.
+    // Widening: the sheet offers Only me and Friends (Everyone is a text note's audience) and says why; the database refuses Everyone all the same.
     await goto(ida, thread)
     await expect(voices(ida)).toHaveCount(1)
     await bar(ida, voices(ida).first(), 'visibility')
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeVisible()
     await expect(ida.getByTestId('notes.visibilitySheet.private')).toHaveAttribute('aria-checked', 'true')
-    await expect(ida.getByTestId('notes.visibilitySheet.friends')).toHaveCount(0)
+    await expect(ida.getByTestId('notes.visibilitySheet.friends')).toBeVisible()
     await expect(ida.getByTestId('notes.visibilitySheet.public')).toHaveCount(0)
     await expect(ida.getByTestId('notes.visibilitySheet.voiceOnly')).toHaveText(en.notes.visibilitySheet.voiceOnly)
     await ida.getByTestId('notes.visibilitySheet.action').click()
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
-    expect((await notesOf(idaMember).setVisibility(stored!.id, 'friends')).error).toBe('voice_private_only')
+    expect((await notesOf(idaMember).setVisibility(stored!.id, 'public')).error).toBe('voice_private_only')
     expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('private')
+
+    // Friends: Anna reads it and hears it — and once it is Only me again, neither.
+    await bar(ida, voices(ida).first(), 'visibility')
+    await ida.getByTestId('notes.visibilitySheet.friends').click()
+    await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
+    expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('friends')
+    await goto(anna, thread)
+    await expect(anna.getByTestId('notesThread.screen')).toHaveAttribute('data-status', 'ready')
+    await expect(anna.getByTestId('notesThread.bubble')).toHaveCount(2)
+    await expect(voices(anna)).toHaveCount(1)
+    expect((await notesOf(annaMember).voiceUrl(stored!.voice_object!)).error).toBeNull()
+    await bar(ida, voices(ida).first(), 'visibility')
+    await ida.getByTestId('notes.visibilitySheet.private').click()
+    await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
+    expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('private')
+    await anna.getByTestId('notes.thread.refresh').click()
+    await anna.waitForTimeout(1_000)
+    await expect(voices(anna)).toHaveCount(0)
 
     // The scan: the thread with her voice note, then a recording in progress.
     await expectAccessible(ida, 'a chapter of the Notes with a private voice note')
@@ -224,7 +242,7 @@ test('Ida records a private voice note: the microphone is there only at Only me;
   }
 })
 
-test('hold the microphone to record: let go sends one private voice note, slide left throws it away; and it is not offered at Friends, with an answer, or to a note that is not hers @full', { tag: '@full' }, async ({ page: ida }) => {
+test('hold the microphone to record: let go sends one private voice note, slide left throws it away; and an answer may be spoken only to the one note a voice answer goes to @full', { tag: '@full' }, async ({ page: ida }) => {
   test.setTimeout(120_000)
   const idaMember = await signedIn(ida)
   const bookId = await shelveBook(idaMember, sharedBook('The Voice Hold Flow'), 'reading')
@@ -263,7 +281,7 @@ test('hold the microphone to record: let go sends one private voice note, slide 
   expect((await voiceRows(idaMember.id))[0]).toMatchObject({ visibility: 'private', kind: 'voice' })
   await expect(voices(ida)).toHaveCount(1)
 
-  // An answer to her own private note may be spoken; to her friends note, the microphone is not offered (the database takes a voice answer to her own private note only).
+  // An answer to her own private note may be spoken; to her friends text note, the microphone is not offered (a voice answer goes to her own private note, or her Friends voice one, never wider).
   await untilStill(ida)
   await ida.getByTestId('notesThread.bubble').filter({ hasText: 'A private thought of mine' }).click({ button: 'right' })
   await ida.getByTestId('notesThread.reactionReply').click()

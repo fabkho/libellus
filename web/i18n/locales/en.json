@@ -2579,7 +2579,7 @@
       "title": "Who can see this",
       "makePublic": "Make visible to everyone",
       "saved": "Saved: {level}",
-      "voiceOnly": "A voice note stays Only me: only you can ever hear it."
+      "voiceOnly": "A voice note can’t be shared with Everyone: that audience is for text notes."
     },
     "showAnyway": {
       "title": "Show chapter {n} anyway?",
@@ -2686,7 +2686,7 @@
       "voice_invalid": "That recording can’t be sent. Try recording it again.",
       "voice_missing": "That recording didn’t upload. Try recording it again.",
       "voice_too_large": "That recording is too large to send. Keep it under two minutes.",
-      "voice_private_only": "A voice note is always just for you. It can’t be shared with others.",
+      "voice_private_only": "A voice note can’t be shared with Everyone.",
       "voice_short": "That recording was too short. Hold on a little longer.",
       "voice_large": "That recording is too large to send. Keep it under two minutes.",
       "voice_type": "This browser records in a format we can’t send."

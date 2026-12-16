@@ -2,7 +2,7 @@ import { voiceExtension, voiceMime } from '@fabkho/ui/pure/voice'
 import type { VoiceInfo, VoiceJobMedia, VoiceMime } from './buddyVoice'
 
 /**
- * Voice notes, for her own private notes (docs/parity.md, "Notes, a chapter"; the database: supabase/migrations/20261118010000_notes_private_voice.sql).
+ * Voice notes, for her own notes at Only me or Friends (docs/parity.md, "Notes, a chapter"; the database: supabase/migrations/20261212030000_notes_voice_friends.sql).
  * The recording, its limits and the player are the buddy reads' (`data/buddyVoice.ts`: two minutes, 3 MB, a slip of the finger, 48 waveform values; the
  * UI base's recorder and player); what is the notes' own is **where the sound lives** and **who hears it**: the private bucket `note-voice`, whose object
  * of a note is `<author id>/<room id>/<client id>.<m4a|webm|ogg>` (`notePath`, the name `private.note_voice_path` works out), and nobody but its author, ever.
