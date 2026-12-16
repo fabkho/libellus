@@ -36,6 +36,11 @@ describe('what GoTrue says about too many codes', () => {
     expect(mapAuthError({ code: 'over_request_rate_limit', message: 'Request rate limit reached' })).toBe('rate_limited')
     expect(mapAuthError({ message: 'Too many requests' })).toBe('rate_limited')
   })
+
+  it('the invite check has a limit of its own: the same rate_limited (PT429 from the database)', () => {
+    expect(mapAuthError({ code: 'PT429', message: 'rate_limited' })).toBe('rate_limited')
+    expect(mapAuthError({ message: 'rate_limited' })).toBe('rate_limited')
+  })
 })
 describe('a request that never got an answer', () => {
   // The shape isAuthRetryableFetchError recognises (`__isAuthError` is the flag isAuthError reads);

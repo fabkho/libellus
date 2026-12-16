@@ -22,10 +22,10 @@ export function createSupabaseClient(
   url: string,
   anonKey: string,
   storage?: SessionStorage,
-  { watch, writeTimeoutMs }: { watch?: NetworkWatch; writeTimeoutMs?: number } = {},
+  { watch, writeTimeoutMs, headers }: { watch?: NetworkWatch; writeTimeoutMs?: number; headers?: Record<string, string> } = {},
 ): SupabaseClient {
   return createClient(url, anonKey, {
-    global: { fetch: withWriteTimeout((input, init) => fetch(input, init), writeTimeoutMs, watch) },
+    global: { fetch: withWriteTimeout((input, init) => fetch(input, init), writeTimeoutMs, watch), headers },
     auth: {
       storage,
       autoRefreshToken: true,

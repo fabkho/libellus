@@ -6,13 +6,18 @@ CREATE OR REPLACE FUNCTION public.set_note_chapter(p_room uuid, p_chapter intege
 AS $function$
 declare
   v_caller uuid := auth.uid();
+  v_room   public.rooms;
   v_parts  integer;
 begin
   if v_caller is null then
     raise exception 'not_signed_in' using errcode = '42501';
   end if;
-  if not exists (select 1 from public.rooms r where r.id = p_room and r.kind = 'notes') then
+  select * into v_room from public.rooms r where r.id = p_room and r.kind = 'notes';
+  if not found then
     raise exception 'not_found' using errcode = 'PT404';
+  end if;
+  if not private.has_work(v_caller, v_room.work_key) then
+    raise exception 'notes_need_book' using errcode = 'PT403';
   end if;
   select count(*)::integer into v_parts from public.room_sections s where s.room_id = p_room and s.kind = 'part';
 

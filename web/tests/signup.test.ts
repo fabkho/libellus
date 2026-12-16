@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createAuth } from '@/data/auth'
 import {
   accountExists,
@@ -8,6 +8,7 @@ import {
   mailCount,
   newClient,
   readMailedCode,
+  resetInviteChecks,
   uniqueEmail,
 } from './support/stack'
 
@@ -17,6 +18,10 @@ import {
  * GoTrue, the signup trigger and the local mail catcher.
  */
 describe('signing up with an invite code', () => {
+  // A direct requestSignUpCode here spends the invite oracle's hourly budget, which is per instance
+  // and would be spent by the whole suite within minutes: clear the ledger before every test.
+  beforeEach(resetInviteChecks)
+
   it('lets an address in with a live code, and spends the invite when the address is proved', async () => {
     const code = await createInviteCode({ maxUses: 2 })
     const email = uniqueEmail('signup')

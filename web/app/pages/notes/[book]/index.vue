@@ -11,10 +11,13 @@
 import { isBookId } from '~/utils/notesRoute'
 import { chapterPath, chapterRows, type ChapterRow } from '~/utils/notes'
 import { titleSaysNumber } from '~/utils/buddyRoom'
+import { facePhoto } from '~/utils/facePhoto'
 import { noteErrorKey } from '~/utils/notes'
 import type { NoteErrorCode } from '~/data/notes'
 import { useBookStore } from '~/stores/book'
+import { useSessionStore } from '~/stores/session'
 import { useLibraryStore } from '~/stores/library'
+import { useAvatarStore } from '~/stores/avatar'
 import { useMemberPhotosStore } from '~/stores/memberPhotos'
 import { useNotesStore } from '~/stores/notes'
 
@@ -31,8 +34,10 @@ const route = useRoute()
 const router = useRouter()
 const store = useNotesStore()
 const books = useBookStore()
+const session = useSessionStore()
 const library = useLibraryStore()
 const photos = useMemberPhotosStore()
+const avatar = useAvatarStore()
 const online = useOnline()
 // Direct, as the other screens that draw a Book from a social answer (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -62,6 +67,7 @@ function onVisible() {
 }
 onMounted(() => {
   void books.load(bookId.value)
+  void avatar.load()
   void store.loadConfig()
   void load()
   document.addEventListener('visibilitychange', onVisible)
@@ -96,7 +102,7 @@ function rowLabel(row: ChapterRow): string | undefined {
   return titleSaysNumber(rowTitle(row), row.number) ? undefined : t('notes.chapter', { n: row.number })
 }
 const faceName = (f: { name: string | null }) => f.name?.trim() || t('member.someone')
-const faceOf = (face: ChapterRow['faces'][number]) => ({ initials: initialsOf('', faceName(face)), photo: photos.photoOf(face), label: faceName(face) })
+const faceOf = (face: ChapterRow['faces'][number]) => ({ initials: initialsOf('', faceName(face)), photo: facePhoto(face.id, session.member?.id, avatar.small, photos.photoOf(face)), label: faceName(face) })
 const facesLabel = (row: ChapterRow) => (row.faces.length ? t('notes.hereNow', { names: row.faces.map(faceName).join(t('common.listSeparator')) }) : undefined)
 
 const asking = ref<ChapterRow | null>(null)

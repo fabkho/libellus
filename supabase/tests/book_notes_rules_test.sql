@@ -16,7 +16,7 @@
 -- Assertions ask about rows this test made, never counts of a table.
 
 begin;
-select plan(165);
+select plan(169);
 
 create schema if not exists tests;
 
@@ -552,6 +552,8 @@ select tests.act_as(:'r3');
 select is(public.set_note_chapter(:'croom', 5),
   '{"chapter": 5, "finished": false, "hand": true, "auto": {"chapter": 32, "finished": false}}'::jsonb,
   'her hand below the automatic chapter wins');
+select is(public.set_note_chapter(:'croom', 5) ->> 'chapter', '5',
+  'the same chapter again is no error and changes nothing');
 select is(public.set_note_chapter(:'croom', 40) ->> 'chapter', '40', 'and above it');
 select is(public.set_note_chapter(:'croom', null, true),
   '{"chapter": 43, "finished": true, "hand": true, "auto": {"chapter": 32, "finished": false}}'::jsonb,
@@ -564,6 +566,18 @@ select is(tests.outcome(format('select public.set_note_chapter(%L, 0)', :'croom'
 select is(tests.outcome(format('select public.set_note_chapter(%L, 3)', gen_random_uuid())), 'PT404 not_found', 'no such room');
 reset role;
 select is((select count(*)::int from public.note_positions where member_id = :'r3'), 0, 'Automatic: no row');
+
+-- Without the Book her chapter is not hers to set: one answer whatever she asks for (the count of
+-- the room is never told to her), and nothing is written.
+select tests.member('nh@rules.test', 'Nell') as nh \gset
+select tests.act_as(:'nh');
+select is(tests.outcome(format('select public.set_note_chapter(%L, 3)', :'croom')), 'PT403 notes_need_book',
+  'without the Book: notes_need_book');
+select is(tests.outcome(format('select public.set_note_chapter(%L, 44)', :'croom')), 'PT403 notes_need_book',
+  'the same answer when the chapter would have been invalid');
+reset role;
+select is((select count(*)::int from public.note_positions where member_id = :'nh'), 0,
+  'and no row is written');
 
 -- ------------------------------------------------------------------------- limits
 
