@@ -77,10 +77,11 @@ async function changeEmail() {
         ref="codeInput"
         v-model="code"
         :invalid="Boolean(session.error) && session.error !== 'code_just_sent'"
+        :aria-describedby="failure ? 'verify-error' : undefined"
         data-testid="verify.code"
       />
 
-      <p v-if="failure" class="text-footnote text-error" data-testid="verify.error">
+      <p v-if="failure" id="verify-error" class="text-footnote text-error" role="alert" data-testid="verify.error">
         {{ failure }}
       </p>
     </form>
