@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.55.0](https://github.com/fabkho/libellus/compare/v1.54.1...v1.55.0) (2026-12-16)
+
+
+### Features
+
+* **notes:** a voice note at Friends ([#681](https://github.com/fabkho/libellus/issues/681)) ([92ecb54](https://github.com/fabkho/libellus/commit/92ecb547ae684922ee59769bd5a7ad55aa8405a3))
+
 ## [1.54.1](https://github.com/fabkho/libellus/compare/v1.54.0...v1.54.1) (2026-12-16)
 
 
