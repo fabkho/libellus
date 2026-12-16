@@ -364,7 +364,7 @@ public.owner_waitlist_prepare_invite(uuid)  anon=no  authenticated=yes  security
 public.owner_waitlist_set_invited(uuid[],boolean)  anon=no  authenticated=yes  security_definer=yes
 public.post_buddy_message(uuid,uuid,uuid,text,text,uuid,boolean,jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.post_note(uuid,uuid,uuid,text,text,uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
-public.post_note_voice(uuid,uuid,uuid,text,text,integer,integer[],uuid)  anon=no  authenticated=yes  security_definer=yes
+public.post_note_voice(uuid,uuid,uuid,text,text,integer,integer[],uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.profile_links_of(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.progress_page_fits(integer,integer)  anon=no  authenticated=yes  security_definer=no
 public.public_book_card(text,uuid)  anon=yes  authenticated=yes  security_definer=yes

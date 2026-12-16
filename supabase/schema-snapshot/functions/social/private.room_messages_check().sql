@@ -21,7 +21,7 @@ begin
     if new.section_id is null then
       raise exception 'room_message_invalid: a note is in a chapter' using errcode = '23514';
     end if;
-    if new.kind = 'voice' and new.visibility <> 'private' then
+    if new.kind = 'voice' and new.visibility not in ('private', 'friends') then
       raise exception 'voice_private_only' using errcode = '23514';
     end if;
   elsif new.visibility <> 'members' then

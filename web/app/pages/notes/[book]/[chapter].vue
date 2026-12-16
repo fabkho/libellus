@@ -10,11 +10,11 @@
 //   name and photo. Just this note." stands over the capsule while it is on Everyone. A reply starts at the narrower of its parent's level and the remembered one and cannot be wider than the note it answers.
 // - **the action bar**: the six reactions, Reply, Copy; on her note **Who can see this** and **Delete**; on another's **Report** (the sheet of the buddy read, to the owner) and **Block {name}**.
 // - **quotes**: the server's word: the author and first words, "A note you can't see" for a note she may not read, "Note removed" for a tombstone, "Voice message" for a voice note.
-// - **voice notes** (docs/parity.md, *Notes, a chapter*): the microphone is offered **only at Only me** (`voiceMaxMs`, gated by the audience: at Friends or Everyone it is gone, and the audience row is not
+// - **voice notes** (docs/parity.md, *Notes, a chapter*): the microphone is offered **only at Only me or Friends** (`voiceMaxMs`, gated by the audience: at Everyone it is gone, and the audience row is not
 //   there while the microphone is live, so it cannot be changed under a recording; a recording that reaches `sendVoice` at another audience is never posted, it is dropped with a word). A recording is a
-//   private note of its own, stored in the private bucket first and posted after (the same line, the same offline behaviour as a buddy read's voice message, stores/notes.ts); it is drawn by the base's
-//   `UiVoiceBubble` with the lock and "Only me" like her other private notes. **Nothing is signed or fetched when the thread loads**: the play button's press is taken here first (`voicePress`, capture
-//   phase) and asks the store for a URL of five minutes the first time; one voice at a time (the base's player); leaving the thread silences it. Nobody else can see a voice note, so this is only ever hers.
+//   note of its own at that audience, stored in the private bucket first and posted after (the same line, the same offline behaviour as a buddy read's voice message, stores/notes.ts); it is drawn by the
+//   base's `UiVoiceBubble` with the note's level like her text notes. **Nothing is signed or fetched when the thread loads**: the play button's press is taken here first (`voicePress`, capture
+//   phase) and asks the store for a URL of five minutes the first time; one voice at a time (the base's player); leaving the thread silences it. Only the note's viewers see a voice note and hear it.
 // - **the preview strip** (docs/plans/page-refs.md, slice 2): what she is writing is read while she types — every page or line reference in the draft is a chip over the capsule (`components/notes/PageRefStrip.vue`, the thread's own `NotesPageRef`), the field itself untouched. The new-note composer only; the edit bar has none.
 // **The veil** (the app's, as in a buddy read): a chapter that is not open to her (her chapter has not reached it and she has not opened it anyway) is not read at all: this page shows the quiet
 // "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her chapter does not move) asks the database for it. There are no spoiler marks on single notes (a chapter is opened to be read).
@@ -193,12 +193,13 @@ function chooseLevel(next: NoteLevel) {
   store.remember(level.value)
 }
 
-/** The note she answers, as the microphone's gate reads it (`noteVoiceAllowed`): hers, private and live, or nothing. */
-const parentForVoice = computed(() => (replyTo.value ? { mine: replyTo.value.mine, visibility: replyTo.value.visibility as NoteLevel, removed: replyTo.value.removed } : null))
+/** The note she answers, as the microphone's gate reads it (`noteVoiceAllowed`): hers and live — a private one of whatever kind, or a Friends voice one — never wider, or nothing. */
+const parentForVoice = computed(() => (replyTo.value ? { mine: replyTo.value.mine, visibility: replyTo.value.visibility as NoteLevel, removed: replyTo.value.removed, voice: Boolean(replyTo.value.voice) } : null))
 
 /**
- * The microphone: only while the split send button is on **Only me**, and only when the note is new or answers her own live private note (`noteVoiceAllowed`, tested in
- * Node). At Friends or Everyone the field is not offered a recording, so the capsule shows Send; an option that is not Only me takes the microphone away.
+ * The microphone: only while the split send button is on **Only me** or **Friends** (Everyone is a text note's audience), and only when the note is new or answers the one note the
+ * database takes a voice answer to (`noteVoiceAllowed`, tested in Node). At Everyone the field is not offered a recording, so the capsule shows Send; an option that is neither takes the
+ * microphone away.
  */
 const voiceMaxMs = computed(() => (noteVoiceAllowed(sendAs.value as NoteLevel, parentForVoice.value) ? VOICE_MAX_MS : undefined))
 

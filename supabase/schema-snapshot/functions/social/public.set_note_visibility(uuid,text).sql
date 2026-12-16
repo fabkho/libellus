@@ -21,7 +21,7 @@ begin
   if not found then
     raise exception 'not_found' using errcode = 'PT404';
   end if;
-  if v_row.kind = 'voice' and p_visibility <> 'private' then
+  if v_row.kind = 'voice' and p_visibility not in ('private', 'friends') then
     raise exception 'voice_private_only' using errcode = '22023';
   end if;
 
