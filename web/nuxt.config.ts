@@ -102,6 +102,7 @@ export default defineNuxtConfig({
         if (/(^|\/)sentry\.[\w-]+\.js$/.test(chunk.file ?? '')) chunk.preload = false
       }
     },
+  },
   modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard],
   // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): `nuxt dev` only, never in a
   // build (both modules also do nothing outside dev, and `$development` keeps them out of the
