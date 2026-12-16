@@ -32,6 +32,8 @@ writes the version and the notes from the conventional commits (CONTRIBUTING.md)
    it or give dependabot `prefix: fix` (titles become `fix(deps): …`, which does bump a patch — but then every
    dependabot wave releases). Neither is done up front; a security bump that must not wait is a reason to cut a
    release deliberately.
+   Dependabot's `/web` ecosystem ignores **nuxt** minor and major updates: `web/package.json` pins `~4.6.4` deliberately, and
+   nuxt 4.7.1 has a chunk-cycle bug that broke e2e (issue #657, dependabot pull request #670); patch updates stay enabled.
 2. When `main` is in a state to ship, read the release pull request (it is the release notes and the
    What's new members will see, below) and **merge it**. Release-please rewrites it on every push to
    `main`, so a hand edit to its branch only lasts until the next merge: edit, then merge. A line in
@@ -768,11 +770,12 @@ note*, N2): the note becomes "Removed by the moderator" for everyone, its reacti
 are kept in `private.note_moderation_log` (`action = 'remove_note'`) for 12 months (pg_cron `purge-note-moderation-log`, at
 03:40 on the 1st of each month; with her account, the author's records go at once).
 
-**A wrong chapter count.** Members can only add chapters at the end (`add_book_chapters`); no member can remove one, because
-whether a chapter holds a note depends on notes she may not see. The owner mends a count with
-`public.owner_set_chapter_count(room, count)` (1 to 300, signed in as her): it adds or removes chapters at the end, refuses
-(`chapter_has_notes`) to go below the highest chapter that holds a note (a deleted one too, anyone's), and writes a
-`chapter_count` record (`chapters 46 -> 45`) to `private.note_moderation_log`.
+**A wrong chapter count.** While no chapter of the Book holds a note (a note on *The whole book* is not in a chapter, so it does not count), any member who has the Book mends the count with
+`public.set_book_chapter_count(book, count)` (1 to 300): it adds or removes chapters at the end, in either direction. The
+moment one chapter holds a note, no member may change the count at all — whether a chapter holds a note may depend on notes she
+may not see, and one refusal says nothing about where it is. The instance owner always mends a count with
+`public.owner_set_chapter_count(room, count)`: it refuses (`chapter_has_notes`) to go below the highest chapter that holds a note (a
+deleted one too, anyone's), and writes a `chapter_count` record (`chapters 46 -> 45`) to `private.note_moderation_log`.
 
 **Limits** (all `rate_limited`): notes 30 a minute and 300 a day a member; **every move to Everyone (a post at Everyone or a
 widening to it) is one use of 30 in 24 hours**, so widening old notes uses it and narrowing, deleting or re-posting never
