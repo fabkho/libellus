@@ -370,6 +370,17 @@ export function visitorClient(address: string = visitorAddress()): SupabaseClien
 }
 
 /** The app's client, configured exactly as the app configures it. */
-export function newClient(storage: SessionStorage = memoryStorage()): SupabaseClient {
-  return createSupabaseClient(stack.url, stack.anonKey, storage)
+/**
+ * The app's client, configured exactly as the app configures it. Every test
+ * client comes from an address of its own (`cf-connecting-ip`, as
+ * `visitorClient` does): the invite oracle's per-caller limit (#674) counts 20
+ * checks an hour against one address, and a run of the suite calls
+ * `invite_code_status` many times more than that. A fresh address per client
+ * keeps a fixture from ever spending another's allowance.
+ */
+export function newClient(
+  storage: SessionStorage = memoryStorage(),
+  headers: Record<string, string> = { 'cf-connecting-ip': visitorAddress() },
+): SupabaseClient {
+  return createSupabaseClient(stack.url, stack.anonKey, storage, { headers })
 }
