@@ -2649,6 +2649,10 @@
       "lineNextMany": "line {n} and the following",
       "pageAndLine": "{page}, {line}"
     },
+    "pageRefStrip": {
+      "announce": "Recognised: {names}",
+      "announceNone": "Nothing recognised"
+    },
     "error": {
       "not_signed_in": "Please sign in again.",
       "not_found": "This note or chapter isn’t available to you anymore.",

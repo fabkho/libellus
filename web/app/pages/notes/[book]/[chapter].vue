@@ -15,6 +15,7 @@
 //   private note of its own, stored in the private bucket first and posted after (the same line, the same offline behaviour as a buddy read's voice message, stores/notes.ts); it is drawn by the base's
 //   `UiVoiceBubble` with the lock and "Only me" like her other private notes. **Nothing is signed or fetched when the thread loads**: the play button's press is taken here first (`voicePress`, capture
 //   phase) and asks the store for a URL of five minutes the first time; one voice at a time (the base's player); leaving the thread silences it. Nobody else can see a voice note, so this is only ever hers.
+// - **the preview strip** (docs/plans/page-refs.md, slice 2): what she is writing is read while she types — every page or line reference in the draft is a chip over the capsule (`components/notes/PageRefStrip.vue`, the thread's own `NotesPageRef`), the field itself untouched. The new-note composer only; the edit bar has none.
 // **The veil** (the app's, as in a buddy read): a chapter that is not open to her (her chapter has not reached it and she has not opened it anyway) is not read at all: this page shows the quiet
 // "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her chapter does not move) asks the database for it. There are no spoiler marks on single notes (a chapter is opened to be read).
 // Read when it opens, when the app comes back to the front and on Refresh: no Realtime (tests/notes-entry.test.ts).
@@ -561,6 +562,11 @@ onMounted(() => {
       <template v-else>
       <!-- The line over the capsule while the note is on Everyone: it describes the state, it does not nag (no sheet, no dialog). -->
       <p v-if="level === 'public'" class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-ink-muted" role="status" data-testid="notes.level.notice">{{ t('notes.level.publicNotice') }}</p>
+      <!-- The preview strip (docs/plans/page-refs.md, slice 2; components/notes/PageRefStrip.vue): the page or line references her draft
+           holds, as the chips the thread draws, over the capsule and under the Everyone line — a line of the composer, not of the thread.
+           It only reads the draft (utils/pageRefs.ts): the field's value is untouched and nothing inside it changes. The edit bar above is
+           left out of this slice on purpose: it is a compact capsule rewriting one existing note, not the new-note composer. -->
+      <NotesPageRefStrip :draft="text" />
       <UiComposer
         v-model="text"
         v-model:send-as="sendAs"

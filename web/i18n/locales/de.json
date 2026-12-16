@@ -2649,6 +2649,10 @@
       "lineNextMany": "Zeile {n} und die folgenden",
       "pageAndLine": "{page}, {line}"
     },
+    "pageRefStrip": {
+      "announce": "Erkannt: {names}",
+      "announceNone": "Nichts erkannt"
+    },
     "error": {
       "not_signed_in": "Bitte melde dich neu an.",
       "not_found": "Diese Notiz oder dieses Kapitel ist für dich nicht mehr verfügbar.",
