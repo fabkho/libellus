@@ -101,6 +101,10 @@ export function mapAuthError(failure: AuthFailure): AuthErrorCode {
   // where it goes stale in between.
   if (m.includes('database error saving new user')) return 'invite_invalid'
 
+  // The invite check's own limit (supabase/migrations, `rate_limited` PT429): too many checks from
+  // one address. The same wait-a-moment as GoTrue's rate limits, so the same code.
+  if (failure.code === 'PT429' || m.includes('rate_limited')) return 'rate_limited'
+
   // One mail per address per `max_frequency`: GoTrue words it "For security purposes, you can only
   // request this after N seconds" under `over_email_send_rate_limit`, the same code it gives the
   // project-wide hourly cap ("email rate limit exceeded"), which is not the member's to wait out.

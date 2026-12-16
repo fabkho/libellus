@@ -111,6 +111,9 @@ export async function sweepRun() {
   await sql('delete from auth.users where email like $1', [runEmailPattern()])
   // Addresses the flows left on the waitlist (#171), and the limits they counted against.
   await sql('delete from private.waitlist where email::text like $1', [runEmailPattern()])
+  // The invite oracle's own ledger (20261212020000): every run of the sign-up flows spends a check
+  // of the shared 'unknown' caller, so a second run in the same hour would meet the limit.
+  await sql('delete from private.invite_checks')
   // The Notes rooms made on them (a room holds its Book: on delete restrict), with their chapters and notes.
   await sql(
     `delete from public.rooms r using public.books b where r.book_id = b.id and b.publisher = $1 and b.title like $2`,

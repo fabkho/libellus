@@ -17,6 +17,10 @@ begin
         1 + (get_byte(extensions.gen_random_bytes(1), 0) % length(v_alphabet)), 1);
       if i = 4 then v_code := v_code || '-'; end if;
     end loop;
+  elsif char_length(v_code) < 8 then
+    -- The floor is for codes minted from now on (the header): a short one that already exists is
+    -- never minted again, and the table's own 4-to-32 check leaves it working.
+    raise exception 'invite_code_too_short' using errcode = 'check_violation';
   end if;
 
   insert into public.invite_codes (code, label, max_uses, expires_at)

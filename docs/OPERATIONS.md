@@ -417,7 +417,7 @@ send fails, nothing is marked and the row says the email was not sent: send the 
 again later (same code). The function never logs the address or the code. Deploying it and its secrets:
 [SETUP.md, Optional pieces](SETUP.md#optional-pieces) and
 `supabase/functions/waitlist-invite/README.md`. **Mark invited** stays the manual path (an invite sent by
-hand, a code from `scripts/create-invite-code.sh`). In SQL:
+hand, a code from `scripts/create-invite-code.sh`, 8 characters or more — the database refuses a shorter one). In SQL:
 
 ```sql
 select w.email, w.created_at, w.invited_at, c.code, c.uses, c.expires_at
@@ -960,7 +960,7 @@ key, `citext` in `public` and the open trigger functions were, `supabase/tests/l
 | Finding | Where | Why it stays |
 |---|---|---|
 | `authenticated_security_definer_function_executable` (0029) | every RPC in `public`: `add_to_library`, `start_reading`, `finish_reading`, `sync_write`, `set_avatar`, `delete_my_account`, … | Members never write a table directly: every change is one RPC (`web/AGENTS.md`, Architecture), the tables grant members `select` at most, and the RPC is the only way in. It runs as its owner so it can write what the member may not touch herself (the shared Catalogue, the derived Status, the record of synced writes), and it checks everything on its own: the member is `auth.uid()`, never an argument, every row it touches is hers, and its `search_path` is pinned. Switching them to `SECURITY INVOKER` would mean opening the tables to direct writes. |
-| `anon_security_definer_function_executable` (0028) | `invite_code_status(text)` | The sign-up screen checks the invite code before anyone has an account, so the caller is signed out by definition. It answers `valid`, `missing`, `invalid`, `expired` or `exhausted` for one code and reveals nothing else; `invite_codes` itself stays closed to the API (RLS on, no policy). |
+| `anon_security_definer_function_executable` (0028) | `invite_code_status(text)` | The sign-up screen checks the invite code before anyone has an account, so the caller is signed out by definition. It answers `valid`, `missing`, `invalid`, `expired` or `exhausted` for one code and reveals nothing else; its checks are rate limited (20 an hour per caller, 200 an hour for everyone: `rate_limited`); `invite_codes` itself stays closed to the API (RLS on, no policy). |
 | `authenticated_security_definer_function_executable` (0029) | `owner_client_errors(integer)`, `owner_client_error_detail(text)` | The owner reads the error log in the app (Client errors, above). Not granted to `anon`; a signed-in member who is not named in `private.instance_owner` gets `not_owner` (42501) from the first line of the function, before any row is read, so executability by `authenticated` opens nothing. They return groups and counts, never another member's id. |
 | the same (0028) | `log_client_error(…)` | The error log (Client errors, above) has to hear from devices that are signed out: the sign-in screens, a deploy's missing chunks. It only appends to `private.client_errors`, scrubs what it is given, and limits signed-out reports harder (per salted address and in total). |
 | the same (0028) | `join_waitlist(text, text, text)` | A reading page is public, so its waitlist form has to work signed out. It only appends to `private.waitlist`, checks the address, limits callers (5 new entries an hour per salted address, 100 in all) and answers the same whether the address was new or not. Nothing can be read through it. |
