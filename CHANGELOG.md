@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.54.1](https://github.com/fabkho/libellus/compare/v1.54.0...v1.54.1) (2026-12-16)
+
+
+### Fixes
+
+* **db:** gate set_note_chapter on the Book and rate-limit invite_code_status ([#674](https://github.com/fabkho/libellus/issues/674)) ([5fd4db0](https://github.com/fabkho/libellus/commit/5fd4db02f587760f5dbdcb40deebade5311c86f6))
+* **notes:** draw her own avatar on chapter and Section faces ([#680](https://github.com/fabkho/libellus/issues/680)) ([c790077](https://github.com/fabkho/libellus/commit/c7900775c53fb84b9904221f9cc22192f1bafa76))
+
 ## [1.54.0](https://github.com/fabkho/libellus/compare/v1.53.0...v1.54.0) (2026-12-16)
 
 
