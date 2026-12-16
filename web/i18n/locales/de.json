@@ -35,6 +35,7 @@
       "rate_limited": "Zu viele Versuche. Bitte warte einen Moment.",
       "email_invalid": "Gib eine gültige E-Mail-Adresse ein.",
       "not_configured": "BetterReads fehlt die Backend-Konfiguration.",
+      "offline": "Du scheinst offline zu sein. Versuch es wieder, wenn du online bist.",
       "unknown": "Etwas hat nicht geklappt. Versuch es bitte nochmal."
     }
   },
