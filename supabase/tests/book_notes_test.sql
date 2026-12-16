@@ -188,8 +188,12 @@ reset role;
 select tests.act_as(x), public.add_to_library(tests.snap('The Notes Book', 384))
   from unnest(array[:'f', :'jo', :'mira', :'s']::uuid[]) x;
 reset role;
--- Every one of them reads chapters 1..10 (her hand: a reader without the Book sees no chapter open).
-select tests.act_as(x), public.set_note_chapter(:'room', 10)
+-- The holders read chapters 1..10 (her hand: a reader without the Book sees no chapter open). The
+-- hands of all ten are written straight into note_positions: set_note_chapter is gated like post_note
+-- now (book_notes_rules_test.sql), and a hand row a member without the Book left before the gate is
+-- still a row the pages must draw — but the function will not make one any more.
+insert into public.note_positions (room_id, member_id, hand_chapter, hand_finished, updated_at)
+select :'room'::uuid, x, 10::smallint, false, now()
   from unnest(array[:'a', :'f', :'o1', :'o2', :'p', :'s', :'b1', :'b2', :'jo', :'mira']::uuid[]) x;
 reset role;
 

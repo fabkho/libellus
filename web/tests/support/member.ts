@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // Relative, like stack.ts, so the Playwright suite can build a member too.
 import { createAuth } from '../../app/data/auth'
 import type { SessionStorage } from '../../app/data/createSupabaseClient'
-import { createInviteCode, newClient, readMailedCode, uniqueEmail } from './stack'
+import { createInviteCode, newClient, readMailedCode, resetInviteChecks, uniqueEmail } from './stack'
 
 export type TestMember = {
   email: string
@@ -22,6 +22,7 @@ export async function signUpMember(storage?: SessionStorage): Promise<TestMember
   const auth = createAuth(client)
 
   const inviteCode = await createInviteCode({ maxUses: 1 })
+  await resetInviteChecks()
   const requested = await auth.requestSignUpCode({ email, inviteCode })
   if (requested.error) throw new Error(`Fixture sign-up failed: ${requested.error}`)
 
