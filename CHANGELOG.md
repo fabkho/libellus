@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.54.0](https://github.com/fabkho/libellus/compare/v1.53.0...v1.54.0) (2026-12-16)
+
+
+### Features
+
+* **notes:** a page reference is recognised while it is typed ([#668](https://github.com/fabkho/libellus/issues/668)) ([2cb1688](https://github.com/fabkho/libellus/commit/2cb1688dbb0115dc75789b9a98e580beaf2482d2))
+* **notes:** a page reference shows as a chip in the note ([#664](https://github.com/fabkho/libellus/issues/664)) ([1a882c4](https://github.com/fabkho/libellus/commit/1a882c428215fe1db83f3ed171dd65f0f4d5dfbf))
+* **together:** a page reference in a buddy read shows as a chip ([#667](https://github.com/fabkho/libellus/issues/667)) ([5cba856](https://github.com/fabkho/libellus/commit/5cba8561c6e6619c8067ec3bf4d2044976fc8987))
+
 ## [1.53.0](https://github.com/fabkho/libellus/compare/v1.52.3...v1.53.0) (2026-12-12)
 
 
