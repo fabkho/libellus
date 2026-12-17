@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createAuth } from '@/data/auth'
 import { createWaitlist } from '@/data/waitlist'
-import { createInviteCode, emailCooldown, newClient, readMail, readMailedCode, sql, uniqueEmail, visitorClient } from './support/stack'
+import { createInviteCode, emailCooldown, newClient, readMail, readMailedCode, resetInviteChecks, sql, uniqueEmail, visitorClient } from './support/stack'
 
 /**
  * The language of the mails (German group B of #257), against the real stack and its real template
@@ -12,6 +12,10 @@ import { createInviteCode, emailCooldown, newClient, readMail, readMailedCode, s
  * language she last used; and the waitlist keeps the language of the page it was joined from.
  */
 describe('the sign-in code mail', () => {
+  // Direct requestSignUpCode calls spend the invite oracle's hourly budget, which is per instance:
+  // clear the ledger before every test so the whole suite stays within it.
+  beforeEach(resetInviteChecks)
+
   it('is German for a member who signed up in German, English for one who signed up in English', async () => {
     const german = uniqueEmail('mail-de')
     const english = uniqueEmail('mail-en')

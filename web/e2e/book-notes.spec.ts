@@ -61,7 +61,7 @@ async function chooseLevel(page: Page, level: 'private' | 'friends' | 'public') 
 
 /** The audience is on the button itself, before anything is sent: the tab ("Send to: Everyone") and the send button ("Send · Everyone") name it. */
 async function expectLevel(page: Page, level: 'private' | 'friends' | 'public', words: typeof en | typeof de = en) {
-  // The tab is always there; the send button says the audience too, but at Only me with an empty field the microphone stands in its place (a voice note).
+  // The tab is always there; the send button says the audience too, but at Only me or Friends with an empty field the microphone stands in its place (a voice note).
   await expect(page.getByTestId('notesThread.sendAs')).toHaveAttribute('aria-label', `${words.uiText.chat.composer.sendAs}: ${words.notes.level[level]}`)
   const send = page.getByTestId('notesThread.send')
   if (await send.count()) await expect(send).toHaveAttribute('aria-label', `${words.uiText.chat.composer.send} · ${words.notes.level[level]}`)
@@ -385,10 +385,10 @@ test('the audience lives in the send button: it is there and unchanged while the
     await goto(ida, `/notes/${bookId}/3`)
     const tab = ida.getByTestId('notesThread.sendAs')
     const input = ida.getByTestId('notesThread.input')
-    // The owner's bug: the control disappeared with the keyboard and stayed gone. It is in the button now: in the page at every moment (at rest, in the field, typing, after the field lets go), never folded, never hidden.
+    // The owner's bug: the control disappeared with the keyboard and stayed gone. It is in the button now: in the page at every moment (at rest, in the field, typing, after the field lets go), never folded, never hidden — the send button, or the microphone standing in its place at an empty field at Friends too (a voice note).
     const always = async (when: string) => {
       await expect(tab, when).toBeVisible()
-      await expect(ida.getByTestId('notesThread.send'), when).toBeVisible()
+      await expect(ida.getByTestId('notesThread.send').or(ida.getByTestId('notesThread.record')), when).toBeVisible()
       await expectLevel(ida, 'friends')
       await expect(ida.getByTestId('notesThread.actions'), when).toHaveCount(0)
     }

@@ -22,9 +22,9 @@ import { prepareVoice, VOICE_QUEUE_MAX_AGE_MS, VOICE_URL_REUSE_MS, type Prepared
 import { notePath, type VoiceMime } from '~/data/noteVoice'
 import { useSessionStore } from '~/stores/session'
 import { notesPeekKey, notesQueueKey } from '~/utils/notesStorage'
-import { byInstantThenId, mergeNote, noteJob, noteVoiceJob, noteVoiceOfJob, pageCursor, noteSendKey, pendingNote, sentNote, tombstoneNote, type NoteBubble } from '~/utils/notes'
+import { byInstantThenId, mergeNote, noteJob, noteVoiceJob, noteVoiceOfJob, pageCursor, noteSendKey, pendingNote, sentNote, tombstoneNote, visibilityOfJob, type NoteBubble } from '~/utils/notes'
 import { toggledReaction } from '~/utils/roomThread'
-import { rememberedLevel, rememberLevel } from '~/utils/noteVisibility'
+import { levelRank, rememberedLevel, rememberLevel } from '~/utils/noteVisibility'
 
 /**
  * Notes on a Book, her side (data/notes.ts, docs/plans/book-notes.md): the Notes page of a Book she opened, the thread of every chapter, what she wrote that is
@@ -406,6 +406,7 @@ export const useNotesStore = defineStore('notes', () => {
           path: notePath(member, job.conversationId, job.clientId, voice.mime),
           media: voice,
           replyTo: job.replyTo,
+          visibility: visibilityOfJob(job),
         })
       : await r.post({
           roomId: job.conversationId,
@@ -547,7 +548,7 @@ export const useNotesStore = defineStore('notes', () => {
     return { ok: true, clientId: job.clientId }
   }
 
-  // ---- voice (hers alone: Only me)
+  // ---- voice (Only me or Friends)
 
   /** A recording that is not stored yet: its bytes (in memory only) and the send it will become. */
   type VoiceUpload = { blob: Blob; mime: VoiceMime; job: SendJob }
@@ -565,29 +566,35 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Sends a finished recording (the composer's `voice`), **as a private note**: refused here when it is too short, too big or of a type the bucket does not take;
-   * otherwise a bubble at once, the sound stored (`uploadVoice`) and its post queued. It has no level: the screen offers the microphone only at Only me and the database
-   * posts nothing else. An answer goes only to her own private note of the thread (`parentOf`): a Reply tapped on another note while the recording ran, or a note that
-   * changed level in the meantime, is dropped here with its quote rather than failing the send with `reply_not_visible`.
+   * Sends a finished recording (the composer's `voice`), **at the audience she chose** (Only me or Friends; Everyone is a text note's and is refused here):
+   * refused when it is too short, too big or of a type the bucket does not take; otherwise a bubble at once, the sound stored (`uploadVoice`) and its post queued.
+   * An answer goes only to the one note the database takes a voice answer to (`post_note_voice`): her own live note of the thread — her private one of whatever
+   * kind, or a Friends **voice** one — never wider than it. A Reply tapped on another note while the recording ran, or a note that changed in the meantime, is
+   * dropped here with its quote rather than failing the send with `reply_not_visible`.
    */
   async function sendVoice(
     roomId: string,
     sectionId: string,
     voice: PreparedVoice,
+    visibility: NoteVisibility,
     { replyTo = null, quote = null }: { replyTo?: string | null; quote?: NoteBubble['quote'] } = {},
   ): Promise<NoteSend> {
     const member = me.value
     if (!member) return { ok: false, error: 'not_signed_in' }
     const prepared = prepareVoice(voice)
     if (!prepared.ok) return { ok: false, error: prepared.reason === 'short' ? 'voice_short' : prepared.reason === 'large' ? 'voice_large' : 'voice_type' }
-    // An answer to anybody else's note, or to one that is no longer private, is no answer: the database takes a voice answer to her own private note only.
+    // An answer to a note the database takes no voice answer to is no answer: her own live note of the thread — a private one, or a Friends voice one —
+    // and never wider than it (`post_note_voice`); anything else is dropped with its quote.
     const parent = replyTo ? thread(roomId, sectionId).messages.find((m) => m.id === replyTo) : null
-    const answer = parent && parent.senderId === member && parent.visibility === 'private' && !parent.deletedAt ? parent : null
+    const answer =
+      parent && parent.senderId === member && !parent.deletedAt && (parent.visibility === 'private' || (parent.visibility === 'friends' && parent.voice !== null)) && levelRank(visibility) <= levelRank(parent.visibility)
+        ? parent
+        : null
     const since = epoch
     await ensureQueue()
     if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
     const clientId = newId()
-    const job = noteVoiceJob({ roomId, sectionId, clientId, replyTo: answer?.id ?? null, createdAt: new Date().toISOString() }, { mime: prepared.mime, durationMs: prepared.durationMs, peaks: prepared.peaks })
+    const job = noteVoiceJob({ roomId, sectionId, clientId, replyTo: answer?.id ?? null, createdAt: new Date().toISOString() }, { mime: prepared.mime, durationMs: prepared.durationMs, peaks: prepared.peaks }, visibility)
     previews.value[clientId] = URL.createObjectURL(voice.blob)
     uploads.set(clientId, { blob: voice.blob, mime: prepared.mime, job })
     mergeNote(thread(roomId, sectionId).messages, pendingNote(job, member, nameOf(), answer ? quote : null))

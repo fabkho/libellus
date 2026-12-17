@@ -44,7 +44,7 @@ CASE
     ELSE false
 END, false));
 alter table public.room_messages add constraint room_messages_visibility_check CHECK ((visibility = ANY (ARRAY['private'::text, 'friends'::text, 'public'::text, 'members'::text])));
-alter table public.room_messages add constraint room_messages_voice_private CHECK (((kind <> 'voice'::text) OR (visibility = 'private'::text)));
+alter table public.room_messages add constraint room_messages_voice_level CHECK (((kind <> 'voice'::text) OR (visibility = ANY (ARRAY['private'::text, 'friends'::text]))));
 
 -- indexes
 CREATE INDEX room_messages_author ON public.room_messages USING btree (author_id, created_at DESC);

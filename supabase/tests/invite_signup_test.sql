@@ -9,7 +9,7 @@
 -- asks about the specific rows this test made.
 
 begin;
-select plan(39);
+select plan(47);
 
 create schema if not exists tests;
 
@@ -203,6 +203,36 @@ select is(
   (select max_uses from public.create_invite_code(7, now() + interval '3 days', 'test', 'T-MINTED')),
   7, 'the service role can mint a code with a use limit and an expiry');
 
+select throws_ok(
+  $$ select public.create_invite_code(1, null, 'too short', '1234567') $$,
+  '23514', 'invite_code_too_short', 'the floor is 8: a 7-character code is refused');
+select is(
+  (select max_uses from public.create_invite_code(1, null, 'eight', '12345678')),
+  1, 'an 8-character code is accepted');
+
 reset role;
+-- ------------------------------------------ a short code that already exists
+
+-- The floor is for codes minted from now on: a code that predates it is left untouched — still
+-- judged, still consumed like any other.
+insert into public.invite_codes (code, label, max_uses) values ('T-SHORT', 'a live short code', 1);
+select is(public.invite_code_status('T-SHORT'), 'valid',
+  'a short code inserted directly is left alone: still judged');
+select tests.signup('short@example.com', '{"invite_code":"T-SHORT"}'::jsonb) as short_id \gset
+select lives_ok(format($$ select tests.confirm(%L) $$, :'short_id'),
+  'and is consumed at confirmation like any other');
+select is(tests.uses('T-SHORT'), 1, 'its use counted');
+
+-- --------------------------------------------------------------- the rate limit
+
+-- Every check is counted: 20 an hour per caller. The kinds above were all answered within the limit.
+select is(public.invite_code_status('T-OLD'), 'expired',
+  'within the limit an expired code still says expired');
+select public.invite_code_status('T-GOOD')
+  from generate_series(1, 19 - (select count(*)::int from private.invite_checks)) as g;
+select is(public.invite_code_status('T-GOOD'), 'valid',
+  'the twentieth check of the hour is still answered');
+select throws_ok($$select public.invite_code_status('T-GOOD')$$, 'PT429', 'rate_limited',
+  'the twenty-first is refused: rate_limited');
 select * from finish();
 rollback;

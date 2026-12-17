@@ -566,6 +566,8 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await expect(tab).toHaveAttribute('aria-haspopup', 'menu')
     await expect(tab).toHaveAttribute('aria-expanded', 'false')
     await expect(tab).toHaveAttribute('aria-label', `${en.uiText.chat.composer.sendAs}: ${en.notes.level.friends}`)
+    // With words in the field the send button stands; at an empty one the microphone stands in its place (a voice note at Friends too).
+    await page.getByTestId('notesThread.input').fill('a word')
     await expect(page.getByTestId('notesThread.send')).toHaveAttribute('aria-label', `${en.uiText.chat.composer.send} · ${en.notes.level.friends}`)
     for (const control of [tab, page.getByTestId('notesThread.send')]) {
       const box = (await control.boundingBox())!

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapAuthError } from '@/data/auth'
+import { mapAuthError, mapAuthFailure } from '@/data/auth'
 import type { DeviceStorage } from '@/data/localData'
 import { CODE_COOLDOWN_MS, CODE_SENT_KEY, keepCodeSent, recentCode, secondsLeft, stepFor, whoIs } from '@/utils/codeCooldown'
 
@@ -36,7 +36,23 @@ describe('what GoTrue says about too many codes', () => {
     expect(mapAuthError({ code: 'over_request_rate_limit', message: 'Request rate limit reached' })).toBe('rate_limited')
     expect(mapAuthError({ message: 'Too many requests' })).toBe('rate_limited')
   })
+
+  it('the invite check has a limit of its own: the same rate_limited (PT429 from the database)', () => {
+    expect(mapAuthError({ code: 'PT429', message: 'rate_limited' })).toBe('rate_limited')
+    expect(mapAuthError({ message: 'rate_limited' })).toBe('rate_limited')
+  })
 })
+describe('a request that never got an answer', () => {
+  // The shape isAuthRetryableFetchError recognises (`__isAuthError` is the flag isAuthError reads);
+  // auth-js's class is not reachable through @supabase/supabase-js here.
+  const fetchError = (status: number) => ({ name: 'AuthRetryableFetchError', message: 'fetch failed', status, __isAuthError: true })
+
+  it('a fetch that failed with no answer is offline; a server refusal is not', () => {
+    expect(mapAuthFailure(fetchError(0) as never)).toBe('offline')
+    expect(mapAuthFailure(fetchError(500) as never)).toBe('unknown')
+  })
+})
+
 
 describe('the window of the last code', () => {
   const at = 1_000_000

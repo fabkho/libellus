@@ -55,9 +55,9 @@ export const noteJob = (base: { roomId: string; sectionId: string; clientId: str
 
 /**
  * The send of a recording: a queue job of kind `voice` whose `media` is the recording's type, length and waveform (the sound is stored before the job is
- * made). Its audience is Only me, always: the job says so and the database has no other to give it.
+ * made). Its audience is the one she chose — Only me or Friends (Everyone is a text note's, `voice_private_only`) — carried in the job's `payload` as a text note's is.
  */
-export function noteVoiceJob(base: { roomId: string; sectionId: string; clientId: string; replyTo: string | null; createdAt: string }, media: VoiceJobMedia): SendJob {
+export function noteVoiceJob(base: { roomId: string; sectionId: string; clientId: string; replyTo: string | null; createdAt: string }, media: VoiceJobMedia, visibility: NoteVisibility): SendJob {
   return {
     conversationId: base.roomId,
     threadId: base.sectionId,
@@ -67,7 +67,7 @@ export function noteVoiceJob(base: { roomId: string; sectionId: string; clientId
     replyTo: base.replyTo,
     spoiler: false,
     media,
-    payload: { visibility: 'private' },
+    payload: { visibility },
     createdAt: base.createdAt,
   }
 }
@@ -80,17 +80,16 @@ export function noteVoiceOfJob(job: SendJob): VoiceJobMedia | null {
   return { mime: mime as VoiceMime, durationMs: media.durationMs, peaks: media.peaks }
 }
 
-/** The audience a stored job was made with (a job that is not shaped like one is sent at Friends: the safe middle, never wider). */
+/** The audience a stored job was made with (a job that is not shaped like one is sent at Friends, a recording at Only me: never wider). */
 export function visibilityOfJob(job: SendJob): NoteVisibility {
   const level = (job.payload as { visibility?: unknown } | null | undefined)?.visibility
-  return isNoteLevel(level) ? level : 'friends'
+  return isNoteLevel(level) ? level : job.kind === 'voice' ? 'private' : 'friends'
 }
 
 /** What she wrote, shown at once while the queue sends it: the id is the client id's, the time her device's, until the stored row replaces it. */
 export function pendingNote(job: SendJob, me: string, name: string | null, quote: NoteQuote | null = null): NoteBubble {
   const media = noteVoiceOfJob(job)
-  // A voice note is Only me, whatever else a stored job says.
-  const visibility = media ? 'private' : visibilityOfJob(job)
+  const visibility = visibilityOfJob(job)
   return {
     id: `local:${job.clientId}`,
     conversationId: job.conversationId,

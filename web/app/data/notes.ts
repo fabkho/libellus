@@ -142,7 +142,7 @@ export type PostNote = {
   replyTo?: string | null
 }
 
-/** A recording that is stored (`uploadVoice`) and is to be posted (`sendVoice`): the same client id names both the object and the note. Always Only me. */
+/** A recording that is stored (`uploadVoice`) and is to be posted (`sendVoice`): the same client id names both the object and the note. Only me or Friends. */
 export type PostNoteVoice = {
   roomId: string
   sectionId: string
@@ -150,7 +150,9 @@ export type PostNoteVoice = {
   /** The object's name (what `uploadVoice` answered): the database checks it is hers, in this room, for this client id and type. */
   path: string
   media: VoiceJobMedia
-  /** Her own private note of the chapter it answers. */
+  /** The audience she chose: Only me or Friends (Everyone is a text note's, `voice_private_only`). */
+  visibility: NoteVisibility
+  /** The note of the chapter it answers: her own private one, or her Friends voice one, never wider (`post_note_voice`). */
   replyTo?: string | null
 }
 
@@ -382,7 +384,7 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
       if (/already exists|duplicate/i.test((error as StorageFailure).message ?? '') || Number((error as StorageFailure).statusCode) === 409) return { data: path, error: null }
       return { data: null, error: mapNoteVoiceStorageError(error as StorageFailure) }
     },
-    /** Posts a stored recording as a voice note: private, always (there is no level to give); the one she sent before under `clientId` answers again. */
+    /** Posts a stored recording as a voice note at the audience she chose — Only me or Friends (Everyone is a text note's); the one she sent before under `clientId` answers again. */
     sendVoice: (input: PostNoteVoice) =>
       call<NoteJson, NoteMessage>(
         'post_note_voice',
@@ -395,11 +397,12 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
           p_duration_ms: Math.round(input.media.durationMs),
           p_peaks: input.media.peaks.length > 0 ? input.media.peaks : null,
           p_reply_to: input.replyTo ?? null,
+          p_visibility: input.visibility,
         },
         (row) => noteFromJson(input.roomId, row),
       ),
     /**
-     * A short-lived URL (`VOICE_URL_SECONDS`) for one recording, signed by Storage when it checks the bucket's policy for her: it is hers, live and private.
+     * A short-lived URL (`VOICE_URL_SECONDS`) for one recording, signed by Storage when it checks the bucket's policy for her: it is hers and live.
      * Asked for when she presses play, never when a thread loads. An error when it is not hers to hear (or gone).
      */
     async voiceUrl(path: string): Promise<NoteResult<string>> {

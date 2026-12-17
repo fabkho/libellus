@@ -31,7 +31,7 @@ AS $function$
                  group by r.emoji) x), '[]'::jsonb) end,
     'myReaction', case when p_note.deleted_at is null then
         (select r.emoji from public.room_reactions r where r.message_id = p_note.id and r.member_id = p_viewer) end
-  ) || case when p_note.deleted_at is null and p_note.voice_object is not null and p_note.author_id = p_viewer
+  ) || case when p_note.deleted_at is null and p_note.voice_object is not null
             then jsonb_build_object('voice', jsonb_build_object(
                    'path', p_note.voice_object,
                    'mime', p_note.voice_mime,

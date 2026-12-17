@@ -32,6 +32,11 @@ export type AuthErrorCode =
   | 'email_invalid'
   /** The build has no Supabase URL or key. */
   | 'not_configured'
+  /**
+   * The request never reached the server (no network, a connection that answers nothing).
+   * Retryable: try again once the connection is back.
+   */
+  | 'offline'
   | 'unknown'
 
 /** Why deleting the account did not happen: no connection, or anything else the server refused. */
@@ -101,6 +106,10 @@ export function mapAuthError(failure: AuthFailure): AuthErrorCode {
   // where it goes stale in between.
   if (m.includes('database error saving new user')) return 'invite_invalid'
 
+  // The invite check's own limit (supabase/migrations, `rate_limited` PT429): too many checks from
+  // one address. The same wait-a-moment as GoTrue's rate limits, so the same code.
+  if (failure.code === 'PT429' || m.includes('rate_limited')) return 'rate_limited'
+
   // One mail per address per `max_frequency`: GoTrue words it "For security purposes, you can only
   // request this after N seconds" under `over_email_send_rate_limit`, the same code it gives the
   // project-wide hourly cap ("email rate limit exceeded"), which is not the member's to wait out.
@@ -126,6 +135,20 @@ export function mapAuthError(failure: AuthFailure): AuthErrorCode {
     return 'email_invalid'
   }
   return 'unknown'
+}
+
+/**
+ * A fetch that never got an answer (no network, a dead connection): the failure is the
+ * connection, not the address or the code (`AuthRetryableFetchError` with status 0; a server
+ * refusal answers with its status, so it is not offline). The waitlist's rule, applied to auth.
+ */
+function isOfflineFailure(failure: unknown): boolean {
+  return isAuthRetryableFetchError(failure) && (failure as { status: number }).status === 0
+}
+
+/** `mapAuthError`, with the network's own failure read first. */
+export function mapAuthFailure(failure: AuthFailure): AuthErrorCode {
+  return isOfflineFailure(failure) ? 'offline' : mapAuthError(failure)
 }
 
 /**
@@ -165,7 +188,7 @@ export function createAuth(client: SupabaseClient) {
       })
       if (!error) return { kind: 'sent' }
       if (isUnknownEmail(error)) return { kind: 'unknownEmail' }
-      return { kind: 'error', code: mapAuthError(error) }
+      return { kind: 'error', code: mapAuthFailure(error) }
     },
 
     /** New member: check the invite, then create the account and mail a code. */
@@ -189,9 +212,17 @@ export function createAuth(client: SupabaseClient) {
       // Pre-flight, so a wrong code fails against the field that caused it and
       // no account is created a moment before the trigger would roll it back.
       // The trigger still enforces the same rules when the account is created.
-      const { data: status, error: rpcError } = await client.rpc('invite_code_status', {
-        p_code: code,
-      })
+      // The rpc throws on a fetch that never got an answer (postgrest-js does not wrap it):
+      // the connection, not the code.
+      let status: string | null = null
+      let rpcError: { message: string; code?: string } | null = null
+      try {
+        const { data, error } = await client.rpc('invite_code_status', { p_code: code })
+        status = (data ?? null) as string | null
+        rpcError = error as { message: string; code?: string } | null
+      } catch {
+        return { error: 'offline' }
+      }
       if (rpcError) return { error: mapAuthError(rpcError) }
       if (status === 'missing') return { error: 'invite_required' }
       if (status === 'expired') return { error: 'invite_expired' }
@@ -202,7 +233,7 @@ export function createAuth(client: SupabaseClient) {
         email: email.trim(),
         options: { shouldCreateUser: true, data: locale ? { invite_code: code, locale } : { invite_code: code } },
       })
-      return { error: error ? mapAuthError(error) : null }
+      return { error: error ? mapAuthFailure(error) : null }
     },
 
     /** Both flows end here: the six digits from the mail. */
@@ -212,7 +243,7 @@ export function createAuth(client: SupabaseClient) {
         token: code.trim(),
         type: 'email',
       })
-      return { error: error ? mapAuthError(error) : null }
+      return { error: error ? mapAuthFailure(error) : null }
     },
 
     /** The session stored on this device, if any. Read locally; no round trip. */
