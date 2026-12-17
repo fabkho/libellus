@@ -32,6 +32,8 @@ writes the version and the notes from the conventional commits (CONTRIBUTING.md)
    it or give dependabot `prefix: fix` (titles become `fix(deps): …`, which does bump a patch — but then every
    dependabot wave releases). Neither is done up front; a security bump that must not wait is a reason to cut a
    release deliberately.
+   Dependabot's `/web` ecosystem ignores **nuxt** minor and major updates: `web/package.json` pins `~4.6.4` deliberately, and
+   nuxt 4.7.1 has a chunk-cycle bug that broke e2e (issue #657, dependabot pull request #670); patch updates stay enabled.
 2. When `main` is in a state to ship, read the release pull request (it is the release notes and the
    What's new members will see, below) and **merge it**. Release-please rewrites it on every push to
    `main`, so a hand edit to its branch only lasts until the next merge: edit, then merge. A line in
@@ -86,7 +88,6 @@ In the repository's settings (the workflow does not change them):
 | `production` → environment secret `SUPABASE_DB_PASSWORD` (optional) | The database password, only if the temporary role ever fails; the CLI then uses it instead. |
 | `production` → environment variable `SUPABASE_PROJECT_REF` | `ltedflcewdcqtqzcjeyr` |
 | `production` → environment secret `PRODUCTION_DEPLOY_KEY` | The private half of an SSH key whose public half is a **deploy key with write access** (Settings → Deploy keys). It moves the branch `production`: the run's own `GITHUB_TOKEN` stays read-only, and GitHub refuses a `GITHUB_TOKEN` push that brings changed workflow files to a branch. `ssh-keygen -t ed25519 -N '' -C 'libellus production' -f prod-deploy-key`. |
-| `production` → environment secret `SENTRY_AUTH_TOKEN`, variables `SENTRY_ORG`, `SENTRY_PROJECT` (optional) | Readable stack traces: the job "source maps to Sentry" builds the tag once more with hidden maps and uploads each map under the **name the live deployment serves that chunk by** (a second build does not reproduce Pages' names, so they are looked up, not derived). Without all three it does nothing. "Sentry" below. |
 | Cloudflare Pages → libellus → Settings → Builds → Branch control | **Production branch: `production`**. Previews stay on for every other branch, `main` included (`main.libellus-3q1.pages.dev`). |
 
 Only the deploy job reads the environment's secrets; the release-please job has
@@ -364,39 +365,8 @@ release. Previews build without it (Sentry off there) unless the variable is als
 to try it, put an EU DSN into `web/.env` and open the app on `localhost` (environment `dev`). Not before the privacy
 notice's Sentry text is approved. Removing the variable and redeploying turns Sentry off.
 
-**Source maps (optional).** GitHub → Settings → Environments → `production`: secret `SENTRY_AUTH_TOKEN` (an organisation
-token, scopes `project:releases`, `org:read`) and variables `SENTRY_ORG=bookretreats-jx`, `SENTRY_PROJECT=libellus`. The
-release workflow's job "source maps to Sentry" then builds the released commit once more with hidden maps
-(`SENTRY_SOURCEMAPS=1`) and uploads them for the release. **The map is uploaded under the name the live deployment serves
-that chunk by, which is not the name this build emitted** — a second build of a commit does not reproduce Pages' chunk
-names (the build cache, the toolchain, and @nuxtjs/i18n hashing a locale file's absolute path, which differs per machine),
-and Sentry looks a map up by release + file name: this is what left every stack trace minified before. So the job fetches
-the served chunks and pairs them with its own by content (`scripts/sentry-sourcemaps.mjs`); when fewer than 90 % pair it
-uploads nothing. Without the secret and both variables the job does nothing and stays green. The maps are never deployed.
-
-**The job's build must be Pages' build, byte for byte, or nothing pairs.** `runtimeConfig.public` is *inlined* into the
-chunks that read it, so one missing value is a different byte in every chunk naming it. Alongside the two above, the
-`production` environment therefore also needs these as **variables** (public by nature — they end up in the shipped JS,
-so never put them in secrets), passed into the job's `env:` from `vars.*`:
-
-| variable | without it |
-|---|---|
-| `NUXT_PUBLIC_SUPABASE_URL` | the Supabase client, the entry and the page head differ |
-| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | the same chunks differ again |
-| `NUXT_PUBLIC_SHELF_OWNER_ID` | the shelf's stores and screens differ |
-| `NUXT_PUBLIC_SENTRY_DSN` | the Sentry chunk differs (and Sentry would be off in that build) |
-| `NUXT_PUBLIC_REGAL_LIBRARY_SRC` | the shelf's chunks differ |
-| `LIBELLUS_REGAL=1`, `GIGET_AUTH` | no Regal at all, so its chunks are missing |
-
-The Regal layer must also be the *same copy* Pages fetched: its path decides the `data-v-*` scope ids of its scoped
-styles, so `GIGET_AUTH` is used and never `REGAL_LAYER` (measured: a local checkout paired 171 of 211 chunks, 81 %,
-against 211 of 211 with the download).
-
-Measured on v1.51.2 (2026-11): with only the Regal inputs, **51 of 211 served chunks paired (24 %)** and the job waited out
-its deadline and was cancelled; with the public config above, **211 of 211 (100 %)**. The script now asserts the required
-inputs before fetching anything, and a poll whose pairing stops improving under the threshold ends the job in seconds with
-the list of variables and whether each is set — so a misconfiguration says which one, rather than costing twenty minutes.
-
+**Source maps.** Source maps are no longer uploaded to Sentry: the abandoned upload job was removed. Sentry still
+receives events, but their stack traces stay minified and unreadable.
 ## Waitlist
 
 A reading page ends in a form where a visitor leaves her address to get an invite (#171). It is
@@ -417,7 +387,7 @@ send fails, nothing is marked and the row says the email was not sent: send the 
 again later (same code). The function never logs the address or the code. Deploying it and its secrets:
 [SETUP.md, Optional pieces](SETUP.md#optional-pieces) and
 `supabase/functions/waitlist-invite/README.md`. **Mark invited** stays the manual path (an invite sent by
-hand, a code from `scripts/create-invite-code.sh`). In SQL:
+hand, a code from `scripts/create-invite-code.sh`, 8 characters or more — the database refuses a shorter one). In SQL:
 
 ```sql
 select w.email, w.created_at, w.invited_at, c.code, c.uses, c.expires_at
@@ -768,11 +738,12 @@ note*, N2): the note becomes "Removed by the moderator" for everyone, its reacti
 are kept in `private.note_moderation_log` (`action = 'remove_note'`) for 12 months (pg_cron `purge-note-moderation-log`, at
 03:40 on the 1st of each month; with her account, the author's records go at once).
 
-**A wrong chapter count.** Members can only add chapters at the end (`add_book_chapters`); no member can remove one, because
-whether a chapter holds a note depends on notes she may not see. The owner mends a count with
-`public.owner_set_chapter_count(room, count)` (1 to 300, signed in as her): it adds or removes chapters at the end, refuses
-(`chapter_has_notes`) to go below the highest chapter that holds a note (a deleted one too, anyone's), and writes a
-`chapter_count` record (`chapters 46 -> 45`) to `private.note_moderation_log`.
+**A wrong chapter count.** While no chapter of the Book holds a note (a note on *The whole book* is not in a chapter, so it does not count), any member who has the Book mends the count with
+`public.set_book_chapter_count(book, count)` (1 to 300): it adds or removes chapters at the end, in either direction. The
+moment one chapter holds a note, no member may change the count at all — whether a chapter holds a note may depend on notes she
+may not see, and one refusal says nothing about where it is. The instance owner always mends a count with
+`public.owner_set_chapter_count(room, count)`: it refuses (`chapter_has_notes`) to go below the highest chapter that holds a note (a
+deleted one too, anyone's), and writes a `chapter_count` record (`chapters 46 -> 45`) to `private.note_moderation_log`.
 
 **Limits** (all `rate_limited`): notes 30 a minute and 300 a day a member; **every move to Everyone (a post at Everyone or a
 widening to it) is one use of 30 in 24 hours**, so widening old notes uses it and narrowing, deleting or re-posting never
@@ -960,7 +931,7 @@ key, `citext` in `public` and the open trigger functions were, `supabase/tests/l
 | Finding | Where | Why it stays |
 |---|---|---|
 | `authenticated_security_definer_function_executable` (0029) | every RPC in `public`: `add_to_library`, `start_reading`, `finish_reading`, `sync_write`, `set_avatar`, `delete_my_account`, … | Members never write a table directly: every change is one RPC (`web/AGENTS.md`, Architecture), the tables grant members `select` at most, and the RPC is the only way in. It runs as its owner so it can write what the member may not touch herself (the shared Catalogue, the derived Status, the record of synced writes), and it checks everything on its own: the member is `auth.uid()`, never an argument, every row it touches is hers, and its `search_path` is pinned. Switching them to `SECURITY INVOKER` would mean opening the tables to direct writes. |
-| `anon_security_definer_function_executable` (0028) | `invite_code_status(text)` | The sign-up screen checks the invite code before anyone has an account, so the caller is signed out by definition. It answers `valid`, `missing`, `invalid`, `expired` or `exhausted` for one code and reveals nothing else; `invite_codes` itself stays closed to the API (RLS on, no policy). |
+| `anon_security_definer_function_executable` (0028) | `invite_code_status(text)` | The sign-up screen checks the invite code before anyone has an account, so the caller is signed out by definition. It answers `valid`, `missing`, `invalid`, `expired` or `exhausted` for one code and reveals nothing else; its checks are rate limited (20 an hour per caller, 200 an hour for everyone: `rate_limited`); `invite_codes` itself stays closed to the API (RLS on, no policy). |
 | `authenticated_security_definer_function_executable` (0029) | `owner_client_errors(integer)`, `owner_client_error_detail(text)` | The owner reads the error log in the app (Client errors, above). Not granted to `anon`; a signed-in member who is not named in `private.instance_owner` gets `not_owner` (42501) from the first line of the function, before any row is read, so executability by `authenticated` opens nothing. They return groups and counts, never another member's id. |
 | the same (0028) | `log_client_error(…)` | The error log (Client errors, above) has to hear from devices that are signed out: the sign-in screens, a deploy's missing chunks. It only appends to `private.client_errors`, scrubs what it is given, and limits signed-out reports harder (per salted address and in total). |
 | the same (0028) | `join_waitlist(text, text, text)` | A reading page is public, so its waitlist form has to work signed out. It only appends to `private.waitlist`, checks the address, limits callers (5 new entries an hour per salted address, 100 in all) and answers the same whether the address was new or not. Nothing can be read through it. |

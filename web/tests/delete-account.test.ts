@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createAuth } from '@/data/auth'
 import type { BookSnapshot } from '@/data/books'
 import type { SessionStorage } from '@/data/createSupabaseClient'
@@ -8,7 +8,7 @@ import { createLibrary } from '@/data/library'
 import { clearLocalData, type DeviceStorage } from '@/data/localData'
 import { createManualBooks } from '@/data/manualBooks'
 import { signUpMember } from './support/member'
-import { accountExists, authUserExists, createInviteCode, newClient, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
+import { accountExists, authUserExists, createInviteCode, newClient, resetInviteChecks, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
  * Deleting the account (issue #101) through the data layer, against the local
@@ -63,6 +63,10 @@ async function count(query: string, id: string): Promise<number> {
 }
 
 describe('deleteAccount', () => {
+  // The invite-exhausted test calls requestSignUpCode directly, which spends the invite oracle's
+  // hourly per-instance budget: clear the ledger before every test so the suite stays within it.
+  beforeEach(resetInviteChecks)
+
   it('refuses offline before anything is sent, and removes nothing', async () => {
     const ida = await signUpMember()
 

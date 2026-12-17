@@ -35,6 +35,7 @@
       "rate_limited": "Zu viele Versuche. Bitte warte einen Moment.",
       "email_invalid": "Gib eine gültige E-Mail-Adresse ein.",
       "not_configured": "BetterReads fehlt die Backend-Konfiguration.",
+      "offline": "Du scheinst offline zu sein. Versuch es wieder, wenn du online bist.",
       "unknown": "Etwas hat nicht geklappt. Versuch es bitte nochmal."
     }
   },
@@ -2578,7 +2579,7 @@
       "title": "Wer das sehen kann",
       "makePublic": "Für alle sichtbar machen",
       "saved": "Gespeichert: {level}",
-      "voiceOnly": "Eine Sprachnotiz bleibt „Nur ich“: nur du kannst sie je hören."
+      "voiceOnly": "Eine Sprachnotiz lässt sich nicht mit „Alle“ teilen: Diese Zuhörerschaft gehört Textnotizen."
     },
     "showAnyway": {
       "title": "Kapitel {n} trotzdem öffnen?",
@@ -2685,7 +2686,7 @@
       "voice_invalid": "Diese Aufnahme kann nicht gesendet werden. Nimm sie bitte noch einmal auf.",
       "voice_missing": "Diese Aufnahme ist nicht hochgeladen worden. Nimm sie bitte noch einmal auf.",
       "voice_too_large": "Diese Aufnahme ist zu groß zum Senden. Halte sie unter zwei Minuten.",
-      "voice_private_only": "Eine Sprachnotiz ist immer nur für dich. Sie lässt sich nicht mit anderen teilen.",
+      "voice_private_only": "Eine Sprachnotiz lässt sich nicht mit „Alle“ teilen.",
       "voice_short": "Diese Aufnahme war zu kurz. Halte sie etwas länger.",
       "voice_large": "Diese Aufnahme ist zu groß zum Senden. Halte sie unter zwei Minuten.",
       "voice_type": "Dieser Browser nimmt in einem Format auf, das wir nicht senden können."

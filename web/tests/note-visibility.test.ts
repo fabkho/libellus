@@ -120,22 +120,33 @@ describe('the menu of the split send button', () => {
   })
 })
 
-describe('where the microphone is offered (private voice notes)', () => {
-  const parent = (over: Partial<{ mine: boolean; visibility: 'private' | 'friends' | 'public'; removed: boolean }> = {}) => ({ mine: true, visibility: 'private' as const, removed: false, ...over })
+describe('where the microphone is offered (voice notes at Only me or Friends)', () => {
+  const parent = (over: Partial<{ mine: boolean; visibility: 'private' | 'friends' | 'public'; removed: boolean; voice: boolean }> = {}) => ({ mine: true, visibility: 'private' as const, removed: false, voice: false, ...over })
 
-  it('offers it at Only me alone, on a new note or an answer to her own live private one', () => {
+  it('offers it at Only me and at Friends, on a new note or an answer the database takes', () => {
     expect(noteVoiceAllowed('private', null)).toBe(true)
+    expect(noteVoiceAllowed('friends', null)).toBe(true)
     expect(noteVoiceAllowed('private', parent())).toBe(true)
+    expect(noteVoiceAllowed('private', parent({ visibility: 'friends', voice: true }))).toBe(true)
+    expect(noteVoiceAllowed('friends', parent({ visibility: 'friends', voice: true }))).toBe(true)
+    expect(noteVoiceAllowed('private', parent({ voice: true }))).toBe(true)
   })
 
-  it('never at Friends or Everyone, and never on an answer to somebody else’s note, to one that is no longer private, or to a deleted one', () => {
-    expect(noteVoiceAllowed('friends', null)).toBe(false)
+  it('never at Everyone, and never wider than the note it answers', () => {
     expect(noteVoiceAllowed('public', null)).toBe(false)
-    expect(noteVoiceAllowed('friends', parent())).toBe(false)
     expect(noteVoiceAllowed('public', parent())).toBe(false)
+    expect(noteVoiceAllowed('public', parent({ visibility: 'friends', voice: true }))).toBe(false)
+    expect(noteVoiceAllowed('friends', parent())).toBe(false)
+  })
+
+  it('never on an answer to somebody else’s note, to a removed one, to a Friends text note, or to a note that was ever Everyone’s', () => {
     expect(noteVoiceAllowed('private', parent({ mine: false }))).toBe(false)
-    expect(noteVoiceAllowed('private', parent({ visibility: 'friends' }))).toBe(false)
-    expect(noteVoiceAllowed('private', parent({ visibility: 'public' }))).toBe(false)
+    expect(noteVoiceAllowed('friends', parent({ mine: false, visibility: 'friends', voice: true }))).toBe(false)
     expect(noteVoiceAllowed('private', parent({ removed: true }))).toBe(false)
+    expect(noteVoiceAllowed('private', parent({ visibility: 'friends' }))).toBe(false)
+    expect(noteVoiceAllowed('private', parent({ visibility: 'friends', voice: true, removed: true }))).toBe(false)
+    expect(noteVoiceAllowed('private', parent({ visibility: 'public' }))).toBe(false)
+    expect(noteVoiceAllowed('private', parent({ visibility: 'public', voice: true }))).toBe(false)
+    expect(noteVoiceAllowed('friends', parent({ visibility: 'friends' }))).toBe(false)
   })
 })

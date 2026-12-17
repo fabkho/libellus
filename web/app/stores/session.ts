@@ -3,6 +3,7 @@ import { createAuth, type Auth, type AuthErrorCode, type DeleteAccountError, typ
 import { readSavedMember } from '~/data/deviceLibrary'
 import { clearLocalFiles, forgetMemberData, otherMemberHere } from '~/data/localData'
 import { browserPort, disablePush, readPushChoice } from '~/data/pushSubscription'
+import { isOnline } from '~/composables/useOnline'
 import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSyncStore } from '~/stores/sync'
 import { keepCodeSent, recentCode, stepFor, whoIs, type CodeSent } from '~/utils/codeCooldown'
@@ -92,6 +93,13 @@ export const useSessionStore = defineStore('session', () => {
     const client = auth()
     if (!client) {
       error.value = 'not_configured'
+      return null
+    }
+    // Offline before anything is sent (the waitlist's rule, `isOnline`): the failure is the
+    // connection, not the address or the code, so it is named instead of let into "Something
+    // went wrong". Retryable: the screens keep the form.
+    if (import.meta.client && !isOnline()) {
+      error.value = 'offline'
       return null
     }
     busy.value = true

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { stripTypeScriptTypes } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { UI_TEXT_BLANKS, UI_TEXT_KEYS, uiTextOf } from '../app/utils/uiText'
 
@@ -27,7 +27,8 @@ const leavesOf = (words: Record<string, unknown>, prefix = ''): Array<[string, u
 /** The base's `ui.text` as it declares it, evaluated from its `app.config.ts` (types stripped, `defineAppConfig` is identity). */
 const declaredWords = (): string[] => {
   const source = readFileSync(join(layer, 'app/app.config.ts'), 'utf8')
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+  // Node strips the types itself (`stripTypeScriptTypes`, experimental); TypeScript 7 no longer ships `transpileModule`.
+  const js = stripTypeScriptTypes(source, { mode: 'transform' }).replace(/^export default /m, 'module.exports.default = ')
   const mod = { exports: {} as { default?: { ui: { text: Record<string, unknown> } } } }
   new Function('module', 'exports', 'defineAppConfig', js)(mod, mod.exports, (config: unknown) => config)
   return leavesOf(mod.exports.default!.ui.text).map(([path]) => path)

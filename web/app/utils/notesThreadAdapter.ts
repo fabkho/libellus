@@ -28,7 +28,7 @@ export type NotesThreadStore = {
   peek: (roomId: string, sectionId: string) => void
   previewOf: (clientId: string | null) => string | null
   send: (roomId: string, sectionId: string, body: string, visibility: NoteLevel, extra: { replyTo: string | null; quote: NoteQuote | null }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
-  sendVoice: (roomId: string, sectionId: string, voice: PreparedVoice, extra: { replyTo: string | null; quote: NoteQuote | null }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
+  sendVoice: (roomId: string, sectionId: string, voice: PreparedVoice, visibility: NoteLevel, extra: { replyTo: string | null; quote: NoteQuote | null }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
   retry: (roomId: string, sectionId: string, clientId: string) => Promise<void>
   discard: (roomId: string, sectionId: string, clientId: string) => void
   react: (roomId: string, sectionId: string, noteId: string, emoji: string) => Promise<NoteErrorCode | null>
@@ -56,7 +56,7 @@ export type NotesThreadDeps = {
   retryable: (code: ThreadError) => boolean
   /** The audience of the note she is writing: the page's own state, never the screen's. */
   level: () => NoteLevel
-  /** The microphone's gate (`noteVoiceAllowed`): Only me, and no answer to anybody else's note. */
+  /** The microphone's gate (`noteVoiceAllowed`): Only me or Friends, on a new note or an answer the database takes. */
   voiceAllowed: () => boolean
   /** Where Back goes when the history has none. */
   backTo: () => string
@@ -96,12 +96,12 @@ export function notesThreadAdapter(deps: NotesThreadDeps): ThreadScreenAdapter<N
     backTo: deps.backTo,
     send: (body, extra) => store.send(deps.roomId(), deps.chapterId(), body, deps.level(), { replyTo: extra.replyToId, quote: quoteOfAnswer(extra.quote) }),
     /**
-     * Only me is the one audience of a recording: the microphone is not offered anywhere else, and one that arrives anyway (the option
-     * changed under a recording) is not posted. The database refuses it too (`voice_private_only`); she hears it before the call.
+     * A recording is posted at the audience the page is on (Only me or Friends; Everyone is a text note's): the microphone is not offered where it would be
+     * refused, and one that arrives anyway (the option changed under a recording) is not posted — she hears it before the call (`voice_private_only`).
      */
     sendVoice: (voice, extra) =>
       deps.voiceAllowed()
-        ? store.sendVoice(deps.roomId(), deps.chapterId(), voice, { replyTo: extra.replyToId, quote: quoteOfAnswer(extra.quote) })
+        ? store.sendVoice(deps.roomId(), deps.chapterId(), voice, deps.level(), { replyTo: extra.replyToId, quote: quoteOfAnswer(extra.quote) })
         : Promise.resolve({ ok: false, error: 'voice_private_only' as const }),
     retry: (key) => store.retry(deps.roomId(), deps.chapterId(), key),
     discard: (key) => store.discard(deps.roomId(), deps.chapterId(), key),

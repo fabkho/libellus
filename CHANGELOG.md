@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.55.1](https://github.com/fabkho/libellus/compare/v1.55.0...v1.55.1) (2026-12-17)
+
+
+### Fixes
+
+* **e2e:** count the Friends voice note as notesThread.voice, not a text bubble ([#683](https://github.com/fabkho/libellus/issues/683)) ([b2a66c8](https://github.com/fabkho/libellus/commit/b2a66c8495578215ec81367b48f51e85cf692a3a))
+
+## [1.55.0](https://github.com/fabkho/libellus/compare/v1.54.1...v1.55.0) (2026-12-16)
+
+
+### Features
+
+* **notes:** a voice note at Friends ([#681](https://github.com/fabkho/libellus/issues/681)) ([92ecb54](https://github.com/fabkho/libellus/commit/92ecb547ae684922ee59769bd5a7ad55aa8405a3))
+
+## [1.54.1](https://github.com/fabkho/libellus/compare/v1.54.0...v1.54.1) (2026-12-16)
+
+
+### Fixes
+
+* **db:** gate set_note_chapter on the Book and rate-limit invite_code_status ([#674](https://github.com/fabkho/libellus/issues/674)) ([5fd4db0](https://github.com/fabkho/libellus/commit/5fd4db02f587760f5dbdcb40deebade5311c86f6))
+* **notes:** draw her own avatar on chapter and Section faces ([#680](https://github.com/fabkho/libellus/issues/680)) ([c790077](https://github.com/fabkho/libellus/commit/c7900775c53fb84b9904221f9cc22192f1bafa76))
+
 ## [1.54.0](https://github.com/fabkho/libellus/compare/v1.53.0...v1.54.0) (2026-12-16)
 
 
