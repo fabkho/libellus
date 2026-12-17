@@ -242,11 +242,13 @@ describe('applyUpdate', () => {
 
 describe('the service worker setup', () => {
   const config = read('../nuxt.config.ts')
+  // The worker is built from sw/sw.js (`pwa.buildSW.swSrc`), which importScripts the feature scripts.
+  const sw = read('../sw/sw.js')
 
   it('asks before an update takes over: prompt mode, no skipWaiting on install, and the first install claims the page', () => {
     expect(config).toMatch(/registerType:\s*'prompt'/)
-    expect(config).toMatch(/clientsClaim:\s*true/)
-    expect(config).not.toMatch(/skipWaiting:\s*true/)
+    expect(sw).toMatch(/clientsClaim\(\)/)
+    expect(sw).not.toMatch(/skipWaiting/)
   })
 
   it('leaves Nuxt’s own hourly outdated-build reload off: it would land on the old cached shell', () => {
@@ -254,7 +256,8 @@ describe('the service worker setup', () => {
   })
 
   it('keeps background sync, the share target and Web Push in the generated worker', () => {
-    expect(config).toMatch(/importScripts:\s*\['\/sw-sync\.js', '\/sw-share\.js', '\/sw-push\.js'\]/)
+    expect(config).toMatch(/strategies:\s*'buildSW'/)
+    expect(sw).toContain("importScripts('/sw-sync.js', '/sw-share.js', '/sw-push.js')")
     expect(read('../public/sw-sync.js')).toContain("addEventListener('sync'")
     expect(read('../public/sw-push.js')).toContain("addEventListener('push'")
   })

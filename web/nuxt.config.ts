@@ -407,119 +407,32 @@ export default defineNuxtConfig({
         },
       ],
     },
-    workbox: {
-      // A first install takes the page over at once (and, after "Update now", the new worker claims it):
-      // background sync and the app's own caches work without a reload. `skipWaiting` stays off, which is
-      // what `prompt` is for: a waiting worker only takes over when she says so.
-      clientsClaim: true,
-      navigateFallback: '/',
-      // A member's public reading page and its Book cards (#171) always come from the network: the
-      // Pages Function in front of them (functions/r/[[path]].js) puts the link preview's tags into
-      // the shell and answers a dead link with a 404, which the precached shell would hide. Nothing
-      // caches those answers either (no runtime route takes documents), so the shell this device
-      // keeps for the app is never one carrying somebody's page.
-      navigateFallbackDenylist: [/^\/r(\/|$)/],
-      // Background Sync wakes the open app to send the outbox (#93, public/sw-sync.js); the share
-      // target's POST is answered by public/sw-share.js (#91, #131); a Web Push ("Import done") is shown, and its tap
-      // opened, by public/sw-push.js.
-      importScripts: ['/sw-sync.js', '/sw-share.js', '/sw-push.js'],
+    // The worker is built by the module's `buildSW` strategy from sw/sw.js (swSrc; the bundle is
+    // emitted as /sw.js). @vite-pwa/nuxt 2 pulls workbox-build 8, which removed the generated
+    // worker's `importScripts` option, so the worker is our own code now: sw/sw.js importScripts
+    // the three feature scripts, sets up the precache, the navigation fallback and the clients
+    // claim, and turns sw/runtime-caching.ts into `registerRoute` calls.
+    strategies: 'buildSW',
+    buildSW: {
+      swSrc: 'sw/sw.js',
       // The module's defaults only pick up the build-meta JSON under `nuxt generate`;
       // the app shell, chunks and fonts have to be listed to be precached. Only
       // woff2 (the latin subsets main.css imports), never the woff fallbacks;
       // the icons the manifest names, not the larger ones nothing loads offline.
       globPatterns: ['**/*.{js,css,html,woff2}', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg'],
       // The icon URLs carry ?v= to make browsers refetch a redrawn icon; the precache holds them without it.
-      ignoreURLParametersMatching: [/^v$/],
+      // The icon URLs carry ?v=; the worker's precache ignores the parameter (sw/sw.js, precacheAndRoute).
       // The barcode decoder (a script chunk and a 0.9 MB module) is not part of the app shell: it is
-      // fetched when the scanner first opens, and kept by the cache below.
+      // fetched when the scanner first opens, and kept by a runtime cache (sw/runtime-caching.ts).
       // Nor is Regal (the owner's shelf, #23): its chunk and styles, its fonts and its model are
       // fetched when the shelf first opens, and kept by the caches below. The reel chunk of a friend's "You both read"
       // (`regal-reel`, ~285 KB br) is left out of the precache on purpose too, and kept warm across releases only for
       // members who used it (plugins/regal-reel-warm.client.ts): a precache entry is every member's download at every update.
       // Nor is the ebook reader (components/reader, foliate-js, the sanitizer: the `reader` chunk and its
       // styles): the app fetches it ahead for a member who has an ebook (data/reader/prefetch.ts) and the
-      // cache below keeps it, so a book opened before opens offline too.
+      // cache keeps it, so a book opened before opens offline too.
       // Nor is the real Realtime client (`realtime`, the import job's live feed): it is fetched while a job of hers is live.
       globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', ...regalAssets().globIgnores],
-      runtimeCaching: [
-        ...regalAssets().runtimeCaching,
-        {
-          // The barcode decoder, as the scanner asks for it. Cache first: the file's name carries its hash.
-          urlPattern: ({ url }) => /\/_nuxt\/zxing[^/]*\.(js|wasm)$/.test(url.pathname),
-          handler: 'CacheFirst',
-          options: { cacheName: 'libellus-barcode-decoder', expiration: { maxEntries: 4 } },
-        },
-        {
-          // The ebook reader, as the app fetches it ahead or the Book page asks for it. Cache first: the
-          // file's name carries its hash. Two files a release (script, styles): a few releases' worth.
-          urlPattern: ({ url }) => /\/_nuxt\/ebook-reader[^/]*\.(js|css)$/.test(url.pathname),
-          handler: 'CacheFirst',
-          options: { cacheName: 'libellus-reader', expiration: { maxEntries: 6 } },
-        },
-        {
-          // Covers as an <img> asks for them (no-cors: an opaque answer, which
-          // is fine to keep and show). A cover read with CORS (its thumbhash
-          // while a Book is added) goes to the network, never to an opaque copy
-          // it could not read. Cache first: a cover at an address never changes.
-          urlPattern: ({ request, url }) =>
-            request.destination === 'image' &&
-            request.mode === 'no-cors' &&
-            (/(^|\.)mzstatic\.com$/.test(url.hostname) ||
-              url.hostname === 'covers.openlibrary.org' ||
-              url.hostname === 'i.gr-assets.com' ||
-              url.hostname === 'assets.hardcover.app'),
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'libellus-covers',
-            // Opaque answers have status 0; keep them, and the real 200s.
-            cacheableResponse: { statuses: [0, 200] },
-            // Bounded: the oldest covers go first, and everything goes before
-            // the browser runs out of room for the rest of the app.
-            expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 180, purgeOnQuotaError: true },
-          },
-        },
-        {
-          // Covers through our own cache (`/cover`, functions/cover.js, a Pages Function): same origin, so a real
-          // answer (a status 200, readable by a texture's CORS read too), never an opaque one. Cache first: the
-          // address names the cover and its width, and the answer never changes. Only a 200 is kept (a 502 is
-          // `no-store`, and a Pages deployment without the Function answers the app shell, HTML, which is not an
-          // image). Fewer than the host's own: a cover is one entry here at most per width.
-          urlPattern: ({ request, url }) => url.pathname === '/cover' && url.origin === self.location.origin && request.destination !== 'document',
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'libellus-cover-cache',
-            cacheableResponse: { statuses: [200], headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
-            expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 180, purgeOnQuotaError: true },
-          },
-        },
-        {
-          // Our own stored copies of covers (`/c/<key>/<width>`, functions/c/[[path]].js, docs/plans/owned-covers.md §5): same
-          // origin, a real answer (status 200), and content-addressed, so a kept copy is never stale. Only a 200 is kept (a
-          // missing object is a 404 `no-store`). At most 1,500 of the ~20 MB the copies take on a device; sign-out empties the
-          // cache with the rest of what the member looked at (data/localData.ts, MEMBER_CACHES).
-          urlPattern: ({ request, url }) => url.origin === self.location.origin && url.pathname.startsWith('/c/') && request.destination !== 'document',
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'libellus-own-covers',
-            // A 200 that says it is a stored copy (`OWN_COVER_CACHE_CONTROL`, app/utils/ownCoverPath.ts): without the header a
-            // deployment without the Function answers the app shell (HTML, a 200) and it would be kept for a year.
-            cacheableResponse: { statuses: [200], headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
-            expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
-          },
-        },
-        {
-          // Authors' portraits on their pages (#167, Wikimedia Commons' thumbnails), kept like covers
-          // so a page opened before shows its portrait offline too. Fewer: one per author page.
-          urlPattern: ({ request, url }) =>
-            request.destination === 'image' && request.mode === 'no-cors' && /^(upload|thumb)\.wikimedia\.org$/.test(url.hostname),
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'libellus-portraits',
-            cacheableResponse: { statuses: [0, 200] },
-            expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 180, purgeOnQuotaError: true },
-          },
-        },
-      ],
     },
     devOptions: { enabled: false },
   },

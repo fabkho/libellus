@@ -1,5 +1,5 @@
 // Background Sync for the outbox (issue #93), imported by the generated service
-// worker (nuxt.config.ts, pwa.workbox.importScripts). The app registers the tag
+// worker (sw/sw.js, pwa.buildSW.swSrc). The app registers the tag
 // `libellus-outbox` when a write waits (stores/sync.ts); where the browser has
 // Background Sync (Chrome, Android) it fires `sync` once the connection is back,
 // even while the app sits in the background. The writes need the member's
