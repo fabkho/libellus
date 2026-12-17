@@ -1,4 +1,4 @@
-import { strFromU8, unzip, type UnzipFileInfo } from 'fflate'
+import { inflateSync, strFromU8 } from 'fflate'
 import { plainText } from '../apple.ts'
 import type { EntryStatus } from '../library.ts'
 import { authorsOfCredits, seriesWithPosition, type Credit } from './hardcover.ts'
@@ -100,18 +100,87 @@ export type HardcoverExport = {
 
 const isRec = (value: unknown): value is Rec => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** One record of the central directory: the name, the declared (inflated) size the limits are checked against, and where the entry's local header starts. */
+type CentralEntry = { name: string; originalSize: number; compressedSize: number; header: number }
+
 /**
- * Runs fflate's async unzip (large entries are inflated on a worker, off the main thread). `filter` decides which entries are
- * inflated at all; the central directory is read either way, every entry passing the filter once.
+ * The central directory, read directly: names and declared sizes, nothing inflated. fflate's own `unzip` (0.8.4) validates every
+ * declared size against the DEFLATE compression bound even for entries the filter skips, so a header that lies about its size
+ * would be refused as invalid before the import's limits could see it; the limits need those declared sizes raw.
  */
-function unzipping(bytes: Uint8Array, filter: (file: UnzipFileInfo) => boolean): Promise<Record<string, Uint8Array>> {
-  return new Promise((resolve, reject) => {
-    try {
-      unzip(bytes, { filter }, (error, files) => (error ? reject(error) : resolve(files)))
-    } catch (error) {
-      reject(error)
+function centralDirectory(bytes: Uint8Array): CentralEntry[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  // The end-of-central-directory record, searched back from the end (a zip comment of up to 64 kB may follow it).
+  let end = -1
+  for (let at = bytes.length - 22; at >= 0 && at >= bytes.length - 22 - 65535; at--) {
+    if (view.getUint32(at, true) === 0x06054b50) {
+      end = at
+      break
     }
-  })
+  }
+  if (end < 0) throw new Error('no central directory')
+  let count = view.getUint16(end + 10, true)
+  let offset = view.getUint32(end + 16, true)
+  // Zip64: a 32-bit field is exhausted, and the locator 20 bytes before the end record points at the real one.
+  if (count === 0xffff || offset === 0xffffffff) {
+    if (end < 20 || view.getUint32(end - 20, true) !== 0x07064b50) throw new Error('no zip64 end record')
+    const zip64End = Number(view.getBigUint64(end - 12, true))
+    count = Number(view.getBigUint64(zip64End + 32, true))
+    offset = Number(view.getBigUint64(zip64End + 48, true))
+  }
+  const entries: CentralEntry[] = []
+  let at = offset
+  for (let index = 0; index < count; index++) {
+    if (at + 46 > bytes.length || view.getUint32(at, true) !== 0x02014b50) throw new Error('broken central directory')
+    let originalSize = view.getUint32(at + 24, true)
+    let compressedSize = view.getUint32(at + 20, true)
+    const nameLength = view.getUint16(at + 28, true)
+    const extraLength = view.getUint16(at + 30, true)
+    if (originalSize === 0xffffffff || compressedSize === 0xffffffff) {
+      // The zip64 extra field holds the real sizes, the uncompressed one first.
+      let extra = at + 46 + nameLength
+      const extraEnd = extra + extraLength
+      while (extra + 4 <= extraEnd) {
+        const id = view.getUint16(extra, true)
+        const size = view.getUint16(extra + 2, true)
+        if (id === 0x0001) {
+          if (originalSize === 0xffffffff) originalSize = Number(view.getBigUint64(extra + 4, true))
+          if (compressedSize === 0xffffffff) compressedSize = Number(view.getBigUint64(extra + 12, true))
+          break
+        }
+        extra += 4 + size
+      }
+    }
+    entries.push({ name: strFromU8(bytes.subarray(at + 46, at + 46 + nameLength)), originalSize, compressedSize, header: view.getUint32(at + 42, true) })
+    at += 46 + nameLength + extraLength + view.getUint16(at + 32, true)
+  }
+  return entries
+}
+
+/**
+ * The entries named, inflated one at a time into buffers of their declared sizes (the limits checked them already):
+ * an entry that really holds more is cut at that size without an error, one that holds less just ends short —
+ * so memory stays within the declared sizes either way. Deflate only, like `unzip` ever read.
+ */
+function extract(bytes: Uint8Array, entries: readonly CentralEntry[], names: readonly string[]): Record<string, Uint8Array> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return Object.fromEntries(
+    names.map((name) => {
+      const entry = entries.find((entry) => entry.name === name)
+      if (!entry || entry.header + 30 > bytes.length || view.getUint32(entry.header, true) !== 0x04034b50) {
+        throw new HardcoverZipError('unreadable')
+      }
+      const dataStart = entry.header + 30 + view.getUint16(entry.header + 26, true) + view.getUint16(entry.header + 28, true)
+      const method = view.getUint16(entry.header + 8, true)
+      const data = bytes.subarray(dataStart, dataStart + entry.compressedSize)
+      if (method === 0) return [name, data] as const
+      try {
+        return [name, inflateSync(data, { out: new Uint8Array(entry.originalSize) })] as const
+      } catch {
+        throw new HardcoverZipError('unreadable')
+      }
+    }),
+  )
 }
 
 /** An entry at the root or one folder deep (a member who zipped the folder again), never a macOS resource fork. */
@@ -134,25 +203,23 @@ function parse(data: Uint8Array | undefined): unknown {
 /**
  * The zip's bytes → the files the import needs. Throws `HardcoverZipError`.
  *
- * The limits are checked on the declared sizes before anything is inflated. fflate inflates each entry into a buffer of its
- * declared size: an entry that really holds more is cut at that size without an error (measured, tests/import-hardcover-zip.test.ts),
- * so memory stays within the declared sizes, and the cut JSON then fails to parse: `unreadable`.
+ * The limits are checked on the declared sizes before anything is inflated (the central directory is read here, not through
+ * fflate's `unzip`, which since 0.8.4 validates declared sizes against the DEFLATE compression bound and would refuse a header
+ * that lies about its size before the limits could). Each admitted entry is then inflated into a buffer of its declared size:
+ * an entry that really holds more is cut at that size without an error (measured, tests/import-hardcover-zip.test.ts), so
+ * memory stays within the declared sizes, and the cut JSON then fails to parse: `unreadable`.
  */
 export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExport> {
   if (bytes.length > ZIP_LIMITS.file) throw new HardcoverZipError('zipTooBig')
 
   // 1. The central directory: names and declared sizes, nothing inflated.
-  const entries: Pick<UnzipFileInfo, 'name' | 'originalSize'>[] = []
-  let count = 0
+  let entries: CentralEntry[]
   try {
-    await unzipping(bytes, (file) => {
-      if (++count <= ZIP_LIMITS.entries) entries.push({ name: file.name, originalSize: file.originalSize })
-      return false
-    })
+    entries = centralDirectory(bytes)
   } catch {
     throw new HardcoverZipError('unreadable')
   }
-  if (count > ZIP_LIMITS.entries) throw new HardcoverZipError('zipTooBig')
+  if (entries.length > ZIP_LIMITS.entries) throw new HardcoverZipError('zipTooBig')
   const names = entries.map((entry) => entry.name)
 
   // 2. The manifest: which export, which version.
@@ -161,7 +228,8 @@ export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExpo
   const folder = manifestName.slice(0, manifestName.length - 'manifest.json'.length)
   const declared = (name: string) => entries.filter((entry) => entry.name === name).reduce((sum, entry) => sum + entry.originalSize, 0)
   if (declared(manifestName) > ZIP_LIMITS.manifest) throw new HardcoverZipError('zipTooBig')
-  const manifest = parse((await extract(bytes, [manifestName]))[manifestName])
+  if (declared(manifestName) > ZIP_LIMITS.manifest) throw new HardcoverZipError('zipTooBig')
+  const manifest = parse(extract(bytes, entries, [manifestName])[manifestName])
   if (!isRec(manifest) || manifest.format !== ZIP_FORMAT) throw new HardcoverZipError('zipUnknown')
   if (manifest.version !== ZIP_VERSION) throw new HardcoverZipError('zipVersion')
 
@@ -177,7 +245,7 @@ export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExpo
   }
   check(NEEDED)
   const read = async (files: readonly string[]): Promise<Record<string, Rec[]>> => {
-    const inflated = await extract(bytes, files.map(path))
+    const inflated = extract(bytes, entries, files.map(path))
     return Object.fromEntries(
       files.map((file) => {
         const value = parse(inflated[path(file)])
@@ -214,15 +282,6 @@ export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExpo
   return exp
 }
 
-/** The entries named, inflated (those only). */
-async function extract(bytes: Uint8Array, names: readonly string[]): Promise<Record<string, Uint8Array>> {
-  const wanted = new Set(names)
-  try {
-    return await unzipping(bytes, (file) => wanted.has(file.name))
-  } catch {
-    throw new HardcoverZipError('unreadable')
-  }
-}
 
 // ------------------------------------------------------------------ values
 
