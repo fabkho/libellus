@@ -6,8 +6,20 @@
  */
 import { regalAssets } from '../regal.assets'
 
+// The runtime-caching routes: the non-Regal ones always; Regal's part (regal.assets.ts, the single
+// source the build config and the worker both read) only when the build has Regal, with the two
+// flags injected at build time (`pwa.buildSW.define`, nuxt.config.ts) — `process` does not exist in
+// a service worker, and with the flags as plain literals the bundle's dead-code elimination drops
+// Regal's rules — and this file's whole Regal branch — from `sw.js` when the build has no Regal
+// (the fork build).
+declare const __REGAL_ENABLED__: boolean
+declare const __REGAL_LIBRARY_SRC__: string
+
+const regalRoutes: ReturnType<typeof regalAssets>['runtimeCaching'] = []
+if (__REGAL_ENABLED__) regalRoutes.push(...regalAssets(__REGAL_ENABLED__, __REGAL_LIBRARY_SRC__).runtimeCaching)
+
 export const runtimeCaching = [
-  ...regalAssets().runtimeCaching,
+  ...regalRoutes,
   {
     // The barcode decoder, as the scanner asks for it. Cache first: the file's name carries its hash.
     urlPattern: ({ url }) => /\/_nuxt\/zxing[^/]*\.(js|wasm)$/.test(url.pathname),

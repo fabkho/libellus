@@ -4,21 +4,19 @@
  * dragging `nuxt/kit` into the bundle.
  */
 
-/** Whether this build has Regal: LIBELLUS_REGAL=1 (or `true`). */
-export const REGAL_ENABLED = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim() ?? '')
-
-/**
- * The published library file Regal shows (NUXT_PUBLIC_REGAL_LIBRARY_SRC; the owner's is the one
- * her portfolio shows, whose CORS allows BetterReads). Empty without Regal.
- */
-export const REGAL_LIBRARY_SRC = REGAL_ENABLED ? (process.env.NUXT_PUBLIC_REGAL_LIBRARY_SRC?.trim() ?? '') : ''
-
 /**
  * The service worker's part (nuxt.config.ts, pwa.buildSW): what it leaves out, and how it keeps it
  * once fetched. Without Regal nothing: no chunk, no file, no routes.
+ *
+ * The two flags are arguments, not `process.env` reads: `regal.assets.ts` is imported into the
+ * worker's bundle (sw/runtime-caching.ts), where `process` does not exist. The node side
+ * (regal.config.ts) reads the environment — LIBELLUS_REGAL, NUXT_PUBLIC_REGAL_LIBRARY_SRC — and the
+ * worker gets the two flags as plain literals injected at build time (`pwa.buildSW.define`,
+ * nuxt.config.ts), so the bundle's dead-code elimination can drop every Regal rule — and this
+ * module with it — from `sw.js` when the build has no Regal (the fork build).
  */
-export function regalAssets() {
-  if (!REGAL_ENABLED) return { globIgnores: [] as string[], runtimeCaching: [] }
+export function regalAssets(regalEnabled: boolean, librarySrc: string) {
+  if (!regalEnabled) return { globIgnores: [] as string[], runtimeCaching: [] }
   const code = [
     {
       // The chunk, its stylesheet and the fonts, as the shelf asks for them. Cache first: the names carry their hash.
@@ -44,9 +42,9 @@ export function regalAssets() {
     },
   ]
   const globIgnores = ['**/regal.*.js', '**/regal.*.css', '**/regal-*.js', '**/regal-*.css', '_fonts/**', 'models/**']
-  if (!REGAL_LIBRARY_SRC) return { globIgnores, runtimeCaching: code }
-  const href = new URL(REGAL_LIBRARY_SRC).href
-  const origin = new URL(REGAL_LIBRARY_SRC).origin
+  if (!librarySrc) return { globIgnores, runtimeCaching: code }
+  const href = new URL(librarySrc).href
+  const origin = new URL(librarySrc).origin
   return {
     globIgnores,
     runtimeCaching: [

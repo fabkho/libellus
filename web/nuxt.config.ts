@@ -415,6 +415,13 @@ export default defineNuxtConfig({
     strategies: 'buildSW',
     buildSW: {
       swSrc: 'sw/sw.js',
+      // The worker's two Regal flags, resolved at build time: `process` does not exist in a
+      // service worker, and with the flags as plain literals (`false`/`''` without Regal) the
+      // bundle's dead-code elimination drops Regal's rules from `sw.js` (sw/runtime-caching.ts).
+      define: {
+        __REGAL_ENABLED__: REGAL_ENABLED,
+        __REGAL_LIBRARY_SRC__: REGAL_LIBRARY_SRC,
+      },
       // The module's defaults only pick up the build-meta JSON under `nuxt generate`;
       // the app shell, chunks and fonts have to be listed to be precached. Only
       // woff2 (the latin subsets main.css imports), never the woff fallbacks;

@@ -49,8 +49,16 @@ import { addVitePlugin, defineNuxtModule } from 'nuxt/kit'
  *   to Regal's site.
  */
 
-export { REGAL_ENABLED, REGAL_LIBRARY_SRC } from './regal.assets'
-import { REGAL_ENABLED, REGAL_LIBRARY_SRC } from './regal.assets'
+/** Whether this build has Regal: LIBELLUS_REGAL=1 (or `true`). */
+export const REGAL_ENABLED = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim() ?? '')
+
+/**
+ * The published library file Regal shows (NUXT_PUBLIC_REGAL_LIBRARY_SRC; the owner's is the one
+ * his portfolio shows, whose CORS allows BetterReads). Empty without Regal. These two live here,
+ * not in regal.assets.ts: the worker's bundle imports that module, and `process` does not exist in
+ * a service worker — the worker gets the flags as plain literals (`pwa.buildSW.define`).
+ */
+export const REGAL_LIBRARY_SRC = REGAL_ENABLED ? (process.env.NUXT_PUBLIC_REGAL_LIBRARY_SRC?.trim() ?? '') : ''
 
 const MISSING = [
   'LIBELLUS_REGAL=1 builds Libellus with Regal (the owner\'s shelf, #23), and Regal could not be found.',
@@ -151,8 +159,13 @@ export function isRegalShelfModule(id: string): boolean {
 /** The @nuxt/fonts stylesheet with Regal's global @font-face rules (imported by ShelfStage and ShelfRow). */
 const FONTS_STYLESHEET = '#build/nuxt-fonts-global.css'
 
-// The service worker's part lives in regal.assets.ts (re-exported with the two constants below).
-export { regalAssets } from './regal.assets'
+// The service worker's part lives in regal.assets.ts; the node side passes the two build flags to
+// it, read from the environment here (the worker gets them as plain literals, pwa.buildSW.define).
+import { regalAssets as regalAssetsForWorker } from './regal.assets'
+/** The worker's Regal rules (regal.assets.ts), with the two build flags read from the environment here. */
+export function regalAssets() {
+  return regalAssetsForWorker(REGAL_ENABLED, REGAL_LIBRARY_SRC)
+}
 /** The containment described at the top. */
 export const regalContainment = defineNuxtModule({
   meta: { name: 'libellus-regal-containment' },
