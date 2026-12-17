@@ -29,6 +29,8 @@ import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { sameAuthorRun } from '~/utils/roomThread'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
+import { PHOTO_MAX_BYTES, photoMime, type PreparedPhoto } from '~/data/noteMedia'
+import type { GifItem, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { clampToOffer, noteSendOptions, noteVoiceAllowed, settleLevel, startLevel, type NoteLevel } from '~/utils/noteVisibility'
 import { useThreadScreen } from '~/composables/useThreadScreen'
 import { notesThreadAdapter } from '~/utils/notesThreadAdapter'
@@ -75,6 +77,9 @@ const quoteWords = computed(() => ({
   you: t('uiText.chat.reply.you'),
   hidden: t('notes.thread.hiddenQuote'),
   voice: t('notes.thread.voiceQuote'),
+  spoiler: t('notes.thread.spoilerQuote'),
+  photo: t('notes.thread.photoQuote'),
+  gif: t('notes.thread.gifQuote'),
 }))
 const voicePlayer = useVoicePlayer()
 
@@ -87,6 +92,8 @@ function quoteOfNote(item: NoteItem | null): NoteQuote | null {
     author: { id: item.authorId ?? '', name: item.author, photo: null },
     excerpt: item.voice ? '' : item.body.replace(/\s+/g, ' ').trim().slice(0, 140),
     voice: item.voice,
+    spoiler: item.spoiler === true,
+    media: item.media ? (item.media.kind === 'gif' ? 'gif' : item.media.kind === 'image' ? 'photo' : null) : null,
   }
 }
 
@@ -111,6 +118,8 @@ const screen = useThreadScreen(
     retryable: (code) => isRetryableNoteError(code as NoteErrorCode),
     level: () => level.value,
     voiceAllowed: () => noteVoiceAllowed(sendAs.value as NoteLevel, parentForVoice.value),
+    spoiler: () => spoiler.value,
+    spoilerSent: () => (spoiler.value = false),
     backTo: () => notesPath(bookId.value),
   }),
   {
@@ -135,6 +144,129 @@ const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, qu
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
 const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!
+
+/** The Spoiler chip's per-draft flag (the rail's toggle): sent with the next note and off again after; the page is one per thread, so a thread change resets it too. */
+const spoiler = ref(false)
+
+/** The spoiler notes this device has shown (docs/plans/composer-rail.md): one revealed set per thread, this page's own — a veil is answered here and nowhere else. */
+const revealed = ref(new Set<string>())
+/** A spoiler note is veiled until she shows it (`UiBubble` `veiled`): out of sight and out of the accessibility tree, the bubble keeps its size. */
+const veiledOf = (item: NoteItem): boolean => item.spoiler === true && item.kind !== 'system' && !revealed.value.has(item.key)
+function revealOf(key: string) {
+  revealed.value = new Set(revealed.value).add(key)
+}
+
+// ------------------------------------------------------------------ photos and GIFs (the rail's chips)
+
+/** The hidden file input the Photo chip opens (`image/jpeg,image/png,image/webp`, the bucket's own types and nothing else). */
+const photoInput = ref<HTMLInputElement | null>(null)
+function pickPhoto() {
+  photoInput.value?.click()
+}
+
+/** A picked photo: the type and the size the bucket takes, its shape read from the file, then one optimistic bubble (`store.sendPhoto`). */
+async function photoPicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  input.value = ''
+  if (!file) return
+  const mime = photoMime(file.type)
+  if (!mime) {
+    notice.value = t(noteErrorKey('photo_type'))
+    return
+  }
+  if (file.size > PHOTO_MAX_BYTES) {
+    notice.value = t(noteErrorKey('photo_large'))
+    return
+  }
+  const shape = await photoShape(file)
+  if (!shape) {
+    notice.value = t(noteErrorKey('photo_invalid'))
+    return
+  }
+  const sent = await store.sendPhoto(room.value!.id, chapter.value!.id, { blob: file, mime, width: shape.width, height: shape.height } as PreparedPhoto, level.value, {
+    replyTo: replyTo.value?.id ?? null,
+    quote: quoteOfNote(replyTo.value),
+    spoiler: spoiler.value,
+  })
+  if (!sent.ok) notice.value = t(noteErrorKey(sent.error))
+  else {
+    spoiler.value = false
+    replyTo.value = null
+  }
+}
+
+/** The picture's shape, read from the file itself: the note carries width and height before anything loads. */
+async function photoShape(file: Blob): Promise<{ width: number; height: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const shape = { width: bitmap.width, height: bitmap.height }
+    bitmap.close()
+    return shape.width >= 1 && shape.height >= 1 ? shape : null
+  } catch {
+    return null
+  }
+}
+
+/** The GIF chip opens the picker (KLIPY through the `klipy-gif` function); a failure is one sentence of ours, never a crash. */
+const gifOpen = ref(false)
+const gifSearch: GifSearch = async (q, page, feed) => {
+  const result = await store.searchGifs(q, page, feed)
+  return result.error !== null ? { data: null, error: t(noteErrorKey(result.error)) } : { data: result.data, error: null }
+}
+const gifFeeds = computed(() => [{ key: 'trending', label: t('notes.gif.trending'), query: '' }])
+
+/** A picked GIF: one optimistic bubble at the audience and spoiler of the draft (`store.sendGif`). */
+async function pickGif(gif: GifItem) {
+  gifOpen.value = false
+  const sent = await store.sendGif(room.value!.id, chapter.value!.id, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
+    replyTo: replyTo.value?.id ?? null,
+    quote: quoteOfNote(replyTo.value),
+    spoiler: spoiler.value,
+  })
+  if (!sent.ok) notice.value = t(noteErrorKey(sent.error))
+  else {
+    spoiler.value = false
+    replyTo.value = null
+  }
+}
+
+// ------------------------------------------------------------------ the media viewer (photos signed on demand)
+
+/** The picture on screen full screen (`UiMediaViewer`); null while nothing is open. */
+const viewer = ref<{ url: string; label: string } | null>(null)
+
+/**
+ * A tap on a photo or a GIF opens it full screen: a photo only once its URL is signed (and never while its spoiler is veiled), a GIF
+ * from its provider's URL at once. A text note's tap does nothing here.
+ */
+async function openMedia(item: NoteItem) {
+  const media = item.media
+  if (!media || veiledOf(item)) return
+  if (media.kind === 'gif' && media.url) {
+    viewer.value = { url: media.url, label: t('notes.thread.gifQuote') }
+    return
+  }
+  if (media.kind === 'image' && media.path && room.value && chapter.value) {
+    const signed = await store.signPhoto(room.value.id, chapter.value.id, media.path)
+    if (signed.data) viewer.value = { url: signed.data, label: t('notes.thread.photoQuote') }
+    else notice.value = t(noteErrorKey(signed.error))
+  }
+}
+
+/** A signed URL stopped working (`UiBubble` `mediaFailed`): forgotten and signed again, five fresh minutes. */
+function mediaFailed(path: string) {
+  if (room.value && chapter.value) void store.mediaFailed(room.value.id, chapter.value.id, path)
+}
+
+// A photo is signed when it is drawn (a spoiler's only after it is shown) — never at a load of the thread: the store keeps the URL five
+// minutes, and the bubble keeps the picture's shape while it loads.
+watchEffect(() => {
+  for (const item of items.value) {
+    const media = item.media
+    if (item.kind === 'media' && media?.kind === 'image' && media.path && !media.url && !veiledOf(item) && room.value && chapter.value) void store.signPhoto(room.value.id, chapter.value.id, media.path)
+  }
+})
 
 /**
  * A note's body as the thread draws it, its own text with each page or line reference a chip (utils/pageRefs.ts,
@@ -225,7 +357,7 @@ function extraActions(item: NoteItem): BarAction[] {
   if (!item.mine) return [{ id: 'block', label: t('notes.thread.block', { name: item.author?.trim() || t('member.someone') }), icon: 'ban' }]
   const list: BarAction[] = []
   // Her own live text note: its words can be corrected. A voice note is a recording and a tombstone stays one, so neither is offered it.
-  if (!item.voice && !item.removed) list.push({ id: 'edit', label: t('notes.thread.edit'), icon: 'pencil' })
+  if (!item.voice && !item.media && !item.removed) list.push({ id: 'edit', label: t('notes.thread.edit'), icon: 'pencil' })
   // While the owner's switch is off her public note counts as a friends' one: the bar says so where she would change it.
   list.push({ id: 'visibility', label: item.visibility === 'public' && !publicEnabled.value ? t('notes.level.paused') : t('notes.visibilitySheet.title'), icon: item.visibility === 'public' ? 'globe' : item.visibility === 'private' ? 'lock' : 'people' })
   return list
@@ -429,6 +561,7 @@ onMounted(() => {
         :actions="actionsOf(noteOf(item))"
         :reacting="reacting"
         :placement="placement"
+        :veiled="veiledOf(item)"
         testid="notesThread"
         @react-open="openReactions"
         @react-close="closeReactions"
@@ -436,7 +569,10 @@ onMounted(() => {
         @action="action"
         @reply="answer"
         @retry="retry"
+        @reveal="revealOf"
         @quote-tap="(id: string) => chat?.jumpTo(id)"
+        @open="openMedia"
+        @media-failed="mediaFailed"
       >
         <!-- Who wrote it, and a public note's globe: "Mira K. 🌐 Everyone" (hers: the mark alone, at her side). -->
         <template #sender="{ signed: named, sender }">
@@ -567,7 +703,11 @@ onMounted(() => {
            holds, as the chips the thread draws, over the capsule and under the Everyone line — a line of the composer, not of the thread.
            It only reads the draft (utils/pageRefs.ts): the field's value is untouched and nothing inside it changes. The edit bar above is
            left out of this slice on purpose: it is a compact capsule rewriting one existing note, not the new-note composer. -->
-      <NotesPageRefStrip :draft="text" />
+      <!-- The shared rail (docs/plans/composer-rail.md; components/notes/NotesComposerRail.vue): the page or line references her draft
+           holds lead, the tool chips follow, one 34 px row above the capsule that is always there — so the capsule's place never
+           changes. It only reads the draft (utils/pageRefs.ts): the field's value is untouched and nothing inside it changes. The edit
+           bar above is left out on purpose: it is a compact capsule rewriting one existing note, not the new-note composer. -->
+      <NotesComposerRail v-model:draft="text" v-model:spoiler="spoiler" @photo="pickPhoto" @gif="gifOpen = true" />
       <UiComposer
         v-model="text"
         v-model:send-as="sendAs"
@@ -619,6 +759,28 @@ onMounted(() => {
       :voice="levelNote?.voice ?? false"
     />
   </UiChatThread>
+
+  <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF picker sheet (KLIPY through `klipy-gif`), and the
+       full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
+  <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-testid="notesThread.photoInput" @change="photoPicked" />
+  <UiGifPicker
+    v-model:open="gifOpen"
+    :search="gifSearch"
+    :feeds="gifFeeds"
+    :placeholder="t('notes.gif.search')"
+    :attribution="t('notes.gif.attribution')"
+    testid="notesThread.gif"
+    @pick="pickGif"
+  />
+  <UiMediaViewer
+    :open="!!viewer"
+    :url="viewer?.url ?? null"
+    :label="viewer?.label ?? ''"
+    :dialog-label="t('notes.media.dialog')"
+    :close-label="t('notes.media.close')"
+    testid="notesThread.viewer"
+    @close="viewer = null"
+  />
 </template>
 
 <style scoped>
