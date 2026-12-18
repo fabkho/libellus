@@ -4,7 +4,7 @@ import { isNoAnswer } from './network'
 import { mapVoiceStorageError } from './buddyReads'
 import { cardFromJson, type MemberCard } from './socialShapes'
 import { NOTE_VOICE_BUCKET, notePath, type VoiceInfo, type VoiceJobMedia, type VoiceMime, voiceFromNoteJson, type NoteVoiceJson } from './noteVoice'
-import { gifFromNoteJson, NOTE_PHOTO_BUCKET, notePhotoPath, photoFromNoteJson, photoMime, type NoteGifJson, type NotePhotoJson, type PhotoJobMedia, type PhotoMime } from './noteMedia'
+import { gifFromNoteJson, NOTE_PHOTO_BUCKET, notePhotoPath, photoFromNoteJson, type NoteGifJson, type NotePhotoJson, type PhotoJobMedia, type PhotoMime } from './noteMedia'
 import { VOICE_URL_SECONDS } from './buddyVoice'
 
 export { REPORT_REASONS, type ReportReason } from './buddyReads'

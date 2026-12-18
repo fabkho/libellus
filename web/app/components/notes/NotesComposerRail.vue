@@ -129,9 +129,9 @@ watch(chips, () => nextTick(measure))
       data-testid="notesThread.rail"
     >
       <TransitionGroup tag="div" name="rail-chip" class="rail-row" :appear="false">
-        <span v-for="chip in chips" :key="chip.id" :data-chip-id="chip.id" class="ref-pill" data-testid="notesThread.rail.ref">
+        <span v-for="chip in chips" :key="chip.id" class="ref-pill">
           <!-- The thread's own chip, unchanged inside the pill: its words, and its localised name ("page 120", "pages 120 to 125"). -->
-          <NotesPageRef :page-ref="chip.ref" />
+          <NotesPageRef :page-ref="chip.ref" :data-chip-id="chip.id" data-testid="notesThread.rail.ref" />
         </span>
         <UiComposerChip key="tool-photo" :label="t('notes.rail.photoLabel')" data-testid="notesThread.rail.photo" @click="emit('photo')">
           <template #icon>

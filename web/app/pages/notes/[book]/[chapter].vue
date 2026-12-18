@@ -29,7 +29,7 @@ import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { sameAuthorRun } from '~/utils/roomThread'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
-import { PHOTO_MAX_BYTES, photoMime, type PreparedPhoto } from '~/data/noteMedia'
+import { PHOTO_ACCEPT } from '~/data/photo'
 import type { GifItem, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { clampToOffer, noteSendOptions, noteVoiceAllowed, settleLevel, startLevel, type NoteLevel } from '~/utils/noteVisibility'
 import { useThreadScreen } from '~/composables/useThreadScreen'
@@ -50,7 +50,7 @@ definePageMeta({
   validate: (route) => isBookId(route.params.book) && isChapterSegment(route.params.chapter),
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const store = useNotesStore()
 const books = useBookStore()
@@ -158,33 +158,19 @@ function revealOf(key: string) {
 
 // ------------------------------------------------------------------ photos and GIFs (the rail's chips)
 
-/** The hidden file input the Photo chip opens (`image/jpeg,image/png,image/webp`, the bucket's own types and nothing else). */
+/** The hidden file input the Photo chip opens. The shared accept list includes GIF; the Notes wrapper refuses it (GIFs come from KLIPY). */
 const photoInput = ref<HTMLInputElement | null>(null)
 function pickPhoto() {
   photoInput.value?.click()
 }
 
-/** A picked photo: the type and the size the bucket takes, its shape read from the file, then one optimistic bubble (`store.sendPhoto`). */
+/** A picked file: the store prepares it before any bubble or queue job exists, then sends only the prepared JPEG. */
 async function photoPicked(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
   input.value = ''
   if (!file) return
-  const mime = photoMime(file.type)
-  if (!mime) {
-    notice.value = t(noteErrorKey('photo_type'))
-    return
-  }
-  if (file.size > PHOTO_MAX_BYTES) {
-    notice.value = t(noteErrorKey('photo_large'))
-    return
-  }
-  const shape = await photoShape(file)
-  if (!shape) {
-    notice.value = t(noteErrorKey('photo_invalid'))
-    return
-  }
-  const sent = await store.sendPhoto(room.value!.id, chapter.value!.id, { blob: file, mime, width: shape.width, height: shape.height } as PreparedPhoto, level.value, {
+  const sent = await store.sendPhoto(room.value!.id, chapter.value!.id, file, level.value, {
     replyTo: replyTo.value?.id ?? null,
     quote: quoteOfNote(replyTo.value),
     spoiler: spoiler.value,
@@ -195,23 +181,10 @@ async function photoPicked(event: Event) {
     replyTo.value = null
   }
 }
-
-/** The picture's shape, read from the file itself: the note carries width and height before anything loads. */
-async function photoShape(file: Blob): Promise<{ width: number; height: number } | null> {
-  try {
-    const bitmap = await createImageBitmap(file)
-    const shape = { width: bitmap.width, height: bitmap.height }
-    bitmap.close()
-    return shape.width >= 1 && shape.height >= 1 ? shape : null
-  } catch {
-    return null
-  }
-}
-
 /** The GIF chip opens the picker (KLIPY through the `klipy-gif` function); a failure is one sentence of ours, never a crash. */
 const gifOpen = ref(false)
 const gifSearch: GifSearch = async (q, page, feed) => {
-  const result = await store.searchGifs(q, page, feed)
+  const result = await store.searchGifs(q, page, feed, locale.value)
   return result.error !== null ? { data: null, error: t(noteErrorKey(result.error)) } : { data: result.data, error: null }
 }
 const gifFeeds = computed(() => [{ key: 'trending', label: t('notes.gif.trending'), query: '' }])
@@ -762,7 +735,7 @@ onMounted(() => {
 
   <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF picker sheet (KLIPY through `klipy-gif`), and the
        full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
-  <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-testid="notesThread.photoInput" @change="photoPicked" />
+  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" data-testid="notesThread.photoInput" @change="photoPicked" />
   <UiGifPicker
     v-model:open="gifOpen"
     :search="gifSearch"

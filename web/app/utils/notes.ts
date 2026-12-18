@@ -2,7 +2,7 @@ import type { SendJob } from '#layers/chat/app/types/adapter'
 import type { BubbleQuote } from '#layers/ui/app/utils/chat/message'
 import { byCreated, insertMessage, sameMessage } from '#layers/chat/app/utils/thread'
 import { notePath, type VoiceJobMedia, type VoiceMime } from '~/data/noteVoice'
-import { gifUrlOk, notePhotoPath, type PhotoJobMedia, type PhotoMime, photoMime } from '~/data/noteMedia'
+import { gifDimensionsOk, gifUrlOk, notePhotoPath, photoDimensionsOk, type PhotoJobMedia, type PhotoMime, photoMime } from '~/data/noteMedia'
 import type { NoteErrorCode, NoteMessage, NoteQuote, NoteReaction, NotesChapter, NotesRoom, NoteVisibility, NotesSummary } from '~/data/notes'
 import { isNoteLevel } from '~/utils/noteVisibility'
 import { isChapterSegment, notesPath, WHOLE_SEGMENT } from '~/utils/notesRoute'
@@ -105,15 +105,15 @@ export function visibilityOfJob(job: SendJob): NoteVisibility {
 export function notePhotoOfJob(job: SendJob): PhotoJobMedia | null {
   const media = job.kind === 'photo' ? (job.media as Partial<PhotoJobMedia> | null | undefined) : null
   const mime = media?.mime
-  if (!media || photoMime(String(mime ?? '')) !== mime || typeof media.width !== 'number' || typeof media.height !== 'number' || media.width < 1 || media.height < 1) return null
+  if (!media || photoMime(String(mime ?? '')) !== mime || typeof media.width !== 'number' || typeof media.height !== 'number' || !photoDimensionsOk(media.width, media.height)) return null
   return { mime: mime as PhotoMime, width: Math.round(media.width), height: Math.round(media.height) }
 }
 
 /** What a queue job carries of a GIF, or null for a job that is not shaped like one (it is sent as nothing). */
 export function noteGifOfJob(job: SendJob): { url: string; width: number; height: number } | null {
   const gif = job.kind === 'gif' ? (job.media as { url?: unknown; width?: unknown; height?: unknown } | null | undefined) : null
-  if (!gif || typeof gif.url !== 'string' || !gifUrlOk(gif.url)) return null
-  return { url: gif.url, width: Math.round(Number(gif.width)) || 1, height: Math.round(Number(gif.height)) || 1 }
+  if (!gif || typeof gif.url !== 'string' || !gifUrlOk(gif.url) || typeof gif.width !== 'number' || typeof gif.height !== 'number' || !gifDimensionsOk(gif.width, gif.height)) return null
+  return { url: gif.url, width: Math.round(gif.width), height: Math.round(gif.height) }
 }
 
 export function pendingNote(job: SendJob, me: string, name: string | null, quote: NoteQuote | null = null): NoteBubble {

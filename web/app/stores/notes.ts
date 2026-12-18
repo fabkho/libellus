@@ -23,8 +23,9 @@ import { notePath, type VoiceMime } from '~/data/noteVoice'
 import { useSessionStore } from '~/stores/session'
 import { notesPeekKey, notesQueueKey } from '~/utils/notesStorage'
 import { byInstantThenId, mergeNote, noteJob, noteGifJob, noteGifOfJob, notePhotoJob, notePhotoOfJob, noteVoiceJob, noteVoiceOfJob, pageCursor, noteSendKey, pendingNote, sentNote, tombstoneNote, visibilityOfJob, type NoteBubble } from '~/utils/notes'
-import { gifUrlOk, notePhotoPath, PHOTO_MAX_BYTES, photoMime, type PhotoMime, type PreparedPhoto } from '~/data/noteMedia'
-import { klipySearch } from '~/data/klipy'
+import { gifDimensionsOk, gifUrlOk, notePhotoPath, PHOTO_QUEUE_MAX_AGE_MS } from '~/data/noteMedia'
+import { prepareNotePhoto } from '~/data/photo'
+import { klipySearch, type GifInvoke } from '~/data/klipy'
 import { toggledReaction } from '~/utils/roomThread'
 import { levelRank, rememberedLevel, rememberLevel } from '~/utils/noteVisibility'
 
@@ -402,8 +403,8 @@ export const useNotesStore = defineStore('notes', () => {
     if (voice && Date.now() - Date.parse(job.createdAt) > VOICE_QUEUE_MAX_AGE_MS) return { ok: false, retry: false, error: 'voice_missing', field: null }
     const photo = voice ? null : notePhotoOfJob(job)
     const gif = voice || photo ? null : noteGifOfJob(job)
-    // A photo that waited too long is not posted: its object may be swept already (the recording's own age rule). A GIF has no object and waits as long as it likes.
-    if (photo && Date.now() - Date.parse(job.createdAt) > VOICE_QUEUE_MAX_AGE_MS) return { ok: false, retry: false, error: 'photo_missing', field: null }
+    // A photo that waited too long is not posted: its object may be swept already (`PHOTO_QUEUE_MAX_AGE_MS`). A GIF has no object and waits as long as a text note.
+    if (photo && Date.now() - Date.parse(job.createdAt) > PHOTO_QUEUE_MAX_AGE_MS) return { ok: false, retry: false, error: 'photo_missing', field: null }
     const answer = photo
       ? await r.sendPhoto({
           roomId: job.conversationId,
@@ -581,10 +582,10 @@ export const useNotesStore = defineStore('notes', () => {
   /** A recording that is not stored yet: its bytes (in memory only) and the send it will become. */
   type VoiceUpload = { blob: Blob; mime: VoiceMime; job: SendJob }
   /** A photo that is not stored yet: its bytes (in memory only) and the send it will become. */
-  type PhotoUpload = { blob: Blob; mime: PhotoMime; job: SendJob }
+  type PhotoUpload = { blob: Blob; mime: 'image/jpeg'; job: SendJob }
   const photoUploads = new Map<string, PhotoUpload>()
   const uploads = new Map<string, VoiceUpload>()
-  /** The device's own copy of a recording she sent, by client id (a `blob:` URL): she plays it from here, nothing is signed for it. */
+  /** The device's own copy of a recording or prepared photo, by client id (a `blob:` URL): nothing is signed for the optimistic bubble. */
   const previews = ref<Record<string, string>>({})
   const previewOf = (clientId: string | null): string | null => (clientId ? (previews.value[clientId] ?? null) : null)
   /** The URL a recording was signed for, by object name: reused while it lives (`VOICE_URL_REUSE_MS`). */
@@ -679,7 +680,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   /** Sends a refused note again (the refusal is forgotten, the bubble is on its way). */
   async function retry(roomId: string, sectionId: string, clientId: string) {
-    // A recording that was not stored: stored again from the copy in memory, then posted.
+    // A recording or prepared photo that was not stored: stored again from the copy in memory, then posted.
     const pending = uploads.get(clientId) ?? photoUploads.get(clientId)
     if (pending) {
       const bubble = messagesOf(roomId, sectionId).find((m) => m.clientId === clientId && m.state === 'failed')
@@ -721,29 +722,32 @@ export const useNotesStore = defineStore('notes', () => {
   // ---- photos and GIFs
 
   /**
-   * Sends a photo (the rail's Photo chip), at any audience: refused when it is too big or of a type the bucket does not take; otherwise a bubble at
-   * once (her own copy of the picture, never signed), the object stored (`uploadPhoto`) and its post queued. The same offline queue, retry and
-   * discard as a recording; a reload loses the copy in memory and the sweep takes the orphaned object (`private.buddy_voice_trash`).
+   * Sends a picked photo (the rail's Photo chip), at any audience. The shared pipeline finishes before a bubble or queue job exists:
+   * a type/size/read failure comes straight back to the page. Success makes an optimistic bubble from the prepared JPEG (never the
+   * original), stores that JPEG (`uploadPhoto`) and queues its post. Retry and discard keep the prepared copy; a reload loses an
+   * unstored copy, and the sweep takes an orphaned object (`private.buddy_voice_trash`).
    */
   async function sendPhoto(
     roomId: string,
     sectionId: string,
-    photo: PreparedPhoto,
+    file: Blob,
     visibility: NoteVisibility,
     { replyTo = null, quote = null, spoiler = false }: { replyTo?: string | null; quote?: NoteBubble['quote']; spoiler?: boolean } = {},
   ): Promise<NoteSend> {
     const member = me.value
     if (!member) return { ok: false, error: 'not_signed_in' }
-    const mime = photoMime(photo.mime)
-    if (!mime || !(photo.width >= 1) || !(photo.height >= 1)) return { ok: false, error: 'photo_type' }
-    if (photo.blob.size > PHOTO_MAX_BYTES) return { ok: false, error: 'photo_large' }
     const since = epoch
+    const prepared = await prepareNotePhoto(file)
+    if (stale(since) || me.value !== member) return { ok: false, error: 'not_signed_in' }
+    if (!prepared.ok) return { ok: false, error: prepared.error }
+    const photo = prepared.photo
+    if (photo.mime !== 'image/jpeg' || photo.blob.type !== 'image/jpeg') return { ok: false, error: 'photo_invalid' }
     await ensureQueue()
-    if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
+    if (stale(since) || me.value !== member || !queue) return { ok: false, error: 'not_signed_in' }
     const clientId = newId()
-    const job = notePhotoJob({ roomId, sectionId, clientId, replyTo, createdAt: new Date().toISOString() }, { mime, width: photo.width, height: photo.height }, visibility, spoiler)
+    const job = notePhotoJob({ roomId, sectionId, clientId, replyTo, createdAt: new Date().toISOString() }, { mime: photo.mime, width: photo.width, height: photo.height }, visibility, spoiler)
     previews.value[clientId] = URL.createObjectURL(photo.blob)
-    photoUploads.set(clientId, { blob: photo.blob, mime, job })
+    photoUploads.set(clientId, { blob: photo.blob, mime: photo.mime, job })
     mergeNote(thread(roomId, sectionId).messages, pendingNote(job, member, nameOf(), quote))
     void uploadPhoto(clientId)
     return { ok: true, clientId }
@@ -789,7 +793,7 @@ export const useNotesStore = defineStore('notes', () => {
   ): Promise<NoteSend> {
     const member = me.value
     if (!member) return { ok: false, error: 'not_signed_in' }
-    if (!gifUrlOk(gif.url) || !(gif.width >= 1) || !(gif.height >= 1)) return { ok: false, error: 'gif_invalid' }
+    if (!gifUrlOk(gif.url) || !gifDimensionsOk(gif.width, gif.height)) return { ok: false, error: 'gif_invalid' }
     const since = epoch
     await ensureQueue()
     if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
@@ -830,11 +834,13 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /** The GIF picker's provider (data/klipy.ts, through the `klipy-gif` function): a page of GIFs, or a code the page words. */
-  const gifSearch = klipySearch(async (body) => {
-    if (!backend) return { data: null, error: { message: 'no backend' } }
-    return (await Promise.resolve(backend.functions.invoke('klipy-gif', { body })).catch(() => null)) ?? { data: null, error: { message: 'fetch failed' } }
-  })
-
+  const invokeGif: GifInvoke = async (body) => {
+    if (!backend || !online.value) throw new Error('offline')
+    const answer = await backend.functions.invoke('klipy-gif', { body })
+    if (!online.value) throw new Error('offline')
+    return answer
+  }
+  const searchGifs = (q: string, page: number, feed: string, locale?: string) => klipySearch(invokeGif, (code) => code, locale)(q, page, feed)
   // ------------------------------------------------------------------ talking
 
   /** Her reaction: at once on the note, the database's answer settles it (a refusal puts the old one back). */
@@ -873,9 +879,10 @@ export const useNotesStore = defineStore('notes', () => {
     const list = thread(roomId, sectionId).messages
     const at = list.findIndex((m) => m.id === noteId)
     if (at >= 0 && !list[at]!.deletedAt) {
-      // A voice note's sound goes with it: the copy on this device and the URL signed for it.
+      // A voice note's sound or photo goes with it: the copy on this device and any URL signed for it.
       const gone = list[at]!
       if (gone.voice?.path) signed.delete(gone.voice.path)
+      if (gone.media?.path) signed.delete(gone.media.path)
       if (gone.clientId) dropPreview(gone.clientId)
       list[at] = tombstoneNote(gone, new Date().toISOString())
       const chapter = roomById(roomId)?.room.chapters.find((c) => c.id === sectionId)
@@ -921,6 +928,7 @@ export const useNotesStore = defineStore('notes', () => {
     publicEnabled.value = false
     configLoaded.value = false
     uploads.clear()
+    photoUploads.clear()
     for (const clientId of Object.keys(previews.value)) dropPreview(clientId)
     signed.clear()
     peekMemo = null
@@ -981,7 +989,7 @@ export const useNotesStore = defineStore('notes', () => {
     photoUrl,
     signPhoto,
     mediaFailed,
-    searchGifs: gifSearch,
+    searchGifs,
     retry,
     discard,
     kick,
