@@ -337,8 +337,8 @@ postgres`, or Studio at http://127.0.0.1:55323).
 `--service` (`edge`, `functions`, `function-edge`, `auth`, `postgres`, `storage`, …; `supabase logs sources
 --remote` lists them), `--level`, `--search` and `--since 30m` / `--from`…`--to` (a hosted read spans at most
 24 hours) narrow it. An interactive terminal opens a viewer; `--output-format text` or `json` is one read that
-exits, the form an agent wants. Hosted reads need the token's `analytics_logs_read` scope, which the deploy's
-`SUPABASE_ACCESS_TOKEN` has.
+exits, the form an agent wants. Hosted reads need the `analytics_logs_read` scope on the access
+token; a PAT without it answers 403, so give the deploy's `SUPABASE_ACCESS_TOKEN` that scope when it reads logs.
 
 **One request on the API side.** Every API response carries `sb-request-id`; the gateway, Auth, Storage and Edge
 Functions log it (Postgres does not), so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, never both,
