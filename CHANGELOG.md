@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.55.3](https://github.com/fabkho/libellus/compare/v1.55.2...v1.55.3) (2026-12-18)
+
+
+### Fixes
+
+* **scripts:** make the restore push advice target-neutral ([8a314a3](https://github.com/fabkho/libellus/commit/8a314a3fdb0d3e596ba86a8f888f34fddb4fc7fc))
+* **scripts:** push the restore's migrations into the restore target ([24b4006](https://github.com/fabkho/libellus/commit/24b40066fc287bd3278936f0ad650e58494a7921))
+* **web:** edit title and author in own edition ([8ebcb79](https://github.com/fabkho/libellus/commit/8ebcb79495ff89a0ce1591bb185978adee9da8bb))
+* **web:** find and distinguish every edition ([72218b8](https://github.com/fabkho/libellus/commit/72218b8523ce57e0ce6e76fb4cf6bf6b5ea74157))
+* **web:** resolve manual book authors by name ([240c7c6](https://github.com/fabkho/libellus/commit/240c7c63bada40510ebc76a5140eb244cb0f8763))
+
 ## [1.55.2](https://github.com/fabkho/libellus/compare/v1.55.1...v1.55.2) (2026-12-17)
 
 
