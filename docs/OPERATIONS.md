@@ -144,9 +144,9 @@ Versioning starts at **1.0.0**: `main` as it was when releases began (`bootstrap
 
 One person runs the instance, the owner, and only the owner sees a few screens: today the
 client error log (Profile → Account → Errors, [Client errors](#client-errors)), the waitlist
-(Profile → Account → Waitlist, [Waitlist](#waitlist)), the feedback members send from Profile → Contact
+(Profile → Account → Waitlist, [Waitlist](#waitlist)), **Edit book** (Profile → Account → Edit book), the feedback members send from Profile → Contact
 (Profile → Feedback, the table `public.feedback`) and Your shelf with Regal. No other member may
-read the error log, the waitlist or the feedback, whatever the app shows: the database refuses them. Nothing is on
+use those owner screens or call their functions, whatever the app shows: the database refuses them. Nothing is on
 until the owner is named, once, in two places that have to agree:
 
 1. **The database** knows its owner from one row, `private.instance_owner`, empty after the
@@ -158,7 +158,7 @@ until the owner is named, once, in two places that have to agree:
    ```
 
    This is what protects the data: `owner_client_errors`, `owner_client_error_detail` and the
-   `owner_waitlist*` functions raise `not_owner` for every other caller, whatever the app shows. It is
+   `owner_waitlist*` and `owner_book_*` functions raise `not_owner` for every other caller, whatever the app shows. It is
    not `private.shelf_publish.owner_id` (the Regal shelf's publish trigger; the shelf can be off and
    the owner still named), though on this instance both are the same person.
 2. **The web build** shows the screens to the member whose auth user id is `NUXT_PUBLIC_SHELF_OWNER_ID`
@@ -169,6 +169,8 @@ until the owner is named, once, in two places that have to agree:
 Left empty, nobody is the owner: no row, no page, and the database refuses every call. The same holds
 for a restored project until the first step is done again (it is in the backup with `private`, but check
 that `private.instance_owner` names the right member).
+
+**Edit book** (Profile → Account → Edit book) looks up a shared Catalogue Book by ISBN-10 or ISBN-13 and saves its cover and facts directly to the shared row; every member sees them on the next load. The owner may choose any https cover URL up to 2000 characters. Each edited field is recorded in `books.owner_edited_fields`: later enrichment, catalogue checks and cover upgrades preserve it, while fields the owner did not edit keep their usual null-only fills. There is no member suggestion or approval flow.
 
 ## Client errors
 
