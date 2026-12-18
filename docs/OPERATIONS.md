@@ -341,9 +341,9 @@ exits, the form an agent wants. Hosted reads need the token's `analytics_logs_re
 `SUPABASE_ACCESS_TOKEN` has.
 
 **One request on the API side.** Every API response carries `sb-request-id`; the gateway, Auth, Storage and Edge
-Functions log it (Postgres does not), so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, not with
-`--service`, `--resource`, `--kind`, `--level`, `--search` or `--stack`; `--since`/`--from`/`--to` still apply)
-assembles what happened:
+Functions log it (Postgres does not), so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, never both,
+and neither with `--service`, `--resource`, `--kind`, `--level`, `--search` or `--stack`; `--since`, `--from` and
+`--to` still apply) assembles what happened:
 
 ```sh
 supabase logs --remote --since 24h --output-format json --sql "select source, timestamp, event_message from logs where log_attributes['request_id'] = '<sb-request-id>' order by timestamp"
@@ -862,7 +862,7 @@ object (so the most a member can leave unsent for the sweep is 60 MB). **Not in 
 the profile photos, the recordings are not in it): a restored database has the messages and no sound, which the bubble says ("Playing did not work").
 
 **Storage versioning stays off on all three buckets.** Supabase Storage's per-bucket Object Versioning (public
-alpha, Dec 2026) keeps an overwritten or deleted object as a noncurrent version behind a delete marker: on
+alpha, Dec 2026) keeps an overwritten object as a noncurrent version and a deleted one behind a delete marker: on
 `buddy-voice` or `note-voice` it would keep the audio the sweep deleted — against "No audio outlives its
 message" and account deletion — and on `avatars` it would keep a photo a member removed. Nothing here
 overwrites a voice recording and only the sweep deletes them, so there is nothing to recover either. (The
