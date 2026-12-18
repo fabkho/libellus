@@ -1,4 +1,4 @@
-import type { AuthorHero, AuthorPage, BookAuthor, CreditHit, LifeDate } from '~/data/enrich/authors'
+import type { AuthorHero, AuthorPage, BookAuthor, CreditHit, CreditsAsk, LifeDate } from '~/data/enrich/authors'
 import type { BookSeriesPlace, StartedSeries } from '~/data/enrich/series'
 import type { WorkCard } from '~/data/enrich/works'
 import type { CoverSize } from './cover'
@@ -175,6 +175,24 @@ export function sameName(a: string, b: string): boolean {
       .replace(/[.\s]+/g, ' ')
       .trim()
   return norm(a) === norm(b)
+}
+
+/**
+ * The credits a Book page asks its authors by: the work, credited names and
+ * Open Library ids the edition gave. The hero line and More from the author
+ * share this ask, so a Manual book resolves by name through the same path.
+ */
+export function creditsAsk(
+  names: readonly string[],
+  workKey?: string | null,
+  keys?: Readonly<Record<string, string>>,
+): CreditsAsk {
+  return { workKey: workKey ?? null, names, keys: keys ?? {} }
+}
+
+/** The Catalogue's linked authors when it has any, else the authors its credits resolved. */
+export function linkedAuthors(linked: readonly BookAuthor[] | undefined, credited: readonly BookAuthor[] | undefined): readonly BookAuthor[] {
+  return linked?.length ? linked : (credited ?? [])
 }
 
 /**

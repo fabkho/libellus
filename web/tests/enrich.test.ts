@@ -3,6 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { BookSnapshot } from '@/data/books'
 import { createAuthors, createBookGenres, createSeries } from '@/data/enrich'
 import { createLibrary } from '@/data/library'
+import { createManualBooks } from '@/data/manualBooks'
+import { creditedAuthors, creditsAsk, linkedAuthors, moreFromAuthor, rowAuthorKey } from '@/utils/enrich'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
@@ -298,5 +300,41 @@ describe('the author page', () => {
     expect(page.stale).toBe(false)
     expect(await authors.page('Q1')).toEqual({ data: null, error: null })
     expect(await createAuthors(member.client, { online: () => false }).refresh(AUTHOR)).toEqual({ data: null, error: 'offline' })
+  })
+})
+
+describe('More from the author on a Manual book', () => {
+  it('resolves its first author by name and has other works to render', async () => {
+    const { member } = await reader()
+    const manual = (await createManualBooks(member.client).addManualBook({ title: runTitle('My Manual Book'), author: 'ann  LECKIE-test' })).data!
+    const authors = createAuthors(member.client)
+    const own = (await authors.forBook(manual.book.id)).data ?? []
+    expect(own).toEqual([])
+
+    const ask = creditsAsk(manual.book.authors, manual.book.openLibraryWorkKey, manual.book.authorKeys)
+    const hits = (await authors.forCredits(ask)).data!
+    const linked = linkedAuthors(own, creditedAuthors(ask.names, ask.keys, hits))
+    const key = rowAuthorKey(linked)
+    expect(key).toBe(AUTHOR)
+
+    const page = (await authors.page(key!)).data
+    const more = moreFromAuthor(page, { bookId: manual.book.id, key: manual.book.id, isbn13: manual.book.isbn13, title: manual.book.title })
+    expect(more?.author.key).toBe(AUTHOR)
+    expect(more?.works.length).toBeGreaterThan(0)
+  })
+
+  it('has no section when its author name resolves to nobody', async () => {
+    const { member } = await reader()
+    const manual = (await createManualBooks(member.client).addManualBook({ title: runTitle('Unknown Author Book'), author: runTitle('Nobody Known') })).data!
+    const authors = createAuthors(member.client)
+    const own = (await authors.forBook(manual.book.id)).data ?? []
+    const ask = creditsAsk(manual.book.authors, manual.book.openLibraryWorkKey, manual.book.authorKeys)
+    const hits = (await authors.forCredits(ask)).data!
+    const linked = linkedAuthors(own, creditedAuthors(ask.names, ask.keys, hits))
+
+    expect(own).toEqual([])
+    expect(hits).toEqual([])
+    expect(rowAuthorKey(linked)).toBeNull()
+    expect(moreFromAuthor(null, { bookId: manual.book.id, key: manual.book.id, isbn13: manual.book.isbn13, title: manual.book.title })).toBeNull()
   })
 })

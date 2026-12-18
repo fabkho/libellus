@@ -24,7 +24,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const authors = useAuthorsStore()
 
-const credits = computed(() => ({ workKey: props.workKey ?? null, names: props.names, keys: props.authorKeys ?? {} }))
+const credits = computed(() => creditsAsk(props.names, props.workKey, props.authorKeys))
 // The Catalogue's own links, then (when it has none) the credits asked for by what the page knows.
 watch(
   () => [props.bookId, JSON.stringify(credits.value)],
@@ -38,7 +38,7 @@ watch(
 )
 const linked = computed(() => {
   const own = props.bookId ? authors.ofBook(props.bookId) : undefined
-  return own?.length ? own : (authors.ofCredits(credits.value) ?? [])
+  return linkedAuthors(own, authors.ofCredits(credits.value))
 })
 const parts = computed(() => authorParts(props.names, linked.value, t('common.etAl')))
 </script>
