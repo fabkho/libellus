@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Her privacy (social v1, U1; Profile → Friends → Privacy). Private account first: on by default, she
+// Her privacy (social v1, U1; Settings → Friends → Privacy). Private account first: on by default, she
 // approves each follower; turning it off asks first (it accepts every request waiting) and turning it
 // on writes at once. Then what followers see, seven switches written one by one as she turns them,
 // what never shows, and Blocked, which opens the list of members she blocked. Every change is what the

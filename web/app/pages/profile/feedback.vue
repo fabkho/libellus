@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Feedback, for the instance's owner: what members sent from Profile → Contact (a bug, a feature request,
-// something else), newest first, thirty at a time (Show older). Reached from the Profile's Feedback row; only
+// Feedback, for the instance's owner: what members sent from Settings → Account → Contact (a bug, a feature request,
+// something else), newest first, thirty at a time (Show older). Reached from Settings' Owner group (its Feedback row); only
 // the owner's account has it (stores/feedback.ts), and for anyone else the address is a page that doesn't
 // exist (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses
 // them as well (`not_owner`).
@@ -36,7 +36,7 @@ useHead({ title: () => `${t('feedback.title')} · ${t('app.name')}` })
 
 function back() {
   if (window.history.state?.back) router.back()
-  else void navigateTo('/profile')
+  else void navigateTo('/profile/settings')
 }
 
 onMounted(() => void store.load())

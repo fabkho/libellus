@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The member's profile photo (issue #156): picked, cropped to a circle and
-// uploaded from the Profile — its Account's Photo row and the hero's avatar
+// uploaded from the Settings Account group's Photo row and the Profile hero's avatar
 // both call `start()`. Without a photo that opens the device's picker at once
 // (in the tap: browsers only open it from one); with one, the sheet `photo`
 // shows it with Choose another and Remove photo. A picked picture opens the
