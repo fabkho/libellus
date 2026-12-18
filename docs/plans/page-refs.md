@@ -5,15 +5,16 @@ the page number, then a colon, then what I want to say about that page. I want t
 auto-detected." So `S120: the sentence that struck me` is written today and comes out as plain text; a note should
 show the reference as a chip and leave the words alone. Lines come too, later: `S120 L21`.
 
-Status: **the parser, the chip in both threads, and the reference recognised while it is typed** (slices 1–3, below).
+Status: **the parser, the chip in both threads, and the reference recognised in the shared composer rail** (slices 1–3, below; rail details in `docs/plans/composer-rail.md`).
 A note's words — and a buddy read's message's — are drawn as they were typed, with each reference a chip
 (`components/notes/PageRef.vue`, the owner's direction A of `docs/prototypes/page-refs/chips.html`); it is a **label** — no
-tap, no link, and no ring until a reader's EPUB can confirm the page. While she types, a strip over the composer shows the
-same chips (`components/notes/PageRefStrip.vue`). No database change and no column: the body a note was written in stays the
-only thing stored, and `utils/pageRefs.ts` reads references out of it at render time. `tests/page-refs.test.ts` pins every
-marker and every refusal below; `tests/page-ref-chip.test.ts` and `e2e/notes-page-ref.spec.ts` pin the chip itself,
-`e2e/buddy-page-ref.spec.ts` the same chip in a buddy read, and `tests/page-ref-announce.test.ts` with
-`e2e/notes-page-ref-strip.spec.ts` the preview strip.
+tap, no link, and no ring until a reader's EPUB can confirm the page. While she types, the Notes composer's shared
+rail (`components/notes/NotesComposerRail.vue`) shows the same chips ahead of its Photo/GIF/Spoiler tools. No database
+change and no column for references: the body a note was written in stays the only thing stored, and `utils/pageRefs.ts`
+reads references out of it at render time. `tests/page-refs.test.ts` pins every marker and every refusal below;
+`tests/page-ref-chip.test.ts` and `e2e/notes-page-ref.spec.ts` pin the chip itself, `e2e/buddy-page-ref.spec.ts` the
+same chip in a buddy read, and `tests/page-ref-announce.test.ts` with `e2e/notes-composer-rail.spec.ts` the rail's
+announcement, stable identities and enter/leave/move behavior.
 
 ## Render time, not a column
 
@@ -64,28 +65,28 @@ initial: no digit follows an initial in ordinary prose. All of it, with reasons,
    exactly what it drew (`e2e/notes-page-ref.spec.ts` proves it), and the quote the card draws is byte for byte what the base's
    default body drew before. `components/notes/PageRef.vue` is reused as it is (same label, same accessible names), and her own
    ink message inverts the chip's words as a note's does. `web/e2e/buddy-page-ref.spec.ts` is the flow.
-3. **The reference recognised while it is typed — landed.** The approach is a **preview strip** over the composer's capsule —
+3. **The reference recognised while it is typed — landed in the shared rail.** The approach is the **fixed 34 px rail** over the composer's capsule —
    not a chip inside the field: the chip's own styling moves glyphs, so an overlay mirror cannot draw it, and `@fabkho/ui`
-   `Composer.vue` is a `<textarea>` and stays one. `components/notes/PageRefStrip.vue` reads the draft (`findPageRefs`) and
+   `Composer.vue` is a `<textarea>` and stays one. `components/notes/NotesComposerRail.vue` reads the draft (`findPageRefs`) and
    draws one `NotesPageRef` per reference — the thread's own chip, no second styling, its localised accessible name for free —
-   over the capsule and under the Everyone line, in the **new-note composer only** (the edit bar is a compact capsule rewriting
-   one existing note and gets none). The field is never touched: the parser is only read, and nothing goes inside the field.
-   **Motion** (docs/MOTION.md): the row's **height animates too** — the room opens over `standard` when the first reference is
-   recognised and closes over `exit` when the last is gone (`UiReveal`), and while any reference is in the draft the row stands
-   at the height its chips need and only the chips fade (`<TransitionGroup>`, as Home's Tally draws its marks: `standard` in,
-   `exit` out). Nothing moves mid-word — a reference being completed is one chip growing its words, the chips keyed by their
-   place in the draft — and the capsule never moves at all: the dock is bottom-anchored, so the room opens upward into the
-   thread. With Reduce Motion every transition finishes at once and the state still arrives (rule 4; `main.css` cuts them to
-   1 ms). **The announcement** (`role="status"`, `aria-live="polite"`): the recognised references in words — the same names a
-   chip's `aria-label` carries — speaking only when the **set** of references changes and after a debounce of about half a
-   second, so typing `S. 120` says it once and not for `S.`, `S. 1`, `S. 12`, `S. 120`. The decision is the pure function
+   ahead of the Photo/GIF/Spoiler tools, in the **new-note composer only** (the edit bar is a compact capsule rewriting one
+   existing note and gets no rail). The field is never touched: the parser is only read, and nothing goes inside the field.
+   The rail is always present because it carries the tools; its height never animates and the capsule never moves. Reference
+   and tool chips enter over `standard`, leave over `exit`, and slide with a real FLIP `move` transition; a reference being
+   completed keeps one identity while its words grow. Overflow scrolls sideways with a trailing fade, never a second row.
+   With Reduce Motion every transition finishes at once and the state still arrives (rule 4; `main.css` cuts them to 1 ms).
+   **The announcement** (`role="status"`, `aria-live="polite"`) keeps the former strip's frame: the recognised references in
+   words — the same names a chip's `aria-label` carries — speaking only when the **set** changes and after a debounce of about
+   half a second, so typing `S. 120` says it once and not for `S.`, `S. 1`, `S. 12`, `S. 120`. The decision is the pure function
    `pageRefSetChanged` in `utils/pageRefAnnounce.ts` (with `pageRefNames` for the words), tested in
-   `tests/page-ref-announce.test.ts` without a browser. `e2e/notes-page-ref-strip.spec.ts` runs the flow twice — under Reduce
-   Motion and with motion.
+   `tests/page-ref-announce.test.ts` without a browser. `e2e/notes-composer-rail.spec.ts` runs the flow twice — under Reduce
+   Motion and with motion — and uses atomic before/after drafts for the insertion/removal identity checks so WebKit caret
+   differences and temporarily invalid intermediate markers are not mistaken for rail behavior. See
+   `docs/plans/composer-rail.md` for the tools and media flows; Scan page/OCR remains `docs/plans/page-scan.md`.
 4. **A quiet hairline under the reference, inside the field — optional, not attempted.** A paint-only mirror over the
    textarea (`text-decoration` or a `box-shadow` line, which move no glyph) is the only in-field route that keeps the native
    field; the chip's own styling cannot be mirrored. It ships only if its alignment is measured to be honest, and it is
-   dropped otherwise — the preview strip already does the useful part.
+   dropped otherwise — the shared rail already does the useful part.
 
 ## Open questions for the owner
 

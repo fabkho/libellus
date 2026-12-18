@@ -434,7 +434,7 @@ the same: a cron that stops leaves no red run behind, only a gap in Actions → 
 | | `pg_cron` jobs and `pg_net`'s queue: the migrations schedule the jobs again |
 | | `public.google_books_cache` (the schema is in it, the rows are not): Google's terms let an answer be kept a day at most and a backup lives 35 days, and its keys are search words members typed (`NO_DATA` in `scripts/backup-db.sh`) |
 
-**Voice recordings are not in the backup** either (the private buckets `buddy-voice` and `note-voice`: a restored database has the messages and notes, with their lengths and waveforms, and no sound; docs/OPERATIONS.md, "Voice messages").
+**Voice recordings and photo-note objects are not in the backup** either (the private buckets `buddy-voice`, `note-voice` and `note-photo`: a restored database has the messages and notes, with their lengths, waveforms and media dimensions, but no sound or picture; docs/OPERATIONS.md, "Voice messages").
 
 **Profile photos are not in the backup.** They live in Supabase Storage (the private bucket `avatars`,
 created by `supabase/migrations/20261009120000_avatars.sql`), and a database dump holds only the rows
@@ -751,6 +751,8 @@ frees one; chapter changes (set, add) 20 a day; reactions 60 a minute; reports b
 The ledger of moves to Everyone, chapter changes and reactions is `private.note_calls` (kinds `public`, `chapters`, `react`);
 each call clears that member's rows of that kind older than the window.
 
+**Photo and GIF media** share the `private.note_rate` ledger's `media` (30/min) and `media_day` (200/day) counters, on top of the note counters above; the `klipy-gif` function has its own 30 calls/min member limit. A prepared photo and its `note-photo` object are at most 2 MB.
+
 ## Realtime
 
 Buddy reads go live over Realtime Broadcast, one **private** channel per member: topic `member:<her id>`
@@ -779,6 +781,8 @@ that bucket's rows only), and a note's audio waits in the queue until the new fu
 bucket. Look at both: `select bucket, path, attempts, queued_at from private.buddy_voice_trash where attempts >= 20;`. The limits of a note's
 recording are a buddy message's: 10 voice notes a minute and 100 a day (on top of the 30 a minute and 300 a day of every note), at most **20 uploads an
 hour**, 3 MB; an upload no note points at is swept after 6 hours, an object a note points at never. **Not in a backup**, like the others.
+
+**Photo notes share the same trash queue and sweep.** A prepared JPEG lives in the private **`note-photo`** bucket (2 MB), named `<author id>/<room id>/<client id>.jpg`. Delete, owner removal and account deletion clear the note's media columns and enqueue the object in `private.buddy_voice_trash`; the hourly full run also queues an unattached upload after 6 hours, while the app expires a stored photo's send job after 4 hours. `public.voice_sweep_batch` and `buddy-voice-sweep`'s `BUCKETS` include `note-photo`, so the existing token, function address, Vault secret, kick and two pg_cron jobs need no new setup — deploy the updated function with the migration. Photo + GIF posting shares the 30/min and 200/day media ledger above. **Not in a backup**, like the voice objects.
 
 A member records up to two minutes in a buddy read's thread; the sound is an object in the **private** bucket `buddy-voice`
 (3 MB an object; `audio/mp4`, `audio/webm`, `audio/ogg`), named `<read id>/<author id>/<client id>.<m4a|webm|ogg>`. Who may
@@ -831,8 +835,8 @@ or hourly job, or the check below). So set it up **before the release that carri
    on the other kind of device, delete both, and see the objects leave the bucket (Storage, `buddy-voice`) and the queue empty,
    **before announcing the feature**.
 
-**Watch** (Storage page): the size of `buddy-voice` and `note-voice` (a two-minute recording is about 0.7 MB; Free: 1 GB for all of Storage, covers
-excluded) and its egress (a play downloads the recording; Free: 5 GB a month). The limits that keep it small: 10 voice messages
+**Watch** (Storage page): the size of `buddy-voice`, `note-voice` and `note-photo` (a two-minute recording is about 0.7 MB; Free: 1 GB for all of Storage, covers
+excluded) and their egress (a play or photo view downloads the object; Free: 5 GB a month). The limits that keep it small: 10 voice messages
 a minute and 100 a day a member (on top of the 30 a minute and 600 a day of every message), at most 20 uploads an hour, 3 MB an
 object (so the most a member can leave unsent for the sweep is 60 MB). **Not in a backup** (the nightly dump is the database; like
 the profile photos, the recordings are not in it): a restored database has the messages and no sound, which the bubble says ("Playing did not work").

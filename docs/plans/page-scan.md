@@ -25,7 +25,7 @@ they settle the flow and selection interaction only.
   and drag-handle model is the template). Retake and Discard stay in the bottom bar; Discard confirms.
 - **Composer entry**: the mock mirrors the real `UiComposer` (glass tool chips above the capsule, audience
   in the split send button, `@fabkho/ui` 0.13.3 icon-only tab); **Scan page sits in the same shared 34 px
-  rail as Photo/GIF/Spoiler, after them** (see `docs/plans/composer-rail.md`).
+  rail as Photo/GIF/Spoiler, after them** (the rail is implemented; see `docs/plans/composer-rail.md`; OCR itself remains this follow-up).
 - **Technical direction from the assessment**: on-device OCR with Tesseract.js (`deu+eng` shown in the
   mock's progress line), camera still via `input[capture]` / the native still capture sheet — the reliable
   path on the installed iOS PWA — with the existing barcode scanner's camera handling as reference. No
