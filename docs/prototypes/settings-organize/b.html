@@ -1,0 +1,341 @@
+<!doctype html>
+<!--
+  Idea B: a gear in the Profile's top bar, and one Settings page holding the grouped list.
+  Static mock-up for docs/proposals/settings-organization.md. Not app code: tokens are a copy
+  (tokens.css), the classes imitate the app's own components (base.css).
+  Tap the gear to open Settings; Back returns. Browser Back also works.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Idea B · Gear icon → one Settings page</title>
+<link rel="stylesheet" href="base.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" /></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 8.5A1.5 1.5 0 0 1 6 7h2l1.3-2h5.4L16 7h2a1.5 1.5 0 0 1 1.5 1.5V17A1.5 1.5 0 0 1 18 18.5H6A1.5 1.5 0 0 1 4.5 17z" /><circle cx="12" cy="12.5" r="3.2" /></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15 5.5 18.5 9 9 18.5H5.5V15z" /></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c2.3 2.4 3.3 5 3.3 8s-1 5.6-3.3 8c-2.3-2.4-3.3-5-3.3-8s1-5.6 3.3-8z" /></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9.3" cy="8.8" r="3.3" /><path d="M3.8 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" /><path d="M15.4 6.1a3.3 3.3 0 0 1 .3 6.4M17 14.9c2.1.5 3.5 2.3 3.5 4.6" /></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20.5V4.5M6 5h11l-2.5 4 2.5 4H6" /></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2" /><path d="m4.5 7.5 7.5 6 7.5-6" /></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8" /><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6" /></symbol>
+  <symbol id="i-stack" viewBox="0 0 24 24"><rect x="4" y="7" width="10" height="13" rx="1.2" /><path d="M8 4.5h8.8A1.2 1.2 0 0 1 18 5.7V17" /></symbol>
+  <symbol id="i-ebook" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2" /><path d="M9 8h6M9 11h6M9 14h3.5" /></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4.5v10m-3.5-3.5 3.5 3.5 3.5-3.5" /><path d="M5 14.5v3.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-3.5" /></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H18m-2.5-2.5L18 7l-2.5 2.5" /><path d="M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H6m2.5 2.5L6 17l2.5-2.5" /></symbol>
+  <symbol id="i-signOut" viewBox="0 0 24 24"><path d="M13.5 4.5h-7a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h7" /><path d="M10.5 12h9m-3-3 3 3-3 3" /></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2a.7.7 0 0 1 .7-.7h3.6a.7.7 0 0 1 .7.7V7" /><path d="M6.8 7l.7 11.3a1.2 1.2 0 0 0 1.2 1.2h6.6a1.2 1.2 0 0 0 1.2-1.2L17.2 7M10 10.5v5.5M14 10.5v5.5" /></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1" /><path d="M12 3.6l1.2 2 2.3-.3.6 2.2 2.1 1-.8 2.2.8 2.2-2.1 1-.6 2.2-2.3-.3-1.2 2-1.2-2-2.3.3-.6-2.2-2.1-1 .8-2.2-.8-2.2 2.1-1 .6-2.2 2.3.3z" /></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5v-11M8.5 7 12 3.5 15.5 7" /><path d="M9 10H6.5v10h11V10H15" /></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 4.5h11a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6.8A1.8 1.8 0 0 1 5 17.7V5.6A1.1 1.1 0 0 1 6 4.5z" /><path d="M5 17h13" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" /></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.2 12 4l7.5 6.2V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z" /></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M5 4.5h3.2v15H5zM10.2 4.5h3.2v15h-3.2z" /><path d="m15.4 6.1 3.1-.8 3 13.6-3.1.8z" /></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4.5 4.5" /></symbol>
+</svg>
+
+<div class="mockhead">
+  <div class="k">Idea B · mock · both screens</div>
+  <h1>A gear icon in the Profile's top bar → one Settings page</h1>
+  <p>The Profile has the gear at its top right and no settings below it (scroll the phone to the bottom: the years in review are the last content, then the legal links). Tap the gear to open the Settings page; Back returns. Switches and the two segmented choices work; rows that open a sheet or page elsewhere in the app say so in the note under the phone.</p>
+  <p class="legend"><span class="owner">owner</span> rows render only for the owner's account in the real app (the badge is a mock annotation). <span class="owner">owner · in flight</span> is the Edit book row being built on another branch. The reading sections above the settings are abbreviated (hero, pills, figures, chart, years in review); they are unchanged.</p>
+  <a class="backlink" href="index.html">← Both ideas (index)</a>
+</div>
+
+<div class="stage">
+<div class="phone">
+
+  <!-- SCREEN 1: Profile with the gear and no settings below -->
+  <div class="screen" data-screen="profile">
+    <div class="topbar">
+      <button class="rbtn" type="button" aria-label="Back" data-dest="Back → returns to the tab you opened the Profile from"><span class="round"><svg viewBox="0 0 24 24"><use href="#i-back" /></svg></span></button>
+      <button class="rbtn" type="button" aria-label="Settings" data-go="settings" data-dest="Gear"><span class="round"><svg viewBox="0 0 24 24"><use href="#i-gear" /></svg></span></button>
+    </div>
+
+    <section class="hero">
+      <span class="avatar-ring"><span class="initials">AB</span></span>
+      <h1 class="name">Ada Bell <svg viewBox="0 0 24 24"><use href="#i-pencil" /></svg></h1>
+      <p class="since">Reading here since March 2024</p>
+      <p class="eyebrow library">42 read · 3 reading · 7 want to read</p>
+    </section>
+
+    <div class="pills" data-pills>
+      <button class="pill on" type="button">All</button>
+      <button class="pill" type="button">2026</button>
+      <button class="pill" type="button">2025</button>
+      <button class="pill" type="button">2024</button>
+    </div>
+
+    <dl class="figures-grid">
+      <div class="figcell left top">
+        <dt class="eyebrow">Books</dt>
+        <dd class="v">42</dd>
+        <dd class="l">2 read again · 1 DNF</dd>
+      </div>
+      <div class="figcell right top">
+        <dt class="eyebrow">Pages</dt>
+        <dd class="v">14.2K</dd>
+        <dd class="l">338 a book</dd>
+      </div>
+      <div class="figcell left">
+        <dt class="eyebrow">Average</dt>
+        <dd class="v">4.1</dd>
+        <dd class="l">38 rated</dd>
+      </div>
+      <div class="figcell right">
+        <dt class="eyebrow">Days a book</dt>
+        <dd class="v">5.3</dd>
+        <dd class="l">usually, start to finish</dd>
+      </div>
+    </dl>
+
+    <section class="chart">
+      <div class="chartnav">
+        <div class="seg pillseg" data-chartnav>
+          <span class="opt on">Months</span>
+          <span class="opt">Weeks</span>
+        </div>
+      </div>
+      <div class="cols">
+        <span class="col"><i class="bar" style="height:34%"></i></span>
+        <span class="col"><i class="bar" style="height:48%"></i></span>
+        <span class="col"><i class="bar" style="height:62%"></i></span>
+        <span class="col"><i class="bar" style="height:28%"></i></span>
+        <span class="col"><i class="bar" style="height:54%"></i></span>
+        <span class="col"><i class="bar" style="height:40%"></i></span>
+        <span class="col"><i class="bar" style="height:72%"></i></span>
+        <span class="col"><i class="bar" style="height:58%"></i></span>
+        <span class="col"><i class="bar" style="height:44%"></i></span>
+        <span class="col"><i class="bar lit" style="height:80%"></i></span>
+        <span class="col"><i class="bar" style="height:36%"></i></span>
+        <span class="col"><i class="bar" style="height:66%"></i></span>
+      </div>
+      <div class="xaxis"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+    </section>
+
+    <div class="years">
+      <div class="yearcard"><span class="y">2026</span><span class="s">18 books · 6.1K pages</span></div>
+      <div class="yearcard"><span class="y">2025</span><span class="s">16 books · 5.4K pages</span></div>
+    </div>
+
+    <!-- nothing below: the settings rows (Friends, Share, Account, Contact) live on the Settings page -->
+    <nav class="legal" aria-label="Legal"><span>Privacy</span><span aria-hidden="true">·</span><span>Imprint</span></nav>
+  </div>
+
+  <!-- SCREEN 2: Settings page — one list, grouped with eyebrows, no Advanced split -->
+  <div class="screen" data-screen="settings" hidden>
+    <div class="topbar">
+      <button class="rbtn" type="button" aria-label="Back" data-back><span class="round"><svg viewBox="0 0 24 24"><use href="#i-back" /></svg></span></button>
+      <span class="spacer"></span>
+    </div>
+
+    <header class="pagehead">
+      <h1>Settings</h1>
+      <p>Your friends, what you share, and your account.</p>
+    </header>
+
+    <div class="pagegroups">
+      <section class="sec" style="margin-top:0">
+        <div class="sec-head"><h2 class="eyebrow">Friends</h2></div>
+        <div class="rowgroup">
+          <button class="row" type="button" data-dest="Your friends → opens the Friends feed">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-stack" /></svg>
+            <span class="lbl">Your friends</span>
+            <span class="val"></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasval" type="button" data-dest="People → opens the People page">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-people" /></svg>
+            <span class="lbl">People</span>
+            <span class="val">1 request</span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" data-dest="Your follow link → opens the follow-link sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-share" /></svg>
+            <span class="lbl">Your follow link</span>
+            <span class="val"></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasval" type="button" data-dest="Privacy → opens the privacy sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-lock" /></svg>
+            <span class="lbl">Privacy</span>
+            <span class="val">Private</span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" role="switch" aria-checked="true" data-switch="friends">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-people" /></svg>
+            <span class="lbl">Friends tab</span>
+            <span class="val"><span class="switch" aria-checked="true" aria-hidden="true"><span class="knob"></span></span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="sec" style="margin-top:0">
+        <div class="sec-head"><h2 class="eyebrow">Share</h2></div>
+        <div class="rowgroup">
+          <button class="row hasval" type="button" data-dest="Reading page → opens the Reading page sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-share" /></svg>
+            <span class="lbl">Reading page</span>
+            <span class="val"><em>Off</em></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasph" type="button" data-dest="Book links → opens the Book links sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-globe" /></svg>
+            <span class="lbl">Book links</span>
+            <span class="val"><em>None</em></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasph" type="button" data-dest="Profile links → opens the Your profiles elsewhere sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-people" /></svg>
+            <span class="lbl">Profile links</span>
+            <span class="val"><em>None</em></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="sec" style="margin-top:0">
+        <div class="sec-head">
+          <h2 class="eyebrow">Account</h2>
+          <span class="email" title="ada.bell@example.com">ada.bell@example.com</span>
+        </div>
+        <div class="rowgroup">
+          <button class="row hasph" type="button" data-dest="Photo → opens the Move and scale photo sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-camera" /></svg>
+            <span class="lbl">Photo</span>
+            <span class="val"><em>Add</em></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasval" type="button" data-dest="Name → opens the name sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-pencil" /></svg>
+            <span class="lbl">Name</span>
+            <span class="val">Ada Bell</span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" role="switch" aria-checked="false" data-switch="dark">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-sun" /></svg>
+            <span class="lbl">Dark mode</span>
+            <span class="val"><span class="switch" aria-hidden="true"><span class="knob"></span></span></span>
+          </button>
+          <div class="row">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-globe" /></svg>
+            <span class="lbl">Language</span>
+            <span class="val">
+              <span class="seg" role="radiogroup" aria-label="Language of the app" data-seg="language" data-label="Language" data-effect="switches the app language">
+                <span class="ind"></span>
+                <button class="opt on" type="button" role="radio" aria-checked="true">English</button>
+                <button class="opt" type="button" role="radio" aria-checked="false">Deutsch</button>
+              </span>
+            </span>
+          </div>
+          <button class="row hasval" type="button" data-dest="Ebooks → opens the Ebooks on this device page">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-ebook" /></svg>
+            <span class="lbl">Ebooks</span>
+            <span class="val"><span class="num">3</span></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" data-dest="Import books → opens the Import books page">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-import" /></svg>
+            <span class="lbl">Import books</span>
+            <span class="val"></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" data-dest="Edit book → opens the owner's Edit book page (in flight on another branch)">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-book" /></svg>
+            <span class="lbl">Edit book <span class="owner">owner · in flight</span></span>
+            <span class="val"></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row" type="button" data-dest="Install app → asks the browser to install the app (Android Chrome, once offered)">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-plus" /></svg>
+            <span class="lbl">Install app</span>
+            <span class="val"></span>
+          </button>
+          <button class="row hasval" type="button" data-update>
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-repeat" /></svg>
+            <span class="lbl">Check for new version</span>
+            <span class="val"><span class="num" data-update-value>1.55.2</span></span>
+          </button>
+          <button class="row" type="button" data-dest="Contact → opens the Contact sheet">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-pencil" /></svg>
+            <span class="lbl">Contact</span>
+            <span class="val"></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+        </div>
+        <p class="updateresult" data-update-result hidden></p>
+      </section>
+
+      <section class="sec" style="margin-top:0">
+        <div class="sec-head"><h2 class="eyebrow">Owner</h2></div>
+        <div class="rowgroup">
+          <button class="row" type="button" data-dest="Errors → opens the Errors page">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-flag" /></svg>
+            <span class="lbl">Errors <span class="owner">owner</span></span>
+            <span class="val"><span class="badge">2 new</span></span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasval" type="button" data-dest="Waitlist → opens the Waitlist page">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-mail" /></svg>
+            <span class="lbl">Waitlist <span class="owner">owner</span></span>
+            <span class="val">3 waiting</span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <button class="row hasval" type="button" data-dest="Feedback → opens the owner's Feedback inbox">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-mail" /></svg>
+            <span class="lbl">Feedback <span class="owner">owner</span></span>
+            <span class="val">4 open</span>
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+          </button>
+          <div class="row">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-stack" /></svg>
+            <span class="lbl">Glass <span class="owner">owner</span></span>
+            <span class="val">
+              <span class="seg" role="radiogroup" aria-label="Glass" data-seg="glass" data-label="Glass" data-effect="changes the glassy chrome on this device">
+                <span class="ind"></span>
+                <button class="opt on" type="button" role="radio" aria-checked="true">Strong</button>
+                <button class="opt" type="button" role="radio" aria-checked="false">Medium</button>
+                <button class="opt" type="button" role="radio" aria-checked="false">Off</button>
+              </span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" style="margin-top:0">
+        <div class="rowgroup">
+          <button class="row" type="button" data-dest="Sign out → signs out at once, or asks Sync first when writes are waiting">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-signOut" /></svg>
+            <span class="lbl">Sign out</span>
+            <span class="val"></span>
+          </button>
+          <button class="row danger" type="button" data-dest="Delete account → opens the Delete account confirm">
+            <svg class="ricon" viewBox="0 0 24 24"><use href="#i-trash" /></svg>
+            <span class="lbl">Delete account</span>
+            <span class="val"></span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <button class="verline" type="button" data-dest="What's new → opens the What's new sheet">Version 1.55.2 · <span class="accent">What's new</span></button>
+  </div>
+
+  <!-- the tab bar stays over every pushed screen -->
+  <nav class="tabbar" aria-label="Tabs">
+    <span class="tab on" aria-label="Home"><svg viewBox="0 0 24 24"><use href="#i-home" /></svg></span>
+    <span class="tab" aria-label="Library"><svg viewBox="0 0 24 24"><use href="#i-library" /></svg></span>
+    <span class="tab" aria-label="Friends"><svg viewBox="0 0 24 24"><use href="#i-people" /></svg></span>
+    <span class="tab" aria-label="Search"><svg viewBox="0 0 24 24"><use href="#i-search" /></svg></span>
+  </nav>
+</div>
+</div>
+
+<div class="tapnote" data-tapnote>Tap the gear to open Settings; switches and choices work; rows that open a sheet or page elsewhere in the app say what they open here.</div>
+<script src="mock.js"></script>
+</body>
+</html>
