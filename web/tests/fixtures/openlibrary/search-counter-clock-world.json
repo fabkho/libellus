@@ -1,0 +1,29 @@
+{
+  "numFound": 1,
+  "start": 0,
+  "q": "Counter-Clock World",
+  "docs": [
+    {
+      "key": "/works/OL2172429W",
+      "title": "Counter-Clock World",
+      "author_name": ["Philip K. Dick"],
+      "first_publish_year": 1967,
+      "cover_i": 2101,
+      "cover_edition_key": "OL21316262M",
+      "editions": {
+        "numFound": 1,
+        "docs": [
+          {
+            "key": "/books/OL21316262M",
+            "title": "Counter-Clock World",
+            "isbn": ["0839824858"],
+            "cover_i": 2101,
+            "language": ["eng"],
+            "publish_date": ["1967"],
+            "publisher": ["Berkley"]
+          }
+        ]
+      }
+    }
+  ]
+}

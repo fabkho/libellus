@@ -1,0 +1,148 @@
+{
+  "size": 13,
+  "entries": [
+    {
+      "key": "/books/OL21316262M",
+      "title": "Counter-Clock World",
+      "covers": [2101],
+      "isbn_10": ["0839824858"],
+      "number_of_pages": 190,
+      "publish_date": "1967",
+      "publishers": ["Berkley"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL4402798M",
+      "title": "Counter-Clock World",
+      "covers": [2102],
+      "isbn_10": ["0839824858"],
+      "number_of_pages": 192,
+      "publish_date": "1979",
+      "publishers": ["Gregg Press"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "hardcover"
+    },
+    {
+      "key": "/books/OL26785812M",
+      "title": "Counter-Clock World",
+      "covers": [2103],
+      "isbn_13": ["9780007127702"],
+      "number_of_pages": 256,
+      "publish_date": "2002",
+      "publishers": ["Voyager Classics"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL26785813M",
+      "title": "Counter-Clock World",
+      "covers": [2104],
+      "isbn_13": ["9780007127702"],
+      "number_of_pages": 256,
+      "publish_date": "2008",
+      "publishers": ["HarperVoyager"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000001M",
+      "title": "Counter-Clock World",
+      "covers": [2105],
+      "isbn_13": ["9780000000019"],
+      "number_of_pages": 201,
+      "publish_date": "1969",
+      "publishers": ["Publisher 1969"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000002M",
+      "title": "Counter-Clock World",
+      "covers": [2106],
+      "isbn_13": ["9780000000026"],
+      "number_of_pages": 202,
+      "publish_date": "1970",
+      "publishers": ["Publisher 1970"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000003M",
+      "title": "Counter-Clock World",
+      "covers": [2107],
+      "isbn_13": ["9780000000033"],
+      "number_of_pages": 203,
+      "publish_date": "1971",
+      "publishers": ["Publisher 1971"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000004M",
+      "title": "Counter-Clock World",
+      "covers": [2108],
+      "isbn_13": ["9780000000040"],
+      "number_of_pages": 204,
+      "publish_date": "1972",
+      "publishers": ["Publisher 1972"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000005M",
+      "title": "Counter-Clock World",
+      "covers": [2109],
+      "isbn_13": ["9780000000057"],
+      "number_of_pages": 205,
+      "publish_date": "1973",
+      "publishers": ["Publisher 1973"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000006M",
+      "title": "Counter-Clock World",
+      "covers": [2110],
+      "isbn_13": ["9780000000064"],
+      "number_of_pages": 206,
+      "publish_date": "1974",
+      "publishers": ["Publisher 1974"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000007M",
+      "title": "Counter-Clock World",
+      "covers": [2111],
+      "isbn_13": ["9780000000071"],
+      "number_of_pages": 207,
+      "publish_date": "1975",
+      "publishers": ["Publisher 1975"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000008M",
+      "title": "Counter-Clock World",
+      "covers": [2112],
+      "isbn_13": ["9780000000088"],
+      "number_of_pages": 208,
+      "publish_date": "1976",
+      "publishers": ["Publisher 1976"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    },
+    {
+      "key": "/books/OL30000009M",
+      "title": "Counter-Clock World",
+      "covers": [2113],
+      "isbn_13": ["9780000000095"],
+      "number_of_pages": 209,
+      "publish_date": "1977",
+      "publishers": ["Publisher 1977"],
+      "languages": [{ "key": "/languages/eng" }],
+      "physical_format": "paperback"
+    }
+  ]
+}
