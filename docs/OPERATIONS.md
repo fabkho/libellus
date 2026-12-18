@@ -172,7 +172,8 @@ that `private.instance_owner` names the right member).
 
 ## Client errors
 
-Server-side errors are in the Supabase dashboard's logs. What goes wrong in the browser is kept in the
+Server-side errors are in the Supabase dashboard's logs, or from the terminal
+([Reading production logs](#reading-production-logs-cli-v3)). What goes wrong in the browser is kept in the
 database's own small log, no third-party service:
 
 | Kind | What it is | Reported by |
@@ -329,6 +330,28 @@ select e.created_at, e.kind, e.message, u.email
 
 Locally the same queries run against the local stack (`docker exec -it supabase_db_libellus psql -U
 postgres`, or Studio at http://127.0.0.1:55323).
+
+## Reading production logs (CLI v3)
+
+`supabase logs --remote` reads the linked project's logs from a terminal or an agent, without the dashboard.
+`--service` (`edge`, `functions`, `function-edge`, `auth`, `postgres`, `storage`, …; `supabase logs sources
+--remote` lists them), `--level`, `--search` and `--since 30m` / `--from`…`--to` (a hosted read spans at most
+24 hours) narrow it. An interactive terminal opens a viewer; `--output-format text` or `json` is one read that
+exits, the form an agent wants. Hosted reads need the token's `analytics_logs_read` scope, which the deploy's
+`SUPABASE_ACCESS_TOKEN` has.
+
+**One request, every service.** Every API response carries `sb-request-id`, and the gateway, Auth, Storage and
+Edge Functions log it, so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, not with the filter
+flags) assembles what happened:
+
+```sh
+supabase logs --remote --since 24h --output-format json --sql "select source, timestamp, event_message from logs where log_attributes['request_id'] = '<sb-request-id>' order by timestamp"
+```
+
+For the data behind an error, `supabase db query --remote --read-only "select …"` runs read-only SQL against
+production with no confirmation (a write needs `--yes`, and asking). The client error log below keeps no
+request id — it names the error and the route, not the request. Local reads (`supabase logs`, no `--remote`)
+need the experimental stack runtime (`SUPABASE_EXPERIMENTAL_STACK=1`).
 
 ## Sentry
 
@@ -836,6 +859,13 @@ excluded) and its egress (a play downloads the recording; Free: 5 GB a month). T
 a minute and 100 a day a member (on top of the 30 a minute and 600 a day of every message), at most 20 uploads an hour, 3 MB an
 object (so the most a member can leave unsent for the sweep is 60 MB). **Not in a backup** (the nightly dump is the database; like
 the profile photos, the recordings are not in it): a restored database has the messages and no sound, which the bubble says ("Playing did not work").
+
+**Storage versioning stays off on all three buckets.** Supabase Storage's per-bucket Object Versioning (public
+alpha, Dec 2026) keeps an overwritten or deleted object as a noncurrent version behind a delete marker: on
+`buddy-voice` or `note-voice` it would keep the audio the sweep deleted — against "No audio outlives its
+message" and account deletion — and on `avatars` it would keep a photo a member removed. Nothing here
+overwrites a voice recording and only the sweep deletes them, so there is nothing to recover either. (The
+stored covers are in R2, not Storage; versioning is a Storage setting only.)
 
 ## Own covers
 
