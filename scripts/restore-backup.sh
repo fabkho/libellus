@@ -16,7 +16,7 @@
 #   --identity FILE  the age private key (AGE-SECRET-KEY-1…) the backup was encrypted to
 #   --target URL     the database to restore into (default: $RESTORE_DATABASE_URL)
 #   --mode data      (default) the data only, into a Supabase project whose schema is
-#                    already there (`supabase db push` with at least the backup's migrations)
+#                    already there (`supabase db push --remote --yes` with at least the backup's migrations)
 #   --mode full      schema and data, into an empty database: to read a backup next to
 #                    the live data, never to bring a project back
 #   --dry-run        decrypt, check the target and say what would happen; write nothing
@@ -127,11 +127,11 @@ echo "Target: Postgres $(q 'show server_version'), database $(q 'select current_
 
 if [[ "$mode" == data ]]; then
   [[ "$(q "select to_regclass('supabase_migrations.schema_migrations') is not null")" == t ]] \
-    || { echo "The target has no supabase_migrations.schema_migrations: run \`supabase db push\` on it first." >&2; exit 1; }
+    || { echo "The target has no supabase_migrations.schema_migrations: run \`supabase db push --remote --yes\` on it first." >&2; exit 1; }
   q 'select version from supabase_migrations.schema_migrations' | sort -u > "$work/target_migrations"
   missing="$(comm -23 "$work/backup_migrations" "$work/target_migrations")"
   if [[ -n "$missing" ]]; then
-    echo "The target lacks migrations the backup was made with; push them first (\`supabase db push\` from a checkout that has them):" >&2
+    echo "The target lacks migrations the backup was made with; push them first (\`supabase db push --remote --yes\` from a checkout that has them):" >&2
     sed 's/^/  /' <<<"$missing" >&2
     exit 1
   fi
