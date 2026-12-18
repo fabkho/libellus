@@ -340,16 +340,17 @@ postgres`, or Studio at http://127.0.0.1:55323).
 exits, the form an agent wants. Hosted reads need the token's `analytics_logs_read` scope, which the deploy's
 `SUPABASE_ACCESS_TOKEN` has.
 
-**One request, every service.** Every API response carries `sb-request-id`, and the gateway, Auth, Storage and
-Edge Functions log it, so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, not with the filter
-flags) assembles what happened:
+**One request on the API side.** Every API response carries `sb-request-id`; the gateway, Auth, Storage and Edge
+Functions log it (Postgres does not), so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, not with
+`--service`, `--resource`, `--kind`, `--level`, `--search` or `--stack`; `--since`/`--from`/`--to` still apply)
+assembles what happened:
 
 ```sh
 supabase logs --remote --since 24h --output-format json --sql "select source, timestamp, event_message from logs where log_attributes['request_id'] = '<sb-request-id>' order by timestamp"
 ```
 
 For the data behind an error, `supabase db query --remote --read-only "select …"` runs read-only SQL against
-production with no confirmation (a write needs `--yes`, and asking). The client error log below keeps no
+production with no confirmation (a write needs `--yes`, and asking). The client error log in [Client errors](#client-errors) keeps no
 request id — it names the error and the route, not the request. Local reads (`supabase logs`, no `--remote`)
 need the experimental stack runtime (`SUPABASE_EXPERIMENTAL_STACK=1`).
 
@@ -536,7 +537,7 @@ object from the dashboard and pass the file.
 **Into a fresh Supabase project** (the hosted one is gone or broken):
 
 1. Create the project (region `eu-central-1`) and set it up as docs/SETUP.md step 1 says: link, Auth
-   settings, email templates, SMTP (step 2). `supabase db push` from a checkout that has at least the
+   settings, email templates, SMTP (step 2). `supabase db push --remote --yes` from a checkout that has at least the
    backup's migrations: the restore says which migration the backup ends with and refuses a target that
    lacks any of them. The push also brings back the `pg_cron` jobs.
 2. Check, then restore, with the new project's session pooler string:
