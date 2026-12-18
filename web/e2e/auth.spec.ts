@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { signUpMember } from '../tests/support/member'
 import { emailCooldown, mistype, readMailedCode, uniqueEmail } from '../tests/support/stack'
-import { openProfile, untilStill } from './support'
+import { openSettings, untilStill } from './support'
 import { test } from './fixtures'
 
 /**
@@ -70,9 +70,9 @@ test('a new member signs up with the dev invite, lands on Home and signs out', a
   await expect(page.getByTestId('search.overlay')).toBeHidden()
   await expect(page.getByTestId('library.title')).toBeVisible()
 
-  // The avatar shows the initials and opens the Profile, whose account rows sign out.
+  // The avatar shows the initials and opens the Profile; its gear opens Settings, whose rows sign out.
   await expect(page.getByTestId('shell.avatar')).toHaveText('ES') // e2e-signup-… → first letters of the first two words
-  await openProfile(page)
+  await openSettings(page)
   await expect(page.getByTestId('profile.email')).toContainText(email)
   await page.getByTestId('profile.signOut').click()
   await expect(page).toHaveURL(/\/sign-in$/)

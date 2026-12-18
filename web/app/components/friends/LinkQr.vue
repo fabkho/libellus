@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The follow link as a QR code (social v2b, Profile → Friends → Your follow link): one scan in person (a book
+// The follow link as a QR code (social v2b, Settings → Friends → Your follow link): one scan in person (a book
 // club, a reading retreat) instead of sending a link. Drawn here, in the browser (utils/qr.ts), never by a
 // service: the link does not leave the device. Inline SVG, crisp at any size; the name says what it is, and the
 // link itself is the text under it in the sheet. Ink on paper; in the dark theme the tile is inverted (light

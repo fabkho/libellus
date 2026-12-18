@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The client error log, for the instance's owner (docs/OPERATIONS.md, Client
 // errors): the last 7 days' errors grouped by kind and message, newest first.
-// Reached from the Profile's Account section (its Errors row); only the owner's
+// Reached from Settings' Owner group (its Errors row); only the owner's
 // account has it (stores/ownerErrors.ts), and for anyone else the address is a
 // page that doesn't exist (`validate`, the same 404 as any unknown address) and
 // nothing is asked of the server, which refuses them as well (`not_owner`).
@@ -38,7 +38,7 @@ useHead({ title: () => `${t('ownerErrors.title')} · ${t('app.name')}` })
 
 function back() {
   if (window.history.state?.back) router.back()
-  else void navigateTo('/profile')
+  else void navigateTo('/profile/settings')
 }
 
 onMounted(() => void errors.load())

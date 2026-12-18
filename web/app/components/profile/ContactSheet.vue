@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Contact (the Profile's Contact row, components/profile/ContactRow.vue): a bug, a feature request or
+// Contact (the Account group's Contact row on Settings): a bug, a feature request or
 // something else, written to the owner from inside the app, no e-mail. The kind is a segmented choice
 // (Bug by default), the text one box with a counter (2,000 characters at most; 10 at least, blanks around
 // it do not count), and under it one line that says what the app attaches on its own. Send is disabled

@@ -8,8 +8,8 @@
 // Library filtered by it, #168), the records and the authors read more than once. The chart follows the pills
 // (WP-08, components/profile/Chart.vue): a column per year under All (it opens that year in review), the months or
 // the weeks of the year otherwise (a bar opens that month's or week's books); the reading days (this year and All)
-// and the years in review keep their own, the pills do not change them. The account at the end:
-// what the avatar menu held. Figures and covers, never sentences.
+// and the years in review keep their own, the pills do not change them. A gear in the top bar opens
+// Settings; the reading sections end with the legal line. Figures and covers, never sentences.
 import { genreFiguresOf } from '~/data/enrich/genreFigures'
 import type { GenreId } from '~/data/enrich/genres'
 import { figuresOf, readingSinceOf, yearsOf } from '~/data/stats'
@@ -66,8 +66,8 @@ const finishedAny = computed(() => all.value.books > 0)
 // Each section that may turn out to have nothing to show is guessed present, the way a member
 // who reads has it, and closes smoothly if it is not (UiReveal). A member whose Library (as
 // this device holds it, stores/library.ts) has nothing finished gets no placeholders: her
-// figures are the empty state, which stands in the first frame (below), so the account rows
-// under it never move when the record comes. A Library this device has not seen yet (a direct
+// figures are the empty state, which stands in the first frame (below), so the legal line
+// under it never moves when the record comes. A Library this device has not seen yet (a direct
 // load of the Profile before anything else) is not guessed at: nothing stands under the hero
 // until the Library or the record has answered (`undecided`, a moment), then the page arrives
 // whole, in its final shape, and fades in.
@@ -134,16 +134,20 @@ function back() {
   else void navigateTo('/')
 }
 
-// Her photo (#156): the hero's avatar and the Account's Photo row both open it.
+// Her photo (#156): the hero's avatar opens it. Settings has its own Photo row and sheet.
 const photo = useTemplateRef<{ start: () => void }>('photo')
-// Her name: the hero's name and the Account's Name row both open the one sheet.
+// Her name: the hero's name opens it. Settings has its own Name row and sheet.
 const naming = ref(false)
 </script>
 
 <template>
   <div class="relative min-h-dvh" data-testid="profile">
     <UiAmbient :colors="light" />
-    <UiTopBar :back-label="t('profile.back')" back-testid="profile.back" @back="back" />
+    <UiTopBar :back-label="t('profile.back')" back-testid="profile.back" @back="back">
+      <template #trailing>
+        <UiRoundButton icon="gear" :label="t('settings.title')" data-testid="profile.settings" @click="navigateTo('/profile/settings')" />
+      </template>
+    </UiTopBar>
 
     <ProfileHero @photo="photo?.start()" @name="naming = true" :since="since" :read="booksRead" :reading="stats.record?.reading ?? 0" :want="stats.record?.wantToRead ?? 0" :loading="loading" :expect-since="placeholders" />
 
@@ -202,14 +206,6 @@ const naming = ref(false)
         <!-- Nothing finished yet: no figures to stand under, so her shelf (its empty line) stands here. -->
         <ProfileShelf v-if="shelf.available && !(placeholders || hasStats)" class="mb-xl" />
 
-        <!-- Friends (social v1): who follows her, her follow link, her privacy. -->
-        <ProfileFriends class="mb-xl" />
-
-        <!-- Share (#171): her public reading page, off until she turns it on. -->
-        <ProfileSharing class="mb-xl" />
-
-        <ProfileAccount @photo="photo?.start()" @name="naming = true" />
-        <ProfileContactRow />
         <ProfileLegal />
       </div>
     </Transition>

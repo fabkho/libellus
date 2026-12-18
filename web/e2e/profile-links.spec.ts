@@ -3,7 +3,7 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createSocial } from '../app/data/social'
 import { sql } from '../tests/support/stack'
 import { expect, test } from './fixtures'
-import { expectAccessible, goto, openProfile, signedIn, untilStill } from './support'
+import { expectAccessible, goto, openProfile, openSettings, signedIn, untilStill } from './support'
 
 /**
  * Profile links (docs/parity.md, Profile links): from the Profile a member adds her profiles on other platforms,
@@ -28,8 +28,9 @@ test('Ida adds an Instagram link and a Goodreads id, and Anna sees them only as 
     await createSocial(idaMember.client, { online: () => true }).setPrivate(false)
 
     await openProfile(ida)
-    await expect(ida.getByTestId('profile.socialLinksValue')).toHaveText(en.socialLinks.rowNone)
     await expect(ida.getByTestId('profile.socials')).toHaveCount(0)
+    await openSettings(ida)
+    await expect(ida.getByTestId('profile.socialLinksValue')).toHaveText(en.socialLinks.rowNone)
     await ida.getByTestId('profile.socialLinks').click()
     await expect(ida.getByTestId('socialLinks')).toBeVisible()
     await untilStill(ida)
@@ -50,6 +51,8 @@ test('Ida adds an Instagram link and a Goodreads id, and Anna sees them only as 
     await expect(ida.getByTestId('socialLinks.tiktok.error')).toHaveCount(0)
     await ida.getByTestId('socialLinks.action').click()
     await expect(ida.getByTestId('socialLinks')).toBeHidden()
+    await ida.getByTestId('settings.back').click()
+    await expect(ida).toHaveURL(/\/profile\/?$/)
 
     // Stored as handles, never as the pasted address.
     const rows = await sql<{ platform: string; handle: string }>('select platform::text, handle from public.profile_links where member_id = $1 order by platform', [idaMember.id])
@@ -97,12 +100,15 @@ test('Ida adds an Instagram link and a Goodreads id, and Anna sees them only as 
     await anna.keyboard.press('Escape')
 
     // Ida picks Only me: Anna sees none the next time she opens the page.
+    await openSettings(ida)
     await ida.getByTestId('profile.socialLinks').click()
     await untilStill(ida)
     await ida.getByTestId('socialLinks.visibility.me').click()
     await expect(ida.getByTestId('socialLinks.visibilityHint')).toHaveText(en.socialLinks.visibility.hint.me)
     await ida.getByTestId('socialLinks.action').click()
     await expect(ida.getByTestId('socialLinks')).toBeHidden()
+    await ida.getByTestId('settings.back').click()
+    await expect(ida).toHaveURL(/\/profile\/?$/)
     await goto(anna, `/friends/${idaMember.id}`)
     await expect(anna.getByTestId('member.name')).toHaveText('Ida')
     await expect(anna.getByTestId('member.socials')).toHaveCount(0)

@@ -5,7 +5,7 @@ import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
-import { goto, openProfile, signedIn, untilStill } from './support'
+import { goto, openSettings, signedIn, untilStill } from './support'
 
 /**
  * The social loop (social v1, docs/proposals/social-v1-contract.md §6), the one flow of it: two members, each in
@@ -67,8 +67,8 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
       await sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, name])
     }
 
-    // Ida's Profile → Friends → Your follow link: private, so "they ask and you decide".
-    await openProfile(ida)
+    // Ida's Settings → Friends → Your follow link: private, so "they ask and you decide".
+    await openSettings(ida)
     await ida.getByTestId('profile.followLink').click()
     await expect(ida.getByTestId('followLink')).toBeVisible()
     await expect(ida.getByTestId('followLink.value')).toContainText('/f/')
@@ -165,13 +165,14 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await ida.keyboard.press('Escape')
     await expect(ida.getByTestId('likers')).toBeHidden()
 
-    // Back from Your friends is back to where she came from, scroll kept (as People's): Profile → Friends → Your
-    // friends → back is the Profile at the row she pressed, not Home. With the Friends tab on (the default) the
+    // Back from Your friends is back to where she came from, scroll kept (as People's): Settings → Friends → Your
+    // friends → back is Settings at the row she pressed, not Home. With the Friends tab on (the default) the
     // feed is a tab and the browser's Back does it; Back's own button is the pushed screen's, with the tab off.
     await goto(ida, '/')
-    await openProfile(ida)
+    await openSettings(ida)
     const friendsRow = ida.getByTestId('profile.friendsRow')
-    await friendsRow.scrollIntoViewIfNeeded()
+    // Settings puts this row near the top: scroll a little with it still visible, so Back has a non-zero place to restore.
+    await ida.evaluate(() => window.scrollTo(0, 80))
     await untilStill(ida)
     const scrolled = await ida.evaluate(() => window.scrollY)
     expect(scrolled).toBeGreaterThan(0)
@@ -180,12 +181,12 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(ida.getByTestId('shell.tab.friends')).toHaveAttribute('aria-current', 'page')
     await expect(ida.getByTestId('friends.back')).toHaveCount(0)
     await ida.goBack()
-    await expect(ida).toHaveURL(/\/profile\/?$/)
+    await expect(ida).toHaveURL(/\/profile\/settings\/?$/)
     await expect(friendsRow).toBeVisible()
     await untilStill(ida)
     expect(Math.abs((await ida.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(4)
 
-    // Tab off (Profile → Account → Friends tab): the feed is the pushed screen, Back its button.
+    // Tab off (Settings → Friends → Friends tab): the feed is the pushed screen, Back its button.
     await ida.getByTestId('profile.friendsTab').click()
     await expect(ida.getByTestId('shell.tab.friends')).toHaveCount(0)
     await friendsRow.scrollIntoViewIfNeeded()
@@ -194,7 +195,7 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await friendsRow.click()
     await expect(ida).toHaveURL(/\/friends\/?$/)
     await ida.getByTestId('friends.back').click()
-    await expect(ida).toHaveURL(/\/profile\/?$/)
+    await expect(ida).toHaveURL(/\/profile\/settings\/?$/)
     await expect(friendsRow).toBeVisible()
     await untilStill(ida)
     expect(Math.abs((await ida.evaluate(() => window.scrollY)) - scrolledOff)).toBeLessThan(4)
@@ -245,9 +246,9 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(anna.getByTestId('home.title')).toBeVisible()
     await expect(anna.getByTestId('home.friendsFeature')).toHaveCount(0)
 
-    // Ida blocks Anna: Profile → People → Followers → ⋯ → Block → confirm.
+    // Ida blocks Anna: Settings → People → Followers → ⋯ → Block → confirm.
     await goto(ida, '/')
-    await openProfile(ida)
+    await openSettings(ida)
     await ida.getByTestId('profile.people').click()
     await expect(ida.getByTestId('people')).toBeVisible()
     await ida.getByTestId('people.segment.followers').click()

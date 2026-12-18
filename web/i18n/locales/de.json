@@ -166,6 +166,12 @@
       "unknown": "Dein Foto konnte nicht gespeichert werden. Nochmal versuchen."
     }
   },
+  "settings": {
+    "title": "Einstellungen",
+    "back": "Zurück",
+    "intro": "Deine Freunde, was du teilst, und dein Konto.",
+    "owner": "Inhaber"
+  },
   "profile": {
     "editName": "Namen ändern",
     "title": "Profil",

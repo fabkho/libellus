@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Import books (issues #40, #111): an export from Goodreads or Hardcover into the member's Library; which app wrote it is told by
-// its header, she never picks one. Reached from the Profile's account rows (issue #78). One line names the apps it reads, with how
+// its header, she never picks one. Reached from the Settings Account group (issue #78). One line names the apps it reads, with how
 // to export from each; she chooses the file, the app reads it on the device and sends its books to the server, and from then on
 // this page only shows the server's job (proposal #329): waiting in line, looking the books up, finding covers, adding them, done.
 // "Your import runs on our server. You can close BetterReads; we'll finish it." There is nothing to review and nothing to choose:
@@ -26,7 +26,7 @@ useHead({ title: () => `${t('import.title')} · ${t('app.name')}` })
 
 function back() {
   if (window.history.state?.back) router.back()
-  else void navigateTo('/profile')
+  else void navigateTo('/profile/settings')
 }
 
 const input = useTemplateRef<HTMLInputElement>('input')

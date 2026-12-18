@@ -166,6 +166,12 @@
       "unknown": "Your photo could not be saved. Try again."
     }
   },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "intro": "Your friends, what you share, and your account.",
+    "owner": "Owner"
+  },
   "profile": {
     "editName": "Edit your name",
     "title": "Profile",

@@ -8,11 +8,11 @@ import { isoDay } from '../app/utils/dates'
 import { signUpMember } from '../tests/support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId, uniqueEmail, visitorAddress } from '../tests/support/stack'
 import { test } from './fixtures'
-import { expectAccessible, expectNoSideScroll, signedIn, untilStill } from './support'
+import { expectAccessible, expectNoSideScroll, openSettings, signedIn, untilStill } from './support'
 
 /**
  * Share with friends (issue #171): a member's public reading page and her Book
- * cards. She turns the page on in Profile → Share, picks its sections and
+ * cards. She turns the page on in Settings → Share → Reading page, picks its sections and
  * shares a Book from its options, with or without her review. Anyone with the
  * link, signed out, reads only what she turned on; a new link (or turning it
  * off) leaves the old one on "This page isn't here". The waitlist form on it
@@ -180,7 +180,7 @@ test.describe('the waitlist on a reading page, signed out', () => {
 })
 
 test.describe('her side', () => {
-  test('she turns her page on in Profile → Share, picks its sections, and shares a Book with her review', async ({ page }) => {
+  test('she turns her page on in Settings → Share → Reading page, picks its sections, and shares a Book with her review', async ({ page }) => {
     const member = await signedIn(page)
     await createAuth(member.client).setName('Bea')
     const library = createLibrary(member.client)
@@ -188,6 +188,7 @@ test.describe('her side', () => {
     const loved = (await library.addToLibrary(book('Shared Review'), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'Worth every page.' })).data!
 
     await page.goto('/profile')
+    await openSettings(page)
     await expect(page.getByTestId('profile.readingPageValue')).toHaveText(en.sharing.rowOff)
     await page.getByTestId('profile.readingPage').click()
     await expect(page.getByTestId('sharing.on')).toHaveAttribute('aria-checked', 'false')

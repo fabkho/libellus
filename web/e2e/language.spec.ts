@@ -3,11 +3,11 @@ import de from '../i18n/locales/de.json' with { type: 'json' }
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { LOCALE_KEY } from '../app/utils/locale'
 import { expect, test } from './fixtures'
-import { openProfile, signedIn, untilStill } from './support'
+import { openSettings, signedIn, untilStill } from './support'
 
 /**
  * The app's language (issue #257, docs/parity.md, Language; the rule is utils/locale.ts): the phone's until she
- * chooses on the Profile's Language row, her choice after (kept on the device, also past signing out), German or
+ * chooses on the Settings Language row, her choice after (kept on the device, also past signing out), German or
  * English before the first paint, `<html lang>` to match, and only the language on screen is downloaded.
  */
 
@@ -53,7 +53,7 @@ test.describe('an English phone', () => {
 
   test('the Language row switches to German at once, without a reload, and keeps it past a reload and signing out', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
     const row = page.getByTestId('profile.language')
     await row.scrollIntoViewIfNeeded()
     await expect(page.getByTestId('profile.languageChoice')).toHaveAttribute('aria-label', en.language.label)
@@ -100,10 +100,10 @@ test.describe('a German phone', () => {
     expect(await stored(page)).toBeNull()
   })
 
-  test('an explicit English beats the phone, on the Profile row and after a reload', async ({ page }) => {
+  test('an explicit English beats the phone, on the Settings row and after a reload', async ({ page }) => {
     await signedIn(page)
     await expect(page.getByTestId('home.title')).toBeVisible()
-    await openProfile(page)
+    await openSettings(page)
     await page.getByTestId('profile.language').scrollIntoViewIfNeeded()
     await expect(page.getByTestId('profile.languageChoice.de')).toHaveAttribute('aria-checked', 'true')
     await page.getByTestId('profile.languageChoice.en').click()

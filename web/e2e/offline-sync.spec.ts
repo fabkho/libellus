@@ -6,7 +6,7 @@ import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { keepShell } from './offlineShell'
-import { goto, openProfile, recordedApple, signedIn } from './support'
+import { goto, openSettings, recordedApple, signedIn } from './support'
 
 /**
  * Save offline, sync later (#93). The member updates her progress without a
@@ -127,8 +127,9 @@ test('signing out with changes waiting asks first; offline only "Sign out anyway
   // signing out offline lands (an installed app has it from its service worker's precache).
   const member = await signedIn(page, { throughTheScreens: true })
   await createLibrary(member.client).addToLibrary(book('Salt Letters'), { status: 'reading', startedOn: isoDay() })
-  // The Profile loaded once online, so it opens offline.
+  // Settings loaded once online, so it and its chunk open offline.
   await goto(page, '/profile')
+  await openSettings(page)
   await expect(page.getByTestId('profile.signOut')).toBeVisible()
   await goto(page, '/')
   await expect(page.getByTestId('home.entryTitle')).toHaveText(runTitle('Salt Letters'))
@@ -137,7 +138,7 @@ test('signing out with changes waiting asks first; offline only "Sign out anyway
   await saveProgress(page, 40)
   await expect(page.getByTestId('shell.syncLabel')).toHaveText(waiting(1))
 
-  await openProfile(page)
+  await openSettings(page)
   await page.getByTestId('profile.signOut').click()
   await expect(page.getByTestId('signOutUnsynced.title')).toHaveText(en.profile.signOutUnsynced.title.split(' | ')[0]!.replace('{count}', '1'))
   await expect(page.getByTestId('signOutUnsynced.text')).toHaveText(en.profile.signOutUnsynced.text.split(' | ')[0]!)
@@ -173,7 +174,7 @@ test('"Sync first" sends the waiting changes, then signs out; if they cannot go,
   await page.context().setOffline(false)
   await expect(page.getByTestId('shell.syncLabel')).toHaveText(waiting(1))
 
-  await openProfile(page)
+  await openSettings(page)
   await page.getByTestId('profile.signOut').click()
   await expect(page.getByTestId('signOutUnsynced.alternative')).toHaveText(en.profile.signOutUnsynced.syncFirst)
   await page.getByTestId('signOutUnsynced.alternative').click()
