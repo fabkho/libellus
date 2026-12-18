@@ -340,10 +340,11 @@ postgres`, or Studio at http://127.0.0.1:55323).
 exits, the form an agent wants. Hosted reads need the `analytics_logs_read` scope on the access
 token; a PAT without it answers 403, so give the deploy's `SUPABASE_ACCESS_TOKEN` that scope when it reads logs.
 
-**One request on the API side.** Every API response carries `sb-request-id`; the gateway, Auth, Storage and Edge
-Functions log it (Postgres does not), so one SQL query (ClickHouse, hosted only; `--sql` or `--file`, never both,
-and neither with `--service`, `--resource`, `--kind`, `--level`, `--search` or `--stack`; `--since`, `--from` and
-`--to` still apply) assembles what happened:
+**One request on the API side.** Every API Gateway response carries `sb-request-id`; the gateway, Auth, Storage
+and Edge Functions log it in `log_attributes['request_id']`, so one SQL query (ClickHouse, hosted only; `--sql`
+or `--file`, never both, and neither with `--service`, `--resource`, `--kind`, `--level`, `--search` or
+`--stack`; `--since`, `--from` and `--to` still apply) returns the events captured with it — any source whose
+log lines carry the attribute, not necessarily every line of the request:
 
 ```sh
 supabase logs --remote --since 24h --output-format json --sql "select source, timestamp, event_message from logs where log_attributes['request_id'] = '<sb-request-id>' order by timestamp"
