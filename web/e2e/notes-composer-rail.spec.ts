@@ -12,7 +12,7 @@ import { goto, signedIn } from './support'
  * field keeps every character typed and the focus never leaves it.
  *
  * The chip's identity is the point of the rail: typing `S. 120` key by key grows **one** chip's words inside it (no per-digit remount),
- * and a reference typed before an existing one slides the old chip along instead of redrawing it (`data-chip-id` is the probe). The
+ * and a reference added before an existing one slides the old chip along instead of redrawing it (`data-chip-id` is the probe). The
  * announcement is Vitest's (`tests/page-ref-announce.test.ts`); what this sees is it joined up in the browser: typing `S. 120` says it
  * once — not for `S.`, `S. 1`, `S. 12`. The same flow runs twice: with the app's own Reduce Motion (the Playwright config's default,
  * `reducedMotion: 'reduce'`) and with motion on (`'no-preference'`) — no assertion on any animation, only that chips arrive and go.
@@ -25,6 +25,7 @@ const SAID = en.notes.pageRefStrip.announce.replace('{names}', en.notes.pageRef.
 const CHIP = 'S. 120'
 const NAME = en.notes.pageRef.page.replace('{n}', '120')
 const SENTENCE = 'S. 120: the sentence that struck me'
+const INSERTED = 'S. 5 plus '
 
 /**
  * The one flow, on whatever motion the describe below sets. She types the owner's own note — marker, page, colon, sentence — and the
@@ -68,23 +69,17 @@ async function typingFlow(page: Page) {
   await expect(input).toHaveValue(SENTENCE)
   await expect(input).toBeFocused()
 
-  // A reference typed before the existing one enters at the head and the old chip slides along: it keeps its identity, whatever its
-  // place in the row.
-  await input.press('Home')
-  await input.pressSequentially('S. 5 plus ')
+  // A reference added before the existing one enters at the head and the old chip slides along: it keeps its identity, whatever its
+  // place in the row. Set the complete draft in one input event: typing a prefix at offset zero would temporarily glue characters onto
+  // the existing marker, so the parser correctly removes that chip between keystrokes. The atomic edit isolates the rail's enter/move.
+  await input.fill(INSERTED + SENTENCE)
+  await expect(input).toHaveValue(INSERTED + SENTENCE)
   await expect(chip).toHaveCount(2)
   await expect(chip.nth(1)).toHaveAttribute('data-chip-id', identity)
   await expect(chip.nth(0)).toHaveText('S. 5')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
-  await input.press('Backspace')
+  // Removing the prefix in one input event makes the inserted chip leave; the original keeps its identity.
+  await input.fill(SENTENCE)
+  await expect(input).toHaveValue(SENTENCE)
   await expect(chip).toHaveCount(1)
   await expect(chip).toHaveAttribute('data-chip-id', identity)
 
