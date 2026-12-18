@@ -31,12 +31,24 @@ begin
        limit v_limit
       on conflict do nothing;
     end if;
+    if 'note-photo' = any (p_buckets) then
+      insert into private.buddy_voice_trash (bucket, path)
+      select 'note-photo', o.name
+        from storage.objects o
+       where o.bucket_id = 'note-photo'
+         and o.created_at < now() - p_grace
+         and not exists (select 1 from private.buddy_voice_trash t where t.bucket = 'note-photo' and t.path = o.name)
+         and not private.note_photo_attached(o.name)
+       limit v_limit
+      on conflict do nothing;
+    end if;
   end if;
 
   delete from private.buddy_voice_trash t
    where t.bucket = any (p_buckets)
      and ((t.bucket = 'buddy-voice' and private.buddy_voice_attached(t.path))
           or (t.bucket = 'note-voice' and private.note_voice_attached(t.path))
+          or (t.bucket = 'note-photo' and private.note_photo_attached(t.path))
           or not exists (select 1 from storage.objects o where o.bucket_id = t.bucket and o.name = t.path));
 
   with picked as (

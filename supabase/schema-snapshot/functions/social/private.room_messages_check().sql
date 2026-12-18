@@ -28,6 +28,8 @@ begin
     raise exception 'room_message_invalid: a buddy message is for its members' using errcode = '23514';
   elsif new.kind = 'voice' then
     raise exception 'room_message_invalid: a buddy room''s voice is a buddy message' using errcode = '23514';
+  elsif new.kind in ('photo', 'gif') then
+    raise exception 'room_message_invalid: a buddy room''s photo or GIF is a buddy message' using errcode = '23514';
   end if;
 
   if new.section_id is not null
