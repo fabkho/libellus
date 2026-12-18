@@ -351,6 +351,8 @@ public.note_messages(uuid,uuid,timestampwithtimezone,integer,uuid)  anon=no  aut
 public.notes_config()  anon=no  authenticated=yes  security_definer=yes
 public.notes_summary(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.own_collection(uuid)  anon=no  authenticated=no  security_definer=yes
+public.owner_book_for_isbn(text)  anon=no  authenticated=yes  security_definer=yes
+public.owner_book_update(uuid,jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.owner_clear_profile_links(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.owner_client_error_detail(text)  anon=no  authenticated=yes  security_definer=yes
 public.owner_client_errors(integer)  anon=no  authenticated=yes  security_definer=yes
