@@ -6,7 +6,8 @@ import { strToU8, zipSync } from 'fflate'
  * which no book has). Nothing is committed as a binary: the tests build what they read.
  *
  * `Account` is a small typed builder over the export's own files (records as the export's README describes them); tests add
- * what they need and ask for `zip()`. The zip-level helpers (`lieAboutSize`, `manyEntries`) make the broken ones.
+ * what they need and ask for `zip()`. The zip-level helpers (`lieAboutSize`, `manyEntries`, `zip64Extras`, `zip64Archive`,
+ * `breakEntry`) make the broken ones.
  */
 
 type Rec = Record<string, unknown>
@@ -337,6 +338,185 @@ export function manyEntries(count: number): Uint8Array {
   return zipSync(Object.fromEntries(Array.from({ length: count }, (_, index) => [`f${index}.txt`, strToU8('x')])), { level: 0 })
 }
 
+
+// ------------------------------------------------------------------ zip64 and broken headers
+
+/** One central-directory record of a zip, as it lies in the file. */
+type Central = { raw: Uint8Array; name: string; compressed: number; uncompressed: number; header: number }
+
+/** A zip's layout: its untouched local entries (everything before the central directory) and its central records. */
+function layoutOf(zip: Uint8Array): { front: Uint8Array; records: Central[] } {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+  let end = -1
+  for (let at = zip.length - 22; at >= 0 && at >= zip.length - 22 - 65535; at--) {
+    if (view.getUint32(at, true) === 0x06054b50) {
+      end = at
+      break
+    }
+  }
+  if (end < 0) throw new Error('no end record')
+  const count = view.getUint16(end + 10, true)
+  const offset = view.getUint32(end + 16, true)
+  const records: Central[] = []
+  let at = offset
+  for (let index = 0; index < count; index++) {
+    const nameLength = view.getUint16(at + 28, true)
+    const extraLength = view.getUint16(at + 30, true)
+    const commentLength = view.getUint16(at + 32, true)
+    const length = 46 + nameLength + extraLength + commentLength
+    records.push({
+      raw: zip.slice(at, at + length),
+      name: new TextDecoder().decode(zip.subarray(at + 46, at + 46 + nameLength)),
+      compressed: view.getUint32(at + 20, true),
+      uncompressed: view.getUint32(at + 24, true),
+      header: view.getUint32(at + 42, true),
+    })
+    at += length
+  }
+  return { front: zip.slice(0, offset), records }
+}
+
+/** Puts a zip back together: its local entries, `parts` (central records, then any tail records), then a fresh end record without a comment. */
+function assemble(front: Uint8Array, parts: readonly Uint8Array[], end: { count: number; size: number; offset: number; sentinels?: boolean }): Uint8Array {
+  const tail = parts.reduce((sum, part) => sum + part.length, 0)
+  const zip = new Uint8Array(front.length + tail + 22)
+  zip.set(front)
+  let at = front.length
+  for (const part of parts) {
+    zip.set(part, at)
+    at += part.length
+  }
+  const view = new DataView(zip.buffer)
+  view.setUint32(at, 0x06054b50, true)
+  view.setUint16(at + 8, end.sentinels ? 0xffff : end.count, true)
+  view.setUint16(at + 10, end.sentinels ? 0xffff : end.count, true)
+  view.setUint32(at + 12, end.sentinels ? 0xffffffff : end.size, true)
+  view.setUint32(at + 16, end.sentinels ? 0xffffffff : end.offset, true)
+  return zip
+}
+
+/** Patches fixed fields of a central record (a copy): its sizes, flags, method, disk or local header offset. */
+function patched(raw: Uint8Array, fields: { compressed?: number; uncompressed?: number; flags?: number; method?: number; disk?: number; header?: number }): Uint8Array {
+  const record = raw.slice()
+  const view = new DataView(record.buffer)
+  if (fields.flags !== undefined) view.setUint16(8, fields.flags, true)
+  if (fields.method !== undefined) view.setUint16(10, fields.method, true)
+  if (fields.compressed !== undefined) view.setUint32(20, fields.compressed, true)
+  if (fields.uncompressed !== undefined) view.setUint32(24, fields.uncompressed, true)
+  if (fields.disk !== undefined) view.setUint16(34, fields.disk, true)
+  if (fields.header !== undefined) view.setUint32(42, fields.header, true)
+  return record
+}
+
+/** The zip64 extra field (0x0001) with the values given, in the spec's order: uncompressed size, compressed size, local offset, disk. */
+function zip64Extra(values: { uncompressed?: number; compressed?: number; header?: number; disk?: number }): Uint8Array {
+  const given = [
+    [values.uncompressed, 8],
+    [values.compressed, 8],
+    [values.header, 8],
+    [values.disk, 4],
+  ] as const
+  const size = given.reduce((sum, [value, width]) => sum + (value === undefined ? 0 : width), 0)
+  const extra = new Uint8Array(4 + size)
+  const view = new DataView(extra.buffer)
+  view.setUint16(0, 0x0001, true)
+  view.setUint16(2, size, true)
+  let at = 4
+  for (const [value, width] of given) {
+    if (value === undefined) continue
+    if (width === 8) view.setBigUint64(at, BigInt(value), true)
+    else view.setUint32(at, value, true)
+    at += width
+  }
+  return extra
+}
+
+/** Appends bytes to a central record's extra field (the record grows with its extra length). */
+function withExtra(raw: Uint8Array, addition: Uint8Array): Uint8Array {
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength)
+  const extraLength = view.getUint16(30, true)
+  const at = 46 + view.getUint16(28, true) + extraLength
+  const record = new Uint8Array(raw.length + addition.length)
+  record.set(raw.subarray(0, at))
+  record.set(addition, at)
+  record.set(raw.subarray(at), at + addition.length)
+  new DataView(record.buffer).setUint16(30, extraLength + addition.length, true)
+  return record
+}
+
+/** Takes a central record's extra field out (the record shrinks with its extra length). */
+function withoutExtra(raw: Uint8Array): Uint8Array {
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength)
+  const extraLength = view.getUint16(30, true)
+  const at = 46 + view.getUint16(28, true)
+  const record = new Uint8Array(raw.length - extraLength)
+  record.set(raw.subarray(0, at))
+  record.set(raw.subarray(at + extraLength), at)
+  new DataView(record.buffer).setUint16(30, 0, true)
+  return record
+}
+
+/**
+ * The shape a real exporter writes when it emits zip64 extras anyway (the Dec 2026 export): every central entry carries the
+ * zip64 extra field (0x0001) with its real sizes, the 32-bit size slots are sentinels, and the end record stays ordinary.
+ * `declare` replaces the declared (inflated) size of named entries: a header that lies, zip64 style.
+ */
+export function zip64Extras(zip: Uint8Array, declare: Record<string, number> = {}): Uint8Array {
+  const { front, records } = layoutOf(zip)
+  const parts = records.map(({ raw, name, compressed, uncompressed }) =>
+    withExtra(patched(raw, { compressed: 0xffffffff, uncompressed: 0xffffffff }), zip64Extra({ uncompressed: name in declare ? declare[name] : uncompressed, compressed })),
+  )
+  return assemble(front, parts, { count: parts.length, size: parts.reduce((sum, part) => sum + part.length, 0), offset: front.length })
+}
+
+/**
+ * The other shape a reader must take: a full zip64 archive. Every exhausted field is a sentinel (the sizes, the local header
+ * offsets, the end record's counts) and the zip64 end record with its locator holds the real ones.
+ */
+export function zip64Archive(zip: Uint8Array): Uint8Array {
+  const { front, records } = layoutOf(zip)
+  const parts = records.map(({ raw, compressed, uncompressed, header }) =>
+    withExtra(patched(raw, { compressed: 0xffffffff, uncompressed: 0xffffffff, header: 0xffffffff, disk: 0xffff }), zip64Extra({ uncompressed, compressed, header, disk: 0 })),
+  )
+  const size = parts.reduce((sum, part) => sum + part.length, 0)
+  const offset = front.length
+  // The zip64 end record (56 bytes), then the locator that points at it, before the ordinary end record's sentinels.
+  const zip64End = new Uint8Array(56)
+  const endView = new DataView(zip64End.buffer)
+  endView.setUint32(0, 0x06064b50, true)
+  endView.setBigUint64(4, 44n, true) // the record's own size after this field
+  endView.setUint16(12, 45, true) // made by zip64
+  endView.setUint16(14, 45, true) // needed
+  endView.setBigUint64(24, BigInt(parts.length), true) // entries on this disk
+  endView.setBigUint64(32, BigInt(parts.length), true) // entries in all
+  endView.setBigUint64(40, BigInt(size), true) // the central directory's size
+  endView.setBigUint64(48, BigInt(offset), true) // its offset
+  const locator = new Uint8Array(20)
+  const locatorView = new DataView(locator.buffer)
+  locatorView.setUint32(0, 0x07064b50, true)
+  locatorView.setBigUint64(8, BigInt(offset + size), true) // where the zip64 end record starts
+  locatorView.setUint32(16, 1, true) // one disk in all
+  return assemble(front, [...parts, zip64End, locator], { count: parts.length, size, offset, sentinels: true })
+}
+
+/**
+ * One broken entry of a zip, in its central directory (its data is left alone): `noExtra` declares the sentinels with no zip64
+ * extra behind them, `shortExtra` gives it one too short for them, `encrypted` sets the encryption flag, `method` gives it a
+ * compression method this reader never reads (bzip2), `split` puts the entry on another disk.
+ */
+export function breakEntry(zip: Uint8Array, name: string, how: 'noExtra' | 'shortExtra' | 'encrypted' | 'method' | 'split'): Uint8Array {
+  const { front, records } = layoutOf(zip)
+  const parts = records.map((record) => {
+    if (record.name !== name) return record.raw
+    if (how === 'encrypted') return patched(record.raw, { flags: 1 })
+    if (how === 'method') return patched(record.raw, { method: 12 })
+    if (how === 'split') return patched(record.raw, { disk: 1 })
+    const sentinels = withoutExtra(patched(record.raw, { compressed: 0xffffffff, uncompressed: 0xffffffff }))
+    // shortExtra: the extra names one size only, while both slots wait for a value.
+    return how === 'noExtra' ? sentinels : withExtra(sentinels, zip64Extra({ uncompressed: record.uncompressed }))
+  })
+  return assemble(front, parts, { count: parts.length, size: parts.reduce((sum, part) => sum + part.length, 0), offset: front.length })
+}
 // ------------------------------------------------------------------ accounts
 
 /**

@@ -11,7 +11,7 @@ import { HardcoverZipError, type ImportBook, type ImportFile } from '@/data/impo
 import { prepareUpload, uploadRow } from '@/data/importUpload'
 import { signUpMember } from './support/member'
 import { sql } from './support/stack'
-import { Account, bigAccount, fullAccount, lieAboutSize, manyEntries, testIsbn } from './fixtures/hardcover-zip/make'
+import { Account, bigAccount, breakEntry, fullAccount, lieAboutSize, manyEntries, testIsbn, zip64Archive, zip64Extras } from './fixtures/hardcover-zip/make'
 
 /**
  * Reading Hardcover's "everything" zip (docs/plans/hardcover-zip.md, PR 1): the reader with its limits, then one `it` per mapping
@@ -147,6 +147,40 @@ describe('reading the zip', () => {
     it('an entry that declares more than it holds is harmless', async () => {
       const { account } = fullAccount()
       expect(await mapped(account)).toEqual(mapHardcoverExport(await readHardcoverZip(lieAboutSize(account.zip(), 'languages.json', 4_000_000)), TODAY))
+    })
+  })
+
+  describe('zip64 headers', () => {
+    it('a zip64 extra on every entry with the real sizes, an ordinary end record: read like any other zip', async () => {
+      const { account } = fullAccount()
+      const plain = account.zip()
+      const zip64 = zip64Extras(plain)
+      expect(await readHardcoverZip(zip64)).toEqual(await readHardcoverZip(plain))
+      expect(mapHardcoverExport(await readHardcoverZip(zip64), TODAY)).toEqual(await mapped(account))
+    })
+
+    it('a full zip64 archive: every exhausted field a sentinel, the zip64 end record with its locator', async () => {
+      const { account } = fullAccount()
+      const plain = account.zip()
+      expect(await readHardcoverZip(zip64Archive(plain))).toEqual(await readHardcoverZip(plain))
+    })
+
+    it('zipTooBig: a zip64-declared entry over 64 MB, and the admitted ones over 160 MB together, before anything is inflated', async () => {
+      const { account } = fullAccount()
+      expect((await failure(zip64Extras(account.zip(), { 'books.json': ZIP_LIMITS.entry + 1 }))).code).toBe('zipTooBig')
+      const heavy = { 'books.json': 60 * 1024 * 1024, 'editions.json': 60 * 1024 * 1024, 'user_books.json': 60 * 1024 * 1024 }
+      expect((await failure(zip64Extras(account.zip(), heavy))).code).toBe('zipTooBig')
+    })
+
+    it('unreadable: sentinels with no usable extra, an encrypted entry, another compression method, another disk', async () => {
+      const { account } = fullAccount()
+      const zip = account.zip()
+      expect((await failure(breakEntry(zip, 'books.json', 'noExtra'))).code).toBe('unreadable')
+      expect((await failure(breakEntry(zip, 'books.json', 'shortExtra'))).code).toBe('unreadable')
+      // profile.json is never inflated: the reader refuses the entry itself, not just its data.
+      expect((await failure(breakEntry(zip, 'profile.json', 'encrypted'))).code).toBe('unreadable')
+      expect((await failure(breakEntry(zip, 'books.json', 'method'))).code).toBe('unreadable')
+      expect((await failure(breakEntry(zip, 'books.json', 'split'))).code).toBe('unreadable')
     })
   })
 
