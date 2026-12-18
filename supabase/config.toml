@@ -470,6 +470,13 @@ verify_jwt = true
 [functions.buddy-voice-sweep]
 verify_jwt = false
 
+# The Notes composer's GIF picker (docs/plans/composer-rail.md): KLIPY searched server-side, so the
+# key (KLIPY_API_KEY, a function secret, never in this file) stays in the function and no member id,
+# customer_id or share ping leaves it. The function checks the caller itself (a signed-in member, or
+# the service role), like goodreads-rating: supabase/functions/klipy-gif/README.md.
+[functions.klipy-gif]
+verify_jwt = false
+
 [analytics]
 # Off, as in Trappist: nothing reads the local logs, and it is one container less.
 enabled = false
