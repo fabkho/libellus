@@ -26,12 +26,39 @@ describe('the tabs keep their place', () => {
     places.leave('/book/b1', 300)
     expect(places.arrive(inShell('/library', '/book/b1'))).toEqual({ left: 0, top: 600 })
   })
-
   it('pushed pages open at the top and are not remembered', () => {
     const places = createTabPlaces()
     places.leave('/book/b1', 300)
     expect(places.arrive(inShell('/book/b1', '/'))).toEqual({ left: 0, top: 0 })
     expect(places.arrive(inShell('/collections', '/'))).toEqual({ left: 0, top: 0 })
+  })
+
+  it('back to any page she left lands where she left it, not only tabs', () => {
+    const places = createTabPlaces()
+    places.leave('/profile', 1010, true)
+    places.leave('/friends/people', 300, true)
+    expect(places.arrive({ ...inShell('/profile', '/friends/people'), pop: true })).toEqual({ left: 0, top: 1010 })
+    // A page never left opens at the top on a Back too.
+    expect(createTabPlaces().arrive({ ...inShell('/friends/people', '/profile'), pop: true })).toEqual({ left: 0, top: 0 })
+  })
+
+  it("a Back uses the app's own remembered place over a shrunk browser save (the clamp case)", () => {
+    // A re-render between the tap and the push (a row appearing above) shrinks the browser's
+    // push-time save for the entry; the place she left the page at is the app's own.
+    const places = createTabPlaces()
+    places.leave('/profile', 1010, true)
+    expect(places.arrive({ ...inShell('/profile', '/friends/people', { left: 0, top: 200 }), pop: true })).toEqual({ left: 0, top: 1010 })
+    // Without the app's own place, the browser's save still lands her.
+    expect(places.arrive({ ...inShell('/friends/people', '/profile', { left: 0, top: 80 }), pop: true })).toEqual({ left: 0, top: 80 })
+  })
+
+  it("a Back onto the Friends feed with its tab off opens at the top: it has no place of its own", () => {
+    const places = createTabPlaces()
+    places.leave('/friends', 480)
+    places.leave('/friends', 900, true)
+    expect(places.arrive({ to: '/friends', fromShell: true, saved: null, pushed: true, pop: true })).toEqual({ left: 0, top: 0 })
+    // The tab's own place is still there for the tab.
+    expect(places.arrive({ to: '/friends', fromShell: true, saved: null })).toEqual({ left: 0, top: 480 })
   })
 
   it("back and forward use the browser's saved place, even over a tab's own", () => {

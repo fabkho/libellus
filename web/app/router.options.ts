@@ -8,8 +8,16 @@ import { knownSignedOut, signedOutDestination } from '~/utils/signedOutRoute'
 
 // Where a page opens (Nuxt's own scroll behaviour, plus the tabs' places):
 // back and forward return to where the page was; a tab (Home, Library) opens
-// where the member left it, as iOS tabs do (utils/tabPlaces.ts; the tab bar
-// writes the place on the way out); any other page opens at the top. Like
+// where the member left it, as iOS tabs do, and Back to any page of the shell
+// (the Profile, the People it opened) lands where she left that page too:
+// what she left by pushing a page on top of it, the browser never saved, the
+// app remembers instead (utils/tabPlaces.ts; the router itself writes the
+// place on the way out of every shell page, the tab bar's hook beside it).
+// On a Back to a page that is not a tab root, the app's own remembered place
+// wins over the browser's save: a page that re-renders between the tap and
+// the push can leave the browser's push-time save shrunk, and the member
+// would land well above where she left the page. A push, and a Forward onto an entry the browser
+// saved nothing for, opens at the top. Like
 // Nuxt's, it waits until the new page has rendered before it scrolls, and then
 // until the page is tall enough for the place (`untilReachable`): on a slow
 // device the content may still be coming in, and a place scrolled to too early
@@ -77,10 +85,23 @@ export default {
     // The same book page, following its entry to another edition (utils/bookPageKey.ts): stays put too.
     if (isBookPath(to.path) && isBookPath(from.path) && bookPageOf(String(to.params.key)) === bookPageOf(String(from.params.key)))
       return false
-    const place = () =>
-      tabPlaces.arrive({ to: to.path, fromShell: from.meta.layout === 'tabs', saved: savedPosition ?? null, pushed: Boolean(to.meta.pushed) })
+    // Every navigation away from a page of the shell remembers where it stood, before the router
+    // scrolls to the new page (the scroll is still the old page's here): not only the tab bar's
+    // hook, so Back to any shell page finds its place even when no tab bar ran (the transitions'
+    // plugins, a navigation started before the bar mounted).
+    if (from.meta.layout === 'tabs' && typeof window !== 'undefined')
+      tabPlaces.leave(from.path, window.scrollY, Boolean(from.meta.pushed))
+    const place = () => {
+      // A push (and a replace) sets the new entry's `back` to the page it came from — the push has already
+      // happened when the router scrolls. A pop lands on an entry whose `back` is the entry before it, so
+      // anything else is a Back (or a Forward onto an entry the browser saved nothing for, which reads the
+      // same): it lands where she left that page (tabPlaces.arrive's `pop`). The first navigation, the way
+      // in after a sign-out, is not a pop: the shell starts at its places' tops.
+      const pop = from !== START_LOCATION && history.state?.back !== from.fullPath
+      if (import.meta.dev) console.log('SCROLL', to.path, 'pop', pop, 'saved', JSON.stringify(savedPosition), 'back', history.state?.back, 'from', from.fullPath)
+      return tabPlaces.arrive({ to: to.path, fromShell: from.meta.layout === 'tabs', saved: savedPosition ?? null, pushed: Boolean(to.meta.pushed), pop })
+    }
     if (from === START_LOCATION) return place()
-
     const nuxtApp = useNuxtApp()
     const router = useRouter()
     const current = () => router.currentRoute.value.fullPath === to.fullPath

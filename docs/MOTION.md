@@ -360,7 +360,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   first frame, Back during the load flies the cover home like any other (the hero is the cover it flies from).
 - **Home keeps its place** on the way back. The tab pages are kept alive (their DOM stays) and the router restores
   the place the browser saved for the entry (`router.options.ts`), once the page is tall enough for it
-  (`untilReachable`). A page that has landed then holds it for `KEEP_PATIENCE` (1.5 s): rows that come in after the
+  (`untilReachable`). Back to a shell page that is not a tab root (the Profile and the settings pages it opens)
+  first tries the app's own remembered place for that page (`tabPlaces.leave` records on every navigation away,
+  not only the tab bar's hook): the browser's push-time save can be shrunk when the page re-renders between the
+  tap and the push, and the member would land well above where she left it. A page that has landed then holds it for `KEEP_PATIENCE` (1.5 s): rows that come in after the
   landing can make the document shorter for a frame before it is taller again, which clamps the scroll to the
   document's end, and the member found Home at the top (`keepPlace`, `utils/tabPlaces.ts`: put back only upwards, only
   when the place is within reach again, never against a member who scrolls or taps, never against the browser's own
