@@ -9,10 +9,9 @@
 //   Without an ISBN she can go straight to her own edition.
 // - Found: the edition with its cover, title, author and facts, the format it
 //   is (hers to correct on the Book page), "Use this edition".
-// - Her own: the format (required), ISBN, year, publisher, pages, language and
-//   a cover (an https link to an image) under a preview of the cover; "Save".
-//   Its title and author are the book's. Only she sees it.
-//
+// - Her own: title and author (the Book's to edit, or blank to keep), the
+//   format (required), ISBN, year, publisher, pages, language and a cover (an
+//   https link to an image) under a preview of the cover; "Save". Only she sees it.
 // The action at the top right is the step's (Use · Save; the ISBN step has none: its
 // Look up is the button under the field, not repeated in the header), as is the
 // button at the bottom. Writes need the connection (#15). `changed` fires with the entry once it has
@@ -85,6 +84,8 @@ const facts = computed(() =>
 // ----------------------------------------------------------------- own
 
 const FIELDS = [
+  { key: 'title', attrs: { autocapitalize: 'words', autocomplete: 'off', enterkeyhint: 'next' } },
+  { key: 'author', attrs: { autocapitalize: 'words', autocomplete: 'off', enterkeyhint: 'next' } },
   { key: 'isbn', attrs: { autocapitalize: 'characters', autocomplete: 'off', inputmode: 'text', spellcheck: 'false', enterkeyhint: 'next' } },
   { key: 'year', attrs: { autocomplete: 'off', inputmode: 'numeric', enterkeyhint: 'next' } },
   { key: 'publisher', attrs: { autocapitalize: 'words', autocomplete: 'off', enterkeyhint: 'next' } },
@@ -100,10 +101,15 @@ const languages = computed(() =>
 )
 
 const preview = computed(() => (isCoverUrl(own.draft.coverUrl) ? own.draft.coverUrl.trim() : null))
+const previewTitle = computed(() => own.draft.title.trim() || own.book?.title || '')
+const previewAuthors = computed(() => {
+  const author = own.draft.author.trim()
+  return author ? [author] : (own.book?.authors ?? [])
+})
 
 /** The first thing wrong, in the order the form draws it. */
 const reason = computed(() => {
-  const order: OwnEditionField[] = ['format', 'isbn', 'year', 'publisher', 'pageCount', 'coverUrl']
+  const order: OwnEditionField[] = ['format', 'title', 'author', 'isbn', 'year', 'publisher', 'pageCount', 'coverUrl']
   for (const field of order) if (own.invalid[field]) return t(`ownEdition.invalid.${field}`)
   return null
 })
@@ -219,7 +225,7 @@ const errorText = computed(() => {
     <!-- Her own -->
     <form v-else-if="own.step === 'own'" novalidate data-testid="ownEdition.ownStep" @submit.prevent="act">
       <div class="flex flex-col items-center gap-ms pt-xs pb-lg">
-        <UiCover :title="own.book?.title ?? ''" :authors="own.book?.authors ?? []" :src="preview" :identity="preview ?? ''" size="md" eager decorative data-testid="ownEdition.cover" />
+        <UiCover :title="previewTitle" :authors="previewAuthors" :src="preview" :identity="preview ?? ''" size="md" eager decorative data-testid="ownEdition.cover" />
         <span class="text-center text-footnote text-ink-faint">{{ t('ownEdition.ownHint') }}</span>
       </div>
 
@@ -247,7 +253,7 @@ const errorText = computed(() => {
             :placeholder="t('manual.optional')"
             :aria-invalid="own.invalid[field.key] ? true : undefined"
             class="min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
-            :class="[field.key !== 'publisher' && 'figures text-caption', own.invalid[field.key] && 'text-error']"
+            :class="[['isbn', 'year', 'pageCount'].includes(field.key) && 'figures text-caption', own.invalid[field.key] && 'text-error']"
             :data-testid="`ownEdition.${field.key}`"
           />
         </label>

@@ -21,8 +21,9 @@ import { useSessionStore } from '~/stores/session'
  * the step after the list of editions. She types (or scans) her copy's ISBN and
  * every source is asked for it (data/editions.ts, `lookupIsbn`); the edition
  * found is shown with its facts and taken with "Use this edition". When no
- * source knows it, she makes her own edition (data/ownEdition.ts): its format,
- * and its year, publisher, pages, language and cover if she likes.
+ * source knows it, she makes her own edition (data/ownEdition.ts): its title,
+ * author, format, and its year, publisher, pages, language and cover if she
+ * likes. Title and author start as the current Book's; blank keeps them.
  *
  * Taking it changes the entry to it (stores/edition.ts, with the format she said).
  */
@@ -69,7 +70,7 @@ export const useOwnEditionStore = defineStore('ownEdition', () => {
   const found = ref<Book | BookSnapshot | null>(null)
   /** The format she says the found edition is; null: its own (`foundFormat`). */
   const format = ref<BookFormat | null>(null)
-  const draft = reactive<OwnEditionDraft>(newOwnEditionDraft({ language: null }))
+  const draft = reactive<OwnEditionDraft>(newOwnEditionDraft({ title: '', authors: [], language: null }))
   const invalid = reactive<Partial<Record<OwnEditionField, true>>>({})
   const busy = ref(false)
   const error = ref<LibraryErrorCode | null>(null)
@@ -225,15 +226,14 @@ export const useOwnEditionStore = defineStore('ownEdition', () => {
    */
   async function saveOwn(): Promise<LibraryEntry | null> {
     const now = target.value
-    const book_ = book.value
-    if (!now || !book_ || busy.value) return null
+    if (!now || busy.value) return null
     clearInvalid()
     const wrong = validateOwnEdition(draft, new Date().getFullYear())
     if (Object.keys(wrong).length) {
       Object.assign(invalid, wrong)
       return null
     }
-    const snapshot = ownEditionSnapshot(book_, draft)
+    const snapshot = ownEditionSnapshot(draft)
     busy.value = true
     error.value = null
     try {
