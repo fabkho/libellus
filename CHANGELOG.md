@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.55.2](https://github.com/fabkho/libellus/compare/v1.55.1...v1.55.2) (2026-12-17)
+
+
+### Fixes
+
+* **import:** read zip64 extra fields per spec, refuse broken zip headers ([#685](https://github.com/fabkho/libellus/issues/685)) ([54887dc](https://github.com/fabkho/libellus/commit/54887dcd9e34fb5442a2378a9d8e46bad05abbbd))
+
+## [1.55.1](https://github.com/fabkho/libellus/compare/v1.55.0...v1.55.1) (2026-12-17)
+
+
+### Fixes
+
+* **e2e:** count the Friends voice note as notesThread.voice, not a text bubble ([#683](https://github.com/fabkho/libellus/issues/683)) ([b2a66c8](https://github.com/fabkho/libellus/commit/b2a66c8495578215ec81367b48f51e85cf692a3a))
+
 ## [1.55.0](https://github.com/fabkho/libellus/compare/v1.54.1...v1.55.0) (2026-12-16)
 
 

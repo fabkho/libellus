@@ -19,7 +19,9 @@ import { OWN_COVER_CACHE_CONTROL } from '@/utils/ownCoverPath'
  */
 
 const APP = fileURLToPath(new URL('../app', import.meta.url))
-const NUXT = fileURLToPath(new URL('../nuxt.config.ts', import.meta.url))
+// The service worker's runtime-caching routes live beside the worker now (sw/runtime-caching.ts);
+// nuxt.config.ts only names the worker's source (`pwa.buildSW.swSrc`).
+const NUXT = fileURLToPath(new URL('../sw/runtime-caching.ts', import.meta.url))
 const OWN_FUNCTION = fileURLToPath(new URL('../functions/c/[[path]].js', import.meta.url))
 
 /**

@@ -1,0 +1,29 @@
+{
+  "numFound": 1,
+  "start": 0,
+  "q": "Piranesi Susanna Clarke",
+  "docs": [
+    {
+      "key": "/works/OL20893680W",
+      "title": "Piranesi",
+      "author_name": ["Susanna Clarke"],
+      "first_publish_year": 2020,
+      "cover_i": 15155469,
+      "cover_edition_key": "OL61022665M",
+      "editions": {
+        "numFound": 1,
+        "docs": [
+          {
+            "key": "/books/OL61022665M",
+            "title": "Piranesi",
+            "isbn": ["9781526622419", "1526622416"],
+            "cover_i": 15155469,
+            "language": ["eng"],
+            "publish_date": ["2020-09-15"],
+            "publisher": ["Bloomsbury Publishing"]
+          }
+        ]
+      }
+    }
+  ]
+}

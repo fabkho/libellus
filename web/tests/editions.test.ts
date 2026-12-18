@@ -29,14 +29,15 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
  * Changing an entry's edition (issue #41). The editions lookup on recorded
  * responses (Apple, tests/fixtures/apple; OpenLibrary's search and a work's
  * editions list, tests/fixtures/openlibrary): the work's editions and a
- * title + author search in one list, one row per ISBN-13, the current edition
- * first. Then the repository's `changeEdition` against the local stack, as a
+ * title + author search in one list, one row per distinct record, the current edition
+ * first; missing works and combined-search misses fall back to the title alone. Then the repository's `changeEdition` against the local stack, as a
  * real signed-in member: the entry keeps its reads and Collections, a page past
  * the new edition's end is clamped, an edition she already holds is refused,
  * a Manual book switches to a Catalogue edition and is gone, offline nothing is sent.
  */
 
 const PIRANESI_WORK = 'OL20893680W'
+const COUNTER_CLOCK_WORK = 'OL2172429W'
 
 function snapshot(fields: Partial<BookSnapshot>): BookSnapshot {
   return {
@@ -118,6 +119,7 @@ describe('languages', () => {
 
 describe('an Apple edition\'s language (#104)', () => {
   const words = { locale: 'en', pages: (count: number) => `${count} pages`, format: (format: string) => format }
+  const apple = { language: null, year: 2020, pageCount: null, publisher: null, source: 'apple' as const, isbn13: null, isbn10: null }
 
   it('has none to read: Apple\'s ebook answers carry no language field, so the snapshot has none', () => {
     const asked: [string, string][] = [['piranesi', 'us'], ['piranesi', 'gb'], ['klara und die sonne', 'de']]
@@ -132,7 +134,6 @@ describe('an Apple edition\'s language (#104)', () => {
   })
 
   it('leaves the language out of the row\'s facts: it starts with the year, no placeholder', () => {
-    const apple = { language: null, year: 2020, pageCount: null, publisher: null, source: 'apple' as const }
     expect(editionFacts(apple, words)).toEqual(['2020', 'ebook'])
     // Whatever is missing is missing: no empty entries, so the row draws no dash or stray separator.
     expect(editionFacts({ ...apple, year: null }, words)).toEqual(['ebook'])
@@ -145,6 +146,14 @@ describe('an Apple edition\'s language (#104)', () => {
     const paperback = { ...apple, source: 'openlibrary' as const, format: 'paperback' as const }
     expect(editionFacts(paperback, words)).toEqual(['2020', 'paperback'])
     expect(editionFacts(paperback, words, 'hardcover')).toEqual(['2020', 'hardcover'])
+  })
+
+  it('appends the ISBN-13, or ISBN-10 alone, as the last fact', () => {
+    expect(editionFacts({ ...apple, language: 'ger', pageCount: 272, publisher: ' Bloomsbury ', isbn13: '9780007127702', isbn10: '0007127700' }, words)).toEqual([
+      'German', '2020', '272 pages', 'ebook', 'Bloomsbury', '9780007127702',
+    ])
+    expect(editionFacts({ ...apple, isbn10: '0839824858' }, words)).toEqual(['2020', 'ebook', '0839824858'])
+    expect(editionFacts(apple, words)).toEqual(['2020', 'ebook'])
   })
 })
 
@@ -318,6 +327,31 @@ describe('mergeEditions', () => {
     })
     expect(merged).toHaveLength(1)
   })
+
+  it('keeps two OpenLibrary records that share an ISBN but have different covers as two rows', () => {
+    const first = snapshot({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'openlibrary', openLibraryEditionKey: 'OL21316262M',
+      isbn10: '0839824858', year: 1967, publisher: 'Berkley', coverUrl: 'https://covers.openlibrary.org/b/id/2101-L.jpg',
+    })
+    const second = snapshot({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'openlibrary', openLibraryEditionKey: 'OL4402798M',
+      isbn10: '0839824858', year: 1979, publisher: 'Gregg Press', coverUrl: 'https://covers.openlibrary.org/b/id/2102-L.jpg',
+    })
+    const merged = mergeEditions(current, { work: [first, second], openlibrary: [{ ...first, pageCount: 190 }] })
+    const rows = merged.slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows.map((row) => row.book.openLibraryEditionKey).sort()).toEqual(['OL21316262M', 'OL4402798M'])
+    expect(rows.map((row) => row.book.coverUrl).sort()).toEqual([
+      'https://covers.openlibrary.org/b/id/2101-L.jpg', 'https://covers.openlibrary.org/b/id/2102-L.jpg',
+    ])
+    expect(rows.find((row) => row.book.openLibraryEditionKey === 'OL21316262M')?.book.pageCount).toBe(190)
+  })
+
+  it('also keeps different Apple records that share an ISBN apart', () => {
+    const first = snapshot({ source: 'apple', appleId: '1', isbn13: '9780007127702', year: 2002, coverUrl: 'https://is1-ssl.mzstatic.com/a.jpg' })
+    const second = snapshot({ source: 'apple', appleId: '2', isbn13: '9780007127702', year: 2008, coverUrl: 'https://is1-ssl.mzstatic.com/b.jpg' })
+    expect(mergeEditions(current, { apple: [first, second] })).toHaveLength(3)
+  })
 })
 
 describe('appendEditions', () => {
@@ -387,12 +421,48 @@ describe('appendEditions', () => {
       '9790000000011',
     ])
   })
+
+  it('never swaps a shown row for a different same-source record that shares its ISBN', () => {
+    const first = row({
+      isbn10: '0839824858', openLibraryEditionKey: 'OL21316262M', year: 1967, coverUrl: 'https://covers.openlibrary.org/b/id/2101-L.jpg',
+    })
+    const second = row({
+      isbn10: '0839824858', openLibraryEditionKey: 'OL4402798M', year: 1979, coverUrl: 'https://covers.openlibrary.org/b/id/2102-L.jpg',
+    })
+    const learned = row({ ...first.book, pageCount: 190 })
+    const grown = appendEditions([own, first], [own, second, learned])
+    expect(grown).toHaveLength(3)
+    expect(grown[1]!.book).toMatchObject({ openLibraryEditionKey: 'OL21316262M', pageCount: 190 })
+    expect(grown[2]!.book).toMatchObject({ openLibraryEditionKey: 'OL4402798M' })
+  })
+
+  it('keeps record identities when a cross-source representative arrives before a distinct record', () => {
+    const first = snapshot({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'openlibrary', openLibraryEditionKey: 'OL21316262M',
+      isbn10: '0839824858', year: 1967, coverUrl: 'https://covers.openlibrary.org/b/id/2101-L.jpg',
+    })
+    const apple = snapshot({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'apple', appleId: '987654321',
+      isbn13: '9780839824855', year: 1967, coverUrl: 'https://is1-ssl.mzstatic.com/apple.jpg',
+    })
+    const second = snapshot({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'openlibrary', openLibraryEditionKey: 'OL4402798M',
+      isbn10: '0839824858', year: 1979, coverUrl: 'https://covers.openlibrary.org/b/id/2102-L.jpg',
+    })
+    const initial = mergeEditions(current, { work: [first] })
+    const withApple = appendEditions(initial, mergeEditions(current, { work: [first], apple: [apple] }))
+    const grown = appendEditions(withApple, mergeEditions(current, { work: [first], apple: [apple], openlibrary: [second] }))
+    expect(grown.slice(1)).toHaveLength(2)
+    expect(grown[1]!.book.coverUrl).toBe(apple.coverUrl)
+    const records = grown.slice(1).flatMap((candidate) => candidate.records ?? [candidate.book])
+    expect(records.map((book) => book.openLibraryEditionKey)).toEqual(expect.arrayContaining(['OL21316262M', 'OL4402798M']))
+  })
 })
 
 // ------------------------------------------------------------ the lookup
 
 describe('createEditions', () => {
-  it('lists the work\'s editions, one row per ISBN, the current one first', async () => {
+  it('lists the work\'s editions, one row per distinct record, the current one first', async () => {
     const fetch = recorded()
     const current = book({ isbn13: '9781526622419', language: 'en', source: 'openlibrary', openLibraryEditionKey: 'OL61022665M', openLibraryWorkKey: PIRANESI_WORK })
     const outcome = await createEditions({ fetch, languages: ['en-GB'] }).find(current)
@@ -401,9 +471,11 @@ describe('createEditions', () => {
     expect(outcome.failed).toBe(false)
     expect(fetch.asked.some((url) => url.pathname === `/works/${PIRANESI_WORK}/editions.json`)).toBe(true)
     expect(outcome.candidates[0]).toEqual({ book: current, current: true })
-    // The recording lists 23 editions, three ISBNs twice and the current one once: 19 others.
-    expect(outcome.candidates).toHaveLength(20)
-    expect(new Set(isbns(outcome)).size).toBe(20)
+    // The recording lists 23 editions and the current one once. Three ISBNs name two distinct records each: all 22 others stay as rows.
+    expect(outcome.candidates).toHaveLength(23)
+    for (const isbn of ['9781635575644', '9781526622433', '9781635575637']) {
+      expect(outcome.candidates.filter((candidate) => candidate.book.isbn13 === isbn)).toHaveLength(2)
+    }
     // The German edition is there, with its cover and page count.
     expect(outcome.candidates.find((c) => c.book.isbn13 === '9783453321984')?.book).toMatchObject({
       pageCount: 272,
@@ -420,13 +492,16 @@ describe('createEditions', () => {
     const current = book({ isbn13: '9781526622419', source: 'apple', appleId: '1504159680' })
     const outcome = await createEditions({ fetch, languages: ['en'] }).find(current)
     expect(fetch.asked.some((url) => url.searchParams.get('isbn') === '9781526622419')).toBe(true)
+    const queries = fetch.asked.filter((url) => url.pathname === '/search.json' && url.searchParams.has('q')).map((url) => url.searchParams.get('q'))
+    expect(queries).toEqual(['Piranesi Susanna Clarke'])
     expect(outcome.candidates.length).toBeGreaterThan(10)
   })
 
   it('searches the title and first author in every source and keeps only editions of the Book', async () => {
     const fetch = recorded()
     // "Piranesi" with no first author asks exactly what the recordings know.
-    const current = book({ title: 'Piranesi', authors: [], isbn13: '9790000000011', source: 'import' })
+    // An unrecorded work key keeps this test about search; the work fallback has its own recordings and test.
+    const current = book({ title: 'Piranesi', authors: [], isbn13: '9790000000011', source: 'import', openLibraryWorkKey: 'OL0W' })
     const catalogue = catalogueOf([book({ title: 'Piranesi', isbn13: '9781526622426', coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg' })])
     const outcome = await createEditions({ fetch, languages: ['en-US'], catalogue }).find(current)
 
@@ -463,6 +538,74 @@ describe('createEditions', () => {
     const found = createEditions({ fetch: recorded(), languages: ['en'] }).find(book({ openLibraryWorkKey: PIRANESI_WORK }), { signal: controller.signal })
     controller.abort()
     await expect(found).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('finds the work by title for a Book without identifiers and retries both external searches by title', async () => {
+    const fetch = recorded()
+    const catalogue = catalogueOf([])
+    const current = book({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'import',
+      isbn13: null, isbn10: null, appleId: null, openLibraryEditionKey: null, openLibraryWorkKey: null,
+    })
+    const outcome = await createEditions({ fetch, languages: ['en'], catalogue }).find(current)
+    const combined = 'Counter-Clock World Philip K. Dick'
+    const openLibraryQueries = fetch.asked.filter((url) => url.pathname === '/search.json').map((url) => url.searchParams.get('q'))
+    const appleTerms = fetch.asked.filter((url) => url.hostname === 'itunes.apple.com').map((url) => url.searchParams.get('term'))
+
+    expect(fetch.asked.some((url) => url.pathname === `/works/${COUNTER_CLOCK_WORK}/editions.json`)).toBe(true)
+    expect(openLibraryQueries).toContain(combined)
+    expect(openLibraryQueries.filter((query) => query === 'Counter-Clock World')).toHaveLength(2)
+    expect(appleTerms).toContain(combined)
+    expect(appleTerms.filter((term) => term === 'Counter-Clock World')).toHaveLength(2)
+    expect(catalogue.asked).toEqual([combined])
+    expect(outcome.candidates).toHaveLength(14)
+    expect(outcome.candidates.slice(1).filter((row) => row.book.openLibraryWorkKey === COUNTER_CLOCK_WORK)).toHaveLength(13)
+    const repeated = outcome.candidates.slice(1).filter((row) => row.book.isbn13 === '9780839824855')
+    expect(repeated).toHaveLength(2)
+    expect(repeated.map((row) => row.book.coverUrl).sort()).toEqual([
+      'https://covers.openlibrary.org/b/id/2101-L.jpg', 'https://covers.openlibrary.org/b/id/2102-L.jpg',
+    ])
+  })
+
+  it('falls back to the title when the ISBN lookup finds no work', async () => {
+    const fetch = recorded()
+    const current = book({
+      title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'import', isbn13: '9790000000011', openLibraryWorkKey: null,
+    })
+    const outcome = await createEditions({ fetch, languages: ['en'] }).find(current)
+    expect(fetch.asked.some((url) => url.searchParams.get('isbn') === '9790000000011')).toBe(true)
+    expect(fetch.asked.some((url) => url.pathname === `/works/${COUNTER_CLOCK_WORK}/editions.json`)).toBe(true)
+    expect(outcome.candidates).toHaveLength(14)
+    expect(outcome.candidates.slice(1).filter((row) => row.book.openLibraryWorkKey === COUNTER_CLOCK_WORK)).toHaveLength(13)
+  })
+
+  it('does not retry the title or look up a work when the combined query and work key already resolve', async () => {
+    const fetch = recorded()
+    const current = book({
+      isbn13: '9781526622419', source: 'openlibrary', openLibraryEditionKey: 'OL61022665M', openLibraryWorkKey: PIRANESI_WORK,
+    })
+    await createEditions({ fetch, languages: ['en'] }).find(current)
+    const combined = 'Piranesi Susanna Clarke'
+    const openLibraryQueries = fetch.asked.filter((url) => url.pathname === '/search.json').map((url) => url.searchParams.get('q'))
+    const appleTerms = fetch.asked.filter((url) => url.hostname === 'itunes.apple.com').map((url) => url.searchParams.get('term'))
+    expect(openLibraryQueries).toEqual([combined])
+    expect(appleTerms).toHaveLength(2)
+    expect(appleTerms.every((term) => term === combined)).toBe(true)
+  })
+
+  it('treats a failed title-only retry as an empty source answer', async () => {
+    const base = recorded({ failing: ['openlibrary'] })
+    const fetch = (async (input: string) => {
+      const url = new URL(input)
+      if (url.hostname === 'itunes.apple.com' && url.searchParams.get('term') === 'Counter-Clock World') {
+        return { ok: false, status: 503, json: async () => ({}) }
+      }
+      return base(input)
+    }) as FetchLike
+    const current = book({ title: 'Counter-Clock World', authors: ['Philip K. Dick'], source: 'import', openLibraryWorkKey: COUNTER_CLOCK_WORK })
+    const outcome = await createEditions({ fetch, languages: ['en'] }).find(current)
+    expect(outcome.failed).toBe(false)
+    expect(outcome.candidates).toHaveLength(1)
   })
 })
 

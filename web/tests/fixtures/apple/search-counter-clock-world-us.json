@@ -1,0 +1,13 @@
+{
+  "resultCount": 1,
+  "results": [
+    {
+      "kind": "ebook",
+      "trackId": 987654321,
+      "trackName": "Counter-Clock World",
+      "artistName": "Philip K. Dick",
+      "releaseDate": "1969-01-01T00:00:00Z",
+      "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Publication/9780000000019.jpg/100x100bb.jpg"
+    }
+  ]
+}

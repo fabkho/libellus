@@ -5,8 +5,14 @@ import { readdirSync, readFileSync } from 'node:fs'
  * (tests/fixtures/apple). The search tests and the Playwright flows answer
  * every request to itunes.apple.com from here, so no automated test ever
  * calls the live API. Queries without a recording get an empty answer.
+ * The Counter-Clock World and combined-query fallback recordings are synthetic.
  */
-const RECORDED_TERMS: Record<string, string> = { piranesi: 'piranesi', 'klara und die sonne': 'klara' }
+const RECORDED_TERMS: Record<string, string> = {
+  piranesi: 'piranesi',
+  'piranesi susanna clarke': 'piranesi-susanna-clarke',
+  'klara und die sonne': 'klara',
+  'counter-clock world': 'counter-clock-world',
+}
 
 const fixtures = new URL('../fixtures/apple/', import.meta.url)
 

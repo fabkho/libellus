@@ -1,0 +1,26 @@
+{
+  "numFound": 1,
+  "start": 0,
+  "q": "Counter-Clock World Philip K. Dick",
+  "docs": [
+    {
+      "key": "/works/OL9999999W",
+      "title": "An Unrelated Book",
+      "author_name": ["Philip K. Dick"],
+      "first_publish_year": 2001,
+      "cover_edition_key": "OL9999999M",
+      "editions": {
+        "numFound": 1,
+        "docs": [
+          {
+            "key": "/books/OL9999999M",
+            "title": "An Unrelated Book",
+            "isbn": ["9780000000095"],
+            "publish_date": ["2001"],
+            "publisher": ["Unrelated Publisher"]
+          }
+        ]
+      }
+    }
+  ]
+}

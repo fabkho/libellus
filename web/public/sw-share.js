@@ -1,5 +1,5 @@
 // The share target (issues #91 and #131), imported by the generated service worker
-// (nuxt.config.ts, pwa.workbox.importScripts). The manifest has one share_target, and
+// (sw/sw.js, pwa.buildSW.swSrc). The manifest has one share_target, and
 // files make it a POST with multipart/form-data, so every share arrives here:
 //
 //   - with EPUB files (`ebooks`, one or many): they are kept in Cache Storage

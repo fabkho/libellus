@@ -1,5 +1,5 @@
 // Web Push for the import job ("Import done", "Notify me when it's done" on /import), imported by the generated service
-// worker (nuxt.config.ts, pwa.workbox.importScripts; the precache is untouched). The server sends one message when a job
+// worker (sw/sw.js, pwa.buildSW.swSrc; the precache is untouched). The server sends one message when a job
 // ends (supabase/functions/import-job/push.ts), encrypted for this browser; the browser decrypts it and wakes this worker:
 //
 //   push               shows the notification. A push that arrives without a message (or with one we cannot read) still shows

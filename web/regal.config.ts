@@ -54,7 +54,9 @@ export const REGAL_ENABLED = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim
 
 /**
  * The published library file Regal shows (NUXT_PUBLIC_REGAL_LIBRARY_SRC; the owner's is the one
- * her portfolio shows, whose CORS allows BetterReads). Empty without Regal.
+ * his portfolio shows, whose CORS allows BetterReads). Empty without Regal. These two live here,
+ * not in regal.assets.ts: the worker's bundle imports that module, and `process` does not exist in
+ * a service worker — the worker gets the flags as plain literals (`pwa.buildSW.define`).
  */
 export const REGAL_LIBRARY_SRC = REGAL_ENABLED ? (process.env.NUXT_PUBLIC_REGAL_LIBRARY_SRC?.trim() ?? '') : ''
 
@@ -157,77 +159,13 @@ export function isRegalShelfModule(id: string): boolean {
 /** The @nuxt/fonts stylesheet with Regal's global @font-face rules (imported by ShelfStage and ShelfRow). */
 const FONTS_STYLESHEET = '#build/nuxt-fonts-global.css'
 
-/**
- * A service-worker route test for the library file and its images. Workbox copies each `urlPattern`
- * into sw.js as source text, so a closure would lose the address: the test is made from source with
- * the address written into it.
- */
-function urlTest(body: string): (options: { url: URL; request: Request }) => boolean {
-  // eslint-disable-next-line no-new-func
-  return new Function('{ url, request }', body) as (options: { url: URL; request: Request }) => boolean
-}
-
-/**
- * The service worker's part (nuxt.config.ts, pwa.workbox): what it leaves out, and how it keeps it
- * once fetched. Without Regal nothing: no chunk, no file, no routes.
- */
+// The service worker's part lives in regal.assets.ts; the node side passes the two build flags to
+// it, read from the environment here (the worker gets them as plain literals, pwa.buildSW.define).
+import { regalAssets as regalAssetsForWorker } from './regal.assets'
+/** The worker's Regal rules (regal.assets.ts), with the two build flags read from the environment here. */
 export function regalAssets() {
-  if (!REGAL_ENABLED) return { globIgnores: [] as string[], runtimeCaching: [] }
-  const code = [
-    {
-      // The chunk, its stylesheet and the fonts, as the shelf asks for them. Cache first: the names carry their hash.
-      urlPattern: ({ url }: { url: URL }) => /^\/(_nuxt\/regal(?:-[a-z]+)?\.[^/]+\.(js|css)|_fonts\/[^/]+)$/.test(url.pathname),
-      handler: 'CacheFirst' as const,
-      // Thirty days since last use: the hash in a name never comes back, so a release's 1.2 MB reel chunk goes once the next one is in use.
-      options: { cacheName: 'libellus-shelf-code', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true } },
-    },
-    {
-      // A member's shelf (built on the device): the covers Regal reads with CORS as textures (the
-      // top of the pile, a Book taken out), from the hosts covers come from. Cache first: a cover at
-      // an address never changes. Only readable answers (an opaque one could not be a texture).
-      urlPattern: ({ request, url }: { request: Request; url: URL }) =>
-        request.mode === 'cors' &&
-        request.destination === '' &&
-        (/(^|\.)mzstatic\.com$/.test(url.hostname) || url.hostname === 'covers.openlibrary.org'),
-      handler: 'CacheFirst' as const,
-      options: {
-        cacheName: 'libellus-shelf-covers',
-        cacheableResponse: { statuses: [200] },
-        expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 180, purgeOnQuotaError: true },
-      },
-    },
-  ]
-  const globIgnores = ['**/regal.*.js', '**/regal.*.css', '**/regal-*.js', '**/regal-*.css', '_fonts/**', 'models/**']
-  if (!REGAL_LIBRARY_SRC) return { globIgnores, runtimeCaching: code }
-  const href = JSON.stringify(new URL(REGAL_LIBRARY_SRC).href)
-  const origin = JSON.stringify(new URL(REGAL_LIBRARY_SRC).origin)
-  return {
-    globIgnores,
-    runtimeCaching: [
-      ...code,
-      {
-        // The library file: the newest when there is a connection, the last one seen without.
-        urlPattern: urlTest(`return url.href === ${href}`),
-        handler: 'NetworkFirst' as const,
-        options: { cacheName: 'libellus-shelf-library', networkTimeoutSeconds: 6, expiration: { maxEntries: 2 } },
-      },
-      {
-        // Its images (fronts, Spines, backs, the pile's small copies), read with CORS as WebGL
-        // textures, from the file's host. Cache first: a published image keeps its address. Bounded,
-        // and the first to go.
-        urlPattern: urlTest(
-          `return url.origin === ${origin} && request.destination !== 'document' && /\\.(webp|jpe?g|png)$/.test(url.pathname)`,
-        ),
-        handler: 'CacheFirst' as const,
-        options: {
-          cacheName: 'libellus-shelf-images',
-          expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 90, purgeOnQuotaError: true },
-        },
-      },
-    ],
-  }
+  return regalAssetsForWorker(REGAL_ENABLED, REGAL_LIBRARY_SRC)
 }
-
 /** The containment described at the top. */
 export const regalContainment = defineNuxtModule({
   meta: { name: 'libellus-regal-containment' },
