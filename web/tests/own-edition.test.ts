@@ -277,32 +277,40 @@ describe('an edition by its ISBN', () => {
 // -------------------------------------------------------- her own edition
 
 describe('her own edition\'s form', () => {
-  const draft = (fields: Partial<OwnEditionDraft> = {}): OwnEditionDraft => ({ ...newOwnEditionDraft({ language: 'eng' }), ...fields })
+  const source = { title: 'I Am Legend', authors: ['Richard Matheson'], language: 'eng' }
+  const draft = (fields: Partial<OwnEditionDraft> = {}): OwnEditionDraft => ({ ...newOwnEditionDraft(source), ...fields })
 
-  it('starts with the Book\'s language and the ISBN she looked up', () => {
-    expect(newOwnEditionDraft({ language: 'eng' }, '978-1-399-60773-5')).toMatchObject({ language: 'en', isbn: '978-1-399-60773-5', format: null })
-    expect(newOwnEditionDraft({ language: 'xx' }).language).toBe('')
+  it('starts with the Book\'s title, first author and language, and the ISBN she looked up', () => {
+    expect(newOwnEditionDraft(source, '978-1-399-60773-5')).toMatchObject({
+      title: 'I Am Legend',
+      author: 'Richard Matheson',
+      language: 'en',
+      isbn: '978-1-399-60773-5',
+      format: null,
+    })
+    expect(newOwnEditionDraft({ ...source, language: 'xx' }).language).toBe('')
   })
 
   it('needs a format, and marks what cannot be stored', () => {
     expect(validateOwnEdition(draft(), 2026)).toEqual({ format: true })
     expect(validateOwnEdition(draft({ format: 'paperback' }), 2026)).toEqual({})
+    expect(validateOwnEdition(draft({ format: 'paperback', title: 'x'.repeat(500) }), 2026)).toEqual({})
     expect(
       validateOwnEdition(
-        draft({ format: 'paperback', isbn: '978-1-399-60773-6', year: '2030', pageCount: '0', coverUrl: 'http://example.com/a.jpg', publisher: 'x'.repeat(501) }),
+        draft({ format: 'paperback', title: 'x'.repeat(501), isbn: '978-1-399-60773-6', year: '2030', pageCount: '0', coverUrl: 'http://example.com/a.jpg', publisher: 'x'.repeat(501) }),
         2026,
       ),
-    ).toEqual({ isbn: true, year: true, pageCount: true, coverUrl: true, publisher: true })
+    ).toEqual({ title: true, isbn: true, year: true, pageCount: true, coverUrl: true, publisher: true })
     expect(validateOwnEdition(draft({ format: 'ebook', year: '2027', pageCount: '176', coverUrl: 'https://example.com/a.jpg' }), 2026)).toEqual({})
+    expect(validateOwnEdition(draft({ format: 'ebook', title: ' ', author: ' ' }), 2026)).toEqual({})
   })
 
-  it('becomes a Manual book with the Book\'s title and authors and what she typed', () => {
+  it('becomes a Manual book with the title and author she edited and what she typed', () => {
     const own = ownEditionSnapshot(
-      { title: 'I Am Legend', authors: ['Richard Matheson'] },
-      draft({ format: 'paperback', isbn: '1-399-60773-1', year: '2022', publisher: ' Gollancz ', pageCount: '176', coverUrl: ' https://example.com/legend.jpg ' }),
+      draft({ title: ' I Am Legend (My copy) ', author: ' Richard Matheson ', format: 'paperback', isbn: '1-399-60773-1', year: '2022', publisher: ' Gollancz ', pageCount: '176', coverUrl: ' https://example.com/legend.jpg ' }),
     )
     expect(own).toMatchObject({
-      title: 'I Am Legend',
+      title: 'I Am Legend (My copy)',
       authors: ['Richard Matheson'],
       isbn13: LEGEND_ISBN,
       isbn10: '1399607731',
@@ -314,6 +322,10 @@ describe('her own edition\'s form', () => {
       source: 'manual',
       format: 'paperback',
     })
+  })
+
+  it('sends a blank title and no authors when she clears them, so the database keeps the Book\'s', () => {
+    expect(ownEditionSnapshot(draft({ format: 'ebook', title: ' ', author: ' ' }))).toMatchObject({ title: '', authors: [] })
   })
 
   it('keeps the cover she gave, read when it can be, else as it is; without one her ISBN may have one', async () => {
@@ -407,7 +419,10 @@ describe('formats and her own edition in the Library', () => {
     })).data as LibraryEntry
     const readsBefore = (await library.sessions(added.id)).data!
 
-    const own = ownEditionSnapshot(added.book, {
+    const own = ownEditionSnapshot({
+      ...newOwnEditionDraft(added.book),
+      title: runTitle('I Am Legend (My copy)'),
+      author: 'Richard Matheson-Test',
       format: 'paperback', isbn: '978-1-399-60773-5', year: '2022', publisher: 'Gollancz', pageCount: '176', language: 'en', coverUrl: '',
     })
     const { data, error } = await library.useOwnEdition(added.id, own)
@@ -417,7 +432,7 @@ describe('formats and her own edition in the Library', () => {
       id: added.id,
       status: 'finished',
       formatOverride: null,
-      book: { title: added.book.title, authors: ['Richard Matheson'], source: 'manual', format: 'paperback', isbn13: LEGEND_ISBN, pageCount: 176, year: 2022, publisher: 'Gollancz', language: 'en' },
+      book: { title: runTitle('I Am Legend (My copy)'), authors: ['Richard Matheson-Test'], source: 'manual', format: 'paperback', isbn13: LEGEND_ISBN, pageCount: 176, year: 2022, publisher: 'Gollancz', language: 'en' },
     })
     expect((await library.sessions(added.id)).data!.map((read) => read.id)).toEqual(readsBefore.map((read) => read.id))
     expect((await createLibrary(max.client).book(data!.book.id)).data).toBeNull()
@@ -427,11 +442,23 @@ describe('formats and her own edition in the Library', () => {
     expect((await library.useOwnEdition(added.id, { ...own, isbn13: '9781399607736' })).error).toBe('isbn_invalid')
   })
 
+  it('keeps the current Book\'s title and authors when the form fields are blank', async () => {
+    const member = await signUpMember()
+    const library = createLibrary(member.client)
+    const added = (await library.addToLibrary(edition('I Am Legend'))).data as LibraryEntry
+    const own = ownEditionSnapshot({ ...newOwnEditionDraft(added.book), title: ' ', author: ' ', format: 'paperback' })
+
+    const { data, error } = await library.useOwnEdition(added.id, own)
+
+    expect(error).toBeNull()
+    expect(data?.book).toMatchObject({ title: added.book.title, authors: added.book.authors, source: 'manual' })
+  })
+
   it('is refused offline without sending anything', async () => {
     const member = await signUpMember()
     const added = (await createLibrary(member.client).addToLibrary(edition('I Am Legend'))).data as LibraryEntry
     const offline = createLibrary(member.client, { online: () => false })
     expect((await offline.setFormat(added.id, 'paperback')).error).toBe('offline')
-    expect((await offline.useOwnEdition(added.id, ownEditionSnapshot(added.book, { ...newOwnEditionDraft(added.book), format: 'ebook' }))).error).toBe('offline')
+    expect((await offline.useOwnEdition(added.id, ownEditionSnapshot({ ...newOwnEditionDraft(added.book), format: 'ebook' }))).error).toBe('offline')
   })
 })

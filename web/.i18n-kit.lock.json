@@ -4818,6 +4818,11 @@
           "de"
         ]
       },
+      "ownEdition.field.author": {
+        "d95082a2ee57f3e4": [
+          "de"
+        ]
+      },
       "ownEdition.field.coverUrl": {
         "b62cee9371b0d56f": [
           "de"
@@ -4848,6 +4853,11 @@
           "de"
         ]
       },
+      "ownEdition.field.title": {
+        "7e8cd2056da73a7f": [
+          "de"
+        ]
+      },
       "ownEdition.field.year": {
         "89f6832560dec0b7": [
           "de"
@@ -4875,6 +4885,11 @@
       },
       "ownEdition.invalid.publisher": {
         "ef1934e02bfedecf": [
+          "de"
+        ]
+      },
+      "ownEdition.invalid.title": {
+        "3fab1dc9b4c42f26": [
           "de"
         ]
       },
@@ -4939,7 +4954,7 @@
         ]
       },
       "ownEdition.ownHint": {
-        "874289bcd9f82d9d": [
+        "4f989f38b2efef92": [
           "de"
         ]
       },

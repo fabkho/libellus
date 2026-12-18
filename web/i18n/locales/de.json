@@ -855,11 +855,13 @@
     "save": "Speichern",
     "saveLong": "Eigene Ausgabe speichern",
     "busy": "Speichere …",
-    "ownHint": "Gleicher Titel und Autor, die Details deines Exemplars. Das Cover wird generiert, außer du verlinkst ein Bild.",
+    "ownHint": "Passe Titel und Autor an oder lass ein Feld leer, um die Angaben des Buchs zu behalten. Das Cover wird generiert, wenn du kein Bild verlinkst.",
     "backToIsbn": "Zurück zur ISBN",
     "coverPlaceholder": "https://…",
     "private": "Deine Ausgabe bleibt außerhalb des gemeinsamen Katalogs. Deine Follower sehen sie bei deinen Lektüren; du kannst sie in den Optionen des Buches vor ihnen verbergen.",
     "field": {
+      "title": "Titel",
+      "author": "Autor",
       "format": "Format",
       "isbn": "ISBN",
       "year": "Jahr",
@@ -869,6 +871,7 @@
       "coverUrl": "Cover-Bild"
     },
     "invalid": {
+      "title": "Der Titel ist länger als möglich.",
       "format": "Wähle das Format deiner Ausgabe: Hardcover, Taschenbuch, E-Book oder Hörbuch.",
       "isbn": "Das ist keine gültige ISBN. Prüfe die Ziffern oder lass das Feld leer.",
       "year": "Das Jahr muss eine Jahreszahl wie 2022 sein, höchstens das nächste Jahr.",

@@ -855,11 +855,13 @@
     "save": "Save",
     "saveLong": "Save my edition",
     "busy": "Saving…",
-    "ownHint": "Same title and author, your copy's details. The cover is generated unless you link an image.",
+    "ownHint": "Edit the title and author, or leave either blank to keep the book's. The cover is generated unless you link an image.",
     "backToIsbn": "Back to the ISBN",
     "coverPlaceholder": "https://…",
     "private": "Your edition stays out of the shared catalogue. Your followers see it with your reads; hide it from them in the Book's options.",
     "field": {
+      "title": "Title",
+      "author": "Author",
       "format": "Format",
       "isbn": "ISBN",
       "year": "Year",
@@ -869,6 +871,7 @@
       "coverUrl": "Cover image"
     },
     "invalid": {
+      "title": "That title is longer than we can keep.",
       "format": "Say what your edition is: hardcover, paperback, ebook or audiobook.",
       "isbn": "That isn't a valid ISBN. Check the digits, or leave it empty.",
       "year": "The year is a year like 2022, not after next year.",
