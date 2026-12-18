@@ -5008,6 +5008,171 @@
           "de"
         ]
       },
+      "ownerBook.back": {
+        "76900f1bfd16c8d4": [
+          "de"
+        ]
+      },
+      "ownerBook.coverHint": {
+        "2458cb30ca97c743": [
+          "de"
+        ]
+      },
+      "ownerBook.coverResolving": {
+        "2438f7162a796e43": [
+          "de"
+        ]
+      },
+      "ownerBook.coverUrl": {
+        "6aeec91b65e7a8be": [
+          "de"
+        ]
+      },
+      "ownerBook.error.book_not_found": {
+        "90a174a8c3d3674b": [
+          "de"
+        ]
+      },
+      "ownerBook.error.lookup": {
+        "98c6c552b590b722": [
+          "de"
+        ]
+      },
+      "ownerBook.error.not_owner": {
+        "a4c4df94c51a732c": [
+          "de"
+        ]
+      },
+      "ownerBook.error.save": {
+        "7618d7e48a06e009": [
+          "de"
+        ]
+      },
+      "ownerBook.intro": {
+        "c5d6efd5d3beb0c4": [
+          "de"
+        ]
+      },
+      "ownerBook.isbnInvalid": {
+        "9ab888d0e0d676fe": [
+          "de"
+        ]
+      },
+      "ownerBook.isbnLabel": {
+        "780b18c567c68d5c": [
+          "de"
+        ]
+      },
+      "ownerBook.isbnPlaceholder": {
+        "0e74feb84ae87536": [
+          "de"
+        ]
+      },
+      "ownerBook.language": {
+        "a4fe65264ef7dbb3": [
+          "de"
+        ]
+      },
+      "ownerBook.languageHint": {
+        "c42cf4a74f822b90": [
+          "de"
+        ]
+      },
+      "ownerBook.lookingUp": {
+        "a84f1079ee0ed68d": [
+          "de"
+        ]
+      },
+      "ownerBook.lookup": {
+        "504101bcda9ef600": [
+          "de"
+        ]
+      },
+      "ownerBook.optionalHint": {
+        "9682a1943f55aca7": [
+          "de"
+        ]
+      },
+      "ownerBook.pageCount": {
+        "9046da16aea909ba": [
+          "de"
+        ]
+      },
+      "ownerBook.publisher": {
+        "21378545892f1fe2": [
+          "de"
+        ]
+      },
+      "ownerBook.row": {
+        "a8b2c285a791f313": [
+          "de"
+        ]
+      },
+      "ownerBook.save": {
+        "1509f561f2416598": [
+          "de"
+        ]
+      },
+      "ownerBook.saved": {
+        "baa569f1ae9185c6": [
+          "de"
+        ]
+      },
+      "ownerBook.saving": {
+        "23e39291d6135814": [
+          "de"
+        ]
+      },
+      "ownerBook.title": {
+        "a8b2c285a791f313": [
+          "de"
+        ]
+      },
+      "ownerBook.titleLabel": {
+        "7e8cd2056da73a7f": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.coverUrl": {
+        "184cfb68d82b2be2": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.language": {
+        "f83f04a745c9b07a": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.pageCount": {
+        "eea35d1e88d36950": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.publisher": {
+        "f47b4e2f3569d2e0": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.summary": {
+        "e3475b24b9ae7343": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.title": {
+        "923436d5c1fcf3af": [
+          "de"
+        ]
+      },
+      "ownerBook.validation.year": {
+        "28fd3c852a691416": [
+          "de"
+        ]
+      },
+      "ownerBook.year": {
+        "a41277e9e1d08dfa": [
+          "de"
+        ]
+      },
       "ownerErrors.all": {
         "a52ace420f2175d0": [
           "de"

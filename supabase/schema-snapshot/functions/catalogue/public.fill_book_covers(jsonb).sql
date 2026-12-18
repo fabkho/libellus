@@ -59,6 +59,7 @@ begin
        and b.owner_id is null
        -- No cover yet, or (an upgrade) exactly the one the caller replaces: a cover another member upgraded meanwhile stays.
        and (b.cover_url is null or (v_old is not null and b.cover_url = v_old))
+       and (v_old is null or not coalesce('cover_url' = any (b.owner_edited_fields), false))
        and exists (select 1 from public.library_entries e where e.book_id = b.id and e.member_id = v_member);
     if found then
       v_done := v_done + 1;

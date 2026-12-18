@@ -1319,6 +1319,45 @@
     "offline": "You’re offline. This works once you’re back.",
     "retry": "Try again"
   },
+  "ownerBook": {
+    "row": "Edit book",
+    "title": "Edit book",
+    "back": "Back",
+    "intro": "Look up a shared Catalogue book by ISBN. Your cover and fact changes appear for every member on their next load. Only you can edit them.",
+    "isbnLabel": "ISBN-10 or ISBN-13",
+    "isbnPlaceholder": "978-0-14-103614-4",
+    "lookup": "Look up",
+    "lookingUp": "Looking up…",
+    "isbnInvalid": "Enter a valid ISBN-10 or ISBN-13. Hyphens and spaces are okay.",
+    "coverUrl": "Cover image URL",
+    "coverHint": "An https:// image address. The thumbnail and colours are read here when the host allows it.",
+    "titleLabel": "Title",
+    "year": "Published year",
+    "pageCount": "Pages",
+    "publisher": "Publisher",
+    "language": "Language",
+    "languageHint": "2–3 letters, like en or eng.",
+    "coverResolving": "Reading the cover’s thumbnail and colours…",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved. Every member sees this book’s updates on their next load.",
+    "optionalHint": "Leave an optional fact blank to keep its current value. The ISBN and authors do not change.",
+    "error": {
+      "not_owner": "Only the instance owner can edit a shared book.",
+      "book_not_found": "No shared book was found for that ISBN.",
+      "lookup": "The book could not be loaded. Try again.",
+      "save": "The changes could not be saved. Try again."
+    },
+    "validation": {
+      "summary": "Check the highlighted fields.",
+      "coverUrl": "Use an https image URL of at most 2000 characters, without spaces.",
+      "title": "Enter a title of 1–500 characters.",
+      "year": "Use a whole year from 1 to 2100.",
+      "pageCount": "Use a whole page count from 1 to 99,999.",
+      "publisher": "Use a publisher of 1–500 characters.",
+      "language": "Use 2–3 letters."
+    }
+  },
   "contact": {
     "row": "Contact",
     "title": "Contact",

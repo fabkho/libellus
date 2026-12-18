@@ -91,6 +91,8 @@ with
     ('public.muted_series_list', 'catalogue'),
     ('public.my_works', 'catalogue'),
     ('public.next_in_series', 'catalogue'),
+    ('public.owner_book_for_isbn', 'catalogue'),
+    ('public.owner_book_update', 'catalogue'),
     ('public.search_books', 'catalogue'),
     ('public.series_works', 'catalogue'),
     ('public.set_link_templates', 'catalogue'),

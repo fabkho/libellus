@@ -95,7 +95,7 @@ begin
   end if;
 
   update public.books b
-     set title = v_title,
+     set title = case when 'title' = any (b.owner_edited_fields) then b.title else v_title end,
          authors = coalesce(v_authors, b.authors, '{}'),
          description = v_description,
          -- One Book, one cover: the Book's own cover stays, the source's only fills a missing one (as
@@ -104,11 +104,11 @@ begin
          cover_thumbhash = case when b.cover_url is not null then b.cover_thumbhash end,
          cover_dominant = case when b.cover_url is not null then b.cover_dominant end,
          cover_secondary = case when b.cover_url is not null then b.cover_secondary end,
-         publisher = coalesce(v_publisher, b.publisher),
-         language = coalesce(v_language, b.language),
+         publisher = case when 'publisher' = any (b.owner_edited_fields) then b.publisher else coalesce(v_publisher, b.publisher) end,
+         language = case when 'language' = any (b.owner_edited_fields) then b.language else coalesce(v_language, b.language) end,
          format = coalesce(v_format, b.format),
-         page_count = v_pages,
-         published_year = v_year,
+         page_count = case when 'page_count' = any (b.owner_edited_fields) then b.page_count else v_pages end,
+         published_year = case when 'published_year' = any (b.owner_edited_fields) then b.published_year else v_year end,
          checked_at = now(),
          check_failed = false
    where b.id = p_book;

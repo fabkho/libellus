@@ -1319,6 +1319,45 @@
     "offline": "Du bist offline. Das geht wieder, sobald du online bist.",
     "retry": "Nochmal versuchen"
   },
+  "ownerBook": {
+    "row": "Buch bearbeiten",
+    "title": "Buch bearbeiten",
+    "back": "Zurück",
+    "intro": "Suche ein geteiltes Katalogbuch per ISBN. Deine Änderungen an Cover und Daten sehen alle Mitglieder beim nächsten Laden. Nur du kannst sie bearbeiten.",
+    "isbnLabel": "ISBN-10 oder ISBN-13",
+    "isbnPlaceholder": "978-0-14-103614-4",
+    "lookup": "Suchen",
+    "lookingUp": "Suche …",
+    "isbnInvalid": "Gib eine gültige ISBN-10 oder ISBN-13 ein. Bindestriche und Leerzeichen sind okay.",
+    "coverUrl": "Cover-Bild-URL",
+    "coverHint": "Eine Bildadresse mit https://. Miniaturansicht und Farben werden hier ausgelesen, wenn der Host es erlaubt.",
+    "titleLabel": "Titel",
+    "year": "Erscheinungsjahr",
+    "pageCount": "Seiten",
+    "publisher": "Verlag",
+    "language": "Sprache",
+    "languageHint": "2–3 Buchstaben, wie de oder deu.",
+    "coverResolving": "Cover-Vorschau und Farben werden ermittelt …",
+    "save": "Speichern",
+    "saving": "Speichere …",
+    "saved": "Gespeichert. Alle Mitglieder sehen die Änderungen beim nächsten Laden.",
+    "optionalHint": "Lass optionale Felder leer, um den aktuellen Wert zu behalten. ISBN und Autoren ändern sich nicht.",
+    "error": {
+      "not_owner": "Nur der Betreiber kann ein geteiltes Buch bearbeiten.",
+      "book_not_found": "Kein geteiltes Buch mit dieser ISBN gefunden.",
+      "lookup": "Das Buch konnte nicht geladen werden. Nochmal versuchen.",
+      "save": "Die Änderungen konnten nicht gespeichert werden. Nochmal versuchen."
+    },
+    "validation": {
+      "summary": "Überprüfe die markierten Felder.",
+      "coverUrl": "Verwende eine https-Bild-URL mit maximal 2000 Zeichen ohne Leerzeichen.",
+      "title": "Gib einen Titel mit 1–500 Zeichen ein.",
+      "year": "Gib ein ganzes Jahr zwischen 1 und 2100 ein.",
+      "pageCount": "Gib eine ganze Seitenzahl zwischen 1 und 99.999 ein.",
+      "publisher": "Gib einen Verlag mit 1–500 Zeichen ein.",
+      "language": "Gib 2–3 Buchstaben ein."
+    }
+  },
   "contact": {
     "row": "Kontakt",
     "title": "Kontakt",

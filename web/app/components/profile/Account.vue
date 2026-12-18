@@ -1,19 +1,21 @@
 <script setup lang="ts">
 // The Account group on Settings: the address over Photo, Name, Dark mode, Language, Ebooks, Import
-// books, Install app, Check for new version and Contact. The named `edit-book` slot sits immediately
-// after Import books for the owner-only row developed on the owner-book-edit branch. Photo and Name
+// books, Edit book (the owner's), Install app, Check for new version and Contact. Photo and Name
 // ask the page to open their existing sheets. Signing out and deleting account are the separate end
 // group (Session.vue); owner rows are in Owner.vue; the version line is at the foot of the page.
+// Edit book (the owner's account only, stores/ownerBook.ts), after Import books: a shared Catalogue
+// Book by ISBN, with its cover and facts edited for every member.
 import { useAppUpdateStore, type UpdateResult } from '~/stores/appUpdate'
 import { useAvatarStore } from '~/stores/avatar'
 import { useEbooksStore } from '~/stores/ebooks'
 import { useSessionStore } from '~/stores/session'
 import { useThemeStore } from '~/stores/theme'
+import { isShelfOwner } from '~/utils/shelfOwner'
 
 const emit = defineEmits<{ photo: []; name: [] }>()
-defineSlots<{ 'edit-book'?: () => unknown }>()
 const { t } = useI18n()
 const session = useSessionStore()
+const isOwner = computed(() => isShelfOwner(session.member?.id, useRuntimeConfig().public.shelfOwnerId))
 const avatar = useAvatarStore()
 const theme = useThemeStore()
 const online = useOnline()
@@ -85,7 +87,7 @@ const contacting = ref(false)
         <span v-if="ebooksValue" :class="ebooks.waiting.length ? 'text-ink' : 'figures text-ink-muted'" data-testid="profile.ebooksValue">{{ ebooksValue }}</span>
       </UiRow>
       <UiRow to="/import" icon="import" :label="t('import.menuItem')" chevron data-testid="profile.import" />
-      <slot name="edit-book" />
+      <UiRow v-if="isOwner" to="/profile/book-edit" icon="pencil" :label="t('ownerBook.row')" chevron data-testid="profile.bookEdit" />
       <UiRow
         v-if="installApp.canInstall.value"
         as="button"
