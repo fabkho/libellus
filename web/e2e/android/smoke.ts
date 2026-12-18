@@ -336,6 +336,8 @@ async function main() {
   if (wanted('name')) {
     await page.goto(`${args.base}/`)
     await page.getByTestId('shell.avatar').click()
+    await page.getByTestId('profile.settings').click()
+    await page.getByTestId('settings.title').waitFor()
     await page.getByTestId('profile.name').click()
     await page.getByTestId('accountName.input').waitFor()
     await sleep(600)

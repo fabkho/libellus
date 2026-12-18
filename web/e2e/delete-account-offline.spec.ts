@@ -4,11 +4,11 @@ import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { authUserExists, runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { keepShell } from './offlineShell'
-import { goto, recordedApple, signedIn } from './support'
+import { goto, openSettings, recordedApple, signedIn } from './support'
 import { test } from './fixtures'
 
 /**
- * Delete your account (#101), the connection's part: offline the Profile's row
+ * Delete your account (#101), the connection's part: offline the Settings row
  * is disabled and says "Offline" (deleting is online-only); a change still
  * waiting to sync is named in the Confirm and discarded with the account.
  * Chromium with the files the page loaded kept for offline (`keepShell`), as in
@@ -48,6 +48,7 @@ test('offline the row is disabled and says so; a change still waiting is named, 
   const member = await signedIn(page)
   await createLibrary(member.client).addToLibrary(waitingBook(), { status: 'reading', startedOn: addDays(isoDay(), -1) })
   await goto(page, '/profile')
+  await openSettings(page)
   await expect(page.getByTestId('profile.delete')).toBeEnabled()
   await goto(page, '/')
   await expect(page.getByTestId('home.entryTitle')).toHaveText(runTitle('Salt Letters'))
@@ -61,7 +62,7 @@ test('offline the row is disabled and says so; a change still waiting is named, 
   await page.getByTestId('progress.action').click()
   await expect(page.getByTestId('progress')).toBeHidden()
   await expect(page.getByTestId('shell.sync')).toBeVisible()
-  await page.getByTestId('shell.avatar').click()
+  await openSettings(page)
   await expect(page.getByTestId('profile.delete')).toBeDisabled()
   await expect(page.getByTestId('profile.delete')).toContainText(en.common.offline)
 

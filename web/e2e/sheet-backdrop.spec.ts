@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
-import { goto, openProfile, signedIn, untilStill } from './support'
+import { goto, openSettings, signedIn, untilStill } from './support'
 
 /**
  * The scrim of a sheet and the Android status bar (utils/statusBarDim.ts, issue A6).
@@ -19,7 +19,7 @@ test.use({ ...devices['Pixel 7'], browserName: 'chromium' })
 
 test('the scrim covers the whole viewport and the status bar takes its colour while a sheet is open', async ({ page }) => {
   await signedIn(page)
-  await openProfile(page)
+  await openSettings(page)
   const tags = () => page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content))
   const before = await tags()
 

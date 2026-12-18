@@ -10,7 +10,7 @@
  *   … --step share1   one EPUB shared to the app (the share target's multipart POST, through its service worker)
  *   … --step share3   three EPUBs at once
  *   … --step book     the book page of the first shared one
- *   … --step pick     taps Choose under Profile → Account → Ebook folder (the platform's folder picker opens)
+ *   … --step pick     opens Ebooks (the Settings → Account row) and taps Choose (the platform's folder picker opens)
  *   … --step scan     reloads (Android drops the folder's permission with it), opens Ebooks and taps Scan
  *   … --step report   the Ebooks page after the scan
  *

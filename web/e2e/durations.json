@@ -43,7 +43,7 @@
   "reading-log-edit.spec.ts › the log, en, dark, 360 › fits and, with PROGRESS_DAY_SHOTS, is drawn": 1.6,
   "reading-page.spec.ts › a reading page, signed out › is gone at its old address once she makes a new link, and so are its cards": 7,
   "reading-page.spec.ts › a reading page, signed out › shows what she turned on and opens a Book card": 10.3,
-  "reading-page.spec.ts › her side › she turns her page on in Profile → Share, picks its sections, and shares a Book with her review": 21.6,
+  "reading-page.spec.ts › her side › she turns her page on in Settings → Share → Reading page, picks its sections, and shares a Book with her review": 21.6,
   "search-and-add.spec.ts › a member finds a book, opens it, adds it and sees it on Want to read": 18.5,
   "start-and-finish.spec.ts › a member starts a book, finishes it with 3.75 stars and a review, and finds it under Finished": 13.7
 }

@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
-import { goto, openProfile, signedIn, untilStill } from './support'
+import { goto, openSettings, signedIn, untilStill } from './support'
 
 /**
  * The Friends tab: in the tab bar by default for every member, even one who follows nobody, after Library;
  * it opens the feed as a tab page (the tab layout's header, its People button beside the avatar, no Back);
- * Profile → Account → Friends tab turns it off at once, and `/friends` is then the pushed screen it was
+ * Settings → Friends → Friends tab turns it off at once, and `/friends` is then the pushed screen it was
  * (its own top bar and Back), also on a reload or a deep link. The switch is a setting of this device,
  * under `libellus.` (utils/friendsTab.ts). The rule is Vitest's (tests/friends-tab.test.ts); this is the
  * screens joined up.
@@ -52,14 +52,14 @@ test('the Friends tab is in the bar by default, opens the feed (empty for a memb
   await expect(page.getByTestId('home.title')).toBeVisible()
 })
 
-test('Profile → Friends tab turns the tab off at once and on again; the feed is the pushed screen while it is off', async ({ page }) => {
+test('Settings → Friends tab turns the tab off at once and on again; the feed is the pushed screen while it is off', async ({ page }) => {
   await signedIn(page)
-  await openProfile(page)
+  await openSettings(page)
   const row = page.getByTestId('profile.friendsTab')
   await row.scrollIntoViewIfNeeded()
   await expect(row).toHaveText(en.profile.account.friendsTab)
   await expect(row).toHaveAttribute('aria-checked', 'true')
-  // The Profile's Friends row opens the feed: the tab, with the tab on.
+  // The Settings Friends row opens the feed: the tab, with the tab on.
   await expect(page.getByTestId('shell.tab.friends')).toBeVisible()
 
   await row.click()
@@ -70,7 +70,7 @@ test('Profile → Friends tab turns the tab off at once and on again; the feed i
   await expect(page.getByTestId('shell.tab.search')).toBeVisible()
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBe('off')
 
-  // Off: Profile → Friends is the pushed screen, with its own top bar and Back to the Profile.
+  // Off: Settings → Friends is the pushed screen, with its own top bar and Back to Settings.
   const friendsRow = page.getByTestId('profile.friendsRow')
   await friendsRow.scrollIntoViewIfNeeded()
   await friendsRow.click()
@@ -83,10 +83,11 @@ test('Profile → Friends tab turns the tab off at once and on again; the feed i
   await expect(page).toHaveURL(/\/friends\/people\/?$/)
   await page.goBack()
   await page.getByTestId('friends.back').click()
-  await expect(page).toHaveURL(/\/profile\/?$/)
+  await expect(page).toHaveURL(/\/profile\/settings\/?$/)
 
   // It stays off after a reload, and a deep link on /friends shows the pushed screen, no crash.
   await goto(page, '/profile')
+  await openSettings(page)
   await expect(page.getByTestId('profile.friendsTab')).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByTestId('shell.tab.friends')).toHaveCount(0)
   await goto(page, '/friends')
@@ -96,6 +97,7 @@ test('Profile → Friends tab turns the tab off at once and on again; the feed i
 
   // On again: the tab is back, and /friends is a tab page.
   await goto(page, '/profile')
+  await openSettings(page)
   await page.getByTestId('profile.friendsTab').scrollIntoViewIfNeeded()
   await page.getByTestId('profile.friendsTab').click()
   await expect(page.getByTestId('shell.tab.friends')).toBeVisible()
