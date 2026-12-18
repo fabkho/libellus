@@ -16,8 +16,8 @@
 #   --identity FILE  the age private key (AGE-SECRET-KEY-1…) the backup was encrypted to
 #   --target URL     the database to restore into (default: $RESTORE_DATABASE_URL)
 #   --mode data      (default) the data only, into a Supabase project whose schema is
-#                    already there (push its migrations from a checkout that has them:
-#                    `supabase db push` for the local stack, `--remote --yes` for the linked hosted project)
+#                    already there (push the backup's migrations into the target from a checkout
+#                    that has them: `supabase db push --remote=<url> --yes`, plain on the local stack)
 #   --mode full      schema and data, into an empty database: to read a backup next to
 #                    the live data, never to bring a project back
 #   --dry-run        decrypt, check the target and say what would happen; write nothing
@@ -128,11 +128,11 @@ echo "Target: Postgres $(q 'show server_version'), database $(q 'select current_
 
 if [[ "$mode" == data ]]; then
   [[ "$(q "select to_regclass('supabase_migrations.schema_migrations') is not null")" == t ]] \
-    || { echo "The target has no supabase_migrations.schema_migrations: run \`supabase db push\`, or \`--remote --yes\` for the linked hosted project, on it first." >&2; exit 1; }
+    || { echo "The target has no supabase_migrations.schema_migrations: push the backup's migrations into it first (\`supabase db push --remote=<its database URL> --yes\`, or plain \`supabase db push\` for the local stack)." >&2; exit 1; }
   q 'select version from supabase_migrations.schema_migrations' | sort -u > "$work/target_migrations"
   missing="$(comm -23 "$work/backup_migrations" "$work/target_migrations")"
   if [[ -n "$missing" ]]; then
-    echo "The target lacks migrations the backup was made with; push them first (\`supabase db push\` from a checkout that has them, or \`--remote --yes\` for the linked hosted project):" >&2
+    echo "The target lacks migrations the backup was made with; push them into it first (\`supabase db push --remote=<its database URL> --yes\` from a checkout that has them, or plain \`supabase db push\` for the local stack):" >&2
     sed 's/^/  /' <<<"$missing" >&2
     exit 1
   fi
