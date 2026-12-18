@@ -98,7 +98,6 @@ export default {
       // same): it lands where she left that page (tabPlaces.arrive's `pop`). The first navigation, the way
       // in after a sign-out, is not a pop: the shell starts at its places' tops.
       const pop = from !== START_LOCATION && history.state?.back !== from.fullPath
-      if (import.meta.dev) console.log('SCROLL', to.path, 'pop', pop, 'saved', JSON.stringify(savedPosition), 'back', history.state?.back, 'from', from.fullPath)
       return tabPlaces.arrive({ to: to.path, fromShell: from.meta.layout === 'tabs', saved: savedPosition ?? null, pushed: Boolean(to.meta.pushed), pop })
     }
     if (from === START_LOCATION) return place()
