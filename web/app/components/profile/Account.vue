@@ -14,6 +14,7 @@
 // log's page, with how many groups first appeared in the last 24 hours as a badge.
 // Waitlist (the owner's account only, stores/waitlist.ts), after Errors: the people who asked for an invite
 // on a reading page (#171), with how many still wait as its value.
+// Edit book (the owner's account only, stores/ownerBook.ts), after Waitlist: a shared Catalogue Book by ISBN, with its cover and facts edited for every member.
 // Ebooks on this device (#131), where the browser can keep files: one row, Ebooks
 // (how many need her, else how many are linked), leading to the Ebooks page, where
 // the ebook folder is chosen and scanned. The reader's Classic style is set in the
@@ -221,6 +222,7 @@ const whatsNew = useWhatsNew()
         <span v-if="waitlist.waitingCount" class="figures text-ink-muted" data-testid="profile.waitlistValue">{{ t('waitlist.rowValue', { count: waitlist.waitingCount }) }}</span>
         <span v-else-if="waitlist.waitingCount !== null" class="text-ink-faint" data-testid="profile.waitlistValue">{{ t('waitlist.rowNone') }}</span>
       </UiRow>
+      <UiRow v-if="waitlist.isOwner" to="/profile/book-edit" icon="pencil" :label="t('ownerBook.row')" chevron data-testid="profile.bookEdit" />
       <UiSwitchRow v-model="isDark" :icon="isDark ? 'moon' : 'sun'" :label="t('profile.account.theme')" testid="profile.theme" />
       <ProfileLanguage />
       <UiRow v-if="errors.isOwner" icon="stack" :label="t('profile.account.glass')">
