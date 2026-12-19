@@ -1,5 +1,4 @@
--- A friend's shelf prints the rest of a Book's back (20261219010000_member_shelf_back_metadata.sql
--- and the follow-up 20261219020000_member_shelf_back_projection.sql):
+-- A friend's shelf prints the rest of a Book's back (20261219010000_member_shelf_back_metadata.sql):
 --   supabase test db
 --
 -- `private.shelf_book_json` — used only by `member_finished`, the friend shelf page's answer —

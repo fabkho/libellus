@@ -37,6 +37,21 @@ describe('quotes of a description', () => {
     expect(quotesOfDescription('"A luminous, unforgettable book." — The author went on to write another.')).toEqual([])
   })
 
+  it('rejects dialogue and bare person names as praise sources', () => {
+    expect(quotesOfDescription('"I will never go home again." — Elizabeth Bennet')).toEqual([])
+    expect(quotesOfDescription('"I will never go home again." — Sarah said quietly')).toEqual([])
+    expect(quotesOfDescription('"An extraordinary achievement." — Colm Tóibín, author of Brooklyn')).toEqual([
+      { text: 'An extraordinary achievement', source: 'Colm Tóibín, author of Brooklyn' },
+    ])
+  })
+
+  it('skips the final line when the description hit the upstream length cap', () => {
+    const line = '"A luminous, unforgettable book." —The New York Times'
+    const text = `${'a'.repeat(10_000 - line.length - 1)}\n${line}`
+    expect(text.length).toBe(10_000)
+    expect(quotesOfDescription(text)).toEqual([])
+  })
+
   it('rejects an attribution longer than the limit instead of clipping it, and never crosses a line', () => {
     expect(quotesOfDescription(`"A luminous, unforgettable book." —The ${'x'.repeat(78)}`)).toEqual([])
     expect(quotesOfDescription('"A luminous, unforgettable book."\n—The New York Times')).toEqual([])
