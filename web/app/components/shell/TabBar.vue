@@ -52,6 +52,13 @@ const shown = (tab: Tab) => friendsTab.tabs.some((visible) => visible.key === ta
 // A reload or a link can leave the slash on (`/friends/`): the same tab.
 const current = (to: string) => withoutSlash(route.path) === to
 
+// Each tab keeps its place (utils/tabPlaces.ts): whatever leaves a tab page —
+// a tab, a book, the search palette — notes how far down it was first, before
+// the next page can change the scroll.
+const router = useRouter()
+const stopRemembering = router.beforeEach((_to, from) => tabPlaces.leave(from.path, window.scrollY, Boolean(from.meta.pushed)))
+onUnmounted(stopRemembering)
+
 /** The tab already showing, tapped again: back to its top, as iOS does. */
 function tapped(event: MouseEvent, to: string) {
   if (!current(to)) return

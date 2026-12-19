@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { test } from './fixtures'
-import { SHELF_LIBRARY_SRC } from './shelfOwner'
+import { recordedShelf } from './shelfOwner'
 import { openProfile, signedIn, signedInAsOwner } from './support'
 
 /** The owner's published shelf file, answered from the synthetic fixture as contact.spec.ts does. */

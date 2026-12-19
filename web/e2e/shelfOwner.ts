@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import { createInviteCode, serviceRoleKey, sql, stack, uniqueEmail } from '../tests/support/stack'
 
 /**
@@ -7,8 +9,22 @@ import { createInviteCode, serviceRoleKey, sql, stack, uniqueEmail } from '../te
  */
 export const SHELF_OWNER_ID = '5e1f0000-0000-4000-8000-000000000023'
 
-/** The library file the flows' app shows (NUXT_PUBLIC_REGAL_LIBRARY_SRC); a flow that signs the owner in answers it from the synthetic fixture (e2e/contact.spec.ts), so none reaches the live address. */
+/** The library file the flows' app shows (NUXT_PUBLIC_REGAL_LIBRARY_SRC); a flow that signs the owner in answers it from the synthetic fixture (`recordedShelf`), so none reaches the live address. */
 export const SHELF_LIBRARY_SRC = 'https://books.fabkho.dev/v2/library.json'
+
+const LIBRARY_FILE = readFileSync(new URL('../tests/fixtures/shelf/library.json', import.meta.url), 'utf8')
+
+/**
+ * The published library file the owner's Profile shows (#23): the owner is signed in in these
+ * flows, so her Profile asks for it (the shell's warm-up, the Profile's card, and Regal's own
+ * components). Answered from the synthetic fixture, the way the shelf's own flows did
+ * (tests/fixtures/shelf/library.json): no flow reaches the live address (`noLiveApis`, e2e/fixtures.ts).
+ */
+export async function recordedShelf(page: Page) {
+  await page.route(SHELF_LIBRARY_SRC, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: LIBRARY_FILE }),
+  )
+}
 
 /**
  * The owner: a member with that id, as a member is made anywhere else (an

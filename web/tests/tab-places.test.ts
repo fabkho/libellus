@@ -42,6 +42,15 @@ describe('the tabs keep their place', () => {
     expect(createTabPlaces().arrive({ ...inShell('/friends/people', '/profile'), pop: true })).toEqual({ left: 0, top: 0 })
   })
 
+  it("another page leaving at the top does not lose a shell page's remembered place", () => {
+    const places = createTabPlaces()
+    places.leave('/profile/settings', 80, true)
+    // Leaving the Friends tab at the top after returning to it: Settings keeps its own place,
+    // and on Back it still wins over a browser save that saw the top.
+    places.leave('/friends', 0)
+    expect(places.arrive({ to: '/profile/settings', fromShell: true, saved: { left: 0, top: 0 }, pushed: true, pop: true })).toEqual({ left: 0, top: 80 })
+  })
+
   it("a Back uses the app's own remembered place over a shrunk browser save (the clamp case)", () => {
     // A re-render between the tap and the push (a row appearing above) shrinks the browser's
     // push-time save for the entry; the place she left the page at is the app's own.

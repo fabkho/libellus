@@ -11,8 +11,10 @@ import { knownSignedOut, signedOutDestination } from '~/utils/signedOutRoute'
 // where the member left it, as iOS tabs do, and Back to any page of the shell
 // (the Profile, the People it opened) lands where she left that page too:
 // what she left by pushing a page on top of it, the browser never saved, the
-// app remembers instead (utils/tabPlaces.ts; plugins/tab-places.client.ts writes
-// the place on the way out of every shell page, before the DOM changes).
+// app remembers instead (utils/tabPlaces.ts; the shell's tab bar writes the
+// place in its router hook on the way out of every shell page, while the old
+// page is still in the document: reading the scroll in `scrollBehavior` would
+// run after that page was swapped out and record the top).
 // On a Back to a page that is not a tab root, the app's own remembered place
 // wins over the browser's save: a page that re-renders between the tap and
 // the push can leave the browser's push-time save shrunk, and the member
