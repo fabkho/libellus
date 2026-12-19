@@ -176,10 +176,7 @@ async function photoPicked(event: Event) {
     spoiler: spoiler.value,
   })
   if (!sent.ok) notice.value = t(noteErrorKey(sent.error))
-  else {
-    spoiler.value = false
-    replyTo.value = null
-  }
+  else afterSend()
 }
 /** The GIF chip opens the picker (KLIPY through the `klipy-gif` function); a failure is one sentence of ours, never a crash. */
 const gifOpen = ref(false)
@@ -198,10 +195,7 @@ async function pickGif(gif: GifItem) {
     spoiler: spoiler.value,
   })
   if (!sent.ok) notice.value = t(noteErrorKey(sent.error))
-  else {
-    spoiler.value = false
-    replyTo.value = null
-  }
+  else afterSend()
 }
 
 // ------------------------------------------------------------------ the media viewer (photos signed on demand)
@@ -237,7 +231,7 @@ function mediaFailed(path: string) {
 watchEffect(() => {
   for (const item of items.value) {
     const media = item.media
-    if (item.kind === 'media' && media?.kind === 'image' && media.path && !media.url && !veiledOf(item) && room.value && chapter.value) void store.signPhoto(room.value.id, chapter.value.id, media.path)
+    if (item.kind === 'media' && media?.kind === 'image' && media.path && !media.url && !media.unavailable && !veiledOf(item) && room.value && chapter.value) void store.signPhoto(room.value.id, chapter.value.id, media.path)
   }
 })
 
@@ -308,12 +302,19 @@ const parentForVoice = computed(() => (replyTo.value ? { mine: replyTo.value.min
  */
 const voiceMaxMs = computed(() => (noteVoiceAllowed(sendAs.value as NoteLevel, parentForVoice.value) ? VOICE_MAX_MS : undefined))
 
+/** After any send (text, photo, GIF): the audience back on what the device remembers, the spoiler and reply off. */
+function afterSend() {
+  level.value = clampToOffer(store.remembered, store.publicEnabled)
+  spoiler.value = false
+  replyTo.value = null
+}
+
 /** The thread's own send, and then the two things only Notes does: the control back on what the device remembers, the thread at its newest. */
 async function send() {
   const wrote = text.value
   await screen.send()
   if (!wrote.trim() || text.value) return
-  level.value = clampToOffer(store.remembered, store.publicEnabled)
+  afterSend()
   chat.value?.toNewest()
 }
 /** A finished recording: the screen's send, and the thread scrolled to its newest when it went. */
@@ -574,10 +575,11 @@ onMounted(() => {
              span (`block break-words whitespace-pre-wrap`). A UI bump checks it against that file; docs/plans/page-refs.md records why
              the app draws a card at all, and that a narrower `words` slot upstream is the clean fix. A voice note (`kind: 'media'`), a
              removed note (a system line, drawn above a bubble that is never made) and a text without a reference take no slot at all,
-             so the base draws their body itself.
-             The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for nothing but the message's
-             key; everything drawn inside is the slot's own `bodyItem`. -->
-        <template v-if="chipsOf.get(item.key)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+             so the base draws their body itself. While a spoiler is veiled the base's own body draws it too (with the veil's
+             invisible/inert wrapper and Show anyway button), and the custom card takes over once it is revealed.
+             The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for the message's
+             key and whether it is still veiled; everything drawn inside is the slot's own `bodyItem`. -->
+        <template v-if="chipsOf.get(item.key) && !veiledOf(item)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
           <div
             class="relative rounded-lg px-inset py-sm text-body"
             :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
@@ -735,7 +737,7 @@ onMounted(() => {
 
   <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF picker sheet (KLIPY through `klipy-gif`), and the
        full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
-  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" :aria-label="t('notes.rail.photoLabel')" data-testid="notesThread.photoInput" @change="photoPicked" />
+  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" tabindex="-1" aria-hidden="true" :aria-label="t('notes.rail.photoLabel')" data-testid="notesThread.photoInput" @change="photoPicked" />
   <UiGifPicker
     v-model:open="gifOpen"
     :search="gifSearch"
