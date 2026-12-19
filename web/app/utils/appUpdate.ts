@@ -11,6 +11,8 @@
 //     installed iPhone app resumes without (no navigation, no new check). It also tells the page when the
 //     browser's own worker check has not run yet; a hit forces `registration.update()` anyway.
 
+import { describeError, isChunkError } from '../data/errorLog'
+
 /** While the app stays open: how often it looks again. */
 export const CHECK_INTERVAL_MS = 30 * 60_000
 /** Coming back to the foreground looks again at most this often (a quick app switch is not a visit). */
@@ -161,4 +163,172 @@ export async function applyUpdate(deps: ApplyDeps): Promise<boolean> {
     return true
   }
   return false
+}
+
+// ------------------------------------------------------------------ a lazy chunk gone after a deploy
+//
+// A page that kept running across a deploy still names the old build's hashed chunks. A lazy import of
+// a chunk that was not precached (Regal, the reader, zxing, the Realtime client) then fails, as a 404 or
+// the shell's HTML in a script's place. The app cannot bring the old file back; it can install the
+// waiting worker and reload into the build that has its files. This path is shared by the places that
+// catch such a failure (composables/useChunkRecovery.ts) and the `app:chunkError` hook
+// (plugins/app-update.client.ts), and reuses the build identity and worker checks above.
+//
+// Rules: never for an offline/transient failure or with no newer build/worker known; never for telemetry
+// (a Sentry SDK chunk must not reload the app); at most one automatic attempt per build and location (a
+// reload loop guard, kept on the device so a reload of the same old shell does not try again); and with
+// a sheet, reader or text field open it waits for the member (`offer`), so unsaved input is not reloaded
+// away. Nothing is cleared or unregistered: the caches, the device copy and the offline outbox stay.
+
+/** Where one build's automatic chunk-recovery attempts are remembered (`localStorage` in the app). */
+export const CHUNK_ATTEMPTS_KEY = 'libellus.chunkUpdateAttempts'
+
+/** The storage the attempt record uses (`localStorage`); the store adds an in-memory fallback. */
+export interface ChunkAttemptStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/** The message of a chunk failure, or null for any other error. Reuses the error log's definition. */
+export function chunkFailureMessage(error: unknown): string | null {
+  const { message } = describeError(error)
+  if (isChunkError(message)) return message
+  // The reader fetches its own build's files before importing them (data/reader/files.ts): a file a
+  // release took away rejects as `_nuxt/ebook-reader…: 404`, the same stale-build failure before `import()`.
+  if (/(?:^|[\s/])_nuxt\/[\w.-]+\.(?:js|css): 404(?:\s|$)/.test(message)) return message
+  return null
+}
+
+/** A failed fetch of the telemetry SDK's own chunk: never worth an update, let alone a reload. */
+export function isTelemetryChunkError(message: string): boolean {
+  return /\bsentry[.-][\w-]+\.js\b/i.test(message)
+}
+
+export type ChunkRecoveryDecision = 'ignore' | 'offer' | 'update'
+
+export interface ChunkRecoveryFacts {
+  /** A lazy chunk of this build could not be loaded. */
+  chunkError: boolean
+  /** The failure is the telemetry SDK's chunk. */
+  telemetry: boolean
+  /** The browser has a connection: an offline failure is not a stale deploy. */
+  online: boolean
+  /** The id this page was built with; empty in dev. */
+  runningBuildId: string
+  /** A newer worker waits for SKIP_WAITING. */
+  waiting: boolean
+  /** The server deploys another build than this page runs. */
+  outdated: boolean
+  /** An automatic attempt was already made for this build and location. */
+  attempted: boolean
+  /** A sheet, reader or text field is open: do not reload under unsaved input. */
+  busy: boolean
+}
+
+/** What to do about a chunk failure: nothing, offer "Update and retry", or perform it once automatically. */
+export function chunkRecovery(facts: ChunkRecoveryFacts): ChunkRecoveryDecision {
+  if (!facts.chunkError || facts.telemetry || !facts.online || !facts.runningBuildId) return 'ignore'
+  if (!facts.waiting && !facts.outdated) return 'ignore'
+  if (facts.waiting && !facts.attempted && !facts.busy) return 'update'
+  return 'offer'
+}
+
+/** Whether reloading would take away something the member is writing or has open (a sheet or the reader). */
+export function reloadWouldInterrupt(active: { tagName?: string; isContentEditable?: boolean } | null, modalShown: boolean): boolean {
+  if (modalShown) return true
+  if (!active) return false
+  return active.isContentEditable === true || /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName ?? '')
+}
+
+/** The locations already attempted for `buildId` in the stored record (none for another build). */
+export function chunkAttempts(raw: string | null, buildId: string): string[] {
+  if (!buildId) return []
+  try {
+    const parsed = JSON.parse(raw ?? '') as { buildId?: unknown; locations?: unknown }
+    if (parsed.buildId !== buildId || !Array.isArray(parsed.locations)) return []
+    return parsed.locations.filter((location): location is string => typeof location === 'string')
+  } catch {
+    return []
+  }
+}
+
+/** Whether this build and location already had its automatic attempt. */
+export function hasChunkAttempt(storage: ChunkAttemptStorage | null, buildId: string, location: string): boolean {
+  if (!storage) return false
+  let raw: string | null = null
+  try {
+    raw = storage.getItem(CHUNK_ATTEMPTS_KEY)
+  } catch {
+    return false
+  }
+  return chunkAttempts(raw, buildId).includes(location)
+}
+
+/** Remembers one attempt for `buildId` and `location`, keeping no record of older builds. */
+export function markChunkAttempt(storage: ChunkAttemptStorage | null, buildId: string, location: string): void {
+  if (!storage || !buildId) return
+  let raw: string | null = null
+  try {
+    raw = storage.getItem(CHUNK_ATTEMPTS_KEY)
+  } catch {
+    raw = null
+  }
+  const locations = chunkAttempts(raw, buildId)
+  if (locations.includes(location)) return
+  try {
+    storage.setItem(CHUNK_ATTEMPTS_KEY, JSON.stringify({ buildId, locations: [...locations, location] }))
+  } catch {
+    // Storage full or blocked: the store remembers this session's attempts in memory too.
+  }
+}
+
+export type ChunkRecoveryOutcome = 'ignore' | 'offer' | 'updating'
+
+export interface ChunkRecoveryDeps {
+  /** Where in the app the failure happened (the route pattern); the unit of the one automatic attempt. */
+  location: string
+  runningBuildId: string
+  online: boolean
+  /** Whether reloading now would interrupt the member, asked after the look, once a worker may be ready. */
+  busy: () => boolean
+  storage: ChunkAttemptStorage | null
+  /** Looks for a waiting worker / a newer build, and updates the store's signals. */
+  check: () => Promise<{ waiting: boolean; outdated: boolean }>
+  /** Activates a waiting worker and reloads; resolves whether it did. */
+  apply: () => Promise<boolean>
+}
+
+/**
+ * The shared recovery action after a lazy import failed. `updating` means it is installing a waiting
+ * worker and reloading; `offer` means the member should be offered "Update and retry" (a newer build is
+ * known but no worker waits yet, or this build/location already had its automatic attempt, or reloading
+ * would interrupt); `ignore` means not a chunk failure, offline, telemetry, or no newer build/worker.
+ */
+export async function recoverChunkFailure(error: unknown, deps: ChunkRecoveryDeps): Promise<ChunkRecoveryOutcome> {
+  const message = chunkFailureMessage(error)
+  if (!message || isTelemetryChunkError(message) || !deps.online || !deps.runningBuildId) return 'ignore'
+  let found: { waiting: boolean; outdated: boolean }
+  try {
+    found = await deps.check()
+  } catch {
+    return 'ignore'
+  }
+  const decision = chunkRecovery({
+    chunkError: true,
+    telemetry: false,
+    online: true,
+    runningBuildId: deps.runningBuildId,
+    waiting: found.waiting,
+    outdated: found.outdated,
+    attempted: hasChunkAttempt(deps.storage, deps.runningBuildId, deps.location),
+    busy: deps.busy(),
+  })
+  if (decision === 'ignore') return 'ignore'
+  if (decision === 'offer') return 'offer'
+  markChunkAttempt(deps.storage, deps.runningBuildId, deps.location)
+  try {
+    return (await deps.apply()) ? 'updating' : 'offer'
+  } catch {
+    return 'offer'
+  }
 }

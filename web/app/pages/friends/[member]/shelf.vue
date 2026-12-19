@@ -26,6 +26,7 @@
 //
 // Nothing finished (or her *Finished* switch off): a quiet line, no empty room. Regal's chunk could not
 // be had (offline before it was ever fetched): a quiet word, no crash.
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { memberShelfFromFinished } from '~/data/memberShelf'
 import { useMemberProfileStore } from '~/stores/memberProfile'
@@ -135,9 +136,11 @@ const pending = computed(() => !library.value && !shelfFailed.value && !!view.va
 const ready = ref(false)
 // Regal's chunk could not be had (offline before it was ever fetched): a quiet word instead of the 3D.
 const noChunk = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 onErrorCaptured((error) => {
   if (!isChunkError(describeError(error).message)) return true
   noChunk.value = true
+  void recover(error)
   return false
 })
 
@@ -294,9 +297,14 @@ function back() {
             <div v-if="!noChunk" class="lift absolute inset-x-0 bottom-0">
               <LazyShelfStage ref="stage" :library="library" :class="ready && 'ready'" data-testid="memberShelf.stage" @ready="ready = true" />
             </div>
-            <p v-else class="absolute inset-0 flex items-center justify-center px-xl text-center text-subhead text-ink-muted" data-testid="memberShelf.noChunk">
-              {{ t('shelf.noChunk') }}
-            </p>
+            <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
+              <p class="text-subhead text-ink-muted" data-testid="memberShelf.noChunk">
+                {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
+              </p>
+              <UiButton v-if="updateOffered" tone="secondary" size="md" data-testid="memberShelf.updateRetry" @click="updateAndRetry">
+                {{ t('common.updateAndRetry') }}
+              </UiButton>
+            </div>
             <span v-if="!ready && !noChunk" class="sr-only" aria-live="polite" data-testid="memberShelf.loading">{{ t('shelf.loading') }}</span>
           </div>
         </div>

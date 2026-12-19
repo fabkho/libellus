@@ -33,6 +33,7 @@ import { onIdle } from '~/utils/idle'
 import { previewOf } from '~/utils/bookPreview'
 import { afterMotion } from '#layers/ui/app/utils/motion'
 import { loadReader, prefetchReader } from '~/utils/readerChunks'
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -235,11 +236,13 @@ watch(ebook, (record) => record && onIdle(prefetchReader, { timeout: 1500 }), { 
  * could not load. A later tap tries again.
  */
 const readFailed = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 async function read(target: LibraryEntry) {
   try {
     await loadReader()
-  } catch {
+  } catch (error) {
     readFailed.value = true
+    void recover(error)
     return
   }
   readFailed.value = false
@@ -389,6 +392,9 @@ function back() {
       <BookEbook v-if="entry" :entry="entry" :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'" @read="read(entry)" />
       <!-- The reader's code could not be brought in (docs/perf/bundle.md F6): say so, where a tap used to do nothing. -->
       <p v-if="readFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.readFailed">{{ t('book.readFailed') }}</p>
+      <UiButton v-if="readFailed && updateOffered" class="mt-sm" tone="secondary" size="md" data-testid="book.readFailedUpdate" @click="updateAndRetry">
+        {{ t('common.updateAndRetry') }}
+      </UiButton>
     </div>
     <!-- Her state and the one action it asks for come with the Book: in the shape of the commonest (a Book not in her Library:
          its line and a full-width button), so the page under them does not move when they do. -->
