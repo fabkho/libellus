@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.58.1](https://github.com/fabkho/libellus/compare/v1.58.0...v1.58.1) (2026-12-19)
+
+
+### Performance
+
+* **web:** snappy round — layout stability, caching, motion and stale-chunk recovery ([e653033](https://github.com/fabkho/libellus/commit/e653033d317c9f9f75f01f91e40ac8b5cdff1c51))
+
 ## [1.58.0](https://github.com/fabkho/libellus/compare/v1.57.0...v1.58.0) (2026-12-19)
 
 
