@@ -19,6 +19,7 @@ import type { LibraryEntry } from '~/data/library'
 import { progressFraction, progressOf } from '~/data/progress'
 import { progressStarted } from '~/data/progressDays'
 import { useReadingStore } from '~/stores/reading'
+import { isoDay } from '~/utils/dates'
 
 const props = defineProps<{ entry: LibraryEntry }>()
 
@@ -36,6 +37,8 @@ const {
   daysLeft,
   lastTime,
   shown,
+  loading,
+  loaded,
   dayWords,
   amountWords,
 } = useReadingDays(() => props.entry)
@@ -46,6 +49,12 @@ const pages = computed(() => unit.value === 'page')
 const done = computed(() => Math.round((Math.min(position.value, end.value) / end.value) * 100))
 const own = computed(() => props.entry.pageCountOverride != null)
 const started = computed(() => progressStarted(progress.value))
+// A cold open with a bookmark usually has days. Reserve their room only for that first read,
+// not a save/Undo (shown holds the previous state), and never for an offline or failed ask.
+const online = useOnline()
+const awaitingDays = computed(() => shown.value === 'value' && !loaded.value && loading.value && online.value)
+const awaitingLastTime = computed(() => awaitingDays.value && !atEnd.value && props.entry.latestSession?.startedOn !== isoDay())
+const arriving = useArrival(() => awaitingDays.value)
 // What the row says before anything is tracked (#81): where the read stands and how long the book is.
 const notStarted = computed(() => {
   if (progress.value && 'percent' in progress.value) return t('book.progress.notStartedPercent')
@@ -114,14 +123,16 @@ const chartLabel = computed(() =>
       </div>
     </UiReveal>
 
-    <UiReveal :show="shown === 'days'">
+    <UiReveal :show="shown === 'days' || awaitingDays">
       <div class="pt-md">
-        <ProgressSpark :amounts="chart" size="lg" :label="chartLabel" data-testid="book.progressChart" />
+        <div v-if="awaitingDays" class="chart-space skeleton wave" aria-hidden="true" />
+        <ProgressSpark v-else :class="{ arrive: arriving }" :amounts="chart" size="lg" :label="chartLabel" data-testid="book.progressChart" />
       </div>
     </UiReveal>
 
-    <UiReveal :show="atEnd || !!lastTime">
-      <p class="figures pt-sm text-meta text-ink-faint" data-testid="book.lastTime">
+    <UiReveal :show="atEnd || !!lastTime || awaitingLastTime">
+      <div v-if="awaitingLastTime" class="pt-sm text-meta" aria-hidden="true"><span class="skeleton wave block h-lh w-1/2" /></div>
+      <p v-else :class="{ arrive: arriving && !atEnd }" class="figures pt-sm text-meta text-ink-faint" data-testid="book.lastTime">
         <span v-if="atEnd" class="text-body text-ink">{{ t('book.progress.atEndLine') }}</span>
         <template v-else-if="lastTime">
           <span class="eyebrow mr-sm">{{ t('book.progress.lastTime') }}</span>{{ t('book.progress.lastTimeLine', { day: dayWords(lastTime.day), amount: amountWords(lastTime.amount) }) }}
@@ -132,6 +143,10 @@ const chartLabel = computed(() =>
 </template>
 
 <style scoped>
+/* ProgressSpark lg: a bar, the gap, then the day letter. */
+.chart-space {
+  height: calc(var(--spacing-xxl) + var(--spacing-xs) + var(--text-eyebrow--line-height));
+}
 /* "of 608": a dotted underline says it can be changed; 44 pt tall to tap. */
 .total {
   min-height: var(--size-touch);

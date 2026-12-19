@@ -548,6 +548,12 @@ export const useLibraryStore = defineStore('library', () => {
     return (book.id ? descriptions.get(book.id) : undefined) || null
   }
 
+  /** A known empty description has the same answer as unknown above, but needs no placeholder. */
+  function descriptionKnown(bookId: string): boolean {
+    readDeviceDescriptions()
+    return descriptions.has(bookId)
+  }
+
   /** What the database said about a Book's description (null: none), once it did. */
   function rememberDescription(bookId: string, description: string | null | undefined) {
     if (description === undefined) return
@@ -766,6 +772,7 @@ export const useLibraryStore = defineStore('library', () => {
     readInYearOf,
     loadReadInYear,
     descriptionOf,
+    descriptionKnown,
     ensureDescriptions,
     rememberDescription,
     entryByKey,
