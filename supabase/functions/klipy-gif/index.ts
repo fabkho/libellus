@@ -16,7 +16,7 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import { createCallerCheck } from '../_shared/caller.ts'
-import { createHandler, MEMBER_BUDGET, MEMBER_WINDOW_SECONDS, UPSTREAM_TIMEOUT_MS } from './handler.ts'
+import { createHandler, MEMBER_BUDGET, MEMBER_WINDOW_SECONDS, UPSTREAM_TIMEOUT_MS, UpstreamStatusError } from './handler.ts'
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null
 
@@ -31,12 +31,23 @@ const supabase = createClient(url, serviceKey, {
 const handler = createHandler({
   apiKey: () => env('KLIPY_API_KEY'),
   async ask(address) {
-    const response = await fetch(address, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), redirect: 'error' })
+    let response: Response
+    try {
+      response = await fetch(address, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), redirect: 'error' })
+    } catch {
+      // A fetch failure can name the URL, which carries the key: never let its message reach a log.
+      throw new Error('klipy-gif: fetch failed')
+    }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {})
-      throw new Error(`klipy: HTTP ${response.status}`)
+      throw new UpstreamStatusError(response.status)
     }
-    return await response.json()
+    try {
+      return await response.json()
+    } catch {
+      // A JSON parse error can quote the response body: log only the category.
+      throw new Error('klipy-gif: invalid answer')
+    }
   },
   // The service role on `apikey` (production's `sb_secret_…` key) or as the bearer token, else a member: _shared/caller.ts.
   authorize: createCallerCheck({

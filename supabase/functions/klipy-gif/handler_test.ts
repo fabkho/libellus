@@ -4,7 +4,7 @@
  * reaches KLIPY; the upstream is a recording of what it was asked.
  */
 import { assert, assertEquals, assertStringIncludes } from '@std/assert'
-import { createHandler, FEEDS, MAX_BODY_BYTES, MEMBER_WINDOW_SECONDS, upstreamUrl } from './handler.ts'
+import { createHandler, FEEDS, MAX_BODY_BYTES, MAX_PAGE, MEMBER_WINDOW_SECONDS, upstreamUrl, UpstreamStatusError } from './handler.ts'
 import { CONTENT_FILTER, MAX_QUERY, PAGE_SIZE } from '../_shared/klipy.ts'
 
 const TEST_KEY = 'test-key-not-a-secret'
@@ -89,6 +89,34 @@ Deno.test('a body that is not an object is refused, and an oversized one with it
   assertEquals(asked, [])
 })
 
+Deno.test('a streamed body over the byte limit is refused before it is buffered', async () => {
+  const { handler, asked } = fake()
+  let cancelled = false
+  let sent = 0
+  const chunks = 100
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent >= chunks) return controller.close()
+      sent++
+      controller.enqueue(new Uint8Array(MAX_BODY_BYTES / 2 + 1).fill(0x61))
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+  const request = new Request('http://local/klipy-gif', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: stream,
+  })
+  const answer = await handler(request)
+  assertEquals(answer.status, 413)
+  assertEquals(await answer.json(), { error: 'payload_too_large' })
+  assertEquals(asked, [])
+  assertEquals(cancelled, true)
+  assert(sent < chunks, 'the rest of the stream was never read')
+})
+
 Deno.test('without a key nothing is asked and the answer is not_configured', async () => {
   const { handler, asked } = fake({ key: null })
   const answer = await handler(post({ q: 'cats' }))
@@ -123,11 +151,31 @@ Deno.test('an upstream failure or a non-answer is gif_unavailable, never a crash
   const failed = await down.handler(post({ q: 'cats' }))
   assertEquals(failed.status, 200)
   assertEquals(await failed.json(), { error: 'gif_unavailable' })
-  assertEquals(logged.length, 1)
+  assertEquals(logged, ['klipy-gif: upstream failed'])
   const garbage = fake({ answer: { result: false } })
   assertEquals(await (await garbage.handler(post({ q: 'cats' }))).json(), { error: 'gif_unavailable' })
   const notJson = fake({ answer: null })
   assertEquals(await (await notJson.handler(post({ q: 'cats' }))).json(), { error: 'gif_unavailable' })
+})
+
+Deno.test('an upstream error never logs the key, the search words, or a response body', async () => {
+  const secretKey = 'dummy-key-never-log-this'
+  const secretTerm = 'private-search-term'
+  const logged: string[] = []
+  const leaked = new Error(`failed https://api.klipy.com/api/v1/${secretKey}/gifs/search?q=${secretTerm}: SyntaxError: Unexpected token "<html>${secretTerm}</html>"`)
+  const failed = await fake({ key: secretKey, answer: leaked, logged }).handler(post({ q: secretTerm }))
+  assertEquals(failed.status, 200)
+  assertEquals(await failed.json(), { error: 'gif_unavailable' })
+  assertEquals(logged, ['klipy-gif: upstream failed'])
+  for (const line of logged) {
+    assert(!line.includes(secretKey), 'the key is never logged')
+    assert(!line.includes(secretTerm), 'the search words are never logged')
+  }
+
+  const statusLogged: string[] = []
+  const http = await fake({ answer: new UpstreamStatusError(503), logged: statusLogged }).handler(post({ q: secretTerm }))
+  assertEquals(http.status, 200)
+  assertEquals(statusLogged, ['klipy-gif: upstream failed HTTP 503'])
 })
 
 Deno.test('a page comes back normalised, with the next page number', async () => {
@@ -195,6 +243,9 @@ Deno.test('the words are trimmed and cut to the shared cap, and the page is posi
   url = new URL(asked[3]!)
   assertEquals(url.pathname.endsWith('/gifs/trending'), true)
   assertEquals(url.searchParams.get('page'), '1')
+  await handler(post({ q: 'cats', page: 99999 }))
+  url = new URL(asked[4]!)
+  assertEquals(url.searchParams.get('page'), String(MAX_PAGE))
 })
 
 Deno.test('with no words the feed decides: its search words, or trending', async () => {
@@ -210,7 +261,7 @@ Deno.test('with no words the feed decides: its search words, or trending', async
       assertEquals(url.searchParams.get('q'), words, `feed ${feed}`)
     }
   }
-  for (const feed of ['unknown-feed', '', null, 7]) {
+  for (const feed of ['unknown-feed', '', null, 7, 'toString', '__proto__', 'constructor']) {
     await handler(post({ feed }))
     const url = new URL(asked[asked.length - 1]!)
     assertEquals(url.pathname.endsWith('/gifs/trending'), true, `feed ${feed}`)

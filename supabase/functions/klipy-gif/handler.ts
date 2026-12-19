@@ -36,6 +36,15 @@ export const KLIPY_BASE = 'https://api.klipy.com'
 export const UPSTREAM_TIMEOUT_MS = 8000
 /** Longest request body taken: a few words, a page, a feed. */
 export const MAX_BODY_BYTES = 4 * 1024
+/** The deepest page asked of KLIPY: no reason to page further through a feed. */
+export const MAX_PAGE = 100
+
+/** A non-2xx answer from KLIPY: only its numeric status is ever logged, never a URL or a body. */
+export class UpstreamStatusError extends Error {
+  constructor(readonly status: number) {
+    super(`klipy-gif upstream HTTP ${status}`)
+  }
+}
 
 /** What a member may ask in a minute (each call is at most one KLIPY request). */
 export const MEMBER_LIMIT = 30
@@ -53,9 +62,9 @@ export const FEEDS: Record<string, string | null> = {
   trending: null,
 }
 
-/** The search words of a feed, or null for trending (an empty or unknown feed is trending). */
+/** The search words of a feed, or null for trending (an empty or unknown feed is trending); only FEEDS' own keys count. */
 export function feedWords(feed: unknown): string | null {
-  return typeof feed === 'string' ? (FEEDS[feed] ?? null) : null
+  return typeof feed === 'string' && Object.prototype.hasOwnProperty.call(FEEDS, feed) ? (FEEDS[feed] ?? null) : null
 }
 
 /** KLIPY's locale (ISO 3166 alpha-2 country): `en` is `us`, another valid code passes through, the rest is `de`. */
@@ -70,10 +79,10 @@ export function clampQuery(q: unknown): string {
   return typeof q === 'string' ? q.trim().slice(0, MAX_QUERY) : ''
 }
 
-/** The page asked for: a positive whole number, 1 when it is not one. */
+/** The page asked for: a positive whole number up to MAX_PAGE, 1 when it is not one. */
 export function clampPage(page: unknown): number {
   const n = typeof page === 'number' ? page : Number.NaN
-  return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1
+  return Number.isFinite(n) ? Math.min(MAX_PAGE, Math.max(1, Math.floor(n))) : 1
 }
 
 /**
@@ -82,7 +91,7 @@ export function clampPage(page: unknown): number {
  */
 export function upstreamUrl(key: string, q: string | null, page: number, locale: string): string {
   const params = new URLSearchParams({
-    page: String(Math.max(1, Math.floor(page))),
+    page: String(clampPage(page)),
     per_page: String(PAGE_SIZE),
     locale,
     content_filter: CONTENT_FILTER,
@@ -107,8 +116,32 @@ type Body = { q?: unknown; page?: unknown; feed?: unknown; locale?: unknown }
 async function readBody(request: Request): Promise<Body | 'too_large' | 'invalid'> {
   const declared = Number(request.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return 'too_large'
-  const text = await request.text()
-  if (text.length > MAX_BODY_BYTES) return 'too_large'
+  const reader = request.body?.getReader()
+  if (!reader) return 'invalid'
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value) continue
+      total += value.byteLength
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {})
+        return 'too_large'
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  const text = new TextDecoder().decode(bytes)
   try {
     const body = JSON.parse(text)
     return body && typeof body === 'object' && !Array.isArray(body) ? (body as Body) : 'invalid'
@@ -141,8 +174,8 @@ export function createHandler(deps: {
       let allowed = false
       try {
         allowed = await deps.throttle(caller.member)
-      } catch (error) {
-        log(`klipy-gif: rate counter failed: ${error instanceof Error ? error.message : error}`)
+      } catch {
+        log('klipy-gif: rate counter failed')
         return json(200, { error: 'gif_unavailable' })
       }
       if (!allowed) return json(429, { error: 'rate_limited' }, { 'retry-after': String(MEMBER_WINDOW_SECONDS) })
@@ -159,7 +192,7 @@ export function createHandler(deps: {
     try {
       raw = await deps.ask(upstreamUrl(key, words || null, page, locale))
     } catch (error) {
-      log(`klipy-gif: upstream failed: ${error instanceof Error ? error.message : error}`)
+      log(error instanceof UpstreamStatusError ? `klipy-gif: upstream failed HTTP ${error.status}` : 'klipy-gif: upstream failed')
       return json(200, { error: 'gif_unavailable' })
     }
     const answer = toPage(raw)
