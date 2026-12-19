@@ -17,6 +17,10 @@ begin
 
   update public.invite_codes set uses = uses + 1 where id = v_invite.id;
   insert into public.accounts (id, invite_code_id) values (p_id, v_invite.id);
+
+  insert into public.link_templates (member_id, templates)
+  values (p_id, private.default_link_templates())
+  on conflict (member_id) do nothing;
 end;
 $function$
 ;

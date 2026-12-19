@@ -83,6 +83,7 @@
   "private.cover_store_reconcile": "ops",
   "private.cover_store_rekey": "ops",
   "private.cover_store_tick": "ops",
+  "private.default_link_templates": "catalogue",
   "private.description_shown": "catalogue",
   "private.drop_split_volumes": "catalogue",
   "private.enrich_author": "catalogue",

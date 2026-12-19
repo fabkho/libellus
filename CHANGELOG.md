@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.57.0](https://github.com/fabkho/libellus/compare/v1.56.1...v1.57.0) (2026-12-19)
+
+
+### Features
+
+* **db:** default Book links for every new and existing account ([dfe6405](https://github.com/fabkho/libellus/commit/dfe64058c06e43e8adfe619ad0d2849f28b067ff))
+
+## [1.56.1](https://github.com/fabkho/libellus/compare/v1.56.0...v1.56.1) (2026-12-19)
+
+
+### Fixes
+
+* **web:** keep scroll place, adopt icon-only send tab, mock owner shelf ([97f6f89](https://github.com/fabkho/libellus/commit/97f6f8977c22c8f10ffaf8f5e2177ab20029e0ad))
+
 ## [1.56.0](https://github.com/fabkho/libellus/compare/v1.55.3...v1.56.0) (2026-12-19)
 
 
