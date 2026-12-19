@@ -126,7 +126,7 @@ export const useAuthorsStore = defineStore('authors', () => {
 
   /** A row wants its Book's authors: asked with the other rows of this moment, once a session. */
   function want(bookId: string) {
-    if (asked.has(bookId) || !authors()) return
+    if (asked.has(bookId) || copy.data.bookAuthors[bookId] !== undefined || !authors()) return
     pending.add(bookId)
     flushing ??= setTimeout(flush, 30)
   }

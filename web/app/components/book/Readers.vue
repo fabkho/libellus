@@ -44,10 +44,13 @@ const headingId = useId()
 async function ask() {
   const id = bookId.value
   if (!id || !signedIn.value) return
-  await social.loadPeople()
+  const knownNobody = social.people !== null && !followsAnyone.value
+  // Both asked at once: the readers do not depend on People, only whether the section shows does.
+  const people = social.loadPeople()
+  const list = knownNobody ? Promise.resolve() : readers.load(id)
+  await people
   if (id !== bookId.value || !followsAnyone.value) return
-  await readers.load(id)
-}
+  await list
 // After the page has rendered (the line never holds it up); again for another Book, or back online.
 onMounted(() => {
   watch([bookId, signedIn], () => void ask(), { immediate: true })

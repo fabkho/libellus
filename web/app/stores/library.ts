@@ -236,7 +236,7 @@ export const useLibraryStore = defineStore('library', () => {
     const merged = applyWrites({ want_to_read: lists.want_to_read, reading: lists.reading, finished: lists.finished }, sync.items)
     if (STATUSES.every((status) => merged[status] === lists[status])) return
     for (const status of STATUSES) lists[status] = merged[status]
-    for (const entry of STATUSES.flatMap((status) => lists[status])) remember(entry)
+    rememberMany(STATUSES.flatMap((status) => lists[status]))
     save()
   }
 
@@ -308,6 +308,21 @@ export const useLibraryStore = defineStore('library', () => {
     if (asked !== undefined && lastChange > asked) return
     for (const [key, known] of entryByKey) if (known.id === entry.id) entryByKey.set(key, entry)
     for (const key of [entry.book.id, ...keys]) entryByKey.set(key, entry)
+  }
+
+  /**
+   * The same as calling `remember` for every entry at once, in one pass over the
+   * index instead of one per entry: restoring a large Library (or rebasing the
+   * outbox over it) is linear, not quadratic in the number of entries.
+   */
+  function rememberMany(entries: LibraryEntry[]) {
+    if (!entries.length) return
+    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    for (const [key, known] of entryByKey) {
+      const next = byId.get(known.id)
+      if (next && next !== known) entryByKey.set(key, next)
+    }
+    for (const entry of entries) entryByKey.set(entry.book.id, entry)
   }
 
   /**
@@ -671,7 +686,7 @@ export const useLibraryStore = defineStore('library', () => {
     const saved = readLibrary(window.localStorage, member)
     if (!saved) return
     for (const status of STATUSES) lists[status] = saved.lists[status]
-    for (const entry of STATUSES.flatMap((status) => lists[status])) remember(entry)
+    rememberMany(STATUSES.flatMap((status) => lists[status]))
     // A copy from before the lists left the description out still has them: kept, so they are not asked for.
     keepDescriptionsOf(STATUSES.flatMap((status) => lists[status]))
     // Last year's tally is no answer to this year's question.

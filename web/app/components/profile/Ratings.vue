@@ -57,9 +57,11 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
 
 <style scoped>
 .fill {
-  width: calc(var(--w) * 100%);
-  /* Filling to its share when the counts come (and when another year is picked). */
-  transition: width var(--duration-standard) var(--ease-standard);
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--w));
+  /* Filling to its share when the counts come (and when another year is picked); transform only, so no layout per frame. */
+  transition: transform var(--duration-standard) var(--ease-standard);
 }
 .summary {
   height: var(--text-meta--line-height);

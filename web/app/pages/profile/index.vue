@@ -42,7 +42,7 @@ function show() {
   void bookGenres.load({ ifStale: true })
   void shelf.load()
   // The Library tells the page, before the record does, whether anything is finished (below).
-  if (!library.loaded) void library.load()
+  if (!library.loaded) void library.load({ ifStale: true })
 }
 onMounted(show)
 onActivated(show)

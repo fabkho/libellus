@@ -16,13 +16,16 @@ const props = withDefaults(defineProps<{ amounts: readonly DayAmount[]; size?: '
 
 const { locale } = useI18n()
 
+/** A read day is never drawn thinner than this share of the bar's height (it was a 2 px minimum height before). */
+const MIN_BAR = 0.1
+
 const bars = computed(() => {
   const top = Math.max(...props.amounts.map((a) => a.amount), 1)
   const letter = dateFormat(locale.value, { weekday: 'narrow' })
   return props.amounts.map((a, i) => ({
     ...a,
     today: i === props.amounts.length - 1,
-    height: a.amount / top,
+    height: a.amount ? Math.max(a.amount / top, MIN_BAR) : 0,
     letter: letter.format(parseDay(a.day)),
   }))
 })
@@ -71,11 +74,12 @@ const bars = computed(() => {
 }
 .bar {
   width: 100%;
-  height: calc(var(--h) * var(--spark-h));
-  min-height: var(--stroke-focus);
+  height: var(--spark-h);
+  transform-origin: bottom center;
+  transform: scaleY(var(--h));
   border-radius: var(--radius-pill);
   background: var(--color-ink-ghost);
-  transition: height var(--duration-standard) var(--ease-standard);
+  transition: transform var(--duration-standard) var(--ease-standard);
 }
 .lg .bar {
   border-radius: var(--radius-cover-sm);
@@ -83,6 +87,7 @@ const bars = computed(() => {
 .bar.none {
   width: var(--stroke-focus);
   height: var(--stroke-focus);
+  transform: none;
 }
 /* Today, read or not yet, is the lit one. */
 .bar.today {
