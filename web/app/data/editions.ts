@@ -13,26 +13,35 @@ import { createOpenLibrary, openLibraryLanguage } from './openLibrary.ts'
  * list. Built from the search repositories (the own Catalogue, Apple Books,
  * OpenLibrary) plus OpenLibrary's list of a work's editions:
  *
- * - **the work's editions**: OpenLibrary's editions of the Book's work, by
- *   its work key, or, for a Book without one (an Apple Book, an imported one),
- *   by the work OpenLibrary files its ISBN under;
- * - **a search** for "<title> <first author>" in every search source, keeping
- *   only what is an edition of the Book (`isEditionOf`: the same title, or the
- *   title within the other's by the same first author), so another book by
- *   the same author, or sharing a word, does not show.
+ * - **the work's editions**: OpenLibrary's editions of the Book's work, by its
+ *   work key, then by the work OpenLibrary files its ISBN under, then by the
+ *   first title-search find that is an edition of the Book and names a work;
+ * - **a search** for "<title> <first author>" in the Catalogue, Apple Books and
+ *   OpenLibrary, keeping only what is an edition of the Book (`isEditionOf`:
+ *   the same title, or the title within the other's by the same first author),
+ *   so another book by the same author, or sharing a word, does not show.
+ *   Apple and OpenLibrary ask once more with the title alone when that combined
+ *   query finds no edition; the Catalogue does not retry.
  *
  * One row per edition: answers are merged by ISBN-13 (an ISBN-10 converted)
- * and source ids, a Catalogue Book winning over what a source says about it.
- * Unlike search, editions of the same title are *not* collapsed: they are the
- * point — but ones that look the same on the sheet are one row (the richest),
- * and rows stay where they were first shown while sources answer (new ones
- * are added at the end). Where a candidate came from is never shown. The entry's own Book is
- * the first row, marked current. Framework-free; `fetch` and the Catalogue
- * come in from outside, so the tests answer from recordings.
+ * and source ids, but different records of one source never merge merely by
+ * sharing an ISBN; cross-source answers of one edition still do. A Catalogue
+ * Book wins over what a source says about it. Unlike search, editions of the
+ * same title are *not* collapsed: they are the point — but ones with the same
+ * unchanged `editionSignature` are one row (the richest), and rows stay where
+ * they were first shown while sources answer (new ones are added at the end).
+ * Where a candidate came from is never shown. The entry's own Book is the first row,
+ * marked current. Framework-free; `fetch` and the Catalogue come in from
+ * outside, so the tests answer from recordings.
  */
 
 /** One row of the list. `current`: the edition the entry has now. */
-export type EditionCandidate = { book: Book | BookSnapshot; current: boolean }
+export type EditionCandidate = {
+  book: Book | BookSnapshot
+  current: boolean
+  /** The source records behind the row; internal, so later answers keep their identities apart. */
+  readonly records?: readonly (Book | BookSnapshot)[]
+}
 
 /**
  * What the lookup found so far. `pending`: some source has not answered yet.
@@ -85,13 +94,15 @@ export function languageName(language: string | null | undefined, uiLocale = 'en
  * What a row of the Change edition list says about an edition, in order:
  * language, year, pages, format (hardcover, paperback, ebook, audiobook: as
  * its source said it, Apple's editions being ebooks, or as the member said it
- * for her own, `format`), publisher: only the facts the edition has. An Apple edition has no language of its own (the iTunes
- * Search API, search and lookup alike, gives ebooks no language field; only an
- * OpenLibrary record of the same edition can fill it in, `representative`), so
- * its row simply starts with the year: no dash, no empty slot (#104).
+ * for her own, `format`), publisher, and finally the ISBN-13 (or ISBN-10 when
+ * that is all it has): only the facts the edition has. An Apple edition has no
+ * language of its own (the iTunes Search API, search and lookup alike, gives
+ * ebooks no language field; only an OpenLibrary record of the same edition can
+ * fill it in, `representative`), so its row simply starts with the year: no
+ * dash, no empty slot (#104). The ISBN is data, not a translated label.
  */
 export function editionFacts(
-  book: Pick<BookSnapshot, 'language' | 'year' | 'pageCount' | 'publisher' | 'source' | 'format'>,
+  book: Pick<BookSnapshot, 'language' | 'year' | 'pageCount' | 'publisher' | 'source' | 'format' | 'isbn13' | 'isbn10'>,
   words: { locale: string; pages: (count: number) => string; format: (format: BookFormat) => string },
   format: BookFormat | null = formatOf(book),
 ): string[] {
@@ -101,6 +112,7 @@ export function editionFacts(
     book.pageCount ? words.pages(book.pageCount) : null,
     format ? words.format(format) : null,
     book.publisher?.trim() || null,
+    book.isbn13 || book.isbn10 || null,
   ].filter((fact): fact is string => Boolean(fact))
 }
 
@@ -172,9 +184,11 @@ function representative(books: readonly (Book | BookSnapshot)[]): Book | BookSna
 }
 
 /**
- * What a row of the Change edition list shows, as one string: title, authors,
- * language, year, pages, publisher, its format, and the cover it draws. Two candidates with the same signature look the same on the
- * sheet, so only one of them is worth a row.
+ * The unchanged look-alike identity of a row, as one string: title, authors,
+ * language, year, pages, publisher, its format, and the cover it draws. The
+ * ISBN shown by `editionFacts` is deliberately not part of this signature:
+ * candidates with the same signature still collapse even when their ISBN facts
+ * differ.
  */
 export function editionSignature(book: Book | BookSnapshot): string {
   return [
@@ -197,14 +211,31 @@ function richness(book: Book | BookSnapshot): number {
   return RICHNESS.filter((field) => book[field] != null).length
 }
 
+const RECORD_IDS = ['appleId', 'openLibraryEditionKey'] as const
+
+/** Different records of one source never become one edition merely by sharing an ISBN. */
+function differentSourceRecord(a: Book | BookSnapshot, b: Book | BookSnapshot): boolean {
+  return RECORD_IDS.some((field) => {
+    const left = a[field]
+    const right = b[field]
+    return left != null && right != null && left !== right
+  })
+}
+
+/** A shared Catalogue id, ISBN or source record id, unless two source records conflict. */
+function sameEdition(a: Book | BookSnapshot, b: Book | BookSnapshot): boolean {
+  if (differentSourceRecord(a, b)) return false
+  const keys = editionKeys(a)
+  return editionKeys(b).some((key) => keys.includes(key))
+}
+
 /**
  * The candidates for an entry's edition change, from each source's answers:
  * the current Book first (marked), then one row per other edition — those
  * with a cover image first (what a member changing edition mostly wants), then
  * those in the current edition's language (an Apple Book has none: then the
- * device's, `language`), then in source order. Candidates
- * that would look the same on the sheet (`editionSignature`) are one row, the
- * richest of them, and one that looks like the current edition is no row at
+ * device's, `language`), then in source order. Candidates with the same unchanged `editionSignature`
+ * are one row, the richest, and one that looks like the current edition is no row at
  * all. Manual books (her own, which Catalogue search finds) are never
  * candidates: an entry can only change to a Catalogue edition. Pure; the tests
  * pin it.
@@ -222,7 +253,9 @@ export function mergeEditions(
   for (const name of EDITION_SOURCE_ORDER) {
     for (const book of answers[name] ?? []) {
       const keys = editionKeys(book)
-      const group = groups.find((g) => keys.some((key) => g.keys.has(key)))
+      const group = groups.find(
+        (g) => keys.some((key) => g.keys.has(key)) && g.books.every((other) => !differentSourceRecord(other, book)),
+      )
       if (group) {
         group.books.push(book)
         for (const key of keys) group.keys.add(key)
@@ -239,7 +272,10 @@ export function mergeEditions(
   // Rows that look the same are one: the one with most to say, the Catalogue's
   // on a tie, at the earliest rank any of them had.
   const ownSignature = editionSignature(current)
-  const distinct = new Map<string, { book: Book | BookSnapshot; rank: number; dnbOnly: boolean }>()
+  const distinct = new Map<
+    string,
+    { book: Book | BookSnapshot; records: readonly (Book | BookSnapshot)[]; rank: number; dnbOnly: boolean }
+  >()
   for (const group of groups) {
     if (group === own) continue
     const book = representative(group.books)
@@ -249,11 +285,17 @@ export function mergeEditions(
     const dnbOnly = group.books.every((one) => dnbBooks.has(one))
     const kept = distinct.get(signature)
     if (!kept) {
-      distinct.set(signature, { book, rank: group.rank, dnbOnly })
+      distinct.set(signature, { book, records: group.books, rank: group.rank, dnbOnly })
       continue
     }
     const gain = richness(book) - richness(kept.book) || Number('id' in book) - Number('id' in kept.book)
-    distinct.set(signature, { book: gain > 0 ? book : kept.book, rank: Math.min(kept.rank, group.rank), dnbOnly: kept.dnbOnly && dnbOnly })
+    const winner = gain > 0 ? { book, records: group.books } : kept
+    distinct.set(signature, {
+      book: winner.book,
+      records: winner.records,
+      rank: Math.min(kept.rank, group.rank),
+      dnbOnly: kept.dnbOnly && dnbOnly,
+    })
   }
 
   // A German edition only the National Library knows has no cover: it comes after the editions that have one,
@@ -273,7 +315,10 @@ export function mergeEditions(
     })
     .slice(0, EDITIONS_LIMIT)
 
-  return [{ book: current, current: true }, ...others.map(({ book }) => ({ book, current: false }))]
+  return [
+    { book: current, current: true },
+    ...others.map(({ book, records }) => ({ book, current: false, records })),
+  ]
 }
 
 /**
@@ -283,25 +328,40 @@ export function mergeEditions(
  * better — a slower source filled in its language or page count — takes the
  * merge's version of the same edition, and what the merge found that is not
  * shown yet is added at the end, in the merge's own order. A find that is the
- * same edition as a shown row (a shared edition key) or looks the same as one
- * is left out. Pure; the first merge (nothing shown) is taken as it is.
+ * same edition as a shown row (a shared edition key, with no conflicting
+ * source record) or looks the same as one is left out. The source records
+ * carried by each row keep that identity intact even when its displayed Book
+ * is another source's representative. Pure; the first merge (nothing shown)
+ * is taken as it is.
  */
 export function appendEditions(shown: readonly EditionCandidate[], merged: readonly EditionCandidate[]): EditionCandidate[] {
   if (!shown.length) return [...merged]
   const better = merged.filter(({ current }) => !current)
+  const recordsOf = (row: EditionCandidate): readonly (Book | BookSnapshot)[] => row.records ?? [row.book]
+  const sameRow = (a: EditionCandidate, b: EditionCandidate): boolean => {
+    const left = recordsOf(a)
+    const right = recordsOf(b)
+    if (left.length === 1 && right.length === 1) return sameEdition(left[0]!, right[0]!)
+    const conflict = left.some((one) => right.some((other) => differentSourceRecord(one, other)))
+    if (conflict) return false
+    const keys = new Set(left.flatMap((book) => editionKeys(book)))
+    return right.some((book) => editionKeys(book).some((key) => keys.has(key)))
+  }
+
   const rows = shown.map((row) => {
     if (row.current) return row
-    const keys = editionKeys(row.book)
-    const update = better.find(({ book }) => editionKeys(book).some((key) => keys.includes(key)))
-    return update ? { book: update.book, current: false } : row
+    const update = better.find((candidate) => sameRow(row, candidate))
+    if (!update) return row
+    if (!row.records && !update.records) return { book: update.book, current: false }
+    return { book: update.book, current: false, records: [...new Set([...recordsOf(row), ...recordsOf(update)])] }
   })
-  const keys = new Set(rows.flatMap(({ book }) => editionKeys(book)))
+  const kept = [...rows]
   const signatures = new Set(rows.map(({ book }) => editionSignature(book)))
-  const added = better.filter(({ book }) => {
-    const known = editionKeys(book).some((key) => keys.has(key)) || signatures.has(editionSignature(book))
+  const added = better.filter((candidate) => {
+    const known = kept.some((row) => sameRow(row, candidate)) || signatures.has(editionSignature(candidate.book))
     if (!known) {
-      for (const key of editionKeys(book)) keys.add(key)
-      signatures.add(editionSignature(book))
+      kept.push(candidate)
+      signatures.add(editionSignature(candidate.book))
     }
     return !known
   })
@@ -406,26 +466,52 @@ export function createEditions(options: {
 
   type Ask = (book: Book, signal?: AbortSignal) => Promise<(Book | BookSnapshot)[]>
 
-  /** The work the Book belongs to on OpenLibrary: its own key, or the one its ISBN is filed under. */
+  type Search = (text: string, signal?: AbortSignal) => Promise<{ book: Book | BookSnapshot }[]>
+
+  const titled = (book: Book, found: { book: Book | BookSnapshot }[]) =>
+    found.map((hit) => hit.book).filter((hit) => isEditionOf(book, hit))
+
+  /** A combined title + author search, retried once with the title alone when it finds no edition. */
+  async function searchWithTitleFallback(ask: Search, book: Book, signal?: AbortSignal): Promise<(Book | BookSnapshot)[]> {
+    const query = editionsQuery(book)
+    const combined = titled(book, await ask(query, signal))
+    const title = book.title.trim()
+    if (combined.length || !title || query === title) return combined
+    try {
+      return titled(book, await ask(title, signal))
+    } catch {
+      if (signal?.aborted) throw abortError()
+      return []
+    }
+  }
+
+  /**
+   * The work the Book belongs to on OpenLibrary: its own key, then the one its
+   * ISBN is filed under, then the first title-search find that is an edition of
+   * the Book and names a work. The first two paths ask no title search.
+   */
   async function workOf(book: Book, signal?: AbortSignal): Promise<string | null> {
     if (book.openLibraryWorkKey) return book.openLibraryWorkKey
-    if (!book.isbn13) return null
-    const found = await openLibrary.lookupIsbn(book.isbn13, signal)
-    return found.find((hit) => hit.book.openLibraryWorkKey)?.book.openLibraryWorkKey ?? null
+    if (book.isbn13) {
+      const found = await openLibrary.lookupIsbn(book.isbn13, signal)
+      const key = found.find((hit) => hit.book.openLibraryWorkKey)?.book.openLibraryWorkKey
+      if (key) return key
+    }
+    if (!book.title.trim()) return null
+    const found = await openLibrary.search(book.title.trim(), signal)
+    return found.find((hit) => hit.book.openLibraryWorkKey && isEditionOf(book, hit.book))?.book.openLibraryWorkKey ?? null
   }
 
   function asks(book: Book): Partial<Record<EditionSourceName, Ask>> {
     const catalogue = options.catalogue
-    const titled = (book: Book, found: { book: Book | BookSnapshot }[]) =>
-      found.map((hit) => hit.book).filter((hit) => isEditionOf(book, hit))
     return {
       ...(catalogue ? { catalogue: async (book: Book, signal?: AbortSignal) => titled(book, await catalogue.search(editionsQuery(book), signal)) } : {}),
       work: async (book, signal) => {
         const key = await workOf(book, signal)
         return key ? openLibrary.workEditions({ key, authors: book.authors }, signal) : []
       },
-      apple: async (book, signal) => titled(book, await apple.search(editionsQuery(book), signal)),
-      openlibrary: async (book, signal) => titled(book, await openLibrary.search(editionsQuery(book), signal)),
+      apple: async (book, signal) => searchWithTitleFallback(apple.search, book, signal),
+      openlibrary: async (book, signal) => searchWithTitleFallback(openLibrary.search, book, signal),
       // Only where German is in play: the member's language, or the book's own.
       ...(options.dnb && wantsGerman(options.languages, book)
         ? { dnb: async (found: Book, signal?: AbortSignal) => (await options.dnb!.editions(found, { signal })).filter((edition) => isEditionOf(found, edition)) }

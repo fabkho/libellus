@@ -34,7 +34,7 @@ Run everything below from the repository's root unless it says otherwise.
    ```sh
    supabase login
    supabase link --project-ref <ref>
-   supabase db push              # applies supabase/migrations/*, in order
+   supabase db push --remote --yes  # applies supabase/migrations/*, in order
    ```
 
    They also enable the extensions they need (`citext`, `unaccent`, `pg_cron`; `pg_net` when it is
@@ -301,7 +301,7 @@ skipped until then. Setting it up, what a backup holds and how to restore one in
 
 **Releases.** The instance ships through versioned releases (`.github/workflows/release.yml`,
 [OPERATIONS.md, Releases](OPERATIONS.md#releases)): Pages builds a `production` branch the workflow
-moves, and the workflow pushes the migrations and the functions. The steps above (`supabase db push`,
+moves, and the workflow pushes the migrations and the functions. The steps above (`supabase db push --remote --yes`,
 `supabase functions deploy`) are what it does, by hand for a first setup or when the workflow cannot
 run; the app's version and What's new come from the `version.txt` and `CHANGELOG.md` it is built with.
 
@@ -358,7 +358,7 @@ are off until set.
 Pull the new commits. Releases do the rest ([OPERATIONS.md, Releases](OPERATIONS.md#releases)); by hand,
 in this order:
 
-1. `supabase db push`: new migrations first. They only ever add (new tables, columns, functions)
+1. `supabase db push --remote --yes`: new migrations first. They only ever add (new tables, columns, functions)
    or change functions, so the running app keeps working with the new schema.
 2. `supabase functions deploy goodreads-rating`, when `supabase/functions/goodreads-rating/` changed;
    `supabase functions deploy reading-page-og` for `supabase/functions/reading-page-og/`;

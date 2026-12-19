@@ -1,13 +1,13 @@
 import { devices, type Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { openProfile, signedIn } from './support'
+import { openSettings, signedIn } from './support'
 
 /**
  * Where focus is while a sheet rises (the UI base's UiSheet and utils/sheetFocus.ts): on Android and the
  * desktop on the panel at once (the trap and VoiceOver), on the `data-autofocus` field only once
  * `data-moving` has cleared, so the keyboard does not arrive mid-rise. On an iPhone the field takes it in
  * the opening tap (`FIELD_FOCUS_AFTER_RISE.ios` false: iOS raises the keyboard only for a focus inside the
- * tap). The sheet is the Profile's Name sheet (`accountName`). The rules and the fallback timer are the
+ * tap). The sheet is the Settings Name sheet (`accountName`). The rules and the fallback timer are the
  * base's tests (tests/sheet-focus.test.ts in fabkho/ui).
  */
 
@@ -36,7 +36,7 @@ test.describe('a rising sheet on Android, motion on', () => {
 
   test('the panel holds focus while it rises, the field takes it after data-moving clears', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
     await recordFocus(page)
 
     await page.getByTestId('profile.name').click()
@@ -58,7 +58,7 @@ test.describe('a rising sheet on Android, motion on', () => {
 
   test('focus the member put inside the sheet during the rise is not taken away', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
 
     await page.getByTestId('profile.name').click()
     const sheet = page.getByTestId('accountName')
@@ -74,7 +74,7 @@ test.describe('a rising sheet on Android, motion on', () => {
 
   test('closing during the rise leaves nothing to focus later', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
 
     await page.getByTestId('profile.name').click()
     await expect(page.getByTestId('accountName')).toHaveAttribute('data-moving', 'true')
@@ -91,7 +91,7 @@ test.describe('a rising sheet on an iPhone, motion on', () => {
 
   test('the field takes focus in the opening tap, while the sheet still rises', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
     await recordFocus(page)
 
     await page.getByTestId('profile.name').click()
@@ -109,7 +109,7 @@ test.describe('a rising sheet on an iPhone, motion on', () => {
 test.describe('a sheet with Reduce Motion', () => {
   test('the field has focus at once: nothing rises, so nothing to wait for', async ({ page }) => {
     await signedIn(page)
-    await openProfile(page)
+    await openSettings(page)
     await recordFocus(page)
 
     await page.getByTestId('profile.name').click()

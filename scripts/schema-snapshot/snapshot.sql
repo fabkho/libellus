@@ -33,9 +33,10 @@ with
   -- ---------------------------------------------------------------- domains
   -- Which domain each function is filed under: scripts/schema-snapshot/domains.json, whole and in
   -- the same order. Inlined rather than read from the file because this query has to stay one
-  -- self-contained file: the release drift check runs it through 'supabase db query --linked',
-  -- which reads this file and nothing beside it. web/tests/schema-domains.test.ts keeps the two
-  -- equal (the file, this list, and one folder per domain in the committed snapshot).
+  -- self-contained file: the release drift check runs it through
+  -- 'supabase db query --remote --read-only', which reads this file and nothing beside it.
+  -- web/tests/schema-domains.test.ts keeps the two equal (the file, this list, and one folder per
+  -- domain in the committed snapshot).
   domains(fname, domain) as (values
     -- catalogue
     ('private.book_search_sync', 'catalogue'),
@@ -90,6 +91,8 @@ with
     ('public.muted_series_list', 'catalogue'),
     ('public.my_works', 'catalogue'),
     ('public.next_in_series', 'catalogue'),
+    ('public.owner_book_for_isbn', 'catalogue'),
+    ('public.owner_book_update', 'catalogue'),
     ('public.search_books', 'catalogue'),
     ('public.series_works', 'catalogue'),
     ('public.set_link_templates', 'catalogue'),

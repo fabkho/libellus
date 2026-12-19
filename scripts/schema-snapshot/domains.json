@@ -350,6 +350,8 @@
   "public.notes_config": "social",
   "public.notes_summary": "social",
   "public.own_collection": "library",
+  "public.owner_book_for_isbn": "catalogue",
+  "public.owner_book_update": "catalogue",
   "public.owner_clear_profile_links": "account",
   "public.owner_client_error_detail": "ops",
   "public.owner_client_errors": "ops",

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What's new (composables/useWhatsNew.ts): the notes of the release this build is,
 // in sections (Changed, New, Faster, Fixed) of plain sentences. Opened once by
-// itself after an update, and from Profile → Version · What's new. Done or any
+// itself after an update, and from Settings → Version · What's new. Done or any
 // other way out of a sheet closes it; nothing in it writes.
 const { t } = useI18n()
 const { notes, minor, open } = useWhatsNew()

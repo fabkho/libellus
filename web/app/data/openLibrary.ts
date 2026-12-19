@@ -266,6 +266,7 @@ export function snapshotFromEditionRecord(record: OpenLibraryEditionRecord, auth
 }
 
 export type OpenLibrarySource = {
+  /** Free-text work search. Change edition may ask the title alone to resolve a work or after a combined-query miss; each query is answered as given. */
   search: (text: string, signal?: AbortSignal) => Promise<Found[]>
   /** The edition with this ISBN-13 (carrying it), if OpenLibrary knows it. */
   lookupIsbn: (isbn13: string, signal?: AbortSignal) => Promise<Found[]>
@@ -278,7 +279,10 @@ export type OpenLibrarySource = {
    * know the ISBN.
    */
   lookupIsbnRecord: (isbn13: string, signal?: AbortSignal) => Promise<BookSnapshot | null>
-  /** The editions of a work (`OL45883W`), page by page up to `WORK_EDITIONS_LIMIT`, with the work's authors (issue #41). */
+  /**
+   * The editions of a work (`OL45883W`), page by page up to `WORK_EDITIONS_LIMIT`, with the work's authors (issue #41).
+   * The key comes from the Book, its ISBN lookup or the title fallback in `data/editions.ts`.
+   */
   workEditions: (work: { key: string; authors: readonly string[] }, signal?: AbortSignal) => Promise<BookSnapshot[]>
 }
 

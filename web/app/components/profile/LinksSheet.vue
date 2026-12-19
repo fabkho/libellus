@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Book links (issue #116; the Profile's Book links row, components/profile/Account.vue): the member's
+// Book links (issue #116; the Settings Share group's Book links row, components/profile/Sharing.vue): the member's
 // own list of links a Book's page offers her, each a label and an address with placeholders
 // ({isbn}, {isbn10}, {title}, {author}) filled from the Book. In her order: the first is the
 // page's link, the rest wait behind More (components/book/Links.vue). Up and Down move a link,

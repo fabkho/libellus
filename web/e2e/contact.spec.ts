@@ -6,10 +6,10 @@ import { signUpMember } from '../tests/support/member'
 import { sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { SHELF_LIBRARY_SRC } from './shelfOwner'
-import { expectAccessible, openProfile, signedIn, signedInAsOwner, untilStill } from './support'
+import { expectAccessible, openSettings, signedIn, signedInAsOwner, untilStill } from './support'
 
 /**
- * Contact (docs/parity.md, Contact): from the very bottom of the Profile a member writes a bug, a feature
+ * Contact (docs/parity.md, Contact): from the Account group on Settings a member writes a bug, a feature
  * request or something else to the owner, with no e-mail. The sheet takes the keyboard once it has risen,
  * keeps the text when a send is refused, says it is offline and sends nothing then, and thanks her when
  * it went through. The owner's account has a Feedback row under it: the messages, newest first, as text
@@ -33,9 +33,9 @@ async function recordedShelf(page: Page) {
 type Row = { kind: string; body: string; context: Record<string, unknown>; handled_at: string | null }
 const rowsOf = (memberId: string) => sql<Row>('select kind, body, context, handled_at::text from public.feedback where member_id = $1 order by created_at', [memberId])
 
-test('a member sends a bug from the bottom of the Profile and is thanked', async ({ page }) => {
+test('a member sends a bug from Settings and is thanked', async ({ page }) => {
   const member = await signedIn(page)
-  await openProfile(page)
+  await openSettings(page)
 
   await page.getByTestId('profile.contact').scrollIntoViewIfNeeded()
   await page.getByTestId('profile.contact').click()
@@ -69,7 +69,7 @@ test('a member sends a bug from the bottom of the Profile and is thanked', async
 
   const [row] = await rowsOf(member.id)
   expect(row).toMatchObject({ kind: 'bug', body: text.trim(), handled_at: null })
-  expect(row!.context).toMatchObject({ route: '/profile', displayMode: 'browser', online: true })
+  expect(row!.context).toMatchObject({ route: '/profile/settings', displayMode: 'browser', online: true })
   expect(Object.keys(row!.context).sort()).toEqual(['appVersion', 'displayMode', 'locale', 'online', 'platform', 'route', 'screen', 'userAgent'])
 
   // Done closes it; the next opening is a new message.
@@ -83,7 +83,7 @@ test('a member sends a bug from the bottom of the Profile and is thanked', async
 
 test('a refused send keeps the text and tries again; offline sends nothing', async ({ page }) => {
   const member = await signedIn(page)
-  await openProfile(page)
+  await openSettings(page)
   await page.getByTestId('profile.contact').click()
   await untilStill(page)
 
@@ -128,7 +128,7 @@ test('a refused send keeps the text and tries again; offline sends nothing', asy
 
 test('no Feedback row or page for a member who is not the owner', async ({ page }) => {
   await signedIn(page)
-  await openProfile(page)
+  await openSettings(page)
   await expect(page.getByTestId('profile.contact')).toBeVisible()
   await expect(page.getByTestId('profile.feedback')).toHaveCount(0)
   await page.goto('/profile/feedback')
@@ -148,7 +148,7 @@ test('the owner reads what was sent, as text, and marks it handled', async ({ pa
   // The owner's Profile shows her Regal shelf, which reads the published library file: answered.
   await recordedShelf(page)
   await signedInAsOwner(page)
-  await openProfile(page)
+  await openSettings(page)
   await expect(page.getByTestId('profile.feedback')).toBeVisible()
   await page.getByTestId('profile.feedback').click()
   await expect(page.getByTestId('feedback.title')).toHaveText(en.feedback.title)

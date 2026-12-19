@@ -19,6 +19,7 @@ create table public.books (
   language text,
   openlibrary_edition_key text,
   openlibrary_work_key text,
+  owner_edited_fields text[],
   owner_id uuid,
   page_count integer,
   published_year smallint,
@@ -36,7 +37,7 @@ alter table public.books add constraint books_cover_dominant_hex CHECK ((cover_d
 alter table public.books add constraint books_cover_key_format CHECK ((cover_key ~ '^[0-9a-f]{32}$'::text));
 alter table public.books add constraint books_cover_key_has_widths CHECK (((cover_key IS NULL) = (cover_widths IS NULL)));
 alter table public.books add constraint books_cover_secondary_hex CHECK ((cover_secondary ~ '^#[0-9a-f]{6}$'::text));
-alter table public.books add constraint books_cover_url_allowed CHECK (((source = 'manual'::book_source) OR (cover_url IS NULL) OR private.cover_allowed(cover_url)));
+alter table public.books add constraint books_cover_url_allowed CHECK (((source = 'manual'::book_source) OR (cover_url IS NULL) OR private.cover_allowed(cover_url) OR (COALESCE(('cover_url'::text = ANY (owner_edited_fields)), false) AND (cover_url ~ '^https://\S+$'::text) AND (char_length(cover_url) <= 2000))));
 alter table public.books add constraint books_cover_widths_sane CHECK (((cover_widths IS NULL) OR (((cardinality(cover_widths) >= 1) AND (cardinality(cover_widths) <= 6)) AND (16 <= ALL (cover_widths)) AND (2000 >= ALL (cover_widths)))));
 alter table public.books add constraint books_isbn10_format CHECK ((isbn10 ~ '^[0-9]{9}[0-9X]$'::text));
 alter table public.books add constraint books_isbn13_format CHECK ((isbn13 ~ '^97[89][0-9]{10}$'::text));

@@ -31,3 +31,10 @@ The web app's own rules are in `web/AGENTS.md`.
   the local and CI stacks, production keeps the old definition, and the snapshot drifts from it for good. A wrong
   migration is corrected by the next one. `ci.yml` fails a pull request that does anything but add a file under
   `supabase/migrations/` (a tree comparison against the pull request's base commit, seconds, no stack).
+- **The CLI is v3** (`.github/workflows` pins 3.5.0; `supabase --version` must print the same, or the snapshot
+  is not CI's). Database commands target the local stack unless `--remote` names the linked project, and a remote
+  write needs `--yes` (`supabase db push --remote --yes`); `supabase db query --remote --read-only "…"` reads
+  production without one. Never write against the linked project without asking. After editing
+  `supabase/config.toml`, run `supabase config validate`. Production logs and read-only SQL for an agent:
+  `supabase logs --remote --since 24h --output-format json`, `--sql` over the `logs` table
+  (`log_attributes['request_id'] = '<sb-request-id>'`) — docs/OPERATIONS.md, "Reading production logs".

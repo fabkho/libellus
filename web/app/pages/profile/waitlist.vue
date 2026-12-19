@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The waitlist, for the instance's owner (issue #171): the addresses of people who asked for an invite on a
-// reading page, newest first. Reached from the Profile's Account section (its Waitlist row); only the
+// reading page, newest first. Reached from Settings' Owner group (its Waitlist row); only the
 // owner's account has it (stores/waitlist.ts), and for anyone else the address is a page that doesn't exist
 // (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses them as
 // well (`not_owner`). Invite mails one entry a one-use code (the `waitlist-invite` edge function) and marks it
@@ -41,7 +41,7 @@ useHead({ title: () => `${t('waitlist.title')} · ${t('app.name')}` })
 
 function back() {
   if (window.history.state?.back) router.back()
-  else void navigateTo('/profile')
+  else void navigateTo('/profile/settings')
 }
 
 onMounted(() => void store.load())

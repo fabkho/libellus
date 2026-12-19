@@ -30,7 +30,7 @@ Light is D's *Day*, dark is D's *Night*. There is no third ("Dim") theme.
 
 - The stored preference is `null | 'light' | 'dark'` on the device (local storage key
   `libellus-theme`, never in Supabase). `null`, the default, follows the phone's appearance.
-- The switch in the Profile's account rows shows two states only, Light and Dark ("Dark mode", on or off).
+- The switch in the Settings Account group shows two states only, Light and Dark ("Dark mode", on or off).
   Its **first tap stores the opposite of what is showing**; every later tap flips. There is no
   "Match the phone" option and no way back to `null` from the interface.
 - The rule is code in `web/app/utils/theme.ts` (framework-free, `web/tests/theme.test.ts`); the
@@ -226,12 +226,12 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   `bar` above the page — a mono date eyebrow over the greeting on Home ("Friday · 2 Oct",
   `text-title`), the large title elsewhere (`text-large-title`). Pushed screens with a large
   title (Collections, a Collection, Import) put it on the same row, `bar` under their top bar.
-- **Tab bar** (`ShellTabBar`): a glass capsule of four icons (Home, Library, Friends, Search; three while the Friends tab is switched off in Profile) floating
+- **Tab bar** (`ShellTabBar`): a glass capsule of four icons (Home, Library, Friends, Search; three while the Friends tab is switched off in Settings) floating
   over the content with nothing behind it (no fade, no scroll edge: its own glass, edge and shadow
   set it apart; it slides away on scroll down), at iOS 26's proportions: 62 tall, 72 per tab (296 wide with the Friends tab, 224 without; still centred and inside a 360 px screen), 26 px icons, 21 pt off
   the screen edge. The current tab is full ink with a bolder stroke and a lamp dot; the others are
   faint. Friends is the people icon (two readers), after Library; its tab opens the feed as a tab page
-  and comes and goes with its switch (Profile → Account → Friends tab, on by default): the capsule,
+  and comes and goes with its switch (Settings → Friends → Friends tab, on by default): the capsule,
   centred, opens or closes about its middle. Search is not a page: it opens the search palette, and the capsule itself turns into it
   and back (MOTION.md, Search morph).
 - **Search palette** (`ShellSearchOverlay`): over the page, which stays put behind it, blurred
@@ -264,8 +264,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   colour; a column opens its books in a sheet, or its year), the reading days as a five-week
   calendar of dots, the ratings as one bar per whole star (a row opens the books rated so), the
   records, the authors read more than once (a fan of covers and tally marks), the years in review
-  as cards, and the account at the end (address, Name, Book links, Dark mode, Ebooks,
-  Import books, Sign out).
+  as cards, then Privacy · Imprint. A 44 px gear in its top bar opens Settings.
   **Figures and covers, never sentences**: the owner turned down text summaries ("You read on 15
   of the last 21 days…"). No goals and no streaks: the reading days say which days and how much,
   never a run to keep. **Loading**: the whole page is there from the first frame at its final
@@ -273,7 +272,15 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   in `fillStrong`, `radius.sm`, `aria-hidden`) wherever a figure, a cover or a line will be, in a
   slow wave (`wave`); the region carries `aria-busy` until the record comes. The device keeps the
   last record, so this shows on a first visit only (MOTION.md, Loading).
-- **Ebooks on this device** (`pages/ebooks.vue`, #131): pushed from the Profile's account rows and
+- **Settings** (`pages/profile/settings.vue`): one pushed page from the Profile's gear, with a large
+  title and a short intro. **Friends** holds Your friends, People, the follow link, Privacy and the
+  Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
+  Photo, Name, Dark mode, Language, Ebooks, Import books, Install app, Check for new version and
+  Contact. The owner-only **Owner** group (Errors, Waitlist, Feedback, Glass) is omitted for everyone
+  else. Sign out and Delete account stand in a separate end group, then Version · What's new. The
+  existing rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading
+  sections and legal line.
+- **Ebooks on this device** (`pages/ebooks.vue`, #131): pushed from the Settings Account group and
   opened by a share of EPUB files. The large title and one muted sentence (the files never leave the
   device), then, after a share or a scan, a raised card like the Profile's: the eyebrow (*Shared*,
   *Scanned*) and Dismiss share one line (Dismiss is the quiet text action, `UiButton` plain sm,
@@ -294,7 +301,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   evicted says *Missing* in the error colour. A faint footer says files stay on the device. *Choose
   book* opens a sheet: the file (`UiBookLine`) over the candidate Books as rows with their covers and
   facts. The first frame is complete: the page draws from the device's snapshot of its rows and
-  reconciles in place; on a first visit the Profile's loading placeholders hold the room.
+  reconciles in place; on a first visit the Settings row's loading placeholders hold the room.
 - **Linking from search** (#131): search opened by *Find book* starts with the member's own Books, a
   small group under the eyebrow *In your Library* next to the query (cover, title, author, Status), a
   hairline above it; outside Find book the same group leads any query that matches her Library. A
@@ -406,8 +413,10 @@ Base components the design relies on (use them, do not restyle them):
   the corner stays `sheet` (30, near Material's 28) and the sheet is attached to the edge, as Material sheets are.
 - `UiCover`: every cover, 2:3. No image or a broken one shows the Placeholder cover (cloth by title). `decorative` where
   the title is written beside it, so nothing is read twice. `tilt` on the Book page's hero only (MOTION.md).
-- `UiIcon`: the base's set. `people`, `heart` and `external` are BetterReads' own drawings (`ui.icons` in
-  `app/app.config.ts`). New icons are drawn on the same grid.
+- `UiIcon`: the shared base's set, Lucide icons through `@nuxt/icon`, bundled offline in the layer's client bundle
+  (no request to the Iconify API). The base's own drawings remain only for the reader's line and margin steps
+  (`leading0`–`leading3`, `margins0`–`margins3`). `ui.icons` in `app/app.config.ts` can still replace a name with an
+  app's own drawing on the 24-unit grid; none today.
 - `UiAvatar`: the member's initials in mono in a hairline ring; her photo (#156) drawn over them, the initials stay
   underneath so the circle never empties while the photo decodes.
 - `UiSeeAll`: section heads only, never list rows or the end card of a sideways row.

@@ -213,8 +213,8 @@ export async function untilStill(page: Page) {
  * Opens the Profile from the avatar and waits until it has come to rest, the
  * way a member waits to read it before she reaches for a row. The page stands
  * in its final shape from the first frame (a member with nothing finished has
- * the empty state over her account rows at once, the Library being on the
- * device), so the rows no longer slide when the reading record lands
+ * the empty state and legal line at once, the Library being on the
+ * device), so the reading sections no longer slide when the reading record lands
  * (no flow watches them now). Still: the record in (`profile.library`
  * is the hero's line for it), then nothing moving, so a flow reads the page as
  * a member does and a Library the device did not have yet has been settled too.
@@ -227,6 +227,18 @@ export async function openProfile(page: Page) {
   await untilStill(page)
 }
 
+
+/** Opens Settings from the Profile (or from a tab shell through the Profile); already there is a no-op. */
+export async function openSettings(page: Page) {
+  const path = new URL(page.url()).pathname.replace(/\/$/, '')
+  if (path !== '/profile/settings') {
+    if (path !== '/profile') await openProfile(page)
+    await page.getByTestId('profile.settings').click()
+    await expect(page).toHaveURL(/\/profile\/settings\/?$/)
+  }
+  await expect(page.getByTestId('settings.title')).toBeVisible()
+  await untilStill(page)
+}
 /** The page she is on has come to rest: the app up and nothing moving, no sheet's history entry on top of it, nothing in flight. */
 async function atRest(page: Page) {
   await untilStill(page)

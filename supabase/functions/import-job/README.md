@@ -216,7 +216,7 @@ without the Home Screen app; an installed app also gets none while the device is
 cd supabase/functions/import-job && deno run vapid_keys.ts            # prints VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (a new pair is a new start:
                                                                       # subscriptions made with another public key stop working)
 supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> VAPID_SUBJECT=mailto:<owner address>
-supabase db push                                                      # 20261106010000_push_subscriptions.sql (the release workflow does it)
+supabase db push --remote --yes                                      # 20261106010000_push_subscriptions.sql (the release workflow does it)
 supabase functions deploy import-job                                  # the same function, `verify_jwt` stays off (supabase/config.toml)
 ```
 

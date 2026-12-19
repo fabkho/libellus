@@ -34,7 +34,7 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   - App-set values live in `app/app.config.ts`: `ui.text` (words set from the messages by `plugins/ui-text.ts`; a word
     the base adds needs a line in `utils/uiText.ts` (and its blank, `{count}` or `{name}`, a name in `UI_TEXT_BLANKS`: vue-i18n turns a blank it is
     given no value for into nothing), `tests/ui-text.test.ts`; a variable it reads needs a token,
-    `tests/ui-layer.test.ts`), `ui.icons` (BetterReads' own drawings of `people`, `heart`, `external`), `ui.cover`
+    `tests/ui-layer.test.ts`), `ui.icons` (the option for an app's own drawings over the base's Lucide set; none today), `ui.cover`
     (sources and artwork) and `ui.ambient.grain: 'inline'` (the grain as an inline SVG, not a `background-image`, which
     Chrome counts as the LCP element: `../docs/perf/client-1-startup.md` F-12).
   - Cover helpers, motion and cover-tilt utils, keyboard, haptics, hide-on-scroll and swipe-down come from the base

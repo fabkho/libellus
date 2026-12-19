@@ -166,6 +166,12 @@
       "unknown": "Dein Foto konnte nicht gespeichert werden. Nochmal versuchen."
     }
   },
+  "settings": {
+    "title": "Einstellungen",
+    "back": "Zurück",
+    "intro": "Deine Freunde, was du teilst, und dein Konto.",
+    "owner": "Inhaber"
+  },
   "profile": {
     "editName": "Namen ändern",
     "title": "Profil",
@@ -855,11 +861,13 @@
     "save": "Speichern",
     "saveLong": "Eigene Ausgabe speichern",
     "busy": "Speichere …",
-    "ownHint": "Gleicher Titel und Autor, die Details deines Exemplars. Das Cover wird generiert, außer du verlinkst ein Bild.",
+    "ownHint": "Passe Titel und Autor an oder lass ein Feld leer, um die Angaben des Buchs zu behalten. Das Cover wird generiert, wenn du kein Bild verlinkst.",
     "backToIsbn": "Zurück zur ISBN",
     "coverPlaceholder": "https://…",
     "private": "Deine Ausgabe bleibt außerhalb des gemeinsamen Katalogs. Deine Follower sehen sie bei deinen Lektüren; du kannst sie in den Optionen des Buches vor ihnen verbergen.",
     "field": {
+      "title": "Titel",
+      "author": "Autor",
       "format": "Format",
       "isbn": "ISBN",
       "year": "Jahr",
@@ -869,6 +877,7 @@
       "coverUrl": "Cover-Bild"
     },
     "invalid": {
+      "title": "Der Titel ist länger als möglich.",
       "format": "Wähle das Format deiner Ausgabe: Hardcover, Taschenbuch, E-Book oder Hörbuch.",
       "isbn": "Das ist keine gültige ISBN. Prüfe die Ziffern oder lass das Feld leer.",
       "year": "Das Jahr muss eine Jahreszahl wie 2022 sein, höchstens das nächste Jahr.",
@@ -1309,6 +1318,45 @@
     "writeError": "Das konnte nicht gespeichert werden. Nochmal versuchen.",
     "offline": "Du bist offline. Das geht wieder, sobald du online bist.",
     "retry": "Nochmal versuchen"
+  },
+  "ownerBook": {
+    "row": "Buch bearbeiten",
+    "title": "Buch bearbeiten",
+    "back": "Zurück",
+    "intro": "Suche ein geteiltes Katalogbuch per ISBN. Deine Änderungen an Cover und Daten sehen alle Mitglieder beim nächsten Laden. Nur du kannst sie bearbeiten.",
+    "isbnLabel": "ISBN-10 oder ISBN-13",
+    "isbnPlaceholder": "978-0-14-103614-4",
+    "lookup": "Suchen",
+    "lookingUp": "Suche …",
+    "isbnInvalid": "Gib eine gültige ISBN-10 oder ISBN-13 ein. Bindestriche und Leerzeichen sind okay.",
+    "coverUrl": "Cover-Bild-URL",
+    "coverHint": "Eine Bildadresse mit https://. Miniaturansicht und Farben werden hier ausgelesen, wenn der Host es erlaubt.",
+    "titleLabel": "Titel",
+    "year": "Erscheinungsjahr",
+    "pageCount": "Seiten",
+    "publisher": "Verlag",
+    "language": "Sprache",
+    "languageHint": "2–3 Buchstaben, wie de oder deu.",
+    "coverResolving": "Cover-Vorschau und Farben werden ermittelt …",
+    "save": "Speichern",
+    "saving": "Speichere …",
+    "saved": "Gespeichert. Alle Mitglieder sehen die Änderungen beim nächsten Laden.",
+    "optionalHint": "Lass optionale Felder leer, um den aktuellen Wert zu behalten. ISBN und Autoren ändern sich nicht.",
+    "error": {
+      "not_owner": "Nur der Betreiber kann ein geteiltes Buch bearbeiten.",
+      "book_not_found": "Kein geteiltes Buch mit dieser ISBN gefunden.",
+      "lookup": "Das Buch konnte nicht geladen werden. Nochmal versuchen.",
+      "save": "Die Änderungen konnten nicht gespeichert werden. Nochmal versuchen."
+    },
+    "validation": {
+      "summary": "Überprüfe die markierten Felder.",
+      "coverUrl": "Verwende eine https-Bild-URL mit maximal 2000 Zeichen ohne Leerzeichen.",
+      "title": "Gib einen Titel mit 1–500 Zeichen ein.",
+      "year": "Gib ein ganzes Jahr zwischen 1 und 2100 ein.",
+      "pageCount": "Gib eine ganze Seitenzahl zwischen 1 und 99.999 ein.",
+      "publisher": "Gib einen Verlag mit 1–500 Zeichen ein.",
+      "language": "Gib 2–3 Buchstaben ein."
+    }
   },
   "contact": {
     "row": "Kontakt",

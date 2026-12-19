@@ -172,7 +172,7 @@ cd supabase/functions/goodreads-rating && deno run --allow-net --allow-write=fix
 
 ## Deploy (hosted)
 
-1. Migration: `supabase db push` (adds `goodreads_ratings`, `goodreads_rating(books)`,
+1. Migration: `supabase db push --remote --yes` (adds `goodreads_ratings`, `goodreads_rating(books)`,
    `goodreads_title_ratings`, their `cover_url` and Goodreads' image host on the cover allow-list).
 2. Function: `supabase functions deploy goodreads-rating` (reads `verify_jwt = false` from
    `config.toml`; or pass `--no-verify-jwt`).

@@ -144,9 +144,9 @@ Versioning starts at **1.0.0**: `main` as it was when releases began (`bootstrap
 
 One person runs the instance, the owner, and only the owner sees a few screens: today the
 client error log (Profile → Account → Errors, [Client errors](#client-errors)), the waitlist
-(Profile → Account → Waitlist, [Waitlist](#waitlist)), the feedback members send from Profile → Contact
+(Profile → Account → Waitlist, [Waitlist](#waitlist)), **Edit book** (Profile → Account → Edit book), the feedback members send from Profile → Contact
 (Profile → Feedback, the table `public.feedback`) and Your shelf with Regal. No other member may
-read the error log, the waitlist or the feedback, whatever the app shows: the database refuses them. Nothing is on
+use those owner screens or call their functions, whatever the app shows: the database refuses them. Nothing is on
 until the owner is named, once, in two places that have to agree:
 
 1. **The database** knows its owner from one row, `private.instance_owner`, empty after the
@@ -158,7 +158,7 @@ until the owner is named, once, in two places that have to agree:
    ```
 
    This is what protects the data: `owner_client_errors`, `owner_client_error_detail` and the
-   `owner_waitlist*` functions raise `not_owner` for every other caller, whatever the app shows. It is
+   `owner_waitlist*` and `owner_book_*` functions raise `not_owner` for every other caller, whatever the app shows. It is
    not `private.shelf_publish.owner_id` (the Regal shelf's publish trigger; the shelf can be off and
    the owner still named), though on this instance both are the same person.
 2. **The web build** shows the screens to the member whose auth user id is `NUXT_PUBLIC_SHELF_OWNER_ID`
@@ -170,9 +170,12 @@ Left empty, nobody is the owner: no row, no page, and the database refuses every
 for a restored project until the first step is done again (it is in the backup with `private`, but check
 that `private.instance_owner` names the right member).
 
+**Edit book** (Profile → Account → Edit book) looks up a shared Catalogue Book by ISBN-10 or ISBN-13 and saves its cover and facts directly to the shared row; every member sees them on the next load. The owner may choose any https cover URL up to 2000 characters. Each edited field is recorded in `books.owner_edited_fields`: later enrichment, catalogue checks and cover upgrades preserve it, while fields the owner did not edit keep their usual null-only fills. There is no member suggestion or approval flow.
+
 ## Client errors
 
-Server-side errors are in the Supabase dashboard's logs. What goes wrong in the browser is kept in the
+Server-side errors are in the Supabase dashboard's logs, or from the terminal
+([Reading production logs](#reading-production-logs-cli-v3)). What goes wrong in the browser is kept in the
 database's own small log, no third-party service:
 
 | Kind | What it is | Reported by |
@@ -329,6 +332,30 @@ select e.created_at, e.kind, e.message, u.email
 
 Locally the same queries run against the local stack (`docker exec -it supabase_db_libellus psql -U
 postgres`, or Studio at http://127.0.0.1:55323).
+
+## Reading production logs (CLI v3)
+
+`supabase logs --remote` reads the linked project's logs from a terminal or an agent, without the dashboard.
+`--service` (`edge`, `functions`, `function-edge`, `auth`, `postgres`, `storage`, …; `supabase logs sources
+--remote` lists them), `--level`, `--search` and `--since 30m` / `--from`…`--to` (a hosted read spans at most
+24 hours) narrow it. An interactive terminal opens a viewer; `--output-format text` or `json` is one read that
+exits, the form an agent wants. Hosted reads need the `analytics_logs_read` scope on the access
+token; a PAT without it answers 403, so give the deploy's `SUPABASE_ACCESS_TOKEN` that scope when it reads logs.
+
+**One request on the API side.** Every API Gateway response carries `sb-request-id`; the gateway, Auth, Storage
+and Edge Functions log it in `log_attributes['request_id']`, so one SQL query (ClickHouse, hosted only; `--sql`
+or `--file`, never both, and neither with `--service`, `--resource`, `--kind`, `--level`, `--search` or
+`--stack`; `--since`, `--from` and `--to` still apply) returns the events captured with it — any source whose
+log lines carry the attribute, not necessarily every line of the request:
+
+```sh
+supabase logs --remote --since 24h --output-format json --sql "select source, timestamp, event_message from logs where log_attributes['request_id'] = '<sb-request-id>' order by timestamp"
+```
+
+For the data behind an error, `supabase db query --remote --read-only "select …"` runs read-only SQL against
+production with no confirmation (a write needs `--yes`, and asking). The client error log in [Client errors](#client-errors) keeps no
+request id — it names the error and the route, not the request. Local reads (`supabase logs`, no `--remote`)
+need the experimental stack runtime (`SUPABASE_EXPERIMENTAL_STACK=1`).
 
 ## Sentry
 
@@ -513,7 +540,7 @@ object from the dashboard and pass the file.
 **Into a fresh Supabase project** (the hosted one is gone or broken):
 
 1. Create the project (region `eu-central-1`) and set it up as docs/SETUP.md step 1 says: link, Auth
-   settings, email templates, SMTP (step 2). `supabase db push` from a checkout that has at least the
+   settings, email templates, SMTP (step 2). `supabase db push --remote --yes` from a checkout that has at least the
    backup's migrations: the restore says which migration the backup ends with and refuses a target that
    lacks any of them. The push also brings back the `pg_cron` jobs.
 2. Check, then restore, with the new project's session pooler string:
@@ -840,6 +867,13 @@ excluded) and their egress (a play or photo view downloads the object; Free: 5 G
 a minute and 100 a day a member (on top of the 30 a minute and 600 a day of every message), at most 20 uploads an hour, 3 MB an
 object (so the most a member can leave unsent for the sweep is 60 MB). **Not in a backup** (the nightly dump is the database; like
 the profile photos, the recordings are not in it): a restored database has the messages and no sound, which the bubble says ("Playing did not work").
+
+**Storage versioning stays off on all three buckets.** Supabase Storage's per-bucket Object Versioning (public
+alpha, Dec 2026) keeps an overwritten object as a noncurrent version and a deleted one behind a delete marker: on
+`buddy-voice` or `note-voice` it would keep the audio the sweep deleted — against "No audio outlives its
+message" and account deletion — and on `avatars` it would keep a photo a member removed. Nothing here
+overwrites a voice recording and only the sweep deletes them, so there is nothing to recover either. (The
+stored covers are in R2, not Storage; versioning is a Storage setting only.)
 
 ## Own covers
 

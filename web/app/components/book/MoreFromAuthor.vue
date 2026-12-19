@@ -1,20 +1,21 @@
 <script setup lang="ts">
 // "More from the author", the first section under the Book page's About (it
 // follows the BookSection pattern, components/book/Section.vue): the books of
-// the Book's first linked author (the one the author line names first; the
-// others are one tap away on that line) and nothing else about her — no
-// portrait, no intro, no credits (those are her page's). Her name, a link to
-// her page; up to three of her other works, her latest (her page keeps each
-// series in its reading order; this teaser is her newest, whatever the group:
-// the latest year first, works without a year last, the Book itself left out;
-// her status of each; a tap opens the Book with its cover flying); and
-// "Show all <n>" to her page.
+// the Book's first author (the one the author line names first; the others are
+// one tap away on that line) and nothing else about her — no portrait, no intro,
+// no credits (those are her page's). Her name, a link to her page; up to three
+// of her other works, her latest (her page keeps each series in its reading
+// order; this teaser is her newest, whatever the group: the latest year first,
+// works without a year last, the Book itself left out; her status of each; a tap
+// opens the Book with its cover flying); and "Show all <n>" to her page.
 //
 // Her page is the one `authors.load` fetches and the device keeps (a dozen of
 // them, the same copy her own page opens from), so what has been seen shows
-// offline. A Book with no linked author (not in the Catalogue, or nobody has
-// enriched it), an author with no other works known, or a page that has not
-// come (offline, an error): no section, never an error state.
+// offline. The author is the first linked author, or — when the Catalogue has
+// none, as for a Manual book — the first her credits resolve by name, through
+// the same `creditsAsk` / `loadForCredits` path as the hero line. No author, no
+// other works known, or a page that has not come (offline, an error): no section,
+// never an error state.
 import type { Book, BookSnapshot } from '~/data/books'
 import { useAuthorsStore } from '~/stores/authors'
 
@@ -27,12 +28,25 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
 const { t } = useI18n()
 const authors = useAuthorsStore()
 
-/** The Book's id in the Catalogue (a search result has none yet, and no linked authors). */
+/** The stored Book's id (a search result has none yet); Manual books have no linked author rows. */
 const catalogueId = computed(() => ('id' in props.book ? props.book.id : null))
-/** The first linked author in credit order; the author line (asked when the page opens) is what fills it. */
-const authorKey = computed(() => rowAuthorKey(catalogueId.value ? authors.ofBook(catalogueId.value) : undefined))
-
+/** The credits the hero line asks with; a Manual book has only these to resolve her by name. */
+const credits = computed(() => creditsAsk(props.book.authors, props.book.openLibraryWorkKey, props.book.authorKeys))
+/** The Catalogue's authors when it has them, else the authors those credits resolved. */
+const linked = computed(() => linkedAuthors(catalogueId.value ? authors.ofBook(catalogueId.value) : undefined, authors.ofCredits(credits.value)))
+/** The first author in credit order, by link or by name. */
+const authorKey = computed(() => rowAuthorKey(linked.value))
 const near = ref(false)
+
+// The hero asks for the Catalogue's links. With none, resolve the same credits
+// it uses; a Manual book is never enriched, so its credited name is the way in.
+watch(
+  () => [near.value, credits.value, linked.value.length] as const,
+  ([isNear, ask, count]) => {
+    if (isNear && !count) void authors.loadForCredits(ask)
+  },
+  { immediate: true },
+)
 watch(
   [near, authorKey],
   ([isNear, key]) => {

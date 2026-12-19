@@ -1,12 +1,12 @@
 import { expect } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createInviteCode, inviteCodeUses, readMailedCode, sql, uniqueEmail, runTitle, authUserExists, emailCooldown } from '../tests/support/stack'
-import { recordedApple } from './support'
+import { openSettings, recordedApple } from './support'
 import { test } from './fixtures'
 
 /**
  * Delete your account from inside the app (#101): a fresh member signs up with
- * an invite of her own, adds a book, and deletes the account from the Profile
+ * an invite of her own, adds a book, and deletes the account from Settings
  * behind a Confirm that says what goes. She lands on Sign in with a note; the
  * member, her Library and her manual Book are gone from the database, the
  * invite stays spent, and the same address needs a new invite to come back.
@@ -47,14 +47,14 @@ test('a member deletes her account: gone from the database and the device, the a
     )
   expect(Number((await owned())[0]!.n)).toBe(2)
 
-  // The Profile: the row ends the account rows, in the danger colour (only the quiet
-  // Version · What's new line sits under them, and it is not a row).
+  // Settings: Delete account ends its own end group, in the danger colour (only the quiet
+  // Version · What's new line sits under the groups, and it is not a row).
   await page.getByTestId('book.back').click()
-  await page.getByTestId('shell.avatar').click()
+  await openSettings(page)
   await expect(page.getByTestId('profile.delete')).toHaveText(en.profile.account.delete)
   await expect(page.getByTestId('profile.delete')).toBeEnabled()
   const rows = await page
-    .getByTestId('profile.account')
+    .getByTestId('settings.session')
     .locator('[data-testid^="profile."][type="button"]:not([data-testid="profile.whatsNew"]), a[data-testid^="profile."]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))
   expect(rows.at(-1)).toBe('profile.delete')

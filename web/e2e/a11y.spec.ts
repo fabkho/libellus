@@ -8,12 +8,12 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { emailCooldown, readMailedCode, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
 import { seedHome } from './bookOpenSeed'
-import { endFromBook, expectAccessible, goto, openProfile, recordedApple, signedIn, untilStill } from './support'
+import { endFromBook, expectAccessible, goto, openProfile, openSettings, recordedApple, signedIn, untilStill } from './support'
 
 /**
  * Accessibility (docs/ACCESSIBILITY.md): axe-core over the screens and sheets of the critical paths
  * (the way in, Home and the search, a Book with Start, Update progress, Finish and Add, the Library,
- * the Profile), in the dark room and in the light one (`expectAccessible` scans both; the design's own
+ * the Profile and Settings), in the dark room and in the light one (`expectAccessible` scans both; the design's own
  * room is dark, so a test starts there), on a phone (412 × 915, the Pixel the Android checks use). The ebook
  * reader, in its three rooms, is scanned in e2e/reader.spec.ts (it needs Chromium). A serious or critical violation fails the flow; the
  * moderate and minor ones are printed, not failed (the DevTools' Nuxt a11y tab
@@ -263,7 +263,7 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await expect(page.getByTestId('book.add')).toBeVisible()
   })
 
-  test('the Profile, where she signs out and deletes her account', async ({ page }) => {
+  test('the Profile and Settings, where she signs out and deletes her account', async ({ page }) => {
     const member = await signedIn(page)
     await seed(page, member.client)
     // Her reviews (social v2a): seven finished reads with a review, the first flagged as spoilers, so the row holds
@@ -294,6 +294,8 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await expect(page.getByTestId('profileReviews.row')).toHaveCount(7)
     await expectAccessible(page, 'Your reviews, all of them')
     await closeSheet(page, 'profileReviews')
+    await openSettings(page)
+    await expectAccessible(page, 'Settings')
   })
 
   test('the social screens: Your friends on Home with its likes and the likers sheet, the feed, People, a member and her year, the follow link, Privacy and the member sheet', async ({ page }) => {
@@ -374,9 +376,9 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await expect(page.getByTestId('member.ask')).toBeVisible()
     await expectAccessible(page, 'a follow link, the private card')
 
-    // Privacy, from the Profile.
+    // Privacy, from Settings.
     await goto(page, '/')
-    await openProfile(page)
+    await openSettings(page)
     await openSheet(page, 'profile.privacy', 'privacy')
     await expectAccessible(page, 'Privacy')
   })

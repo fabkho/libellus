@@ -12,8 +12,15 @@ import { readdirSync, readFileSync } from 'node:fs'
  * (`/isbn/<isbn>.json`, "My edition isn't listed") answers from
  * `record-isbn-<isbn>.json`, recorded on 7 Oct 2026 (as were *I Am Legend*'s search answer and editions list); one without a recording
  * is OpenLibrary's not-found (an empty body).
+ * The Counter-Clock World and combined-query fallback recordings are synthetic.
  */
-const RECORDED_TERMS: Record<string, string> = { piranesi: 'piranesi', 'klara und die sonne': 'klara' }
+const RECORDED_TERMS: Record<string, string> = {
+  piranesi: 'piranesi',
+  'piranesi susanna clarke': 'piranesi-susanna-clarke',
+  'klara und die sonne': 'klara',
+  'counter-clock world': 'counter-clock-world',
+  'counter-clock world philip k. dick': 'counter-clock-world-philip-k-dick',
+}
 
 const fixtures = new URL('../fixtures/openlibrary/', import.meta.url)
 

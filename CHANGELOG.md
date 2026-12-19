@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.56.0](https://github.com/fabkho/libellus/compare/v1.55.3...v1.56.0) (2026-12-19)
+
+
+### Features
+
+* **web:** draw the icon set with Lucide through @nuxt/icon ([5bb912f](https://github.com/fabkho/libellus/commit/5bb912f9f9df47bc4e49752d77881566eb251630))
+* **db:** owner edits of a shared Catalogue book by ISBN ([62bd8c9](https://github.com/fabkho/libellus/commit/62bd8c92ea359fcfb55d7c6484c9184c3b983299))
+* **web:** Settings page behind a gear in the Profile's top bar ([4de5f0d](https://github.com/fabkho/libellus/commit/4de5f0dbdf7345b906d67c6b6840ba61285d2bd8))
+* **web:** owner book editor page by ISBN ([10ac4f8](https://github.com/fabkho/libellus/commit/10ac4f8383d597cb17f3a4e350cdbe8055bffa44))
+
+### Fixes
+
+* **web:** Back restores the scroll position on a page that is not a tab ([bfd3f81](https://github.com/fabkho/libellus/commit/bfd3f811d8c5952da921e04f47adf073fe358fbb))
+
+## [1.55.3](https://github.com/fabkho/libellus/compare/v1.55.2...v1.55.3) (2026-12-18)
+
+
+### Fixes
+
+* **scripts:** make the restore push advice target-neutral ([8a314a3](https://github.com/fabkho/libellus/commit/8a314a3fdb0d3e596ba86a8f888f34fddb4fc7fc))
+* **scripts:** push the restore's migrations into the restore target ([24b4006](https://github.com/fabkho/libellus/commit/24b40066fc287bd3278936f0ad650e58494a7921))
+* **web:** edit title and author in own edition ([8ebcb79](https://github.com/fabkho/libellus/commit/8ebcb79495ff89a0ce1591bb185978adee9da8bb))
+* **web:** find and distinguish every edition ([72218b8](https://github.com/fabkho/libellus/commit/72218b8523ce57e0ce6e76fb4cf6bf6b5ea74157))
+* **web:** resolve manual book authors by name ([240c7c6](https://github.com/fabkho/libellus/commit/240c7c63bada40510ebc76a5140eb244cb0f8763))
+
 ## [1.55.2](https://github.com/fabkho/libellus/compare/v1.55.1...v1.55.2) (2026-12-17)
 
 

@@ -1,0 +1,117 @@
+import { expect, type Page } from '@playwright/test'
+import en from '../i18n/locales/en.json' with { type: 'json' }
+import { test } from './fixtures'
+import { openProfile, signedIn, signedInAsOwner } from './support'
+
+/** The rows themselves, not their value spans, in one Settings group. */
+async function rowIds(page: Page, group: string) {
+  return page
+    .getByTestId(group)
+    .locator('.ui-row[data-testid^="profile."]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))
+}
+
+async function groupIds(page: Page) {
+  return page
+    .getByTestId('settings.groups')
+    .locator(':scope > section')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))
+}
+
+/** A fresh deep link has no router Back entry: the page's own fallback must lead to Settings. */
+async function expectDirectBack(page: Page, path: string, title: string, back: string) {
+  await page.goto(path)
+  await expect(page.getByTestId(title)).toBeVisible()
+  await page.evaluate(() => history.replaceState(null, '', location.href))
+  await page.getByTestId(back).click()
+  await expect(page).toHaveURL(/\/profile\/settings\/?$/)
+  await expect(page.getByTestId('settings.title')).toBeVisible()
+}
+
+test('the Profile gear opens Settings, the groups and rows keep their mocked order, and Back returns to the Profile', async ({ page }) => {
+  await signedIn(page)
+  await openProfile(page)
+
+  // The Profile is reading-only now; its gear is a named 44 px target.
+  await expect(page.getByTestId('profile.friendsRow')).toHaveCount(0)
+  await expect(page.getByTestId('profile.signOut')).toHaveCount(0)
+  await expect(page.getByTestId('legal.links')).toBeVisible()
+  const gear = page.getByTestId('profile.settings')
+  await expect(gear).toHaveAttribute('aria-label', en.settings.title)
+  const box = await gear.boundingBox()
+  expect(box!.width).toBeGreaterThanOrEqual(44)
+  expect(box!.height).toBeGreaterThanOrEqual(44)
+  await gear.click()
+
+  await expect(page).toHaveURL(/\/profile\/settings\/?$/)
+  await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)
+  await expect(page.getByTestId('settings.intro')).toHaveText(en.settings.intro)
+  await expect(page.locator('h1')).toHaveCount(1)
+  for (const [testid, copy] of [
+    ['settings.friendsHeading', en.friends.section],
+    ['settings.shareHeading', en.sharing.title],
+    ['settings.accountHeading', en.profile.account.title],
+  ] as const) {
+    await expect(page.getByTestId(testid)).toHaveText(copy)
+    await expect(page.getByTestId(testid)).toHaveJSProperty('tagName', 'H2')
+  }
+
+  // No Owner section exists at all for another member.
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.session'])
+  await expect(page.getByTestId('settings.owner')).toHaveCount(0)
+  for (const testid of ['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glass']) await expect(page.getByTestId(testid)).toHaveCount(0)
+
+  expect(await rowIds(page, 'settings.friends')).toEqual(['profile.friendsRow', 'profile.people', 'profile.followLink', 'profile.privacy', 'profile.friendsTab'])
+  expect(await rowIds(page, 'settings.share')).toEqual(['profile.readingPage', 'profile.links', 'profile.socialLinks'])
+  expect(await rowIds(page, 'settings.session')).toEqual(['profile.signOut', 'profile.delete'])
+
+  const account = await rowIds(page, 'settings.account')
+  const expectedAccount = ['profile.photo', 'profile.name', 'profile.theme', 'profile.language']
+  const ebooksSupported = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function')
+  if (ebooksSupported) expectedAccount.push('profile.ebooks')
+  expectedAccount.push('profile.import')
+  // Install app exists only after the browser has offered it; when present, its mocked place is checked too.
+  if (account.includes('profile.install')) expectedAccount.push('profile.install')
+  expectedAccount.push('profile.update', 'profile.contact')
+  expect(account).toEqual(expectedAccount)
+  await expect(page.getByTestId('profile.ebooks')).toHaveCount(ebooksSupported ? 1 : 0)
+  await expect(page.getByTestId('profile.bookEdit')).toHaveCount(0) // the in-flight row plugs into the Account slot
+  await expect(page.getByTestId('profile.whatsNew')).toBeVisible()
+
+  await page.getByTestId('settings.back').click()
+  await expect(page).toHaveURL(/\/profile\/?$/)
+  await expect(page.getByTestId('profile')).toBeVisible()
+  await expect(page.getByTestId('settings')).toHaveCount(0)
+  await expect(page.getByTestId('profile.friendsRow')).toHaveCount(0)
+  await expect(page.getByTestId('profile.signOut')).toHaveCount(0)
+  await expect(page.getByTestId('legal.links')).toBeVisible()
+})
+
+test('direct Ebooks and Import entries fall back to Settings', async ({ page }) => {
+  await signedIn(page)
+  for (const [path, title, back] of [
+    ['/ebooks', 'ebooks.title', 'ebooks.back'],
+    ['/import', 'import.title', 'import.back'],
+  ]) {
+    await expectDirectBack(page, path, title, back)
+  }
+})
+
+test('the owner gets the Owner group between Account and the session rows', async ({ page }) => {
+  test.slow()
+  await signedInAsOwner(page)
+  await page.goto('/profile/settings')
+  await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)
+
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.owner', 'settings.session'])
+  await expect(page.getByTestId('settings.ownerHeading')).toHaveText(en.settings.owner)
+  await expect(page.getByTestId('settings.ownerHeading')).toHaveJSProperty('tagName', 'H2')
+  expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glassRow'])
+  for (const [path, title, back] of [
+    ['/profile/errors', 'errors.title', 'errors.back'],
+    ['/profile/waitlist', 'waitlist.title', 'waitlist.back'],
+    ['/profile/feedback', 'feedback.title', 'feedback.back'],
+  ]) {
+    await expectDirectBack(page, path, title, back)
+  }
+})

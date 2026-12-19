@@ -6,7 +6,7 @@ import { MOBY_DICK_GUTENBERG, buildEpub, type EpubSpec } from '../tests/support/
 import type { TestMember } from '../tests/support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
-import { goto, recordedApple, signedIn, untilStill } from './support'
+import { goto, openSettings, recordedApple, signedIn, untilStill } from './support'
 
 /**
  * Ebook files on the device, linked to Books (#131, phase 1). Chromium: the
@@ -118,6 +118,7 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
   await page.getByTestId('bookOptions.addEbook').setInputFiles(epub('pg2701.epub', MOBY_DICK_GUTENBERG))
   await expect(page.getByTestId('book.ebook')).toHaveText(en.bookEbook.line)
   await goto(page, '/profile')
+  await openSettings(page)
   await page.getByTestId('profile.signOut').click()
   await expect(page).toHaveURL(/\/sign-in$/)
   expect(await copies(page)).toEqual([])

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Profile links (WP-22; the Profile's Profile links row, components/profile/Account.vue): her profiles on other
+// Profile links (WP-22; the Settings Share group's Profile links row, components/profile/Sharing.vue): her profiles on other
 // platforms, one field per platform (Goodreads, Reado, YouTube, Instagram, TikTok). She types a handle or pastes
 // the platform's own profile link; only the handle is kept (utils/socialLinks.ts reads it, the database checks it
 // again), never a free address, and the app builds every outgoing link itself. A field that is not a handle of

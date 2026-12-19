@@ -113,7 +113,7 @@ cd supabase/functions/enrich && deno run --allow-net --allow-read --allow-write=
 
 ## Deploy (hosted)
 
-1. Migrations: `supabase db push` (genres, authors/works/series, the queue and its jobs).
+1. Migrations: `supabase db push --remote --yes` (genres, authors/works/series, the queue and its jobs).
 2. Function: `supabase functions deploy enrich` (reads `verify_jwt = false` from `config.toml`).
 3. Secrets: `supabase secrets set ENRICH_TOKEN=$(openssl rand -hex 32)`, the shared secret pg_cron's call
    sends. Optional: `LIBELLUS_SITE_URL` (the instance's address, named in the User-Agent),

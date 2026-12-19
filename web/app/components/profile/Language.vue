@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Language, a row of the Profile's Account (one line in Account.vue, under Dark mode): English or Deutsch,
+// Language, a row of the Settings Account group (under Dark mode): English or Deutsch,
 // each named in its own language, as a small segmented choice in the row (the way Glass is). A tap switches the
 // whole app at once, no reload, and is kept on this device (stores/locale.ts); until she taps, the app
 // follows the phone's language (utils/locale.ts). The label is the language it is in, so a member who finds

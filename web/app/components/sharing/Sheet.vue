@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Her reading page's sheet (issue #171; Profile → Share → Reading page). The
+// Her reading page's sheet (issue #171; Settings → Share → Reading page). The
 // switch first: off by default, and off means nobody sees anything. On, the
 // page has its link: Share link (the platform's share sheet, the clipboard
 // where there is none), Copy link, Open page, and New link (behind a Confirm:

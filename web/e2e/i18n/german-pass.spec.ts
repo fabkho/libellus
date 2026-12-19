@@ -11,7 +11,7 @@ import { emailCooldown, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../
 import { signUpMember } from '../../tests/support/member'
 import { expect, test } from '../fixtures'
 import { SHELF_LIBRARY_SRC } from '../shelfOwner'
-import { expectNoSideScroll, openProfile, recordedApple, signedIn, untilStill } from '../support'
+import { expectNoSideScroll, openProfile, openSettings, recordedApple, signedIn, untilStill } from '../support'
 
 /**
  * The German pass (issue #257): the app set to German, a seeded member walked through every screen of the main
@@ -384,15 +384,19 @@ for (const size of SIZES) {
         })
         await page.keyboard.press('Escape')
 
-        // The Profile: every row, the Contact and Privacy sheets, the language row, the shelf.
+        // The Profile's reading sections and legal line, then every Settings group and sheet.
         await go(page, '/')
         await openProfile(page)
         await pass.screen('profile-top')
-        await pass.step('profile-account', async () => {
-          await page.getByTestId('profile.account').scrollIntoViewIfNeeded()
+        await pass.step('profile-bottom', async () => {
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+        })
+        await openSettings(page)
+        await pass.step('settings-account', async () => {
+          await page.getByTestId('settings.account').scrollIntoViewIfNeeded()
           await page.getByTestId('profile.language').scrollIntoViewIfNeeded()
         })
-        await pass.step('profile-bottom', async () => {
+        await pass.step('settings-bottom', async () => {
           await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         })
         await pass.sheet('profile-contact-sheet', 'profile.contact', 'contact')
@@ -438,7 +442,7 @@ for (const size of SIZES) {
 
         // The language row, at the end: English, and back.
         await go(page, '/')
-        await openProfile(page)
+        await openSettings(page)
         await pass.step('language-row-english', async () => {
           await page.getByTestId('profile.language').scrollIntoViewIfNeeded()
           await page.getByTestId('profile.languageChoice.en').click()

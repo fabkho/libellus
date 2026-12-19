@@ -7,7 +7,9 @@ import {
   authorInitials,
   authorParts,
   creditedAuthors,
+  creditsAsk,
   isCurrentWork,
+  linkedAuthors,
   moreFromAuthor,
   lifeSpan,
   moveMuted,
@@ -180,6 +182,27 @@ describe('more from the author', () => {
 
   it('shows the works of an author with nothing but the name', () => {
     expect(moreFromAuthor(pageOf({ standalone: [work('Mort'), work('Nation')] }), reading)?.works).toHaveLength(1)
+  })
+})
+
+describe('the author shared by the hero line and More from the author', () => {
+  it('prefers Catalogue links, then uses the credits a Manual book resolves by name', () => {
+    expect(linkedAuthors([gaiman], [pratchett])).toEqual([gaiman])
+
+    const manual = { bookId: 'manual-1', key: 'manual-1', isbn13: null, title: 'My manual book' }
+    const ask = creditsAsk(['Terry Pratchett'])
+    const credited = creditedAuthors(ask.names, ask.keys, [{ ref: 'Terry Pratchett', position: 1, name: 'Terry Pratchett', authorId: 'a1', key: 'Q46248' }])
+    const key = rowAuthorKey(linkedAuthors([], credited))
+    const page = pageOf({ standalone: [work('Nation')] })
+
+    expect(ask).toEqual({ workKey: null, names: ['Terry Pratchett'], keys: {} })
+    expect(key).toBe('Q46248')
+    expect(key ? moreFromAuthor(page, manual)?.works.map((w) => w.title) : null).toEqual(['Nation'])
+
+    const unknown = creditsAsk(['Nobody Known'])
+    const none = linkedAuthors([], creditedAuthors(unknown.names, unknown.keys, []))
+    expect(rowAuthorKey(none)).toBeNull()
+    expect(moreFromAuthor(null, manual)).toBeNull()
   })
 })
 
