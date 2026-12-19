@@ -1,10 +1,17 @@
-import { formatOf, type BookFormat, type Book } from './books'
+import { formatOf, isValidIsbn13, type BookFormat, type Book } from './books'
 import { exportRegalLibrary, type RegalExportEntry } from './export/regal'
 import type { KnownReadingStatus, LibraryBook, RegalLibraryFile } from './export/regalLibraryFile'
 import type { LibraryEntry } from './library'
 import type { MemberFinished } from './socialShapes'
+import { quotesOfDescription } from '../utils/backQuotes'
 import { bookColour } from '../utils/bookColour'
 import { coverImage, type CoverHosts } from '../utils/coverRef'
+
+/** The barcode Regal draws needs an ISBN-13 with a valid check digit (the library file's shape check alone does not). */
+const shelfIsbn13 = (value: string | null | undefined): string | null => {
+  const isbn = value?.trim()
+  return isbn && isValidIsbn13(isbn) ? isbn : null
+}
 
 /**
  * A member's own shelf (Your shelf for everyone): her Library as a Regal
@@ -25,7 +32,9 @@ import { coverImage, type CoverHosts } from '../utils/coverRef'
  *   top of the pile (`pile.front`, Apple's 240 × 360 box or OpenLibrary's M).
  * - **Binding** from the format she read (hardcover, paperback, ebook,
  *   audiobook: a hardcover stands taller), which the published file leaves out.
- * - **The blurb** from what the device keeps (`descriptionOf`), when it has it.
+ * - **The blurb** from what the device keeps (`descriptionOf`), when it has it; with the
+ *   Book's ISBN (the real barcode), publisher (imprint), primary genre and any praise quote its
+ *   blurb already carries (rules alone, `utils/backQuotes.ts`), Regal prints the whole back.
  *
  * The on-device Library holds each entry's latest read only (`latestSession`):
  * a re-read in progress is on the shelf as being read, without the date and
@@ -55,6 +64,11 @@ export type MemberShelfOptions = {
   /** The blurb the device keeps for a Book, if any (not read reactively: the lists carry none). */
   descriptionOf?: (book: LibraryEntry['book']) => string | null
   /**
+   * A Book's shelf category for the drawn back (`SCIENCE FICTION`), when known: her own shelf
+   * supplies it from the genres store; a friend's from the shelf Book (`ShelfBook.genre`).
+   */
+  genreOf?: (entry: LibraryEntry) => string | null
+  /**
    * How the covers are asked for (`coverImage`, utils/coverRef.ts): the hosts the shelf's screens use. Unset: the source's
    * own addresses, as the shelf asked before own covers (only the Library's row and the reel go through `/cover`,
    * docs/plans/owned-covers.md §5).
@@ -78,7 +92,7 @@ export function memberShelfEntry(entry: LibraryEntry): RegalExportEntry {
       id: book.id,
       title: book.title,
       authors: book.authors,
-      isbn13: book.isbn13,
+      isbn13: shelfIsbn13(book.isbn13),
       isbn10: book.isbn10,
       pageCount: book.pageCount,
       year: book.year,
@@ -107,7 +121,7 @@ export function memberShelfDocument(entries: readonly LibraryEntry[], options: M
 }
 
 /**
- * Her finished reads, as her profile carries them (`MemberProfile['finished']`, `data/social.ts`), as her
+ * Her finished reads, as her profile's shelf page receives them (`member_finished`, `data/social.ts`), as her
  * shelf's library document: the same document `memberShelfDocument` builds from a member's own Library,
  * built here from what another member's profile hands out (the friend page, `pages/friends/[member]`).
  *
@@ -123,9 +137,13 @@ export function memberShelfDocument(entries: readonly LibraryEntry[], options: M
  * title, as it does on her own shelf. Pure: the same profile gives the same document (`generatedAt` aside).
  */
 export function memberShelfFromFinished(finished: readonly MemberFinished[], options: MemberShelfOptions): RegalLibraryFile {
+  // The shelf Book carries its genre label (the database's first-ranked computed genre);
+  // `dressed` reads it through the same `genreOf` seam her own shelf uses.
+  const genreByBook = new Map<string, string>()
+  for (const item of finished) if (item.book.genre) genreByBook.set(item.book.id, item.book.genre)
   return memberShelfDocument(
     finished.filter((item) => !item.book.unverified).map(finishedEntry),
-    options,
+    { ...options, genreOf: (entry) => options.genreOf?.(entry) ?? genreByBook.get(entry.book.id) ?? null },
   )
 }
 
@@ -142,14 +160,14 @@ function finishedEntry(item: MemberFinished): LibraryEntry {
     createdAt: '',
     title: book.title,
     authors: book.authors,
-    isbn13: null,
+    isbn13: shelfIsbn13(book.isbn13),
     isbn10: null,
     // Her own page count is not hers to show here; the edition's is not carried either.
     pageCount: null,
     year: book.year,
     language: null,
-    publisher: null,
-    description: null,
+    publisher: book.publisher ?? null,
+    description: book.description ?? null,
     coverUrl: book.coverUrl,
     coverThumbhash: book.coverThumbhash,
     coverColors: book.coverColors,
@@ -192,10 +210,14 @@ function dressed(book: LibraryBook, entry: LibraryEntry, options: MemberShelfOpt
   const pile = front ? absolute(coverImage(entry.book, 'md', hosts).src) : null
   const format = formatOf(entry.book, entry.formatOverride)
   const description = book.description ?? options.descriptionOf?.(entry.book)?.trim() ?? null
+  const genre = (book.genre ?? options.genreOf?.(entry) ?? '').trim() || null
+  const quotes = book.quotes?.length ? book.quotes : quotesOfDescription(description)
   return {
     ...book,
     ...(format ? { binding: BINDINGS[format] } : {}),
     ...(description ? { description } : {}),
+    ...(genre ? { genre } : {}),
+    ...(quotes.length ? { quotes } : {}),
     assets: {
       ...book.assets,
       ...(front ? { front } : {}),

@@ -2,7 +2,9 @@ import { defineStore } from 'pinia'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
 import { memberShelfDocument } from '~/data/memberShelf'
 import { booksReadIn, createShelf, shelfOf, type Shelf, type ShelfError, type ShelfRepository } from '~/data/shelf'
+import { genreLabel } from '~/data/enrich/genres'
 import { isShelfOwner } from '~/utils/shelfOwner'
+import { useGenresStore } from '~/stores/genres'
 import { useLibraryStore } from '~/stores/library'
 import { useSessionStore } from '~/stores/session'
 
@@ -34,6 +36,7 @@ const BLURB_WAIT = 3000
 export const useShelfStore = defineStore('shelf', () => {
   const session = useSessionStore()
   const library = useLibraryStore()
+  const bookGenres = useGenresStore()
   const config = useRuntimeConfig().public
   /** The published library file (runtimeConfig.public.regal.librarySrc): the owner's. */
   const src = String((config.regal as { librarySrc?: string } | undefined)?.librarySrc ?? '')
@@ -74,10 +77,24 @@ export const useShelfStore = defineStore('shelf', () => {
   /** A shelf screen asked for it (`load`): until then nothing is built. */
   const wanted = ref(false)
   let builds = 0
+  const entryKey = (entry: { id: string; book: { id: string } }) => `${entry.id}:${entry.book.id}`
+  const entriesKey = () => [...library.reading, ...library.finished].map(entryKey).join('\n')
+  /** The labels of the shelved entries: a genre answer that changes none of them never rebuilds the scene. */
+  const genreSignature = computed(() =>
+    [...library.reading, ...library.finished]
+      .map((entry) => `${entryKey(entry)}:${genreLabel(bookGenres.ofEntry(entry.id)?.[0]) ?? ''}`)
+      .join('\n'),
+  )
+  let builtEntries: string | null = null
+  let builtGenres: string | null = null
   function buildDocument(): RegalLibraryFile {
-    return memberShelfDocument([...library.reading, ...library.finished], {
+    const entries = [...library.reading, ...library.finished]
+    builtEntries = entries.map(entryKey).join('\n')
+    builtGenres = genreSignature.value
+    return memberShelfDocument(entries, {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       descriptionOf: (book) => library.descriptionOf(book),
+      genreOf: (entry) => genreLabel(bookGenres.ofEntry(entry.id)?.[0]),
       covers: coverHosts,
       origin: useRequestURL().origin,
     })
@@ -88,6 +105,8 @@ export const useShelfStore = defineStore('shelf', () => {
       const build = ++builds
       if (!has || from !== 'member') {
         document.value = null
+        builtEntries = null
+        builtGenres = null
         return
       }
       if (!want || !loaded) return
@@ -95,6 +114,8 @@ export const useShelfStore = defineStore('shelf', () => {
       const late = setTimeout(() => {
         if (current()) document.value = buildDocument()
       }, BLURB_WAIT)
+      // Genres load on their own: a slow genre answer must not hold up the blurbs' deadline or the first draw.
+      void bookGenres.load({ ifStale: true }).catch(() => undefined)
       void library
         .ensureDescriptions()
         .catch(() => undefined)
@@ -105,6 +126,14 @@ export const useShelfStore = defineStore('shelf', () => {
     },
     { immediate: true },
   )
+  // A genre store refresh or correction can change the labels without changing the Library lists.
+  // Rebuild only when the labels of the entries already drawn change; a list change is the watch above's job.
+  watch(genreSignature, (labels) => {
+    if (!available.value || source.value !== 'member' || !wanted.value || !library.loaded) return
+    if (!document.value || labels === builtGenres) return
+    if (entriesKey() !== builtEntries) return
+    document.value = buildDocument()
+  })
   const memberShelf = computed<Shelf | null>(() => (document.value ? shelfOf(document.value) : null))
 
   // ------------------------------------------------------------ the owner's
@@ -182,6 +211,8 @@ export const useShelfStore = defineStore('shelf', () => {
   function reset() {
     wanted.value = false
     document.value = null
+    builtEntries = null
+    builtGenres = null
     published.value = null
     publishedError.value = null
     reported = null
