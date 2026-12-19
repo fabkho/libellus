@@ -13,6 +13,17 @@ type Entry = { id: string; book: { id: string; description?: string | null } }
 
 let blurbsIn: () => void = () => {}
 const blurbs = new Map<string, string>()
+const genreIds = reactive<Record<string, string[] | undefined>>({})
+let genresIn: () => void = () => {}
+const genres = {
+  load: vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        genresIn = resolve
+      }),
+  ),
+  ofEntry: (entryId: string) => genreIds[entryId],
+}
 const library = reactive({
   loaded: false,
   reading: [] as Entry[],
@@ -32,10 +43,17 @@ const library = reactive({
 
 vi.mock('~/stores/library', () => ({ useLibraryStore: () => library }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada', email: 'ada@x.test' } }) }))
-// The document as built: each Book with the blurb the device knew at that moment.
+vi.mock('~/stores/genres', () => ({ useGenresStore: () => genres }))
+// The document as built: each Book with the blurb and genre the stores knew at that moment.
 vi.mock('~/data/memberShelf', () => ({
-  memberShelfDocument: (entries: Entry[], options: { descriptionOf: (book: Entry['book']) => string | null }) => ({
-    books: entries.map((entry) => ({ id: entry.book.id, description: options.descriptionOf(entry.book) })),
+  memberShelfDocument: (
+    entries: Entry[],
+    options: { descriptionOf: (book: Entry['book']) => string | null; genreOf?: (entry: Entry) => string | null },
+  ) => ({
+    books: entries.map((entry) => {
+      const genre = options.genreOf?.(entry)
+      return { id: entry.book.id, description: options.descriptionOf(entry.book), ...(genre ? { genre } : {}) }
+    }),
   }),
 }))
 vi.mock('~/data/shelf', () => ({
@@ -75,6 +93,9 @@ beforeEach(() => {
   library.finished = [entry('a'), entry('b')]
   library.ensureDescriptions.mockClear()
   blurbs.clear()
+  genres.load.mockClear()
+  genresIn = () => {}
+  for (const key of Object.keys(genreIds)) delete genreIds[key]
 })
 afterEach(() => {
   for (const pinia of pinias.splice(0)) pinia._e.stop()
@@ -138,5 +159,42 @@ describe("a member's shelf document", () => {
     blurbsIn()
     await flush()
     expect(shelf.document?.books.at(-1)).toEqual({ id: 'c', description: 'About C.' })
+  })
+
+  it('does not wait for genres before the first build when the blurbs are already on the device', async () => {
+    blurbs.set('a', 'About A.')
+    blurbs.set('b', 'About B.')
+    library.ensureDescriptions.mockImplementationOnce(() => Promise.resolve())
+    const shelf = await store()
+    await shelf.load()
+    await flush()
+    expect(genres.load).toHaveBeenCalled()
+    expect(shelf.document?.books).toEqual([
+      { id: 'a', description: 'About A.' },
+      { id: 'b', description: 'About B.' },
+    ])
+  })
+
+  it('rebuilds when the genre labels of shelved entries change, but not for an unrelated genre refresh', async () => {
+    const shelf = await store()
+    await shelf.load()
+    blurbsIn()
+    await flush()
+    const first = shelf.document
+    expect(first?.books[0]).toEqual({ id: 'a', description: null })
+
+    genreIds['e-other'] = ['fantasy']
+    await flush()
+    expect(shelf.document).toBe(first)
+
+    genreIds['e-a'] = ['sci-fi']
+    await flush()
+    expect(shelf.document).not.toBe(first)
+    expect(shelf.document?.books[0]).toEqual({ id: 'a', description: null, genre: 'Science fiction' })
+
+    const updated = shelf.document
+    genreIds['e-a'] = ['sci-fi']
+    await flush()
+    expect(shelf.document).toBe(updated)
   })
 })

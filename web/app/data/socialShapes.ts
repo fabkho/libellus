@@ -94,6 +94,32 @@ export function socialBookFromJson(json: BookJson): SocialBook {
   }
 }
 
+/** A Book as `member_finished` carries it: the friend shelf's drawn back also prints these. */
+export type ShelfBook = SocialBook & {
+  description?: string | null
+  isbn13?: string | null
+  publisher?: string | null
+  genre?: string | null
+}
+
+export type ShelfBookJson = BookJson & {
+  description?: string | null
+  isbn13?: string | null
+  publisher?: string | null
+  genre?: string | null
+}
+
+/** Only `member_finished` answers carry the back-cover fields; other social Book JSON never keeps them. */
+export function shelfBookFromJson(json: ShelfBookJson): ShelfBook {
+  return {
+    ...socialBookFromJson(json),
+    ...(json.description ? { description: json.description } : {}),
+    ...(json.isbn13 ? { isbn13: json.isbn13 } : {}),
+    ...(json.publisher ? { publisher: json.publisher } : {}),
+    ...(json.genre ? { genre: json.genre } : {}),
+  }
+}
+
 /**
  * Social v2a, the review's flag (contract §1.1), on every answer that hands another member's review out.
  * `spoilers`: the author flagged it (false when the review is not shown at all); `folded`: it is
@@ -231,7 +257,7 @@ type MemberFinishedPageJson = {
   total: number
   items: (Parameters<typeof reviewFlagsFromJson>[0] &
     Parameters<typeof likeFieldsFromJson>[0] & {
-      book: BookJsonOf
+      book: ShelfBookJson
       endedOn: string | null
       rating: number | null
       review: string | null
@@ -242,7 +268,7 @@ type MemberFinishedPageJson = {
 /** One of her finished rows, as `member_profile` and `member_finished` carry it (the same mapping both ways). */
 export function memberFinishedFromJson(json: MemberFinishedPageJson['items'][number]): MemberFinished {
   return {
-    book: socialBookFromJson(json.book),
+    book: shelfBookFromJson(json.book),
     endedOn: json.endedOn ?? null,
     rating: json.rating ?? null,
     review: json.review ?? null,
@@ -268,7 +294,7 @@ export type FollowState = 'self' | 'none' | 'requested' | 'following'
 
 /** One of a member's finished Books on her profile: her latest finished read of it. */
 export type MemberFinished = LikeFields &
-  ReviewFlags & { book: SocialBook; endedOn: string | null; rating: number | null; review: string | null }
+  ReviewFlags & { book: ShelfBook; endedOn: string | null; rating: number | null; review: string | null }
 
 /** Another member's profile (contract §1.5, member_profile). `visible` false: the card of a private account. */
 export type MemberProfile =

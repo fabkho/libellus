@@ -157,6 +157,7 @@ begin
          published_year = case when v_has_year then v_year else b.published_year end,
          page_count = case when v_has_pages then v_pages else b.page_count end,
          publisher = case when v_has_publisher then v_publisher else b.publisher end,
+         publisher_verified = case when v_has_publisher then true else b.publisher_verified end,
          language = case when v_has_language then v_language else b.language end,
          owner_edited_fields = array(select distinct unnest(coalesce(b.owner_edited_fields, '{}') || v_fields))
    where b.id = p_book_id;

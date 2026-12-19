@@ -219,7 +219,7 @@ describe('the lists carry no description (perf F4)', () => {
       "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'books'",
     )
     const listed = LIST_BOOK_COLUMNS.split(', ').filter((name) => !name.includes(':'))
-    expect(columns.map((row) => row.column_name).filter((name) => !['description', 'owner_id', 'checked_at', 'check_failed', 'check_unknown', 'owner_edited_fields'].includes(name)).sort()).toEqual([...listed].sort())
+    expect(columns.map((row) => row.column_name).filter((name) => !['description', 'owner_id', 'checked_at', 'check_failed', 'check_unknown', 'owner_edited_fields', 'publisher_verified'].includes(name)).sort()).toEqual([...listed].sort())
     // …and the embeds it carries, named one by one: the cached Goodreads rating (#69) and the year the work was first
     // published, which the Book page's hero shows (utils/publishedYear.ts, BOOK_COLUMNS carries the same two).
     const embeds = LIST_BOOK_COLUMNS.split(', ').filter((name) => name.includes(':'))

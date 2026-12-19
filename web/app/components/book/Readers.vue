@@ -51,6 +51,7 @@ async function ask() {
   await people
   if (id !== bookId.value || !followsAnyone.value) return
   await list
+}
 // After the page has rendered (the line never holds it up); again for another Book, or back online.
 onMounted(() => {
   watch([bookId, signedIn], () => void ask(), { immediate: true })

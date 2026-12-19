@@ -28,6 +28,9 @@ const session = reactive({ member: { id: 'the-owner', email: 'owner@x.test' } as
 
 vi.mock('~/stores/library', () => ({ useLibraryStore: () => library }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
+vi.mock('~/stores/genres', () => ({
+  useGenresStore: () => ({ load: vi.fn(async () => undefined), ofEntry: () => undefined }),
+}))
 // Her Library's shelf, two Books of the fixture: told apart from the published file's eight.
 vi.mock('~/data/memberShelf', () => ({
   memberShelfDocument: () => {

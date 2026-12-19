@@ -4,7 +4,7 @@ import { validateLibraryFile } from '../app/data/export/regalLibraryFile'
 import type { LibraryEntry, ReadingSession } from '../app/data/library'
 import { MEMBER_SHELF_GENERATOR, memberShelfDocument, memberShelfFromFinished } from '../app/data/memberShelf'
 import { booksReadIn, shelfOf } from '../app/data/shelf'
-import type { MemberFinished, SocialBook } from '../app/data/socialShapes'
+import { shelfBookFromJson, socialBookFromJson, type MemberFinished, type ShelfBook } from '../app/data/socialShapes'
 import { bookColour } from '../app/utils/bookColour'
 
 /**
@@ -160,6 +160,18 @@ describe('memberShelfDocument', () => {
     expect(file.books[0]!.description).toBe('A quiet blurb.')
   })
 
+  it('prints the genre, and picks praise quotes out of the blurb by rules alone', () => {
+    const e = entry('finished')
+    const file = memberShelfDocument([e], {
+      ...OPTIONS,
+      descriptionOf: () => '"A quiet, precise masterpiece." —Le Monde\n\nThe story of a house.',
+      genreOf: () => 'Science fiction',
+    })
+    expect(file.books[0]!.genre).toBe('Science fiction')
+    expect(file.books[0]!.quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
+    expect(validateLibraryFile(file).ok).toBe(true)
+  })
+
   it('gives the app its shelf: count, colours for the pile, a year', () => {
     const a = entry('finished', {}, { endedOn: '2025-03-01' })
     const b = entry('finished', {}, { endedOn: '2026-05-01' })
@@ -188,7 +200,7 @@ describe('memberShelfDocument', () => {
  */
 
 /** One of her finished Books as a profile hands it out (data/socialShapes.ts). */
-function socialBook(over: Partial<SocialBook> = {}): SocialBook {
+function socialBook(over: Partial<ShelfBook> = {}): ShelfBook {
   counter++
   return {
     id: `00000000-0000-4000-8000-${String(counter).padStart(12, '0')}`,
@@ -250,6 +262,56 @@ describe('memberShelfFromFinished', () => {
     expect(validateLibraryFile(fromProfile).ok).toBe(true)
     expect(fromProfile.generator).toBe(MEMBER_SHELF_GENERATOR)
     expect(fromProfile.books[0]!.status).toBe('read')
+  })
+
+  it('prints the back from the Book the profile carries: blurb, barcode, imprint, genre, praise', () => {
+    const social = socialBook({
+      description: '"A luminous, unforgettable book." —The New York Times\n\nThe story of a house.',
+      isbn13: '9780000000002',
+      publisher: 'Faber & Faber',
+      genre: 'Science fiction',
+    })
+    const file = memberShelfFromFinished([finishedRead({ book: social })], OPTIONS)
+    const printed = file.books[0]!
+    expect(printed.description).toContain('The story of a house.')
+    expect(printed.isbn13).toBe('9780000000002')
+    expect(printed.publisher).toBe('Faber & Faber')
+    expect(printed.genre).toBe('Science fiction')
+    expect(printed.quotes).toEqual([{ text: 'A luminous, unforgettable book', source: 'The New York Times' }])
+    expect(validateLibraryFile(file).ok).toBe(true)
+  })
+
+  it('keeps the back fields only on the shelf Book JSON, never on the shared social mapper', () => {
+    const json = {
+      id: 'b', title: 'Dune', authors: ['Frank Herbert'], published_year: 1965,
+      description: 'A blurb.', isbn13: '9780000000002', publisher: 'An Imprint', genre: 'Science fiction',
+      cover_url: null, cover_thumbhash: null, cover_dominant: null, cover_secondary: null, manual: false,
+    }
+    expect(shelfBookFromJson(json as never)).toMatchObject({
+      description: 'A blurb.',
+      isbn13: '9780000000002',
+      publisher: 'An Imprint',
+      genre: 'Science fiction',
+    })
+    const shared = socialBookFromJson(json as never)
+    expect(shared).not.toHaveProperty('description')
+    expect(shared).not.toHaveProperty('isbn13')
+    expect(shared).not.toHaveProperty('publisher')
+    expect(shared).not.toHaveProperty('genre')
+    const bare = shelfBookFromJson({ id: 'b', title: 'T', authors: [], published_year: null, cover_url: null, cover_thumbhash: null, cover_dominant: null, cover_secondary: null, manual: false } as never)
+    expect(bare.description).toBeUndefined()
+    expect(bare.isbn13).toBeUndefined()
+    expect(bare.publisher).toBeUndefined()
+    expect(bare.genre).toBeUndefined()
+  })
+
+  it('omits an ISBN-13 whose check digit is invalid, so no barcode is drawn for it', () => {
+    const own = entry('finished', { book: book({ isbn13: '9780000000003' }) })
+    expect(memberShelfDocument([own], OPTIONS).books[0]!.isbn13).toBeUndefined()
+    const fromProfile = memberShelfFromFinished([finishedRead({ book: socialBook({ isbn13: '9780000000003' }) })], OPTIONS)
+    expect(fromProfile.books[0]!.isbn13).toBeUndefined()
+    const valid = memberShelfFromFinished([finishedRead({ book: socialBook({ isbn13: '9780000000002' }) })], OPTIONS)
+    expect(valid.books[0]!.isbn13).toBe('9780000000002')
   })
 
   it('gives a read whose Book carries no cover colour a spine all the same (the cloth fallback)', () => {
