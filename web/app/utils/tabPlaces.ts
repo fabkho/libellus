@@ -13,8 +13,8 @@
  * and the push (a row appearing above, on a slow device) can leave the
  * browser's push-time save shrunk, and the member would land well above where
  * she left the page. Written when a navigation leaves a page of the shell
- * (the router's own hook, `app/router.options.ts`, on every navigation away;
- * ShellTabBar's router hook beside it), read by the router's
+ * (ShellTabBar's router hook, while the old page is still in the document; the
+ * router's scroll behaviour runs too late to read its scroll), read by the router's
  * scroll behaviour (app/router.options.ts). Framework-free, so the rule is
  * tested on its own (tests/tab-places.test.ts).
  */

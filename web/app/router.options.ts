@@ -11,8 +11,10 @@ import { knownSignedOut, signedOutDestination } from '~/utils/signedOutRoute'
 // where the member left it, as iOS tabs do, and Back to any page of the shell
 // (the Profile, the People it opened) lands where she left that page too:
 // what she left by pushing a page on top of it, the browser never saved, the
-// app remembers instead (utils/tabPlaces.ts; the router itself writes the
-// place on the way out of every shell page, the tab bar's hook beside it).
+// app remembers instead (utils/tabPlaces.ts; the shell's tab bar writes the
+// place in its router hook on the way out of every shell page, while the old
+// page is still in the document: reading the scroll in `scrollBehavior` would
+// run after that page was swapped out and record the top).
 // On a Back to a page that is not a tab root, the app's own remembered place
 // wins over the browser's save: a page that re-renders between the tap and
 // the push can leave the browser's push-time save shrunk, and the member
@@ -85,12 +87,6 @@ export default {
     // The same book page, following its entry to another edition (utils/bookPageKey.ts): stays put too.
     if (isBookPath(to.path) && isBookPath(from.path) && bookPageOf(String(to.params.key)) === bookPageOf(String(from.params.key)))
       return false
-    // Every navigation away from a page of the shell remembers where it stood, before the router
-    // scrolls to the new page (the scroll is still the old page's here): not only the tab bar's
-    // hook, so Back to any shell page finds its place even when no tab bar ran (the transitions'
-    // plugins, a navigation started before the bar mounted).
-    if (from.meta.layout === 'tabs' && typeof window !== 'undefined')
-      tabPlaces.leave(from.path, window.scrollY, Boolean(from.meta.pushed))
     const place = () => {
       // A push (and a replace) sets the new entry's `back` to the page it came from — the push has already
       // happened when the router scrolls. A pop lands on an entry whose `back` is the entry before it, so

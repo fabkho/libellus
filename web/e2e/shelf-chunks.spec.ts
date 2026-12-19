@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
-import { SHELF_LIBRARY_SRC } from './shelfOwner'
+import { recordedShelf } from './shelfOwner'
 import { openProfile, signedInAsOwner } from './support'
 
 /**
@@ -13,7 +12,6 @@ import { openProfile, signedInAsOwner } from './support'
 test.use({ browserName: 'chromium', reducedMotion: 'no-preference' })
 
 const BUILD_HAS_REGAL = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim() ?? '')
-const LIBRARY_FILE = readFileSync(new URL('../tests/fixtures/shelf/library.json', import.meta.url), 'utf8')
 
 test("the owner's shelf (the row on her Profile and the Stack) still loads with the chunks split", async ({ page }) => {
   test.slow()
@@ -23,9 +21,7 @@ test("the owner's shelf (the row on her Profile and the Stack) still loads with 
     const match = request.url().match(/\/_nuxt\/(regal(?:-[a-z]+)?)\.[^/]+\.js$/)
     if (match) chunks.add(match[1]!)
   })
-  await page.route(SHELF_LIBRARY_SRC, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: LIBRARY_FILE }),
-  )
+  await recordedShelf(page)
   await signedInAsOwner(page)
   const webgl = await page.evaluate("(() => { try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } })()")
   test.skip(!webgl, 'no WebGL here')
