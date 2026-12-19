@@ -242,6 +242,11 @@ URL-encoded; a link whose placeholder a Book cannot fill is left out for that Bo
 be `http(s)`. This value is **public**: like every `NUXT_PUBLIC_*` setting it ends up in the built
 files, readable by anyone who loads the site. Put nothing there you would not publish.
 
+Separately, every new account starts with the default links in its own editable list (two
+Z-Library links, copied into `link_templates` when the account is made by
+`supabase/migrations/20261214010000_default_link_templates.sql`); a member can change, remove or
+add links like any of her own.
+
 **Analytics.** Cloudflare Web Analytics (cookieless, no identifiers) is switched on in the Pages
 project (*Metrics → Web Analytics*); Pages then adds its beacon to every page. A new Pages project
 has none until it is switched on again. `docs/HOSTING.md` describes the instance's setup.

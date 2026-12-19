@@ -91,6 +91,7 @@ private.cover_store_kick(boolean)  anon=no  authenticated=no  security_definer=y
 private.cover_store_reconcile()  anon=no  authenticated=no  security_definer=yes
 private.cover_store_rekey()  anon=no  authenticated=no  security_definer=yes
 private.cover_store_tick()  anon=no  authenticated=no  security_definer=yes
+private.default_link_templates()  anon=no  authenticated=no  security_definer=no
 private.description_shown(books)  anon=no  authenticated=no  security_definer=no
 private.drop_split_volumes()  anon=no  authenticated=no  security_definer=yes
 private.enrich_author(jsonb)  anon=no  authenticated=no  security_definer=yes
@@ -184,6 +185,7 @@ private.room_messages_replies_check()  anon=no  authenticated=no  security_defin
 private.room_sections_order()  anon=no  authenticated=no  security_definer=yes
 private.scrub_client_text(text)  anon=no  authenticated=no  security_definer=no
 private.set_edition_page_count(uuid,integer)  anon=no  authenticated=no  security_definer=yes
+private.shelf_book_json(books)  anon=no  authenticated=no  security_definer=no
 private.shelf_publish_changed(uuid)  anon=no  authenticated=no  security_definer=yes
 private.shelf_publish_dispatch()  anon=no  authenticated=no  security_definer=yes
 private.shelf_publish_on_entry()  anon=no  authenticated=no  security_definer=yes

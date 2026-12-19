@@ -49,6 +49,7 @@ with
     ('private.cover_artwork', 'catalogue'),
     ('private.cover_shown', 'catalogue'),
     ('private.cover_storable', 'catalogue'),
+    ('private.default_link_templates', 'catalogue'),
     ('private.description_shown', 'catalogue'),
     ('private.drop_split_volumes', 'catalogue'),
     ('private.enrich_author', 'catalogue'),
