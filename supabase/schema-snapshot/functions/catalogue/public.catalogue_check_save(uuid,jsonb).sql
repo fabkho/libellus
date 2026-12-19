@@ -105,6 +105,11 @@ begin
          cover_dominant = case when b.cover_url is not null then b.cover_dominant end,
          cover_secondary = case when b.cover_url is not null then b.cover_secondary end,
          publisher = case when 'publisher' = any (b.owner_edited_fields) then b.publisher else coalesce(v_publisher, b.publisher) end,
+         publisher_verified = case
+           when 'publisher' = any (b.owner_edited_fields) then true
+           when v_publisher is not null then true
+           else b.publisher_verified
+         end,
          language = case when 'language' = any (b.owner_edited_fields) then b.language else coalesce(v_language, b.language) end,
          format = coalesce(v_format, b.format),
          page_count = case when 'page_count' = any (b.owner_edited_fields) then b.page_count else v_pages end,
