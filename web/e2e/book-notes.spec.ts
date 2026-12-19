@@ -418,7 +418,7 @@ test('the audience lives in the send button: it is there and unchanged while the
     // Each choice changes the button before anything is sent, and the note is posted as chosen (and never as a spoiler: that mark is gone).
     await chooseLevel(ida, 'private')
     await expectLevel(ida, 'private')
-    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveText(en.notes.level.private)
+    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
     await write(ida, 'Only me, from the button')
     await chooseLevel(ida, 'friends')
     await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
@@ -426,7 +426,7 @@ test('the audience lives in the send button: it is there and unchanged while the
     await chooseLevel(ida, 'public')
     await expectLevel(ida, 'public')
     await expect(ida.getByTestId('notesThread.record')).toHaveCount(0)
-    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveText(en.notes.level.public)
+    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
     await expect(ida.getByTestId('notes.level.notice')).toHaveCount(1)
     await write(ida, 'Everyone, from the button')
     await expect(ida.getByTestId('notes.level.notice')).toHaveCount(0)
@@ -452,13 +452,15 @@ test('the audience lives in the send button: it is there and unchanged while the
     await write(ida, 'An answer, no wider than hers')
     await expect.poll(() => visibilityOf('An answer, no wider than hers')).toMatchObject({ visibility: 'friends' })
 
-    // Anna sees the Friends notes and not the Only me one; a flagged-as-spoiler message of the old days is a normal bubble.
+    // Anna sees the Friends notes and not the Only me one; a flagged-as-spoiler message is veiled until Show anyway.
     await goto(anna, `/notes/${bookId}/3`)
     await expect(bubble(anna, 'Friends, from the button')).toBeVisible()
     await expect(bubble(anna, 'Everyone, from the button')).toBeVisible()
     expect(await anna.content()).not.toContain('Only me, from the button')
     await sql(`update public.room_messages set spoiler = true where body = 'Friends, from the button'`)
     await goto(anna, `/notes/${bookId}/3`)
+    await expect(anna.getByTestId('notesThread.veil')).toHaveText(en.uiText.chat.veiled.label + ' · ' + en.uiText.chat.veiled.show)
+    await anna.getByTestId('notesThread.veil').click()
     await expect(bubble(anna, 'Friends, from the button')).toBeVisible()
     await expect(anna.getByTestId('notesThread.veil')).toHaveCount(0)
   } finally {

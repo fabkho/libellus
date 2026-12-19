@@ -1,7 +1,17 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { test } from './fixtures'
+import { SHELF_LIBRARY_SRC } from './shelfOwner'
 import { openProfile, signedIn, signedInAsOwner } from './support'
+
+/** The owner's published shelf file, answered from the synthetic fixture as contact.spec.ts does. */
+const LIBRARY_FILE = readFileSync(new URL('../tests/fixtures/shelf/library.json', import.meta.url), 'utf8')
+async function recordedShelf(page: Page) {
+  await page.route(SHELF_LIBRARY_SRC, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: LIBRARY_FILE }),
+  )
+}
 
 /** The rows themselves, not their value spans, in one Settings group. */
 async function rowIds(page: Page, group: string) {
@@ -99,6 +109,7 @@ test('direct Ebooks and Import entries fall back to Settings', async ({ page }) 
 
 test('the owner gets the Owner group between Account and the session rows', async ({ page }) => {
   test.slow()
+  await recordedShelf(page)
   await signedInAsOwner(page)
   await page.goto('/profile/settings')
   await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)

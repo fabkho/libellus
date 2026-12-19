@@ -5,19 +5,20 @@
 // - **marks**: a globe and "Everyone" in the bubble's sender line of a public note (others' and hers), a lock and "Only me" under her private one, nothing for Friends. While the owner's switch for
 //   Everyone is off a public note counts as a friends' note: no globe, and her own says "Everyone · paused" in its action bar.
 // - **the split send button** (`UiComposer` `sendOptions`, @fabkho/ui 0.13): the tab beside send opens the menu Only me · Friends · Everyone (two items without the switch; a reply's wider levels are off, with the reason), the
-//   send button itself shows the chosen audience (glyph, tone and, for the marked ones, its word) before anything is sent, so nothing about it can fold away with the keyboard. A new note starts at the level the device
+//   send button itself shows the chosen audience (glyph and tone; the accessible name names it) before anything is sent, so nothing about it can fold away with the keyboard. A new note starts at the level the device
 //   remembers (Only me or Friends); Everyone is for one note, the button returns to the remembered level after it is sent, and the one quiet line "Visible to all members of BetterReads, with your
 //   name and photo. Just this note." stands over the capsule while it is on Everyone. A reply starts at the narrower of its parent's level and the remembered one and cannot be wider than the note it answers.
 // - **the action bar**: the six reactions, Reply, Copy; on her note **Who can see this** and **Delete**; on another's **Report** (the sheet of the buddy read, to the owner) and **Block {name}**.
-// - **quotes**: the server's word: the author and first words, "A note you can't see" for a note she may not read, "Note removed" for a tombstone, "Voice message" for a voice note.
+// - **quotes**: the server's word: the author and first words, "A note you can't see" for a note she may not read, "Note removed" for a tombstone, "Voice message", "Photo", "GIF" or "Spoiler" for those notes.
+// - **the rail** (docs/plans/composer-rail.md): the always-present row above the capsule with page-reference chips, Photo, GIF and Spoiler (`components/notes/NotesComposerRail.vue`); the field itself untouched. The new-note composer only; the edit bar has none.
 // - **voice notes** (docs/parity.md, *Notes, a chapter*): the microphone is offered **only at Only me or Friends** (`voiceMaxMs`, gated by the audience: at Everyone it is gone, and the audience row is not
 //   there while the microphone is live, so it cannot be changed under a recording; a recording that reaches `sendVoice` at another audience is never posted, it is dropped with a word). A recording is a
 //   note of its own at that audience, stored in the private bucket first and posted after (the same line, the same offline behaviour as a buddy read's voice message, stores/notes.ts); it is drawn by the
 //   base's `UiVoiceBubble` with the note's level like her text notes. **Nothing is signed or fetched when the thread loads**: the play button's press is taken here first (`voicePress`, capture
 //   phase) and asks the store for a URL of five minutes the first time; one voice at a time (the base's player); leaving the thread silences it. Only the note's viewers see a voice note and hear it.
-// - **the preview strip** (docs/plans/page-refs.md, slice 2): what she is writing is read while she types — every page or line reference in the draft is a chip over the capsule (`components/notes/PageRefStrip.vue`, the thread's own `NotesPageRef`), the field itself untouched. The new-note composer only; the edit bar has none.
+// - **the rail** (docs/plans/composer-rail.md): the always-present row above the capsule with page-reference chips, Photo, GIF and Spoiler (`components/notes/NotesComposerRail.vue`); the field itself untouched. The new-note composer only; the edit bar has none.
 // **The veil** (the app's, as in a buddy read): a chapter that is not open to her (her chapter has not reached it and she has not opened it anyway) is not read at all: this page shows the quiet
-// "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her chapter does not move) asks the database for it. There are no spoiler marks on single notes (a chapter is opened to be read).
+// "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her chapter does not move) asks the database for it. A text, photo or GIF note can carry a Spoiler veil, revealed on the device.
 // Read when it opens, when the app comes back to the front and on Refresh: no Realtime (tests/notes-entry.test.ts).
 import type { BarAction } from '#layers/ui/app/components/ui/ReactionBar.vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
@@ -735,7 +736,7 @@ onMounted(() => {
 
   <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF picker sheet (KLIPY through `klipy-gif`), and the
        full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
-  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" data-testid="notesThread.photoInput" @change="photoPicked" />
+  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" :aria-label="t('notes.rail.photoLabel')" data-testid="notesThread.photoInput" @change="photoPicked" />
   <UiGifPicker
     v-model:open="gifOpen"
     :search="gifSearch"
