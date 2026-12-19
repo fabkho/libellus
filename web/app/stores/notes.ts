@@ -588,8 +588,10 @@ export const useNotesStore = defineStore('notes', () => {
   /** The device's own copy of a recording or prepared photo, by client id (a `blob:` URL): nothing is signed for the optimistic bubble. */
   const previews = ref<Record<string, string>>({})
   const previewOf = (clientId: string | null): string | null => (clientId ? (previews.value[clientId] ?? null) : null)
-  /** The URL a recording was signed for, by object name: reused while it lives (`VOICE_URL_REUSE_MS`). */
+  /** The URL a recording or photo was signed for, by object name: reused while it lives (`VOICE_URL_REUSE_MS`). */
   const signed = new Map<string, { url: string; at: number }>()
+  /** One signing request per object in flight, so every bubble that draws it waits on the same one. */
+  const signing = new Map<string, Promise<NoteResult<string>>>()
 
   function dropPreview(clientId: string) {
     const url = previews.value[clientId]
@@ -805,25 +807,44 @@ export const useNotesStore = defineStore('notes', () => {
 
   /**
    * The short-lived URL of a photo, signed when the picture is drawn — and never for a spoiler before it is shown: the one signed a moment ago
-   * again (five minutes, `VOICE_URL_REUSE_MS`), else a new one. An error when she may not see it (removed, signed out) or there is no connection.
+   * again (five minutes, `VOICE_URL_REUSE_MS`), else a new one, with one request in flight per object. An error when she may not see it
+   * (removed, signed out) or there is no connection.
    */
   async function photoUrl(path: string): Promise<NoteResult<string>> {
     const hit = signed.get(path)
     if (hit && Date.now() - hit.at < VOICE_URL_REUSE_MS) return { data: hit.url, error: null }
-    const r = repo()
-    if (!r) return unavailable()
-    const since = epoch
-    const answer = await r.photoUrl(path)
-    if (stale(since)) return { data: null, error: 'not_signed_in' }
-    if (answer.error) signed.delete(path)
-    else signed.set(path, { url: answer.data, at: Date.now() })
-    return answer
+    const pending = signing.get(path)
+    if (pending) return pending
+    const request = (async (): Promise<NoteResult<string>> => {
+      const r = repo()
+      if (!r) return unavailable()
+      const since = epoch
+      const answer = await r.photoUrl(path)
+      if (stale(since)) return { data: null, error: 'not_signed_in' }
+      if (answer.error) signed.delete(path)
+      else signed.set(path, { url: answer.data, at: Date.now() })
+      return answer
+    })()
+    signing.set(path, request)
+    try {
+      return await request
+    } finally {
+      if (signing.get(path) === request) signing.delete(path)
+    }
   }
 
-  /** Puts a signed photo URL on every bubble of a thread that draws this object (the items recompute from these bubbles). */
+  /** Puts a signed photo URL on every bubble of a thread that draws this object (the items recompute from these bubbles), or marks them unavailable. */
   async function signPhoto(roomId: string, sectionId: string, path: string): Promise<NoteResult<string>> {
     const answer = await photoUrl(path)
-    if (answer.data) for (const b of thread(roomId, sectionId).messages) if (b.media?.path === path && b.media.url !== answer.data) b.media = { ...b.media, url: answer.data }
+    if (answer.data) {
+      for (const b of thread(roomId, sectionId).messages) {
+        if (b.media?.path === path && (b.media.url !== answer.data || b.media.unavailable)) b.media = { ...b.media, url: answer.data, unavailable: false }
+      }
+    } else {
+      for (const b of thread(roomId, sectionId).messages) {
+        if (b.media?.path === path && !b.media.unavailable) b.media = { ...b.media, unavailable: true }
+      }
+    }
     return answer
   }
 
@@ -931,6 +952,7 @@ export const useNotesStore = defineStore('notes', () => {
     photoUploads.clear()
     for (const clientId of Object.keys(previews.value)) dropPreview(clientId)
     signed.clear()
+    signing.clear()
     peekMemo = null
     remembered.value = rememberedLevel(deviceStorage())
     for (const key of Object.keys(viewing)) delete viewing[key]

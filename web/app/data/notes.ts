@@ -324,6 +324,12 @@ export function mapNoteVoiceStorageError(failure: StorageFailure): NoteErrorCode
   return code === 'message_voice_too_large' ? 'voice_too_large' : code === 'message_voice_invalid' ? 'voice_invalid' : (code as NoteErrorCode)
 }
 
+/** A refusal of the Storage API for a photo, as a code: network and transient failures stay retryable (`offline`, `unknown`). */
+export function mapNotePhotoStorageError(failure: StorageFailure): NoteErrorCode {
+  const code = mapVoiceStorageError(failure)
+  return code === 'message_voice_too_large' ? 'photo_too_large' : code === 'message_voice_invalid' ? 'photo_invalid' : (code as NoteErrorCode)
+}
+
 /** The calls of every notes screen; one per database function. */
 export function createNotes(client: SupabaseClient, { online = () => true }: NotesOptions = {}) {
   /** One call to a database function: refused offline first, a refusal mapped, the answer read by `read`. */
@@ -466,7 +472,7 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
       if (!error) return { data: path, error: null }
       // The object of this very send is already there (the answer of a first try was lost): as good as stored.
       if (/already exists|duplicate/i.test((error as StorageFailure).message ?? '') || Number((error as StorageFailure).statusCode) === 409) return { data: path, error: null }
-      return { data: null, error: /too large|exceeds/i.test((error as StorageFailure).message ?? '') ? 'photo_too_large' : 'photo_invalid' }
+      return { data: null, error: mapNotePhotoStorageError(error as StorageFailure) }
     },
     /** Posts a stored photo as a photo note at any audience (`post_note_photo`); the one she sent before under `clientId` answers again. */
     sendPhoto: (input: PostNotePhoto) =>

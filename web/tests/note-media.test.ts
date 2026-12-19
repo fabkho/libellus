@@ -13,6 +13,7 @@ import {
   photoFromNoteJson,
 } from '@/data/noteMedia'
 import { prepareNotePhoto } from '@/data/photo'
+import { mapNotePhotoStorageError } from '@/data/notes'
 
 const preparePhotoMock = vi.hoisted(() => vi.fn())
 vi.mock('#layers/chat/app/utils/photo', async (importOriginal) => {
@@ -75,6 +76,16 @@ describe('preparing a Notes photo with the shared pipeline', () => {
     expect(await prepareNotePhoto(picked())).toEqual({ ok: false, error: 'photo_invalid' })
     preparePhotoMock.mockResolvedValueOnce({ ...jpeg(), blob: new Blob([new Uint8Array(PHOTO_MAX_BYTES + 1)], { type: 'image/jpeg' }) })
     expect(await prepareNotePhoto(picked())).toEqual({ ok: false, error: 'photo_large' })
+  })
+})
+
+describe('mapping a Storage refusal for a photo', () => {
+  it('keeps network and transient failures retryable, and refuses a wrong type or size permanently', () => {
+    expect(mapNotePhotoStorageError({ name: 'StorageUnknownError', message: 'fetch failed' })).toBe('offline')
+    expect(mapNotePhotoStorageError({ statusCode: 503, message: 'Service Unavailable' })).toBe('unknown')
+    expect(mapNotePhotoStorageError({ statusCode: 413, message: 'The object exceeded the maximum allowed size' })).toBe('photo_too_large')
+    expect(mapNotePhotoStorageError({ message: 'mime type image/gif is not supported' })).toBe('photo_invalid')
+    expect(mapNotePhotoStorageError({ statusCode: '403', message: 'new row violates row-level security policy' })).toBe('not_found')
   })
 })
 

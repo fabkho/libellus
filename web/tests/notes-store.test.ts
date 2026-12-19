@@ -37,7 +37,10 @@ const server = {
   revoked: [] as string[],
   signed: [] as string[],
   gifCalls: [] as Record<string, unknown>[],
-  uploadError: null as { message: string; statusCode?: string | number } | null,
+  uploadError: null as { message: string; statusCode?: string | number; name?: string } | null,
+  uploadReject: false,
+  signError: null as { message: string; statusCode?: string | number } | null,
+  signGate: null as Promise<void> | null,
   postError: null as { message: string } | null,
   gifAnswer: { data: null, error: null } as { data: unknown; error: unknown },
   prepared: null as Blob | null,
@@ -97,11 +100,14 @@ const backend = {
     from: (bucket: string) => ({
       upload: async (path: string, blob: Blob) => {
         if (server.uploadGate) await server.uploadGate
+        if (server.uploadReject) throw new Error('fetch failed')
         if (server.uploadError) return { data: null, error: server.uploadError }
         server.uploads.push({ bucket, path, blob, type: blob.type })
         return { data: { path }, error: null }
       },
       createSignedUrl: async (path: string) => {
+        if (server.signGate) await server.signGate
+        if (server.signError) return { data: null, error: server.signError }
         server.signed.push(path)
         return { data: { signedUrl: `https://stack/sign/${path}?token=${server.signed.length}` }, error: null }
       },
@@ -169,6 +175,9 @@ beforeEach(() => {
   server.signed = []
   server.gifCalls = []
   server.uploadError = null
+  server.uploadReject = false
+  server.signError = null
+  server.signGate = null
   server.postError = null
   server.gifAnswer = { data: { items: [], next: null }, error: null }
   server.prepared = new Blob(['prepared jpeg'], { type: 'image/jpeg' })
@@ -326,6 +335,50 @@ describe('photo and GIF sends', () => {
     expect(server.revoked).toContain('blob:copy-2')
     expect(server.uploads).toHaveLength(1)
     expect(PHOTO_QUEUE_MAX_AGE_MS).toBe(4 * 60 * 60 * 1000)
+  })
+
+  it('keeps a dropped photo upload retryable and sends it on retry', async () => {
+    const notes = await mediaStore()
+    server.uploadReject = true
+    const sent = await notes.sendPhoto(ROOM, CH, pickedPhoto(), 'friends')
+    const clientId = sent.ok ? sent.clientId : ''
+    await settle()
+    expect(notes.messagesOf(ROOM, CH)[0]).toMatchObject({ clientId, kind: 'photo', state: 'failed', error: 'offline' })
+    expect(server.uploads).toHaveLength(0)
+    expect(server.calls.filter((c) => c.fn === 'post_note_photo')).toHaveLength(0)
+
+    server.uploadReject = false
+    await notes.retry(ROOM, CH, clientId)
+    await settle()
+    expect(server.uploads).toHaveLength(1)
+    expect(notes.messagesOf(ROOM, CH)[0]).toMatchObject({ clientId, state: 'sent', kind: 'photo' })
+  })
+
+  it('coalesces photo signing per object and marks the bubble unavailable when signing fails', async () => {
+    const notes = await mediaStore()
+    const sent = await notes.sendPhoto(ROOM, CH, pickedPhoto(), 'friends')
+    const clientId = sent.ok ? sent.clientId : ''
+    await settle()
+    const path = notePhotoPath(ME, ROOM, clientId, 'image/jpeg')
+
+    let release!: () => void
+    server.signGate = new Promise<void>((resolve) => { release = resolve })
+    const first = notes.signPhoto(ROOM, CH, path)
+    const second = notes.signPhoto(ROOM, CH, path)
+    release()
+    await Promise.all([first, second])
+    server.signGate = null
+    expect(server.signed.filter((p) => p === path)).toHaveLength(1)
+    expect(notes.messagesOf(ROOM, CH)[0]!.media).toMatchObject({ url: `https://stack/sign/${path}?token=1` })
+
+    const failed = await notes.sendPhoto(ROOM, CH, pickedPhoto(), 'friends')
+    const failedId = failed.ok ? failed.clientId : ''
+    await settle()
+    const failedPath = notePhotoPath(ME, ROOM, failedId, 'image/jpeg')
+    server.signError = { message: 'gone' }
+    const answer = await notes.signPhoto(ROOM, CH, failedPath)
+    expect(answer.error).not.toBeNull()
+    expect(notes.messagesOf(ROOM, CH).find((m) => m.clientId === failedId)!.media).toMatchObject({ url: null, unavailable: true })
   })
 
   it('sends a GIF with its spoiler and refuses a bad URL or dimensions before the wire', async () => {
