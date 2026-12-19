@@ -165,7 +165,7 @@ const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))
           <span class="corner corner-tr" />
           <span class="corner corner-bl" />
           <span class="corner corner-br" />
-          <span v-if="!looking" class="line" />
+          <span v-if="!looking" class="scan-track"><span class="line" /></span>
         </div>
         <p
           v-if="looking"
@@ -256,7 +256,14 @@ const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))
   border-bottom-right-radius: var(--radius-md);
 }
 
-/* The scan line sweeps the frame; with Reduce Motion it rests in the middle. */
+/* The scan line sweeps the frame; with Reduce Motion it rests in the middle. The track is the
+   frame's own size, so translating it by a share of its height moves the line by that share of
+   the frame — transform only, no layout. */
+.scan-track {
+  position: absolute;
+  inset: 0;
+  animation: sweep calc(var(--duration-standard) * 9) var(--ease-standard) infinite alternate;
+}
 .line {
   position: absolute;
   inset-inline: var(--spacing-ms);
@@ -264,18 +271,17 @@ const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))
   height: var(--stroke-rule);
   background: var(--color-accent);
   opacity: 0.7;
-  animation: sweep calc(var(--duration-standard) * 9) var(--ease-standard) infinite alternate;
 }
 @keyframes sweep {
   from {
-    top: 12%;
+    transform: translateY(-38%);
   }
   to {
-    top: 88%;
+    transform: translateY(38%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .line {
+  .scan-track {
     animation: none;
   }
 }

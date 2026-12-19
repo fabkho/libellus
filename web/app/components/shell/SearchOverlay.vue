@@ -252,7 +252,9 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
   // down come back only once it has passed (the bar takes over at the very
   // end, MOTION.md): `pass` is how far along the opening the icon's leading
   // edge reaches the right-hand tab (its centre moves linearly with the offset).
-  const tabs = [...capsule.querySelectorAll<HTMLElement>('[data-morph="tab"]')]
+  // The capsule's own box is the bar's surface; the tabs are its siblings in the bar.
+  const bar = capsule.closest<HTMLElement>('[data-testid="shell.tabs"]') ?? capsule
+  const tabs = [...bar.querySelectorAll<HTMLElement>('[data-morph="tab"]')]
   const tabsRight = Math.max(...tabs.map((tab) => (tab.querySelector('svg') ?? tab).getBoundingClientRect().right))
   const startX = start.left + start.width / 2
   const pass = Math.min(1, Math.max(0, (startX - start.width / 2 - tabsRight) / travel.x))
@@ -416,9 +418,9 @@ const lift = computed(() => {
 
 const { handlers, offset, dragging } = useSwipeDown(close)
 const paletteStyle = computed(() => ({
-  // The room's top: as high as the results may reach, which with the keyboard up is as much lower as
-  // the palette is lifted (its bottom stands on the keyboard, its top stays below the status bar).
-  top: `calc(env(safe-area-inset-top) + var(--spacing-xxxl) - var(--float-bottom) + ${lift.value}px)`,
+  // The palette's box (the room's top and its height) stays where it is; the keyboard lifts only
+  // what is drawn, by a transform, so a frame lays nothing out.
+  top: `calc(env(safe-area-inset-top) + var(--spacing-xxxl) - var(--float-bottom))`,
   transform: offset.value || lift.value ? `translateY(${offset.value - lift.value}px)` : undefined,
   transition: dragging.value ? 'none' : undefined,
 }))
@@ -665,15 +667,12 @@ onUnmounted(() => {
   background: var(--color-accent);
 }
 
-/* Follows a drag 1:1 and rides up and down with the keyboard on its curve (its top with it, so the
-   room's top stays where it is). */
+/* Follows a drag 1:1 and rides up and down with the keyboard on its curve, by transform alone
+   (the layout box, and so the room's top, stays where it is). */
 .palette {
   touch-action: none;
-  transition:
-    transform var(--duration-keyboard) var(--ease-keyboard),
-    top var(--duration-keyboard) var(--ease-keyboard);
+  transition: transform var(--duration-keyboard) var(--ease-keyboard);
 }
-
 /* The empty room above the content (usePaletteRoom.ts): an animatable length, so a glide can move it. */
 @property --palette-gap {
   syntax: '<length>';
