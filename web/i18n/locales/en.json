@@ -549,6 +549,7 @@
     "addManually": "Add manually",
     "otherEdition": "Other edition in your Library",
     "inLibrary": "In your Library",
+    "showAll": "Show all {count}",
     "linkTo": "Link the ebook to {title}",
     "linkOtherEdition": "Link the ebook to your edition of {title}",
     "addAndLink": "Add {title} and link the ebook",
