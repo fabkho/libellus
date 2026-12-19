@@ -1,7 +1,8 @@
 -- A member's own Book links (issue #116):
 --   supabase test db
 --
--- `set_link_templates(list)` stores the calling member's whole list in her order,
+-- A new account starts with the default Book links in her own row, hers to
+-- change, remove or extend. `set_link_templates(list)` stores the calling member's whole list in her order,
 -- trimmed, and replaces what was there; an empty list clears it. Only she reads
 -- her row: another member sees nothing of it, and nobody writes the table
 -- directly. A list of the wrong shape (not an array, too long, missing or extra
@@ -11,7 +12,7 @@
 -- rows this test made, never about how many rows a table holds.
 
 begin;
-select plan(21);
+select plan(22);
 
 create schema if not exists tests;
 
@@ -50,6 +51,14 @@ insert into ids values
   ('ada',  tests.member('ada@links.pgtap.test')),
   ('ben',  tests.member('ben@links.pgtap.test'));
 
+-- --------------------------------------------------------- the defaults
+
+select is(
+  tests.templates_of((select id from ids where name = 'ada')),
+  '[{"label":"Z-Library","url":"https://z-library.sk/s/{isbn}"},
+    {"label":"Z-Library (title)","url":"https://z-library.sk/s/{title}"}]'::jsonb,
+  'a new account starts with the default Book links, hers to change');
+
 -- ------------------------------------------------------------- her own list
 
 select tests.act_as((select id from ids where name = 'ada'));
@@ -82,7 +91,11 @@ select is((select count(*)::int from public.link_templates), 1, 'one row per mem
 reset role;
 select tests.act_as((select id from ids where name = 'ben'));
 
-select is((select count(*)::int from public.link_templates), 0, 'another member sees none of her links');
+select is(
+  (select templates from public.link_templates),
+  '[{"label":"Z-Library","url":"https://z-library.sk/s/{isbn}"},
+    {"label":"Z-Library (title)","url":"https://z-library.sk/s/{title}"}]'::jsonb,
+  'another member sees his own default links, none of hers');
 
 select lives_ok(
   $$select public.set_link_templates('[{"label":"Bookshop","url":"http://shop.example.com/isbn/{isbn10}"}]'::jsonb)$$,

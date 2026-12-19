@@ -149,11 +149,16 @@ describe('her own links', () => {
     { label: 'City library', url: 'https://catalogue.example.org/search?q={title}%20{author}' },
     { label: 'Open Library', url: 'https://openlibrary.org/isbn/{isbn}' },
   ]
+  // Copied into a new member's own row by admit_user (migration 20261214010000).
+  const defaults = [
+    { label: 'Z-Library', url: 'https://z-library.sk/s/{isbn}' },
+    { label: 'Z-Library (title)', url: 'https://z-library.sk/s/{title}' },
+  ]
 
-  it('are none at first, saved in her order and read back', async () => {
+  it('start with the default links, are saved in her order and read back', async () => {
     const member = await signUpMember()
     const links = createLinkTemplates(member.client)
-    expect(await links.load()).toEqual({ data: [], error: null })
+    expect(await links.load()).toEqual({ data: defaults, error: null })
 
     expect(await links.save(list.map((t) => ({ label: ` ${t.label} `, url: t.url })))).toEqual({ data: list, error: null })
     expect(await links.load()).toEqual({ data: list, error: null })
@@ -171,9 +176,9 @@ describe('her own links', () => {
     const ben = await signUpMember()
     await createLinkTemplates(ada.client).save(list)
 
-    expect(await createLinkTemplates(ben.client).load()).toEqual({ data: [], error: null })
+    expect(await createLinkTemplates(ben.client).load()).toEqual({ data: defaults, error: null })
     const { data } = await ben.client.from('link_templates').select('member_id, templates')
-    expect(data).toEqual([])
+    expect(data).toEqual([{ member_id: ben.id, templates: defaults }])
   })
 
   it('are refused when one is wrong, and offline, before anything is sent', async () => {
@@ -181,7 +186,7 @@ describe('her own links', () => {
     const links = createLinkTemplates(member.client)
     expect(await links.save([{ label: 'Bad', url: 'javascript:alert(1)' }])).toEqual({ data: null, error: 'link_templates_invalid' })
     expect(await createLinkTemplates(member.client, { online: () => false }).save(list)).toEqual({ data: null, error: 'offline' })
-    expect((await links.load()).data).toEqual([])
+    expect((await links.load()).data).toEqual(defaults)
   })
 
   it('are refused by the database too, whatever a client sends', async () => {
