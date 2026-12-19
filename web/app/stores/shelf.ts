@@ -86,17 +86,18 @@ export const useShelfStore = defineStore('shelf', () => {
     [available, source, wanted, () => library.loaded, () => library.reading, () => library.finished],
     ([has, from, want, loaded]) => {
       const build = ++builds
-      if (!has || from !== 'member') {
+      if (!has || from !== 'member' || !want) {
         document.value = null
         return
       }
-      if (!want || !loaded) return
+      if (!loaded) return
       const current = () => build === builds
       const late = setTimeout(() => {
         if (current()) document.value = buildDocument()
       }, BLURB_WAIT)
+      // The shelf shows reading and finished Books only: ask for theirs first, the rest of the Library fills on idle.
       void library
-        .ensureDescriptions()
+        .ensureDescriptions(['reading', 'finished'])
         .catch(() => undefined)
         .then(() => {
           clearTimeout(late)
@@ -164,6 +165,17 @@ export const useShelfStore = defineStore('shelf', () => {
     loadsOnTheWay.value++
     return prepare().finally(() => loadsOnTheWay.value--)
   }
+
+  /**
+   * A Profile or a year in review opening: the owner's published file is still asked for at once (his
+   * shelf, its count and the retry when the file fails, as before). A member's shelf asks for nothing
+   * here: her card loads it when it comes near the viewport (`ShelfRowCard`), and the full-screen shelf
+   * screen asks eagerly with `load`.
+   */
+  function loadOwner(): Promise<void> {
+    if (!available.value || !hasFile.value) return Promise.resolve()
+    return load()
+  }
   function prepare(): Promise<void> {
     if (!hasFile.value) {
       wanted.value = true
@@ -198,5 +210,5 @@ export const useShelfStore = defineStore('shelf', () => {
     if (now && publishedError.value !== null) void load()
   })
 
-  return { available, source, src, document, shelf, loadError, loading, load, readIn, reset }
+  return { available, source, src, document, shelf, loadError, loading, load, loadOwner, readIn, reset }
 })
