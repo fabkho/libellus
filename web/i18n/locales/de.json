@@ -549,6 +549,7 @@
     "addManually": "Manuell hinzufügen",
     "otherEdition": "Andere Ausgabe in deiner Bibliothek",
     "inLibrary": "In deiner Bibliothek",
+    "showAll": "Alle {count} anzeigen",
     "linkTo": "E-Book mit {title} verknüpfen",
     "linkOtherEdition": "E-Book mit deiner Ausgabe von {title} verknüpfen",
     "addAndLink": "{title} hinzufügen und E-Book verknüpfen",
