@@ -413,8 +413,10 @@ Base components the design relies on (use them, do not restyle them):
   the corner stays `sheet` (30, near Material's 28) and the sheet is attached to the edge, as Material sheets are.
 - `UiCover`: every cover, 2:3. No image or a broken one shows the Placeholder cover (cloth by title). `decorative` where
   the title is written beside it, so nothing is read twice. `tilt` on the Book page's hero only (MOTION.md).
-- `UiIcon`: the base's set. `people`, `heart`, `external` and `gear` are BetterReads' own drawings (`ui.icons` in
-  `app/app.config.ts`). New icons are drawn on the same grid.
+- `UiIcon`: the shared base's set, Lucide icons through `@nuxt/icon`, bundled offline in the layer's client bundle
+  (no request to the Iconify API). The base's own drawings remain only for the reader's line and margin steps
+  (`leading0`–`leading3`, `margins0`–`margins3`). `ui.icons` in `app/app.config.ts` can still replace a name with an
+  app's own drawing on the 24-unit grid; none today.
 - `UiAvatar`: the member's initials in mono in a hairline ring; her photo (#156) drawn over them, the initials stay
   underneath so the circle never empties while the photo decodes.
 - `UiSeeAll`: section heads only, never list rows or the end card of a sideways row.
