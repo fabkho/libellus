@@ -2579,7 +2579,7 @@
       "title": "Wer das sehen kann",
       "makePublic": "Für alle sichtbar machen",
       "saved": "Gespeichert: {level}",
-      "voiceOnly": "Eine Sprachnotiz lässt sich nicht mit „Alle“ teilen: Diese Zuhörerschaft gehört Textnotizen."
+      "voiceOnly": "Eine Sprachnotiz lässt sich nicht mit „Alle“ teilen: Diese Zuhörerschaft gehört Text-, Foto- und GIF-Notizen."
     },
     "showAnyway": {
       "title": "Kapitel {n} trotzdem öffnen?",

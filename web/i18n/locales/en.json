@@ -2579,7 +2579,7 @@
       "title": "Who can see this",
       "makePublic": "Make visible to everyone",
       "saved": "Saved: {level}",
-      "voiceOnly": "A voice note can’t be shared with Everyone: that audience is for text notes."
+      "voiceOnly": "A voice note can’t be shared with Everyone: that audience is for text, photo and GIF notes."
     },
     "showAnyway": {
       "title": "Show chapter {n} anyway?",
