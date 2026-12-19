@@ -24,6 +24,7 @@
 // connection is back). Regal's chunk can't be had (offline before it was ever
 // fetched): a quiet word, no crash; once fetched it is kept for offline.
 // `?year=2025` (a year in review's stack, opened full screen): that year only.
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { useShelfStore } from '~/stores/shelf'
 
@@ -63,9 +64,11 @@ const ready = ref(false)
 const empty = computed(() => !!shelf.shelf && books.value.length === 0)
 // Regal's chunk could not be had (offline before it was ever fetched): a quiet word instead of the 3D.
 const noChunk = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 onErrorCaptured((error) => {
   if (!isChunkError(describeError(error).message)) return true
   noChunk.value = true
+  void recover(error)
   return false
 })
 const stage = ref<{ picked: boolean; putAway: () => void } | null>(null)
@@ -108,9 +111,14 @@ function back() {
           <UiEmptyState screen="shelf" :title="t('shelf.empty.title')" :text="t('shelf.empty.text')" />
         </div>
 
-        <p v-else-if="noChunk" class="absolute inset-0 flex items-center justify-center px-xl text-center text-subhead text-ink-muted" data-testid="shelf.noChunk">
-          {{ t('shelf.noChunk') }}
-        </p>
+        <div v-else-if="noChunk" class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
+          <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+            {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
+          </p>
+          <UiButton v-if="updateOffered" tone="secondary" size="md" data-testid="shelf.updateRetry" @click="updateAndRetry">
+            {{ t('common.updateAndRetry') }}
+          </UiButton>
+        </div>
 
         <span v-if="!ready && !empty && !noChunk && !(shelf.loadError && !shelf.shelf)" class="sr-only" aria-live="polite" data-testid="shelf.loading">{{ t('shelf.loading') }}</span>
 

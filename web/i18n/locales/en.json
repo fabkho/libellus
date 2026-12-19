@@ -12,7 +12,9 @@
     "today": "Today · {date}",
     "yesterday": "Yesterday · {date}",
     "chooseDay": "Choose a day",
-    "offline": "Offline"
+    "offline": "Offline",
+    "chunkFailed": "Part of the app could not be loaded.",
+    "updateAndRetry": "Update and retry"
   },
   "rating": {
     "label": "{value} of 5 stars",

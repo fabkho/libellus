@@ -15,13 +15,15 @@ import { CHECK_INTERVAL_MS } from '~/utils/appUpdate'
  *
  * A worker that installed and waits (`$pwa.needRefresh`) counts at once. Nothing is offered and nothing is
  * drawn: with `skipWaiting` off the worker waits for the page to be replaced, and that happens on a later
- * start, silently. Looking is all this plugin does.
+ * start, silently. Looking and recovering a lazy chunk that is gone after a deploy
+ * (`app:chunkError` → stores/appUpdate.ts recoverFromChunkFailure) is all this plugin does.
  */
 export default defineNuxtPlugin({
   name: 'libellus:app-update',
   dependsOn: ['vite-pwa:nuxt:client:plugin'],
   setup(nuxtApp) {
     const store = useAppUpdateStore()
+    const router = useRouter()
 
     const pwa = nuxtApp.$pwa
     if (pwa) {
@@ -33,6 +35,14 @@ export default defineNuxtPlugin({
         { immediate: true },
       )
     }
+
+    // A lazy chunk that is gone after a deploy (utils/appUpdate.ts recoverChunkFailure): the app-wide
+    // half of the places' own catch (composables/useChunkRecovery.ts), with the same route-pattern location.
+    nuxtApp.hook('app:chunkError', ({ error }) => {
+      const route = router.currentRoute.value
+      const location = route.matched.at(-1)?.path ?? route.path
+      void store.recoverFromChunkFailure(error, location)
+    })
 
     // ------------------------------------------------------------------ when to look
     onNuxtReady(() => void store.check())

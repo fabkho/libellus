@@ -20,6 +20,7 @@
 // off screen, and Regal holds its intro until the card is first seen
 // (`intro="visible"`, fabkho/regal#80), so the Books are there the moment she
 // scrolls to them and the intro plays where it is seen.
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { warmShelfRow } from '~/composables/useShelfPreload'
 import { describeError, isChunkError } from '~/data/errorLog'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
@@ -73,18 +74,25 @@ onMounted(() => {
 
 // Regal's chunk could not be had (offline before it was ever fetched): a quiet word, not a crash.
 const noChunk = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 onErrorCaptured((error) => {
   if (!isChunkError(describeError(error).message)) return true
   noChunk.value = true
+  void recover(error)
   return false
 })
 </script>
 
 <template>
   <div class="card relative overflow-hidden rounded-lg" :class="!bare && 'bg-surface-raised shadow-raised edge-faint'">
-    <p v-if="noChunk" class="flex h-full items-center justify-center px-xl text-center text-subhead text-ink-muted" data-testid="shelf.noChunk">
-      {{ t('shelf.noChunk') }}
-    </p>
+    <div v-if="noChunk" class="flex h-full flex-col items-center justify-center gap-md px-xl text-center">
+      <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+        {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
+      </p>
+      <UiButton v-if="updateOffered" tone="secondary" size="sm" data-testid="shelf.updateRetry" @click="updateAndRetry">
+        {{ t('common.updateAndRetry') }}
+      </UiButton>
+    </div>
     <LazyShelfRow v-else-if="rowReady" :year="year" :limit="limit" :label="label" :library="file" />
   </div>
 </template>
