@@ -571,21 +571,27 @@ export const useLibraryStore = defineStore('library', () => {
    * waits for it. Offline, or with nothing missing, it settles at once. The shelf waits for it
    * before it builds a member's Books (stores/shelf.ts), so each back carries its blurb.
    */
-  function ensureDescriptions(): Promise<void> {
+  function ensureDescriptions(statuses: readonly EntryStatus[] = STATUSES): Promise<void> {
     if (!import.meta.client || !isOnline()) return Promise.resolve()
+    const partial = statuses !== STATUSES
     fetchingDescriptions ??= (async () => {
       const member = session.member?.id
       const repo = library()
       if (!repo || !member) return
       readDeviceDescriptions()
-      const missing = STATUSES.flatMap((status) => lists[status])
+      const missing = statuses
+        .flatMap((status) => lists[status])
         .map((entry) => entry.book.id)
         .filter((id) => !descriptions.has(id) && parseBookKey(id)?.kind === 'catalogue')
       if (!missing.length) return
       const result = await repo.descriptions(missing)
       if (result.error || member !== session.member?.id) return
       for (const id of missing) rememberDescription(id, result.data.get(id) ?? null)
-    })().finally(() => (fetchingDescriptions = null))
+    })().finally(() => {
+      fetchingDescriptions = null
+      // A shelf's ask covers only the Books it shows (reading and finished); the rest of the Library is filled on idle.
+      if (partial) fillDescriptions()
+    })
     return fetchingDescriptions
   }
 
