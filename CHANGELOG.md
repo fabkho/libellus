@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.0](https://github.com/fabkho/libellus/compare/v1.55.3...v1.56.0) (2026-12-19)
+
+
+### Features
+
+* **web:** draw the icon set with Lucide through @nuxt/icon ([5bb912f](https://github.com/fabkho/libellus/commit/5bb912f9f9df47bc4e49752d77881566eb251630))
+
 ## [1.55.3](https://github.com/fabkho/libellus/compare/v1.55.2...v1.55.3) (2026-12-18)
 
 
