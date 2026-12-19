@@ -1,8 +1,8 @@
 import { artworkOf, coverChain, coverSizes, coverSrcset, type CoverSize } from './utils/cover'
 
 // The UI base's `ui.icons` (fabkho/ui, README, "Icon drawings"): the drawings BetterReads keeps of its own, over
-// the base's. A name left out is the base's drawing. Three differ (every name of the set was diffed against the
-// base's, 2026-10-20); the base keeps Bookretreats' hand for them. Stroke, size and colour are the base's `UiIcon`'s,
+// the base's. A name left out is the base's drawing. The base's `gear` was a jagged polygon that read as a
+// star at hairline weight; ours is a proper cog. Stroke, size and colour are the base's `UiIcon`'s,
 // so these are only the shapes on the 24-unit grid. docs/DESIGN.md, Icons.
 export default defineAppConfig({
   ui: {
@@ -27,6 +27,8 @@ export default defineAppConfig({
       heart: '<path d="M12 20c-4.4-3-7.5-5.9-7.5-9.4A4.1 4.1 0 0 1 8.6 6.5c1.4 0 2.7.8 3.4 2 .7-1.2 2-2 3.4-2a4.1 4.1 0 0 1 4.1 4.1c0 3.5-3.1 6.4-7.5 9.4Z" />',
       // A link that leaves the app (profile links, WP-22): an arrow out of the top right corner of a square.
       external: '<path d="M10 6H7.5A1.5 1.5 0 0 0 6 7.5v9A1.5 1.5 0 0 0 7.5 18h9a1.5 1.5 0 0 0 1.5-1.5V14M13 5.5h5.5V11M18.2 5.8 11 13" />',
+      // Settings (the Profile's gear): a proper cog, teeth and well, after Lucide's `settings` (ISC).
+      gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />',
     },
   },
 })
