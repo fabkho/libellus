@@ -239,6 +239,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .thumb {
+  left: 0;
   top: 50%;
   width: var(--size-rating-thumb);
   height: var(--size-rating-thumb);
@@ -247,9 +248,11 @@ function onKeydown(event: KeyboardEvent) {
   box-shadow:
     0 0 0 var(--spacing-xs) var(--color-accent-soft),
     var(--shadow-button);
-  transform: translate(-50%, -50%);
+  transform:
+    translate(calc(var(--star) * (var(--size-star-input) + var(--spacing-ms)) + var(--fill) * var(--size-star-input)), 0)
+    translate(-50%, -50%);
   transition:
-    left var(--duration-quick) var(--ease-standard),
+    transform var(--duration-quick) var(--ease-standard),
     background-color var(--duration-quick) var(--ease-standard);
 }
 

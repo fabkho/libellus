@@ -81,14 +81,14 @@ const cardKey = computed(() => (card.value ? `${card.value.member.id}:${card.val
 let justMounted = false
 onMounted(() => {
   justMounted = true
-  void feed.refresh()
-  void likes.loadRecent()
+  void feed.refresh({ ifStale: true })
+  void likes.loadRecent({ ifStale: true })
   void nextTick(() => (justMounted = false))
 })
 onActivated(() => {
   if (!justMounted) {
-    void feed.refresh()
-    void likes.loadRecent()
+    void feed.refresh({ ifStale: true })
+    void likes.loadRecent({ ifStale: true })
   }
 })
 

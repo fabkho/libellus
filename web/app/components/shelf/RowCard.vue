@@ -16,10 +16,12 @@
 // mounts. While nothing is drawn the card is its plain surface: no slabs, no
 // spinner. Without Regal's chunk (offline, never fetched) it says so quietly.
 //
-// The row mounts with its screen, even below the fold: it draws its Spines
-// off screen, and Regal holds its intro until the card is first seen
-// (`intro="visible"`, fabkho/regal#80), so the Books are there the moment she
+// A card below the fold waits for the viewport (`gated`, near): only then does it ask for the shelf
+// (`stores/shelf.ts` `load`) and mount Regal's row (`LazyShelfRow`, the `regal` chunk), so opening the
+// Profile and leaving without scrolling fetches no three.js and builds no document. Regal holds its intro
+// until the card is first seen (`intro="visible"`, fabkho/regal#80), so the Books are there the moment she
 // scrolls to them and the intro plays where it is seen.
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { warmShelfRow } from '~/composables/useShelfPreload'
 import { describeError, isChunkError } from '~/data/errorLog'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
@@ -60,32 +62,70 @@ const rowReady = computed(() => {
   return shelf.source === 'published' || !!shelf.document
 })
 
+// A card below the fold does not pay for Regal's row until it comes near the viewport: the Profile's
+// and a year in review's cards ask for the shelf and mount `LazyShelfRow` (the `regal` chunk, three.js)
+// only once the card is within a view height of the screen. The full-screen shelf screen asks eagerly
+// (`pages/profile/shelf.vue`); a document handed in or the reading page's published file is not gated.
+const gated = computed(() => props.library === undefined && !props.published)
+const near = ref(false)
+const inView = computed(() => !gated.value || near.value)
+const card = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+function comeNear() {
+  if (near.value) return
+  near.value = true
+  observer?.disconnect()
+  observer = null
+  // The card's own shelf: nothing was asked for while it was below the fold.
+  if (gated.value && shelf.available && !shelf.document && !shelf.shelf && !shelf.loading) void shelf.load()
+}
+
 // A head start for a visit that came straight here (shared with the shell's warm-up when that has run).
 onMounted(() => {
+  if (gated.value) {
+    if (typeof IntersectionObserver === 'undefined' || !card.value) comeNear()
+    else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) comeNear()
+        },
+        { rootMargin: '100% 0px' },
+      )
+      observer.observe(card.value)
+    }
+  }
   watch(
-    rowReady,
+    () => rowReady.value && inView.value,
     (now, before) => {
       if (now && !before) warmShelfRow(props.year ?? null, file.value)
     },
     { immediate: true },
   )
 })
+onBeforeUnmount(() => observer?.disconnect())
 
 // Regal's chunk could not be had (offline before it was ever fetched): a quiet word, not a crash.
 const noChunk = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 onErrorCaptured((error) => {
   if (!isChunkError(describeError(error).message)) return true
   noChunk.value = true
+  void recover(error)
   return false
 })
 </script>
 
 <template>
-  <div class="card relative overflow-hidden rounded-lg" :class="!bare && 'bg-surface-raised shadow-raised edge-faint'">
-    <p v-if="noChunk" class="flex h-full items-center justify-center px-xl text-center text-subhead text-ink-muted" data-testid="shelf.noChunk">
-      {{ t('shelf.noChunk') }}
-    </p>
-    <LazyShelfRow v-else-if="rowReady" :year="year" :limit="limit" :label="label" :library="file" />
+  <div ref="card" class="card relative overflow-hidden rounded-lg" :class="!bare && 'bg-surface-raised shadow-raised edge-faint'">
+    <div v-if="noChunk" class="flex h-full flex-col items-center justify-center gap-md px-xl text-center">
+      <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+        {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
+      </p>
+      <UiButton v-if="updateOffered" tone="secondary" size="sm" data-testid="shelf.updateRetry" @click="updateAndRetry">
+        {{ t('common.updateAndRetry') }}
+      </UiButton>
+    </div>
+    <LazyShelfRow v-else-if="rowReady && inView" :year="year" :limit="limit" :label="label" :library="file" />
   </div>
 </template>
 

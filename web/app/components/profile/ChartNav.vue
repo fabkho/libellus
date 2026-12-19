@@ -133,51 +133,73 @@ function setMode(next: ChartMode) {
   transform: translateY(-50%);
 }
 
-/* The capsule, animated as UiIconSegments (components/ui/IconSegments.vue): the halves reflow on
-   flex-grow over `standard`, the inked one unfolds its stepper where the other's word folds away —
-   a grid column 0fr → 1fr so the width animates without measuring, with the fade over it. The inked
-   surface and the text colour fade in with the growth. Reduce Motion: main.css. */
+/* The capsule, animated as UiIconSegments (components/ui/IconSegments.vue): the halves reflow over
+   `standard`, the inked one unfolds its stepper where the other's word folds away, over the fade.
+   The capsule's box is fixed and nothing is laid out per frame: both halves keep the active half's
+   width (2.3 of 3.3) in the row, overlapping by the inactive share, and move between the active and
+   inactive widths with `scaleX` from their outer edges. Their content is counter-scaled about its
+   centre, so the word and the stepper keep their own size and sit in the middle of the visible half.
+   The stepper unfolds by clipping its inner line from the left (no grid column to reflow). The
+   inked surface and the text colour fade in with the growth. Reduce Motion: main.css. */
 .capsule .segment {
+  position: relative;
   display: flex;
+  align-self: stretch;
   min-width: 0;
+  flex: 0 0 calc(100% * 2.3 / 3.3);
   overflow: hidden;
-  /* The segment's width is the flex row's, never its content's: the label sizes against it (below). */
+  /* The active half's width is the layout width (the label sizes against it, below). */
   container-type: inline-size;
   align-items: center;
   justify-content: center;
-  flex: 1 1 0;
   border-radius: var(--radius-pill);
+  transform: scaleX(1);
   transition:
-    flex-grow var(--duration-standard) var(--ease-standard),
+    transform var(--duration-standard) var(--ease-standard),
     background-color var(--duration-standard) var(--ease-standard),
     color var(--duration-quick) var(--ease-standard);
 }
+.capsule .segment:first-child {
+  transform-origin: left center;
+}
+.capsule .segment:last-child {
+  margin-left: calc(100% * -1.3 / 3.3);
+  transform-origin: right center;
+}
 .capsule .segment.on {
-  flex-grow: 2.3;
   background: var(--color-ink);
   color: var(--color-on-ink);
 }
+.capsule .segment:not(.on) {
+  transform: scaleX(0.4347826087);
+}
 .unfold {
+  position: absolute;
+  inset: 0;
   display: grid;
   min-width: 0;
-  /* Open, a half fills its segment: the whole inactive half is one tap target. */
-  flex: 1 1 0;
   grid-template-columns: 1fr;
   opacity: 1;
+  transform: scaleX(1);
   transition:
-    flex-grow var(--duration-standard) var(--ease-standard),
-    grid-template-columns var(--duration-standard) var(--ease-standard),
+    transform var(--duration-standard) var(--ease-standard),
     opacity var(--duration-standard) var(--ease-standard);
 }
+.capsule .segment:not(.on) .unfold {
+  transform: scaleX(2.3);
+}
 .unfold.closed {
-  flex-grow: 0;
-  grid-template-columns: 0fr;
   opacity: 0;
 }
 .clip {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--duration-standard) var(--ease-standard);
+}
+.unfold.closed .clip {
+  clip-path: inset(0 100% 0 0);
 }
 /* The stepper fills the half's height (not the label's line): the clip around it would otherwise cut
    the arrows' 32 px press dot to a 21 px band. */

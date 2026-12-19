@@ -40,9 +40,12 @@ function show() {
   showing = true
   void stats.load({ ifStale: true })
   void bookGenres.load({ ifStale: true })
-  void shelf.load()
+  // The owner's published file, as before; a member's shelf is asked for when the card comes near (`ShelfRowCard`).
+  void shelf.loadOwner()
   // The Library tells the page, before the record does, whether anything is finished (below).
-  if (!library.loaded) void library.load()
+  // The Library tells the page, before the record does, whether anything is finished (below); a member's
+  // lists also refresh on show as before (the shelf card used to ask for them through `shelf.load`).
+  if (shelf.source === 'member' || !library.loaded) void library.load({ ifStale: true })
 }
 onMounted(show)
 onActivated(show)

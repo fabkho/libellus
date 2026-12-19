@@ -30,6 +30,7 @@ import { isChunkError, describeError } from '~/data/errorLog'
 import { reelWanted, saveDataOn, webglAvailable } from '~/utils/bothReadReel'
 import { preloadReelCovers } from '~/utils/regalReelPreload'
 import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { useChunkRecovery } from '~/composables/useChunkRecovery'
 
 // Our copies, and `/cover` too: this screen asked through `/cover` before own covers, and still does (docs/plans/owned-covers.md §5).
 const coverHosts = useCoverHosts()
@@ -58,11 +59,13 @@ const gate = reactive({
 const reelIn = ref(false)
 /** The chunk could not be had (offline before it was ever fetched): nothing of Regal can be drawn. */
 const chunkFailed = ref(false)
+const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
 /** The live reel threw: the still takes its place. */
 const reelErrored = ref(false)
 onErrorCaptured((error) => {
   if (isChunkError(describeError(error).message)) {
     chunkFailed.value = true
+    void recover(error)
     return false
   }
   // Reported as ever; the still takes the reel's place (an error in the still itself is not answered by itself).
@@ -150,6 +153,10 @@ const listOpen = ref(false)
 <template>
   <section v-if="items.length || (pending && reel && picture)" class="flex flex-col gap-sm" :aria-busy="!items.length || undefined" data-testid="member.bothRead">
     <h2 class="eyebrow">{{ reel && items.length ? t('member.bothReadEyebrow', { count: figures.count }) : t('member.bothRead') }}</h2>
+    <p v-if="updateOffered" class="flex flex-wrap items-center justify-center gap-sm text-caption text-ink-muted">
+      {{ t('common.chunkFailed') }}
+      <UiButton tone="plain" size="sm" data-testid="member.bothRead.updateRetry" @click="updateAndRetry">{{ t('common.updateAndRetry') }}</UiButton>
+    </p>
 
     <!-- The slideshow is Regal's alone and in place from its first frame (its own, drawn from the same Books): nothing of ours under or over it, no wait for it. The card holds the height it will have (`--both-read-reel-height`, main.css) from the first paint, as empty paper (the reel's own stage is empty paper too until its covers are in, then its Books pop in: nothing of ours to take down, no cover before them) where the answer or Regal's chunk is not in yet; the reel's own height replaces it. -->
     <template v-if="reel">

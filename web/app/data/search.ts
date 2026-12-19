@@ -416,3 +416,16 @@ export function libraryGroup(
   found.sort((a, b) => b.rank - a.rank || a.index - b.index)
   return found.map(({ entry }) => entry)
 }
+
+/**
+ * How many of her own Books "In your Library" renders at first, the best matches
+ * nearest the query, before its "Show all n" row (perf, Search: an unbounded
+ * group of 1,000 entries was 40,000 DOM nodes and a 949 ms frame). The logical
+ * group (`libraryGroup`) stays whole for matching, other editions and linking.
+ */
+export const OWN_GROUP_INITIAL = 20
+
+/** The part of her own group to render now: the first `OWN_GROUP_INITIAL` matches, or all of them once asked. */
+export function ownGroupShown<T>(group: readonly T[], all: boolean): readonly T[] {
+  return all ? group : group.slice(0, OWN_GROUP_INITIAL)
+}

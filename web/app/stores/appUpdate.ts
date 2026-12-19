@@ -8,6 +8,10 @@ import {
   type CheckDeps,
   type RegistrationLike,
   type UpdateCheck,
+  recoverChunkFailure,
+  reloadWouldInterrupt,
+  type ChunkAttemptStorage,
+  type ChunkRecoveryOutcome,
 } from '~/utils/appUpdate'
 
 /** What the last look found; `idle` before any. */
@@ -62,7 +66,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     return {
       registration: registration(),
       fetchDeployedBuildId,
-      runningBuildId: String(useRuntimeConfig().app.buildId ?? ''),
+      runningBuildId: runningBuildId(),
     }
   }
 
@@ -124,6 +128,92 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     }
   }
 
+
+  // ------------------------------------------------------------ a lazy chunk gone after a deploy
+
+  /** `localStorage` when it works, plus this session's memory when it does not (blocked or full). */
+  const memoryAttempts = new Map<string, string>()
+  const attemptStorage: ChunkAttemptStorage = {
+    getItem(key) {
+      const remembered = memoryAttempts.get(key)
+      if (remembered !== undefined) return remembered
+      try {
+        if (typeof window !== 'undefined') return window.localStorage.getItem(key)
+      } catch {
+        // private mode or blocked storage: fall back to memory
+      }
+      return null
+    },
+    setItem(key, value) {
+      memoryAttempts.set(key, value)
+      try {
+        if (typeof window !== 'undefined') window.localStorage.setItem(key, value)
+      } catch {
+        // kept in memory for this session
+      }
+    },
+  }
+
+  function runningBuildId(): string {
+    return String(useRuntimeConfig().app.buildId ?? '')
+  }
+
+  function onlineNow(): boolean {
+    return typeof navigator === 'undefined' || navigator.onLine !== false
+  }
+
+  /** A reload must not take away a sheet, the reader or a field she is typing in (utils/appUpdate.ts). */
+  function busyNow(): boolean {
+    let modal = false
+    try {
+      modal = useModalShown().value
+    } catch {
+      // outside the app (a store test without the UI layer)
+    }
+    const active = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
+    return reloadWouldInterrupt(active, modal)
+  }
+
+  async function recoveryLook(): Promise<{ waiting: boolean; outdated: boolean }> {
+    await check()
+    return { waiting: waiting.value, outdated: outdated.value }
+  }
+
+  const inflightRecovery = new Map<string, Promise<ChunkRecoveryOutcome>>()
+
+  /**
+   * A lazy chunk of this build could not be loaded (utils/appUpdate.ts has the rules). Looks for a newer
+   * build/worker and, once per build and route location, installs a waiting worker and reloads. Otherwise
+   * returns `offer` so the affected place can show "Update and retry". Never throws.
+   */
+  function recoverFromChunkFailure(error: unknown, location: string): Promise<ChunkRecoveryOutcome> {
+    if (!import.meta.client) return Promise.resolve('ignore')
+    const buildId = runningBuildId()
+    const key = `${buildId}:${location}`
+    const running = inflightRecovery.get(key)
+    if (running) return running
+    const run = recoverChunkFailure(error, {
+      location,
+      runningBuildId: buildId,
+      online: onlineNow(),
+      busy: busyNow,
+      storage: attemptStorage,
+      check: recoveryLook,
+      apply,
+    })
+      .catch(() => 'ignore' as const)
+      .finally(() => inflightRecovery.delete(key))
+    inflightRecovery.set(key, run)
+    return run
+  }
+
+  /** The member's press on "Update and retry": looks now, installs a waiting worker, reloads when one is there. */
+  async function retryChunkUpdate(): Promise<ChunkRecoveryOutcome> {
+    if (!import.meta.client || applying.value) return 'offer'
+    await check()
+    return (await apply()) ? 'updating' : 'offer'
+  }
+
   return {
     waiting,
     outdated,
@@ -135,5 +225,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     markWaiting,
     check,
     apply,
+    recoverFromChunkFailure,
+    retryChunkUpdate,
   }
 })

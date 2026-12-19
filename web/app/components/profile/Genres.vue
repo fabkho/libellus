@@ -62,9 +62,11 @@ const rows = computed(() => props.figures?.genres.slice(0, props.limit) ?? [])
 
 <style scoped>
 .fill {
-  width: calc(var(--w) * 100%);
-  /* Filling to its share when the figures come (and when another year is picked). */
-  transition: width var(--duration-standard) var(--ease-standard);
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--w));
+  /* Filling to its share when the figures come (and when another year is picked); transform only, so no layout per frame. */
+  transition: transform var(--duration-standard) var(--ease-standard);
 }
 .summary {
   height: var(--text-meta--line-height);

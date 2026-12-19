@@ -36,6 +36,12 @@ const arriving = useArrival(() => loading.value)
 
 const root = useTemplateRef<HTMLElement>('root')
 const bars = () => [...(root.value?.querySelectorAll<HTMLElement>('.bar') ?? [])]
+// The bar's full layout height is `--columns-h` (spacing-xxxl + spacing-md = 80 px); the shortest
+// bar is still the 2 px dot (`--stroke-focus`). Scaling the full-height bar and moving the count by
+// the same amount keeps the label on top of the bar without laying out a frame.
+const COLUMNS_H = 80
+const MIN_SCALE = 2 / COLUMNS_H
+const barScale = (count: number) => Math.max(count / top.value, MIN_SCALE)
 // The wave's bars as they stand the moment the counts come (before they are replaced)…
 let waveHeights: number[] = []
 watch(
@@ -54,7 +60,11 @@ watch(
     bars().forEach((bar, i) => {
       if (bar.classList.contains('none')) return
       const height = bar.getBoundingClientRect().height
-      bar.animate([{ height: `${waveHeights[i] ?? 0}px` }, { height: `${height}px` }], timing)
+      const layout = bar.offsetHeight
+      bar.animate(
+        [{ transform: `scaleY(${(waveHeights[i] ?? 0) / layout})` }, { transform: `scaleY(${height / layout})` }],
+        timing,
+      )
     })
   },
   { flush: 'post' },
@@ -65,8 +75,7 @@ watch(
   <div ref="root" class="flex items-stretch gap-xs" :data-testid="testid">
     <template v-if="!columns">
       <span v-for="i in placeholders" :key="i" class="flex min-w-0 flex-1 flex-col items-center gap-xs py-xxs" aria-hidden="true">
-        <span class="track flex w-full flex-col items-center justify-end gap-xs">
-          <span />
+        <span class="track w-full">
           <span class="bar waving" :style="{ '--wave': ((i - 1) / placeholders) * 0.8 }" />
         </span>
         <span class="label" />
@@ -88,9 +97,9 @@ watch(
         @click="!still && $emit('pick', column.key)"
       >
         <!-- A fixed track: the count rides on top of its bar inside it. -->
-        <span class="track flex w-full flex-col items-center justify-end gap-xs">
-          <span class="figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]">{{ column.count ? count(column.count) : '' }}</span>
-          <span class="bar" :class="{ lit: column.key === lit, none: !column.count }" :style="{ '--h': column.count / top }" />
+        <span class="track w-full" :style="{ '--h': barScale(column.count) }">
+          <span class="count figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]">{{ column.count ? count(column.count) : '' }}</span>
+          <span class="bar" :class="{ lit: column.key === lit, none: !column.count }" />
         </span>
         <!-- A space between the count and the label: drawn with nothing between them (the bar holds no text) they
              read as one word ("138" for one book in week 38), which the column's name cannot contain. A flex item
@@ -105,27 +114,46 @@ watch(
 <style scoped>
 .track {
   --columns-h: calc(var(--spacing-xxxl) + var(--spacing-md));
+  position: relative;
+  display: block;
   height: calc(var(--columns-h) + var(--text-meta--line-height) + var(--spacing-xs));
 }
-.track > :first-child {
+/* The count rides on top of its bar: the same height the bar shows (with the 2 px line for an
+   empty one), moved by the bar's own transform so a frame lays nothing out. It uses `translate`
+   so the arrival's `transform` (main.css) composes with it. */
+.count {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   min-height: var(--text-meta--line-height);
+  text-align: center;
+  translate: 0 calc(-1 * (max(var(--h, 0) * var(--columns-h), var(--stroke-focus)) + var(--spacing-xs)));
+  transition: translate var(--duration-standard) var(--ease-standard);
 }
 .column:not(:disabled):active {
   background: var(--color-fill);
 }
+/* A full-height bar scaled from its bottom edge, the bar's shape and radii at rest unchanged
+   (the 2 px minimum is in `--h`, barScale). */
 .bar {
-  flex-shrink: 0;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  margin-inline: auto;
   width: 100%;
   max-width: var(--spacing-ml);
-  height: calc(var(--h) * var(--columns-h));
-  min-height: var(--stroke-focus);
-  border-radius: var(--radius-cover-sm);
+  height: var(--columns-h);
+  transform-origin: bottom center;
+  transform: scaleY(var(--h, 0));
+  /* The vertical radius is pre-divided by the scale so the corners stay circular at rest. */
+  border-radius: var(--radius-cover-sm) / calc(var(--radius-cover-sm) / var(--h, 1));
   background: var(--color-ink-faint);
-  transition: height var(--duration-standard) var(--ease-standard);
+  transition: transform var(--duration-standard) var(--ease-standard);
 }
 /* A bar of the loading wave: the quiet fill, swelling from a fifth of the chart to two thirds and back. */
 .bar.waving {
   height: calc(var(--columns-h) * 2 / 3);
+  transform: scaleY(1);
   background: var(--color-fill-strong);
   transform-origin: bottom;
   animation: column-wave var(--duration-wave) var(--ease-wave) calc((var(--wave, 0) - 1) * var(--duration-wave)) infinite;
@@ -152,6 +180,7 @@ watch(
 .bar.none {
   width: var(--stroke-focus);
   height: var(--stroke-focus);
+  transform: none;
   border-radius: var(--radius-pill);
   background: var(--color-ink-ghost);
 }

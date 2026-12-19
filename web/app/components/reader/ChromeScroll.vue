@@ -112,8 +112,10 @@ const place = computed(() =>
   height: var(--stroke-focus);
 }
 .fill {
-  width: calc(var(--f) * 100%);
-  transition: width var(--duration-quick) linear;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--f));
+  transition: transform var(--duration-quick) linear;
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 }
 .floating {

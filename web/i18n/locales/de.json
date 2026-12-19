@@ -12,7 +12,9 @@
     "today": "Heute · {date}",
     "yesterday": "Gestern · {date}",
     "chooseDay": "Tag wählen",
-    "offline": "Offline"
+    "offline": "Offline",
+    "chunkFailed": "Ein Teil der App konnte nicht geladen werden.",
+    "updateAndRetry": "Aktualisieren und nochmal versuchen"
   },
   "rating": {
     "label": "{value} von 5 Sternen",
@@ -549,6 +551,7 @@
     "addManually": "Manuell hinzufügen",
     "otherEdition": "Andere Ausgabe in deiner Bibliothek",
     "inLibrary": "In deiner Bibliothek",
+    "showAll": "Alle {count} anzeigen",
     "linkTo": "E-Book mit {title} verknüpfen",
     "linkOtherEdition": "E-Book mit deiner Ausgabe von {title} verknüpfen",
     "addAndLink": "{title} hinzufügen und E-Book verknüpfen",

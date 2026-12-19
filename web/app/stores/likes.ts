@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { LOCAL_DATA_PREFIX } from '~/data/localData'
 import { createSocial, type MemberCard, type RecentLike, type Social, type SocialErrorCode, type SocialResult } from '~/data/social'
 import { useSessionStore } from '~/stores/session'
+import { createFreshness } from '~/utils/fresh'
 import { shownFace, toggledFace, type LikeFace, type LikeOverride } from '~/utils/likes'
 
 /**
@@ -22,6 +23,7 @@ export const useLikesStore = defineStore('likes', () => {
   const backend = useBackend()
   const session = useSessionStore()
   const online = useOnline()
+  const freshness = createFreshness()
 
   let repository: Social | null = null
   function repo(): Social | null {
@@ -57,6 +59,7 @@ export const useLikesStore = defineStore('likes', () => {
     busy[read] = true
     if (owner) owners[read] = owner
     overrides[read] = { face: next, base }
+    freshness.invalidate()
     const result = await (now.liked ? r.unlike(read) : r.like(read))
     busy[read] = false
     // She left the friends meanwhile (`dropMember`): nothing of her read is kept.
@@ -77,16 +80,20 @@ export const useLikesStore = defineStore('likes', () => {
   const recent = ref<RecentLike[] | null>(null)
   let loading: Promise<void> | null = null
 
-  function loadRecent(): Promise<void> {
+
+  function loadRecent({ ifStale = false }: { ifStale?: boolean } = {}): Promise<void> {
     const r = repo()
     const member = session.member?.id
     if (!r || !member) return Promise.resolve()
     if (!isOnline()) return Promise.resolve()
+    if (ifStale && freshness.isFresh()) return Promise.resolve()
     loading ??= (async () => {
+      const ticket = freshness.ask()
       const result = await r.myRecentLikes()
       if (member !== session.member?.id || result.error) return
       recent.value = result.data
       save(member, result.data)
+      freshness.landed(ticket)
     })().finally(() => (loading = null))
     return loading
   }
@@ -145,12 +152,14 @@ export const useLikesStore = defineStore('likes', () => {
       .filter((item) => item.likers.length > 0)
     const member = session.member?.id
     if (member) save(member, recent.value)
+    freshness.invalidate()
   }
 
   function reset() {
     for (const map of [overrides, busy, failed, owners] as Record<string, unknown>[]) for (const key of Object.keys(map)) delete map[key]
     recent.value = null
     loading = null
+    freshness.invalidate()
   }
 
   watch(

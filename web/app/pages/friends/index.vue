@@ -42,13 +42,13 @@ onMounted(() => void invites.load())
 
 useHead({ title: () => `${t('feed.title')} · ${t('app.name')}` })
 
-onMounted(() => void feed.refresh())
+onMounted(() => void feed.refresh({ ifStale: true }))
 // Her "You both read" asked for as her row comes into view (composables/useFriendWarm.ts).
 useFriendLinksInView()
 // Kept alive as a tab: coming back asks again (the first activation is the mount's, above).
 let shown = false
 onActivated(() => {
-  if (shown) void feed.refresh()
+  if (shown) void feed.refresh({ ifStale: true })
   shown = true
 })
 
