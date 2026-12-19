@@ -19,7 +19,7 @@
 // now is the lit action on Want to read and Reading and opens the built-in
 // reader over the page, its cover flying from this one (components/reader/Reader.vue).
 // How she read it (Read as, #169) is set in the options sheet.
-import { sourceKeys } from '~/data/books'
+import { parseBookKey, sourceKeys } from '~/data/books'
 import { isNotFinished, type LibraryEntry } from '~/data/library'
 import { useBookStore } from '~/stores/book'
 import { useEditionStore } from '~/stores/edition'
@@ -98,7 +98,21 @@ const heroIdentity = computed(() => {
   return identityAlias.value?.from === own ? identityAlias.value.to : own
 })
 
-watch(key, (value) => books.load(value), { immediate: true })
+// A Library list can paint the whole page except About. Wait only for this read, not
+// indefinitely for a missing description (offline, failed refresh or a known empty copy).
+const readingBook = shallowRef(false)
+watch(key, async (value, _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  readingBook.value = true
+  try {
+    await books.load(value)
+  } finally {
+    if (current) readingBook.value = false
+  }
+}, { immediate: true })
+const arriving = useArrival(() => loading.value)
+const coldCatalogue = computed(() => parseBookKey(key.value)?.kind === 'catalogue')
 
 // What she looked at is gone with the page, or with the Book it was a view of.
 watch(routeKey, () => edition.stopViewing())
@@ -181,6 +195,11 @@ const description = computed(() => {
   if (!shown) return ''
   return library.descriptionOf(shown) ?? search.seenBook(key.value)?.description ?? ''
 })
+const aboutLoading = computed(() => loading.value || (
+  !description.value && readingBook.value && online.value && entry.value &&
+  !viewed.value && !library.descriptionKnown(entry.value.book.id)
+))
+const aboutArriving = useArrival(() => !!aboutLoading.value)
 // Long enough to be cut at five lines: then "More" shows the rest.
 const long = computed(() => description.value.length > 320 || description.value.split('\n').length > 5)
 const expanded = ref(false)
@@ -305,19 +324,20 @@ function back() {
       <AuthorLine
         v-if="heroBook.authors.length || !loading"
         class="mt-xs max-w-full"
+        :class="{ 'author-space': preview && !preview.authors.length, arrive: arriving && !preview?.authors.length }"
         :names="heroBook.authors"
         :book-id="catalogueId"
         :work-key="book?.openLibraryWorkKey"
         :author-keys="book?.authorKeys"
       />
       <span v-else class="line body-line mt-xs w-1/2" aria-hidden="true" data-testid="book.authorsLoading"><span class="skeleton wave w-full" :style="{ '--wave': 0.1 }" /></span>
-      <SeriesLine :book-id="catalogueId" :entry="entry" :preview="preview?.series ?? null" />
-      <template v-if="book">
-        <!-- Its genres, up to three, and the way to set them (#168). -->
-        <BookGenres :book="book" :entry="entry" />
-        <!-- Goodreads' rating, once known (#69). -->
-        <BookGoodreads :book="book" />
-      </template>
+      <BookHeroMetadata
+        :key="viewed ? identityOf(viewed) : key"
+        :page-key="key"
+        :book="book"
+        :entry="entry"
+        :preview="viewed ? null : preview"
+      />
       <!-- The old edition, over the new one while a change of edition plays. -->
       <div ref="heroWas" class="pointer-events-none absolute inset-0" data-edition-was aria-hidden="true" inert />
     </section>
@@ -331,11 +351,15 @@ function back() {
         <span class="sr-only">{{ t('book.loading') }}</span>
         <span class="skeleton wave w-full" aria-hidden="true" :style="{ '--wave': 0.1 }" />
       </h1>
+      <!-- Two lines split the difference between a short title and the three-line clamp. -->
+      <span class="line headline-line w-1/2" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.15 }" /></span>
       <span class="line body-line mt-xs w-1/2" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.2 }" /></span>
-      <span class="line eyebrow-line mt-sm w-1/3" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.3 }" /></span>
+      <span v-if="coldCatalogue" class="line caption-line mt-xs w-1/3" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.25 }" /></span>
+      <span v-if="coldCatalogue" class="mt-ms h-(--size-button-sm) w-1/3 skeleton wave rounded-pill" aria-hidden="true" :style="{ '--wave': 0.3 }" />
+      <span class="line meta-line mt-ms w-2/3" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.35 }" /></span>
     </div>
 
-    <div v-if="book" class="relative px-ml" data-testid="book.actions">
+    <div v-if="book" class="relative px-ml" :class="{ 'fade-in': arriving }" data-testid="book.actions">
       <!-- The Book's state (D's status line), then the one action it asks for. -->
       <p
         v-if="entry"
@@ -401,7 +425,7 @@ function back() {
          first published, which edition this is, its format, its pages and its links; components/book/Meta.vue, and the settled
          mock docs/prototypes/book-detail/m5.html). The action, About and the pair after them are three sections with room
          between them: 48 above About, 32 above the pair. -->
-    <section v-if="description" class="relative px-ml pt-xxl" data-testid="book.about">
+    <section v-if="description" class="relative px-ml pt-xxl" :class="{ arrive: aboutArriving }" data-testid="book.about">
       <h2 class="eyebrow mb-ms">{{ t('book.about') }}</h2>
       <p class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere" :class="long && !expanded && 'clamped'" data-testid="book.description">
         {{ description }}
@@ -418,9 +442,12 @@ function back() {
       <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
       <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
     </section>
-    <section v-else-if="loading" class="relative px-ml pt-xxl" aria-hidden="true" data-testid="book.aboutLoading">
-      <span class="line eyebrow-line mb-ms w-1/4"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
-      <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
+    <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" data-testid="book.aboutLoading">
+      <span class="line eyebrow-line mb-ms w-1/4" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
+      <div class="description-space" aria-hidden="true">
+        <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
+      </div>
+      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
     </section>
     <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
          edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
@@ -482,6 +509,16 @@ function back() {
   box-shadow: 0 0 var(--spacing-ms) var(--spacing-xxs) color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
+.fade-in {
+  animation: page-fade-in var(--duration-standard) var(--ease-standard) both;
+}
+.author-space {
+  min-height: var(--text-body--line-height);
+}
+/* Four visible placeholder lines; room for the five-line clamp and More's touch target. */
+.description-space {
+  min-height: calc(5 * var(--text-subhead--line-height) + var(--size-touch));
+}
 .clamped {
   display: -webkit-box;
   overflow: hidden;
@@ -513,6 +550,14 @@ function back() {
 }
 .caption-line {
   height: var(--text-caption--line-height);
+}
+.meta-line {
+  height: var(--text-meta--line-height);
+}
+@media (width <= 26rem) {
+  .meta-line:lang(de) {
+    height: calc(2 * var(--text-meta--line-height));
+  }
 }
 .eyebrow-line {
   height: var(--text-eyebrow--line-height);

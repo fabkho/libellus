@@ -4,7 +4,7 @@
 // beside them one quiet word opens the sheet where she sets or corrects them (Add genres, or
 // Edit). A Book of her Library always has the row, at the height of a chip, so the chips arriving
 // (they are on the device already, usually) move nothing; a Book outside her Library shows
-// the row only when it has genres, and opens its room (UiReveal) when they come. Nothing is said
+// the row only when it has genres. The page holds its place. Nothing is said
 // of where the genres came from.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
@@ -21,19 +21,21 @@ watch(bookId, (id) => id && void genres.loadBook(id), { immediate: true })
 
 const list = computed(() => (bookId.value ? genres.lookup(bookId.value) : undefined))
 const shown = computed(() => Boolean(props.entry) || Boolean(list.value?.length))
+// The Library's row is already mounted with a placeholder, so the row's enter transition won't run.
+const arriving = useArrival(() => !!props.entry && list.value === undefined && online.value)
 const sheetOpen = ref(false)
 // Another Book (a Change edition, the same page): the sheet is closed.
 watch(bookId, () => (sheetOpen.value = false))
 </script>
 
 <template>
-  <UiReveal :show="shown" class="w-full">
-    <div class="flex min-h-(--size-button-sm) items-center justify-center pt-ms box-content" data-testid="book.genres">
-      <ul v-if="list?.length || entry" class="flex flex-wrap items-center justify-center gap-xs" :aria-label="t('genre.book.label')">
+  <Transition name="book-detail">
+    <div v-if="shown" class="flex min-h-(--size-button-sm) items-center justify-center pt-ms box-content" data-testid="book.genres">
+      <ul :class="{ 'chips-arriving': arriving }" class="flex flex-wrap items-center justify-center gap-xs" :aria-label="t('genre.book.label')">
         <li
           v-for="id in list ?? []"
           :key="id"
-          class="chip edge rounded-pill px-md text-caption text-ink-muted"
+          class="chip edge rounded-pill max-w-full px-md text-caption wrap-anywhere text-ink-muted"
           :data-genre="id"
           data-testid="book.genre"
         >
@@ -54,16 +56,19 @@ watch(bookId, () => (sheetOpen.value = false))
         </li>
       </ul>
     </div>
-    <BookGenreSheet v-if="entry" v-model:open="sheetOpen" :entry="entry" />
-  </UiReveal>
+  </Transition>
+  <BookGenreSheet v-if="entry" v-model:open="sheetOpen" :entry="entry" />
 </template>
 
 <style scoped>
+.chips-arriving {
+  animation: page-fade-in var(--duration-standard) var(--ease-standard) both;
+}
 /* A chip is as high as the quiet pills (D's 32 px), the room the row keeps. */
 .chip {
   display: inline-flex;
   align-items: center;
-  height: var(--size-button-sm);
+  min-height: var(--size-button-sm);
 }
 
 .link {

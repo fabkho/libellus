@@ -43,9 +43,12 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
   const asks = new Map<string, number>()
   /** Reads whose days were asked for again after a save or Undo and have not come back yet (issue #79). */
   const refreshing = ref<Record<string, true>>({})
+  /** Initial reads too, so a failed ask can retire its placeholder without claiming the days were loaded. */
+  const loading = ref(new Set<string>())
   let queued: Set<string> | null = null
 
   function settle(ids: string[]) {
+    for (const id of ids) loading.value.delete(id)
     if (!ids.some((id) => refreshing.value[id])) return
     const rest = { ...refreshing.value }
     for (const id of ids) delete rest[id]
@@ -127,6 +130,7 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
     // A read started offline (issue #93) has no days in the database until it syncs.
     if (!sessionId || isLocalId(sessionId) || asked.has(sessionId)) return
     asked.add(sessionId)
+    loading.value.add(sessionId)
     asks.set(sessionId, (asks.get(sessionId) ?? 0) + 1)
     if (queued) return void queued.add(sessionId)
     queued = new Set([sessionId])
@@ -160,10 +164,11 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
       bySession.value = {}
       pending.value = {}
       refreshing.value = {}
+      loading.value.clear()
       asked.clear()
       asks.clear()
     },
   )
 
-  return { bySession, shown, pending, refreshing, want, hold, refresh, refreshAll }
+  return { bySession, shown, loading, pending, refreshing, want, hold, refresh, refreshAll }
 })

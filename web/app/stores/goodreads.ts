@@ -33,6 +33,12 @@ export const useGoodreadsStore = defineStore('goodreads', () => {
     return ('goodreads' in book ? book.goodreads : null) ?? null
   }
 
+  /** A checked miss needs no room while opening the same Book again. */
+  function checked(book: Book | BookSnapshot): boolean {
+    const key = goodreadsKey(book)
+    return !key || answers.has(key)
+  }
+
   /** Asks once per Book (by key) and app run; offline or on a failure the Book keeps what it had. */
   function load(book: Book | BookSnapshot): Promise<void> {
     const key = goodreadsKey(book)
@@ -62,5 +68,5 @@ export const useGoodreadsStore = defineStore('goodreads', () => {
     },
   )
 
-  return { rating, load }
+  return { rating, checked, load }
 })
