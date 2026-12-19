@@ -59,7 +59,7 @@ async function chooseLevel(page: Page, level: 'private' | 'friends' | 'public') 
   await expect(page.getByTestId('notesThread.sendAsMenu')).toHaveCount(0)
 }
 
-/** The audience is on the button itself, before anything is sent: the tab ("Send to: Everyone") and the send button ("Send · Everyone") name it. */
+/** The audience is named before anything is sent: the tab shows only its icon (+ a chevron) and its accessible name says "Send to: Everyone"; the send button's name says "Send · Everyone". */
 async function expectLevel(page: Page, level: 'private' | 'friends' | 'public', words: typeof en | typeof de = en) {
   // The tab is always there; the send button says the audience too, but at Only me or Friends with an empty field the microphone stands in its place (a voice note).
   await expect(page.getByTestId('notesThread.sendAs')).toHaveAttribute('aria-label', `${words.uiText.chat.composer.sendAs}: ${words.notes.level[level]}`)
@@ -418,7 +418,7 @@ test('the audience lives in the send button: it is there and unchanged while the
     // Each choice changes the button before anything is sent, and the note is posted as chosen (and never as a spoiler: that mark is gone).
     await chooseLevel(ida, 'private')
     await expectLevel(ida, 'private')
-    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveText(en.notes.level.private)
+    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
     await write(ida, 'Only me, from the button')
     await chooseLevel(ida, 'friends')
     await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
@@ -426,7 +426,7 @@ test('the audience lives in the send button: it is there and unchanged while the
     await chooseLevel(ida, 'public')
     await expectLevel(ida, 'public')
     await expect(ida.getByTestId('notesThread.record')).toHaveCount(0)
-    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveText(en.notes.level.public)
+    await expect(ida.getByTestId('notesThread.sendAsWord')).toHaveCount(0)
     await expect(ida.getByTestId('notes.level.notice')).toHaveCount(1)
     await write(ida, 'Everyone, from the button')
     await expect(ida.getByTestId('notes.level.notice')).toHaveCount(0)

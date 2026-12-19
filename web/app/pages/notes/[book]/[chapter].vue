@@ -5,7 +5,7 @@
 // - **marks**: a globe and "Everyone" in the bubble's sender line of a public note (others' and hers), a lock and "Only me" under her private one, nothing for Friends. While the owner's switch for
 //   Everyone is off a public note counts as a friends' note: no globe, and her own says "Everyone · paused" in its action bar.
 // - **the split send button** (`UiComposer` `sendOptions`, @fabkho/ui 0.13): the tab beside send opens the menu Only me · Friends · Everyone (two items without the switch; a reply's wider levels are off, with the reason), the
-//   send button itself shows the chosen audience (glyph, tone and, for the marked ones, its word) before anything is sent, so nothing about it can fold away with the keyboard. A new note starts at the level the device
+//   tab itself shows the chosen audience only as its icon (+ a chevron), the button its glyph and tone, and the words live in the menu and in the accessible names, all before anything is sent, so nothing about it can fold away with the keyboard. A new note starts at the level the device
 //   remembers (Only me or Friends); Everyone is for one note, the button returns to the remembered level after it is sent, and the one quiet line "Visible to all members of BetterReads, with your
 //   name and photo. Just this note." stands over the capsule while it is on Everyone. A reply starts at the narrower of its parent's level and the remembered one and cannot be wider than the note it answers.
 // - **the action bar**: the six reactions, Reply, Copy; on her note **Who can see this** and **Delete**; on another's **Report** (the sheet of the buddy read, to the owner) and **Block {name}**.

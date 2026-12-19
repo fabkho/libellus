@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { test } from './fixtures'
+import { recordedShelf } from './shelfOwner'
 import { openProfile, signedIn, signedInAsOwner } from './support'
 
 /** The rows themselves, not their value spans, in one Settings group. */
@@ -99,6 +100,7 @@ test('direct Ebooks and Import entries fall back to Settings', async ({ page }) 
 
 test('the owner gets the Owner group between Account and the session rows', async ({ page }) => {
   test.slow()
+  await recordedShelf(page)
   await signedInAsOwner(page)
   await page.goto('/profile/settings')
   await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)

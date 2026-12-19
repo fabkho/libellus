@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createFeedback, buildContext } from '../app/data/feedback'
 import { signUpMember } from '../tests/support/member'
 import { sql } from '../tests/support/stack'
 import { test } from './fixtures'
-import { SHELF_LIBRARY_SRC } from './shelfOwner'
+import { recordedShelf } from './shelfOwner'
 import { expectAccessible, openSettings, signedIn, signedInAsOwner, untilStill } from './support'
 
 /**
@@ -15,20 +14,6 @@ import { expectAccessible, openSettings, signedIn, signedInAsOwner, untilStill }
  * it went through. The owner's account has a Feedback row under it: the messages, newest first, as text
  * (never markup), with Mark handled. Everyone else has neither the row nor the page.
  */
-
-/**
- * The published library file the owner's Profile shows (#23, `SHELF_LIBRARY_SRC`): the owner is
- * signed in here, so her Profile asks for it (the shell's warm-up, the Profile's card, and Regal's
- * own components). Answered from the synthetic fixture, the way the shelf's own flows did
- * (tests/fixtures/shelf/library.json): no flow reaches the live address (`noLiveApis`, e2e/fixtures.ts).
- */
-const LIBRARY_FILE = readFileSync(new URL('../tests/fixtures/shelf/library.json', import.meta.url), 'utf8')
-
-async function recordedShelf(page: Page) {
-  await page.route(SHELF_LIBRARY_SRC, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: LIBRARY_FILE }),
-  )
-}
 
 type Row = { kind: string; body: string; context: Record<string, unknown>; handled_at: string | null }
 const rowsOf = (memberId: string) => sql<Row>('select kind, body, context, handled_at::text from public.feedback where member_id = $1 order by created_at', [memberId])
