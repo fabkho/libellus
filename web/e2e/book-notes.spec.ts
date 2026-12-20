@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { BrowserContextOptions, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
@@ -20,6 +21,8 @@ import { expectAccessible, expectNoSideScroll, goto, signedIn, signedInAsOwner, 
 
 test.describe.configure({ mode: 'serial' })
 test.use({ colorScheme: 'dark' })
+
+const PHOTO_FIXTURE = readFileSync(new URL('../tests/fixtures/notes/landscape-exif.jpg', import.meta.url))
 
 const named = async (member: TestMember, name: string) => {
   await sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, name])
@@ -452,13 +455,15 @@ test('the audience lives in the send button: it is there and unchanged while the
     await write(ida, 'An answer, no wider than hers')
     await expect.poll(() => visibilityOf('An answer, no wider than hers')).toMatchObject({ visibility: 'friends' })
 
-    // Anna sees the Friends notes and not the Only me one; a flagged-as-spoiler message of the old days is a normal bubble.
+    // Anna sees the Friends notes and not the Only me one; a flagged-as-spoiler message is veiled until Show anyway.
     await goto(anna, `/notes/${bookId}/3`)
     await expect(bubble(anna, 'Friends, from the button')).toBeVisible()
     await expect(bubble(anna, 'Everyone, from the button')).toBeVisible()
     expect(await anna.content()).not.toContain('Only me, from the button')
     await sql(`update public.room_messages set spoiler = true where body = 'Friends, from the button'`)
     await goto(anna, `/notes/${bookId}/3`)
+    await expect(anna.getByTestId('notesThread.veil')).toHaveText(en.uiText.chat.veiled.label + ' · ' + en.uiText.chat.veiled.show)
+    await anna.getByTestId('notesThread.veil').click()
     await expect(bubble(anna, 'Friends, from the button')).toBeVisible()
     await expect(anna.getByTestId('notesThread.veil')).toHaveCount(0)
   } finally {
@@ -584,4 +589,23 @@ test('the Notes page and a chapter pass axe in the dark room, and in German at 3
   } finally {
     await context.close()
   }
+})
+
+test('after a public photo note the next note starts at the remembered audience @full', { tag: '@full' }, async ({ page: ida }) => {
+  const idaMember = await signedIn(ida)
+  const snapshot = sharedBook('The Media Audience Reset Flow')
+  const bookId = await shelveBook(idaMember, snapshot, 'reading')
+  const room = await makeChapters(idaMember, bookId, 2)
+
+  await goto(ida, `/notes/${bookId}/1`)
+  // The device remembers Friends (the default); Everyone is for this one note only.
+  await chooseLevel(ida, 'public')
+  await ida.getByTestId('notesThread.photoInput').setInputFiles({ name: 'landscape-exif.jpg', mimeType: 'image/jpeg', buffer: PHOTO_FIXTURE })
+  await expect.poll(async () => (await sql<{ visibility: string }>('select visibility from public.room_messages where room_id = $1 and kind = $2', [room.id, 'photo'])).length).toBe(1)
+  expect(await sql<{ visibility: string }>('select visibility from public.room_messages where room_id = $1 and kind = $2', [room.id, 'photo'])).toEqual([{ visibility: 'public' }])
+
+  // The media send restores the remembered level, not Everyone.
+  await expectLevel(ida, 'friends')
+  await write(ida, 'Back to the remembered audience')
+  await expect.poll(async () => (await sql<{ visibility: string }>('select visibility from public.room_messages where room_id = $1 and body = $2', [room.id, 'Back to the remembered audience']))[0]?.visibility).toBe('friends')
 })

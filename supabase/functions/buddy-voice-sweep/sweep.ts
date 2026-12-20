@@ -1,6 +1,7 @@
 /**
- * The sweep of the voice buckets, `buddy-voice` (a buddy read's voice messages) and `note-voice` (the private voice notes of Notes)
- * (pure logic: index.ts wires it to the database and the Storage API, sweep_test.ts runs it with fakes). The database says which objects
+ * The sweep of the voice and photo buckets: `buddy-voice` (a buddy read's voice messages), `note-voice` (the private voice
+ * notes of Notes) and `note-photo` (a photo note's file) (pure logic: index.ts wires it to the database and the Storage API,
+ * sweep_test.ts runs it with fakes). The database says which objects
  * may go (`public.voice_sweep_batch`: the queued objects of deleted messages and notes, and the uploads nothing points at after the
  * grace), each with its bucket; this removes them through the Storage API, because the database may not delete a storage object itself,
  * and reports what went (`public.voice_sweep_done`).
@@ -45,7 +46,7 @@ export async function sweep(deps: SweepDeps, limit = BATCH_LIMIT, maxRounds = MA
 }
 
 /** The buckets the function may remove from: what the database names is never taken on trust for a bucket outside this list. */
-export const BUCKETS: readonly string[] = ['buddy-voice', 'note-voice']
+export const BUCKETS: readonly string[] = ['buddy-voice', 'note-voice', 'note-photo']
 
 /** What the Storage API answers to a bulk delete of one bucket (`remove(paths)`): the removed objects (`data`) or the refusal (`error`). */
 export type StorageRemove = (bucket: string, paths: string[]) => Promise<{ data: unknown; error: { message: string } | null }>

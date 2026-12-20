@@ -26,6 +26,8 @@ export type ThreadItem = BubbleMessage & {
   removed: boolean
   /** A voice message (its sound is the bubble's, drawn by `UiVoiceBubble`; its words are none: the quote says "Voice message"). */
   voice: boolean
+  /** A spoiler (Notes): its words are veiled until the reader shows them, and a quote of it says "Spoiler", never the words. */
+  spoiler?: boolean
   /** It was refused for a reason a second try cannot change (removed, blocked, archived, invalid): no "Try again", only "Delete". */
   permanent: boolean
 }
@@ -65,6 +67,7 @@ export type RoomBubble = {
   deletedAt: string | null
   reactions: readonly { emoji: string; count: number; mine: boolean }[]
   voice: VoiceInfo | null
+  spoiler?: boolean
   state: 'sent' | 'sending' | 'failed'
   error: string | null
 }
@@ -84,17 +87,20 @@ export function roomItems(bubbles: readonly RoomBubble[], ctx: RoomThreadContext
     const reaction = bubble.reactions.find((r) => r.mine)
     const voice = !removed && bubble.kind === 'voice' ? bubble.voice : null
     const playable = voice
+    // A photo or a GIF the bubble draws (`BubbleMedia`): null for a tombstone and for words. Its URL is the device's own copy while
+    // the send is on its way (`previewOf`), else the picture is signed when it is drawn (never before a spoiler is shown).
+    const still = !removed && bubble.media ? bubble.media : null
     return {
       key: bubbleKey(bubble),
       // Null while it is on its way or refused: it cannot be reacted to or answered yet.
       id: bubble.state === 'sent' ? bubble.id : null,
       mine,
-      kind: removed ? 'system' : playable ? 'media' : 'text',
-      body: removed ? '' : voice ? '' : bubble.body,
+      kind: removed ? 'system' : playable || still ? 'media' : 'text',
+      body: removed ? '' : voice || still ? '' : bubble.body,
       createdAt: bubble.createdAt,
       delivery: bubble.state,
       error: bubble.state === 'failed' && bubble.error ? ctx.errorWord(bubble.error) : null,
-      media: playable
+      media: still && !playable ? { ...still, url: ctx.previewOf?.(bubble.clientId) ?? still.url } : playable
         ? {
             kind: 'voice',
             // Stored: the stand-in, until she presses play. On its way with no copy on this device (restored after a reload): no URL, the button is off.
@@ -154,7 +160,7 @@ export function toggledReaction<T extends ReactionRow>(reactions: readonly T[], 
 }
 
 /** The words a quote needs that are the app's. A buddy read's are the first four (it has no server quote, so no `hidden`); a Book's notes need `hidden` too, and both word a voice message because both threads send them. */
-export type QuoteWords = { deleted: string; someone: string; you: string; voice?: string; hidden?: string }
+export type QuoteWords = { deleted: string; someone: string; you: string; voice?: string; hidden?: string; spoiler?: string; photo?: string; gif?: string }
 
 /** The most of a message's words a quote shows (and what the database keeps of a quoted note's excerpt: `private.note_quote`). */
 export const QUOTE_PREVIEW_MAX = 120
@@ -172,7 +178,7 @@ export type QuoteSource =
   | { kind: 'reply'; replyTo: string }
   | { kind: 'hidden' }
   | { kind: 'removed' }
-  | { kind: 'note'; id: string; mine: boolean; author: string | null; excerpt: string; voice: boolean }
+  | { kind: 'note'; id: string; mine: boolean; author: string | null; excerpt: string; voice: boolean; spoiler?: boolean; media?: 'photo' | 'gif' | null }
 
 /** A message's first words, as a quote or the composer's chip shows them: one line, and no more than `QUOTE_PREVIEW_MAX` characters. */
 export const quotePreview = (words: string): string => words.replace(/\s+/g, ' ').trim().slice(0, QUOTE_PREVIEW_MAX)
@@ -203,12 +209,12 @@ export function quoteOf(items: readonly ThreadItem[], source: QuoteSource | null
       id: present ? source.id : null,
       mine: source.mine,
       name: source.mine ? words.you : (source.author?.trim() || words.someone),
-      preview: source.voice ? voiceQuote(words) : source.excerpt,
+      preview: source.spoiler ? (words.spoiler ?? '') : source.media === 'photo' ? (words.photo ?? '') : source.media === 'gif' ? (words.gif ?? '') : source.voice ? voiceQuote(words) : source.excerpt,
     }
   }
   const original = items.find((item) => item.id === source.replyTo)
   if (!original) return missingQuote(words)
-  const preview = original.removed ? words.deleted : original.voice ? voiceQuote(words) : quotePreview(original.body)
+  const preview = original.removed ? words.deleted : original.spoiler ? (words.spoiler ?? '') : original.media?.kind === 'image' ? (words.photo ?? '') : original.media?.kind === 'gif' ? (words.gif ?? '') : original.voice ? voiceQuote(words) : quotePreview(original.body)
   return { id: original.removed ? null : original.id, mine: original.mine, name: original.mine ? words.you : (original.author ?? words.someone), preview }
 }
 
@@ -216,8 +222,8 @@ export function quoteOf(items: readonly ThreadItem[], source: QuoteSource | null
  * The quote the composer shows above the box while she answers `item`: who and the first words, never more than the base draws. Both threads'
  * composers use it, so the shape and the cut are decided once.
  */
-export function replyChipOf(item: Pick<ThreadItem, 'mine' | 'author' | 'voice' | 'body'>, words: Pick<QuoteWords, 'someone' | 'you' | 'voice'>): { name: string; preview: string } {
-  return { name: item.mine ? words.you : (item.author ?? words.someone), preview: item.voice ? voiceQuote(words) : quotePreview(item.body) }
+export function replyChipOf(item: Pick<ThreadItem, 'mine' | 'author' | 'voice' | 'body' | 'spoiler' | 'media'>, words: Pick<QuoteWords, 'someone' | 'you' | 'voice' | 'spoiler' | 'photo' | 'gif'>): { name: string; preview: string } {
+  return { name: item.mine ? words.you : (item.author ?? words.someone), preview: item.spoiler ? (words.spoiler ?? '') : item.media?.kind === 'image' ? (words.photo ?? '') : item.media?.kind === 'gif' ? (words.gif ?? '') : item.voice ? voiceQuote(words) : quotePreview(item.body) }
 }
 
 // ------------------------------------------------------------------ report

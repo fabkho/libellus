@@ -2633,7 +2633,7 @@
       "title": "Who can see this",
       "makePublic": "Make visible to everyone",
       "saved": "Saved: {level}",
-      "voiceOnly": "A voice note can’t be shared with Everyone: that audience is for text notes."
+      "voiceOnly": "A voice note can’t be shared with Everyone: that audience is for text, photo and GIF notes."
     },
     "showAnyway": {
       "title": "Show chapter {n} anyway?",
@@ -2691,6 +2691,9 @@
       "veiledEnd": "The whole book is hidden",
       "veiledText": "It may spoil what you haven’t read yet, so it stays closed until you choose to show it.",
       "voiceQuote": "Voice message",
+      "spoilerQuote": "Spoiler",
+      "photoQuote": "Photo",
+      "gifQuote": "GIF",
       "voicePlayFailed": "Couldn’t load this voice note. Check your connection and try again."
     },
     "pageRef": {
@@ -2703,6 +2706,26 @@
       "lineNext": "line {n} and the next",
       "lineNextMany": "line {n} and the following",
       "pageAndLine": "{page}, {line}"
+    },
+    "rail": {
+      "label": "Page references and tools",
+      "photo": "Photo",
+      "photoLabel": "Photo, add a photo to this note",
+      "gif": "GIF",
+      "gifLabel": "GIF, pick a GIF for this note",
+      "spoiler": "Spoiler",
+      "spoilerLabel": "Spoiler, mark this note as a spoiler"
+    },
+    "gif": {
+      "trending": "Trending",
+      "booktok": "BookTok",
+      "hint": "Tap a GIF to send",
+      "search": "Search KLIPY",
+      "attribution": "Powered by {brand}"
+    },
+    "media": {
+      "dialog": "Photo or GIF",
+      "close": "Close"
     },
     "pageRefStrip": {
       "announce": "Recognised: {names}",
@@ -2738,6 +2761,13 @@
       "busy": "Busy right now. Try again in a moment.",
       "unknown": "That didn’t go through. Try again.",
       "voice_invalid": "That recording can’t be sent. Try recording it again.",
+      "photo_invalid": "That photo couldn’t be read. Try another one.",
+      "photo_missing": "That photo isn’t there anymore. Pick it again.",
+      "photo_too_large": "That photo is too large to send. The limit is 2 MB.",
+      "photo_type": "That file isn’t a photo we take (JPEG, PNG or WebP).",
+      "photo_large": "That photo is too large to send. The limit is 2 MB.",
+      "gif_invalid": "That GIF couldn’t be sent. Pick another one.",
+      "gif_unavailable": "GIF search isn’t available right now. Try again later.",
       "voice_missing": "That recording didn’t upload. Try recording it again.",
       "voice_too_large": "That recording is too large to send. Keep it under two minutes.",
       "voice_private_only": "A voice note can’t be shared with Everyone.",

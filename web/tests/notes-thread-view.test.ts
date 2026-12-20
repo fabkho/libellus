@@ -57,10 +57,10 @@ describe('the veil in a chapter', () => {
     expect(noteItems(held, ctx({ open: true }))).toHaveLength(2)
   })
 
-  it('draws a note that was flagged Spoiler once (the mark is gone from the app) as any other note, with its words', () => {
+  it('marks a note flagged Spoiler so the screen veils it until she shows it (decision 29 is superseded for Notes), its words kept for the reveal', () => {
     const items = noteItems([bubble('1', { spoiler: true, body: 'The ending!' }), bubble('2', { spoiler: true, senderId: 'ada', author: card('ada') })], ctx())
-    expect(items.map((i) => [i.kind, i.body])).toEqual([['text', 'The ending!'], ['text', 'Words of 2']])
-    expect(items.every((i) => !('veiled' in i) && !('spoiler' in i))).toBe(true)
+    expect(items.map((i) => [i.kind, i.body, i.spoiler])).toEqual([['text', 'The ending!', true], ['text', 'Words of 2', true]])
+    expect(items.every((i) => !('veiled' in i))).toBe(true)
   })
 
   it('carries the audience, the server’s quote and who removed it next to the base’s item', () => {

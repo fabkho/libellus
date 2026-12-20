@@ -165,7 +165,9 @@ describe('the thread’s body slot', () => {
     // the parent's (a slot's `v-if` cannot see the slot's own scope) and asks for the message's key only; what is drawn inside is the
     // slot's own `bodyItem`, cut once per note by `chipsOf`.
     expect(THREAD).toMatch(/const chipsOf = computed\(\(\) => new Map\(items\.value\.map\(\(note\) => \[note\.key, bodyChips\(note\)\]\)\)\)/)
-    expect(THREAD).toMatch(/<template v-if="chipsOf\.get\(item\.key\)" #body=/)
+    expect(THREAD).toMatch(/<template v-if="chipsOf\.get\(item\.key\) && !veiledOf\(item\)" #body=/)
+    // While a spoiler is veiled the base's own body draws it (with its invisible/inert wrapper and veil button), never this custom card.
+    expect(THREAD).toContain('data-testid="notesThread.bubble"')
     expect(THREAD).toContain('v-for="segment in chipsOf.get(bodyItem.key) ?? []"')
     const guard = /function bodyChips[\s\S]*?\n\}/.exec(THREAD)?.[0] ?? ''
     expect(guard).toContain("if (item.kind !== 'text' || !item.body) return null")

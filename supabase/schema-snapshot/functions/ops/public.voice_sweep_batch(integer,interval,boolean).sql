@@ -4,6 +4,6 @@ CREATE OR REPLACE FUNCTION public.voice_sweep_batch(p_limit integer DEFAULT 100,
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
 AS $function$
-  select private.voice_sweep_pick(array['buddy-voice', 'note-voice'], p_limit, p_grace, p_orphans)
+  select private.voice_sweep_pick(array['buddy-voice', 'note-voice', 'note-photo'], p_limit, p_grace, p_orphans)
 $function$
 ;

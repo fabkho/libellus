@@ -2,6 +2,7 @@ import type { SendJob } from '#layers/chat/app/types/adapter'
 import type { BubbleQuote } from '#layers/ui/app/utils/chat/message'
 import { byCreated, insertMessage, sameMessage } from '#layers/chat/app/utils/thread'
 import { notePath, type VoiceJobMedia, type VoiceMime } from '~/data/noteVoice'
+import { gifDimensionsOk, gifUrlOk, notePhotoPath, photoDimensionsOk, type PhotoJobMedia, type PhotoMime, photoMime } from '~/data/noteMedia'
 import type { NoteErrorCode, NoteMessage, NoteQuote, NoteReaction, NotesChapter, NotesRoom, NoteVisibility, NotesSummary } from '~/data/notes'
 import { isNoteLevel } from '~/utils/noteVisibility'
 import { isChapterSegment, notesPath, WHOLE_SEGMENT } from '~/utils/notesRoute'
@@ -40,15 +41,15 @@ export type NoteBubble = NoteMessage & { state: 'sent' | 'sending' | 'failed'; e
 export const sentNote = (note: NoteMessage): NoteBubble => ({ ...note, state: 'sent', error: null })
 
 /** What a queue job carries of a note: its audience rides in the job's `payload`. */
-export const noteJob = (base: { roomId: string; sectionId: string; clientId: string; body: string; replyTo: string | null; createdAt: string }, visibility: NoteVisibility): SendJob => ({
+export const noteJob = (base: { roomId: string; sectionId: string; clientId: string; body: string; replyTo: string | null; createdAt: string }, visibility: NoteVisibility, spoiler = false): SendJob => ({
   conversationId: base.roomId,
   threadId: base.sectionId,
   clientId: base.clientId,
   kind: 'text',
   body: base.body,
   replyTo: base.replyTo,
-  // The chat package's job still has the field; no chapter chat marks a note as a spoiler any more.
-  spoiler: false,
+  // The chat package's job keeps the field: a spoiler note carries it into the queue, so a retry from the device sends it too.
+  spoiler,
   payload: { visibility },
   createdAt: base.createdAt,
 })
@@ -73,6 +74,19 @@ export function noteVoiceJob(base: { roomId: string; sectionId: string; clientId
 }
 
 /** What a queue job carries of a recording, or null for a text (and for a stored job that is not shaped like one: it is sent as nothing). */
+/**
+ * The send of a photo: a queue job of kind `photo` whose `media` is the file's type and shape (the object is stored before the job is
+ * made, `stores/notes.ts`). Any audience; the spoiler flag rides the job like a text note's.
+ */
+export function notePhotoJob(base: { roomId: string; sectionId: string; clientId: string; replyTo: string | null; createdAt: string }, media: PhotoJobMedia, visibility: NoteVisibility, spoiler = false): SendJob {
+  return { conversationId: base.roomId, threadId: base.sectionId, clientId: base.clientId, kind: 'photo', body: '', replyTo: base.replyTo, spoiler, media, payload: { visibility }, createdAt: base.createdAt }
+}
+
+/** The send of a GIF: a queue job of kind `gif` whose `media` is the provider's URL and size (nothing is uploaded). */
+export function noteGifJob(base: { roomId: string; sectionId: string; clientId: string; replyTo: string | null; createdAt: string }, gif: { url: string; width: number; height: number }, visibility: NoteVisibility, spoiler = false): SendJob {
+  return { conversationId: base.roomId, threadId: base.sectionId, clientId: base.clientId, kind: 'gif', body: '', replyTo: base.replyTo, spoiler, media: gif, payload: { visibility }, createdAt: base.createdAt }
+}
+
 export function noteVoiceOfJob(job: SendJob): VoiceJobMedia | null {
   const media = job.kind === 'voice' ? (job.media as Partial<VoiceJobMedia> | null | undefined) : null
   const mime = media?.mime
@@ -87,8 +101,25 @@ export function visibilityOfJob(job: SendJob): NoteVisibility {
 }
 
 /** What she wrote, shown at once while the queue sends it: the id is the client id's, the time her device's, until the stored row replaces it. */
+/** What a queue job carries of a photo, or null for a job that is not shaped like one (it is sent as nothing). */
+export function notePhotoOfJob(job: SendJob): PhotoJobMedia | null {
+  const media = job.kind === 'photo' ? (job.media as Partial<PhotoJobMedia> | null | undefined) : null
+  const mime = media?.mime
+  if (!media || photoMime(String(mime ?? '')) !== mime || typeof media.width !== 'number' || typeof media.height !== 'number' || !photoDimensionsOk(media.width, media.height)) return null
+  return { mime: mime as PhotoMime, width: Math.round(media.width), height: Math.round(media.height) }
+}
+
+/** What a queue job carries of a GIF, or null for a job that is not shaped like one (it is sent as nothing). */
+export function noteGifOfJob(job: SendJob): { url: string; width: number; height: number } | null {
+  const gif = job.kind === 'gif' ? (job.media as { url?: unknown; width?: unknown; height?: unknown } | null | undefined) : null
+  if (!gif || typeof gif.url !== 'string' || !gifUrlOk(gif.url) || typeof gif.width !== 'number' || typeof gif.height !== 'number' || !gifDimensionsOk(gif.width, gif.height)) return null
+  return { url: gif.url, width: Math.round(gif.width), height: Math.round(gif.height) }
+}
+
 export function pendingNote(job: SendJob, me: string, name: string | null, quote: NoteQuote | null = null): NoteBubble {
   const media = noteVoiceOfJob(job)
+  const photo = media ? null : notePhotoOfJob(job)
+  const gif = media || photo ? null : noteGifOfJob(job)
   const visibility = visibilityOfJob(job)
   return {
     id: `local:${job.clientId}`,
@@ -96,12 +127,16 @@ export function pendingNote(job: SendJob, me: string, name: string | null, quote
     threadId: job.threadId,
     senderId: me,
     clientId: job.clientId,
-    kind: media ? 'voice' : 'text',
+    kind: media ? 'voice' : photo ? 'photo' : gif ? 'gif' : 'text',
     body: media ? '' : job.body,
     createdAt: job.createdAt,
     replyTo: job.replyTo,
-    spoiler: false,
-    media: null,
+    spoiler: job.spoiler === true,
+    media: photo
+      ? { kind: 'image', url: null, path: notePhotoPath(me, job.conversationId, job.clientId, photo.mime), width: photo.width, height: photo.height, removed: false }
+      : gif
+        ? { kind: 'gif', url: gif.url, path: null, width: gif.width, height: gif.height, removed: false }
+        : null,
     voice: media ? { path: notePath(me, job.conversationId, job.clientId, media.mime), mime: media.mime, durationMs: media.durationMs, peaks: media.peaks } : null,
     author: { id: me, name, photo: null },
     authorName: name,
@@ -148,7 +183,7 @@ export function mergeNote(list: NoteBubble[], incoming: NoteBubble): boolean {
 }
 
 /** A note that became a tombstone: no body, no reactions; its level stays (the database keeps it), and so does nothing it said about being edited. */
-export const tombstoneNote = (bubble: NoteBubble, at: string): NoteBubble => ({ ...bubble, kind: 'text', body: '', voice: null, reactions: [], quote: bubble.quote, editedAt: null, deletedAt: bubble.deletedAt ?? at })
+export const tombstoneNote = (bubble: NoteBubble, at: string): NoteBubble => ({ ...bubble, kind: 'text', body: '', voice: null, media: null, spoiler: false, reactions: [], quote: bubble.quote, editedAt: null, deletedAt: bubble.deletedAt ?? at })
 
 
 
@@ -183,7 +218,7 @@ export function noteItems(bubbles: readonly NoteBubble[], ctx: NoteThreadContext
   const byKey = new Map(bubbles.map((b) => [b.clientId ?? b.id, b]))
   return items.map((item) => {
     const bubble = byKey.get(item.key)!
-    return { ...item, visibility: bubble.visibility, effectiveVisibility: bubble.effectiveVisibility, quote: bubble.quote, moderated: bubble.moderated, authorPhoto: bubble.author.photo, editedAt: bubble.editedAt }
+    return { ...item, ...(bubble.spoiler === true ? { spoiler: true } : {}), visibility: bubble.visibility, effectiveVisibility: bubble.effectiveVisibility, quote: bubble.quote, moderated: bubble.moderated, authorPhoto: bubble.author.photo, editedAt: bubble.editedAt }
   })
 }
 
@@ -195,7 +230,17 @@ export function quoteSourceOf(item: Pick<NoteItem, 'quote' | 'replyTo'>, me: str
   const quote = item.quote
   if (quote?.kind === 'hidden') return { kind: 'hidden' }
   if (quote?.kind === 'removed') return { kind: 'removed' }
-  if (quote?.kind === 'note') return { kind: 'note', id: quote.id, mine: quote.author.id === me, author: quote.author.name, excerpt: quote.excerpt, voice: quote.voice }
+  if (quote?.kind === 'note')
+    return {
+      kind: 'note',
+      id: quote.id,
+      mine: quote.author.id === me,
+      author: quote.author.name,
+      excerpt: quote.excerpt,
+      voice: quote.voice,
+      ...(quote.spoiler ? { spoiler: true } : {}),
+      ...(quote.media ? { media: quote.media } : {}),
+    }
   return item.replyTo ? { kind: 'reply', replyTo: item.replyTo } : null
 }
 

@@ -4,6 +4,7 @@ import { isNoAnswer } from './network'
 import { mapVoiceStorageError } from './buddyReads'
 import { cardFromJson, type MemberCard } from './socialShapes'
 import { NOTE_VOICE_BUCKET, notePath, type VoiceInfo, type VoiceJobMedia, type VoiceMime, voiceFromNoteJson, type NoteVoiceJson } from './noteVoice'
+import { gifFromNoteJson, NOTE_PHOTO_BUCKET, notePhotoPath, photoFromNoteJson, type NoteGifJson, type NotePhotoJson, type PhotoJobMedia, type PhotoMime } from './noteMedia'
 import { VOICE_URL_SECONDS } from './buddyVoice'
 
 export { REPORT_REASONS, type ReportReason } from './buddyReads'
@@ -54,13 +55,18 @@ export const NOTE_ERROR_CODES = [
   'voice_missing',
   'voice_too_large',
   'voice_private_only',
+  // Photo and GIF notes (docs/plans/composer-rail.md): the database's own refusals.
+  'photo_invalid',
+  'photo_missing',
+  'photo_too_large',
+  'gif_invalid',
 ] as const
 
 /**
  * What a refusal can be: the database's and the client's own (no connection, busy, unknown, and the three a recording is refused for before it is sent:
  * `voice_short` a slip of the finger, `voice_large` over 3 MB, `voice_type` a type the bucket does not take).
  */
-export type NoteErrorCode = (typeof NOTE_ERROR_CODES)[number] | 'offline' | 'busy' | 'unknown' | 'voice_short' | 'voice_large' | 'voice_type'
+export type NoteErrorCode = (typeof NOTE_ERROR_CODES)[number] | 'offline' | 'busy' | 'unknown' | 'voice_short' | 'voice_large' | 'voice_type' | 'photo_type' | 'photo_large' | 'gif_unavailable'
 
 export type NoteResult<T> = { data: T; error: null } | { data: null; error: NoteErrorCode }
 
@@ -102,7 +108,7 @@ export type NotesRoom = { id: string; chapterCount: number; me: NoteMe; chapters
 export type NotesPage = { workKey: string; canWrite: boolean; chapterEdit: 'free' | 'override' | null; room: NotesRoom | null }
 
 /** The quote of the note a reply answers: its excerpt and author when she may see it, "hidden" when she may not, "removed" for a tombstone. Never words in the last two. */
-export type NoteQuote = { kind: 'note'; id: string; author: MemberCard; excerpt: string; /** The note is a voice note: no words, the app says "Voice message". */ voice: boolean } | { kind: 'hidden' } | { kind: 'removed' }
+export type NoteQuote = { kind: 'note'; id: string; author: MemberCard; excerpt: string; /** The note is a voice note: no words, the app says "Voice message". */ voice: boolean; /** The note is a spoiler: a quote says "Spoiler", never its words (set only when it is one). */ spoiler?: boolean; /** The note is a photo or a GIF: a quote says "Photo"/"GIF", never its media (set only when it is one). */ media?: 'photo' | 'gif' | null } | { kind: 'hidden' } | { kind: 'removed' }
 
 /** The Book page's lines: what her friends wrote (the members she follows who follow her back, at Friends or Everyone) and what strangers made public. Her own never counts. */
 export type NotesSummary = {
@@ -140,6 +146,8 @@ export type PostNote = {
   body: string
   visibility: NoteVisibility
   replyTo?: string | null
+  /** Spoiler: the words are veiled until a reader shows them; a quote says "Spoiler" instead of the excerpt. */
+  spoiler?: boolean
 }
 
 /** A recording that is stored (`uploadVoice`) and is to be posted (`sendVoice`): the same client id names both the object and the note. Only me or Friends. */
@@ -153,6 +161,30 @@ export type PostNoteVoice = {
   /** The audience she chose: Only me or Friends (Everyone is a text note's, `voice_private_only`). */
   visibility: NoteVisibility
   /** The note of the chapter it answers: her own private one, or her Friends voice one, never wider (`post_note_voice`). */
+  replyTo?: string | null
+}
+
+/** A stored photo to post (`uploadPhoto` answered, `sendPhoto` posts it): the same client id names both the object and the note. Any audience. */
+export type PostNotePhoto = {
+  roomId: string
+  sectionId: string
+  clientId: string
+  /** The object's name (what `uploadPhoto` answered): the database checks it is hers, in this room, for this client id and type. */
+  path: string
+  media: PhotoJobMedia
+  spoiler?: boolean
+  visibility: NoteVisibility
+  replyTo?: string | null
+}
+
+/** A picked GIF to post (`sendGif`): the provider's URL and size, exactly as the picker gave them. Any audience. */
+export type PostNoteGif = {
+  roomId: string
+  sectionId: string
+  clientId: string
+  gif: { url: string; width: number; height: number }
+  spoiler?: boolean
+  visibility: NoteVisibility
   replyTo?: string | null
 }
 
@@ -174,7 +206,7 @@ type CardJson = Parameters<typeof cardFromJson>[0]
 type MeJson = { chapter: number; finished: boolean; hand: boolean; auto: { chapter: number; finished: boolean } }
 type ChapterJson = { id: string; position: number; kind: 'part' | 'end'; count: number; unread: number; open: boolean; faces: CardJson[] | null }
 type PageJson = { workKey: string; canWrite: boolean; chapterEdit?: 'free' | 'override' | null; room: null | { id: string; chapterCount: number; me: MeJson; chapters: ChapterJson[] } }
-type QuoteJson = { hidden: true } | { removed: true } | { id: string; author: CardJson; excerpt: string; voice?: boolean }
+type QuoteJson = { hidden: true } | { removed: true } | { id: string; author: CardJson; excerpt: string; voice?: boolean; spoiler?: boolean; media?: 'photo' | 'gif' | null }
 type NoteJson = {
   id: string
   sectionId: string
@@ -190,8 +222,13 @@ type NoteJson = {
   quote: QuoteJson | null
   reactions: { emoji: string; count: number }[] | null
   myReaction: string | null
+  spoiler?: boolean
   /** Only on a live voice note, and only in its author's answer. */
   voice?: NoteVoiceJson | null
+  /** A photo note's file (every viewer's answer; the URL is signed on demand and never before a spoiler is shown). */
+  photo?: NotePhotoJson | null
+  /** A GIF note's provider URL and size (the public CDN; nothing of it is signed). */
+  gif?: NoteGifJson | null
 }
 
 type SummaryJson = {
@@ -240,7 +277,7 @@ function quoteFromJson(json: QuoteJson | null | undefined): NoteQuote | null {
   if (!json) return null
   if ('hidden' in json) return { kind: 'hidden' }
   if ('removed' in json) return { kind: 'removed' }
-  return { kind: 'note', id: json.id, author: cardFromJson(json.author), excerpt: json.excerpt, voice: Boolean(json.voice) }
+  return { kind: 'note', id: json.id, author: cardFromJson(json.author), excerpt: json.excerpt, voice: Boolean(json.voice), ...(json.spoiler === true ? { spoiler: true } : {}), ...(json.media === 'photo' || json.media === 'gif' ? { media: json.media } : {}) }
 }
 
 /** A note of a room as the layer's record and what the app adds. `roomId` is the room's id: a note's answer does not carry it. */
@@ -248,19 +285,20 @@ export function noteFromJson(roomId: string, json: NoteJson): NoteMessage {
   const gone = json.kind !== 'note'
   const quote = quoteFromJson(json.quote)
   const voice = gone ? null : voiceFromNoteJson(json.voice)
+  const media = gone ? null : (photoFromNoteJson(json.photo) ?? gifFromNoteJson(json.gif))
   return {
     id: json.id,
     conversationId: roomId,
     threadId: json.sectionId,
     senderId: json.author?.id ?? null,
     clientId: json.clientId ?? null,
-    kind: voice ? 'voice' : 'text',
+    kind: voice ? 'voice' : media ? (media.kind === 'gif' ? 'gif' : 'photo') : 'text',
     body: gone ? '' : (json.body ?? ''),
     createdAt: json.createdAt,
     replyTo: quote && quote.kind === 'note' ? quote.id : null,
-    // The chat package's record still has the field; no chapter chat marks a note as a spoiler any more, so it is never set (and the server's flag is not read).
-    spoiler: false,
-    media: null,
+    // The server's own flag: a spoiler's words are veiled until she shows them, and a quote of it says "Spoiler" (never the words).
+    spoiler: !gone && json.spoiler === true,
+    media,
     voice,
     author: cardFromJson(json.author),
     authorName: json.author?.name ?? null,
@@ -284,6 +322,12 @@ type StorageFailure = { message?: string; statusCode?: string | number; status?:
 export function mapNoteVoiceStorageError(failure: StorageFailure): NoteErrorCode {
   const code = mapVoiceStorageError(failure)
   return code === 'message_voice_too_large' ? 'voice_too_large' : code === 'message_voice_invalid' ? 'voice_invalid' : (code as NoteErrorCode)
+}
+
+/** A refusal of the Storage API for a photo, as a code: network and transient failures stay retryable (`offline`, `unknown`). */
+export function mapNotePhotoStorageError(failure: StorageFailure): NoteErrorCode {
+  const code = mapVoiceStorageError(failure)
+  return code === 'message_voice_too_large' ? 'photo_too_large' : code === 'message_voice_invalid' ? 'photo_invalid' : (code as NoteErrorCode)
 }
 
 /** The calls of every notes screen; one per database function. */
@@ -361,6 +405,7 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
           p_body: input.body,
           p_visibility: input.visibility,
           p_reply_to: input.replyTo ?? null,
+          p_spoiler: input.spoiler === true,
         },
         (row) => noteFromJson(input.roomId, row),
       ),
@@ -410,6 +455,67 @@ export function createNotes(client: SupabaseClient, { online = () => true }: Not
       const answer = await Promise.resolve(client.storage.from(NOTE_VOICE_BUCKET).createSignedUrl(path, VOICE_URL_SECONDS)).catch(() => null)
       if (!answer) return { data: null, error: 'offline' }
       if (answer.error || !answer.data?.signedUrl) return { data: null, error: answer.error ? mapNoteVoiceStorageError(answer.error as StorageFailure) : 'not_found' }
+      return { data: answer.data.signedUrl, error: null }
+    },
+    /**
+     * Stores a photo in the private bucket `note-photo`, in her own folder, under the name its note will have (`<her id>/<room>/<client id>.<ext>`).
+     * Not the note: `sendPhoto` posts it (through the send queue). The same client id again finds the object there and is answered as stored, so a retry
+     * after a lost answer does not fail on "already exists". Refused offline before anything leaves.
+     */
+    async uploadPhoto(roomId: string, authorId: string, clientId: string, blob: Blob, mime: PhotoMime): Promise<NoteResult<string>> {
+      if (!online()) return { data: null, error: 'offline' }
+      const path = notePhotoPath(authorId, roomId, clientId, mime)
+      const photo = new Blob([blob], { type: mime })
+      const { error } = await Promise.resolve(client.storage.from(NOTE_PHOTO_BUCKET).upload(path, photo, { contentType: mime, upsert: false, cacheControl: '0' })).catch(
+        () => ({ error: { name: 'StorageUnknownError', message: 'fetch failed' } as StorageFailure }),
+      )
+      if (!error) return { data: path, error: null }
+      // The object of this very send is already there (the answer of a first try was lost): as good as stored.
+      if (/already exists|duplicate/i.test((error as StorageFailure).message ?? '') || Number((error as StorageFailure).statusCode) === 409) return { data: path, error: null }
+      return { data: null, error: mapNotePhotoStorageError(error as StorageFailure) }
+    },
+    /** Posts a stored photo as a photo note at any audience (`post_note_photo`); the one she sent before under `clientId` answers again. */
+    sendPhoto: (input: PostNotePhoto) =>
+      call<NoteJson, NoteMessage>(
+        'post_note_photo',
+        {
+          p_room: input.roomId,
+          p_section: input.sectionId,
+          p_client_id: input.clientId,
+          p_object: input.path,
+          p_mime: input.media.mime,
+          p_width: Math.round(input.media.width),
+          p_height: Math.round(input.media.height),
+          p_reply_to: input.replyTo ?? null,
+          p_visibility: input.visibility,
+          p_spoiler: input.spoiler === true,
+        },
+        (row) => noteFromJson(input.roomId, row),
+      ),
+    /** Posts a picked GIF as a GIF note (`post_note_gif`): the provider's URL and size, validated by the database. */
+    sendGif: (input: PostNoteGif) =>
+      call<NoteJson, NoteMessage>(
+        'post_note_gif',
+        {
+          p_room: input.roomId,
+          p_section: input.sectionId,
+          p_client_id: input.clientId,
+          p_gif: { url: input.gif.url, width: Math.round(input.gif.width), height: Math.round(input.gif.height) },
+          p_reply_to: input.replyTo ?? null,
+          p_visibility: input.visibility,
+          p_spoiler: input.spoiler === true,
+        },
+        (row) => noteFromJson(input.roomId, row),
+      ),
+    /**
+     * A short-lived URL (`VOICE_URL_SECONDS`, five minutes) for one photo, signed by Storage when it checks the bucket's policy for her: she may see
+     * this note. Asked for when the picture is drawn — never for a spoiler before it is shown — and again when a URL has lived its five minutes.
+     */
+    async photoUrl(path: string): Promise<NoteResult<string>> {
+      if (!online()) return { data: null, error: 'offline' }
+      const answer = await Promise.resolve(client.storage.from(NOTE_PHOTO_BUCKET).createSignedUrl(path, VOICE_URL_SECONDS)).catch(() => null)
+      if (!answer) return { data: null, error: 'offline' }
+      if (answer.error || !answer.data?.signedUrl) return { data: null, error: answer.error ? 'photo_invalid' : 'not_found' }
       return { data: answer.data.signedUrl, error: null }
     },
     /** Changes the level of her own note: narrowing is at once (and narrows the wider replies), widening only up to its parent and to Everyone while it is on. */
