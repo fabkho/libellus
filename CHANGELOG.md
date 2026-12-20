@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.59.0](https://github.com/fabkho/libellus/compare/v1.58.1...v1.59.0) (2026-12-20)
+
+
+### Features
+
+* **notes:** anchor a compact GIF palette with topic pills above the composer rail ([8bf222b](https://github.com/fabkho/libellus/commit/8bf222b4f888230a34fb9c2b32229028a18dbe1d))
+* **notes:** compact GIF palette with pill tabs and rail chip redesign ([97eb1d8](https://github.com/fabkho/libellus/commit/97eb1d82873ca59e0ef0ff49ee51e1eb2080412d))
+* **notes:** composer rail with page references, photo, GIF and spoiler notes ([259928d](https://github.com/fabkho/libellus/commit/259928d14ea73b85398a0a3e654189fa7dae9a93))
+
+
+### Fixes
+
+* **notes:** harden GIF palette dismissal and narrow layouts ([f4bb844](https://github.com/fabkho/libellus/commit/f4bb844d93ef3864b0dbe3a09709de4e7400a594))
+* **notes:** make the leaving GIF palette inert before it fades ([c10ac1f](https://github.com/fabkho/libellus/commit/c10ac1f6ac258b318775966217474ebc43358f48))
+* **notes:** make the leaving GIF palette inert before it fades ([aa6e247](https://github.com/fabkho/libellus/commit/aa6e2472bd8f2f76e8f77f464597818720e2b422))
+
 ## [1.58.1](https://github.com/fabkho/libellus/compare/v1.58.0...v1.58.1) (2026-12-19)
 
 
