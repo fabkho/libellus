@@ -8,7 +8,7 @@ AS $function$
     private.social_book_json(p_book) || jsonb_build_object(
       -- The three extra back-cover fields: only member_finished (the friend shelf page) asks for
       -- this projection; feed, profile preview, recent likes, both-read and public pages do not.
-      'isbn13', case when private.description_shown(p_book) then p_book.isbn13 end,
+      'isbn13', p_book.isbn13,
       'publisher', case when private.description_shown(p_book) and p_book.publisher_verified then p_book.publisher end,
       'genre', (select g.label
                   from public.book_genres bg
