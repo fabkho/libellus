@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.60.1](https://github.com/fabkho/libellus/compare/v1.60.0...v1.60.1) (2026-12-20)
+
+
+### Fixes
+
+* **book:** make flip cover control a native button overlay ([#703](https://github.com/fabkho/libellus/issues/703)) ([571d207](https://github.com/fabkho/libellus/commit/571d207cd7ca6fdc8477ddd2203529a62a418c5f))
+
 ## [1.60.0](https://github.com/fabkho/libellus/compare/v1.59.0...v1.60.0) (2026-12-20)
 
 
