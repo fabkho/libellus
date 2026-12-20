@@ -1,4 +1,4 @@
-# The Android app (sideloaded APK)
+# The Android app (Trusted Web Activity, sideloaded APK; Google Play prepared)
 
 BetterReads on Android is a **Trusted Web Activity** (TWA, issue #90): a small Android app,
 `de.betterreads.app`, that opens https://betterreads.de in Chrome full screen, without Chrome's
@@ -6,7 +6,9 @@ address bar. It is the same web app from the same deploy: a change to the websit
 Android app the moment Cloudflare Pages has it, with no app update. Only what the shell itself
 carries (name, icons, colours, splash, shortcuts, share target, package, version) needs a new build.
 
-For now it is installed **by hand** (an APK from the owner's Mac, no Play Console). iOS stays a PWA.
+Today it is installed **by hand** (an APK from the owner's Mac); there is no Play Console yet. The Play
+side (issue #90) is prepared below: the owner's steps, the tracks, the listing texts, the App content
+and Data safety answers, and the images in `docs/play/`. iOS stays a PWA.
 The package id is **not final until a Play release**: an id, once on Play, is for good.
 
 What the shell adds over the PWA installed from Chrome:
@@ -39,9 +41,12 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | `android/overlay/` | What the shell adds to it: the animated splash, the themes, the icon's layers (`res/`), the launcher activity (`java/`). Bubblewrap rewrites `res/` and the Java on every update, so these are copied back in. |
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme, adaptive icon, launcher activity, overlay) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
-| `android/scripts/build-release.sh` | The signed APK (sideload) and AAB (Play, later). |
+| `android/scripts/build-release.sh` | The signed APK (sideload) and AAB (Play). |
+| `android/scripts/store-screenshots.mts` | Draws the Play listing's images into `docs/play/` from the app on the local stack (icon 512, feature graphic 1024 × 500, five phone screenshots 1080 × 1920). |
+| `docs/play/` | Those images, ready to upload to the store listing. |
 | `web/public/.well-known/assetlinks.json` | Digital Asset Links. |
 | `web/public/_headers` | Serves it as `application/json`, no redirect, cached an hour. |
+| `web/app/pages/delete-account.vue`, `web/app/legal/deletion.ts` | `/delete-account`: the public deletion page Google Play's account-deletion requirement asks for (docs/legal-checklist.md). |
 
 ### The shell's choices
 
@@ -100,10 +105,11 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.38.0`, versionCode
-  `1·10000 + 38·100 + 0 = 13800`), so a newer web release is always a newer APK, which Android needs to
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.60.1`, versionCode
+  `1·10000 + 60·100 + 1 = 16001`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
+  (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
   fingerprint is not in `assetlinks.json`. Builds are never committed (`.gitignore`).
@@ -125,7 +131,7 @@ The APK is signed with a key that lives **outside the repository**:
 | Alias | `betterreads-upload` |
 | Password | macOS login Keychain, account `betterreads`, services `betterreads-android-store` and `betterreads-android-key` (PKCS12 has one password for store and key: the same value under both) |
 | SHA-256 | `8C:F9:C1:85:76:F1:27:ED:8F:2A:11:C4:50:B2:B9:27:9F:71:94:46:0E:C6:81:B6:1B:E6:FD:85:7E:9E:86:AD` (public: it is in `assetlinks.json`) |
-| Backup | **Bitwarden: one item with the `.jks` as an attachment and the password.** The Keychain alone dies with the Mac. |
+| Backup | **Bitwarden: one login item, "Libellus – Android upload key (BetterReads)"** — the password in its password field and the `.jks` as base64 in its notes (attachments need Premium; restore with `echo '<line>' \| base64 -d`). SHA-256 `cb23489e…f77190` of the store file, 4352 bytes. The Keychain alone dies with the Mac. |
 
 `create-upload-key.sh` creates it (refusing to overwrite one), stores a random password in the Keychain
 and prints the fingerprints. Read the password back with
@@ -302,9 +308,144 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 
 Not checked: a real phone, a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB.
 
-## Going to Google Play later
+## Google Play (prepared, not yet started)
 
-Not now. When it is: a Play developer account, `build-release.sh` → the AAB into Internal testing,
-Play App Signing (accept Google's key), copy the **app signing key SHA-256** into the second entry of
-`assetlinks.json`, and settle the package id first. The old draft (#102, Libellus) has a store listing,
-Data safety answers and screenshots worth looking at for that day.
+The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
+listing images (`docs/play/`, drawn by `android/scripts/store-screenshots.mts`), the listing texts and
+the App content answers (below), and the public deletion page `/delete-account` the Data safety form
+asks for (`docs/legal-checklist.md`). The shell is at `1.60.1` (`versionCode` 16001).
+
+### The tracks, and the 12 testers
+
+| Track | Who installs | Gate |
+| --- | --- | --- |
+| **Internal testing** | Up to 100 Google accounts you add by email | None; no review; the build is available in seconds. The app is not listed and cannot be searched on Play — testers get the opt-in link. |
+| **Closed testing** | A group you control (email list or Google Group) | App setup (store listing, App content) complete; Google reviews the release. The gate to production, below. |
+| **Open testing** | Anyone | Only after production access. |
+| **Production** | Anyone in the world | For a **personal developer account created after 13 Nov 2023**: a closed test with **at least 12 testers opted in continuously for the previous 14 days**, then *Apply for production* on the Dashboard and answer the questions about your testers and their feedback. |
+
+- **Internal testing is the invite-only app's home**: a link you send, they install from Play, done.
+  It can stay that way forever; no listing is public, no search, no ratings.
+- **The 12 testers** are ordinary Google accounts, not professionals: friends with Android phones and a
+  Google account on the phone's Play Store (the same account you add to the list). They open the opt-in
+  link, tap *Become a tester*, install, and **stay opted in for the 14 days**. Play Console counts the
+  opt-ins and the days itself and unlocks *Apply for production* when both are met. Google does not
+  interview them, but it rejects applications with *insufficient tester engagement*: have them actually
+  use the app (sign in with an invite code, add books, rate one, update progress). Recruit about 15:
+  one dropout restarts the wait. **The clock only runs on closed testing, not internal**, so for the
+  production path put the first AAB on closed testing with the friends.
+- **Production is a public listing**: searchable, with screenshots, a rating and public reviews — even
+  while sign-up still needs an invite code. And it adds Google's review of the application (allow days).
+  Organisation accounts skip the 12-tester rule but need a D-U-N-S number and business verification —
+  not worth it for one hobby app.
+
+### Trader status (DSA): declare **non-trader**
+
+Every account declares whether it is a trader or non-trader (new accounts at signup, older ones by
+1 Feb 2027). A *trader* acts for purposes relating to trade, business, craft or profession: monetisation
+(ads, in-app purchases, a paid app, affiliate income), a business setup, a D-U-N-S number. BetterReads is
+free, has no ads and no monetisation, run as a private project: declare **non-trader**. Users in the
+EEA and UK then see that statutory consumer-protection rights do not apply to the contract, and nothing
+of the owner is published. A trader on a personal account would have to show a **phone number and
+address on the listing** (to everyone from 1 Mar 2027). Google forbids declaring non-trader while
+earning money: re-declare if the app ever does (affiliate links, #213).
+
+### Owner's steps, once
+
+1. **Account**: https://play.google.com/console/signup — personal, the one-off **$25**, identity
+   verification with an ID document, and the Play Console app on an Android phone to confirm it. Allow
+   a few days. Answer the trader question **non-trader**.
+2. **Back up the key** — **done** (19 Dec 2026): item "Libellus – Android upload key (BetterReads)" in
+   Bitwarden, password in the password field, `.jks` as base64 in the notes (docs "Signing" above).
+   The same key is the upload key; losing it now means a new app.
+3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
+   accept the declarations.
+4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.60.1-16001.aab`
+   (and the APK for sideloading).
+5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
+   `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
+   *Review release* → *Start rollout*. (For production: the same into *Closed testing*.)
+6. **The app signing key's fingerprint**: *Test and release* → *App integrity* → *App signing* → copy the
+   **App signing key certificate SHA-256**.
+7. **assetlinks.json**: add that fingerprint to `web/public/.well-known/assetlinks.json` next to the
+   upload key's entry, merge, let Pages deploy, check as in *Digital Asset Links*. Until it is live the
+   Play-installed app opens with Chrome's address bar (the sideloaded APK is signed with the upload key
+   and stays verified by the first entry).
+8. **Testers**: *Internal testing* → *Testers* → create the email list (up to 100 Google accounts), save,
+   send the opt-in link. Each opens it on the phone signed in with that account and installs from Play.
+   Give them invite codes (`docs/OWNER.md`, the Waitlist screen) — BetterReads needs one to sign up.
+9. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
+   `https://betterreads.de/book/<id>` link opening in the app, signing in (invite code + mailed code),
+   a voice note (microphone prompt), the import's push notification.
+10. **Production, later**: run the closed test (≈15 testers, 14 days, really using the app), *Apply for
+    production*, answer the form (how hard testers were to find, what they used, a summary of their
+    feedback). Then *Production* → create the release. *App access* for the reviewers: a working invite
+    code and instructions, or a reviewer account.
+
+Every later release: `android/scripts/regenerate.sh` (after a web release), commit,
+`build-release.sh`, *Create new release* on the track, upload. Fingerprints do not change.
+
+### Store listing
+
+*Grow users* → *Store presence* → *Main store listing*:
+
+| | |
+| --- | --- |
+| App name | BetterReads |
+| Short description (≤ 80) | Your books: what you want to read, what you are reading, what you have read. |
+| Full description (≤ 4000) | BetterReads keeps your reading quietly: the books you want to read, the one on your nightstand and everything you have finished, with the dates, your progress, your stars and your reviews. Find any book by title, author or ISBN (or scan its barcode), keep collections, see your year in reading. Light and dark, works offline, no ads, no tracking. BetterReads is invite-only: you need a code from someone who uses it. |
+| App icon | `docs/play/icon-512.png` (512 × 512; Play rounds it) |
+| Feature graphic | `docs/play/feature-graphic.png` (1024 × 500) |
+| Phone screenshots | `docs/play/phone-1-home-dark.png` … `phone-5-home-light.png` (1080 × 1920; Play wants 2 to 8) |
+| Category | Books & Reference |
+| Contact email | fabian@fabkho.dev |
+| Website | https://betterreads.de |
+| Privacy policy | https://betterreads.de/privacy |
+
+The images are drawn again by `android/scripts/store-screenshots.mts`: the local stack up, a dev server
+on its own port with the stack's env (`LIBELLUS_E2E=1` turns the devtools badge off), then
+`cd web && pnpm tsx ../android/scripts/store-screenshots.mts --base http://localhost:3102`. It signs up
+a test member on the local stack with a Library of real books (titles and covers from Apple's search),
+takes Home, Library, a Book and the search in the dark theme and Home in the light, frees her and her
+Books at the end, and frames everything in design D's night room with a caption.
+
+### App content (Policy → App content)
+
+- **Privacy policy**: https://betterreads.de/privacy (`web/app/legal/privacy.ts`, readable signed out).
+- **Account deletion**: in the app (Profile → the gear for Settings → Delete account) and, as
+  Google Play requires the public address, **https://betterreads.de/delete-account**
+  (`web/app/pages/delete-account.vue`): that is the URL in the Data safety form.
+- **Ads**: no ads.
+- **App access**: all functionality needs an account (an invite code and a code mailed to the address).
+  For internal testing nothing is checked; for production give Play's reviewers a working invite code
+  and instructions (or a ready account).
+- **Content rating** (IARC questionnaire): category *Reference, News, or Educational*; no violence, no
+  sexual content, no gambling. Answer the user-interaction questions truthfully: members can follow
+  each other, write notes with an audience (up to every signed-in member), read together in buddy reads
+  and turn on a public reading page; there is reporting. Expect *Everyone / PEGI 3*; the questionnaire
+  decides.
+- **Target audience**: 16 and over (the privacy policy's minimum age): tick 16–17 and 18+. Not designed
+  for children.
+- **News app**: no. **Government app**: no. **Financial features**: none. **Health**: none.
+- **Data safety**, the answers:
+
+  | Question | Answer |
+  | --- | --- |
+  | Does the app collect or share any of the required user data types? | Yes |
+  | Is all user data encrypted in transit? | Yes (HTTPS only) |
+  | Can users request that their data is deleted? | Yes: in the app (Profile → Settings → Delete account) and at https://betterreads.de/delete-account |
+  | Personal info → **Email address** | Collected, not shared. Required. Purposes: *App functionality*, *Account management* |
+  | Personal info → **Name** (first name) | Collected, not shared. Optional. Purpose: *App functionality* |
+  | Photos and videos → **Photos** (profile photo) | Collected, not shared. Optional. Purpose: *App functionality* |
+  | Audio → **Voice recordings** (voice messages in buddy reads, private voice notes) | Collected, not shared with third parties (heard by the members of the buddy read or only by the member). Optional. Purpose: *App functionality* |
+  | App activity → **Other user-generated content** (reviews, notes, messages, collections) | Collected, not shared with third parties. Optional. Purpose: *App functionality* |
+  | App activity → **Other actions** (books in the Library, reading sessions with dates, progress, ratings) | Collected, not shared. Required for the app to be useful; purpose: *App functionality* |
+  | Everything else (location, contacts, files, device IDs, crash logs, diagnostics, search history, web browsing, financial, health) | Not collected |
+
+  Notes for the form: Supabase, Cloudflare, Resend and Sentry are service providers (processing for
+  BetterReads), which Play does not count as sharing. Search words go from the phone straight to
+  Apple's iTunes Search and Open Library at the member's request and are not kept by BetterReads (not
+  "collected"); Google Books is asked by the server, and the question never names the member. The camera
+  (barcode scanner) reads frames on the device and sends nothing; a Goodreads/Hardcover import file is
+  read on the device; only the books imported are stored. Members can see each other's names and photos
+  in the app (friends, buddy reads, notes) — that is the app's own audience, not a third-party share.
