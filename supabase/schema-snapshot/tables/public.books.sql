@@ -24,6 +24,7 @@ create table public.books (
   page_count integer,
   published_year smallint,
   publisher text,
+  publisher_verified boolean default false not null,
   source book_source not null,
   title text not null
 );

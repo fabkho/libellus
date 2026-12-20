@@ -118,40 +118,64 @@ const wave = (i: number) => ((i % 7) + Math.floor(i / 7)) / 12
 .hit:active {
   background: var(--color-fill);
 }
+/* The grid cell stays the size its dot is at rest (`--d`), so the grid's shape is the one it had;
+   the dot itself is a fixed 16 px circle scaled from its centre (`--s`), compositor-only. The
+   ring's spread is pre-divided by the scale so today's 2 px ring stays 2 px at rest. */
 .cell {
   --d: var(--spacing-xs);
+  --s: 0.25;
+  --ring: calc(var(--stroke-focus) * 4);
+  position: relative;
   justify-self: center;
   align-self: center;
   width: var(--d);
   height: var(--d);
+}
+.cell::before {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--spacing-md);
+  height: var(--spacing-md);
+  margin: calc(var(--spacing-md) / -2) 0 0 calc(var(--spacing-md) / -2);
   border-radius: var(--radius-pill);
-  background: var(--color-hairline-strong);
+  background-color: var(--color-hairline-strong);
+  content: '';
+  transform: scale(var(--s));
   /* The days landing: each dot grows or tints into what its day was. */
   transition:
-    width var(--duration-standard) var(--ease-standard),
-    height var(--duration-standard) var(--ease-standard),
+    transform var(--duration-standard) var(--ease-standard),
     background-color var(--duration-standard) var(--ease-standard);
 }
 /* A day not loaded yet: a quiet dot the size of a day read a little, in the wave. */
 .cell.waiting {
   --d: var(--spacing-sm);
-  background: var(--color-fill-strong);
+  --s: 0.5;
+  --ring: calc(var(--stroke-focus) * 2);
 }
-.cell.read {
-  background: var(--color-ink-muted);
+.cell.waiting::before {
+  background-color: var(--color-fill-strong);
+}
+.cell.read::before {
+  background-color: var(--color-ink-muted);
 }
 .cell.s2 {
   --d: var(--spacing-sm);
+  --s: 0.5;
+  --ring: calc(var(--stroke-focus) * 2);
 }
 .cell.s3 {
   --d: var(--spacing-ms);
+  --s: 0.75;
+  --ring: calc(var(--stroke-focus) * 1.3333334);
 }
 .cell.s4 {
   --d: var(--spacing-md);
+  --s: 1;
+  --ring: var(--stroke-focus);
 }
-.cell.today {
-  background: var(--color-accent);
-  box-shadow: 0 0 0 var(--stroke-focus) var(--color-accent-soft);
+.cell.today::before {
+  background-color: var(--color-accent);
+  box-shadow: 0 0 0 var(--ring) var(--color-accent-soft);
 }
 /* The two figures' line, held by their placeholders too. */
 .figure {

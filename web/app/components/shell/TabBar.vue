@@ -24,6 +24,7 @@ import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSearchStore } from '~/stores/search'
 import { TABS, type Tab } from '~/utils/friendsTab'
 import { withoutSlash } from '~/utils/signedOutRoute'
+import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -49,9 +50,39 @@ const bar = computed(() =>
 const friendsTab = useFriendsTabStore()
 const shown = (tab: Tab) => friendsTab.tabs.some((visible) => visible.key === tab.key)
 
+// The Friends tab's slot keeps its place in the row; turning it off lands the capsule narrower and
+// the tabs beside it inward. The capsule's surface is laid out at that narrower width at once and
+// scaled from the old width about its centre, so the width moves by a transform (standard) and the
+// rest box stays the capsule's own (glass, edge, shadow and radii untouched). Reduce Motion: a swap.
+const surface = useTemplateRef<HTMLElement>('surface')
+let surfaceWidth = 0
+let surfaceMotion: Animation | null = null
+watch(
+  () => friendsTab.enabled,
+  () => {
+    surfaceWidth = surface.value?.offsetWidth ?? 0
+  },
+  { flush: 'pre' },
+)
+watch(
+  () => friendsTab.enabled,
+  () => {
+    const next = surface.value?.offsetWidth ?? 0
+    const from = surfaceWidth
+    surfaceWidth = next
+    surfaceMotion?.cancel()
+    surfaceMotion = null
+    if (!from || !next || from === next || prefersReducedMotion() || !surface.value) return
+    surfaceMotion = surface.value.animate([{ transform: `scaleX(${from / next})` }, { transform: 'scaleX(1)' }], {
+      duration: durationToken('standard'),
+      easing: easingToken('standard'),
+    })
+  },
+  { flush: 'post' },
+)
+
 // A reload or a link can leave the slash on (`/friends/`): the same tab.
 const current = (to: string) => withoutSlash(route.path) === to
-
 // Each tab keeps its place (utils/tabPlaces.ts): whatever leaves a tab page —
 // a tab, a book, the search palette — notes how far down it was first, before
 // the next page can change the scroll.
@@ -70,35 +101,42 @@ function tapped(event: MouseEvent, to: string) {
 <template>
   <nav
     :aria-label="t('shell.tabsLabel')"
-    class="bar float-bottom glass fixed left-1/2 z-20 flex -translate-x-1/2 rounded-pill px-xs edge shadow-float"
-    :class="[chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still']"
+    class="bar float-bottom fixed left-1/2 z-20 flex -translate-x-1/2 px-xs"
+    :class="[chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still', !friendsTab.enabled && 'no-friends']"
     :data-away="bar.away || undefined"
-    data-morph="capsule"
     data-testid="shell.tabs"
     @focusin="reveal"
   >
+    <!-- The capsule's surface: the visual capsule and what the search morph measures, its own box
+         at rest (full or three tabs wide) and scaled only while the Friends tab turns on or off. -->
+    <span ref="surface" class="surface glass edge shadow-float rounded-pill" data-morph="capsule" aria-hidden="true" />
     <template v-for="tab in TABS" :key="tab.key">
-      <!-- The Friends tab comes and goes with its setting: its width opens and closes, and the capsule, centred, follows. -->
-      <Transition name="tab">
-        <NuxtLink
-          v-if="shown(tab)"
-          data-morph="tab"
-          :to="tab.to"
-          class="tab"
-          :class="current(tab.to) ? 'text-ink' : 'text-ink-faint'"
-          :aria-current="current(tab.to) ? 'page' : undefined"
-          :data-testid="`shell.tab.${tab.key}`"
-          @click="tapped($event, tab.to)"
-        >
-          <UiIcon :name="tab.icon" :bold="current(tab.to)" />
-          <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
-          <span class="dot" :class="current(tab.to) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
-        </NuxtLink>
-      </Transition>
+      <!-- Every tab keeps its 72 px slot; the Friends tab comes and goes inside its own under a fade,
+           and the tab bar's translate moves the visible tabs to their places for the setting. -->
+      <span class="slot">
+        <Transition name="tab">
+          <NuxtLink
+            v-if="shown(tab)"
+            data-morph="tab"
+            :data-tab="tab.key"
+            :to="tab.to"
+            class="tab"
+            :class="current(tab.to) ? 'text-ink' : 'text-ink-faint'"
+            :aria-current="current(tab.to) ? 'page' : undefined"
+            :data-testid="`shell.tab.${tab.key}`"
+            @click="tapped($event, tab.to)"
+          >
+            <UiIcon :name="tab.icon" :bold="current(tab.to)" />
+            <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
+            <span class="dot" :class="current(tab.to) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
+          </NuxtLink>
+        </Transition>
+      </span>
     </template>
     <button
       type="button"
       class="tab text-ink-faint"
+      data-tab="search"
       :aria-expanded="search.isOpen"
       aria-haspopup="dialog"
       data-testid="shell.tab.search"
@@ -113,35 +151,26 @@ function tapped(event: MouseEvent, to: string) {
 <style scoped>
 /* iOS 26's tab bar, from tokens only (design/tokens.json `tabBar`, `tab`,
    `tabIcon`): a 62 pt capsule of 72 pt tabs with 26 px icons. */
-.tab {
-  position: relative;
-  display: flex;
-  width: var(--size-tab);
-  height: var(--size-tab-bar);
-  align-items: center;
-  justify-content: center;
-  transition: color var(--duration-quick) var(--ease-standard);
-}
-
-.tab svg {
-  width: var(--size-tab-icon);
-  height: var(--size-tab-icon);
-}
-
-/* Away and back (docs/MOTION.md, Tab bar away): down past the screen edge and
-   out, transform and opacity only, so nothing is laid out again. Back over
-   `standard`, away over `exit`. */
 .bar {
+  /* Four tab slots (the Friends one always holds its place; the visible surface is three wide off). */
+  width: calc(4 * var(--size-tab) + 2 * var(--spacing-xs));
+  pointer-events: none;
   transition:
     transform var(--duration-standard) var(--ease-standard),
     opacity var(--duration-standard) var(--ease-standard);
 }
 
+/* Away and back (docs/MOTION.md, Tab bar away): down past the screen edge and
+   out, transform and opacity only, so nothing is laid out again. Back over
+   `standard`, away over `exit`. */
 .bar.away {
   pointer-events: none;
   opacity: 0;
   transition-duration: var(--duration-exit);
   transition-timing-function: var(--ease-exit);
+}
+.bar.away .tab {
+  pointer-events: none;
 }
 
 nav.away {
@@ -152,19 +181,66 @@ nav.away {
   transition: none;
 }
 
-/* The Friends tab turning on or off: its width opens or closes under a fade, so the capsule (centred
-   on the screen) grows or shrinks about its middle and the tabs beside it slide to their new places.
-   With Reduce Motion the transition is a swap (main.css). */
+/* The capsule's surface, centred on the bar: full width with the Friends tab, three tabs wide
+   without it. The glass, edge, shadow and pill radii are the surface's own at rest; turning the
+   Friends tab on or off only scales it from the old width about its centre (the script). */
+.surface {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.bar.no-friends .surface {
+  width: calc(3 * var(--size-tab) + 2 * var(--spacing-xs));
+}
+
+/* Each tab keeps its own 72 px slot, which never changes width. */
+.slot {
+  display: flex;
+  width: var(--size-tab);
+  height: var(--size-tab-bar);
+}
+.tab {
+  position: relative;
+  display: flex;
+  width: var(--size-tab);
+  height: var(--size-tab-bar);
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  transition:
+    translate var(--duration-standard) var(--ease-standard),
+    color var(--duration-quick) var(--ease-standard);
+}
+.tab svg {
+  width: var(--size-tab-icon);
+  height: var(--size-tab-icon);
+}
+
+/* Friends off: the two tabs before its slot move in by half a tab and Search moves in from the
+   other side, so the visible three sit centred in the three-tab surface, exactly as the narrower
+   flex row laid them out before (transform only, slots unchanged). */
+.bar.no-friends .tab[data-tab='home'],
+.bar.no-friends .tab[data-tab='library'] {
+  translate: calc(var(--size-tab) / 2) 0;
+}
+.bar.no-friends .tab[data-tab='search'] {
+  translate: calc(var(--size-tab) / -2) 0;
+}
+
+/* The Friends tab turning on or off: its content fades under `standard` while its slot holds and
+   the tabs beside it and the capsule's surface take the width change by transform. With Reduce
+   Motion the transition is a swap (main.css). */
 .tab-enter-active,
 .tab-leave-active {
-  overflow: hidden;
-  transition:
-    width var(--duration-standard) var(--ease-standard),
-    opacity var(--duration-standard) var(--ease-standard);
+  transition: opacity var(--duration-standard) var(--ease-standard);
 }
 .tab-enter-from,
 .tab-leave-to {
-  width: 0;
   opacity: 0;
 }
 

@@ -232,27 +232,26 @@ export default defineNuxtPlugin(() => {
       : direction === 'push'
         ? () => Boolean(document.querySelector(AUTHOR_PAGE))
         : () => !document.querySelector(AUTHOR_PAGE)
-    // The new state is set up in a frame of its own, except a member's: the page is frozen on its old picture while the
-    // transition waits for the new state, and a frozen page draws no frames (a callback in one would wait out the limit).
-    const inFrame = (run: () => void) => (flight ? run() : requestAnimationFrame(run))
-    whenReady(ready, () =>
-      inFrame(() => {
-        if (router.currentRoute.value.fullPath !== to.fullPath) return finish?.()
-        window.scrollTo(place.left, place.top)
-        // The new state's avatar, one element with the old: her hero's (push), or the avatar the push left from (Back).
-        if (flight?.push) {
-          const left = origin?.avatar.deref()
-          if (left?.isConnected) nameOf(left, 'none')
-          nameOf(document.querySelector<HTMLElement>(HERO_AVATAR) ?? document.querySelector<HTMLElement>(STAND_IN), NAME)
-        } else if (flight) {
-          const left = origin?.avatar.deref()
-          const target =
-            left && onScreen(left) ? left : [...document.querySelectorAll<HTMLElement>(`a[href="${CSS.escape(`/friends/${flight.id}`)}"] [data-member-avatar]`)].find(onScreen)
-          nameOf(target, NAME)
-        }
-        finish?.()
-      }),
-      flight?.push ? STAND_IN_MS + 20 : undefined,
+    // The new state is set up at once: the page is frozen on its old picture while the
+    // transition waits for the new state, and a frozen page draws no frames (a callback in a frame
+    // would wait out the limit).
+    whenReady(ready, () => {
+      if (router.currentRoute.value.fullPath !== to.fullPath) return finish?.()
+      window.scrollTo(place.left, place.top)
+      // The new state's avatar, one element with the old: her hero's (push), or the avatar the push left from (Back).
+      if (flight?.push) {
+        const left = origin?.avatar.deref()
+        if (left?.isConnected) nameOf(left, 'none')
+        nameOf(document.querySelector<HTMLElement>(HERO_AVATAR) ?? document.querySelector<HTMLElement>(STAND_IN), NAME)
+      } else if (flight) {
+        const left = origin?.avatar.deref()
+        const target =
+          left && onScreen(left) ? left : [...document.querySelectorAll<HTMLElement>(`a[href="${CSS.escape(`/friends/${flight.id}`)}"] [data-member-avatar]`)].find(onScreen)
+        nameOf(target, NAME)
+      }
+      finish?.()
+    },
+    flight?.push ? STAND_IN_MS + 20 : undefined,
     )
   })
 })

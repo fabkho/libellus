@@ -41,21 +41,23 @@ export function snapshotOf(parts: Iterable<Element>, options: { hide?: (Element 
       (shallow as HTMLInputElement).value = element.value
     for (const child of element.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) shallow.appendChild(child.cloneNode())
-      else if (child instanceof Element) shallow.appendChild(away(child) ? stub(child) : copy(child))
+      else if (child instanceof Element) {
+        const off = offscreen(child)
+        shallow.appendChild(off ? stub(child, off) : copy(child))
+      }
     }
     return shallow
   }
 
-  /** Wholly off screen (and not a box without size, like `display: contents`). */
-  function away(element: Element): boolean {
+  /** The box of an element wholly off screen (null when on screen, or a box without size, like `display: contents`). */
+  function offscreen(element: Element): DOMRect | null {
     const r = element.getBoundingClientRect()
-    if (!r.width && !r.height) return false
-    return r.bottom < 0 || r.top > viewport.height || r.right < 0 || r.left > viewport.width
+    if (!r.width && !r.height) return null
+    return r.bottom < 0 || r.top > viewport.height || r.right < 0 || r.left > viewport.width ? r : null
   }
 
   /** An empty box where an element off screen was, so what follows it stays in place. */
-  function stub(element: Element): Element {
-    const r = element.getBoundingClientRect()
+  function stub(element: Element, r: DOMRect): Element {
     const empty = scrub(element.cloneNode(false) as Element)
     if (empty instanceof HTMLElement || empty instanceof SVGElement) {
       empty.style.width = `${r.width}px`

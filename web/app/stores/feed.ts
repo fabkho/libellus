@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { createFeed, feedDays, FEED_PAGE, readFeed, readFollowing, saveFeed, saveFollowing, type Feed, type FeedEntry } from '~/data/feed'
 import type { SocialErrorCode } from '~/data/socialShapes'
 import { isoDay } from '~/utils/dates'
+import { createFreshness } from '~/utils/fresh'
 import { appendPage, copyTakenAt, feedEmptyState, mergeFirstPage, withoutDoubledReviews, withoutMember } from '~/utils/feedView'
 import { useSessionStore } from '~/stores/session'
 import { useSocialStore } from '~/stores/social'
@@ -79,14 +80,18 @@ export const useFeedStore = defineStore('feed', () => {
     }
   }
 
+  const freshness = createFreshness()
+
   /** Reads the first page and joins it to what is shown. Offline, or without a backend, it changes nothing. */
-  async function refresh() {
+  async function refresh({ ifStale = false }: { ifStale?: boolean } = {}) {
     const repo = feed()
     if (!repo || loading.value || !session.member) return
     if (!isOnline()) {
       if (!loaded.value) loadError.value = 'offline'
       return
     }
+    if (ifStale && freshness.isFresh()) return
+    const ticket = freshness.ask()
     const member = session.member?.id
     loading.value = true
     const result = await repo.page()
@@ -119,6 +124,7 @@ export const useFeedStore = defineStore('feed', () => {
       following.value = null
       if (import.meta.client && member) saveFollowing(window.localStorage, member, null)
     } else await askFollowing()
+    freshness.landed(ticket)
   }
 
   /** The next older page, when there is one and the device can ask. */
@@ -150,6 +156,7 @@ export const useFeedStore = defineStore('feed', () => {
     if (import.meta.client && member) saveFeed(window.localStorage, member, entries.value.slice(0, FEED_PAGE), takenAt.value ?? new Date())
     // Nothing left: the empty state depends on whether she follows anyone still.
     if (!entries.value.length && isOnline()) void askFollowing()
+    freshness.invalidate()
   }
 
   function reset() {
@@ -163,6 +170,7 @@ export const useFeedStore = defineStore('feed', () => {
     following.value = null
     asking.value = false
     asked.value = false
+    freshness.invalidate()
   }
 
   /** Puts back the first page this device saw last, if it is this member's. */

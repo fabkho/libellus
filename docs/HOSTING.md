@@ -267,7 +267,13 @@ A browser that asks for a lazy chunk that is gone gets the error either way (404
 script's place): Vite's loader fires `vite:preloadError`, Nuxt turns it into `app:chunkError` and
 reloads on the next navigation, and the error log files it as kind `chunk`
 (`app/plugins/error-log.client.ts`; `isChunkError` knows Safari's and Firefox's MIME-type
-wording too, for a host that answers a gone chunk with the shell).
+wording too, for a host that answers a gone chunk with the shell). The same `app:chunkError` hook
+(and the places that catch their own chunk, `composables/useChunkRecovery.ts`) goes through
+`utils/appUpdate.ts` `recoverChunkFailure`: when the device is online and a newer build or waiting
+worker is known, it offers or performs one controlled "Update and retry" per build and route location
+(activating the waiting worker and reloading, never while a sheet, the reader or a field is open and
+never for Sentry's chunk); caches, the device copy and the offline outbox are not cleared
+(docs/parity.md, "App update").
 
 `/r/<token>` is the one address that answers 404 on purpose while still sending the shell: the
 Function above says so when the link leads nowhere, and the app shows its not-found screen.

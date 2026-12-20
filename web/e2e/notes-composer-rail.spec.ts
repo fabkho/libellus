@@ -44,7 +44,10 @@ async function typingFlow(page: Page) {
 
   // The tools are always there: Photo, GIF, Spoiler, in that order, after where the references will lead. Nothing of a reference while
   // the draft is empty.
-  await expect(page.getByTestId('notesThread.rail.photo')).toHaveText(en.notes.rail.photo)
+  const photo = page.getByTestId('notesThread.rail.photo')
+  await expect(photo.locator('svg')).toBeVisible()
+  await expect(photo).toHaveAccessibleName(en.notes.rail.photoLabel)
+  await expect(page.getByTestId('notesThread.rail.gif')).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByTestId('notesThread.rail.gif')).toHaveText(en.notes.rail.gif)
   await expect(page.getByTestId('notesThread.rail.spoiler')).toHaveText(en.notes.rail.spoiler)
   await expect(chip).toHaveCount(0)

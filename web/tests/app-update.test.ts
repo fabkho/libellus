@@ -9,6 +9,16 @@ import {
   latestBuildUrl,
   parseBuildId,
   whenInstalled,
+  CHUNK_ATTEMPTS_KEY,
+  chunkAttempts,
+  chunkFailureMessage,
+  chunkRecovery,
+  hasChunkAttempt,
+  isTelemetryChunkError,
+  markChunkAttempt,
+  recoverChunkFailure,
+  reloadWouldInterrupt,
+  type ChunkAttemptStorage,
   type RegistrationLike,
   type WorkerLike,
 } from '../app/utils/appUpdate'
@@ -237,6 +247,191 @@ describe('applyUpdate', () => {
     await vi.advanceTimersByTimeAsync(5_000)
     expect(await done).toBe(true)
     expect(d.reload).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a lazy chunk gone after a deploy', () => {
+  const chunk = new Error('Failed to fetch dynamically imported module: https://app.test/_nuxt/regal-reel.a.js')
+  const telemetry = new Error('Failed to fetch dynamically imported module: https://app.test/_nuxt/sentry.AbC123.js')
+
+  /** In-memory localStorage stand-in for the attempt record. */
+  function attemptStorage() {
+    const map = new Map<string, string>()
+    const store: ChunkAttemptStorage = {
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => void map.set(key, value),
+    }
+    return { store, map }
+  }
+
+  function recovery(over: Partial<Parameters<typeof recoverChunkFailure>[1]> = {}) {
+    const { store } = attemptStorage()
+    const check = vi.fn(async () => ({ waiting: true, outdated: false }))
+    const apply = vi.fn(async () => true)
+    return {
+      check,
+      apply,
+      deps: {
+        location: '/profile/shelf',
+        runningBuildId: 'build-a',
+        online: true,
+        busy: () => false,
+        storage: store,
+        check,
+        apply,
+        ...over,
+      },
+    }
+  }
+
+  it('recognizes a chunk failure through the error log’s rules, also the reader’s own gone-file rejection', () => {
+    expect(chunkFailureMessage(chunk)).toBe(chunk.message)
+    expect(chunkFailureMessage('_nuxt/ebook-reader-entry.a.js: 404')).toBe('_nuxt/ebook-reader-entry.a.js: 404')
+    expect(chunkFailureMessage(new Error('NetworkError when attempting to fetch resource.'))).toBeNull()
+    expect(chunkFailureMessage(undefined)).toBeNull()
+  })
+
+  it('never treats the Sentry SDK chunk as a reason to force an update', () => {
+    expect(isTelemetryChunkError(telemetry.message)).toBe(true)
+    expect(isTelemetryChunkError(chunk.message)).toBe(false)
+  })
+
+  it('decides nothing, an offer, or one automatic update from the build and worker facts', () => {
+    const base = {
+      chunkError: true,
+      telemetry: false,
+      online: true,
+      runningBuildId: 'build-a',
+      waiting: true,
+      outdated: false,
+      attempted: false,
+      busy: false,
+    }
+    expect(chunkRecovery(base)).toBe('update')
+    expect(chunkRecovery({ ...base, waiting: false, outdated: false })).toBe('ignore')
+    expect(chunkRecovery({ ...base, waiting: false, outdated: true })).toBe('offer')
+    expect(chunkRecovery({ ...base, attempted: true })).toBe('offer')
+    expect(chunkRecovery({ ...base, busy: true })).toBe('offer')
+    expect(chunkRecovery({ ...base, online: false })).toBe('ignore')
+    expect(chunkRecovery({ ...base, telemetry: true })).toBe('ignore')
+    expect(chunkRecovery({ ...base, chunkError: false })).toBe('ignore')
+    expect(chunkRecovery({ ...base, runningBuildId: '' })).toBe('ignore')
+  })
+
+  it('keeps a reload away from a sheet, the reader or a field she is typing in', () => {
+    expect(reloadWouldInterrupt(null, true)).toBe(true)
+    expect(reloadWouldInterrupt({ tagName: 'textarea' }, false)).toBe(true)
+    expect(reloadWouldInterrupt({ tagName: 'input' }, false)).toBe(true)
+    expect(reloadWouldInterrupt({ tagName: 'div', isContentEditable: true }, false)).toBe(true)
+    expect(reloadWouldInterrupt({ tagName: 'button' }, false)).toBe(false)
+    expect(reloadWouldInterrupt(null, false)).toBe(false)
+  })
+
+  it('remembers attempts per build and location, forgets older builds, and survives blocked storage', () => {
+    const { store, map } = attemptStorage()
+    expect(hasChunkAttempt(store, 'build-a', '/profile/shelf')).toBe(false)
+    markChunkAttempt(store, 'build-a', '/profile/shelf')
+    expect(hasChunkAttempt(store, 'build-a', '/profile/shelf')).toBe(true)
+    expect(hasChunkAttempt(store, 'build-a', '/book/[key]')).toBe(false)
+    expect(hasChunkAttempt(store, 'build-b', '/profile/shelf')).toBe(false)
+    markChunkAttempt(store, 'build-b', '/profile/shelf')
+    expect(chunkAttempts(map.get(CHUNK_ATTEMPTS_KEY) ?? null, 'build-a')).toEqual([])
+    expect(chunkAttempts(map.get(CHUNK_ATTEMPTS_KEY) ?? null, 'build-b')).toEqual(['/profile/shelf'])
+    expect(chunkAttempts('not json', 'build-a')).toEqual([])
+    const broken: ChunkAttemptStorage = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+    }
+    expect(hasChunkAttempt(broken, 'build-a', '/profile/shelf')).toBe(false)
+    expect(() => markChunkAttempt(broken, 'build-a', '/profile/shelf')).not.toThrow()
+  })
+
+  it('performs one automatic update per build and location, then only offers it', async () => {
+    const h = recovery()
+    expect(await recoverChunkFailure(chunk, h.deps)).toBe('updating')
+    expect(h.check).toHaveBeenCalledTimes(1)
+    expect(h.apply).toHaveBeenCalledTimes(1)
+    expect(hasChunkAttempt(h.deps.storage, 'build-a', '/profile/shelf')).toBe(true)
+    // Same build and place again: no second automatic reload.
+    expect(await recoverChunkFailure(chunk, h.deps)).toBe('offer')
+    expect(h.apply).toHaveBeenCalledTimes(1)
+    // Another place, and a newer build, each get their own one automatic attempt.
+    expect(await recoverChunkFailure(chunk, { ...h.deps, location: '/book/[key]' })).toBe('updating')
+    expect(await recoverChunkFailure(chunk, { ...h.deps, runningBuildId: 'build-b' })).toBe('updating')
+    expect(h.apply).toHaveBeenCalledTimes(3)
+  })
+
+  it('ignores offline, telemetry, other errors and a build that is current', async () => {
+    for (const [error, over] of [
+      [chunk, { online: false }],
+      [telemetry, {}],
+      [new Error('TypeError: x is undefined'), {}],
+      [chunk, { check: vi.fn(async () => ({ waiting: false, outdated: false })) }],
+    ] as const) {
+      const h = recovery(over)
+      expect(await recoverChunkFailure(error, h.deps)).toBe('ignore')
+      expect(h.apply).not.toHaveBeenCalled()
+    }
+  })
+
+  it('offers without reloading when only the server is newer, when a look throws, or when a reload would interrupt', async () => {
+    const newer = recovery({ check: vi.fn(async () => ({ waiting: false, outdated: true })) })
+    expect(await recoverChunkFailure(chunk, newer.deps)).toBe('offer')
+    expect(newer.apply).not.toHaveBeenCalled()
+
+    const throwing = recovery({
+      check: vi.fn(async () => {
+        throw new Error('offline')
+      }),
+    })
+    expect(await recoverChunkFailure(chunk, throwing.deps)).toBe('ignore')
+    expect(throwing.apply).not.toHaveBeenCalled()
+
+    let busy = true
+    const interrupted = recovery({ busy: () => busy })
+    expect(await recoverChunkFailure(chunk, interrupted.deps)).toBe('offer')
+    expect(interrupted.apply).not.toHaveBeenCalled()
+    expect(hasChunkAttempt(interrupted.deps.storage, 'build-a', '/profile/shelf')).toBe(false)
+    busy = false
+    expect(await recoverChunkFailure(chunk, interrupted.deps)).toBe('updating')
+    expect(interrupted.apply).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not record an attempt twice when applying a waiting worker did not reload', async () => {
+    const apply = vi.fn(async () => false)
+    const h = recovery({ apply })
+    expect(await recoverChunkFailure(chunk, h.deps)).toBe('offer')
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(hasChunkAttempt(h.deps.storage, 'build-a', '/profile/shelf')).toBe(true)
+    expect(await recoverChunkFailure(chunk, h.deps)).toBe('offer')
+    expect(apply).toHaveBeenCalledTimes(1)
+  })
+
+  it('is wired through the app-wide chunk hook and the places that catch a chunk, and never clears the caches', () => {
+    const plugin = read('../app/plugins/app-update.client.ts')
+    expect(plugin).toMatch(/nuxtApp\.hook\('app:chunkError'/)
+    expect(plugin).toContain('recoverFromChunkFailure')
+    const store = read('../app/stores/appUpdate.ts')
+    expect(store).toContain('recoverChunkFailure(error, {')
+    expect(store).not.toMatch(/caches\.delete|caches\.clear|serviceWorker\.unregister|localStorage\.clear/)
+    for (const path of [
+      '../app/components/shelf/RowCard.vue',
+      '../app/pages/profile/shelf.vue',
+      '../app/pages/friends/[member]/shelf.vue',
+      '../app/components/friends/BothRead.vue',
+      '../app/pages/book/[key].vue',
+    ]) {
+      const source = read(path)
+      expect(source, path).toContain('useChunkRecovery()')
+      expect(source, path).toMatch(/void recover\(/)
+      expect(source, path).toContain("t('common.updateAndRetry')")
+    }
+    // Sentry's SDK chunk stays non-fatal: its plugin still swallows the import failure, and recovery ignores it.
+    expect(read('../app/plugins/sentry.client.ts')).toContain('.catch(() => undefined)')
   })
 })
 

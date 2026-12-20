@@ -10,10 +10,9 @@
 // read only: the textarea is never rewritten, duplicates stay). Removal is editing the draft. Their identities survive the typing
 // (`utils/pageRefChips.ts`): `S. 1` becoming `S. 120` is one chip growing its words, never a remount per keystroke.
 //
-// **The tool chips** are the base's `UiComposerChip` (glass pill, 34 px, the finger's 44 around it): Photo, GIF, Spoiler in that
-// order, visible EN/DE words with accessible names that contain them (WCAG 2.5.3, Label in Name). Spoiler is a real toggle
-// (`aria-pressed`, a visible active state) over the per-draft flag the page sends with the next note. The actions go out as emits
-// (`photo`, `gif`, `update:spoiler`), so a future *Scan page* chip joins this same rail through the `tools` slot without a new row.
+// **The tool chips** use the base's `UiComposerChip`: a picture glyph, GIF and Spoiler. The GIF chip points back down at the
+// capsule while its palette is open. Spoiler is a toggle over the per-draft flag the page sends with the next note. A future
+// *Scan page* chip joins this same rail through the `tools` slot without a new row.
 //
 // **Motion** (docs/MOTION.md, owner's emphasis): one `<TransitionGroup>` over the rail's children — enter over `standard`, leave over
 // the shorter `exit`, and a real FLIP move (`move` class on `transform`) for every sibling a chip's coming or going shifts, including
@@ -31,6 +30,7 @@ import { findPageRefs, type PageRef } from '~/utils/pageRefs'
 import { refChips, type RefChip } from '~/utils/pageRefChips'
 import { pageRefNames, pageRefSetChanged } from '~/utils/pageRefAnnounce'
 
+const props = defineProps<{ gifOpen: boolean }>()
 const draft = defineModel<string>('draft', { required: true })
 /** The per-draft Spoiler flag: sent with the next note, reset by the page after a send. */
 const spoiler = defineModel<boolean>('spoiler', { default: false })
@@ -49,6 +49,11 @@ defineSlots<{
 
 const { t } = useI18n()
 
+// WebKit does not focus a tapped button. Give the modal a trigger to restore even there.
+function showGifs(event: MouseEvent) {
+  ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
+  emit('gif')
+}
 // ------------------------------------------------------------------ the reference chips (stable identities)
 
 /** The chips of this moment: every reference the draft holds, in its order, each with the id it kept while she typed. */
@@ -110,11 +115,11 @@ onMounted(() => {
   if (scroller.value) observer.observe(scroller.value)
   onBeforeUnmount(() => observer.disconnect())
 })
-watch(chips, () => nextTick(measure))
+watch([chips, () => props.gifOpen], measure, { flush: 'post' })
 </script>
 
 <template>
-  <div>
+  <div class="rail-frame">
     <!-- What the rail recognised, in words: always in the page, polite, and the only voice of the strip (the chips change per keystroke). -->
     <p class="sr-only" role="status" aria-live="polite" data-testid="notesThread.rail.status">{{ announcement }}</p>
     <!-- One row, 34 px, forever: references lead, tools follow, everything scrolls sideways when it must. `tabindex="0"` keeps the
@@ -133,24 +138,32 @@ watch(chips, () => nextTick(measure))
           <!-- The thread's own chip, unchanged inside the pill: its words, and its localised name ("page 120", "pages 120 to 125"). -->
           <NotesPageRef :page-ref="chip.ref" :data-chip-id="chip.id" data-testid="notesThread.rail.ref" />
         </span>
-        <UiComposerChip key="tool-photo" :label="t('notes.rail.photoLabel')" data-testid="notesThread.rail.photo" @click="emit('photo')">
+        <UiComposerChip key="tool-photo" class="tool photo" :label="t('notes.rail.photoLabel')" data-testid="notesThread.rail.photo" @click="emit('photo')">
           <template #icon>
-            <!-- The mock's picture glyph (the base has no image icon); 16 px, the chip's own icon size. -->
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="5" width="16" height="14" rx="2" />
-              <circle cx="9" cy="10" r="1.5" />
-              <path d="M5 17l4.5-4.5 3 3L15.5 11l3.5 4" />
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m4 20 9-9a2 2 0 0 1 3 0l5 5" />
             </svg>
           </template>
-          {{ t('notes.rail.photo') }}
         </UiComposerChip>
-        <UiComposerChip key="tool-gif" mono :label="t('notes.rail.gifLabel')" data-testid="notesThread.rail.gif" @click="emit('gif')">{{ t('notes.rail.gif') }}</UiComposerChip>
-        <!-- Spoiler is a toggle: pressed is on (`aria-pressed`), and the chip shows it in ink — the flag rides with the next note. -->
+        <UiComposerChip
+          key="tool-gif"
+          class="tool"
+          :label="t('notes.rail.gifLabel')"
+          aria-haspopup="dialog"
+          :aria-expanded="gifOpen"
+          data-testid="notesThread.rail.gif"
+          @click="showGifs"
+        >
+          <span class="gif inline-flex items-center gap-xs font-mono">{{ t('notes.rail.gif') }}<UiIcon v-if="gifOpen" name="down" :size="14" /></span>
+        </UiComposerChip>
         <UiComposerChip
           key="tool-spoiler"
+          class="tool"
+          icon="eyeOff"
           :label="t('notes.rail.spoilerLabel')"
           :aria-pressed="spoiler"
-          :class="spoiler && 'is-on'"
           data-testid="notesThread.rail.spoiler"
           @click="spoiler = !spoiler"
         >
@@ -165,11 +178,17 @@ watch(chips, () => nextTick(measure))
 <style scoped>
 /* The rail: exactly one 34 px row above the capsule (the mock's `composer .rail`), margins its own. The row's height is fixed and
    nothing here animates it — the capsule beneath never moves, whatever the chips do. */
+.rail-frame {
+  height: calc(var(--size-touch) - var(--spacing-bar));
+  margin: 0 var(--spacing-xxs) var(--spacing-bar);
+}
+/* The scrollport must not clip the base chip's extended hit area. */
 .rail {
+  position: relative;
+  top: calc(var(--spacing-bar) / -2);
   display: flex;
   align-items: center;
-  height: 34px;
-  margin: 0 2px 10px;
+  height: var(--size-touch);
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
@@ -177,7 +196,7 @@ watch(chips, () => nextTick(measure))
 .rail-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--spacing-xs);
   min-width: 100%;
   width: max-content;
 }
@@ -196,11 +215,29 @@ watch(chips, () => nextTick(measure))
   border-radius: var(--radius-pill);
   background-color: var(--color-fill);
 }
-/* The tool chips are the base's (`UiComposerChip`); the active Spoiler one is marked in ink (pressed state, `aria-pressed` said too). */
-.rail-row :deep(.chip.is-on) {
-  background-color: var(--color-ink);
-  box-shadow: none;
-  color: var(--color-on-ink);
+.rail-row .tool {
+  min-width: var(--size-touch);
+  justify-content: center;
+  background-color: var(--color-fill);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--duration-quick) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
+}
+.rail-row .photo {
+  gap: 0;
+}
+.gif {
+  vertical-align: middle;
+  letter-spacing: 0.04em;
+}
+.rail-row .tool[aria-expanded='true'],
+.rail-row .tool[aria-pressed='true'] {
+  color: var(--color-accent-ink);
+  background-color: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-accent);
+}
+.rail-row .tool[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 46%, transparent);
 }
 /* Comings and goings (docs/MOTION.md, rule 1: arrive slow, leave fast — `standard` in, the shorter `exit` out) — and, the owner's
    emphasis, a real FLIP move for every sibling a chip shifts: the tools slide along with the references, nothing snaps. */
@@ -222,7 +259,7 @@ watch(chips, () => nextTick(measure))
   opacity: 0;
   transform: translateY(2px) scale(0.96);
 }
-.rail-chip-move {
+.rail-row .rail-chip-move {
   transition: transform var(--duration-standard) var(--ease-standard);
 }
 /* The row is the leaving chip's anchor (`position: absolute` above). */

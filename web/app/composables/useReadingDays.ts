@@ -34,6 +34,7 @@ export function useReadingDays(entry: () => LibraryEntry | null) {
 
   const days = computed(() => (sessionId.value ? (store.shown[sessionId.value] ?? null) : null))
   const loaded = computed(() => days.value !== null)
+  const loading = computed(() => !!sessionId.value && store.loading.has(sessionId.value))
   /** The read's days are being asked for again after a save or Undo. */
   const refreshing = computed(() => (sessionId.value ? store.refreshing[sessionId.value] === true : false))
   const pageCount = computed(() => {
@@ -88,6 +89,7 @@ export function useReadingDays(entry: () => LibraryEntry | null) {
   return {
     days,
     loaded,
+    loading,
     shown,
     hasHistory,
     pageCount,

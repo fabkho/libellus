@@ -39,6 +39,11 @@ describe('the Notes KLIPY adapter', () => {
     expect(result).toEqual({ data: null, error: 'gif_unavailable' })
   })
 
+  it('uses the Notes rate-limit wording for a provider HTTP 429', async () => {
+    const invoke: GifInvoke = async () => ({ data: null, error: new Error(), response: new Response(null, { status: 429 }) })
+    expect(await klipySearch(invoke, word)('', 1, 'booktok')).toEqual({ data: null, error: 'rate_limited' })
+  })
+
   it('maps a thrown request to offline and an invoke refusal to unknown', async () => {
     const thrown = vi.fn<GifInvoke>().mockRejectedValue(new Error('network down'))
     expect(await klipySearch(thrown, word)('cats', 1, 'trending')).toEqual({ data: null, error: 'offline' })

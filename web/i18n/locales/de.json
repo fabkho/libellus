@@ -12,7 +12,9 @@
     "today": "Heute · {date}",
     "yesterday": "Gestern · {date}",
     "chooseDay": "Tag wählen",
-    "offline": "Offline"
+    "offline": "Offline",
+    "chunkFailed": "Ein Teil der App konnte nicht geladen werden.",
+    "updateAndRetry": "Aktualisieren und nochmal versuchen"
   },
   "rating": {
     "label": "{value} von 5 Sternen",
@@ -549,6 +551,7 @@
     "addManually": "Manuell hinzufügen",
     "otherEdition": "Andere Ausgabe in deiner Bibliothek",
     "inLibrary": "In deiner Bibliothek",
+    "showAll": "Alle {count} anzeigen",
     "linkTo": "E-Book mit {title} verknüpfen",
     "linkOtherEdition": "E-Book mit deiner Ausgabe von {title} verknüpfen",
     "addAndLink": "{title} hinzufügen und E-Book verknüpfen",
@@ -2712,8 +2715,10 @@
     },
     "gif": {
       "trending": "Beliebt",
+      "booktok": "BookTok",
+      "hint": "Tippe auf ein GIF, um es zu senden",
       "search": "KLIPY durchsuchen",
-      "attribution": "Powered by KLIPY"
+      "attribution": "Powered by {brand}"
     },
     "media": {
       "dialog": "Foto oder GIF",

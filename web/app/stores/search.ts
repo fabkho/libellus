@@ -136,27 +136,65 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   /**
-   * The member's Library as search marks it: read when the search opens (it
-   * may have changed since), kept up to date by adds made from here.
+   * The member's Library as search marks it: the Library store's lists, refreshed
+   * only when stale (`FRESH_MS`, utils/fresh.ts) and shared with Home, Library and
+   * any read already on its way. Opening the palette no longer reads the whole
+   * Library again (perf, Search).
    */
   let library: Promise<LibraryEntry[]> | null = null
-  /** The Library as last read for search (`libraryEntries`), for her own group; null until read. */
+  let libraryEpoch = 0
+  let libraryLoading = false
+  /** The entries as the Library store holds them, the three Status lists every screen reads. */
+  function shelfEntries(shelf: ReturnType<typeof useLibraryStore>): LibraryEntry[] {
+    return [...shelf.wantToRead, ...shelf.reading, ...shelf.finished]
+  }
+  /** The Library as search last snapshotted from the Library store (`libraryEntries`), for her own group; null until read. */
   const ownLibrary = shallowRef<LibraryEntry[] | null>(null)
   function libraryEntries(): Promise<LibraryEntry[]> {
     if (!library) {
-      const reading: Promise<LibraryEntry[]> = catalogue
-        ? catalogue.libraryEntries().then(
-            (entries) => {
-              ownLibrary.value = entries
-              return entries
-            },
-            () => ((library = null), []),
-          )
-        : Promise.resolve([])
+      const shelf = useLibraryStore()
+      const epoch = ++libraryEpoch
+      // The store's lists stand in at once; a stale refresh replaces them when it lands.
+      ownLibrary.value = shelfEntries(shelf)
+      libraryLoading = true
+      const reading: Promise<LibraryEntry[]> = shelf.load({ ifStale: true }).then(
+        () => {
+          const entries = shelfEntries(shelf)
+          if (epoch !== libraryEpoch) return entries
+          libraryLoading = false
+          ownLibrary.value = entries
+          return entries
+        },
+        () => {
+          if (epoch === libraryEpoch) {
+            libraryLoading = false
+            library = null
+          }
+          return []
+        },
+      )
       library = reading
     }
     return library
   }
+
+  // The Library changed while the palette is open (a change here, another edition,
+  // the outbox drained, another device's add after the window): her own group and
+  // the entries search marks follow the Library store's lists.
+  watch(
+    () => {
+      if (!isOpen.value) return null
+      const shelf = useLibraryStore()
+      return [shelf.wantToRead, shelf.reading, shelf.finished] as const
+    },
+    () => {
+      if (!isOpen.value) return
+      const shelf = useLibraryStore()
+      const entries = shelfEntries(shelf)
+      ownLibrary.value = entries
+      if (!libraryLoading && library) library = Promise.resolve(entries)
+    },
+  )
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let inFlight: AbortController | null = null
@@ -272,7 +310,12 @@ export const useSearchStore = defineStore('search', () => {
   /** After an add, the hit shows its status instead of the +, and its other editions say she has one. */
   function markAdded(entry: LibraryEntry) {
     // Not read yet: the next read finds the entry in the database anyway.
-    if (library) library = library.then((entries) => [entry, ...entries.filter((e) => e.id !== entry.id)])
+    if (library)
+      library = library.then((entries) => {
+        const next = [entry, ...entries.filter((e) => e.id !== entry.id)]
+        if (ownLibrary.value) ownLibrary.value = [entry, ...ownLibrary.value.filter((e) => e.id !== entry.id)]
+        return next
+      })
     if (ownLibrary.value) ownLibrary.value = [entry, ...ownLibrary.value.filter((e) => e.id !== entry.id)]
     const added = new Set(editionKeys(entry.book))
     const work = workKey(entry.book)
@@ -288,7 +331,12 @@ export const useSearchStore = defineStore('search', () => {
 
   /** After a removal from the Library, the hit is a Book to add again, and no longer an edition she has. */
   function markRemoved(entryId: string) {
-    if (library) library = library.then((entries) => entries.filter((e) => e.id !== entryId))
+    if (library)
+      library = library.then((entries) => {
+        const next = entries.filter((e) => e.id !== entryId)
+        if (ownLibrary.value) ownLibrary.value = ownLibrary.value.filter((e) => e.id !== entryId)
+        return next
+      })
     if (ownLibrary.value) ownLibrary.value = ownLibrary.value.filter((e) => e.id !== entryId)
     for (const hit of hits.value) {
       if (hit.entry?.id === entryId) hit.entry = null
@@ -312,6 +360,8 @@ export const useSearchStore = defineStore('search', () => {
     fromLibrary.value = false
     seen.clear()
     library = null
+    libraryLoading = false
+    libraryEpoch++
     ownLibrary.value = null
   }
 

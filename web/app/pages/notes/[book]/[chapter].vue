@@ -184,10 +184,12 @@ const gifSearch: GifSearch = async (q, page, feed) => {
   const result = await store.searchGifs(q, page, feed, locale.value)
   return result.error !== null ? { data: null, error: t(noteErrorKey(result.error)) } : { data: result.data, error: null }
 }
-const gifFeeds = computed(() => [{ key: 'trending', label: t('notes.gif.trending'), query: '' }])
+const composerDock = useTemplateRef<HTMLElement>('composerDock')
+const gifFeeds = computed(() => ({ trending: t('notes.gif.trending'), booktok: t('notes.gif.booktok') }))
 
 /** A picked GIF: one optimistic bubble at the audience and spoiler of the draft (`store.sendGif`). */
 async function pickGif(gif: GifItem) {
+  if (!gifOpen.value) return
   gifOpen.value = false
   const sent = await store.sendGif(room.value!.id, chapter.value!.id, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
     replyTo: replyTo.value?.id ?? null,
@@ -671,34 +673,26 @@ onMounted(() => {
           </button>
         </div>
       </div>
-      <template v-else>
-      <!-- The line over the capsule while the note is on Everyone: it describes the state, it does not nag (no sheet, no dialog). -->
-      <p v-if="level === 'public'" class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-ink-muted" role="status" data-testid="notes.level.notice">{{ t('notes.level.publicNotice') }}</p>
-      <!-- The preview strip (docs/plans/page-refs.md, slice 2; components/notes/PageRefStrip.vue): the page or line references her draft
-           holds, as the chips the thread draws, over the capsule and under the Everyone line — a line of the composer, not of the thread.
-           It only reads the draft (utils/pageRefs.ts): the field's value is untouched and nothing inside it changes. The edit bar above is
-           left out of this slice on purpose: it is a compact capsule rewriting one existing note, not the new-note composer. -->
-      <!-- The shared rail (docs/plans/composer-rail.md; components/notes/NotesComposerRail.vue): the page or line references her draft
-           holds lead, the tool chips follow, one 34 px row above the capsule that is always there — so the capsule's place never
-           changes. It only reads the draft (utils/pageRefs.ts): the field's value is untouched and nothing inside it changes. The edit
-           bar above is left out on purpose: it is a compact capsule rewriting one existing note, not the new-note composer. -->
-      <NotesComposerRail v-model:draft="text" v-model:spoiler="spoiler" @photo="pickPhoto" @gif="gifOpen = true" />
-      <UiComposer
-        v-model="text"
-        v-model:send-as="sendAs"
-        :send-options="sendOptions"
-        :placeholder="isEnd ? t('notes.thread.placeholderEnd') : t('notes.thread.placeholder', { n: chapter?.position ?? '' })"
-        :label="t('notes.thread.composerLabel')"
-        :max="2000"
-        :quote="replyChip"
-        :voice-max-ms="voiceMaxMs"
-        testid="notesThread"
-        @send="send"
-        @voice="sendVoice"
-        @voice-error="notice = $event"
-        @cancel-quote="replyTo = null"
-      />
-      </template>
+      <div v-else ref="composerDock">
+        <!-- The line over the capsule while the note is on Everyone: it describes the state, it does not nag (no sheet, no dialog). -->
+        <p v-if="level === 'public'" class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-ink-muted" role="status" data-testid="notes.level.notice">{{ t('notes.level.publicNotice') }}</p>
+        <NotesComposerRail v-model:draft="text" v-model:spoiler="spoiler" :gif-open="gifOpen" @photo="pickPhoto" @gif="gifOpen = true" />
+        <UiComposer
+          v-model="text"
+          v-model:send-as="sendAs"
+          :send-options="sendOptions"
+          :placeholder="isEnd ? t('notes.thread.placeholderEnd') : t('notes.thread.placeholder', { n: chapter?.position ?? '' })"
+          :label="t('notes.thread.composerLabel')"
+          :max="2000"
+          :quote="replyChip"
+          :voice-max-ms="voiceMaxMs"
+          testid="notesThread"
+          @send="send"
+          @voice="sendVoice"
+          @voice-error="notice = $event"
+          @cancel-quote="replyTo = null"
+        />
+      </div>
     </template>
 
     <UiConfirm
@@ -735,16 +729,17 @@ onMounted(() => {
     />
   </UiChatThread>
 
-  <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF picker sheet (KLIPY through `klipy-gif`), and the
+  <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF palette (KLIPY through `klipy-gif`), and the
        full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
   <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" tabindex="-1" aria-hidden="true" :aria-label="t('notes.rail.photoLabel')" data-testid="notesThread.photoInput" @change="photoPicked" />
-  <UiGifPicker
+  <NotesGifPicker
     v-model:open="gifOpen"
+    :dock="composerDock"
     :search="gifSearch"
     :feeds="gifFeeds"
     :placeholder="t('notes.gif.search')"
-    :attribution="t('notes.gif.attribution')"
-    testid="notesThread.gif"
+    :hint="t('notes.gif.hint')"
+    :close-label="t('notes.media.close')"
     @pick="pickGif"
   />
   <UiMediaViewer

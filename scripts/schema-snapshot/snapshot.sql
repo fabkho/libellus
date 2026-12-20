@@ -166,6 +166,7 @@ with
     ('private.room_messages_check', 'social'),
     ('private.room_messages_replies_check', 'social'),
     ('private.room_sections_order', 'social'),
+    ('private.shelf_book_json', 'social'),
     ('private.social_book_json', 'social'),
     ('private.social_ensure', 'social'),
     ('private.social_of', 'social'),

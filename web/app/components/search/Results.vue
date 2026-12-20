@@ -24,7 +24,7 @@ import { useLibraryStore } from '~/stores/library'
 import { useCollectionsStore } from '~/stores/collections'
 import { useManualStore } from '~/stores/manual'
 import { useSearchStore, type SearchHit } from '~/stores/search'
-import { SEARCH_DEBOUNCE_MS } from '~/data/search'
+import { OWN_GROUP_INITIAL, ownGroupShown, SEARCH_DEBOUNCE_MS } from '~/data/search'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -107,6 +107,18 @@ const nearby = useNearView(list)
 const room = usePaletteRoom()
 
 const stale = computed(() => search.outdated)
+/**
+ * Her own group renders bounded at first (`OWN_GROUP_INITIAL`, perf Search): the
+ * best matches, then "Show all n". The logical `search.own` stays whole for
+ * matching, other editions and (while linking) the edition picker.
+ */
+const allOwn = ref(false)
+const shownOwn = computed(() => ownGroupShown(search.own, allOwn.value))
+const moreOwn = computed(() => !allOwn.value && search.own.length > OWN_GROUP_INITIAL)
+watch(
+  () => search.query,
+  () => (allOwn.value = false),
+)
 /** An ISBN found its edition already: no hint to search one. */
 const isbnQuery = computed(() => parseIsbn(search.answered) !== null)
 const state = computed(() => {
@@ -198,7 +210,7 @@ watch(
       <li v-if="search.own.length" class="own" data-testid="search.own">
         <div class="flex flex-col-reverse">
           <SearchResultRow
-            v-for="(hit, index) in search.own"
+            v-for="(hit, index) in shownOwn"
             :key="hit.key"
             :hit="hit"
             :ref="nearby.observe"
@@ -213,6 +225,17 @@ watch(
             @pick="pick(hit)"
             @add="add(hit)"
           />
+          <!-- After the bounded rows in the reversed list: as the group is bottom-anchored, this sits under the
+               eyebrow and the rest of the rows grow below it when tapped. -->
+          <button
+            v-if="moreOwn"
+            type="button"
+            class="flex min-h-(--size-touch) items-center gap-xxs px-md text-left text-footnote text-ink-muted active:bg-fill"
+            data-testid="search.ownAll"
+            @click="allOwn = true"
+          >
+            {{ t('search.showAll', { count: search.own.length }) }}<UiIcon name="down" :size="13" />
+          </button>
           <h3 class="eyebrow px-md pt-ms pb-xxs" data-testid="search.ownLabel">{{ t('search.inLibrary') }}</h3>
         </div>
       </li>

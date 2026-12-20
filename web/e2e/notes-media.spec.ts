@@ -157,15 +157,41 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     await ida.getByTestId('notesThread.rail.gif').click()
     await expect(ida.getByTestId('notesThread.gif.gifPicker')).toBeVisible()
     await expect(ida.getByTestId('notesThread.gif.gifSearch')).toHaveAttribute('placeholder', en.notes.gif.search)
-    await expect(ida.getByTestId('notesThread.gif.gifAttribution')).toHaveText(en.notes.gif.attribution)
+    await expect(ida.getByTestId('notesThread.gif.gifAttribution')).toHaveText(en.notes.gif.attribution.replace('{brand}', 'KLIPY'))
     await expect(ida.getByTestId('notesThread.gif.gifFeed')).toHaveAttribute('data-feed', 'trending')
     await expect(ida.getByTestId('notesThread.gif.gifFeed')).toHaveAttribute('aria-checked', 'true')
     await expect(ida.getByTestId('notesThread.gif.gif')).toHaveCount(1)
     expect(asked[0]).toEqual({ q: '', page: 1, feed: 'trending', locale: 'us' })
+    const gifChip = ida.getByTestId('notesThread.rail.gif')
+    const booktok = ida.getByTestId('notesThread.gif.gifFeed.booktok')
+    await expect(gifChip).toHaveAttribute('aria-expanded', 'true')
+    await expect(ida.getByTestId('notesThread.gif.gifHint')).toHaveText(en.notes.gif.hint)
+    await expect(booktok).toHaveAccessibleName(en.notes.gif.booktok)
+    await booktok.check()
+    await expect.poll(() => asked.some((body) => body.feed === 'booktok')).toBe(true)
+    expect(asked.find((body) => body.feed === 'booktok')).toEqual({ q: '', page: 1, feed: 'booktok', locale: 'us' })
+    await expect(ida.getByTestId('notesThread.gif.gifFeed')).toHaveAttribute('aria-checked', 'false')
+    await ida.getByTestId('notesThread.gif.gifSearch').press('Escape')
+    await expect(gifChip).toHaveAttribute('aria-expanded', 'false')
+    await expect(gifChip).toBeFocused()
+    await gifChip.click()
+    await expect(ida.getByTestId('notesThread.gif.gifFeed')).toHaveAttribute('aria-checked', 'true')
     await ida.getByTestId('notesThread.gif.gifSearch').fill('Freude')
     await expect.poll(() => asked.some((body) => body.q === 'Freude')).toBe(true)
     expect(asked.find((body) => body.q === 'Freude')).toMatchObject({ page: 1, feed: 'trending', locale: 'us' })
-    await ida.getByTestId('notesThread.gif.gif').click()
+    // Motion on: the palette fades out over ~200 ms. A second tap in that fade must not send a second GIF: the leaving panel is
+    // inert and pickGif ignores a palette already closed.
+    await ida.emulateMedia({ reducedMotion: 'no-preference' })
+    await ida.evaluate(() => {
+      const tile = document.querySelector('[data-testid="notesThread.gif.gif"]')!
+      const panel = document.querySelector('[data-testid="notesThread.gif.gifPicker"]')!
+      tile.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      requestAnimationFrame(() => {
+        if (!panel.isConnected) throw new Error('the palette left before the second tap')
+        if (!panel.closest('[inert]')) throw new Error('the leaving palette was not inert')
+        tile.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+    })
     await expect(ida.getByTestId('notesThread.gif.gifPicker')).toHaveCount(0)
     await expect.poll(async () => (await gifRows(idaMember.id)).length).toBe(1)
     const gif = (await gifRows(idaMember.id))[0]!

@@ -11,6 +11,8 @@ import {
   isAbort,
   isbnFromArtwork,
   libraryGroup,
+  OWN_GROUP_INITIAL,
+  ownGroupShown,
   plainText,
   splitAuthors,
   storefrontsFor,
@@ -883,5 +885,27 @@ describe('her own Books first ("In your Library", #131)', () => {
   it('looking for an ebook file\'s Book, holds her books by the file\'s author too', () => {
     expect(titles(libraryGroup(library, 'Shadow & Claw Gene Wolfe', [], { byAuthor: true }))).toEqual(['The Shadow of the Torturer'])
     expect(titles(libraryGroup(library, 'Shadow & Claw Gene Wolfe'))).toEqual([])
+  })
+})
+
+describe('the bounded "In your Library" group (perf, Search)', () => {
+  const many = Array.from({ length: 25 }, (_, i) =>
+    entry(catalogueBook({ id: `b-${i}`, title: `Book ${i}`, authors: ['A. Writer'], appleId: null, isbn13: null }), 'finished'),
+  )
+
+  it('renders only the best 20 at first, and all 25 once shown, while the logical group stays whole', () => {
+    const group = libraryGroup(many, 'book')
+    // The logical group keeps every match for matching, other editions and ebook linking.
+    expect(group).toHaveLength(25)
+    expect(OWN_GROUP_INITIAL).toBe(20)
+    expect(ownGroupShown(group, false)).toHaveLength(20)
+    expect(ownGroupShown(group, false)).toEqual(group.slice(0, 20))
+    expect(ownGroupShown(group, true)).toEqual(group)
+  })
+
+  it('shows a group of 20 or fewer whole without a Show all row', () => {
+    const group = libraryGroup(many.slice(0, OWN_GROUP_INITIAL), 'book')
+    expect(group).toHaveLength(20)
+    expect(ownGroupShown(group, false)).toEqual(group)
   })
 })
