@@ -7,23 +7,26 @@
 // (issue #60: an ebook's pages follow the font size) until Done hands back, with
 // how far the wheel has moved ("+24") and Pages | Percent when the Book has a page
 // count. A Book without one counts in percent, with "Count in pages" to give it
-// one. Last, how the read ends, two rows of one group: Finish, for the evening the
-// book ends, and DNF under it, for the one she puts it down (the book page no
-// longer carries either). Each saves the progress first, then its own sheet takes
-// over. A refusal stays in the sheet and Save tries again.
+// one. Last, how the read ends: a group of two rows — Finish (lit, the Finish sheet) and DNF
+// (outline, the DNF sheet), the book page carrying neither — and under it, Today only, a quiet
+// destructive Stop reading action (a confirm first; it removes the read and its progress through
+// `delete_session`, saving nothing first). Finish and DNF save the progress first; a refusal stays
+// in the sheet and Save tries again.
 //
 // Progress on an earlier day (plan docs/plans/backdated-progress.md §3): "Today · Yesterday · Pick a day…" under the
 // Book switch the sheet to a day she forgot to update (`reading.progressDay`). The title names the day, "Between
 // Fri · p. 170 and Sun · p. 188" takes the place of Last time (the range the wheel may move in), the wheel opens on
 // where the day ended (or where the day before did) and runs only inside that range, "+8" counts from the day's
-// start, and a quiet line says what else changes. The total and Finish / DNF are Today's: they end the read today.
+// start, and a quiet line says what else changes. The total, Finish / DNF and Stop reading are Today's: they end or remove the read today.
 // A day that has an entry can be removed here, behind a confirm. A polite status says the day and its range, because
 // a changed dialog title is not read again.
 import { PAGE_CEILING, pageCountOf, progressOf, progressValueOf, type ProgressMode } from '~/data/progress'
 import { amountOf, effectOf, unitOf, valueIn, type DayContext } from '~/data/progressDays'
 import { dayRangeOf, offersDays } from '~/data/progressDayView'
+import { stopDestinationOf } from '~/data/stopReading'
 import { isoDay } from '~/utils/dates'
 import { useReadingStore } from '~/stores/reading'
+import { useHistoryStore } from '~/stores/history'
 import { stepTick } from '#layers/ui/app/utils/haptics'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -31,6 +34,9 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
 
 const { t, n } = useI18n()
 const reading = useReadingStore()
+const history = useHistoryStore()
+// Stopping a read deletes it (online-only, like Edit read → Delete this read), while saving progress works offline.
+const online = useOnline()
 // Saving works offline too: it waits to sync (#93).
 const text = useProgressText()
 
@@ -43,10 +49,13 @@ const open = computed({
 
 // Kept while the sheet slides away, so it does not empty mid-exit.
 const entry = ref(reading.progressing)
+// The Stop reading confirm (Today's sheet only): closed when the sheet closes or the read is gone.
+const stopConfirming = ref(false)
 watch(
   () => reading.progressing,
   (value) => {
     if (value) entry.value = value
+    else stopConfirming.value = false
   },
 )
 
@@ -167,6 +176,42 @@ function askRemove() {
 }
 async function remove() {
   if (await reading.removeProgressDay()) confirming.value = false
+}
+
+// Stop reading (Today only): the quiet destructive action under Finish and DNF. It never saves the wheel:
+// the open read and its progress go together through the same `delete_session` as Edit read → Delete this read.
+const stopText = ref('')
+const stopOpen = computed({
+  get: () => stopConfirming.value,
+  set: (value) => {
+    stopConfirming.value = value
+    if (!value && !reading.progressBusy) reading.progressError = null
+  },
+})
+/** The confirm's second sentence, from the entry's reads left once this one goes. */
+const STOP_SENTENCE = {
+  only: 'book.progress.stopConfirm.only',
+  finished: 'book.progress.stopConfirm.finished',
+  dnf: 'book.progress.stopConfirm.dnf',
+} as const
+async function askStop() {
+  const now = entry.value
+  if (!now?.latestSession || reading.progressBusy || editingTotal.value || earlier.value) return
+  reading.progressError = null
+  stopText.value = t('book.progress.stopConfirm.text')
+  stopConfirming.value = true
+  // Where the Book goes is decided by its remaining reads, not the latest session alone: load its history first
+  // when this screen does not hold it yet (Home and the Library cards open the sheet without the History list).
+  if (!history.sessions.has(now.id)) await history.load(now.id, { share: true })
+  if (!stopConfirming.value || reading.progressing?.id !== now.id) return
+  const base = t('book.progress.stopConfirm.text')
+  const destination = stopDestinationOf(history.readsOf(now), now.latestSession.id)
+  const sentence = destination ? t(STOP_SENTENCE[destination]) : ''
+  stopText.value = sentence ? `${base} ${sentence}` : base
+}
+async function stopRead() {
+  if (reading.progressBusy) return
+  if (await reading.stopReading()) stopConfirming.value = false
 }
 
 // What assistive tech reads for the wheel: the value in words ("p. 212 of 608", "45 %").
@@ -359,8 +404,8 @@ watch(
         {{ t('book.progress.totalHint') }}
       </p>
 
-      <!-- How the read ends, both behind a save of where she is: Finish (the Finish sheet), and
-           under it DNF (the DNF sheet). One group of two rows, their buttons one width. -->
+      <!-- How the read ends, both behind a save of where she is: Finish (the Finish sheet, lit) and
+           under it DNF (the DNF sheet, outline). One group of two rows, their buttons one width. -->
       <div v-if="!editingTotal && !earlier" class="mt-sm grid grid-cols-[1fr_auto] overflow-hidden rounded-md bg-fill edge-faint">
         <div class="end col-span-2 grid grid-cols-subgrid items-center gap-ms px-inset py-ms" data-testid="progress.finishRow">
           <span class="flex min-w-0 flex-col gap-xxs">
@@ -370,7 +415,7 @@ watch(
             </span>
           </span>
           <UiButton
-            :tone="reading.progressAtEnd ? 'primary' : 'quiet'"
+            tone="primary"
             size="sm"
             :disabled="reading.progressBusy"
             data-testid="progress.finish"
@@ -384,12 +429,46 @@ watch(
             <span class="text-body">{{ t('book.progress.notFinishing') }}</span>
             <span class="text-caption text-ink-faint" data-testid="progress.abandonHint">{{ t('book.progress.abandonHint') }}</span>
           </span>
-          <UiButton tone="quiet" size="sm" :disabled="reading.progressBusy" data-testid="progress.abandon" @click="reading.abandonFromProgress()">
+          <UiButton tone="secondary" size="sm" :disabled="reading.progressBusy" data-testid="progress.abandon" @click="reading.abandonFromProgress()">
             <UiIcon name="slash" :size="14" />{{ t('book.abandon') }}
           </UiButton>
         </div>
       </div>
 
+      <!-- Stop reading (Today only), outside the group: quiet destructive text with the stop icon and a 44 pt
+           target. It asks first (UiConfirm) and removes the read and its progress without saving the wheel. -->
+      <div v-if="!editingTotal && !earlier" class="mt-xs flex justify-center">
+        <button
+          type="button"
+          class="stop-action inline-flex min-h-(--size-touch) items-center justify-center gap-xs rounded-pill px-ms text-body font-medium text-error disabled:opacity-50"
+          :disabled="reading.progressBusy || !online"
+          data-testid="progress.stop"
+          @click="askStop"
+        >
+          <template v-if="online">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="shrink-0"
+              style="stroke-width: var(--stroke-icon)"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <path d="M9 9l6 6" />
+              <path d="M15 9l-6 6" />
+            </svg>
+            {{ t('book.progress.stopAction') }}
+          </template>
+          <template v-else>
+            <UiIcon name="offline" :size="14" />{{ t('common.offline') }}
+          </template>
+        </button>
+      </div>
       <!-- What saving does beyond the day: the polite live region stays, its line comes and goes. -->
       <div role="status" aria-live="polite" data-testid="progress.effect">
         <UiReveal :show="Boolean(effect)">
@@ -405,7 +484,7 @@ watch(
         </UiButton>
       </div>
 
-      <p v-if="reading.progressError && !confirming" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="progress.failure">
+      <p v-if="reading.progressError && !confirming && !stopConfirming" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="progress.failure">
         {{ t(`library.error.${reading.progressError}`) }}
       </p>
       <div class="h-sm" />
@@ -423,6 +502,19 @@ watch(
     testid="removeDay"
     @confirm="remove"
   />
+
+  <UiConfirm
+    v-model:open="stopOpen"
+    :title="t('book.progress.stopTitle')"
+    :text="stopText"
+    :action="reading.progressBusy ? t('book.progress.stopConfirm.busy') : t('book.progress.stopConfirm.action')"
+    :cancel-label="t('book.progress.stopKeep')"
+    :busy="reading.progressBusy"
+    :offline="!online"
+    :error="reading.progressError ? t(`library.error.${reading.progressError}`) : null"
+    testid="stopReading"
+    @confirm="stopRead"
+  />
 </template>
 
 <style scoped>
@@ -438,6 +530,12 @@ watch(
   height: var(--stroke-hairline);
   content: '';
   background: var(--color-hairline-strong);
+}
+
+/* Stop reading: a quiet text action with a 44 pt target and no tap highlight. */
+.stop-action {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* − and +: round 44 pt targets on a hairline ring, darker while pressed. */

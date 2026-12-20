@@ -491,7 +491,7 @@ test.describe('accessibility, the keyboard', { tag: '@full' }, () => {
     await expect(start).toBeFocused()
   })
 
-  test('a Book being read has one action; Finish and DNF follow each other in its sheet, and focus comes back to it', async ({ page }) => {
+  test('a Book being read has one action; Finish, DNF and Stop reading follow each other in its sheet, and focus comes back to it', async ({ page }) => {
     const member = await signedIn(page)
     await seed(page, member.client)
     await page.getByTestId('home.entry').first().click()
@@ -502,12 +502,12 @@ test.describe('accessibility, the keyboard', { tag: '@full' }, () => {
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('progress')).toBeVisible()
     await untilStill(page)
-    // Finish, then DNF under it: next to each other in the focus order, as they are read (WebKit's
-    // Tab skips buttons, like Safari's default, so the order is read from the document).
+    // Finish, then DNF under it, then Stop reading under the group: next to each other in the focus order,
+    // as they are read (WebKit's Tab skips buttons, like Safari's default, so the order is read from the document).
     const order = await page.getByTestId('progress').evaluate((sheet) =>
       [...sheet.querySelectorAll<HTMLElement>('button:not([disabled]), input, [tabindex]:not([tabindex="-1"])')].map((el) => el.dataset.testid),
     )
-    expect(order.slice(-2)).toEqual(['progress.finish', 'progress.abandon'])
+    expect(order.slice(-3)).toEqual(['progress.finish', 'progress.abandon', 'progress.stop'])
     await page.getByTestId('progress.abandon').focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('abandon')).toBeVisible()

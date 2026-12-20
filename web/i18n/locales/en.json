@@ -663,6 +663,17 @@
       "finishHint": "Saves your progress first.",
       "notFinishing": "Not finishing it?",
       "abandonHint": "Stops the read where you are.",
+      "stopAction": "Stop reading",
+      "stopKeep": "Keep reading",
+      "stopTitle": "Stop reading?",
+      "stopConfirm": {
+        "text": "This removes the read, its progress and its reading days.",
+        "only": "It's the only read, so the book goes back to Want to read.",
+        "finished": "The book goes back to Finished.",
+        "dnf": "The book goes back to DNF.",
+        "action": "Remove read",
+        "busy": "Removing…"
+      },
       "undo": "Undo",
       "undoLabel": "Undo {change}",
       "saved": "Progress saved, {change}. Undo is beside it for a few seconds.",

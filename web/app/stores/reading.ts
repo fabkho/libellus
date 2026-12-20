@@ -20,6 +20,7 @@ import {
 import { dayBoundsOf, type DayBounds } from '~/data/progressDays'
 import { isoDay } from '~/utils/dates'
 import { useLibraryStore } from '~/stores/library'
+import { useHistoryStore } from '~/stores/history'
 import { useProgressDaysStore, type DayOp } from '~/stores/progressDays'
 import { useSessionStore } from '~/stores/session'
 
@@ -567,6 +568,40 @@ export const useReadingStore = defineStore('reading', () => {
     return entry
   }
 
+  /**
+   * Stop reading in the sheet (the quiet destructive action under Finish and DNF, Today only): the open
+   * read is deleted through `delete_session` exactly as the Edit read sheet's Delete this read does, and
+   * the entry follows what is left of its history (Want to read / Finished / DNF). The wheel's progress
+   * is NOT saved first: the read and its progress go together. Same failure, waiting and online-only rule
+   * as that delete: a refusal stays here with `progressError`, and the sheet opens again on retry.
+   */
+  async function stopReading(): Promise<LibraryEntry | null> {
+    const entry = progressing.value
+    const read = entry?.latestSession
+    const repo = library.library()
+    if (!entry || !read || read.outcome || !repo || progressBusy.value) return null
+    if (progressDay.value || progressEditing.value === 'total') return null
+    progressBusy.value = true
+    progressError.value = null
+    try {
+      const result = await repo.deleteSession(entry.id, read.id)
+      if (result.error) {
+        progressError.value = result.error
+        return null
+      }
+      library.entryChanged(result.data)
+      progressDays.refresh(result.data.latestSession?.id)
+      await useHistoryStore().load(entry.id)
+      progressing.value = null
+      progressDay.value = null
+      progressSeedPending = false
+      forgetUndo()
+      return result.data
+    } finally {
+      progressBusy.value = false
+    }
+  }
+
   function reset() {
     progressing.value = null
     progressDay.value = null
@@ -649,6 +684,7 @@ export const useReadingStore = defineStore('reading', () => {
     undoProgress,
     finishFromProgress,
     abandonFromProgress,
+    stopReading,
     reset,
   }
 })

@@ -663,6 +663,17 @@
       "finishHint": "Speichert zuerst deinen Fortschritt.",
       "notFinishing": "Liest du nicht weiter?",
       "abandonHint": "Beendet die Lektüre an dieser Stelle.",
+      "stopAction": "Lesen einstellen",
+      "stopKeep": "Weiterlesen",
+      "stopTitle": "Lesen einstellen?",
+      "stopConfirm": {
+        "text": "Entfernt diese Lektüre, ihren Fortschritt und ihre Lesetage.",
+        "only": "Es ist die einzige Lektüre, daher geht das Buch zurück zu „Möchte ich lesen“.",
+        "finished": "Das Buch geht zurück auf „Gelesen“.",
+        "dnf": "Das Buch geht zurück auf „Abgebrochen“.",
+        "action": "Lektüre entfernen",
+        "busy": "Entferne …"
+      },
       "undo": "Rückgängig",
       "undoLabel": "{change} rückgängig machen",
       "saved": "Fortschritt gespeichert, {change}. Daneben kannst du es einige Sekunden lang rückgängig machen.",
