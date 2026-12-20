@@ -13,7 +13,7 @@ import { isPublicPath } from '@/utils/publicPath'
  */
 describe('the public addresses', () => {
   it('lets the privacy notice and the reading pages be opened signed out', () => {
-    for (const path of ['/privacy', '/privacy/', '/r/some-token', '/r/some-token/book/1']) expect(isPublicPath(path), path).toBe(true)
+    for (const path of ['/privacy', '/privacy/', '/delete-account', '/delete-account/', '/r/some-token', '/r/some-token/book/1']) expect(isPublicPath(path), path).toBe(true)
   })
 
   it('lets the imprint be opened signed out only once it is on', () => {
@@ -21,7 +21,7 @@ describe('the public addresses', () => {
   })
 
   it('keeps everything else behind the sign-in, lookalikes included', () => {
-    for (const path of ['/', '/library', '/profile', '/privacy-policy', '/imprints', '/book/privacy', '/rx', '/f/abc', '/share', '/sign-in']) {
+    for (const path of ['/', '/library', '/profile', '/privacy-policy', '/imprints', '/book/privacy', '/rx', '/f/abc', '/share', '/sign-in', '/delete-accounts', '/account/delete']) {
       expect(isPublicPath(path), path).toBe(false)
     }
   })
@@ -30,7 +30,7 @@ describe('the public addresses', () => {
 describe('the imprint, postponed', () => {
   it('is off for the friends round, and the pages that are on follow the constant', () => {
     expect(IMPRINT_ENABLED).toBe(false)
-    expect(Object.keys(ACTIVE_DOCUMENTS)).toEqual(IMPRINT_ENABLED ? ['privacy', 'imprint'] : ['privacy'])
+    expect(Object.keys(ACTIVE_DOCUMENTS)).toEqual(IMPRINT_ENABLED ? ['privacy', 'deletion', 'imprint'] : ['privacy', 'deletion'])
   })
 
   it('leaves no trace of it in the privacy notice while it is off', () => {
@@ -88,7 +88,7 @@ describe('the texts', () => {
     const texts = blocks.flatMap((b: LegalBlock) => ('p' in b ? [b.p] : 'ul' in b ? b.ul : b.lines))
     const hrefs = texts.flatMap((text) => parseInline(text).flatMap((part) => (part.kind === 'link' ? [part.href] : [])))
     expect(hrefs.length).toBeGreaterThan(0)
-    for (const href of hrefs.filter(isAppPath)) expect(['/privacy', '/imprint'], href).toContain(href)
+    for (const href of hrefs.filter(isAppPath)) expect(['/privacy', '/delete-account', '/imprint'], href).toContain(href)
     for (const href of hrefs.filter((h) => !isAppPath(h))) expect(href).toMatch(/^(https:\/\/|mailto:)/)
   })
 })

@@ -21,8 +21,8 @@
     "path": "~/.android-keys/betterreads-upload.jks",
     "alias": "betterreads-upload"
   },
-  "appVersion": "1.38.0",
-  "appVersionCode": 13800,
+  "appVersion": "1.60.1",
+  "appVersionCode": 16001,
   "shortcuts": [
     {
       "name": "Search",

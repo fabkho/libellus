@@ -75,7 +75,7 @@ describe('signedOutDestination', () => {
   })
 
   it('lets the access screens, the public reading pages and the privacy notice be', () => {
-    for (const path of ['/sign-in', '/sign-in/', '/sign-up', '/r/some-token', '/r/some-token/book/1', '/privacy', '/privacy/']) {
+    for (const path of ['/sign-in', '/sign-in/', '/sign-up', '/r/some-token', '/r/some-token/book/1', '/privacy', '/privacy/', '/delete-account', '/delete-account/']) {
       expect(signedOutDestination(at(path), { pending: false, storage: storage() })).toBeUndefined()
     }
     expect(signedOutDestination(at('/verify'), { pending: true, storage: storage() })).toBeUndefined()

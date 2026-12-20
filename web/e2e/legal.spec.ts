@@ -11,8 +11,9 @@ import { expectAccessible, openProfile, signedIn } from './support'
  * where they sit, never a sentence of them.
  */
 const PRIVACY = { path: '/privacy', page: 'privacy', title: { en: 'Privacy notice', de: 'Datenschutzerklärung' } } as const
+const DELETION = { path: '/delete-account', page: 'deletion', title: { en: 'Delete your account', de: 'Konto löschen' } } as const
 const IMPRINT = { path: '/imprint', page: 'imprint', title: { en: 'Imprint', de: 'Impressum' } } as const
-const PAGES = IMPRINT_ENABLED ? [PRIVACY, IMPRINT] : [PRIVACY]
+const PAGES = IMPRINT_ENABLED ? [PRIVACY, DELETION, IMPRINT] : [PRIVACY, DELETION]
 
 for (const { path, page: name, title } of PAGES) {
   test(`${path} opens signed out, in English and in German, and the switch changes the text and the address`, async ({ page }) => {
@@ -57,6 +58,19 @@ test('the notice and the imprint link to each other and keep the language', asyn
   await page.getByTestId('legal.privacy').click()
   await expect(page).toHaveURL(/\/privacy\/?$/)
   await expect(page.getByTestId('legal.title')).toBeVisible()
+})
+
+test('the deletion page shows the email route and links back to the privacy notice in the same language', async ({ page }) => {
+  await page.goto('/privacy?lang=de')
+  await expect(page.getByTestId('legal.title')).toHaveText('Datenschutzerklärung')
+  await page.locator('[data-testid="legal.link"][href^="/delete-account"]').first().click()
+  await expect(page).toHaveURL(/\/delete-account\/?\?lang=de$/)
+  const email = page.locator('[data-testid="legal.link"][href^="mailto:"]').first()
+  await expect(email).toBeVisible()
+  await expect(email).toHaveAttribute('href', 'mailto:privacy@fabkho.dev')
+  await page.locator('[data-testid="legal.link"][href^="/privacy"]').first().click()
+  await expect(page).toHaveURL(/\/privacy\/?\?lang=de$/)
+  await expect(page.getByTestId('legal.title')).toHaveText('Datenschutzerklärung')
 })
 
 test('the privacy notice has no link to the imprint, no postal address and no placeholder left while the imprint is postponed', async ({ page }) => {

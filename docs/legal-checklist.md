@@ -1,8 +1,11 @@
 # Legal pages: checklist for the owner
 
-The privacy notice (`/privacy`) is a **draft**: written against what the app does, **not legal advice**, and not
-reviewed by a lawyer. The full imprint (`/imprint`) is **postponed** (below): the friends round ships with the privacy
-notice only. Both pages carry English and German text on the same page (`web/app/legal/`), because the app's own German
+The privacy notice (`/privacy`), the account-deletion page (`/delete-account`) and the imprint (`/imprint`) are
+**drafts**: written against what the app does, **not legal advice**, and not reviewed by a lawyer. The deletion page is
+the public address Google Play's account-deletion requirement asks for (issue #90): how a member deletes her account in
+the app and what happens to her data; it is always on and linked from the privacy notice's *Your rights* section. The
+full imprint (`/imprint`) is **postponed** (below): the friends round ships with the privacy notice and the deletion
+page only. All pages carry English and German text on the same page (`web/app/legal/`), because the app's own German
 catalogue does not exist yet (issue #257). While a placeholder is left in the text, the page shows a "Draft" note; it
 goes away by itself when the last one is filled.
 
@@ -75,6 +78,22 @@ The notice says these; confirm each, or change the text (and the version date) w
 - **Email**: the notice promises that a deleted waitlist entry goes on request (`owner_waitlist_delete`, the Waitlist
   screen) and that a data export is "on request by email" until the in-app export exists. Remove that sentence when the export ships.
 - **Ages**: "not for under 16" is a choice, not a legal limit; keep or change it.
+- **Account deletion** (issue #90, the `delete-account.vue` page and `legal/deletion.ts`): the page names both the app's
+  path (Profile → the gear for Settings → Delete account) and the email route at the top; check its statements against
+  `stores/session.ts` `deleteAccount`, `data/auth.ts`, the storage sweep (`docs/OPERATIONS.md`, "Voice messages") and
+  the retention section of `privacy.ts` whenever any of them changes. An email request (`privacy@fabkho.dev`) must be
+  verified and carried out within a month: write back from the address on file if the sender is unclear; find the
+  account in Supabase Auth by email; delete `avatars/<user id>/` in Storage through the Storage API/dashboard (the
+  database refuses `photo_remains` while avatar files remain, and a direct SQL delete would leave them behind); delete
+  the auth user (`delete from auth.users where id = …` as the database owner, or the Dashboard); the cascade removes the
+  member's rows and queues voice message, voice note and photo note objects for `buddy-voice-sweep` (check the queue
+  empties, normally within the hour); remove any waitlist entry for that address separately if asked (`owner_waitlist_delete`).
+  The address is the one declared to Google Play (Data safety → data deletion URL).
+- **Google Play submission materials** (docs/ANDROID.md, "Google Play"): before submitting, confirm the live instance's
+  configuration matches the Data safety answers — whether `NUXT_PUBLIC_SENTRY_DSN` is set in the Cloudflare Pages
+  Production environment, whether `NUXT_PUBLIC_ERROR_LOG` is off (default: production builds send to the instance's
+  error log), that the `google-books` function and its cache purge are deployed, and that the Play listing screenshots
+  are regenerated with cleared/own art (no Apple cover art).
 - **Social (V1 and V2a)**: the notice covers following, blocking, the follow link and its visitors, the activity followers
   see and the reading page. When V2a adds data (anything new that is stored or shown to others), add it to "What data I
   process" and bump the version date.
@@ -103,5 +122,5 @@ The notice says these; confirm each, or change the text (and the version date) w
 ## Whenever the app changes what it does with data
 
 A new third-party service, a new kind of stored data, a new log, a new place where something is shown to other people:
-change `web/app/legal/privacy.ts` in both languages and the version line, and tell the members what changed (the notice
-promises it). The README's "Privacy" section and docs/THIRD-PARTY.md say the same things in the repository's words.
+change `web/app/legal/privacy.ts` (and `legal/deletion.ts` when the deletion flow or what is kept changes) in both
+languages and the version line, and tell the members what changed (the notice promises it). The README's "Privacy" section and docs/THIRD-PARTY.md say the same things in the repository's words.
