@@ -1213,6 +1213,51 @@
           "de"
         ]
       },
+      "book.progress.stopAction": {
+        "78be99f18a5ca21d": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.action": {
+        "f3bb5798a5f46ad7": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.busy": {
+        "d4b09919ec929f15": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.dnf": {
+        "b2e5356d6a78bf9b": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.finished": {
+        "0a1e749782f69a24": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.only": {
+        "b4b84fdd10ce743e": [
+          "de"
+        ]
+      },
+      "book.progress.stopConfirm.text": {
+        "e1145e76f6162bbb": [
+          "de"
+        ]
+      },
+      "book.progress.stopKeep": {
+        "b4b02d9f43fff131": [
+          "de"
+        ]
+      },
+      "book.progress.stopTitle": {
+        "57e14a0f21465fa7": [
+          "de"
+        ]
+      },
       "book.progress.theEnd": {
         "e0a1d6943ae22b1e": [
           "de"

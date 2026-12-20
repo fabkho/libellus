@@ -135,3 +135,43 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   )
   expect(session).toEqual({ started_on: today, ended_on: today, rating: 15, review: 'A house of tides and statues.' })
 })
+
+test('a member stops reading from the Update progress sheet and the Book goes back to Want to read', async ({ page }) => {
+  const member = await signedIn(page)
+  await addPiranesi(page)
+  await page.getByTestId('book.start').click()
+  await page.getByTestId('start.submit').click()
+  await expect(page.getByTestId('start')).toBeHidden()
+  await expect(page.getByTestId('book.status')).toHaveText(en.status.reading)
+
+  // Stop reading sits under Finish and DNF (Today only), asks first with the destination for the only read.
+  await page.getByTestId('book.updateProgress').click()
+  await expect(page.getByTestId('progress.stop')).toHaveText(en.book.progress.stopAction)
+  await page.getByTestId('progress.stop').click()
+  const confirm = page.getByTestId('stopReading')
+  await expect(confirm).toBeVisible()
+  await expect(page.getByTestId('stopReading.title')).toHaveText(en.book.progress.stopTitle)
+  await expect(page.getByTestId('stopReading.text')).toHaveText(
+    `${en.book.progress.stopConfirm.text} ${en.book.progress.stopConfirm.only}`,
+  )
+  await expect(page.getByTestId('stopReading.cancel')).toHaveText(en.book.progress.stopKeep)
+  await expect(page.getByTestId('stopReading.confirm')).toHaveText(en.book.progress.stopConfirm.action)
+  await page.getByTestId('stopReading.confirm').click()
+
+  // Both close, and the page offers Start reading again without a reload.
+  await expect(confirm).toBeHidden()
+  await expect(page.getByTestId('progress')).toBeHidden()
+  await expect(page.getByTestId('book.status')).toHaveText(en.status.want_to_read)
+  await expect(page.getByTestId('book.start')).toBeVisible()
+
+  // The read and its session are gone.
+  const [row] = await sql<{ count: number }>(
+    `select count(*)::int as count
+       from public.reading_sessions s
+       join public.library_entries e on e.id = s.entry_id
+       join auth.users u on u.id = e.member_id
+      where u.email = $1`,
+    [member.email],
+  )
+  expect(row).toEqual({ count: 0 })
+})

@@ -150,8 +150,8 @@ test('yesterday by the pill, an older day by the date input, the range, the effe
   await expect(page.getByTestId('progress.range')).toContainText(`After`)
   expect(await rangeOf(page)).toContain(`${words(ago(4)).split(' ')[0]} · p. 90`)
   await expect(page.getByTestId('progress.remove')).toBeVisible()
-  // What Last time, "of N", Finish and DNF do belongs to Today.
-  for (const gone of ['progress.lastTime', 'progress.total', 'progress.finishRow', 'progress.abandonRow']) await expect(page.getByTestId(gone)).toBeHidden()
+  // What Last time, "of N", Finish, DNF and Stop reading do belongs to Today.
+  for (const gone of ['progress.lastTime', 'progress.total', 'progress.finishRow', 'progress.abandonRow', 'progress.stop']) await expect(page.getByTestId(gone)).toBeHidden()
   await expect(page.getByTestId('progress.announce')).toHaveText(
     en.book.progress.statusDayOpen.replace('{day}', words(ago(1))).replace('{from}', 'p. 90'),
   )
