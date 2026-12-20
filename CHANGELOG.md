@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.61.0](https://github.com/fabkho/libellus/compare/v1.60.1...v1.61.0) (2026-12-20)
+
+
+### Features
+
+* **legal:** public account-deletion page, with Google Play listing prep ([#705](https://github.com/fabkho/libellus/issues/705)) ([ae779b7](https://github.com/fabkho/libellus/commit/ae779b79b631a876c756f778db46e1d83632453f))
+
 ## [1.60.1](https://github.com/fabkho/libellus/compare/v1.60.0...v1.60.1) (2026-12-20)
 
 
