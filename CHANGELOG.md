@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.62.0](https://github.com/fabkho/libellus/compare/v1.61.0...v1.62.0) (2026-12-20)
+
+
+### Features
+
+* **reading:** stop a read from the Update progress sheet ([c982523](https://github.com/fabkho/libellus/commit/c9825232e23dd6e43444abf83cb2e184fb5df908))
+* **reading:** stop a read from the Update progress sheet ([15a8a2e](https://github.com/fabkho/libellus/commit/15a8a2e132e5a843a736f0f33c6302274042a94a))
+
+
+### Fixes
+
+* **deps:** nuxt 4.7.1 with compilerComponentResolution off ([#657](https://github.com/fabkho/libellus/issues/657)) ([7ac492a](https://github.com/fabkho/libellus/commit/7ac492ab995e6fd8c0bb40aea5099655b46c6c41))
+* **deps:** nuxt 4.7.1 with compilerComponentResolution off ([#657](https://github.com/fabkho/libellus/issues/657)) ([706006d](https://github.com/fabkho/libellus/commit/706006d88897a4f6a6a266eec75c1d1145f33351))
+* **shelf:** show stored ISBN and backfill verified imprints ([61d838d](https://github.com/fabkho/libellus/commit/61d838d8b5cd410cdcc11b40974b4bde34132fe8))
+* **shelf:** show stored ISBN and backfill verified imprints ([3363b54](https://github.com/fabkho/libellus/commit/3363b5412ef2895562251cb8b344fa1615f61455))
+
 ## [1.61.0](https://github.com/fabkho/libellus/compare/v1.60.1...v1.61.0) (2026-12-20)
 
 
