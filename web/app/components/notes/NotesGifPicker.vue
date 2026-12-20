@@ -2,6 +2,7 @@
 import type { GifItem, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { fillWords } from '#layers/ui/app/utils/chat/words'
 import { useNotesGifSearch, type NotesGifFeed } from '~/composables/useNotesGifSearch'
+import { syncNotesGifLayer } from '~/utils/notesGifLayer'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
@@ -33,6 +34,8 @@ watch(open, (active, _, onCleanup) => {
   window.addEventListener('keydown', onWindowKeydown)
   onCleanup(() => window.removeEventListener('keydown', onWindowKeydown))
 }, { immediate: true })
+// The leaving Transition node is not patched by Vue, so make it inert synchronously, before the fade starts.
+watch(open, active => syncNotesGifLayer(layer.value, active), { flush: 'sync' })
 const { afterLeave } = useModalLayer(open, { elements: () => [layer.value], initialFocus: () => panel.value, close })
 const { handlers, dragStyle } = useSwipeDown(close)
 const { room, shown } = useKeyboardViewport(() => open.value, { pin: true })
