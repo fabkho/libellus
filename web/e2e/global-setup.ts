@@ -14,7 +14,7 @@ export default async function globalSetup(config: FullConfig) {
     const page = await browser.newPage()
     // The legal pages too: `nuxt dev` compiling one under a test rejected a module script the page was
     // not loading (`Importing a module script failed`, legal.spec.ts), so warm them before any test runs.
-    for (const path of ['/sign-in', '/sign-up', '/verify', '/', '/privacy', '/imprint']) {
+    for (const path of ['/sign-in', '/sign-up', '/verify', '/', '/privacy', '/delete-account', '/imprint']) {
       await page.goto(`${baseURL}${path}`, { waitUntil: 'networkidle', timeout: 60_000 }).catch(() => {})
     }
   } finally {

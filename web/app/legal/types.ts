@@ -33,5 +33,5 @@ export interface LegalText {
 export type LegalLang = 'en' | 'de'
 export const LEGAL_LANGS: readonly LegalLang[] = ['en', 'de']
 
-export type LegalPage = 'privacy' | 'imprint'
+export type LegalPage = 'privacy' | 'deletion' | 'imprint'
 export type LegalDocument = Record<LegalLang, LegalText>

@@ -11,7 +11,7 @@ export const PRIVACY: LegalDocument = {
   en: {
     title: 'Privacy notice',
     lead: 'BetterReads is a small book-tracking app, run as an invite-only beta. This notice says what it does with your data, who else is involved, and what you can do about it.',
-    version: 'Version: 9 November 2026',
+    version: 'Version: 19 December 2026',
     sections: [
       {
         id: 'responsible',
@@ -130,7 +130,7 @@ export const PRIVACY: LegalDocument = {
         id: 'rights',
         heading: 'Your rights',
         blocks: [
-          { p: 'You have the right to access, rectification, erasure, restriction of processing, data portability and objection (Art. 15 to 21 GDPR). Where processing rests on your consent, you can withdraw it at any time, with effect for the future. Much of this is in the app: you change your name, photo and sharing under Profile, and delete your account there, which cannot be undone.' },
+          { p: 'You have the right to access, rectification, erasure, restriction of processing, data portability and objection (Art. 15 to 21 GDPR). Where processing rests on your consent, you can withdraw it at any time, with effect for the future. Much of this is in the app: you change your name, photo and sharing under Profile, and delete your account there ([how it works](/delete-account)), which cannot be undone.' },
           { p: `A download of your data is coming. Until then, write to ${EMAIL_LINK} and I send you your data in a common, machine-readable format. I answer within one month.` },
           { p: 'You may object at any time to processing based on my legitimate interest (Art. 21 GDPR). There are no automated decisions about you and no profiling.' },
           { p: 'You can complain to a data protection authority, for example the one responsible for me: the State Commissioner for Data Protection and Freedom of Information of North Rhine-Westphalia (LDI NRW), Postfach 20 04 44, 40102 Düsseldorf, [www.ldi.nrw.de](https://www.ldi.nrw.de). Complaints go through the complaint form on that site.' },
@@ -162,7 +162,7 @@ export const PRIVACY: LegalDocument = {
   de: {
     title: 'Datenschutzerklärung',
     lead: 'BetterReads ist eine kleine App, mit der man seine gelesenen Bücher festhält, und läuft als Beta nur mit Einladung. Hier steht, was die App mit deinen Daten macht, wer sonst beteiligt ist und was du dagegen oder dafür tun kannst.',
-    version: 'Stand: 9. November 2026',
+    version: 'Stand: 19. Dezember 2026',
     sections: [
       {
         id: 'responsible',
@@ -281,7 +281,7 @@ export const PRIVACY: LegalDocument = {
         id: 'rights',
         heading: 'Deine Rechte',
         blocks: [
-          { p: 'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Wo die Verarbeitung auf deiner Einwilligung beruht, kannst du sie jederzeit mit Wirkung für die Zukunft widerrufen. Vieles geht direkt in der App: Name, Foto und Freigaben änderst du im Profil, und dort löschst du auch dein Konto, was sich nicht rückgängig machen lässt.' },
+          { p: 'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Wo die Verarbeitung auf deiner Einwilligung beruht, kannst du sie jederzeit mit Wirkung für die Zukunft widerrufen. Vieles geht direkt in der App: Name, Foto und Freigaben änderst du im Profil, und dort löschst du auch dein Konto ([so geht es](/delete-account)), was sich nicht rückgängig machen lässt.' },
           { p: `Ein Download deiner Daten kommt noch. Bis dahin schreib an ${EMAIL_LINK}, dann schicke ich dir deine Daten in einem gängigen, maschinenlesbaren Format. Ich antworte innerhalb eines Monats.` },
           { p: 'Der Verarbeitung auf Grundlage meines berechtigten Interesses kannst du jederzeit widersprechen (Art. 21 DSGVO). Es gibt keine automatisierten Entscheidungen über dich und kein Profiling.' },
           { p: 'Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für mich zuständigen: der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), Postfach 20 04 44, 40102 Düsseldorf, [www.ldi.nrw.de](https://www.ldi.nrw.de). Beschwerden gehen über das Beschwerdeformular auf dieser Website.' },
