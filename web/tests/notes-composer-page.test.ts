@@ -32,6 +32,11 @@ describe('the chapter composer after a send', () => {
     expect(THREAD).not.toMatch(/else \{\n\s*spoiler\.value = false\n\s*replyTo\.value = null\n\s*\}/)
   })
 
+  it('ignores a second GIF pick during the closing fade', () => {
+    const pick = block('pickGif')
+    expect(pick).toMatch(/^function pickGif\(gif: GifItem\) \{\n  if \(!gifOpen\.value\) return\n  gifOpen\.value = false\n/)
+  })
+
   it('keeps the hidden photo input out of the tab order; the visible Photo chip is the control', () => {
     const input = /<input ref="photoInput"[^>]*>/.exec(THREAD)?.[0] ?? ''
     expect(input).toContain('tabindex="-1"')

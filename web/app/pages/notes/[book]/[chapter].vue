@@ -189,6 +189,7 @@ const gifFeeds = computed(() => ({ trending: t('notes.gif.trending'), booktok: t
 
 /** A picked GIF: one optimistic bubble at the audience and spoiler of the draft (`store.sendGif`). */
 async function pickGif(gif: GifItem) {
+  if (!gifOpen.value) return
   gifOpen.value = false
   const sent = await store.sendGif(room.value!.id, chapter.value!.id, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
     replyTo: replyTo.value?.id ?? null,
@@ -737,7 +738,6 @@ onMounted(() => {
     :search="gifSearch"
     :feeds="gifFeeds"
     :placeholder="t('notes.gif.search')"
-    :attribution="t('notes.gif.attribution')"
     :hint="t('notes.gif.hint')"
     :close-label="t('notes.media.close')"
     @pick="pickGif"

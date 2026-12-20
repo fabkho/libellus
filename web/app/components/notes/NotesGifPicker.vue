@@ -9,7 +9,6 @@ const props = defineProps<{
   search: GifSearch
   feeds: Record<NotesGifFeed, string>
   placeholder: string
-  attribution: string
   hint: string
   closeLabel: string
 }>()
@@ -24,6 +23,16 @@ const layer = useTemplateRef('layer')
 const results = useTemplateRef('results')
 const scrollable = useScrollable(results)
 const close = () => { open.value = false }
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || !open.value) return
+  event.preventDefault()
+  close()
+}
+watch(open, (active, _, onCleanup) => {
+  if (!import.meta.client || !active) return
+  window.addEventListener('keydown', onWindowKeydown)
+  onCleanup(() => window.removeEventListener('keydown', onWindowKeydown))
+}, { immediate: true })
 const { afterLeave } = useModalLayer(open, { elements: () => [layer.value], initialFocus: () => panel.value, close })
 const { handlers, dragStyle } = useSwipeDown(close)
 const { room, shown } = useKeyboardViewport(() => open.value, { pin: true })
@@ -43,13 +52,21 @@ watch([open, () => props.dock], ([active, dock], _, onCleanup) => {
 watch(status, (state) => {
   if (state === 'loading') results.value?.scrollTo({ top: 0 })
 })
+
+// Retry and Load more can disappear under the finger when a request settles. If that drops focus to the page body, keep it in the
+// results region so Escape still reaches the picker (the layer's own keydown only sees keys that start inside it).
+watch([error, next], async () => {
+  await nextTick()
+  if (!import.meta.client || !open.value) return
+  if (document.activeElement === document.body) results.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="palette" @after-leave="afterLeave">
       <!-- The clear backdrop leaves the rail visible. Tapping the lit chip again dismisses the modal. -->
-      <div v-if="open" ref="layer" class="fixed inset-0 z-50" @keydown.esc.stop.prevent="close">
+      <div v-if="open" ref="layer" class="fixed inset-0 z-50" :inert="!open" @keydown.esc.stop.prevent="close">
         <div class="absolute inset-0 touch-none" aria-hidden="true" data-testid="notesThread.gif.gifPicker.scrim" @click="close" />
         <div
           class="placement screen-bottom pointer-events-none fixed inset-x-0 flex items-end justify-center"
@@ -58,6 +75,7 @@ watch(status, (state) => {
         >
           <section
             ref="panel"
+            :inert="!open"
             role="dialog"
             aria-modal="true"
             :aria-label="words.title"
@@ -67,10 +85,12 @@ watch(status, (state) => {
             :style="dragStyle"
             v-on="handlers"
           >
-            <div class="topics-row flex shrink-0 flex-wrap items-center gap-x-sm py-xs">
+            <div class="topics-row flex shrink-0 flex-wrap items-center gap-x-sm gap-y-xs py-xs">
               <NotesGifFeeds :labels="feeds" :chosen="chosen" @choose="choose" />
-              <div class="ml-auto flex items-center gap-sm">
-                <span class="attribution text-meta text-ink-muted" data-testid="notesThread.gif.gifAttribution">{{ attribution }}</span>
+              <div class="ml-auto flex min-w-0 items-center gap-sm">
+                <i18n-t keypath="notes.gif.attribution" tag="span" scope="global" class="attribution text-meta text-ink-muted" data-testid="notesThread.gif.gifAttribution">
+                  <template #brand><strong class="brand">KLIPY</strong></template>
+                </i18n-t>
                 <button type="button" class="close grid size-(--size-touch) shrink-0 place-items-center rounded-pill text-ink-muted" :aria-label="closeLabel" data-testid="notesThread.gif.gifPicker.close" @click="close">
                   <span class="grid place-items-center rounded-pill bg-fill"><UiIcon name="close" :size="20" /></span>
                 </button>
@@ -84,7 +104,7 @@ watch(status, (state) => {
               ref="results"
               class="results scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md"
               :class="{ fades: scrollable && items.length && !error }"
-              :tabindex="scrollable ? 0 : undefined"
+              :tabindex="scrollable ? 0 : -1"
               role="region"
               :aria-label="fillWords(words.results, { q: topic })"
               :aria-busy="busy"
@@ -177,6 +197,10 @@ watch(status, (state) => {
   display: block;
   height: 14%;
 }
+.attribution .brand {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+}
 @container (width < 20rem) {
   .attribution { font-size: var(--text-eyebrow); }
 }
@@ -189,6 +213,9 @@ watch(status, (state) => {
 }
 .palette-leave-active {
   transition: opacity var(--duration-exit) var(--ease-exit);
+  pointer-events: none;
+}
+.palette-leave-active .panel {
   pointer-events: none;
 }
 .palette-enter-from,

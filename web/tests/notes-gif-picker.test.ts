@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GifResult, GifSearch } from '#layers/ui/app/utils/chat/gif'
@@ -106,5 +107,49 @@ describe('the Notes GIF palette', () => {
     expect(search).toHaveBeenLastCalledWith('', 2, 'trending')
     expect(error.value).toBeNull()
     expect(items.value.map(item => item.id)).toEqual(['first', 'second'])
+  })
+})
+
+// ------------------------------------------------------------------ the palette's component wiring
+
+const PICKER = readFileSync(new URL('../app/components/notes/NotesGifPicker.vue', import.meta.url), 'utf8')
+const FEEDS = readFileSync(new URL('../app/components/notes/NotesGifFeeds.vue', import.meta.url), 'utf8')
+
+describe('the Notes GIF palette, drawn and closed', () => {
+  it('makes the leaving panel inert and keeps a second tap in the fade from sending again', () => {
+    expect(PICKER).toMatch(/<div v-if="open"[^>]*:inert="!open"/)
+    expect(PICKER).toMatch(/<section[\s\S]*?:inert="!open"[\s\S]*?data-testid="notesThread.gif.gifPicker"/)
+    expect(PICKER).toMatch(/\.palette-leave-active \.panel \{\n  pointer-events: none;\n\}/)
+    expect(PICKER).toMatch(/\.palette-leave-active \{\n  transition: opacity var\(--duration-exit\) var\(--ease-exit\);\n  pointer-events: none;\n\}/)
+  })
+
+  it('keeps Escape working from the page body and returns focus to the results when Retry or Load more disappears', () => {
+    expect(PICKER).toContain("window.addEventListener('keydown', onWindowKeydown)")
+    expect(PICKER).toContain("window.removeEventListener('keydown', onWindowKeydown)")
+    expect(PICKER).toContain("if (event.key !== 'Escape' || event.defaultPrevented || !open.value) return")
+    expect(PICKER).toContain('@keydown.esc.stop.prevent="close"')
+    expect(PICKER).toContain("if (document.activeElement === document.body) results.value?.focus({ preventScroll: true })")
+    expect(PICKER).toContain(':tabindex="scrollable ? 0 : -1"')
+    expect(PICKER).toContain('watch([error, next], async () =>')
+  })
+
+  it('renders the attribution with the KLIPY brand in an i18n slot at semibold weight with matching tracking', () => {
+    expect(PICKER).toContain('<i18n-t keypath="notes.gif.attribution"')
+    expect(PICKER).toContain('<template #brand><strong class="brand">KLIPY</strong></template>')
+    expect(PICKER).toMatch(/\.attribution \.brand \{\n  font-weight: var\(--font-weight-semibold\);\n  letter-spacing: 0\.04em;\n\}/)
+    for (const locale of ['en', 'de']) {
+      const messages = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as {
+        notes: { gif: Record<string, string> }
+      }
+      expect(messages.notes.gif.attribution).toBe('Powered by {brand}')
+    }
+  })
+
+  it('wraps the attribution group and lets topic pills grow with large text instead of overlapping', () => {
+    expect(PICKER).toMatch(/topics-row flex shrink-0 flex-wrap items-center gap-x-sm gap-y-xs/)
+    const topic = /\.topic \{([\s\S]*?)\}/.exec(FEEDS)?.[1] ?? ''
+    expect(topic).toContain('min-width: max-content;')
+    expect(topic).toContain('padding-inline: var(--spacing-sm);')
+    expect(topic).toContain('white-space: nowrap;')
   })
 })

@@ -2715,7 +2715,7 @@
       "booktok": "BookTok",
       "hint": "Tap a GIF to send",
       "search": "Search KLIPY",
-      "attribution": "Powered by KLIPY"
+      "attribution": "Powered by {brand}"
     },
     "media": {
       "dialog": "Photo or GIF",

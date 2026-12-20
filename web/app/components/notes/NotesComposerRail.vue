@@ -146,7 +146,6 @@ watch([chips, () => props.gifOpen], measure, { flush: 'post' })
               <path d="m4 20 9-9a2 2 0 0 1 3 0l5 5" />
             </svg>
           </template>
-          <span class="sr-only">{{ t('notes.rail.photo') }}</span>
         </UiComposerChip>
         <UiComposerChip
           key="tool-gif"

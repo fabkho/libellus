@@ -51,8 +51,11 @@ const uiText = useUiText()
 }
 .topic {
   width: max(5.875rem, var(--size-touch));
+  min-width: max-content;
   min-height: var(--size-touch);
+  padding-inline: var(--spacing-sm);
   gap: calc(var(--spacing-bar) / 2);
+  white-space: nowrap;
 }
 .topic::before {
   inset-block: var(--spacing-sm);
