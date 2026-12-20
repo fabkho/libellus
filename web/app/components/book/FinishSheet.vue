@@ -7,10 +7,13 @@
 // the button tries again. Cancelling keeps what was chosen for the next time
 // the same Book's sheet opens. Under the Book, how the read went (issue #68):
 // "Read in 12 days · 51 pages a day", from its start to the day it is finished on.
+// When the write lands, a burst of lamp sparks at the tap answers it (UiSparkBurst; docs/MOTION.md,
+// "Finish spark"), over the sheet as it falls away; a refused finish gets none.
 import { REVIEW_MAX_LENGTH } from '~/data/library'
 import { pageCountOf } from '~/data/progress'
 import { readSummaryOf } from '~/data/progressDays'
 import { useReadingStore } from '~/stores/reading'
+import { durationToken } from '#layers/ui/app/utils/motion'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -57,6 +60,26 @@ const summary = computed(() => {
         : t('book.progress.perDayPercent', { count: read.perDay }),
   })
 })
+
+const spark = useTemplateRef<{ spark: (x?: number, y?: number) => void }>('spark')
+/** Twice `standard`: the burst outlasts the sheet's exit. */
+const sparkDuration = computed(() => durationToken('standard') * 2)
+
+/**
+ * The Finish action: the spark is placed where the finger was when the tap came down (the button's
+ * middle for a keyboard's Enter or Space, which carries no point), but it is drawn only once the
+ * write has landed — a refused finish leaves only the error, nothing to celebrate.
+ */
+async function finish(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect()
+  const point = !rect
+    ? null
+    : event.detail === 0
+      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      : { x: event.clientX, y: event.clientY }
+  const done = await reading.confirmFinish()
+  if (done && point) spark.value?.spark(point.x, point.y)
+}
 </script>
 
 <template>
@@ -108,10 +131,19 @@ const summary = computed(() => {
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.finishBusy" :aria-busy="reading.finishBusy" data-testid="finish.submit" @click="reading.confirmFinish()">
+        <UiButton block :disabled="reading.finishBusy" :aria-busy="reading.finishBusy" data-testid="finish.submit" @click="finish">
           <UiIcon name="check" :size="18" bold />{{ label }}
         </UiButton>
       </div>
     </template>
   </UiSheet>
+  <UiSparkBurst
+    ref="spark"
+    :count="12"
+    :radius="26"
+    :length="12"
+    :stroke="2"
+    :glow="0.35"
+    :duration="sparkDuration"
+  />
 </template>
