@@ -1,15 +1,17 @@
--- A friend's shelf prints the rest of a Book's back (20261219010000_member_shelf_back_metadata.sql):
+-- A friend's shelf prints the rest of a Book's back (20261219010000_member_shelf_back_metadata.sql,
+-- 20261220010000_member_shelf_back_fill.sql):
 --   supabase test db
 --
 -- `private.shelf_book_json` — used only by `member_finished`, the friend shelf page's answer —
 -- carries the edition's `isbn13`, its source-verified `publisher` and its primary computed
--- `genre` label, besides the shared blurb. Unchecked Books hand out no ISBN or publisher; a
--- member-supplied publisher is not shown unless the source check (or the owner's edit) wrote it.
+-- `genre` label, besides the shared blurb. The stored ISBN is shown whenever the Book is shown
+-- (unchecked and unknown Books included); the publisher stays gated by `description_shown` and
+-- `publisher_verified`. A failed Book is not shown and keeps all three back fields null.
 -- The shared `reading_page_book_json` (feed, profile preview, recent likes, both-read, public
 -- reading page and cards) carries none of those three fields.
 
 begin;
-select plan(21);
+select plan(30);
 
 create schema if not exists tests;
 
@@ -69,20 +71,24 @@ insert into ids values
   ('ada', tests.member('ada@shelf-meta.pgtap.test', 'Ada')),
   ('ben', tests.member('ben@shelf-meta.pgtap.test', 'Ben'));
 
--- Ada has three finished Books: two checked at their source (one where the source says no
--- publisher, as Apple does, and one where the source names an imprint) and one unchecked. All
--- carry member-sent edition facts; the source check and its provenance decide what a follower sees.
+-- Ada has five finished Books: two checked at their source (one where the source says no
+-- publisher, as Apple does, and one where the source names an imprint), one unchecked, one the
+-- check missed (`check_unknown`) and one the check failed on. All carry member-sent edition
+-- facts; the source check and its provenance decide what a follower sees.
 select tests.act_as((select id from ids where name = 'ada'));
 insert into ids values
   ('e_checked', tests.finished('Checked Book', date '2026-02-01')),
   ('e_imprint', tests.finished('Imprint Book', date '2026-02-02')),
-  ('e_open', tests.finished('Open Book', date '2026-02-03'));
+  ('e_open', tests.finished('Open Book', date '2026-02-03')),
+  ('e_unknown', tests.finished('Unknown Book', date '2026-02-04')),
+  ('e_failed', tests.finished('Failed Book', date '2026-02-05'));
 
 reset role;
 
 update public.books set publisher = 'Faber & Faber', isbn13 = '9780000000002' where id = tests.book_of('Checked Book');
 update public.books set publisher = 'Untrusted Press', isbn13 = '9780000000019' where id = tests.book_of('Imprint Book');
 update public.books set publisher = 'Untrusted Press', isbn13 = '9780000000026' where id = tests.book_of('Open Book');
+update public.books set publisher = 'Untrusted Press', isbn13 = '9780000000033' where id = tests.book_of('Unknown Book');
 
 -- The real check-save path, not a checked_at write: a source that names no publisher (Apple)
 -- cannot make the member's snapshot imprint source-verified.
@@ -105,12 +111,23 @@ select is(
   (select publisher_verified from public.books where id = tests.book_of('Imprint Book')),
   true,
   'a source publisher marks the imprint verified');
+select is(public.catalogue_check_miss(tests.book_of('Unknown Book')), true,
+  'the check misses Unknown Book (checked, unknown, no description)');
+select is(public.catalogue_check_mismatch(tests.book_of('Failed Book')), true,
+  'the check fails Failed Book (mismatch)');
+select ok(
+  (select checked_at is not null and check_unknown and not check_failed and description is null
+     from public.books where id = tests.book_of('Unknown Book')),
+  'Unknown Book is checked and unknown, with its stored ISBN kept');
+-- Keep stored-looking fields on the failed row to prove the projection withholds them.
+update public.books set publisher = 'Untrusted Press', isbn13 = '9780000000040' where id = tests.book_of('Failed Book');
 
 -- Two computed genres: the first ranked is the shelf category.
 insert into public.book_genres (book_id, genre_id, rank, source, confidence, map_version) values
   (tests.book_of('Checked Book'), 'sci-fi', 1, 'wikidata', 1, 1),
   (tests.book_of('Checked Book'), 'fantasy', 2, 'apple', 0.9, 1),
-  (tests.book_of('Open Book'), 'horror', 1, 'wikidata', 1, 1);
+  (tests.book_of('Open Book'), 'horror', 1, 'wikidata', 1, 1),
+  (tests.book_of('Failed Book'), 'fantasy', 1, 'wikidata', 1, 1);
 
 -- Ben follows her; her account stays private, so only he sees her.
 insert into public.follows (follower_id, followee_id, accepted_at) values
@@ -158,14 +175,50 @@ select is(
 select is(
   (select item -> 'book' ->> 'isbn13' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
    where item -> 'book' ->> 'title' = 'Open Book'),
-  null,
-  'an unchecked Book hands no ISBN to her follower');
+  '9780000000026',
+  'an unchecked Book hands its stored ISBN-13 to her follower (book_shown, not description_shown)');
 
 select is(
   (select item -> 'book' ->> 'publisher' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
    where item -> 'book' ->> 'title' = 'Open Book'),
   null,
   'and no publisher either');
+
+select is(
+  (select item -> 'book' ->> 'isbn13' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'title' = 'Unknown Book'),
+  '9780000000033',
+  'a check_unknown Book still hands its stored ISBN-13 to her follower');
+
+select is(
+  (select item -> 'book' ->> 'description' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'title' = 'Unknown Book'),
+  null,
+  'but its description stays withheld');
+
+select is(
+  (select item -> 'book' ->> 'publisher' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'title' = 'Unknown Book'),
+  null,
+  'and its member-sent publisher stays withheld');
+
+select is(
+  (select item -> 'book' ->> 'isbn13' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'id' = tests.book_of('Failed Book')::text),
+  null,
+  'a failed Book''s stored ISBN-13 stays off her follower''s shelf');
+
+select is(
+  (select item -> 'book' ->> 'publisher' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'id' = tests.book_of('Failed Book')::text),
+  null,
+  'so does its publisher');
+
+select is(
+  (select item -> 'book' ->> 'genre' from jsonb_array_elements(public.member_finished((select id from ids where name = 'ada')) -> 'items') item
+   where item -> 'book' ->> 'id' = tests.book_of('Failed Book')::text),
+  null,
+  'and its computed genre');
 
 -- The profile preview uses the shared Book JSON: it must not gain the shelf-only fields.
 select ok(
@@ -203,8 +256,8 @@ select is(
   'and carries a source-verified one');
 select is(
   (select private.shelf_book_json(b) ->> 'isbn13' from public.books b where b.id = tests.book_of('Open Book')),
-  null,
-  'shelf_book_json withholds an unchecked Book''s ISBN');
+  '9780000000026',
+  'shelf_book_json carries an unchecked Book''s stored ISBN');
 
 select * from finish();
 rollback;
