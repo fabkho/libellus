@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { effectScope, nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref, watch } from 'vue'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GifResult, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { useNotesGifSearch } from '~/composables/useNotesGifSearch'
+import { syncNotesGifLayer } from '~/utils/notesGifLayer'
 
 function page(id: string, next: number | null = null): GifResult {
   const item = { id, width: 120, height: 100, preview: 'preview', url: 'sent', sentWidth: 240, sentHeight: 200 }
@@ -121,6 +122,26 @@ describe('the Notes GIF palette, drawn and closed', () => {
     expect(PICKER).toMatch(/<section[\s\S]*?:inert="!open"[\s\S]*?data-testid="notesThread.gif.gifPicker"/)
     expect(PICKER).toMatch(/\.palette-leave-active \.panel \{\n  pointer-events: none;\n\}/)
     expect(PICKER).toMatch(/\.palette-leave-active \{\n  transition: opacity var\(--duration-exit\) var\(--ease-exit\);\n  pointer-events: none;\n\}/)
+    expect(PICKER).toContain('watch(open, active => syncNotesGifLayer(layer.value, active), { flush: \'sync\' })')
+  })
+
+  it('marks the palette layer inert synchronously when open flips false and lifts it on reopen', () => {
+    const attrs = new Map<string, string>()
+    const layer = {
+      setAttribute: (name: string, value: string) => attrs.set(name, value),
+      removeAttribute: (name: string) => attrs.delete(name),
+    } as unknown as Element
+    const open = ref(true)
+    syncNotesGifLayer(layer, open.value)
+    const stop = watch(open, active => syncNotesGifLayer(layer, active), { flush: 'sync' })
+    onTestFinished(stop)
+    open.value = false
+    // Synchronous: still inert before any microtask or render flush.
+    expect(attrs.get('inert')).toBe('')
+    expect(attrs.get('aria-hidden')).toBe('true')
+    open.value = true
+    expect(attrs.has('inert')).toBe(false)
+    expect(attrs.has('aria-hidden')).toBe(false)
   })
 
   it('keeps Escape working from the page body and returns focus to the results when Retry or Load more disappears', () => {
