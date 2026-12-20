@@ -237,6 +237,15 @@ onMounted(() => {
 const coverFallback = ref(false)
 const clothColor = computed(() => (heroBook.value ? `var(--color-cloth${clothOf(heroBook.value.title)})` : null))
 
+// The cover leans and flips to the Book's drawn back on a tap (components/ui/TiltedCard.vue).
+// Until the Book is here (a preview still loading) there is no back to show, so the cover is
+// not flippable yet and the flip resets when the Book or edition changes.
+const coverFlipped = ref(false)
+watch(key, () => (coverFlipped.value = false))
+watch(book, (now) => {
+  if (!now) coverFlipped.value = false
+})
+
 const optionsOpen = ref(false)
 
 // Read now (#131 phase 2): the linked copy, when it is on this device.
@@ -297,21 +306,45 @@ function back() {
     </UiTopBar>
 
     <section v-if="heroBook" ref="heroEl" class="relative flex flex-col items-center px-xl pt-sm text-center" data-flight="hero" data-testid="book.hero">
-      <UiCover
-        decorative
-        :title="heroBook.title"
-        :authors="heroBook.authors"
-        v-bind="coverImage(heroBook, 'xl', coverHosts)"
-        :identity="heroIdentity"
-        :thumbhash="heroBook.coverThumbhash"
-        :colors="heroBook.coverColors"
-        size="xl"
-        glow
-        eager
-        priority
-        tilt
-        @fallback="coverFallback = $event"
-      />
+      <UiTiltedCard
+        data-testid="book.cover"
+        :alt-text="coverFlipped ? t('book.coverFront') : t('book.coverBack')"
+        :flipped="coverFlipped"
+        :on-flip="(next: boolean) => (coverFlipped = next)"
+        :flip-on-click="Boolean(book)"
+        container-width="var(--size-cover-xl)"
+        container-height="calc(var(--size-cover-xl) * 1.5)"
+        image-width="var(--size-cover-xl)"
+        image-height="calc(var(--size-cover-xl) * 1.5)"
+        radius="var(--radius-cover-lg)"
+        :perspective="900"
+        :scale-on-hover="1.03"
+        :rotate-amplitude="12"
+        :glare="0.35"
+        glare-color="#ffffff"
+        :shadow="0.45"
+        :intro="false"
+        :show-tooltip="false"
+        caption-text=""
+      >
+        <UiCover
+          decorative
+          :title="heroBook.title"
+          :authors="heroBook.authors"
+          v-bind="coverImage(heroBook, 'xl', coverHosts)"
+          :identity="heroIdentity"
+          :thumbhash="heroBook.coverThumbhash"
+          :colors="heroBook.coverColors"
+          size="xl"
+          glow
+          eager
+          priority
+          @fallback="coverFallback = $event"
+        />
+        <template v-if="book" #back>
+          <BookBackCover :book="book" :description="description" :flipped="coverFlipped" />
+        </template>
+      </UiTiltedCard>
       <h1
         ref="titleEl"
         class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"
