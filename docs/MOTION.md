@@ -153,7 +153,15 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   otherwise: no layout and no paint per frame, a style recalculation of the sheet alone. Measured in
   Chromium at CPU 6x (`pnpm perf:flows`, flows `book-tilt`, `book-back-held`, `home-to-book-pressed`):
   no dropped frame while dragging, about 1 ms of style work per frame at 6x, and the flight in and
-  out unchanged against the build without it.
+  out unchanged against the build without it. **Flip and back** (`UiTiltedCard`, `BookBackCover`): a
+  tap, or Enter/Space while the cover has focus, flips the cover over `standard` to the Book's drawn
+  back (Regal's flat `drawBack` in the Book's one shelf colour: genre, praise quotes, blurb, imprint
+  and EAN-13 barcode, or a DOM fallback with the same fields on that colour when the build has no
+  Regal or the tiny `regal-face` chunk cannot be fetched offline). The back is decorative at the
+  140 px hero size — the type is not meant to be read there and the full blurb stays in About below
+  — and the flipped face carries an sr-only summary (title, author, blurb/ISBN). The face renderer
+  is imported only on the first flip, never on page mount. With Reduce Motion the flip lands at once
+  on the other face, with no lean, glare or shadow.
 - **Collections row** (the Library's way into Collections, A13). With no covers to fan (no
   Collections, only empty ones, or the list still loading) the row shows bookends in the fan's
   place. Covers that arrive while the row is on screen (the list loading, a first cover added) fade
