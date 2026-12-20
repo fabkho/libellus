@@ -4,7 +4,7 @@ import { themeBootScript, type ThemeColors } from './app/utils/theme'
 import { releaseNotes } from './app/utils/changelog'
 import { uiLayer, uiLayerHolds } from './ui.config'
 import { chatLayer } from './chat.config'
-import { isRegalModule, isRegalPreloadModule, isRegalShelfModule, regalAssets, regalContainment, regalLayer, REGAL_ENABLED, REGAL_LIBRARY_SRC } from './regal.config'
+import { isRegalFaceModule, isRegalModule, isRegalPreloadModule, isRegalShelfModule, regalAssets, regalContainment, regalLayer, REGAL_ENABLED, REGAL_LIBRARY_SRC } from './regal.config'
 import { REALTIME_CLIENT, REALTIME_STUB } from './realtime.config'
 import { entryGuard } from './entry-guard.config'
 
@@ -187,8 +187,10 @@ export default defineNuxtConfig({
               // only imported while a job of hers is live, left out of the precache. The app's own client is built with the stub.
               { name: 'realtime', test: /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?@supabase\/(?:realtime-js|phoenix)\//, includeDependenciesRecursively: false },
               // Only what the test names: Regal's modules use the app's Vue and Nuxt, which stay where they are.
-              // Two chunks (regal.config.ts, `isRegalShelfModule`): the shelf's own (`regal`) first, then the rest, which a
-              // friend's reel needs alone (`regal-reel`).
+              // Chunks (regal.config.ts): the tiny flat face renderer (`regal-face`, bookFaces/palette/ean13; the book
+              // page's hero flip imports it lazily), the reel's preload maths, the shelf's own (`regal`), then the rest,
+              // which a friend's reel needs alone (`regal-reel`).
+              { name: 'regal-face', test: isRegalFaceModule, includeDependenciesRecursively: false },
               { name: 'regal-preload', test: isRegalPreloadModule, includeDependenciesRecursively: false },
               { name: 'regal', test: isRegalShelfModule, includeDependenciesRecursively: false },
               { name: 'regal-reel', test: isRegalModule, includeDependenciesRecursively: false },
@@ -198,7 +200,7 @@ export default defineNuxtConfig({
           // the service worker can leave it out of the precache (pwa.workbox.globIgnores): a precache entry is every
           // member's download, and the SDK is off without a DSN.
           chunkFileNames: (chunk: { name: string; facadeModuleId?: string | null }) =>
-            chunk.name === 'zxing' || chunk.name === 'sentryInit' || chunk.name === 'regal' || chunk.name === 'regal-reel' || chunk.name === 'regal-preload' || chunk.name === 'ebook-reader' || chunk.name === 'realtime'
+            chunk.name === 'zxing' || chunk.name === 'sentryInit' || chunk.name === 'regal' || chunk.name === 'regal-reel' || chunk.name === 'regal-preload' || chunk.name === 'regal-face' || chunk.name === 'ebook-reader' || chunk.name === 'realtime'
               ? `_nuxt/${chunk.name === 'sentryInit' ? 'sentry' : chunk.name}.[hash].js`
               : isReaderEntry(chunk.facadeModuleId)
                 ? '_nuxt/ebook-reader-entry.[hash].js'
