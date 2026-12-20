@@ -13,7 +13,6 @@ import { REVIEW_MAX_LENGTH } from '~/data/library'
 import { pageCountOf } from '~/data/progress'
 import { readSummaryOf } from '~/data/progressDays'
 import { useReadingStore } from '~/stores/reading'
-import { durationToken } from '#layers/ui/app/utils/motion'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -62,8 +61,7 @@ const summary = computed(() => {
 })
 
 const spark = useTemplateRef<{ spark: (x?: number, y?: number) => void }>('spark')
-/** Twice `standard`: the burst outlasts the sheet's exit. */
-const sparkDuration = computed(() => durationToken('standard') * 2)
+// UiSparkBurst's default duration is twice `standard`, read from the token when the burst is drawn.
 
 /**
  * The Finish action: the spark is placed where the finger was when the tap came down (the button's
@@ -144,6 +142,5 @@ async function finish(event: MouseEvent) {
     :length="12"
     :stroke="2"
     :glow="0.35"
-    :duration="sparkDuration"
   />
 </template>

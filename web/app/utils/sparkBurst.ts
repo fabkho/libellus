@@ -1,6 +1,6 @@
 /**
  * Geometry and timing for the Finish spark (`components/ui/SparkBurst.vue`).
- * Framework-free so Vitest pins the burst's curve and ray placement without a canvas.
+ * Framework-free so Vitest pins the burst's progress and ray placement without a canvas.
  */
 
 /** One ray of the burst: a unit direction and the distances along it the stroke starts and ends. */
@@ -18,12 +18,6 @@ export function sparkProgress(elapsedMs: number, durationMs: number): number {
   return Math.min(1, elapsedMs / durationMs)
 }
 
-/** Ease-out cubic: fast out of the point, settling at the outer reach. */
-export function easeOutCubic(progress: number): number {
-  const t = Math.min(1, Math.max(0, progress))
-  return 1 - (1 - t) ** 3
-}
-
 /** Opacity of the burst at `progress`: full at the start, gone at the end. */
 export function sparkOpacity(progress: number): number {
   return 1 - Math.min(1, Math.max(0, progress))
@@ -31,12 +25,12 @@ export function sparkOpacity(progress: number): number {
 
 /**
  * `count` rays spread evenly around the point, each a stroke `length` long starting at
- * `radius * easeOutCubic(progress)` from the origin. Progress 0 puts every ray at the point;
- * progress 1 puts them on the outer ring (where the burst has faded out).
+ * `radius * progress` from the origin. Progress is already eased by the caller (the standard
+ * easing token); 0 puts every ray at the point and 1 puts them on the outer ring.
  */
 export function sparkRays(count: number, progress: number, radius: number, length: number): SparkRay[] {
   const rays = Math.max(1, Math.floor(count))
-  const reach = Math.max(0, radius) * easeOutCubic(progress)
+  const reach = Math.max(0, radius) * Math.min(1, Math.max(0, progress))
   const span = Math.max(0, length)
   return Array.from({ length: rays }, (_, index) => {
     const angle = (index / rays) * Math.PI * 2 - Math.PI / 2

@@ -481,8 +481,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.
 - **Finish spark.** When a Finish lands, `UiSparkBurst` (`components/ui/SparkBurst.vue`) bursts twelve
-  lamp sparks (`--color-accent`, short strokes with a soft glow) from the point tapped, over the falling
-  sheet (`components/book/FinishSheet.vue`): twice `standard`, ease-out, drawn on a viewport canvas whose
+  lamp sparks (`--color-accent`, short strokes with a soft glow) from the point tapped (button centre for
+  keyboard), over the falling sheet (`components/book/FinishSheet.vue`): twice `standard` on the `standard`
+  curve, drawn on a viewport canvas whose
   clock starts on the first painted frame and removed when it fades; decoration only (never a tap target,
   not announced), and a refused finish gets no spark. Reduce Motion: nothing; the sheet simply closes.
 - **Want to read, added in a row.** A row that offers a work (Home's *Next in your series*, its sheet,

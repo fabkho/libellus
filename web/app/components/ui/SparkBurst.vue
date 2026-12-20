@@ -6,7 +6,7 @@
 // The colour is resolved from the CSS tokens at draw time, the burst's clock
 // starts on its first painted frame, and Reduce Motion draws nothing.
 import { nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
-import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { durationToken, easingToken, prefersReducedMotion, progressAt } from '#layers/ui/app/utils/motion'
 import { sparkOpacity, sparkProgress, sparkRays } from '~/utils/sparkBurst'
 
 const props = withDefaults(
@@ -21,7 +21,7 @@ const props = withDefaults(
     stroke?: number
     /** Soft glow strength behind each stroke (0 turns it off). */
     glow?: number
-    /** The whole burst in milliseconds. */
+    /** The whole burst in milliseconds; defaults to twice `standard` at draw time. */
     duration?: number
     /** Any CSS colour, or `var(--token)` resolved against the document at draw time. */
     color?: string
@@ -32,7 +32,6 @@ const props = withDefaults(
     length: 12,
     stroke: 2,
     glow: 0.35,
-    duration: 500,
     color: 'var(--color-accent)',
   },
 )
@@ -49,29 +48,40 @@ let origin: Point = { x: 0, y: 0 }
 let frame = 0
 let startedAt: number | null = null
 let generation = 0
+let resizeObserver: ResizeObserver | null = null
+let resizeListener: (() => void) | null = null
 
 function resolveColor(element: HTMLCanvasElement): string {
   const source = props.color.trim()
   const token = /^var\(\s*(--[\w-]+)\s*\)$/.exec(source)?.[1]
   const style = getComputedStyle(element)
+  const root = getComputedStyle(document.documentElement)
   if (token) {
-    const fromToken = getComputedStyle(document.documentElement).getPropertyValue(token).trim()
     const fromElement = style.getPropertyValue(token).trim()
-    return fromToken || fromElement || style.color || 'currentColor'
+    const fromRoot = root.getPropertyValue(token).trim()
+    return fromElement || fromRoot || style.color || 'currentColor'
   }
   return source || style.color || 'currentColor'
 }
 
 function fit(element: HTMLCanvasElement): { width: number; height: number; ratio: number } {
-  const width = window.innerWidth
-  const height = window.innerHeight
+  const width = element.clientWidth || window.innerWidth || 1
+  const height = element.clientHeight || window.innerHeight || 1
   const ratio = Math.min(window.devicePixelRatio || 1, 2)
   element.width = Math.max(1, Math.round(width * ratio))
   element.height = Math.max(1, Math.round(height * ratio))
   return { width, height, ratio }
 }
 
-function paint(element: HTMLCanvasElement, width: number, height: number, ratio: number, ink: string, progress: number) {
+function paint(
+  element: HTMLCanvasElement,
+  width: number,
+  height: number,
+  ratio: number,
+  ink: string,
+  progress: number,
+  easing: string,
+) {
   const context = element.getContext('2d')
   if (!context) return
   context.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -86,7 +96,8 @@ function paint(element: HTMLCanvasElement, width: number, height: number, ratio:
   context.lineCap = 'round'
   context.shadowColor = ink
   context.shadowBlur = Math.max(0, props.glow) * 28
-  for (const ray of sparkRays(props.count, progress, props.radius, props.length)) {
+  const eased = progressAt(easing, progress)
+  for (const ray of sparkRays(props.count, eased, props.radius, props.length)) {
     context.beginPath()
     context.moveTo(origin.x + ray.cos * ray.from, origin.y + ray.sin * ray.from)
     context.lineTo(origin.x + ray.cos * ray.to, origin.y + ray.sin * ray.to)
@@ -100,6 +111,12 @@ function stop() {
   if (frame) cancelAnimationFrame(frame)
   frame = 0
   startedAt = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  if (resizeListener) {
+    window.removeEventListener('resize', resizeListener)
+    resizeListener = null
+  }
 }
 
 function spark(x?: number, y?: number) {
@@ -118,19 +135,41 @@ function spark(x?: number, y?: number) {
       showing.value = false
       return
     }
-    const { width, height, ratio } = fit(element)
+    let { width, height, ratio } = fit(element)
     const ink = resolveColor(element)
+    const easing = easingToken('standard')
+    const duration = props.duration ?? durationToken('standard') * 2
+    let current = 0
+
+    const refit = () => {
+      if (mine !== generation) return
+      const next = fit(element)
+      width = next.width
+      height = next.height
+      ratio = next.ratio
+      if (startedAt !== null) paint(element, width, height, ratio, ink, current, easing)
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(refit)
+      resizeObserver.observe(element)
+    } else {
+      resizeListener = refit
+      window.addEventListener('resize', refit)
+    }
 
     const step = (timestamp: number) => {
       if (mine !== generation) return
       if (startedAt === null) startedAt = timestamp
-      const progress = sparkProgress(timestamp - startedAt, props.duration)
+      const progress = sparkProgress(timestamp - startedAt, duration)
       if (progress >= 1) {
         frame = 0
         showing.value = false
+        stop()
         return
       }
-      paint(element, width, height, ratio, ink, progress)
+      current = progress
+      paint(element, width, height, ratio, ink, progress, easing)
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
