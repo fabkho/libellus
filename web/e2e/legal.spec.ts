@@ -60,15 +60,16 @@ test('the notice and the imprint link to each other and keep the language', asyn
   await expect(page.getByTestId('legal.title')).toBeVisible()
 })
 
-test('the privacy notice links the deletion page, and Back from it keeps the language', async ({ page }) => {
+test('the deletion page shows the email route and links back to the privacy notice in the same language', async ({ page }) => {
   await page.goto('/privacy?lang=de')
   await expect(page.getByTestId('legal.title')).toHaveText('Datenschutzerklärung')
   await page.locator('[data-testid="legal.link"][href^="/delete-account"]').first().click()
   await expect(page).toHaveURL(/\/delete-account\/?\?lang=de$/)
-  await expect(page.getByTestId('legal.screen')).toHaveAttribute('data-page', 'deletion')
-  await expect(page.getByTestId('legal.title')).toHaveText('Konto löschen')
-  await page.getByTestId('legal.back').click()
-  await expect(page).toHaveURL(/\/privacy\/?(\?.*)?$/)
+  const email = page.locator('[data-testid="legal.link"][href^="mailto:"]').first()
+  await expect(email).toBeVisible()
+  await expect(email).toHaveAttribute('href', 'mailto:privacy@fabkho.dev')
+  await page.locator('[data-testid="legal.link"][href^="/privacy"]').first().click()
+  await expect(page).toHaveURL(/\/privacy\/?\?lang=de$/)
   await expect(page.getByTestId('legal.title')).toHaveText('Datenschutzerklärung')
 })
 
