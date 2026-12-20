@@ -153,7 +153,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   otherwise: no layout and no paint per frame, a style recalculation of the sheet alone. Measured in
   Chromium at CPU 6x (`pnpm perf:flows`, flows `book-tilt`, `book-back-held`, `home-to-book-pressed`):
   no dropped frame while dragging, about 1 ms of style work per frame at 6x, and the flight in and
-  out unchanged against the build without it. **Flip and back** (`UiTiltedCard`, `BookBackCover`): a
+  out unchanged against the build without it. **Flip and back** (`UiFlipCover`, `BookBackCover`): a
   tap, or Enter/Space while the cover has focus, flips the cover over `standard` to the Book's drawn
   back (Regal's flat `drawBack` in the Book's one shelf colour: genre, praise quotes, blurb, imprint
   and EAN-13 barcode, or a DOM fallback with the same fields on that colour when the build has no

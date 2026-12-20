@@ -63,7 +63,7 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
     expect(source).toMatch(/data-testid="book\.backSummary"/)
     expect(source).toMatch(/t\('book\.backSummary'/)
     expect(source).not.toMatch(/aria-hidden="true"[^>]*class="back-cover/)
-    expect(read('app/components/ui/TiltedCard.vue')).toMatch(/:aria-hidden="!isFlipped\(\)"/)
+    expect(read('app/components/ui/FlipCover.vue')).toMatch(/:aria-hidden="!isFlipped\(\)"/)
   })
 })
 
@@ -71,9 +71,10 @@ describe('book page hero flip: loading and book-ready gate', () => {
   const page = read('app/pages/book/[key].vue')
 
   it('provides the back slot and enables flipping only once the Book is ready', () => {
-    expect(page).toMatch(/<UiTiltedCard/)
+    expect(page).toMatch(/<UiFlipCover/)
     expect(page).toMatch(/<template v-if="book" #back>/)
-    expect(page).toMatch(/:flip-on-click="Boolean\(book\)"/)
+    expect(page).toMatch(/:flippable="Boolean\(book\)"/)
+    expect(page).toMatch(/:label="coverFlipped \? t\('book\.coverFront'\) : t\('book\.coverBack'\)"/)
     expect(page).toMatch(/<BookBackCover[^>]*:book="book"[^>]*:description="description"[^>]*:flipped="coverFlipped"/)
     expect(page).toMatch(/watch\(key, \(\) => \(coverFlipped\.value = false\)\)/)
     expect(page).toMatch(/watch\(book, \(now\) => \{\s*if \(!now\) coverFlipped\.value = false\s*\}\)/)
@@ -91,8 +92,8 @@ describe('book page hero flip: loading and book-ready gate', () => {
     }
   })
 
-  it('keeps keyboard, focus and Reduce Motion behaviour in TiltedCard', () => {
-    const card = read('app/components/ui/TiltedCard.vue')
+  it('keeps keyboard, focus and Reduce Motion behaviour in FlipCover', () => {
+    const card = read('app/components/ui/FlipCover.vue')
     expect(card).toMatch(/event\.key !== 'Enter' && event\.key !== ' '/)
     expect(card).toMatch(/prefers-reduced-motion: reduce/)
     expect(card).toMatch(/:focus-visible/)
