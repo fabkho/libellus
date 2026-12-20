@@ -29,6 +29,7 @@ import { useSearchStore } from '~/stores/search'
 import { useReaderStore } from '~/stores/reader'
 import { useReadingStore } from '~/stores/reading'
 import { bookPageKey, followEdition } from '~/utils/bookPageKey'
+import { backFaceFields } from '~/utils/backFace'
 import { onIdle } from '~/utils/idle'
 import { previewOf } from '~/utils/bookPreview'
 import { afterMotion } from '#layers/ui/app/utils/motion'
@@ -196,6 +197,24 @@ const description = computed(() => {
   if (!shown) return ''
   return library.descriptionOf(shown) ?? search.seenBook(key.value)?.description ?? ''
 })
+/**
+ * The back face's summary for assistive technology. It lives outside the flip button (which is
+ * `role=button` with its own label, where a descendant would be presentational) and the button
+ * names it through `aria-describedby` while the back is showing.
+ */
+const backSummary = computed(() => {
+  const shown = book.value
+  if (!shown) return ''
+  const fields = backFaceFields(shown, { description: description.value })
+  const author = fields.author ? t('book.backSummaryAuthor', { author: fields.author }) : ''
+  return [
+    t('book.backSummary', { title: fields.title, author }),
+    fields.description,
+    fields.isbn13 ? t('book.backSummaryIsbn', { isbn: fields.isbn13 }) : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+})
 const aboutLoading = computed(() => loading.value || (
   !description.value && readingBook.value && online.value && entry.value &&
   !viewed.value && !library.descriptionKnown(entry.value.book.id)
@@ -236,6 +255,15 @@ onMounted(() => {
 // Whether the cover shows the Placeholder: then the page's light is its cloth's.
 const coverFallback = ref(false)
 const clothColor = computed(() => (heroBook.value ? `var(--color-cloth${clothOf(heroBook.value.title)})` : null))
+
+// The cover leans and flips to the Book's drawn back on a tap (components/ui/FlipCover.vue).
+// Until the Book is here (a preview still loading) there is no back to show, so the cover is
+// not flippable yet and the flip resets when the Book or edition changes.
+const coverFlipped = ref(false)
+watch(key, () => (coverFlipped.value = false))
+watch(book, (now) => {
+  if (!now) coverFlipped.value = false
+})
 
 const optionsOpen = ref(false)
 
@@ -297,21 +325,35 @@ function back() {
     </UiTopBar>
 
     <section v-if="heroBook" ref="heroEl" class="relative flex flex-col items-center px-xl pt-sm text-center" data-flight="hero" data-testid="book.hero">
-      <UiCover
-        decorative
-        :title="heroBook.title"
-        :authors="heroBook.authors"
-        v-bind="coverImage(heroBook, 'xl', coverHosts)"
-        :identity="heroIdentity"
-        :thumbhash="heroBook.coverThumbhash"
-        :colors="heroBook.coverColors"
-        size="xl"
-        glow
-        eager
-        priority
-        tilt
-        @fallback="coverFallback = $event"
-      />
+      <UiFlipCover
+        data-testid="book.cover"
+        :label="coverFlipped ? t('book.coverFront') : t('book.coverBack')"
+        :flipped="coverFlipped"
+        :flippable="Boolean(book)"
+        @update:flipped="coverFlipped = $event"
+      >
+        <UiCover
+          decorative
+          tilt
+          :title="heroBook.title"
+          :authors="heroBook.authors"
+          v-bind="coverImage(heroBook, 'xl', coverHosts)"
+          :identity="heroIdentity"
+          :thumbhash="heroBook.coverThumbhash"
+          :colors="heroBook.coverColors"
+          size="xl"
+          glow
+          eager
+          priority
+          @fallback="coverFallback = $event"
+        />
+        <template v-if="book" #back>
+          <BookBackCover :book="book" :description="description" :flipped="coverFlipped" />
+        </template>
+        <template v-if="book" #description="{ id }">
+          <p v-if="coverFlipped" :id="id" class="sr-only" role="status" data-testid="book.backSummary">{{ backSummary }}</p>
+        </template>
+      </UiFlipCover>
       <h1
         ref="titleEl"
         class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"

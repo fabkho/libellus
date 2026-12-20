@@ -30,11 +30,14 @@ import { addVitePlugin, defineNuxtModule } from 'nuxt/kit'
  *   auto-imported. Only `components/shelf/Stage.vue` and `Row.vue` and
  *   `components/friends/BothReadReel.vue` use them, and only through an async import
  *   (`LazyShelfStage`, `LazyShelfRow`, `LazyFriendsBothReadReel`), so
- *   they, three.js and TresJS end up in two chunks (nuxt.config.ts, codeSplitting)
- *   that the entry never imports (and a small third, `regal-preload`, below): `regal-reel` (the reel, its still, three.js,
+ *   they, three.js and TresJS end up in chunks (nuxt.config.ts, codeSplitting)
+ *   that the entry never imports: `regal-reel` (the reel, its still, three.js,
  *   TresJS and what they draw with: all that a friend's "You both read"
  *   fetches) and `regal` (what only the shelf's Stack, Row and Bookcase use,
- *   `isRegalShelfModule`); the build fails if the entry ever imports either (below).
+ *   `isRegalShelfModule`), plus the small `regal-preload` (the reel's first-frame
+ *   maths and cover cache) and `regal-face` (`bookFaces.ts`/`palette.ts`/`ean13.ts`,
+ *   the flat back face: the book page's hero flip imports it lazily on first flip,
+ *   never on page mount). The build fails if the entry ever imports any of them (below).
  *   The warm-up (composables/useShelfPreload.ts: the owner's screens on idle,
  *   anyone's shelf card when it mounts) reaches Regal's `preloadRegal` only by
  *   a dynamic `import('#layers/regal/…')`, so it too lands in that chunk.
@@ -127,6 +130,7 @@ const SHELF_ONLY =
  * library file reader and the cover cache. A friend's page calls it as soon as her answer is in, long before the
  * 1.2 MB reel chunk has arrived, so these few files (about 25 KB) are the `regal-preload` chunk the reel chunk imports
  * from. Regal's own tests keep the list three-free; `regal.config.ts` fails the build if the chunk ever imports the reel's.
+ * `palette.ts` is not listed: it lives in `regal-face` (below), which `regal-preload` imports.
  */
 const PRELOAD_FILES = [
   'app/utils/reel/preload.ts',
@@ -138,7 +142,6 @@ const PRELOAD_FILES = [
   'app/utils/reel/scene.ts',
   'app/utils/reel/library.ts',
   'app/utils/covers/bookAssets.ts',
-  'app/utils/covers/palette.ts',
   'app/utils/library/libraryFile.ts',
   'shared/library/libraryFile.ts',
   'shared/types/libraryFile.ts',
@@ -154,6 +157,18 @@ export function isRegalPreloadModule(id: string): boolean {
 
 export function isRegalShelfModule(id: string): boolean {
   return isRegalModule(id) && SHELF_ONLY.test(id)
+}
+
+/**
+ * The flat face renderer alone: `bookFaces.ts` (the Spine and back printer `drawBack`), its palette and
+ * the EAN-13 encoder. A tiny chunk of its own (`regal-face`, before the reel and shelf groups) so the
+ * book page's hero flip can lazily fetch just this instead of the whole `regal-reel` chunk with three.js.
+ */
+const FACE_FILES = ['app/utils/covers/bookFaces.ts', 'app/utils/covers/palette.ts', 'app/utils/covers/ean13.ts']
+export function isRegalFaceModule(id: string): boolean {
+  if (!REGAL_ENABLED || regalDir === null) return false
+  const path = id.split('?')[0]!
+  return path.startsWith(regalDir) && FACE_FILES.includes(path.slice(regalDir.length))
 }
 
 /** The @nuxt/fonts stylesheet with Regal's global @font-face rules (imported by ShelfStage and ShelfRow). */
@@ -185,12 +200,14 @@ export const regalContainment = defineNuxtModule({
       const absent = join(nuxt.options.srcDir, 'regal', 'Absent.vue')
       const noPreload = join(nuxt.options.srcDir, 'regal', 'preload.ts')
       const noReelPreload = join(nuxt.options.srcDir, 'regal', 'reelPreload.ts')
+      const noBackFace = join(nuxt.options.srcDir, 'regal', 'backFace.ts')
       addVitePlugin({
         name: 'libellus-without-regal',
         enforce: 'pre',
         resolveId(source) {
           if (/^#layers\/regal\/app\/utils\/preload(\.ts)?$/.test(source)) return noPreload
           if (/^#layers\/regal\/app\/utils\/reel\/preload(\.ts)?$/.test(source)) return noReelPreload
+          if (/^#layers\/regal\/app\/utils\/covers\/bookFaces(\.ts)?$/.test(source)) return noBackFace
           if (SHELF_COMPONENT.test(source)) return absent
           return null
         },
@@ -233,7 +250,7 @@ export const regalContainment = defineNuxtModule({
           const chunk = manifest[id]
           if (!chunk) return
           if (/(^|\/)regal(?:-[a-z]+)?\.[^/]+\.js$/.test(chunk.file)) {
-            throw new Error(`[regal] The app's entry loads the regal chunk up front (${[...path, id].join(' → ')}). Import Regal only through LazyShelfStage, LazyShelfRow or LazyFriendsBothReadReel.`)
+            throw new Error(`[regal] The app's entry loads the regal chunk up front (${[...path, id].join(' → ')}). Import Regal only through LazyShelfStage, LazyShelfRow or LazyFriendsBothReadReel, or lazily (as BackCover does for the face renderer).`)
           }
           for (const next of chunk.imports ?? []) walk(next, [...path, id])
         }

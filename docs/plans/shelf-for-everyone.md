@@ -65,7 +65,10 @@ draws exactly as before):
 
 1. `assets.color` (`#rrggbb`) on a Book of the library file: the Book's one colour. With it (and no
    Spine/back art), the Spine and the back are drawn flat in that colour: title and author along
-   the Spine, a quiet title block on the back, ink by WCAG contrast. Page edges' boards take it too.
+   the Spine; the back printed like a paperback's — title/author or a praise quote, the blurb, the
+   genre label, the imprint and the ISBN's real EAN-13 barcode — in ink by WCAG contrast. Page edges'
+   boards take it too. (The book page's hero flip draws its back with the same renderer and the
+   shared pure rules, `utils/backFace.ts`.)
 2. Procedural and lazy: no files. A flat Book starts as a 2 × 2 canvas in its colour; its typeset
    Spine is drawn only for Books in the Stack's load window (in and near the view) and dropped
    again when the view has moved far away, so texture memory follows the view, not the Library.

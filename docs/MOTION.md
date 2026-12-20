@@ -137,11 +137,16 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   lean comes in over `instant` (the Press duration) on the `standard` curve, then follows the finger
   frame by frame; let go, it comes back flat over `standard` (a Web Animation), and a new press
   mid-way starts from what is on screen. Only the sheet leans (`[data-cover]`); the halo and the pool
-  of light behind it stay where they are. The hero only: no other cover leans (`UiCover`'s `tilt`,
-  the UI base's `utils/coverTilt.ts`). A vertical move that starts on the cover scrolls the page (`touch-action:
-  pan-y`): the browser takes it, the pointer is cancelled and the cover comes back as on a release; a
-  move that starts sideways keeps it. A long press opens no image menu. The pointer only: the phone's
-  own movement (DeviceOrientation) does nothing, so nothing leans while the page is just held.
+  of light behind it stay where they are. It is the UI base's own `coverTilt`: the hero passes `tilt`
+  to its `UiCover` (`#layers/ui/app/utils/coverTilt.ts`, `TILT_MAX_DEG`/`leanAt`/`mayLean`), so the
+  hero and every other cover that asks to lean share one implementation and `stillCovers()` knows
+  it. `UiFlipCover` owns only the flip and the drag-vs-tap gesture (a drag past the threshold
+  swallows the click that follows its release, also with Reduce Motion on). A vertical move that
+  starts on the cover scrolls the page (`touch-action: pan-y`): the browser takes it, the pointer is
+  cancelled and the cover comes back as on a release; a move that starts sideways keeps it. A long
+  press opens no image menu (`-webkit-touch-callout: none`, `contextmenu` prevented, the image not
+  draggable). The pointer only: the phone's own movement (DeviceOrientation) does nothing, so
+  nothing leans while the page is just held.
   **With the flight.** A press does nothing while anything moves (`moving()`: the cover's flight, its
   hand-over, a View Transition) or while the sheet is hidden for a copy flying in its place. Whatever
   measures the hero next calls `stillCovers()` first: Back (`leaving`, before `heroBoxOf()` and
@@ -151,9 +156,22 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   `transform` write per frame (batched in `requestAnimationFrame`), the cover's box read once at the
   press, `will-change: transform` on the sheet from the press until it is flat again and not
   otherwise: no layout and no paint per frame, a style recalculation of the sheet alone. Measured in
-  Chromium at CPU 6x (`pnpm perf:flows`, flows `book-tilt`, `book-back-held`, `home-to-book-pressed`):
-  no dropped frame while dragging, about 1 ms of style work per frame at 6x, and the flight in and
-  out unchanged against the build without it.
+  Chromium at CPU 6x (`pnpm perf:flows`, flows `book-tilt`, `book-back-held`, `home-to-book-pressed`,
+  which read the lean off the sheet's inline `transform`): no dropped frame while dragging, about 1 ms
+  of style work per frame at 6x, and the flight in and out unchanged against the build without it.
+  **Flip and back** (`UiFlipCover`, `BookBackCover`): a tap, or Enter/Space while the cover has
+  focus, flips the cover over `standard` to the Book's drawn back (Regal's flat `drawBack` in the
+  Book's one shelf colour: genre, praise quotes, blurb, imprint and EAN-13 barcode, or a DOM fallback
+  with the same fields — praise quotes included, so a quote-only description is not blank — on that
+  colour when the build has no Regal or the tiny `regal-face` chunk cannot be fetched offline). The
+  back is decorative at the 140 px hero size — the type is not meant to be read there and the full
+  blurb stays in About below — and the fallback is `aria-hidden` because the summary already says
+  its content. The action's label says what a tap will show ("Show the back/front cover"; no
+  `aria-pressed`), and the sr-only summary (title, author, blurb, ISBN, with its words from the
+  message file) stands outside the `role=button` control, which names it through `aria-describedby`
+  while the back is showing (and updates a polite status). The face renderer is imported only on the
+  first flip, never on page mount, and unflipping does not repaint it. With Reduce Motion the flip
+  lands at once on the other face, with no lean.
 - **Collections row** (the Library's way into Collections, A13). With no covers to fan (no
   Collections, only empty ones, or the list still loading) the row shows bookends in the fan's
   place. Covers that arrive while the row is on screen (the list loading, a first cover added) fade

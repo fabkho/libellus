@@ -61,4 +61,35 @@ describe('quotes of a description', () => {
     const one = '"A quiet, precise masterpiece." —Le Monde'
     expect(quotesOfDescription(`${one}\r\n\r\n${one}`)).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
   })
+
+  it('reads German low-high quotes and guillemets, with their outlets and roles', () => {
+    expect(quotesOfDescription('„Ein großartiges Buch.“ – Der Spiegel')).toEqual([
+      { text: 'Ein großartiges Buch', source: 'Der Spiegel' },
+    ])
+    expect(quotesOfDescription('«Ein stilles Meisterwerk.» — NZZ')).toEqual([
+      { text: 'Ein stilles Meisterwerk', source: 'NZZ' },
+    ])
+    expect(quotesOfDescription('„Ein seltenes Buch.“ — Ulrike M., Autorin')).toEqual([
+      { text: 'Ein seltenes Buch', source: 'Ulrike M., Autorin' },
+    ])
+  })
+
+  it('rejects German prose continuations and reported speech as praise', () => {
+    expect(quotesOfDescription('„Ein großartiges Buch.“ — Dann ging sie nach Hause.')).toEqual([])
+    expect(quotesOfDescription('„Ein großartiges Buch.“ — Während er wartete, las sie weiter')).toEqual([])
+    expect(quotesOfDescription('„Ein großartiges Buch.“ — Der Autor schrieb weiter.')).toEqual([])
+  })
+
+  it('rejects testimonial sources from students, teachers, customers and review sites', () => {
+    // The SuperSummary study-guide fixture that matched an earlier, looser rule (web/tests/fixtures/apple/search-piranesi-us.json).
+    expect(
+      quotesOfDescription(
+        '“Subscribing to SuperSummary was the only way to save my grade. SuperSummary helped me get a high grade on my test and complete my summer assignment.” — Dudley L, High School Student',
+      ),
+    ).toEqual([])
+    expect(quotesOfDescription('"A wonderful study guide that saved my grade." — Annabell C., College Student')).toEqual([])
+    expect(quotesOfDescription('"A wonderful study guide that saved my grade." — Adrienne B., Middle School Teacher')).toEqual([])
+    expect(quotesOfDescription('"A wonderful study guide that saved my grade." — Jane D., SuperSummary customer')).toEqual([])
+    expect(quotesOfDescription('"A luminous, unforgettable book." — Amazon Customer')).toEqual([])
+  })
 })

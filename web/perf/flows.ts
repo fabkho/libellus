@@ -392,9 +392,11 @@ async function main() {
     await page.getByTestId('home.title').waitFor()
   }, 1200)
 
-  // 10. The hero cover's lean (utils/coverTilt.ts) with the flight: a finger already on the hero's
-  // place while the cover flies in (the lean is gated off), a drag across the landed cover, and Back
-  // while the finger still holds it (the lean is dropped before the flight measures the hero).
+  // 10. The hero cover's lean with the flight: the base's `coverTilt` attached through `UiCover`'s
+  // `tilt` prop (the hero page passes it) writes the transform onto the front sheet (`[data-cover]`).
+  // A finger already on the hero's place while the cover flies in is gated off (`mayLean` moving),
+  // a drag across the landed cover leans it, and Back while the finger still holds it flattens it
+  // (`stillCovers` in `leaving`) before the flight measures the hero.
   const finger = async (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] })
   const heroBox = async () => (await page.getByTestId('book.hero').locator('[data-cover]').first().boundingBox())!
@@ -420,9 +422,11 @@ async function main() {
     await heroIn()
   })
   await sleep(800)
+  // UiCover's attached base coverTilt writes the lean onto its sheet's inline transform (`[data-cover]`).
   const leans = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="book.hero"] [data-cover]')?.style.transform ?? '')
   await flow('book-tilt', async () => {
     const box = await heroBox()
+    // Touch the sheet itself: the base's `attachCoverTilt` listens on UiCover's root around it.
     await finger('touchStart', box.x + box.width * 0.5, box.y + box.height * 0.3)
     // Sideways first, so the page does not take it as a scroll.
     await finger('touchMove', box.x + box.width * 0.62, box.y + box.height * 0.3)
@@ -431,6 +435,7 @@ async function main() {
     await finger('touchEnd')
   }, 800)
   await flow('book-back-held', async () => {
+    // Hold the sheet leaning, then Back: `leaving` calls `stillCovers()` and flattens it before measuring.
     const box = await heroBox()
     await finger('touchStart', box.x + box.width * 0.9, box.y + box.height * 0.15)
     await finger('touchMove', box.x + box.width * 0.95, box.y + box.height * 0.12)

@@ -1,17 +1,11 @@
-import { formatOf, isValidIsbn13, type BookFormat, type Book } from './books'
+import { formatOf, type BookFormat, type Book } from './books'
 import { exportRegalLibrary, type RegalExportEntry } from './export/regal'
 import type { KnownReadingStatus, LibraryBook, RegalLibraryFile } from './export/regalLibraryFile'
 import type { LibraryEntry } from './library'
 import type { MemberFinished } from './socialShapes'
-import { quotesOfDescription } from '../utils/backQuotes'
+import { backFaceFields, backIsbn13 } from '../utils/backFace'
 import { bookColour } from '../utils/bookColour'
 import { coverImage, type CoverHosts } from '../utils/coverRef'
-
-/** The barcode Regal draws needs an ISBN-13 with a valid check digit (the library file's shape check alone does not). */
-const shelfIsbn13 = (value: string | null | undefined): string | null => {
-  const isbn = value?.trim()
-  return isbn && isValidIsbn13(isbn) ? isbn : null
-}
 
 /**
  * A member's own shelf (Your shelf for everyone): her Library as a Regal
@@ -92,7 +86,7 @@ export function memberShelfEntry(entry: LibraryEntry): RegalExportEntry {
       id: book.id,
       title: book.title,
       authors: book.authors,
-      isbn13: shelfIsbn13(book.isbn13),
+      isbn13: backIsbn13(book),
       isbn10: book.isbn10,
       pageCount: book.pageCount,
       year: book.year,
@@ -160,7 +154,7 @@ function finishedEntry(item: MemberFinished): LibraryEntry {
     createdAt: '',
     title: book.title,
     authors: book.authors,
-    isbn13: shelfIsbn13(book.isbn13),
+    isbn13: backIsbn13({ isbn13: book.isbn13 }),
     isbn10: null,
     // Her own page count is not hers to show here; the edition's is not carried either.
     pageCount: null,
@@ -209,15 +203,21 @@ function dressed(book: LibraryBook, entry: LibraryEntry, options: MemberShelfOpt
   const front = book.assets?.front ? absolute(coverImage(entry.book, 'xl', hosts).src) : null
   const pile = front ? absolute(coverImage(entry.book, 'md', hosts).src) : null
   const format = formatOf(entry.book, entry.formatOverride)
-  const description = book.description ?? options.descriptionOf?.(entry.book)?.trim() ?? null
+  const rawDescription = book.description ?? options.descriptionOf?.(entry.book)?.trim() ?? null
   const genre = (book.genre ?? options.genreOf?.(entry) ?? '').trim() || null
-  const quotes = book.quotes?.length ? book.quotes : quotesOfDescription(description)
+  const fields = backFaceFields(entry.book, { description: rawDescription, genre, quotes: book.quotes })
+  // Drop the raw blurb before spreading: when cleanup leaves nothing (a quote-only description),
+  // nothing may put the original line back beside the praise it duplicates.
+  const base: LibraryBook = { ...book }
+  delete base.description
   return {
-    ...book,
+    ...base,
     ...(format ? { binding: BINDINGS[format] } : {}),
-    ...(description ? { description } : {}),
-    ...(genre ? { genre } : {}),
-    ...(quotes.length ? { quotes } : {}),
+    ...(fields.isbn13 ? { isbn13: fields.isbn13 } : {}),
+    ...(fields.publisher ? { publisher: fields.publisher } : {}),
+    ...(fields.description ? { description: fields.description } : {}),
+    ...(fields.genre ? { genre: fields.genre } : {}),
+    ...(fields.quotes.length ? { quotes: fields.quotes } : {}),
     assets: {
       ...book.assets,
       ...(front ? { front } : {}),
