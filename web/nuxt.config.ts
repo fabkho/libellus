@@ -83,7 +83,13 @@ export default defineNuxtConfig({
   // worker is active), so it served the old build again — a reload nobody could explain and that never
   // brought the release. The app looks for a new release itself instead and asks first
   // (plugins/app-update.client.ts, utils/appUpdate.ts, docs/parity.md "App update").
-  experimental: { checkOutdatedBuildInterval: false },
+  // `compilerComponentResolution` (Nuxt 4.7) resolves auto-imported components with per-importer
+  // virtual modules that call `createClientOnly(__component)` at module scope; rolldown put the
+  // wrapper for Regal's `TresCanvas` in a chunk `regal-reel` imports, forming a cycle and a
+  // `TypeError: Invalid value used as weak map key` at load (issue #657). Off: the pre-4.7
+  // template transform inlines the wrapper into the SFC module, as on 4.6.4. The build guard in
+  // regal.config.ts fails if the cycle reappears.
+  experimental: { checkOutdatedBuildInterval: false, compilerComponentResolution: false },
   // The devtools badge floats over the tab bar and swallows taps in the
   // Playwright run, which sets LIBELLUS_E2E (playwright.config.ts).
   devtools: { enabled: !process.env.LIBELLUS_E2E },

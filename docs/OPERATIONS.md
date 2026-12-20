@@ -32,8 +32,9 @@ writes the version and the notes from the conventional commits (CONTRIBUTING.md)
    it or give dependabot `prefix: fix` (titles become `fix(deps): …`, which does bump a patch — but then every
    dependabot wave releases). Neither is done up front; a security bump that must not wait is a reason to cut a
    release deliberately.
-   Dependabot's `/web` ecosystem ignores **nuxt** minor and major updates: `web/package.json` pins `~4.6.4` deliberately, and
-   nuxt 4.7.1 has a chunk-cycle bug that broke e2e (issue #657, dependabot pull request #670); patch updates stay enabled.
+   Dependabot's `/web` ecosystem no longer ignores **nuxt** minor and major updates: `web/package.json` is on `~4.7.1`
+   with `experimental.compilerComponentResolution: false` (issue #657's Regal chunk-cycle workaround), and the
+   `build:manifest` guard in `web/regal.config.ts` fails the build if the cycle reappears.
 2. When `main` is in a state to ship, read the release pull request (it is the release notes and the
    What's new members will see, below) and **merge it**. Release-please rewrites it on every push to
    `main`, so a hand edit to its branch only lasts until the next merge: edit, then merge. A line in

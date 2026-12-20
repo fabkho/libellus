@@ -18,10 +18,6 @@ updates:
     groups:
       web-minor-patch:
         update-types: [minor, patch]
-    ignore:
-      # nuxt ~4.6.4 is deliberate: nuxt 4.7.1 has a chunk-cycle bug (issue #657) that broke e2e in #670.
-      - dependency-name: nuxt
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /design
