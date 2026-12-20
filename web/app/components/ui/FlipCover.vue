@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useId, useSlots } from 'vue'
 import { clearSuppression, consumeClick, idleGesture, pressEnd, pressMove, pressStart, type CoverGesture } from '~/utils/coverFlip'
+defineOptions({ inheritAttrs: false })
 
 /**
  * The book hero's flip cover. The front slot holds the cover itself (a `UiCover` whose own
@@ -10,9 +11,12 @@ import { clearSuppression, consumeClick, idleGesture, pressEnd, pressMove, press
  * and a pointer drag across the cover never flips, its click suppressed. Reduce Motion lands
  * the flip at once (CSS); the lean is the base's (`mayLean`).
  *
- * An optional `description` slot renders outside the flip control (never under `role=button`
- * with its own `aria-label`, where assistive technology would swallow it) and is named by
- * the button's `aria-describedby` while the back is showing.
+ * The faces are decoration (`aria-hidden`); the accessible control is an empty native
+ * `<button>` overlay with the accessible name and forwarded attributes. Its `pointer-events:
+ * none` lets pointer gestures reach the `UiCover` tilt and this host; keyboard activation
+ * (Enter/Space) fires the button's click, which bubbles to the host's toggle. An optional
+ * `description` slot renders outside the button and is named by its `aria-describedby` while
+ * the back is showing.
  *
  * The geometry matches the hero's 2:3 cover; the page owns whether a back exists at all
  * (loading, no Book yet), so a cover with no back or not yet flippable only shows the front.
@@ -87,12 +91,6 @@ function onClick(event: MouseEvent) {
   toggle()
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (!flippable() || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
-  event.preventDefault()
-  if (event.repeat) return
-  toggle()
-}
 
 onMounted(() => {
   window.addEventListener('pointermove', onPointerMove, { passive: true })
@@ -109,20 +107,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flip-cover-host" :style="{ width: props.width }">
-    <div
-      class="flip-cover"
-      :data-flipped="isFlipped() ? '' : undefined"
-      :role="flippable() ? 'button' : undefined"
-      :tabindex="flippable() ? 0 : undefined"
-      :aria-label="flippable() ? label : undefined"
-      :aria-describedby="describedBy"
-      @click="onClick"
-      @keydown="onKeydown"
-      @pointerdown="onPointerDown"
-      @contextmenu.prevent
-      @dragstart.prevent
-    >
+  <div
+    class="flip-cover-host"
+    :style="{ width: props.width }"
+    :data-flippable="flippable() ? '' : undefined"
+    @click="onClick"
+    @pointerdown="onPointerDown"
+    @contextmenu.prevent
+    @dragstart.prevent
+  >
+    <div class="flip-cover" :data-flipped="isFlipped() ? '' : undefined" aria-hidden="true">
       <div class="flip-cover__tilt">
         <div class="flip-cover__turner">
           <div class="flip-cover__face flip-cover__face--front">
@@ -134,6 +128,14 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+    <button
+      type="button"
+      class="flip-cover__button"
+      v-bind="$attrs"
+      :disabled="!flippable()"
+      :aria-label="label"
+      :aria-describedby="describedBy"
+    ></button>
     <slot name="description" :id="descriptionId" />
   </div>
 </template>
@@ -145,13 +147,16 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.flip-cover-host[data-flippable] {
+  cursor: pointer;
+}
+
 .flip-cover {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   perspective: 900px;
-  outline: none;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
@@ -159,11 +164,24 @@ onBeforeUnmount(() => {
   -webkit-tap-highlight-color: transparent;
 }
 
-.flip-cover[role='button'] {
-  cursor: pointer;
+.flip-cover__button {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-cover-lg);
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+  outline: none;
 }
 
-.flip-cover:focus-visible {
+.flip-cover__button:focus-visible {
   outline: var(--stroke-focus) solid var(--color-accent-ink);
   outline-offset: 2px;
   border-radius: var(--radius-cover-lg);

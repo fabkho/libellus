@@ -69,4 +69,11 @@ describe('FlipCover press gesture', () => {
     expect(ended.suppressClick).toBe(true)
     expect(consumeClick(ended.gesture, 8).suppressed).toBe(true)
   })
+
+  it('lets a keyboard click with no pointer id flip when no drag is pending', () => {
+    expect(consumeClick(idleGesture()).suppressed).toBe(false)
+    expect(consumeClick(idleGesture(), undefined).suppressed).toBe(false)
+    const stale = pressEnd(pressMove(pressStart(idleGesture(), 9, 0, 0), 9, 20, 0), 9, false).gesture
+    expect(consumeClick(clearSuppression(stale, 9), undefined).suppressed).toBe(false)
+  })
 })
