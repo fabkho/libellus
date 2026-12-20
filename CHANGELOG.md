@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.60.0](https://github.com/fabkho/libellus/compare/v1.59.0...v1.60.0) (2026-12-20)
+
+
+### Features
+
+* **book:** answer a finished read with an original lamp spark burst ([#700](https://github.com/fabkho/libellus/issues/700)) ([be74608](https://github.com/fabkho/libellus/commit/be7460873770b9d42fa7e4c15dffe4a96a7667e9))
+* **book:** hero back cover with lazy Regal render and DOM fallback ([#701](https://github.com/fabkho/libellus/issues/701)) ([cab3708](https://github.com/fabkho/libellus/commit/cab3708885adce607e2a864a0bc7eb8df6dc4899))
+
 ## [1.59.0](https://github.com/fabkho/libellus/compare/v1.58.1...v1.59.0) (2026-12-20)
 
 
