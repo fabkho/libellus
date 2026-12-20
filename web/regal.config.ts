@@ -181,6 +181,58 @@ import { regalAssets as regalAssetsForWorker } from './regal.assets'
 export function regalAssets() {
   return regalAssetsForWorker(REGAL_ENABLED, REGAL_LIBRARY_SRC)
 }
+type RegalManifestChunk = {
+  file?: string
+  name?: string
+  src?: string
+  isEntry?: boolean
+  isDynamicEntry?: boolean
+  imports?: string[]
+  dynamicImports?: string[]
+}
+
+const REGAL_CHUNK_FILE = /(^|\/)regal(?:-[a-z]+)?\.[^/]+\.js$/
+const REGAL_REEL_CHUNK_FILE = /(^|\/)regal-reel\.[^/]+\.js$/
+// `components/friends/BothReadReel.vue` is the reel's lazy-entry facade: `regal-reel` imports it
+// and it re-exports `regal-reel` back. That re-export-only cycle predates 4.7 (it is on 4.6.4
+// too) and has no module-scope call, so it is the one cycle the guard below allows.
+const BOTH_READ_REEL_FACADE = /components\/friends\/BothReadReel\.vue$/
+
+/**
+ * The build-time guard for issue #657 (Nuxt 4.7.1). `build:manifest` exposes only the chunk graph
+ * (`file`, `name`, `src`, `isEntry`/`isDynamicEntry` and `imports`/`dynamicImports`; no module
+ * ids or code), and the benign BothReadReel facade cycle exists in both the fixed and the broken
+ * graph. What distinguishes the broken 4.7 graph is Nuxt's per-importer virtual wrapper chunk
+ * (`virtual:nuxt-component:…`, named `virtual_nuxt-component_…`, whose load calls
+ * `createClientOnly(__component)` at module scope), so fail if one touches a Regal chunk or if a
+ * new static cycle appears around `regal-reel`.
+ */
+export function assertRegalChunkGraph(manifest: Record<string, RegalManifestChunk>) {
+  const chunks = Object.entries(manifest)
+  const regal = chunks.filter(([, chunk]) => chunk.file && REGAL_CHUNK_FILE.test(chunk.file))
+  const reel = chunks.filter(([, chunk]) => chunk.file && REGAL_REEL_CHUNK_FILE.test(chunk.file))
+  if (!reel.length) return
+  for (const [id, chunk] of chunks) {
+    if (!/^virtual[:_-]nuxt[:_-]component/i.test(chunk.name ?? '')) continue
+    const importsRegal = (chunk.imports ?? []).some((next) => {
+      const nextChunk = manifest[next]
+      return Boolean(nextChunk?.file && REGAL_CHUNK_FILE.test(nextChunk.file))
+    })
+    const importedByRegal = regal.some(([, from]) => (from.imports ?? []).includes(id))
+    if (importsRegal || importedByRegal) {
+      throw new Error(`[regal] Nuxt's component wrapper chunk "${chunk.name}" (${chunk.file ?? id}) is in the Regal chunk graph (issue #657). Keep experimental.compilerComponentResolution: false in nuxt.config.ts, or co-locate the wrapper with TresCanvas; a wrapper evaluated across a Regal chunk cycle fails with "Invalid value used as weak map key".`)
+    }
+  }
+  for (const [reelId, reelChunk] of reel) {
+    for (const next of reelChunk.imports ?? []) {
+      const other = manifest[next]
+      if (!other || BOTH_READ_REEL_FACADE.test(other.src ?? '') || BOTH_READ_REEL_FACADE.test(next)) continue
+      if (!(other.imports ?? []).includes(reelId)) continue
+      throw new Error(`[regal] The regal-reel chunk (${reelChunk.file}) and ${other.file ?? next} statically import each other (issue #657). A module evaluated in the cycle runs before regal-reel's exports are initialized ("Invalid value used as weak map key"); keep the Regal chunks split as in regal.config.ts and experimental.compilerComponentResolution: false.`)
+    }
+  }
+}
+
 /** The containment described at the top. */
 export const regalContainment = defineNuxtModule({
   meta: { name: 'libellus-regal-containment' },
@@ -256,6 +308,7 @@ export const regalContainment = defineNuxtModule({
         }
         walk(key, [])
       }
+      assertRegalChunkGraph(manifest)
     })
   },
 })
