@@ -7,6 +7,7 @@
  * No model, no network: everything comes from the Book the app already has.
  */
 import { isbn10To13, isValidIsbn10, isValidIsbn13 } from '../data/books'
+import { decodeEntities } from '../data/entities'
 import { quotesOfDescription, parseQuoteLine, type BackQuote } from './backQuotes'
 
 /** A Book's fields the back needs; a Catalogue Book, a shelf Book and a library Book all fit. */
@@ -51,66 +52,153 @@ export function backIsbn13(book: Pick<BackFaceBook, 'isbn13' | 'isbn10'>): strin
   return null
 }
 
-const namedEntities: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  ndash: '–',
-  mdash: '—',
-  hellip: '…',
-  laquo: '«',
-  raquo: '»',
-  ldquo: '“',
-  rdquo: '”',
-  bdquo: '„',
-  lsquo: '‘',
-  rsquo: '’',
+/** The HTML elements whose open/close marks a line break in a plain-text blurb. */
+const BLOCK_TAGS = new Set(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'tr', 'section', 'article', 'pre', 'ul', 'ol', 'table'])
+/** Elements whose text is code or style, never blurb prose: dropped with the tag. */
+const RAW_TEXT_TAGS = new Set(['script', 'style'])
+/** ASCII letters start a tag name after `<`; anything else (`< 5`, `<3`) is ordinary text. */
+const isTagStart = (ch: string) => {
+  const code = ch.charCodeAt(0)
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+}
+const isPlainSpace = (ch: string) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f'
+const isQuote = (ch: string) => ch === '"' || ch === "'"
+
+type TagToken = { end: number; name: string; closing: boolean; nestedAt: number | null }
+
+/**
+ * Read one tag token by hand (no regex): its name, whether it closes, where its attributes
+ * end (`>` outside quotes), and the index of a nested `<` if the markup is malformed
+ * (`<scr<script>ipt>`): the caller restarts there and drops the broken prefix.
+ */
+function readTag(text: string, start: number): TagToken {
+  const n = text.length
+  let i = start + 1
+  let closing = false
+  if (text[i] === '/') {
+    closing = true
+    i++
+  }
+  let name = ''
+  while (i < n) {
+    const ch = text[i]!
+    if (ch === '>' || ch === '/' || isPlainSpace(ch) || ch === '<') break
+    name += ch.toLowerCase()
+    i++
+  }
+  // Attributes: `>` inside quotes does not end the tag, and an unquoted `<` restarts the token.
+  let quote = ''
+  while (i < n) {
+    const ch = text[i]!
+    if (quote) {
+      if (ch === quote) quote = ''
+    } else if (isQuote(ch)) {
+      quote = ch
+    } else if (ch === '<') {
+      return { end: start, name, closing, nestedAt: i }
+    } else if (ch === '>') {
+      return { end: i + 1, name, closing, nestedAt: null }
+    }
+    i++
+  }
+  return { end: n, name, closing, nestedAt: null }
 }
 
-/** Decode the common named and numeric HTML entities Apple/import blurb text can carry. */
-function decodeEntities(text: string): string {
-  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (whole, dec: string | undefined, hex: string | undefined, name: string | undefined) => {
-    if (name) return namedEntities[name.toLowerCase()] ?? whole
-    const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex ?? '', 16)
-    if (!Number.isFinite(code) || code < 1 || code > 0x10ffff) return whole
-    try {
-      return String.fromCodePoint(code)
-    } catch {
-      return whole
+/** Skip a `<!…>` declaration or `<?…>` instruction, respecting quoted attribute values. */
+function skipDeclaration(text: string, start: number): number {
+  const n = text.length
+  let i = start
+  let quote = ''
+  while (i < n) {
+    const ch = text[i]!
+    if (quote) {
+      if (ch === quote) quote = ''
+    } else if (isQuote(ch)) quote = ch
+    else if (ch === '>') return i + 1
+    i++
+  }
+  return n
+}
+
+/** The plain text of HTML-ish input, via a state machine: no regex tag stripping. */
+function htmlText(text: string): string {
+  const n = text.length
+  const lower = text.toLowerCase()
+  let out = ''
+  let i = 0
+  while (i < n) {
+    const ch = text[i]!
+    if (ch !== '<') {
+      out += ch
+      i++
+      continue
     }
-  })
+    const next = text[i + 1]
+    if (next === undefined) {
+      out += '<'
+      break
+    }
+    if (next === '!') {
+      if (text.startsWith('<!--', i)) {
+        const end = text.indexOf('-->', i + 4)
+        i = end === -1 ? n : end + 3
+      } else {
+        i = skipDeclaration(text, i + 2)
+      }
+      continue
+    }
+    if (next === '?') {
+      i = skipDeclaration(text, i + 2)
+      continue
+    }
+    if (next === '/' || isTagStart(next)) {
+      const tag = readTag(text, i)
+      if (tag.nestedAt !== null) {
+        // Malformed nested markup: discard the broken prefix and read the inner `<…>` afresh.
+        i = tag.nestedAt
+        continue
+      }
+      i = tag.end
+      if (RAW_TEXT_TAGS.has(tag.name)) {
+        if (!tag.closing) {
+          const close = lower.indexOf(`</${tag.name}`, i)
+          i = close === -1 ? n : close
+        }
+        continue
+      }
+      if (tag.name === 'br' || BLOCK_TAGS.has(tag.name)) out += '\n'
+      continue
+    }
+    // A lone `<` before a space, digit or another `<` is text (and `<` followed by `<` skips the
+    // malformed first mark so the inner markup is read as markup).
+    if (next !== '<') out += '<'
+    i++
+  }
+  return out
 }
 
 /** Strip residual HTML and markdown from a description, without touching ordinary prose. */
 function plainMarkup(text: string): string {
-  return (
-    decodeEntities(
-      text
-        // Block-level tags become line breaks; <br> too. Other tags are dropped.
-        .replace(/<\s*(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
-        .replace(/<\s*(?:p|div|li|h[1-6]|blockquote)\b[^>]*>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
-        // Markdown links and images: keep the label text, drop the destination.
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'),
+  // Entities first: `&lt;script&gt;` is markup once decoded, so it must meet the tag reader as
+  // markup (not be decoded back into tags after stripping). Then a non-regex tokenizer.
+  const markup = htmlText(decodeEntities(text))
+    // Markdown links and images: keep the label text, drop the destination.
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  return markup
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/^\s*#{1,6}\s+/, '')
+        .replace(/^\s*>\s?/, '')
+        .replace(/^\s*[-*+]\s+/, '• ')
+        .replace(/(\*\*|__)(.+?)\1/g, '$2')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/(\*)([^*\s][^*\n]*?)\1/g, '$2')
+        .replace(/[ \t]+/g, ' ')
+        .trim(),
     )
-      .split('\n')
-      .map((line) =>
-        line
-          .replace(/^\s*#{1,6}\s+/, '')
-          .replace(/^\s*>\s?/, '')
-          .replace(/^\s*[-*+]\s+/, '• ')
-          .replace(/(\*\*|__)(.+?)\1/g, '$2')
-          .replace(/`([^`]+)`/g, '$1')
-          .replace(/(\*)([^*\s][^*\n]*?)\1/g, '$2')
-          .replace(/[ \t]+/g, ' ')
-          .trim(),
-      )
-      .join('\n')
-  )
+    .join('\n')
 }
 
 const comparisonKey = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase()

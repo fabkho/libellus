@@ -44,6 +44,19 @@ describe('cleanBackDescription', () => {
     expect(cleaned).toContain('emphasis')
   })
 
+  it('turns nested or malformed markup into plain text with no tag fragments left', () => {
+    expect(cleanBackDescription('<<script>script>')).toBeNull()
+    expect(cleanBackDescription('<scr<script>ipt>alert(1)</scr<script>ipt>')).toBeNull()
+    expect(cleanBackDescription('<script>alert(1)</script>Plain <b>text</b>')).toBe('Plain text')
+    expect(cleanBackDescription('<p title="a>b">Hello <em>there</em></p>')).toBe('Hello there')
+    expect(cleanBackDescription('<p>Unclosed <strong>tag')).toBe('Unclosed tag')
+  })
+
+  it('decodes entities first so entity-encoded markup cannot reappear as tags', () => {
+    expect(cleanBackDescription('&lt;script&gt;alert(1)&lt;/script&gt;')).toBeNull()
+    expect(cleanBackDescription('<p>Tom &amp; Jerry &mdash; 5 &lt; 6 &#x2019;</p>')).toBe('Tom & Jerry — 5 < 6 ’')
+  })
+
   it('removes quote and attribution lines already extracted as praise so they print once', () => {
     const description = '"A luminous, unforgettable book." — The New York Times\n\nThe story of a house.'
     expect(cleanBackDescription(description, [{ text: 'A luminous, unforgettable book', source: 'The New York Times' }])).toBe(
@@ -109,5 +122,11 @@ describe('backFaceFields', () => {
       quotes: [],
       genre: null,
     })
+  })
+
+  it('keeps the extracted praise and no blurb for a quote-only description (hero fallback path)', () => {
+    const fields = backFaceFields({ ...book, description: '"A luminous, unforgettable book." — The New York Times' })
+    expect(fields.description).toBeNull()
+    expect(fields.quotes).toEqual([{ text: 'A luminous, unforgettable book', source: 'The New York Times' }])
   })
 })

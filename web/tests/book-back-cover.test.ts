@@ -22,14 +22,24 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
     expect(source).toMatch(/if \(!loaded && appConfig\.regal !== true\) return/)
   })
 
-  it('renders the DOM fallback with title, author, blurb, genre, imprint and ISBN on the shelf colour', () => {
+  it('renders the DOM fallback with title, author, praise quotes, blurb, genre, imprint and ISBN on the shelf colour', () => {
     expect(source).toMatch(/data-testid="book\.backFallback"/)
+    expect(source).toMatch(/aria-hidden="true"/)
     expect(source).toMatch(/\{\{ fields\.title \}\}/)
     expect(source).toMatch(/\{\{ fields\.author \}\}/)
+    expect(source).toMatch(/v-for="quote in fields\.quotes"/)
+    expect(source).toMatch(/t\('book\.backQuote'/)
     expect(source).toMatch(/\{\{ fields\.description \}\}/)
-    expect(source).toMatch(/\{\{ fields\.isbn13 \}\}/)
+    expect(source).toMatch(/fields\.isbn13/)
     expect(source).toMatch(/bookColour/)
     expect(source).toMatch(/backgroundColor: colour\.value\.colour/)
+  })
+
+  it('does not repaint when unflipping an already painted back', () => {
+    expect(source).toMatch(/if \(!props\.flipped && painted\.value\) return/)
+    expect(source).toMatch(
+      /watch\(\s*\[inputKey, \(\) => Boolean\(props\.flipped\), \(\) => props\.book\?\.id\],\s*\(\) => \{[\s\S]*?if \(!props\.flipped && painted\.value\) return[\s\S]*?void paint\(\)/,
+    )
   })
 
   it('uses the shared pure input helper and watches every input key', () => {
@@ -59,11 +69,21 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
     expect(source).toMatch(/resolution: resolution\(\)/)
   })
 
-  it('leaves the accessibility summary to the flipped back (sr-only) and not to aria-hidden on the root', () => {
-    expect(source).toMatch(/data-testid="book\.backSummary"/)
-    expect(source).toMatch(/t\('book\.backSummary'/)
+  it('renders the sr-only summary outside the flip control and describes the button with it while flipped', () => {
+    const card = read('app/components/ui/FlipCover.vue')
+    const page = read('app/pages/book/[key].vue')
+    expect(source).not.toMatch(/data-testid="book\.backSummary"/)
     expect(source).not.toMatch(/aria-hidden="true"[^>]*class="back-cover/)
-    expect(read('app/components/ui/FlipCover.vue')).toMatch(/:aria-hidden="!isFlipped\(\)"/)
+    expect(page).toMatch(/data-testid="book\.backSummary"/)
+    expect(page).toMatch(/t\('book\.backSummary'/)
+    expect(page).toMatch(/t\('book\.backSummaryAuthor'/)
+    expect(page).toMatch(/t\('book\.backSummaryIsbn'/)
+    expect(page).toMatch(/#description="\{ id \}"/)
+    expect(page).toMatch(/role="status"/)
+    expect(card).toMatch(/<slot name="description" :id="descriptionId" \/>/)
+    expect(card).toMatch(/:aria-describedby="describedBy"/)
+    expect(card).toMatch(/:aria-hidden="!isFlipped\(\)"/)
+    expect(card).not.toMatch(/aria-pressed/)
   })
 })
 
@@ -76,6 +96,7 @@ describe('book page hero flip: loading and book-ready gate', () => {
     expect(page).toMatch(/:flippable="Boolean\(book\)"/)
     expect(page).toMatch(/:label="coverFlipped \? t\('book\.coverFront'\) : t\('book\.coverBack'\)"/)
     expect(page).toMatch(/<BookBackCover[^>]*:book="book"[^>]*:description="description"[^>]*:flipped="coverFlipped"/)
+    expect(page).toMatch(/<UiCover[\s\S]*?\btilt\b/)
     expect(page).toMatch(/watch\(key, \(\) => \(coverFlipped\.value = false\)\)/)
     expect(page).toMatch(/watch\(book, \(now\) => \{\s*if \(!now\) coverFlipped\.value = false\s*\}\)/)
     expect(page).toMatch(/t\('book\.coverBack'\)/)
@@ -83,21 +104,28 @@ describe('book page hero flip: loading and book-ready gate', () => {
     expect(page).not.toMatch(/PROTOTYPE/)
   })
 
-  it('has both back-summary copy strings in English and German', () => {
+  it('has both back-summary copy strings and its punctuation in English and German', () => {
     for (const file of ['en', 'de']) {
       const messages = JSON.parse(read(`i18n/locales/${file}.json`)) as { book: Record<string, string> }
       expect(messages.book.coverBack).toBeTruthy()
       expect(messages.book.coverFront).toBeTruthy()
       expect(messages.book.backSummary).toMatch(/\{title\}/)
+      expect(messages.book.backSummaryAuthor).toMatch(/\{author\}/)
+      expect(messages.book.backSummaryIsbn).toMatch(/\{isbn\}/)
+      expect(messages.book.backQuote).toMatch(/\{text\}/)
     }
   })
 
-  it('keeps keyboard, focus and Reduce Motion behaviour in FlipCover', () => {
+  it('keeps keyboard, focus, long-press and Reduce Motion behaviour in FlipCover', () => {
     const card = read('app/components/ui/FlipCover.vue')
     expect(card).toMatch(/event\.key !== 'Enter' && event\.key !== ' '/)
     expect(card).toMatch(/prefers-reduced-motion: reduce/)
     expect(card).toMatch(/:focus-visible/)
-    expect(card).toMatch(/:aria-pressed="flippable\(\) \? isFlipped\(\) : undefined"/)
+    expect(card).toMatch(/outline: var\(--stroke-focus\) solid var\(--color-accent-ink\)/)
+    expect(card).not.toMatch(/aria-pressed/)
+    expect(card).toMatch(/-webkit-touch-callout: none/)
+    expect(card).toMatch(/@contextmenu\.prevent/)
+    expect(card).toMatch(/@dragstart\.prevent/)
   })
 })
 

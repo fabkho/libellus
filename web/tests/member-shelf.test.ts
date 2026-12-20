@@ -186,6 +186,17 @@ describe('memberShelfDocument', () => {
     expect(printed.isbn13).toBe('9781635575637')
   })
 
+  it('omits a description that was only praise, so the shelf prints the quote once', () => {
+    const e = entry('finished', {
+      book: book({ description: '"A quiet, precise masterpiece." —Le Monde' }),
+    })
+    const file = memberShelfDocument([e], { ...OPTIONS, descriptionOf: () => e.book.description })
+    const printed = file.books[0]!
+    expect(printed).not.toHaveProperty('description')
+    expect(printed.quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
+    expect(validateLibraryFile(file).ok).toBe(true)
+  })
+
   it('gives the app its shelf: count, colours for the pile, a year', () => {
     const a = entry('finished', {}, { endedOn: '2025-03-01' })
     const b = entry('finished', {}, { endedOn: '2026-05-01' })

@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useSlots, type CSSProperties } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useId, useSlots } from 'vue'
+import { clearSuppression, consumeClick, idleGesture, pressEnd, pressMove, pressStart, type CoverGesture } from '~/utils/coverFlip'
 
 /**
- * The book hero's flip cover. The front slot holds the cover itself and the back slot the
+ * The book hero's flip cover. The front slot holds the cover itself (a `UiCover` whose own
+ * `tilt` prop leans the sheet through the base's `#layers/ui/app/utils/coverTilt.ts`, so
+ * `stillCovers()` puts it flat before a flight measures the hero) and the back slot the
  * Book's drawn back; a tap/click or Enter/Space flips between them in 3D once `flippable`,
- * while the pointer or a dragging finger leans the cover a little with a quiet glare and
- * shadow. Reduce Motion lands the flip at once and draws no lean, glare or shadow.
+ * and a pointer drag across the cover never flips, its click suppressed. Reduce Motion lands
+ * the flip at once (CSS); the lean is the base's (`mayLean`).
+ *
+ * An optional `description` slot renders outside the flip control (never under `role=button`
+ * with its own `aria-label`, where assistive technology would swallow it) and is named by
+ * the button's `aria-describedby` while the back is showing.
  *
  * The geometry matches the hero's 2:3 cover; the page owns whether a back exists at all
- * (loading, no Book yet), so a cover with no back or not yet flippable only leans.
+ * (loading, no Book yet), so a cover with no back or not yet flippable only shows the front.
  */
 const props = withDefaults(
   defineProps<{
@@ -27,91 +34,41 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:flipped': [value: boolean] }>()
 
 const slots = useSlots()
-const root = ref<HTMLElement | null>(null)
-const reduced = ref(false)
-const engaged = ref(false)
-const tilt = ref({ x: 0, y: 0 })
-
-const MAX_TILT_DEG = 8
-const DRAG_THRESHOLD = 6
+const descriptionId = useId()
 
 const flippable = () => props.flippable && Boolean(slots.back)
 const isFlipped = () => Boolean(slots.back) && props.flipped
+const describedBy = computed(() => (isFlipped() && slots.description ? descriptionId : undefined))
 
 function toggle() {
   if (!flippable()) return
   emit('update:flipped', !isFlipped())
 }
 
-let press: { id: number; x: number; y: number; moved: boolean } | null = null
-let muteClick = false
-let media: MediaQueryList | null = null
+let gesture: CoverGesture = idleGesture()
+let suppressTimer: ReturnType<typeof setTimeout> | undefined
 
-function resetTilt() {
-  tilt.value = { x: 0, y: 0 }
-  engaged.value = false
-}
-
-function pointTilt(event: PointerEvent) {
-  const element = root.value
-  if (!element) return
-  const box = element.getBoundingClientRect()
-  if (!box.width || !box.height) return
-  const across = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1))
-  const down = Math.max(-1, Math.min(1, ((event.clientY - box.top) / box.height) * 2 - 1))
-  tilt.value = { x: across, y: down }
-}
-
-function onPointerEnter(event: PointerEvent) {
-  if (event.pointerType === 'touch' || reduced.value) return
-  engaged.value = true
-  pointTilt(event)
-}
-
-function onPointerMove(event: PointerEvent) {
-  if (reduced.value) return
-  if (press && press.id === event.pointerId) {
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_THRESHOLD) press.moved = true
-    engaged.value = true
-    pointTilt(event)
-    return
-  }
-  if (event.pointerType !== 'touch') {
-    engaged.value = true
-    pointTilt(event)
-  }
-}
-
-function onPointerLeave(event: PointerEvent) {
-  if (event.pointerType === 'touch' || press) return
-  resetTilt()
+function scheduleClear(pointerId: number) {
+  if (suppressTimer !== undefined) clearTimeout(suppressTimer)
+  suppressTimer = setTimeout(() => {
+    suppressTimer = undefined
+    gesture = clearSuppression(gesture, pointerId)
+  }, 0)
 }
 
 function onPointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
-  muteClick = false
-  press = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
-  if (event.pointerType === 'touch' && !reduced.value) {
-    engaged.value = true
-    pointTilt(event)
-  }
+  gesture = pressStart(gesture, event.pointerId, event.clientX, event.clientY)
+}
+
+function onPointerMove(event: PointerEvent) {
+  gesture = pressMove(gesture, event.pointerId, event.clientX, event.clientY)
 }
 
 function endPress(event: PointerEvent, cancelled: boolean) {
-  if (!press || press.id !== event.pointerId) return
-  const moved = press.moved
-  press = null
-  if (cancelled) {
-    muteClick = false
-    resetTilt()
-    return
-  }
-  if (event.pointerType === 'touch') {
-    muteClick = moved
-    resetTilt()
-    return
-  }
-  if (moved) muteClick = true
+  const ended = pressEnd(gesture, event.pointerId, cancelled)
+  gesture = ended.gesture
+  if (ended.suppressClick) scheduleClear(event.pointerId)
 }
 
 function onWindowUp(event: PointerEvent) {
@@ -122,11 +79,11 @@ function onWindowCancel(event: PointerEvent) {
   endPress(event, true)
 }
 
-function onClick() {
-  if (muteClick) {
-    muteClick = false
-    return
-  }
+function onClick(event: MouseEvent) {
+  const pointerId = 'pointerId' in event ? (event as PointerEvent).pointerId : undefined
+  const clicked = consumeClick(gesture, pointerId)
+  gesture = clicked.gesture
+  if (clicked.suppressed) return
   toggle()
 }
 
@@ -137,92 +94,68 @@ function onKeydown(event: KeyboardEvent) {
   toggle()
 }
 
-function onMotionChange() {
-  reduced.value = media?.matches ?? false
-  if (reduced.value) resetTilt()
-}
-
 onMounted(() => {
-  media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  onMotionChange()
-  media.addEventListener('change', onMotionChange)
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerup', onWindowUp, { passive: true })
   window.addEventListener('pointercancel', onWindowCancel, { passive: true })
 })
 
 onBeforeUnmount(() => {
-  media?.removeEventListener('change', onMotionChange)
+  if (suppressTimer !== undefined) clearTimeout(suppressTimer)
+  window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onWindowUp)
   window.removeEventListener('pointercancel', onWindowCancel)
-})
-
-const motionStyle = computed(() => {
-  const style: Record<string, string> = { width: props.width }
-  if (reduced.value) {
-    style['--glare-alpha'] = '0'
-    style['--shadow-alpha'] = '0'
-    return style as CSSProperties
-  }
-  const { x, y } = tilt.value
-  const energy = Math.min(1, Math.hypot(x, y))
-  style['--tilt-rx'] = `${(-y * MAX_TILT_DEG).toFixed(2)}deg`
-  style['--tilt-ry'] = `${(x * MAX_TILT_DEG).toFixed(2)}deg`
-  style['--glare-x'] = `${(50 + x * 45).toFixed(1)}%`
-  style['--glare-y'] = `${(50 + y * 45).toFixed(1)}%`
-  style['--glare-alpha'] = engaged.value ? (0.1 + 0.22 * energy).toFixed(3) : '0'
-  style['--shadow-alpha'] = engaged.value ? (0.35 + 0.25 * energy).toFixed(3) : '0.3'
-  style['--shadow-x'] = `${(-x * 4).toFixed(2)}px`
-  style['--shadow-y'] = `${(5 + y * 3).toFixed(2)}px`
-  return style as CSSProperties
 })
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="flip-cover"
-    :class="{ 'flip-cover--reduced': reduced }"
-    :style="motionStyle"
-    :data-flipped="isFlipped() ? '' : undefined"
-    :role="flippable() ? 'button' : undefined"
-    :tabindex="flippable() ? 0 : undefined"
-    :aria-pressed="flippable() ? isFlipped() : undefined"
-    :aria-label="flippable() ? label : undefined"
-    @click="onClick"
-    @keydown="onKeydown"
-    @pointerenter="onPointerEnter"
-    @pointermove="onPointerMove"
-    @pointerleave="onPointerLeave"
-    @pointerdown="onPointerDown"
-    @dragstart.prevent
-  >
-    <span class="flip-cover__shadow" aria-hidden="true" />
-    <div class="flip-cover__tilt">
-      <div class="flip-cover__turner">
-        <div class="flip-cover__face flip-cover__face--front">
-          <slot />
-          <span class="flip-cover__glare" aria-hidden="true" />
-        </div>
-        <div v-if="$slots.back" class="flip-cover__face flip-cover__face--back" :aria-hidden="!isFlipped()">
-          <slot name="back" />
-          <span class="flip-cover__glare" aria-hidden="true" />
+  <div class="flip-cover-host" :style="{ width: props.width }">
+    <div
+      class="flip-cover"
+      :data-flipped="isFlipped() ? '' : undefined"
+      :role="flippable() ? 'button' : undefined"
+      :tabindex="flippable() ? 0 : undefined"
+      :aria-label="flippable() ? label : undefined"
+      :aria-describedby="describedBy"
+      @click="onClick"
+      @keydown="onKeydown"
+      @pointerdown="onPointerDown"
+      @contextmenu.prevent
+      @dragstart.prevent
+    >
+      <div class="flip-cover__tilt">
+        <div class="flip-cover__turner">
+          <div class="flip-cover__face flip-cover__face--front">
+            <slot />
+          </div>
+          <div v-if="$slots.back" class="flip-cover__face flip-cover__face--back" :aria-hidden="!isFlipped()">
+            <slot name="back" />
+          </div>
         </div>
       </div>
     </div>
+    <slot name="description" :id="descriptionId" />
   </div>
 </template>
 
 <style scoped>
-.flip-cover {
+.flip-cover-host {
   position: relative;
   display: block;
   flex-shrink: 0;
+}
+
+.flip-cover {
+  position: relative;
+  display: block;
+  width: 100%;
   aspect-ratio: 2 / 3;
   perspective: 900px;
   outline: none;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -231,24 +164,9 @@ const motionStyle = computed(() => {
 }
 
 .flip-cover:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: var(--stroke-focus) solid var(--color-accent-ink);
   outline-offset: 2px;
   border-radius: var(--radius-cover-lg);
-}
-
-.flip-cover__shadow {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-cover-lg);
-  background: color-mix(in srgb, var(--color-ink) 32%, transparent);
-  filter: blur(var(--blur-veil));
-  opacity: var(--shadow-alpha, 0.3);
-  transform: translate(var(--shadow-x, 0px), var(--shadow-y, 5px)) scale(0.94);
-  pointer-events: none;
-  transition:
-    opacity var(--duration-quick) var(--ease-standard),
-    transform var(--duration-quick) var(--ease-standard);
-  will-change: opacity, transform;
 }
 
 .flip-cover__tilt {
@@ -256,9 +174,6 @@ const motionStyle = computed(() => {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
-  transition: transform var(--duration-quick) var(--ease-standard);
-  will-change: transform;
 }
 
 .flip-cover__turner {
@@ -267,7 +182,6 @@ const motionStyle = computed(() => {
   transform-style: preserve-3d;
   transform: rotateY(var(--flip-angle, 0deg));
   transition: transform var(--duration-standard) var(--ease-standard);
-  will-change: transform;
 }
 
 .flip-cover[data-flipped] .flip-cover__turner {
@@ -292,42 +206,7 @@ const motionStyle = computed(() => {
   transform: rotateY(180deg);
 }
 
-.flip-cover__glare {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), var(--color-lamp-glow) 0%, transparent 60%);
-  mix-blend-mode: screen;
-  opacity: var(--glare-alpha, 0);
-  pointer-events: none;
-  transition: opacity var(--duration-quick) var(--ease-standard);
-}
-
-.flip-cover--reduced .flip-cover__shadow,
-.flip-cover--reduced .flip-cover__glare {
-  display: none;
-}
-
-.flip-cover--reduced .flip-cover__tilt {
-  transform: none;
-  transition: none;
-}
-
-.flip-cover--reduced .flip-cover__turner {
-  transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .flip-cover__shadow,
-  .flip-cover__glare {
-    display: none;
-  }
-
-  .flip-cover__tilt {
-    transform: none;
-    transition: none;
-  }
-
   .flip-cover__turner {
     transition: none;
   }

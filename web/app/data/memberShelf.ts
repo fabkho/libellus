@@ -206,8 +206,12 @@ function dressed(book: LibraryBook, entry: LibraryEntry, options: MemberShelfOpt
   const rawDescription = book.description ?? options.descriptionOf?.(entry.book)?.trim() ?? null
   const genre = (book.genre ?? options.genreOf?.(entry) ?? '').trim() || null
   const fields = backFaceFields(entry.book, { description: rawDescription, genre, quotes: book.quotes })
+  // Drop the raw blurb before spreading: when cleanup leaves nothing (a quote-only description),
+  // nothing may put the original line back beside the praise it duplicates.
+  const base: LibraryBook = { ...book }
+  delete base.description
   return {
-    ...book,
+    ...base,
     ...(format ? { binding: BINDINGS[format] } : {}),
     ...(fields.isbn13 ? { isbn13: fields.isbn13 } : {}),
     ...(fields.publisher ? { publisher: fields.publisher } : {}),

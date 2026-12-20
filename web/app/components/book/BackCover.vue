@@ -3,12 +3,14 @@
 // draws it (Regal's `drawBack`, flat in the Book's one shelf colour, with its genre,
 // praise quotes, blurb, imprint and real EAN-13 barcode). Decorative at the hero size
 // (140 px wide): the full blurb is in About below, and an sr-only summary names the
-// back for screen readers.
+// back for screen readers (the book page renders that summary outside the flip control,
+// associated with it through aria-describedby while the back is showing).
 //
 // The renderer is a tiny chunk of its own (`regal-face`, regal.config.ts) imported on
 // the first flip, never on page mount. Until it arrives, without Regal in the build, or
 // when its chunk cannot be fetched offline, a DOM fallback prints the same title, author,
-// blurb, genre, imprint and ISBN on the shelf colour, so a flip is never blank.
+// praise quotes, blurb, genre, imprint and ISBN on the shelf colour, so a flip is never
+// blank; the fallback is hidden from assistive technology because the summary already says it.
 import type { Book } from '~/data/books'
 import { genreLabel } from '~/data/enrich/genres'
 import { useGenresStore } from '~/stores/genres'
@@ -40,7 +42,6 @@ const fields = computed(() => {
 })
 const colour = computed(() => (props.book ? bookColour(props.book) : null))
 const hostStyle = computed(() => (colour.value ? { backgroundColor: colour.value.colour, color: colour.value.ink } : undefined))
-const summaryAuthor = computed(() => (fields.value?.author ? ` — ${fields.value.author}` : ''))
 
 /**
  * Every field fed to the renderer, one key (issue: stale back after title/author/colour
@@ -139,7 +140,15 @@ async function paint() {
   painted.value = true
 }
 
-watch([inputKey, () => Boolean(props.flipped), () => props.book?.id], () => void paint(), { immediate: true, flush: 'post' })
+// Only flip in (or repaint an unpainted back): unflipping hides the face and must not draw it again.
+watch(
+  [inputKey, () => Boolean(props.flipped), () => props.book?.id],
+  () => {
+    if (!props.flipped && painted.value) return
+    void paint()
+  },
+  { immediate: true, flush: 'post' },
+)
 
 onBeforeUnmount(() => {
   ticket++
@@ -153,24 +162,27 @@ onBeforeUnmount(() => {
       v-if="fields && !painted"
       class="back-cover__fallback"
       data-testid="book.backFallback"
+      aria-hidden="true"
     >
       <p class="back-cover__title">{{ fields.title }}</p>
       <p v-if="fields.author" class="back-cover__author">{{ fields.author }}</p>
+      <p v-for="quote in fields.quotes" :key="`${quote.source}:${quote.text}`" class="back-cover__quote">
+        {{ t('book.backQuote', { text: quote.text, source: quote.source }) }}
+      </p>
       <p v-if="fields.description" class="back-cover__blurb">{{ fields.description }}</p>
       <p v-if="fields.genre" class="back-cover__genre">{{ fields.genre }}</p>
       <p v-if="fields.publisher" class="back-cover__publisher">{{ fields.publisher }}</p>
-      <p v-if="fields.isbn13" class="back-cover__isbn">ISBN {{ fields.isbn13 }}</p>
+      <p v-if="fields.isbn13" class="back-cover__isbn">{{ t('book.backSummaryIsbn', { isbn: fields.isbn13 }) }}</p>
     </div>
     <div ref="canvasHost" class="absolute inset-0" :class="painted ? '' : 'hidden'" />
-    <p v-if="fields" class="sr-only" data-testid="book.backSummary">
-      {{ t('book.backSummary', { title: fields.title, author: summaryAuthor }) }}
-      <template v-if="fields.description"> {{ fields.description }}</template>
-      <template v-if="fields.isbn13"> ISBN {{ fields.isbn13 }}.</template>
-    </p>
   </div>
 </template>
 
 <style scoped>
+.back-cover {
+  container-type: inline-size;
+}
+
 .back-cover :deep(canvas) {
   display: block;
   width: 100%;
@@ -182,23 +194,28 @@ onBeforeUnmount(() => {
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 8px;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-sm);
   overflow: hidden;
   text-align: left;
 }
 
 .back-cover__title {
   font-family: var(--font-serif, Georgia, serif);
-  font-size: 8px;
+  font-size: 5.7cqi;
   font-weight: 700;
   line-height: 1.15;
 }
 
 .back-cover__author,
+.back-cover__quote,
 .back-cover__blurb {
-  font-size: 6px;
+  font-size: 4.3cqi;
   line-height: 1.25;
+}
+
+.back-cover__quote {
+  font-style: italic;
 }
 
 .back-cover__blurb {
@@ -213,7 +230,7 @@ onBeforeUnmount(() => {
 .back-cover__publisher,
 .back-cover__isbn {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 5px;
+  font-size: 3.6cqi;
   letter-spacing: 0.04em;
   line-height: 1.2;
   text-transform: uppercase;
