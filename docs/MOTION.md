@@ -168,8 +168,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   blurb stays in About below — and the fallback is `aria-hidden` because the summary already says
   its content. The action's label says what a tap will show ("Show the back/front cover"; no
   `aria-pressed`), and the sr-only summary (title, author, blurb, ISBN, with its words from the
-  message file) stands outside the `role=button` control, which names it through `aria-describedby`
-  while the back is showing (and updates a polite status). The face renderer is imported only on the
+  message file) stands outside the activation button (an empty native `<button>` overlay; the
+  faces are `aria-hidden` decoration), which names it through `aria-describedby` while the back
+  is showing (and updates a polite status). The face renderer is imported only on the
   first flip, never on page mount, and unflipping does not repaint it. With Reduce Motion the flip
   lands at once on the other face, with no lean.
 - **Collections row** (the Library's way into Collections, A13). With no covers to fan (no

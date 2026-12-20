@@ -81,7 +81,8 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
     expect(page).toMatch(/#description="\{ id \}"/)
     expect(page).toMatch(/role="status"/)
     expect(card).toMatch(/<slot name="description" :id="descriptionId" \/>/)
-    expect(card).toMatch(/:aria-describedby="describedBy"/)
+    expect(card).toMatch(/<button[\s\S]*?type="button"[\s\S]*?:aria-describedby="describedBy"/)
+    expect(card).toMatch(/aria-hidden="true"/)
     expect(card).toMatch(/:aria-hidden="!isFlipped\(\)"/)
     expect(card).not.toMatch(/aria-pressed/)
   })
@@ -118,7 +119,11 @@ describe('book page hero flip: loading and book-ready gate', () => {
 
   it('keeps keyboard, focus, long-press and Reduce Motion behaviour in FlipCover', () => {
     const card = read('app/components/ui/FlipCover.vue')
-    expect(card).toMatch(/event\.key !== 'Enter' && event\.key !== ' '/)
+    expect(card).toMatch(/defineOptions\(\{ inheritAttrs: false \}\)/)
+    expect(card).toMatch(/<button[\s\S]*?type="button"[\s\S]*?v-bind="\$attrs"/)
+    expect(card).toMatch(/:aria-label="label"/)
+    expect(card).toMatch(/pointer-events: none/)
+    expect(card).not.toMatch(/@keydown|event\.key/)
     expect(card).toMatch(/prefers-reduced-motion: reduce/)
     expect(card).toMatch(/:focus-visible/)
     expect(card).toMatch(/outline: var\(--stroke-focus\) solid var\(--color-accent-ink\)/)
