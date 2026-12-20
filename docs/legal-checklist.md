@@ -78,11 +78,22 @@ The notice says these; confirm each, or change the text (and the version date) w
 - **Email**: the notice promises that a deleted waitlist entry goes on request (`owner_waitlist_delete`, the Waitlist
   screen) and that a data export is "on request by email" until the in-app export exists. Remove that sentence when the export ships.
 - **Ages**: "not for under 16" is a choice, not a legal limit; keep or change it.
-- **Account deletion** (issue #90, the `delete-account.vue` page and `legal/deletion.ts`): the page names the app's
-  own path (Profile → the gear for Settings → Delete account) and the rows that go with it; check it against
-  `stores/session.ts` `deleteAccount`, `data/auth.ts` and the retention section of `privacy.ts` whenever any of them
-  changes. The e-mail route (`privacy@fabkho.dev`) must work as it says: answer and delete within a month. The address
-  is the one declared to Google Play (Data safety → data deletion URL).
+- **Account deletion** (issue #90, the `delete-account.vue` page and `legal/deletion.ts`): the page names both the app's
+  path (Profile → the gear for Settings → Delete account) and the email route at the top; check its statements against
+  `stores/session.ts` `deleteAccount`, `data/auth.ts`, the storage sweep (`docs/OPERATIONS.md`, "Voice messages") and
+  the retention section of `privacy.ts` whenever any of them changes. An email request (`privacy@fabkho.dev`) must be
+  verified and carried out within a month: write back from the address on file if the sender is unclear; find the
+  account in Supabase Auth by email; delete `avatars/<user id>/` in Storage through the Storage API/dashboard (the
+  database refuses `photo_remains` while avatar files remain, and a direct SQL delete would leave them behind); delete
+  the auth user (`delete from auth.users where id = …` as the database owner, or the Dashboard); the cascade removes the
+  member's rows and queues voice message, voice note and photo note objects for `buddy-voice-sweep` (check the queue
+  empties, normally within the hour); remove any waitlist entry for that address separately if asked (`owner_waitlist_delete`).
+  The address is the one declared to Google Play (Data safety → data deletion URL).
+- **Google Play submission materials** (docs/ANDROID.md, "Google Play"): before submitting, confirm the live instance's
+  configuration matches the Data safety answers — whether `NUXT_PUBLIC_SENTRY_DSN` is set in the Cloudflare Pages
+  Production environment, whether `NUXT_PUBLIC_ERROR_LOG` is off (default: production builds send to the instance's
+  error log), that the `google-books` function and its cache purge are deployed, and that the Play listing screenshots
+  are regenerated with cleared/own art (no Apple cover art).
 - **Social (V1 and V2a)**: the notice covers following, blocking, the follow link and its visitors, the activity followers
   see and the reading page. When V2a adds data (anything new that is stored or shown to others), add it to "What data I
   process" and bump the version date.

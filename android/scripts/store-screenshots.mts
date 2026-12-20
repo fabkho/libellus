@@ -6,11 +6,12 @@
  *
  * Needs the local stack and the app's dev server on `--base` (NUXT_PUBLIC_SUPABASE_* pointing at the
  * local stack, as for e2e/android/smoke.ts). It signs up a test member on the local stack (never the
- * hosted one), gives her a Library of real books (titles, authors and covers from Apple's book search),
- * signs in through the screens, takes the pages in Chromium at a phone's size (Home, Library, a book
- * and the search, in the dark and the light theme), and frames each one on a 1080 × 1920 canvas (Play
- * wants 9:16 or 16:9, at most 2:1) in design D's night room with a one-line caption. The member and her
- * books are removed at the end.
+ * hosted one), gives her a Library of books with titles and authors only (the app's own placeholder
+ * covers, no cover art fetched from Apple, Open Library or anywhere else), signs in through the screens,
+ * takes the pages in Chromium at a phone's size (Home, Library, a book and the search, in the dark and
+ * the light theme), and frames each one on a 1080 × 1920 canvas (Play wants 9:16 or 16:9, at most 2:1)
+ * in design D's night room with a one-line caption. The member, her Books and any seeded Catalogue rows
+ * are removed at the end, even when seeding or a capture fails.
  */
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -61,17 +62,8 @@ const FINISHED: (Wanted & { rating: number; daysAgo: number })[] = [
   { title: 'The Dispossessed', author: 'Ursula K. Le Guin', pages: 387, year: 1974, rating: 18, daysAgo: 110 },
 ]
 
-/** The cover Apple's book search shows for a title, at 600 px. */
-async function appleCover(book: Wanted): Promise<string> {
-  const url = new URL('https://itunes.apple.com/search')
-  url.search = new URLSearchParams({ term: `${book.title} ${book.author}`, entity: 'ebook', limit: '1', country: 'us' }).toString()
-  const answer = (await (await fetch(url)).json()) as { results: { artworkUrl100?: string }[] }
-  const art = answer.results[0]?.artworkUrl100
-  if (!art) throw new Error(`No cover for ${book.title}`)
-  return art.replace(/\/\d+x\d+bb\./, '/600x600bb.')
-}
 
-async function snapshot(book: Wanted): Promise<BookSnapshot> {
+function snapshot(book: Wanted): BookSnapshot {
   return {
     title: book.title,
     authors: [book.author],
@@ -83,7 +75,8 @@ async function snapshot(book: Wanted): Promise<BookSnapshot> {
     // No publisher: the book page shows it, and the test one is a domain.
     publisher: null,
     description: null,
-    coverUrl: await appleCover(book),
+    // The app draws its own placeholder cover (title and author on the cloth): no external cover art.
+    coverUrl: null,
     coverThumbhash: null,
     coverColors: null,
     source: 'apple',
@@ -93,28 +86,31 @@ async function snapshot(book: Wanted): Promise<BookSnapshot> {
   }
 }
 
-/** The Books this run put into the Catalogue (made-up Apple ids), removed at the end. */
+/** The Books this run put into the Catalogue (made-up ids), removed at the end. */
 const seededAppleIds: string[] = []
 const seeded = (appleId: string) => (seededAppleIds.push(appleId), appleId)
 
+/** The member this run created, recorded before seeding so a failed seed is still cleaned up. */
+let memberId: string | null = null
 const daysAgo = (days: number) => isoDay(new Date(Date.now() - days * 86_400_000))
 
 async function newMember() {
   const member = await signUpMember()
+  memberId = member.id
   await createAuth(member.client).setName('Ada')
   const library = createLibrary(member.client)
-  const reading = await library.addToLibrary(await snapshot(READING), { status: 'reading', startedOn: daysAgo(9) })
+  const reading = await library.addToLibrary(snapshot(READING), { status: 'reading', startedOn: daysAgo(9) })
   if (reading.error) throw new Error(`Seeding failed: ${reading.error}`)
   await library.updateProgress(reading.data.id, { page: 168 })
   // The Books by one author, for a collection.
   const ishiguros: { id: string }[] = []
   for (const book of TO_READ) {
-    const added = await library.addToLibrary(await snapshot(book))
+    const added = await library.addToLibrary(snapshot(book))
     if (added.error) throw new Error(`Seeding failed: ${added.error}`)
     if (book.author === 'Kazuo Ishiguro') ishiguros.push(added.data.book)
   }
   for (const book of FINISHED) {
-    const added = await library.addToLibrary(await snapshot(book), {
+    const added = await library.addToLibrary(snapshot(book), {
       status: 'finished',
       startedOn: daysAgo(book.daysAgo + 14),
       endedOn: daysAgo(book.daysAgo),
@@ -207,11 +203,19 @@ async function storeIcon() {
 // ------------------------------------------------------------------ the run
 
 async function main() {
-  const member = await newMember()
   let browser: Browser | undefined
+  let framing: Browser | undefined
   try {
+    const member = await newMember()
     browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 })
+    // Own art only: block the app's external book lookups and cover hosts, so the pages show the app's
+    // placeholder covers (and the local Catalogue) instead of artwork licensed from anyone else.
+    await page.route(
+      /^https:\/\/(itunes\.apple\.com|openlibrary\.org|covers\.openlibrary\.org|books\.google\.com|books\.googleusercontent\.com)\//,
+      (route) => route.abort(),
+    )
+    await page.route(/\/functions\/v1\/google-books$/, (route) => route.abort())
     await signIn(page, member.email)
 
     for (const scheme of ['dark', 'light'] as const) {
@@ -241,25 +245,29 @@ async function main() {
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await take(page, `search-${scheme}`)
     }
+    await browser.close()
+    browser = undefined
+
+    framing = await chromium.launch()
+    const tab = await framing.newPage()
+    for (const { shot, caption } of FRAMES) await frame(tab, shot, caption)
+    await featureGraphic(tab)
+    await framing.close()
+    framing = undefined
+    await storeIcon()
+    // Play takes PNG or JPEG up to 8 MB; PNGs this size stay well under, and keep the type crisp.
+    for (const { shot } of FRAMES) {
+      const file = join(args.out!, `phone-${FRAMES.findIndex((f) => f.shot === shot) + 1}-${shot}.png`)
+      const meta = await sharp(file).metadata()
+      console.log(file, `${meta.width}x${meta.height}`)
+    }
+    console.log(join(args.out!, 'feature-graphic.png'), join(args.out!, 'icon-512.png'))
   } finally {
     await browser?.close()
-    await sql('delete from auth.users where id = $1', [member.id])
-    await sql('delete from public.books where apple_id = any($1)', [seededAppleIds])
+    await framing?.close()
+    if (memberId) await sql('delete from auth.users where id = $1', [memberId])
+    if (seededAppleIds.length) await sql('delete from public.books where apple_id = any($1)', [seededAppleIds])
   }
-
-  const framing = await chromium.launch()
-  const tab = await framing.newPage()
-  for (const { shot, caption } of FRAMES) await frame(tab, shot, caption)
-  await featureGraphic(tab)
-  await framing.close()
-  await storeIcon()
-  // Play takes PNG or JPEG up to 8 MB; PNGs this size stay well under, and keep the type crisp.
-  for (const { shot } of FRAMES) {
-    const file = join(args.out!, `phone-${FRAMES.findIndex((f) => f.shot === shot) + 1}-${shot}.png`)
-    const meta = await sharp(file).metadata()
-    console.log(file, `${meta.width}x${meta.height}`)
-  }
-  console.log(join(args.out!, 'feature-graphic.png'), join(args.out!, 'icon-512.png'))
 }
 
 await main()
