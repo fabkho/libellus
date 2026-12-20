@@ -2,7 +2,7 @@
 // Goodreads' community rating under the book page's facts (issue #69):
 // "4.3 ★ · 138K ratings · 6.1K reviews on Goodreads", small and quiet, the
 // word Goodreads linking to the book's reviews there. Asked for once the page
-// shows (stores/goodreads.ts); it opens its room and fades in when the answer
+// shows (stores/goodreads.ts); it fades into its place when the answer
 // comes. A rating the Book already carried (a Library copy, offline too) shows
 // at once. Hidden while nothing is known, when Goodreads does not know the
 // Book, when it has no ratings, and for a Book with neither an ISBN nor an author.
@@ -44,9 +44,9 @@ const average = computed(() =>
 </script>
 
 <template>
-  <Transition name="room">
-    <div v-if="rating" class="room grid" data-testid="book.goodreads">
-      <p class="figures flex min-h-0 flex-wrap items-center justify-center gap-x-sm pt-ms text-meta text-ink-faint">
+  <Transition name="book-detail">
+    <div v-if="rating" data-testid="book.goodreads">
+      <p class="figures flex flex-wrap items-center justify-center gap-x-sm pt-ms text-meta text-ink-faint">
         <span class="text-ink-muted" :aria-label="t('book.goodreads.ratingLabel', { rating: average })" data-testid="book.goodreadsRating">
           {{ average }}<span class="star text-star" aria-hidden="true">★</span>
         </span>
@@ -100,35 +100,4 @@ const average = computed(() =>
   transform: translateY(-50%);
 }
 
-/* MOTION.md: one that arrives opens its room and fades in over `standard`.
-   Clipped only while it moves, so the link's touch area reaches past the line. */
-.room {
-  grid-template-rows: 1fr;
-}
-.room-enter-active > p,
-.room-leave-active > p {
-  overflow: hidden;
-}
-.room-enter-active {
-  transition:
-    grid-template-rows var(--duration-standard) var(--ease-standard),
-    opacity var(--duration-standard) var(--ease-standard);
-}
-.room-leave-active {
-  transition:
-    grid-template-rows var(--duration-exit) var(--ease-exit),
-    opacity var(--duration-exit) var(--ease-exit);
-}
-.room-enter-from,
-.room-leave-to {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .room-enter-active,
-  .room-leave-active {
-    transition: opacity var(--duration-quick) linear;
-  }
-}
 </style>

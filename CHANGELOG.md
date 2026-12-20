@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.58.1](https://github.com/fabkho/libellus/compare/v1.58.0...v1.58.1) (2026-12-19)
+
+
+### Performance
+
+* **web:** snappy round — layout stability, caching, motion and stale-chunk recovery ([e653033](https://github.com/fabkho/libellus/commit/e653033d317c9f9f75f01f91e40ac8b5cdff1c51))
+
+## [1.58.0](https://github.com/fabkho/libellus/compare/v1.57.0...v1.58.0) (2026-12-19)
+
+
+### Features
+
+* **shelf:** print member back covers from stored metadata ([b7c6e30](https://github.com/fabkho/libellus/commit/b7c6e30b3cdfbf475f16f6b76a682e4f6d5eb464))
+* **shelf:** print member back covers from stored metadata ([99fcefc](https://github.com/fabkho/libellus/commit/99fcefc6a963333890ea86f7e0464c541d6d621b))
+
+
+### Fixes
+
+* **shelf:** address final review findings ([4ea03ae](https://github.com/fabkho/libellus/commit/4ea03ae0afe83f44b8ec3e2642e06d1509cdfb3d))
+
 ## [1.57.0](https://github.com/fabkho/libellus/compare/v1.56.1...v1.57.0) (2026-12-19)
 
 

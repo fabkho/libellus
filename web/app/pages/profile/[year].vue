@@ -36,7 +36,8 @@ function show() {
   showing = true
   void stats.load({ ifStale: true })
   void bookGenres.load({ ifStale: true })
-  void shelf.load()
+  // The owner's published file, as before; a member's shelf is asked for when the card comes near (`ShelfRowCard`).
+  void shelf.loadOwner()
 }
 onMounted(show)
 onActivated(show)

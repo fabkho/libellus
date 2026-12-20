@@ -184,6 +184,7 @@
   "private.room_sections_order": "social",
   "private.scrub_client_text": "ops",
   "private.set_edition_page_count": "catalogue",
+  "private.shelf_book_json": "social",
   "private.shelf_publish_changed": "ops",
   "private.shelf_publish_dispatch": "ops",
   "private.shelf_publish_on_entry": "ops",

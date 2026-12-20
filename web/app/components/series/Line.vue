@@ -5,8 +5,8 @@
 // name alone where it gives no place. A tap opens the series sheet with its
 // neighbours and her statuses, from which she can correct it. Asked for once
 // the page shows and kept on the device, so it is there at once (offline too)
-// the next time; the first time it opens its room when the answer comes, like
-// Goodreads' line. Nothing for a Book in no series. Owns its sheets, so the
+// the next time. The page holds the line's place while it waits for the
+// cover's flight. Nothing for a Book in no series. Owns its sheets, so the
 // page only places this line.
 import type { LibraryEntry } from '~/data/library'
 import type { SeriesLine } from '~/utils/enrich'
@@ -45,8 +45,8 @@ function open() {
 </script>
 
 <template>
-  <UiReveal :show="Boolean(line)" class="w-full">
-    <p v-if="line" class="mt-xs flex justify-center">
+  <Transition name="book-detail">
+    <p v-if="line" class="flex justify-center pt-xs">
       <!-- The list's word for it, before the series is read: the same line, with nothing to open yet. -->
       <span v-if="!place" class="series -my-xs inline-flex max-w-full py-xs min-w-0 items-center gap-xs text-caption text-ink-muted" data-testid="book.seriesPreview">
         <span class="truncate">
@@ -71,7 +71,7 @@ function open() {
         <UiIcon name="chevron" :size="12" class="shrink-0 text-ink-faint" />
       </button>
     </p>
-  </UiReveal>
+  </Transition>
   <SeriesSheet :entry="entry" />
   <SeriesEditSheet />
 </template>

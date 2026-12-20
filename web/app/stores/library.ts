@@ -236,7 +236,7 @@ export const useLibraryStore = defineStore('library', () => {
     const merged = applyWrites({ want_to_read: lists.want_to_read, reading: lists.reading, finished: lists.finished }, sync.items)
     if (STATUSES.every((status) => merged[status] === lists[status])) return
     for (const status of STATUSES) lists[status] = merged[status]
-    for (const entry of STATUSES.flatMap((status) => lists[status])) remember(entry)
+    rememberMany(STATUSES.flatMap((status) => lists[status]))
     save()
   }
 
@@ -308,6 +308,21 @@ export const useLibraryStore = defineStore('library', () => {
     if (asked !== undefined && lastChange > asked) return
     for (const [key, known] of entryByKey) if (known.id === entry.id) entryByKey.set(key, entry)
     for (const key of [entry.book.id, ...keys]) entryByKey.set(key, entry)
+  }
+
+  /**
+   * The same as calling `remember` for every entry at once, in one pass over the
+   * index instead of one per entry: restoring a large Library (or rebasing the
+   * outbox over it) is linear, not quadratic in the number of entries.
+   */
+  function rememberMany(entries: LibraryEntry[]) {
+    if (!entries.length) return
+    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    for (const [key, known] of entryByKey) {
+      const next = byId.get(known.id)
+      if (next && next !== known) entryByKey.set(key, next)
+    }
+    for (const entry of entries) entryByKey.set(entry.book.id, entry)
   }
 
   /**
@@ -533,6 +548,12 @@ export const useLibraryStore = defineStore('library', () => {
     return (book.id ? descriptions.get(book.id) : undefined) || null
   }
 
+  /** A known empty description has the same answer as unknown above, but needs no placeholder. */
+  function descriptionKnown(bookId: string): boolean {
+    readDeviceDescriptions()
+    return descriptions.has(bookId)
+  }
+
   /** What the database said about a Book's description (null: none), once it did. */
   function rememberDescription(bookId: string, description: string | null | undefined) {
     if (description === undefined) return
@@ -556,21 +577,27 @@ export const useLibraryStore = defineStore('library', () => {
    * waits for it. Offline, or with nothing missing, it settles at once. The shelf waits for it
    * before it builds a member's Books (stores/shelf.ts), so each back carries its blurb.
    */
-  function ensureDescriptions(): Promise<void> {
+  function ensureDescriptions(statuses: readonly EntryStatus[] = STATUSES): Promise<void> {
     if (!import.meta.client || !isOnline()) return Promise.resolve()
+    const partial = statuses !== STATUSES
     fetchingDescriptions ??= (async () => {
       const member = session.member?.id
       const repo = library()
       if (!repo || !member) return
       readDeviceDescriptions()
-      const missing = STATUSES.flatMap((status) => lists[status])
+      const missing = statuses
+        .flatMap((status) => lists[status])
         .map((entry) => entry.book.id)
         .filter((id) => !descriptions.has(id) && parseBookKey(id)?.kind === 'catalogue')
       if (!missing.length) return
       const result = await repo.descriptions(missing)
       if (result.error || member !== session.member?.id) return
       for (const id of missing) rememberDescription(id, result.data.get(id) ?? null)
-    })().finally(() => (fetchingDescriptions = null))
+    })().finally(() => {
+      fetchingDescriptions = null
+      // A shelf's ask covers only the Books it shows (reading and finished); the rest of the Library is filled on idle.
+      if (partial) fillDescriptions()
+    })
     return fetchingDescriptions
   }
 
@@ -671,7 +698,7 @@ export const useLibraryStore = defineStore('library', () => {
     const saved = readLibrary(window.localStorage, member)
     if (!saved) return
     for (const status of STATUSES) lists[status] = saved.lists[status]
-    for (const entry of STATUSES.flatMap((status) => lists[status])) remember(entry)
+    rememberMany(STATUSES.flatMap((status) => lists[status]))
     // A copy from before the lists left the description out still has them: kept, so they are not asked for.
     keepDescriptionsOf(STATUSES.flatMap((status) => lists[status]))
     // Last year's tally is no answer to this year's question.
@@ -745,6 +772,7 @@ export const useLibraryStore = defineStore('library', () => {
     readInYearOf,
     loadReadInYear,
     descriptionOf,
+    descriptionKnown,
     ensureDescriptions,
     rememberDescription,
     entryByKey,

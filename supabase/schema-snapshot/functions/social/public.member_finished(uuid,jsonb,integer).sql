@@ -75,7 +75,7 @@ begin
            'total', (select count(*) from keyed),
            'items', coalesce((select jsonb_agg(
                         jsonb_build_object(
-                          'book', private.social_book_json(b),
+                          'book', private.shelf_book_json(b),
                           'endedOn', g.ended_on,
                           'rating', case when v_s.show_ratings then g.rating end,
                           'review', case when v_s.show_reviews then g.review end,

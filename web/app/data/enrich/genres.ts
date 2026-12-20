@@ -57,6 +57,11 @@ export type GenreId = (typeof GENRES)[number]['id']
 
 export const GENRE_IDS: readonly GenreId[] = GENRES.map((genre) => genre.id)
 
+/** The English label a shelf category prints for a genre id (Regal uppercases it on the back). */
+export function genreLabel(id: GenreId | string | null | undefined): string | null {
+  return id ? GENRES.find((genre) => genre.id === id)?.label ?? null : null
+}
+
 const POSITION = new Map<string, number>(GENRE_IDS.map((id, index) => [id, index]))
 const FICTION = new Map<string, boolean>(GENRES.map((genre) => [genre.id, genre.fiction]))
 
