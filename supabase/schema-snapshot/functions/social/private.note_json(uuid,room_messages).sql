@@ -38,5 +38,18 @@ AS $function$
                    'durationMs', p_note.voice_duration_ms,
                    'peaks', to_jsonb(p_note.voice_peaks)))
             else '{}'::jsonb end
+     || case when p_note.deleted_at is null and p_note.photo_object is not null
+            then jsonb_build_object('photo', jsonb_build_object(
+                   'path', p_note.photo_object,
+                   'mime', p_note.photo_mime,
+                   'width', p_note.photo_width,
+                   'height', p_note.photo_height))
+            else '{}'::jsonb end
+     || case when p_note.deleted_at is null and p_note.gif_url is not null
+            then jsonb_build_object('gif', jsonb_build_object(
+                   'url', p_note.gif_url,
+                   'width', p_note.gif_width,
+                   'height', p_note.gif_height))
+            else '{}'::jsonb end
 $function$
 ;

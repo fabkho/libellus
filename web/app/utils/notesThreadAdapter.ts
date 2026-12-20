@@ -27,7 +27,7 @@ export type NotesThreadStore = {
   loadOlder: (roomId: string, sectionId: string) => Promise<NoteErrorCode | null>
   peek: (roomId: string, sectionId: string) => void
   previewOf: (clientId: string | null) => string | null
-  send: (roomId: string, sectionId: string, body: string, visibility: NoteLevel, extra: { replyTo: string | null; quote: NoteQuote | null }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
+  send: (roomId: string, sectionId: string, body: string, visibility: NoteLevel, extra: { replyTo: string | null; quote: NoteQuote | null; spoiler?: boolean }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
   sendVoice: (roomId: string, sectionId: string, voice: PreparedVoice, visibility: NoteLevel, extra: { replyTo: string | null; quote: NoteQuote | null }) => Promise<{ ok: boolean; error?: NoteErrorCode }>
   retry: (roomId: string, sectionId: string, clientId: string) => Promise<void>
   discard: (roomId: string, sectionId: string, clientId: string) => void
@@ -58,6 +58,10 @@ export type NotesThreadDeps = {
   level: () => NoteLevel
   /** The microphone's gate (`noteVoiceAllowed`): Only me or Friends, on a new note or an answer the database takes. */
   voiceAllowed: () => boolean
+  /** The Spoiler chip's flag: sent with the next note (text, photo or GIF). */
+  spoiler?: () => boolean
+  /** A note went out with the flag: the per-draft toggle returns to off. */
+  spoilerSent?: () => void
   /** Where Back goes when the history has none. */
   backTo: () => string
 }
@@ -94,7 +98,11 @@ export function notesThreadAdapter(deps: NotesThreadDeps): ThreadScreenAdapter<N
     loadOlder: () => store.loadOlder(deps.roomId(), deps.chapterId()).then(() => {}),
     peek: () => store.peek(deps.roomId(), deps.chapterId()),
     backTo: deps.backTo,
-    send: (body, extra) => store.send(deps.roomId(), deps.chapterId(), body, deps.level(), { replyTo: extra.replyToId, quote: quoteOfAnswer(extra.quote) }),
+    send: async (body, extra) => {
+      const sent = await store.send(deps.roomId(), deps.chapterId(), body, deps.level(), { replyTo: extra.replyToId, quote: quoteOfAnswer(extra.quote), ...(deps.spoiler?.() === true ? { spoiler: true } : {}) })
+      if (sent.ok) deps.spoilerSent?.()
+      return sent
+    },
     /**
      * A recording is posted at the audience the page is on (Only me or Friends; Everyone is a text note's): the microphone is not offered where it would be
      * refused, and one that arrives anyway (the option changed under a recording) is not posted — she hears it before the call (`voice_private_only`).

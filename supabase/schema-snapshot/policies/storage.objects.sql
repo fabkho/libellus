@@ -20,6 +20,12 @@ create policy buddy_voice_insert_own on storage.objects as permissive for insert
 create policy buddy_voice_select_members on storage.objects as permissive for select to authenticated
   using (((bucket_id = 'buddy-voice'::text) AND private.buddy_voice_readable(name)));
 
+create policy note_photo_insert_own on storage.objects as permissive for insert to authenticated
+  with check (((bucket_id = 'note-photo'::text) AND private.note_photo_writable(name)));
+
+create policy note_photo_select_viewers on storage.objects as permissive for select to authenticated
+  using (((bucket_id = 'note-photo'::text) AND private.note_photo_readable(name)));
+
 create policy note_voice_insert_own on storage.objects as permissive for insert to authenticated
   with check (((bucket_id = 'note-voice'::text) AND private.note_voice_writable(name)));
 

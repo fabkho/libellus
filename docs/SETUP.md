@@ -157,6 +157,19 @@ supabase secrets set LIBELLUS_SITE_URL=https://<the address>    # optional: name
 Without it the line simply never shows. Deploy functions by name: `supabase functions deploy` alone
 would also deploy `regal-export`, which only the owner's instance uses.
 
+**GIF notes in Notes.** The GIF chip calls the authenticated `klipy-gif` edge function, which keeps the KLIPY key
+server-side and applies the strict content filter (`supabase/functions/klipy-gif/README.md`). Deploy the function and
+set its secret once; there is **no new web/Pages environment variable**:
+
+```sh
+supabase functions deploy klipy-gif                       # verify_jwt = false comes from supabase/config.toml; the function checks the caller
+supabase secrets set KLIPY_API_KEY=<the key>              # function secret only, never a web build variable
+```
+
+Without the key the function asks KLIPY nothing and the picker cleanly says GIF search is unavailable; upstream and
+offline failures use the same member-facing error state. The function's 30 calls/min member limit is independent of
+the Notes photo+GIF posting limits. Privacy and the `static*.klipy.com` image host are in [THIRD-PARTY.md](THIRD-PARTY.md).
+
 **Link previews of a shared reading page.** A member can turn on a public reading page and hand out
 its link (#171). The page and its Book cards work without anything extra; what the `reading-page-og`
 edge function adds is the picture a chat app shows beside the link
@@ -324,6 +337,7 @@ are off until set.
 | Invite codes | `scripts/create-invite-code.sh` | none | Uses, expiry, label, the code itself (step 5). Locally `LIBELLUS-DEV` is seeded. |
 | Function secrets | `LIBELLUS_SITE_URL` | unset | `goodreads-rating`: the instance's address, named in its User-Agent; `waitlist-invite`: the sign-up link in the invite mail. Optional. |
 | Function secrets | `GOOGLE_BOOKS_API_KEY` | unset (the source answers "unavailable") | `google-books`: the Google Books API key, the last book source ([OPERATIONS.md, Google Books](OPERATIONS.md#google-books-the-last-book-source)). Optional; `GOOGLE_BOOKS_CACHE_FALLBACK_SECONDS` (default 3600) is how long an answer with no stated lifetime is kept. |
+| Function secrets | `KLIPY_API_KEY` | unset (the picker answers "GIFs unavailable") | `klipy-gif`: the KLIPY app key, server-side only — the Notes composer's GIF picker searches through the function, which sends only search/feed words, the page and the locale — no member id, customer_id, device/ad data or share ping (Optional pieces, GIF notes; supabase/functions/klipy-gif/README.md). Optional; no web env. |
 | Function secrets | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_FROM_NAME` | unset (no mail: Invite shows the code only) | `waitlist-invite`: the SMTP server that mails waitlist invites. Port 465 or the provider's alternative; 25 and 587 are blocked on hosted Supabase. `SMTP_FROM_NAME` optional. |
 | Function secrets | `REGAL_EXPORT_TOKEN`, `REGAL_OWNER_EMAIL`, `REGAL_OWNER_NAME`, `REGAL_*` | unset | `regal-export`, owner only ([OWNER.md](OWNER.md)). |
 | Function secrets | `R2_COVERS_ACCOUNT_ID`, `R2_COVERS_ACCESS_KEY_ID`, `R2_COVERS_SECRET_ACCESS_KEY` | unset (nothing is stored) | `cover-store`: the R2 API token that writes the covers bucket, **Object Read & Write on `libellus-covers` only**. Optional (Optional pieces, Stored covers; [OPERATIONS.md, Own covers](OPERATIONS.md#own-covers)). |

@@ -2,7 +2,8 @@
  * The `buddy-voice-sweep` edge function: removes the voice messages' audio whose message is gone (a message deleted, a member who
  * left with "also delete my messages", an account or a read deleted) and the uploads that never became a message, from the private
  * bucket `buddy-voice`, and the same for the private voice notes of Notes (a note deleted or removed, an account deleted) from the
- * private bucket `note-voice`. README.md says what it needs and how the database finds it.
+ * private bucket `note-voice`, and a photo note's file (the note deleted, removed, or its author's account deleted) from the private
+ * bucket `note-photo`. README.md says what it needs and how the database finds it.
  *
  * `verify_jwt` is off (supabase/config.toml): the function checks the caller itself (handler.ts).
  *

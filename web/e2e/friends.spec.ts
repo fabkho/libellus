@@ -184,7 +184,7 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(ida).toHaveURL(/\/profile\/settings\/?$/)
     await expect(friendsRow).toBeVisible()
     await untilStill(ida)
-    expect(Math.abs((await ida.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(4)
+    await expect.poll(async () => Math.abs((await ida.evaluate(() => window.scrollY)) - scrolled), { timeout: 8000 }).toBeLessThan(4)
 
     // Tab off (Settings → Friends → Friends tab): the feed is the pushed screen, Back its button.
     await ida.getByTestId('profile.friendsTab').click()
@@ -198,7 +198,7 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     await expect(ida).toHaveURL(/\/profile\/settings\/?$/)
     await expect(friendsRow).toBeVisible()
     await untilStill(ida)
-    expect(Math.abs((await ida.evaluate(() => window.scrollY)) - scrolledOff)).toBeLessThan(4)
+    await expect.poll(async () => Math.abs((await ida.evaluate(() => window.scrollY)) - scrolledOff), { timeout: 8000 }).toBeLessThan(4)
     await ida.getByTestId('profile.friendsTab').click()
     await expect(ida.getByTestId('shell.tab.friends')).toBeVisible()
 

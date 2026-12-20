@@ -12,7 +12,9 @@ AS $function$
                                    'author', private.member_card(p_viewer, m.author_id),
                                    'excerpt', left(m.body, 140),
                                    'spoiler', m.spoiler,
-                                   'voice', m.voice_object is not null)
+                                   'voice', m.voice_object is not null,
+                                   'media', case when m.photo_object is not null then 'photo'
+                                                 when m.gif_url is not null then 'gif' end)
          end
     from (select 1) one
     left join public.room_messages m on m.id = p_parent

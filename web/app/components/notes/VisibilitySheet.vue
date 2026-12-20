@@ -4,7 +4,7 @@
 // are narrowed with it, the thread is read again); **Everyone** shows the one quiet line ("Visible to all members of BetterReads, with your name and photo. Just this note.") and
 // waits for **Make visible to everyone**. Everyone is offered only while the owner's switch is on. A refusal (a reply cannot be wider than the note it answers) stays in the sheet, worded.
 // **A voice note** (`voice`) is Only me or Friends (docs/parity.md, *Notes, a chapter*): the sheet shows those two levels, and one line why Everyone is not among them (the database
-// refuses a recording there too, `voice_private_only`).
+// refuses a recording there too, `voice_private_only`); Everyone belongs to text, photo and GIF notes.
 import type { NoteErrorCode } from '~/data/notes'
 import { offeredLevels, type NoteLevel } from '~/utils/noteVisibility'
 import { noteErrorKey } from '~/utils/notes'

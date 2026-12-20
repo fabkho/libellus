@@ -3,6 +3,7 @@ import { itemsOf, removedNames, removeFromBuckets, sweep, type SweepDeps, type S
 
 const buddy = (path: string): SweepItem => ({ bucket: 'buddy-voice', path })
 const note = (path: string): SweepItem => ({ bucket: 'note-voice', path })
+const photo = (path: string): SweepItem => ({ bucket: 'note-photo', path })
 const same = (a: SweepItem, b: SweepItem) => a.bucket === b.bucket && a.path === b.path
 
 /** A fake outside: `queue` is what the database names, `refuse` what the Storage API will not remove. */
@@ -118,6 +119,16 @@ Deno.test('a bucket the Storage API refuses costs the other nothing, and only a 
     failed = (error as Error).message
   }
   assertEquals(failed, 'storage (buddy-voice): down')
+})
+
+Deno.test('a photo note\'s object is removed from note-photo with its bucket', async () => {
+  const calls: [string, string[]][] = []
+  const gone = await removeFromBuckets([photo('a/r/1.jpg'), buddy('r/a/1.m4a')], (bucket, paths) => {
+    calls.push([bucket, paths])
+    return Promise.resolve({ data: paths.map((name) => ({ name })), error: null })
+  })
+  assertEquals(calls, [['buddy-voice', ['r/a/1.m4a']], ['note-photo', ['a/r/1.jpg']]])
+  assertEquals(gone, [buddy('r/a/1.m4a'), photo('a/r/1.jpg')])
 })
 
 Deno.test('an object of a bucket the function does not know is never removed', async () => {

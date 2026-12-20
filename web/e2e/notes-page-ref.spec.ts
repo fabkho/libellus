@@ -222,3 +222,28 @@ test('a page marker written long before the chip existed is drawn with the chip 
   // And the row is untouched: drawing the note wrote nothing back.
   expect((await sql<{ body: string }>('select body from public.room_messages where id = $1', [inserted[0]!.id]))[0]!.body).toBe(body)
 })
+
+test('a spoiler with a page reference stays veiled until Show anyway, then shows its chip and words', async ({ page }) => {
+  const member = await signedIn(page)
+  const bookId = await shelveBook(member, sharedBook('Page Refs Spoiler'), 'reading')
+  const room = await makeChapters(member, bookId, 2)
+  const chapter = room.chapters.find((one) => one.position === 1)!
+  const body = 'S. 120: the ending is a secret'
+  await writeNote(member, room, chapter.id, body, 'private')
+  await sql(`update public.room_messages set spoiler = true where room_id = $1 and body = $2`, [room.id, body])
+
+  await goto(page, `/notes/${bookId}/1`)
+  const veil = page.getByTestId('notesThread.veil')
+  await expect(veil).toHaveText(`${en.uiText.chat.veiled.label} · ${en.uiText.chat.veiled.show}`)
+  // Before reveal the custom chip card is not mounted: the base draws the invisible, inert body behind the veil.
+  await expect(page.getByTestId('notesThread.pageRef')).toHaveCount(0)
+  await expect(page.getByText(body)).toBeHidden()
+
+  await veil.click()
+  await expect(page.getByTestId('notesThread.veil')).toHaveCount(0)
+  const chip = page.getByTestId('notesThread.pageRef')
+  await expect(chip).toBeVisible()
+  await expect(chip).toHaveText('S. 120')
+  await expect(chip).toHaveAttribute('aria-label', en.notes.pageRef.page.replace('{n}', '120'))
+  await expect(page.getByText(body)).toBeVisible()
+})

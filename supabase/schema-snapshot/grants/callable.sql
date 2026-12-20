@@ -137,7 +137,14 @@ private.note_author_seen(uuid,uuid)  anon=no  authenticated=no  security_definer
 private.note_chapter(uuid,uuid)  anon=no  authenticated=no  security_definer=no
 private.note_json(uuid,room_messages)  anon=no  authenticated=no  security_definer=no
 private.note_level(text)  anon=no  authenticated=no  security_definer=no
+private.note_photo_attached(text)  anon=no  authenticated=no  security_definer=yes
+private.note_photo_ext(text)  anon=no  authenticated=no  security_definer=no
+private.note_photo_gone()  anon=no  authenticated=no  security_definer=yes
+private.note_photo_parts(text)  anon=no  authenticated=no  security_definer=no
+private.note_photo_path(uuid,uuid,uuid,text)  anon=no  authenticated=no  security_definer=no
+private.note_photo_readable(text)  anon=no  authenticated=yes  security_definer=yes
 private.note_photo_seen(uuid,uuid)  anon=no  authenticated=no  security_definer=yes
+private.note_photo_writable(text)  anon=no  authenticated=yes  security_definer=yes
 private.note_quote(uuid,uuid)  anon=no  authenticated=no  security_definer=no
 private.note_rate(uuid,text,integer,interval)  anon=no  authenticated=no  security_definer=no
 private.note_voice_attached(text)  anon=no  authenticated=no  security_definer=yes
@@ -368,6 +375,8 @@ public.owner_waitlist_prepare_invite(uuid)  anon=no  authenticated=yes  security
 public.owner_waitlist_set_invited(uuid[],boolean)  anon=no  authenticated=yes  security_definer=yes
 public.post_buddy_message(uuid,uuid,uuid,text,text,uuid,boolean,jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.post_note(uuid,uuid,uuid,text,text,uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
+public.post_note_gif(uuid,uuid,uuid,jsonb,uuid,text,boolean)  anon=no  authenticated=yes  security_definer=yes
+public.post_note_photo(uuid,uuid,uuid,text,text,integer,integer,uuid,text,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.post_note_voice(uuid,uuid,uuid,text,text,integer,integer[],uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.profile_links_of(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.progress_page_fits(integer,integer)  anon=no  authenticated=yes  security_definer=no

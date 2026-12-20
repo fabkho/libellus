@@ -7,7 +7,7 @@ create table private.buddy_voice_trash (
 );
 
 -- constraints
-alter table private.buddy_voice_trash add constraint buddy_voice_trash_bucket_check CHECK ((bucket = ANY (ARRAY['buddy-voice'::text, 'note-voice'::text])));
+alter table private.buddy_voice_trash add constraint buddy_voice_trash_bucket_check CHECK ((bucket = ANY (ARRAY['buddy-voice'::text, 'note-voice'::text, 'note-photo'::text])));
 alter table private.buddy_voice_trash add constraint buddy_voice_trash_pkey PRIMARY KEY (bucket, path);
 
 -- row level security
