@@ -98,7 +98,7 @@ describe('calmColour: the guard rails', () => {
   })
 })
 
-/** Twelve real-looking covers' most common colours (the contact sheet's, docs/plans/shelf-for-everyone.md). */
+/** Twelve real-looking covers' most common colours (the contact sheet's). */
 const COVERS = [
   { title: 'Dune', dominant: '#e2a04a' },
   { title: 'The Left Hand of Darkness', dominant: '#f4f1ea' },
