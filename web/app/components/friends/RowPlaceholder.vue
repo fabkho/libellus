@@ -2,7 +2,7 @@
 // A row of the social screens while its list loads (docs/MOTION.md, Loading), at the height of the
 // row that will take its place:
 //  - `feed`   a feed entry (FriendsFeedRow): its `sm` cover, then three lines beside it, the avatar and name,
-//             the title and the authors, at the row's own padding and line heights (a row with a review, or
+//             the title and the authors, at the row's own padding, spacing and line heights (a row with a review, or
 //             a title of two lines, is taller: nothing here can know);
 //  - `person` a People row (FriendsPersonRow): the avatar and the name;
 //  - `day`    the eyebrow of a day's section.
@@ -47,6 +47,8 @@ withDefaults(defineProps<{ kind: 'feed' | 'person' | 'day'; wave?: number }>(), 
 .avatar-line {
   --size-avatar: var(--size-avatar-sm);
   height: var(--size-avatar);
+  /* The 8 px between the actor line and the title (FriendsFeedRow's `.who` margin). */
+  margin-bottom: var(--spacing-sm);
 }
 /* A line of text: its line height, with a bar about as tall as its letters. */
 .line {
@@ -67,6 +69,8 @@ withDefaults(defineProps<{ kind: 'feed' | 'person' | 'day'; wave?: number }>(), 
 }
 .caption {
   height: var(--text-caption--line-height);
+  /* The 2 px between the title and the authors, as the row has it. */
+  margin-top: var(--spacing-xxs);
 }
 .body {
   height: var(--text-body--line-height);
