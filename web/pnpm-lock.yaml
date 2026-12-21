@@ -10,10 +10,10 @@ importers:
     dependencies:
       '@fabkho/chat':
         specifier: github:fabkho/chat#v0.1.0
-        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d(5b02eae326994ee81f8b66a363fef244))(nuxt@4.7.1(c10a6566db706a952e61547158bcbca8))(vue@3.5.47(typescript@7.0.2))
+        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0(5b02eae326994ee81f8b66a363fef244))(nuxt@4.7.1(c10a6566db706a952e61547158bcbca8))(vue@3.5.47(typescript@7.0.2))
       '@fabkho/ui':
-        specifier: github:fabkho/ui#v0.14.0
-        version: https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d(5b02eae326994ee81f8b66a363fef244)
+        specifier: github:fabkho/ui#v0.15.2
+        version: https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0(5b02eae326994ee81f8b66a363fef244)
       '@fontsource/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -25,7 +25,7 @@ importers:
         version: 5.3.1
       '@nuxtjs/i18n':
         specifier: ^10.8.0
-        version: 10.8.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.152.0)(@vue/compiler-dom@3.5.47)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.47(typescript@7.0.2)))(rolldown@1.3.4)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@7.0.2))
+        version: 10.8.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.152.0)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.47(typescript@7.0.2)))(rolldown@1.3.4)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@7.0.2))
       '@pinia/nuxt':
         specifier: ^1.0.3
         version: 1.0.3(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.159.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.47(typescript@7.0.2)))(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.70.0)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
@@ -514,9 +514,9 @@ packages:
       nuxt: ^4.5.2
       vue: ^3.5.43
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d':
-    resolution: {gitHosted: true, integrity: sha512-X04hlbnvzCpUVUSbJHQlV7TzxVXM4VOZfkAZYVSflDdLiOP4M7L/4DbzRrIcx6yvqllF5wOF3+VYVyjETkRVPg==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d}
-    version: 0.14.0
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0':
+    resolution: {gitHosted: true, integrity: sha512-eLDu3DkAaJ5A3RGV4EUXXjmIc6CwWpOPNDLJHM238erBSDDpulyHD4bvYr3J6Dg56XZsWQlTrz+dHpHobsg9gQ==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0}
+    version: 0.15.2
     peerDependencies:
       nuxt: ^4.5.2
       vue: ^3.5.43
@@ -1044,10 +1044,6 @@ packages:
         optional: true
       nitro:
         optional: true
-
-  '@nuxt/schema@4.6.4':
-    resolution: {integrity: sha512-IZZpHY3bJ4RGDjNnlNGfN6VDIt4tAkSUc/Hg6KMZrqe6wjvWZn7hAQ9SiFnro7Rqqb37R23bBamytVXZrOtHAQ==}
-    engines: {node: ^14.18.0 || >=16.10.0}
 
   '@nuxt/schema@4.7.1':
     resolution: {integrity: sha512-WFJfprRwdnZElobCQPR9W2cqNZIkgMB3sWg1OeIqVmPwR5AFrHKt6kk+7BAEfhOV4Jz2WiLZSutEJo0Z5sjdZA==}
@@ -5482,13 +5478,13 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d(5b02eae326994ee81f8b66a363fef244))(nuxt@4.7.1(c10a6566db706a952e61547158bcbca8))(vue@3.5.47(typescript@7.0.2))':
+  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0(5b02eae326994ee81f8b66a363fef244))(nuxt@4.7.1(c10a6566db706a952e61547158bcbca8))(vue@3.5.47(typescript@7.0.2))':
     dependencies:
-      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d(5b02eae326994ee81f8b66a363fef244)
+      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0(5b02eae326994ee81f8b66a363fef244)
       nuxt: 4.7.1(c10a6566db706a952e61547158bcbca8)
       vue: 3.5.47(typescript@7.0.2)
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/0f0eccc5f168d0d82be60719ce363fac0abbe66d(5b02eae326994ee81f8b66a363fef244)':
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/1ab2349ffe0b46d3fb07a3d5c7559eb071f6ecd0(5b02eae326994ee81f8b66a363fef244)':
     dependencies:
       '@iconify-json/lucide': 1.2.168
       '@nuxt/icon': 2.6.5(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1(supports-color@10.2.2))(oxc-parser@0.159.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(oxc-parser@0.159.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.70.0)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@7.0.2))
@@ -5706,11 +5702,11 @@ snapshots:
 
   '@intlify/shared@11.4.25': {}
 
-  '@intlify/unplugin-vue-i18n@11.2.9(@vue/compiler-dom@3.5.47)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
+  '@intlify/unplugin-vue-i18n@11.2.9(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
     dependencies:
       '@intlify/bundle-utils': 11.2.9(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))
       '@intlify/shared': 11.4.25
-      '@intlify/vue-i18n-extensions': 9.1.0(@intlify/shared@11.4.25)(@vue/compiler-dom@3.5.47)(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
+      '@intlify/vue-i18n-extensions': 9.1.0(@intlify/shared@11.4.25)(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
       '@rollup/pluginutils': 5.4.0(rollup@4.70.0)
       debug: 4.4.3(supports-color@10.2.2)
       pathe: 2.0.3
@@ -5722,7 +5718,6 @@ snapshots:
       vite: 8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       vue-i18n: 11.4.25(vue@3.5.47(typescript@7.0.2))
     transitivePeerDependencies:
-      - '@vue/compiler-dom'
       - rollup
       - supports-color
 
@@ -5730,12 +5725,12 @@ snapshots:
 
   '@intlify/utils@0.14.1': {}
 
-  '@intlify/vue-i18n-extensions@9.1.0(@intlify/shared@11.4.25)(@vue/compiler-dom@3.5.47)(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
+  '@intlify/vue-i18n-extensions@9.1.0(@intlify/shared@11.4.25)(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
     dependencies:
       '@babel/parser': 7.29.13
+      '@vue/compiler-dom': 3.5.47
     optionalDependencies:
       '@intlify/shared': 11.4.25
-      '@vue/compiler-dom': 3.5.47
       vue: 3.5.47(typescript@7.0.2)
       vue-i18n: 11.4.25(vue@3.5.47(typescript@7.0.2))
 
@@ -6409,15 +6404,6 @@ snapshots:
       - vite
       - webpack
 
-  '@nuxt/schema@4.6.4':
-    dependencies:
-      '@vue/shared': 3.5.47
-      defu: 6.1.7
-      nostics: 1.4.0
-      pathe: 2.0.3
-      pkg-types: 2.4.0
-      std-env: 4.3.0
-
   '@nuxt/schema@4.7.1':
     dependencies:
       '@vue/shared': 3.5.47
@@ -6539,13 +6525,13 @@ snapshots:
       - rolldown
       - unplugin
 
-  '@nuxtjs/i18n@10.8.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.152.0)(@vue/compiler-dom@3.5.47)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.47(typescript@7.0.2)))(rolldown@1.3.4)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@7.0.2))':
+  '@nuxtjs/i18n@10.8.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.152.0)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.47(typescript@7.0.2)))(rolldown@1.3.4)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@7.0.2))':
     dependencies:
       '@intlify/core': 11.4.25
       '@intlify/h3': 1.0.0
       '@intlify/message-compiler': 11.4.25
       '@intlify/shared': 11.4.25
-      '@intlify/unplugin-vue-i18n': 11.2.9(@vue/compiler-dom@3.5.47)(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
+      '@intlify/unplugin-vue-i18n': 11.2.9(rollup@4.70.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue-i18n@11.4.25(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
       '@intlify/utils': 0.14.1
       '@miyaneee/rollup-plugin-json5': 1.2.0(rollup@4.70.0)
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.159.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.70.0)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
@@ -6576,7 +6562,6 @@ snapshots:
       - '@pinia/colada'
       - '@rsbuild/core'
       - '@rspack/core'
-      - '@vue/compiler-dom'
       - bun-types-no-globals
       - dotenv
       - esbuild
