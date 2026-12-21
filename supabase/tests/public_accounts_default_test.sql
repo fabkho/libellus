@@ -8,7 +8,7 @@
 -- and the waiting/declined follows are settled exactly as set_private(false) does.
 
 begin;
-select plan(20);
+select plan(24);
 
 create schema if not exists tests;
 
@@ -62,7 +62,10 @@ values
   ((select id from ids where name = 'acc'),  (select id from ids where name = 'priv'), '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z', null),
   ((select id from ids where name = 'wait'), (select id from ids where name = 'priv'), '2026-12-01T00:00:00Z', null, null),
   ((select id from ids where name = 'dec'),  (select id from ids where name = 'priv'), '2026-12-01T00:00:00Z', null, '2026-12-02T00:00:00Z'),
-  ((select id from ids where name = 'wait'), (select id from ids where name = 'pub'),  '2026-12-01T00:00:00Z', null, null);
+  ((select id from ids where name = 'wait'), (select id from ids where name = 'pub'),  '2026-12-01T00:00:00Z', null, null),
+  ((select id from ids where name = 'dec'),  (select id from ids where name = 'pub'),  '2026-12-01T00:00:00Z', null, '2026-12-02T00:00:00Z'),
+  ((select id from ids where name = 'wait'), (select id from ids where name = 'norow'), '2026-12-01T00:00:00Z', null, null),
+  ((select id from ids where name = 'dec'),  (select id from ids where name = 'norow'), '2026-12-01T00:00:00Z', null, '2026-12-02T00:00:00Z');
 
 insert into public.blocks (blocker_id, blocked_id)
 values ((select id from ids where name = 'priv'), (select id from ids where name = 'blk'));
@@ -70,18 +73,45 @@ values ((select id from ids where name = 'priv'), (select id from ids where name
 insert into public.follow_link_views (visitor_id, member_id, viewed_at)
 values ((select id from ids where name = 'new'), (select id from ids where name = 'priv'), '2026-12-01T00:00:00Z');
 
+-- A like by dec on an already-public account's read: only a settlement that spares already-public
+-- accounts keeps it (deleting dec's stale declined follow to pub would fire likes_on_follow_end).
+with b as (
+  insert into public.books (title, authors, source, owner_id)
+  values ('Pub read', array['A'], 'manual', (select id from ids where name = 'pub'))
+  returning id
+), e as (
+  insert into public.library_entries (member_id, book_id, status)
+  select (select id from ids where name = 'pub'), b.id, 'finished' from b
+  returning id
+), s as (
+  insert into public.reading_sessions (entry_id, outcome, ended_on)
+  select e.id, 'finished', current_date from e
+  returning id
+)
+insert into public.likes (member_id, session_id)
+select (select id from ids where name = 'dec'), s.id from s;
+
 -- The migration's data settlement (same statements as 20261221010000; supabase test db sees only
--- supabase/tests, so the upgrade against the old schema is also run by hand on a disposable stack):
+-- supabase/tests, so the actual file is replayed by web/tests/public-accounts-upgrade.test.ts):
+create temporary table public_accounts_transitioning (member_id uuid primary key);
+insert into public_accounts_transitioning (member_id)
+select s.member_id from public.social_settings s where s.private
+union
+select u.id from auth.users u
+ where not exists (select 1 from public.social_settings s where s.member_id = u.id);
 update public.social_settings
    set private = false
  where private;
-update public.follows
+update public.follows f
    set accepted_at = now()
- where accepted_at is null
-   and declined_at is null;
-delete from public.follows
- where accepted_at is null
-   and declined_at is not null;
+ where f.accepted_at is null
+   and f.declined_at is null
+   and f.followee_id in (select member_id from public_accounts_transitioning);
+delete from public.follows f
+ where f.accepted_at is null
+   and f.declined_at is not null
+   and f.followee_id in (select member_id from public_accounts_transitioning);
+drop table public_accounts_transitioning;
 
 -- ---------------------------------------------------------------- every account public
 
@@ -118,22 +148,46 @@ select ok(
       and followee_id = (select id from ids where name = 'priv')),
   'a waiting request to the private account is accepted');
 select ok(
-  (select accepted_at is not null and declined_at is null
+  (select accepted_at is null and declined_at is null
      from public.follows
     where follower_id = (select id from ids where name = 'wait')
       and followee_id = (select id from ids where name = 'pub')),
-  'a waiting request to a public account is accepted too');
+  'a waiting request to an already-public account is left untouched');
 select ok(
   not exists (select 1 from public.follows
                where follower_id = (select id from ids where name = 'dec')
                  and followee_id = (select id from ids where name = 'priv')),
   'a declined request is deleted');
 select ok(
+  (select accepted_at is not null and declined_at is null
+     from public.follows
+    where follower_id = (select id from ids where name = 'wait')
+      and followee_id = (select id from ids where name = 'norow')),
+  'a waiting request to a member with no settings row is accepted');
+select ok(
+  not exists (select 1 from public.follows
+               where follower_id = (select id from ids where name = 'dec')
+                 and followee_id = (select id from ids where name = 'norow')),
+  'a declined request to a member with no settings row is deleted');
+select ok(
   (select accepted_at = '2026-11-02T00:00:00Z'::timestamptz
      from public.follows
     where follower_id = (select id from ids where name = 'acc')
       and followee_id = (select id from ids where name = 'priv')),
   'an accepted follow and its timestamp are preserved');
+select ok(
+  (select accepted_at is null and declined_at is not null
+     from public.follows
+    where follower_id = (select id from ids where name = 'dec')
+      and followee_id = (select id from ids where name = 'pub')),
+  'a stale declined row of an already-public account is left untouched');
+select ok(
+  exists (select 1 from public.likes l
+            join public.reading_sessions s on s.id = l.session_id
+            join public.library_entries e on e.id = s.entry_id
+           where l.member_id = (select id from ids where name = 'dec')
+             and e.member_id = (select id from ids where name = 'pub')),
+  'a like on an already-public account''s read survives the settlement');
 select ok(exists (select 1 from public.blocks
                    where blocker_id = (select id from ids where name = 'priv')
                      and blocked_id = (select id from ids where name = 'blk')),

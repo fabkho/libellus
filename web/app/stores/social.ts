@@ -98,12 +98,19 @@ export const useSocialStore = defineStore('social', () => {
     const member = session.member?.id
     if (!member || (!force && loadedFor === member && mine.value)) return Promise.resolve()
     loadingMine ??= (async () => {
-      const r = repo()
-      if (!r) return
-      const result = await r.mine()
-      if (take(member, 'load', result, (data) => (mine.value = data))) loadedFor = member
+      try {
+        const r = repo()
+        if (!r) {
+          if (member === session.member?.id) errors.value = { ...errors.value, load: 'unknown' }
+          return
+        }
+        const result = await r.mine()
+        if (take(member, 'load', result, (data) => (mine.value = data))) loadedFor = member
+      } catch {
+        // A malformed answer or a failed read ends the loading state instead of leaving the sheets waiting.
+        if (member === session.member?.id) errors.value = { ...errors.value, load: 'unknown' }
+      }
     })()
-      .catch(() => undefined)
       .finally(() => (loadingMine = null))
     return loadingMine
   }

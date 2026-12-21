@@ -42,16 +42,20 @@ are stored and enforced is in [SPEC.md](SPEC.md) and issue #1.
 - **Year in review** — one calendar year of the Profile on a page of its own: its finished reads by
   month, its favourite, its records.
 - **Follower** — a Member who follows another Member, once accepted (a Follow request) or at once (a Public
-  account). A follower sees what the Member lets followers see: her switches, her figures, her Books that
+  account). A follower sees what the Member lets others see: her switches, her figures, her Books that
   are not hidden. The same link seen from the other side is *following*.
 - **Follow request** — a Member's ask to follow a Private account, waiting for the owner's answer. Accept
   makes the asker a follower; Decline tells nobody, and the asker still sees "Requested".
 - **Private account** — a Member's account switched private (any account can). Nobody follows her except
-  by her Accept, and nobody sees anything of hers before that. Turned off, it is a Public account.
-- **Public account** — the default for every Member (existing and new). Anyone with her Follow link can
-  follow at once, without a Follow request. Her switches still apply.
+  by her Accept; someone who can still reach her profile (for example through her Follow link or a
+  pending or accepted Follow request) can see her name and photo, but not her reading. Turned off, it is
+  a Public account.
+- **Public account** — the default for every Member (existing and new). Any signed-in Member who is not
+  blocked can see her name, photo, the profile links she shows them and the sections she switched on,
+  and follow her at once, without a Follow request or her Follow link. Her switches still apply.
 - **Follow link** — a Member's link (`/f/<token>`, 128 random bits) that opens her profile for a signed-in
-  visitor, who may then follow her or ask to. A new link kills the old one at once; followers stay.
+  visitor, who may then follow her or ask to. It finds and shares the profile, not an access boundary: a
+  Public account is reachable without it. A new link kills the old one at once; followers stay.
 - **Friends** — the Members a Member follows, and what they read: *Your friends* on Home and the feed (it was called "Circle" / "Your circle"; the database functions `circle_reading`, `circle_want`, `circle_of` and the data layer that mirrors them (`circleReading`, `circleWant`, `CircleBook`) keep the old word, because renaming a deployed RPC would break installed apps). Not
   her followers.
 - **Hidden from followers** — a Book a Member hides from her followers (the Book's ⋯): gone from their

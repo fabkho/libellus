@@ -19,17 +19,17 @@ features it shows, by the letters and numbers of the list below):
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Consent model | **Public by default, private optional** (owner decision, 20 December 2026). A **public** account can be followed by any member who reaches her profile, without asking. A **private** account (she switches it on) approves each follower (a request she accepts or declines). |
+| 1 | Consent model | **Public by default, private optional** (owner decision, 20 December 2026). A **public** account can be seen and followed by any signed-in member who is not blocked, without asking (the follow link only finds the profile). A **private** account (she switches it on) approves each follower (a request she accepts or declines); someone who can still reach her profile sees her name and photo, not her reading. |
 | 2 | Finding each other | **The follow link only**, for now. Other ways (the reading page, an address, suggestions) maybe later. |
-| 3 | What followers see by default | **Everything on**, reviews and Did not finish included. Each stays a switch she can turn off. |
+| 3 | What others see by default | **Everything on** (all seven switches), reviews and Did not finish included. Each stays a switch she can turn off. |
 | 4 | Manual books and own editions | **Shown to followers like any Book**, unless she hides one (below for the reasons against and the copy that changes). |
 | 5 | Where the feed lives | **On Home**: a few entries and **Show more**, which opens the whole feed on its own page. No new tab. |
 | 6 | Followers see her photo | **Yes.** |
 
 Kept from the proposal without a question: the 10-minute settle window, imports and old reads
 never make an entry, no counts or likes, no notifications, the outbox never queues a follow-related
-write, nothing visible to anyone while her account is private until she lets a follower in (and her
-account is public by default).
+write, no reading visible to anyone while her account is private until she lets a follower in (her name
+and photo stay visible to someone who can reach her profile, and her account is public by default).
 
 ### Question 4: what speaks against showing Manual books
 

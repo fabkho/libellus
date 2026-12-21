@@ -94,9 +94,15 @@ The notice says these; confirm each, or change the text (and the version date) w
   Production environment, whether `NUXT_PUBLIC_ERROR_LOG` is off (default: production builds send to the instance's
   error log), that the `google-books` function and its cache purge are deployed, and that the Play listing screenshots
   are regenerated with cleared/own art (no Apple cover art).
-- **Social (V1 and V2a)**: the notice covers following, blocking, the follow link and its visitors, the activity followers
-  see and the reading page. When V2a adds data (anything new that is stored or shown to others), add it to "What data I
-  process" and bump the version date.
+- **Social (V1 and V2a)**: the notice covers following, blocking, the follow link and its visitors, the activity others
+  see, the reading page, the public-account default and the one-time switch of existing accounts to public (all seven
+  sections default on, stored history exposed, waiting requests accepted, declined discarded, mutual follows exposing
+  Friends notes, private reachable profiles still showing name/photo, and blocks not revoking published reading-page or
+  Book-card links). **Owner and legal reviewer must approve the disclosure paragraph and the Art. 6(1)(b)/(f)/(a) legal
+  bases before merge/release**; the draft relies on legitimate interest (Art. 6(1)(f)) for the one-time switch's
+  disclosure and separates opt-in sharing (consent) from reviews/activity in default-on sections. Existing members need
+  advance notice before cutover (the owner sends it; What's New after deploy is not advance notice). When V2a or later
+  adds data (anything new that is stored or shown to others), add it to "What data I process" and bump the version date.
 - **Buddy reads**: the notice has a *Buddy reads* paragraph (and lines in the legal basis, "what you show to others", *Other members* and
   retention) saying the one thing about her reading a co-member sees is her Section, never a page, a percent or a date, only
   while she is a member of that read. Its date is the release that carries the feature; check it against the plan

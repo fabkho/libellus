@@ -297,3 +297,51 @@ test('a member starts public and switches private and public from the Privacy sh
   await expect(page.getByTestId('goPublic')).toBeHidden()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
 })
+
+test('the privacy sheet recovers when loading her settings is delayed, fails, and is retried', async ({ page }) => {
+  await signedIn(page)
+  await untilStill(page)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/rest\/v1\/rpc\/my_social(?:\?|$)/, async (route) => {
+    await gate
+    await route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
+  })
+  await page.goto('/profile/settings')
+  await expect(page.getByTestId('settings.title')).toBeVisible()
+  await page.getByTestId('profile.privacy').click()
+  await expect(page.getByTestId('privacy')).toBeVisible()
+  await expect(page.getByTestId('privacy.loading')).toBeVisible()
+  await expect(page.getByTestId('privacy.private')).toHaveCount(0)
+  release()
+  await expect(page.getByTestId('privacy.loadError')).toBeVisible()
+  await expect(page.getByTestId('privacy.loadError')).toContainText(en.privacy.loadError)
+  await expect(page.getByTestId('privacy.retry')).toBeVisible()
+  await page.unroute(/\/rest\/v1\/rpc\/my_social(?:\?|$)/)
+  await page.getByTestId('privacy.retry').click()
+  const toggle = page.getByTestId('privacy.private')
+  await expect(toggle).toBeVisible()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+})
+
+test('the follow link sheet recovers when loading her settings is delayed, fails, and is retried', async ({ page }) => {
+  await signedIn(page)
+  await untilStill(page)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/rest\/v1\/rpc\/my_social(?:\?|$)/, async (route) => {
+    await gate
+    await route.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
+  })
+  await page.goto('/profile/settings')
+  await expect(page.getByTestId('settings.title')).toBeVisible()
+  await page.getByTestId('profile.followLink').click()
+  await expect(page.getByTestId('followLink')).toBeVisible()
+  await expect(page.getByTestId('followLink.loading')).toBeVisible()
+  release()
+  await expect(page.getByTestId('followLink.loadError')).toBeVisible()
+  await expect(page.getByTestId('followLink.retry')).toBeVisible()
+  await page.unroute(/\/rest\/v1\/rpc\/my_social(?:\?|$)/)
+  await page.getByTestId('followLink.retry').click()
+  await expect(page.getByText(en.followLink.textPublic)).toBeVisible()
+})

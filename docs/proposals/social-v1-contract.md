@@ -228,10 +228,16 @@ All `security definer`, granted to `authenticated` only, refusing `not_signed_in
 `false`, `private.social_of` answers public with every section on and no link for a member with no
 row, and `private.reachable` also requires the owner to exist in `auth.users`), backfills every
 existing `social_settings` row public, and in the same migration settles `follows` exactly as
-`set_private(false)` does (waiting undeclined requests accepted, declined ones deleted; accepted
-follows, blocks, links and section flags preserved). The follow link is only a way to find and
-share a profile, not an access boundary: a public account is reachable by any signed-in member who
-is not blocked, while a private account approves each follower (existing followers stay).
+`set_private(false)` does for accounts that were effectively private before it (a row with
+`private = true` or no row): waiting undeclined requests accepted, declined ones deleted. Accounts
+that were already public keep their follows untouched (including stale declined rows and likes on
+their reads, which deleting a declined row would remove through `likes_on_follow_end`). Accepted
+follows, blocks, links and section flags are preserved; a pending request from someone the owner
+already follows becomes a mutual follow (Friends), which can expose existing Friends notes both
+ways while the note setting stays the same. The follow link is only a way to find and share a
+profile, not an access boundary: a public account is reachable by any signed-in member who is not
+blocked, while a private account approves each follower (existing followers stay), and a reachable
+private profile still shows name and photo to a non-follower.
 ```json
 // MySocial
 { "private": false, "sections": { …Sections }, "link": "<22-char token>", "requests": 0 }
@@ -678,11 +684,11 @@ New keys (English as written; `{name}` etc. are i18n parameters):
       "abandoned": "Did not finish",
       "year": "Year in review and figures"
     },
-    "never": "Others never see your reasons for not finishing or your progress. Blocked members and signed-out visitors cannot see your profile or sections. Notes keep the audience you choose. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
+    "never": "Others never see your reasons for not finishing or your progress. Blocked members and signed-out visitors cannot see your profile or sections. Notes keep the audience you choose; a note for Friends shows to people you follow and who follow you back. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
     "blocked": "Blocked",
     "blockedNone": "None",
     "goPublicTitle": "Make your account public?",
-    "goPublicText": "Any signed-in member who is not blocked can see the sections you switch on and follow you without asking. People waiting for an answer become followers now.",
+    "goPublicText": "Any signed-in member who is not blocked can see the sections you switch on and follow you without asking. People waiting for an answer become followers now; declined requests are discarded. If you already follow someone whose request is waiting, accepting it makes you mutual followers, so Friends notes can show in both directions.",
     "goPublicConfirm": "Make public",
     "loading": "Loading your privacy settings…",
     "loadError": "Your privacy settings couldn't be loaded.",
@@ -732,7 +738,7 @@ Changed keys:
 | `manual.private` | "It stays out of the shared catalogue. Your followers see it with your reads; hide it from them in the Book's options." |
 | `ownEdition.private` | "Your edition stays out of the shared catalogue. Your followers see it with your reads; hide it from them in the Book's options." |
 | `profile.deleteAccount.text` | "This permanently deletes your Library, reading sessions, ratings, reviews, collections, your name and photo, who you follow and who follows you, and your sign-in. It can't be undone." |
-| `sharing.about` | its current text, plus one sentence: "Your followers in the app see what you choose under Friends → Privacy." |
+| `sharing.about` | its current text, plus one sentence: "What others in the app see depends on your settings under Friends → Privacy: when your account is public, any signed-in member who is not blocked can see the sections you switch on; when private, your approved followers can." |
 
 ## 6. The one flow (E1)
 

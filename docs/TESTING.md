@@ -668,6 +668,13 @@ production for good, which is exactly the drift the release check would report f
 corrected by the next one. The step runs before the stack, which is safe here: every later step of that job is
 unconditional, so its failure skips `Wait for Supabase` instead of leaving the wait to burn its timeout.
 
+**Upgrade checks against an old state** live in the Vitest data-layer suite, because `supabase test db` only
+mounts `supabase/tests` into the database container. `web/tests/public-accounts-upgrade.test.ts` seeds the
+pre-migration rows, applies the actual `supabase/migrations/20261221010000_public_accounts_by_default.sql` file
+inside one transaction, asserts the preserved/settled rows, and rolls back: run it against a disposable stack
+with `cd web && pnpm vitest run tests/public-accounts-upgrade.test.ts`. Keep its pgTAP companion
+`supabase/tests/public_accounts_default_test.sql` for the post-migration rules.
+
 ### What makes the flows fast
 
 - **They run on the static build**, as members get it: `web/e2e/build.ts` (`nuxt generate` with the flows'

@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const online = ref(true)
 const calls: string[] = []
 let mode: 'answer' | 'silent' = 'answer'
+let gate: Promise<void> | null = null
+let malformed = false
 
 const settings = { private: false, sections: {}, link: 'x'.repeat(22), requests: 0 }
 const answers: Record<string, unknown> = {
@@ -30,6 +32,8 @@ const backend = {
   rpc: async (fn: string, given: Record<string, unknown> = {}) => {
     calls.push(fn)
     args.push(given)
+    if (gate) await gate
+    if (malformed && fn === 'my_social') return { data: null, error: null, status: 200 }
     if (mode === 'silent') return { data: null, error: { message: 'Failed to fetch' }, status: 0 }
     if (fn === 'my_people_page') {
       const before = given.p_before ? { at: String(given.p_before), id: String(given.p_before_id) } : null
@@ -47,11 +51,11 @@ vi.mock('~/stores/likes', () => ({ useLikesStore: () => ({ dropMember: (id: stri
 vi.mock('~/stores/friendsBooks', () => ({ useFriendsBooksStore: () => ({ dropMember: (id: string) => told.friends.push(id) }) }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada' } }) }))
 
-async function store() {
+async function store(backendOverride: unknown = backend) {
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
-  vi.stubGlobal('useBackend', () => backend)
+  vi.stubGlobal('useBackend', () => backendOverride)
   vi.stubGlobal('useOnline', () => readonly(online))
   vi.stubGlobal('isOnline', () => online.value)
   setActivePinia(createPinia())
@@ -81,6 +85,8 @@ beforeEach(() => {
   told.friends.length = 0
   online.value = true
   mode = 'answer'
+  gate = null
+  malformed = false
   calls.length = 0
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -321,5 +327,35 @@ describe('People in pages', () => {
     await social.setPrivate(false)
     expect(social.people).toBeNull()
     expect(social.peopleEnded).toEqual({ following: false, followers: false })
+  })
+})
+
+describe('her settings that fail to load', () => {
+  it('records a terminal error after a delayed malformed answer, and retries to recovery', async () => {
+    let release!: () => void
+    gate = new Promise<void>((resolve) => (release = resolve))
+    malformed = true
+    const social = await store()
+    const first = social.load()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(calls).toContain('my_social')
+    expect(social.mine).toBeNull()
+    expect(social.errors.load).toBeUndefined()
+    release()
+    await first
+    expect(social.mine).toBeNull()
+    expect(social.errors.load).toBe('unknown')
+    gate = null
+    malformed = false
+    await social.load(true)
+    expect(toRaw(social.mine)).toMatchObject({ private: false })
+    expect(social.errors.load).toBeUndefined()
+  })
+
+  it('records an error when no repository can be made', async () => {
+    const social = await store(null)
+    await social.load()
+    expect(social.mine).toBeNull()
+    expect(social.errors.load).toBe('unknown')
   })
 })

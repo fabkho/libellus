@@ -17,8 +17,8 @@ is issue [#1](https://github.com/fabkho/libellus/issues/1). The words used here 
 - Invite-only accounts with a six-digit email code.
 - Replace Fable: import its history once, then delete it.
 - Built so a later Swift/Kotlin port is mechanical (the Trappist strategy).
-- Social, version 1 (follows by link, a feed on Home, public accounts by default, private optional): members see what
-  their friends read, and each decides what her followers see ([docs/proposals/social-v1.md](docs/proposals/social-v1.md)).
+- Social, version 1 (a feed on Home, public accounts by default, private optional): members see what
+  their friends read, and each decides what others see: anyone signed in when public, approved followers when private ([docs/proposals/social-v1.md](docs/proposals/social-v1.md)).
 
 Non-goals (v1): likes, notifications, people search or suggestions (social v2, see docs/proposals/social-v1.md), a
 work/edition hierarchy, fuzzy dates, a "Paused" state, open sign-up, Sign in with Apple/Google, page
@@ -163,10 +163,13 @@ and ported as the design system (#5, docs/DESIGN.md); this spec fixes structure 
   made on the device (512 and 128 px, re-encoded without EXIF or GPS) and kept in a private Storage
   bucket that she and the members connected to her can read; the device keeps a copy, deleted on sign-out.
 - Social (social v1): a public account by default, which she can switch private. While private, nobody
-  follows her except by her Accept and nothing of hers is visible before that; public, any member with her
-  link can follow her at once. Followers see only the sections she
-  switched on, never a hidden Book, her notes, her progress or her reasons for not finishing; a block hides
-  each member from the other everywhere. Follow writes need the connection; only *Hide from followers* waits offline.
+  follows her except by her Accept and none of her reading is visible before that (someone who can
+  otherwise reach her profile, such as through her follow link or a pending or accepted follow, may still
+  see her name and photo); public, any signed-in member who is not blocked can follow her at once
+  without her follow link. The seven switches, all on by default, decide what others see: only switched-on
+  sections, never a hidden Book, her notes, her progress or her reasons for not finishing; a block hides
+  each member from the other in the signed-in app (it does not revoke a reading page or Book card already
+  published by link). Follow writes need the connection; only *Hide from followers* waits offline.
   The one place progress is shown is a buddy read she joined: its members see which Section she is in,
   never a page, a percent or a date, and only while she is a member.
 - Buddy reads: a room for one Book with up to 12 members who joined by invitation or link, with a thread
@@ -243,10 +246,11 @@ upload and barcode scanning, quotes and notes, a custom domain, the native decis
 - **Covers resolved once** on entering the Catalogue (Apple → OpenLibrary → placeholder), stored as
   URL + thumbhash.
 - **Social, version 1** (owner, 8 October 2026; public accounts by default since 20 December 2026):
-  a public account by default, any account can switch private; follows by the follow link
-  only; a feed on Home and on its own page; her seven switches decide what followers see; a Book she hides
-  from followers is gone for them. The answers and their reasons: [docs/proposals/social-v1.md](docs/proposals/social-v1.md).
-- **Manual books stay private** to her Library, never in the Catalogue (followers see them with her reads,
+  a public account by default, any account can switch private; the follow link finds and shares a
+  profile but is not an access boundary (any signed-in unblocked member can follow a public account);
+  a feed on Home and on its own page; her seven switches (all on by default) decide what others see; a
+  Book she hides is gone for the signed-in audience. The answers and their reasons: [docs/proposals/social-v1.md](docs/proposals/social-v1.md).
+- **Manual books stay private** to her Library, never in the Catalogue (others who can see her account see them with her reads,
   unless she hides one: social v1). So does a member's own edition ("My edition isn't
   listed": no source knows her copy): it is a Manual book of hers, and the entry moves to it as Change
   edition moves one, keeping its reads.
