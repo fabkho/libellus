@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import de from '../i18n/locales/de.json' with { type: 'json' }
-import { sql } from '../tests/support/stack'
+import { clearImportWorld, lockImportWorld, sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, goto, signedIn } from './support'
 
@@ -15,6 +15,21 @@ import { expectAccessible, expectNoSideScroll, goto, signedIn } from './support'
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// Serialized with import-job.spec.ts across workers: the queue is one for the whole database.
+let unlockImportWorld: (() => Promise<void>) | undefined
+test.beforeEach(async () => {
+  unlockImportWorld = await lockImportWorld()
+  await clearImportWorld()
+})
+test.afterEach(async () => {
+  try {
+    await clearImportWorld()
+  } finally {
+    await unlockImportWorld?.()
+    unlockImportWorld = undefined
+  }
+})
 
 const FILE = readFileSync(new URL('../tests/fixtures/goodreads/library_export.csv', import.meta.url))
 
@@ -101,10 +116,6 @@ async function shot(page: Page, name: string) {
   }
   await page.emulateMedia({ colorScheme: 'light' })
 }
-
-test.afterEach(async () => {
-  await sql('delete from public.import_queue')
-})
 
 test('the button comes with the job, asks nothing until she taps, then says she will be told, and can be turned off', async ({ page }) => {
   await pushBrowser(page)
