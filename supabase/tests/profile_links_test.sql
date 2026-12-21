@@ -100,10 +100,11 @@ insert into ids values
 
 select tests.name_owner((select id from ids where name = 'hal'));
 
--- The social side: Ada private (the default) with Ben following and Cy asking; Pia public.
+-- The social side: Ada private with Ben following and Cy asking; Pia public.
 select tests.act_as((select id from ids where name = 'pia'));
 select public.set_private(false);
 select tests.act_as((select id from ids where name = 'ada'));
+select public.set_private(true);
 create temporary table ada_link on commit drop as select public.my_social() ->> 'link' as link;
 grant select on ada_link to authenticated;
 select tests.act_as((select id from ids where name = 'ben'));

@@ -9,7 +9,7 @@ import { goto, openSettings, signedIn, untilStill } from './support'
 
 /**
  * The social loop (social v1, docs/proposals/social-v1-contract.md §6), the one flow of it: two members, each in
- * a browser of her own. Ida (private, as every account starts) copies her follow link; Anna opens it, sees the
+ * a browser of her own. Ida (private for this flow) copies her follow link; Anna opens it, sees the
  * private card, asks and waits; Ida accepts it from Home; Ida finishes a Book with a rating and a review, and
  * it is a lit card in Anna's Your friends, then a row of the feed, then on Ida's page under Recently finished;
  * Ida hides the Book, and it is gone from the feed and the page; Ida blocks Anna, and the friends is gone and
@@ -66,6 +66,8 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
     for (const [member, name] of [[idaMember, 'Ida'], [annaMember, 'Anna']] as const) {
       await sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, name])
     }
+    // Private for this flow: Anna asks and waits, then Ida accepts.
+    expect((await idaMember.client.rpc('set_private', { p_private: true })).error).toBeNull()
 
     // Ida's Settings → Friends → Your follow link: private, so "they ask and you decide".
     await openSettings(ida)

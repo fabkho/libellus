@@ -1,7 +1,7 @@
 create table public.social_settings (
   follow_token text not null,
   member_id uuid not null,
-  private boolean default true not null,
+  private boolean default false not null,
   show_abandoned boolean default true not null,
   show_finished boolean default true not null,
   show_ratings boolean default true not null,

@@ -95,8 +95,8 @@ select has_column('public', 'library_entries', 'hidden', 'a Library entry can be
 select tests.act_as((select id from ids where name = 'ada'));
 
 select is(
-  (select public.my_social() -> 'private'), 'true'::jsonb,
-  'a member starts with a private account');
+  (select public.my_social() -> 'private'), 'false'::jsonb,
+  'a member starts with a public account');
 select is(
   (select public.my_social() -> 'sections'),
   '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": true, "abandoned": true, "year": true}'::jsonb,

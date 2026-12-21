@@ -116,6 +116,7 @@ update private.social_config set settle_window = interval '0';
 
 -- Ada has fifteen finished Books, one of them hidden: more than the twelve her profile carries.
 select tests.act_as((select id from ids where name = 'ada'));
+select public.set_private(true);
 insert into ids values
   ('b01', tests.finished_on('The First', date '2026-01-01')),
   ('b02', tests.finished_on('The Second', date '2026-01-02')),

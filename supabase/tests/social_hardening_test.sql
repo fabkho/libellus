@@ -70,6 +70,7 @@ update private.social_config set settle_window = interval '0';
 
 select tests.act_as((select id from ids where name = 'ada'));
 insert into links values ('ada', (select public.my_social() ->> 'link'));
+select public.set_private(true);
 select tests.act_as((select id from ids where name = 'ben'));
 select public.follow_target((select link from links where name = 'ada'));
 select public.follow((select id from ids where name = 'ada'));

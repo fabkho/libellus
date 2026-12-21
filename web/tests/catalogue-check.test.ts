@@ -146,7 +146,8 @@ describe('a Book the check could not confirm', () => {
     const entry = await adds(ada, book('Planted'), 'finished')
     await sql('select public.catalogue_check_mismatch($1)', [entry.book.id])
     const ben = await signUpMember()
-    // Her account is private by default: Ben asks, she accepts.
+    // Her account is private for this check: Ben asks, she accepts.
+    expect((await ada.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const mine = await ada.client.rpc('my_social')
     expect((await ben.client.rpc('follow_target', { p_token: mine.data.link })).error).toBeNull()
     expect((await ben.client.rpc('follow', { p_member: ada.id })).error).toBeNull()

@@ -138,8 +138,9 @@ insert into ids values
 
 update private.social_config set settle_window = interval '0';
 
--- Ada reads (private, by default): one of each kind.
+-- Ada reads (private): one of each kind.
 select tests.act_as((select id from ids where name = 'ada'));
+select public.set_private(true);
 insert into ids values ('wish', (public.add_to_library(tests.snap('Kindred'), 'want_to_read')).id);
 insert into ids values ('now', (public.add_to_library(tests.snap('Piranesi'), 'reading', current_date - 3)).id);
 insert into ids values ('done', (public.add_to_library(tests.snap('The Left Hand of Darkness'), 'reading', current_date - 9)).id);

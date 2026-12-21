@@ -73,9 +73,12 @@ insert into ids values
   ('fen', tests.member('fen@social2.pgtap.test', 'Fen')),
   ('gil', tests.member('gil@social2.pgtap.test', 'Gil'));
 
--- Ada is private (the default), Pia public.
+-- Ada and Ben are private; Pia public.
 select tests.act_as((select id from ids where name = 'ada'));
 insert into links values ('ada', (select public.my_social() ->> 'link'));
+select public.set_private(true);
+select tests.act_as((select id from ids where name = 'ben'));
+select public.set_private(true);
 select tests.act_as((select id from ids where name = 'pia'));
 select public.set_private(false);
 insert into links values ('pia', (select public.my_social() ->> 'link'));
