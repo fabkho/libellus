@@ -47,8 +47,8 @@ withDefaults(defineProps<{ kind: 'feed' | 'person' | 'day'; wave?: number }>(), 
 .avatar-line {
   --size-avatar: var(--size-avatar-sm);
   height: var(--size-avatar);
-  /* The 4 px between the actor line and the title (FriendsFeedRow's `.who` margin). */
-  margin-bottom: var(--spacing-xs);
+  /* The 8 px between the actor line and the title (FriendsFeedRow's `.who` margin). */
+  margin-bottom: var(--spacing-sm);
 }
 /* A line of text: its line height, with a bar about as tall as its letters. */
 .line {

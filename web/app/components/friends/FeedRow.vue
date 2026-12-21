@@ -8,10 +8,10 @@
 // stars). The title is written beside the cover, so the cover is decorative.
 //
 // A row is 14 px (`--spacing-inset`) above and below its content: the pair of icons at its right edge needs that
-// much for each icon's 44 px touch box (`--row-pad`, read by FriendsRowActions). Her avatar line sits 4 px
-// (`--spacing-xs`) above the title and the authors 2 px (`--spacing-xxs`) under it, so her name no longer touches the
-// Book's title; its placeholder (FriendsRowPlaceholder, `feed`) draws the same three lines with the same spacing, so
-// nothing moves when it is replaced.
+// much for each icon's 44 px touch box (`--row-pad`, read by FriendsRowActions). Her avatar line sits 8 px
+// (`--spacing-sm`) above the title and the authors 2 px (`--spacing-xxs`) under it, so her name and the Book's title
+// have clear room between them; its placeholder (FriendsRowPlaceholder, `feed`) draws the same three lines with the
+// same spacing, so nothing moves when it is replaced.
 //
 // `compact` is Home's: no review. `bare` is the batch sheet's: the avatar line is not repeated, the member is in
 // the sheet's title. `dayLabel` is the word at the line's end Home puts the day in (the page has day eyebrows
@@ -111,7 +111,7 @@ async function unfold() {
     </span>
 
     <div class="flex min-w-0 flex-1 flex-col items-start">
-      <div v-if="!bare" class="who mb-xs flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm">
+      <div v-if="!bare" class="who mb-sm flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm">
         <div class="flex min-h-(--size-avatar) min-w-0 flex-wrap items-center gap-x-sm text-subhead">
           <NuxtLink :to="`/friends/${entry.member.id}`" class="reach reach-who flex min-w-0 items-center gap-sm" :data-testid="`${testid}Member`">
             <FriendsAvatar :card="entry.member" />
@@ -195,10 +195,10 @@ async function unfold() {
   align-items: center;
   margin-block: -1px;
 }
-/* Her name and the title are two lines, 4 px apart (`.who`'s `mb-xs`): two 44 px boxes cannot both be centred on
+/* Her name and the title are two lines, 8 px apart (`.who`'s `mb-sm`): two 44 px boxes cannot both be centred on
    them. The name's box reaches up into the row's padding and down 3 px past its line; the title's starts 1 px into
-   its line and reaches down over the authors line, which is not a target. Each is 44 px tall, and the 4 px gap leaves
-   them 2 px apart, so neither covers the other; the links' own 24 px boxes are 2 px apart as well. */
+   its line and reaches down over the authors line, which is not a target. Each is 44 px tall, and the 8 px gap leaves
+   them 6 px apart, so neither covers the other; the links' own 24 px boxes are 6 px apart as well. */
 .reach-who::after {
   inset: auto 0 auto;
   top: calc(var(--size-avatar-sm) + var(--spacing-xs) - var(--size-touch));
