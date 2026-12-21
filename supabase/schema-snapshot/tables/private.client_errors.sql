@@ -18,7 +18,7 @@ create table private.client_errors (
 -- constraints
 alter table private.client_errors add constraint client_errors_app_version_check CHECK ((char_length(app_version) <= 64));
 alter table private.client_errors add constraint client_errors_count_check CHECK ((count >= 1));
-alter table private.client_errors add constraint client_errors_kind_check CHECK ((kind = ANY (ARRAY['error'::text, 'unhandledrejection'::text, 'vue'::text, 'chunk'::text, 'outbox'::text, 'shelf'::text, 'vitals'::text])));
+alter table private.client_errors add constraint client_errors_kind_check CHECK ((kind = ANY (ARRAY['error'::text, 'unhandledrejection'::text, 'vue'::text, 'chunk'::text, 'outbox'::text, 'shelf'::text, 'vitals'::text, 'csp'::text])));
 alter table private.client_errors add constraint client_errors_message_check CHECK (((char_length(message) >= 1) AND (char_length(message) <= 1000)));
 alter table private.client_errors add constraint client_errors_pkey PRIMARY KEY (id);
 alter table private.client_errors add constraint client_errors_route_check CHECK ((char_length(route) <= 200));

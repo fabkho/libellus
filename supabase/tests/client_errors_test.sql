@@ -13,7 +13,7 @@
 -- this test made, never about how many rows the table holds.
 
 begin;
-select plan(50);
+select plan(53);
 
 create schema if not exists tests;
 
@@ -93,9 +93,13 @@ select is(public.log_client_error('outbox', 'T-ERRLOG start_reading refused: not
 select is(public.log_client_error('vitals', 'T-ERRLOG CLS 0.42 on /library',
                                   e'largest shift: section[search.overlay]>div.drawn\nfrom: x 12 y 686 w 388 h 230', '/library'),
           'logged', 'a poor Web Vital is taken, its culprit where a stack would be');
+select is(public.log_client_error('csp', 'T-ERRLOG script-src-elem blocked https://evil.example on /library', null, '/library'),
+          'logged', 'a Content-Security-Policy violation is taken as kind csp');
 
 select throws_ok($$select public.log_client_error('nonsense', 'T-ERRLOG x')$$, '22023', 'kind_invalid',
                  'an unknown kind is refused');
+select throws_ok($$select public.log_client_error('csp_report', 'T-ERRLOG x')$$, '22023', 'kind_invalid',
+                 'a near miss of the csp kind is refused too');
 select throws_ok($$select public.log_client_error('error', '   ')$$, '22023', 'message_missing',
                  'a blank message is refused');
 select throws_ok($$select public.log_client_error('error', null)$$, '22023', 'message_missing',
@@ -119,6 +123,10 @@ select is((select row(kind, route, app_version, user_agent, standalone, online):
           'the row keeps what the device said about itself');
 select is((select caller_key from tests.errors_of((select ada from ids), 'T-ERRLOG boom') limit 1),
           'member:' || (select ada from ids), 'and counts against the member');
+select is((select row(kind, message, route)::text
+             from tests.errors_of((select ada from ids), 'T-ERRLOG script-src-elem blocked https://evil.example on /library')),
+          row('csp', 'T-ERRLOG script-src-elem blocked https://evil.example on /library', '/library')::text,
+          'a CSP violation keeps its kind, scrubbed message and page path');
 
 -- The ten minutes run from the row's first report.
 select tests.age('T-ERRLOG boom', interval '11 minutes');

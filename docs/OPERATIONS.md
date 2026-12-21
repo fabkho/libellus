@@ -188,6 +188,7 @@ database's own small log, no third-party service:
 | `outbox` | a write that waited offline and was refused when it synced: `<action> refused: <code>` | `web/app/stores/sync.ts` |
 | `shelf` | the owner's shelf: the library file could not be fetched or read (`library file unreachable` / `invalid`), or Regal could not show it (`Regal: …`) | `web/app/stores/shelf.ts`, `web/app/components/shelf/` |
 | `vitals` | a Core Web Vital that went badly on a device, with its culprit: `CLS 0.42 on /library`, `INP 410 ms on /book/:key`, `LCP 4.8 s on /`, or a stutter: `LoAF 312 ms on /library` (Web Vitals, below) | `web/app/plugins/vitals.client.ts`, `web/app/data/vitals.ts`, `web/app/data/loaf.ts` |
+| `csp` | a report-only Content-Security-Policy violation, scrubbed to `<directive> blocked <origin or keyword> on <page path>` | `web/functions/csp-report.js` (browsers' `Reporting-Endpoints`/`report-to` and legacy `report-uri`, endpoint `/csp-report`; issue #142) |
 
 How it works: `web/app/data/errorLog.ts` keeps a short line of reports on the device (in memory and in
 `localStorage`, so a reload after a missing chunk keeps it), folds the same error into one report with a
@@ -198,6 +199,22 @@ log's own failures. A build sends; `NUXT_PUBLIC_ERROR_LOG=off` stops it. The dev
 report to the console and sends only with `NUXT_PUBLIC_ERROR_LOG=send`, or in the browser with
 `localStorage['libellus-dev:error-log'] = 'send'`; `window.__libellusErrors.trigger('<kind>')` makes an
 error of a kind on purpose (development only).
+
+CSP violations (kind `csp`, issue #142) come in by the same `log_client_error` from the Pages
+Function `/csp-report`, not from the app's device log. The policy is still
+`Content-Security-Policy-Report-Only`; `web/app/utils/csp.ts` is its single source (the generated
+block of `web/public/_headers` by `pnpm csp:headers`, and the `/r/` Function's headers). The
+endpoint accepts `application/csp-report` and `application/reports+json` (and `application/json`
+by shape), `POST` only, caps the body at 16 KiB (413 above), rate-limits each address in the
+isolate (best effort), and answers 202 even for a malformed or failed report, never an internal
+error. Each report is reduced to the directive, the blocked origin or keyword and the page's
+path — no query, fragment, credentials, full URL, origin policy, referrer, source file, sample
+or user agent; follow, buddy-read and reading-page tokens are masked. Identical reports in one
+batch are folded with `p_count`. It writes with the anon key through `log_client_error` and
+forwards the reporter's address as `x-forwarded-for`, so the database's signed-out limits apply
+per reporter; a preview without the two `NUXT_PUBLIC_SUPABASE_*` values accepts and drops. No
+new environment variable or secret is needed. The header is renamed to
+`Content-Security-Policy` only after one or two quiet weeks, so issue #142 stays open.
 
 What a row holds, `private.client_errors`: the kind, the message (≤ 1 kB) and the stack (≤ 8 kB), both
 without e-mail addresses, tokens or the query and fragment of any URL; the route's path, never its query;

@@ -42,7 +42,7 @@ a change to the project's settings (below) reaches the live site without a commi
 
 Pages builds `web/functions/` beside the output by itself (no setting), and generates the
 `_routes.json` that decides which addresses invoke a Function from the files it finds there: with
-the ones below (`/share`, `/r/*`, `/manifest.webmanifest`, `/cover`, `/c/*`), everything else stays a free static request.
+the ones below (`/share`, `/r/*`, `/manifest.webmanifest`, `/cover`, `/c/*`, `/csp-report`), everything else stays a free static request.
 Nitro's `cloudflare-pages-static` preset writes no `_routes.json` of its own, so nothing overrides
 that (checked with `npx wrangler pages functions build --output-routes-path`).
 
@@ -89,12 +89,31 @@ review she shared), `og:url`, `og:image` and its size, `twitter:card`, and `noin
 - `web/public/_headers` does **not** reach a Function's response in production (Cloudflare's
   documentation says so for every rule in the file, and `ASSETS.fetch` hands back the asset without
   them too); `npx wrangler pages dev` does apply them locally, which hides it. The function
-  therefore sets the headers of the `/*` rule itself (the Content-Security-Policy-Report-Only
-  included) where the shell's response does not already carry them (`SITE_HEADERS` in the file;
-  keep it in step with `_headers`).
+  therefore sets the headers of the `/*` rule itself where the shell's response does not already
+  carry them (`SITE_HEADERS` in the file); the report-only CSP and its `Reporting-Endpoints`
+  come from `web/app/utils/csp.ts`, the same source the generated block of
+  `web/public/_headers` is written from, and the rest stay in step with `_headers`.
 - Web Analytics: Pages adds its beacon to the Function's HTML as to any other page (checked on
   the pull request's preview, `curl -s <deployment>/r/<token> | grep cloudflareinsights`), so a
   visit to a reading page is counted like any page load, without cookies.
+
+**`web/functions/csp-report.js`** — the report-only CSP's endpoint, `/csp-report` (issue #142).
+Browsers post violations there through `Reporting-Endpoints`/`report-to` (and the legacy
+`report-uri`), in either `application/csp-report` or `application/reports+json` (or
+`application/json` by shape). `POST` only: anything else is a 405 with `Allow: POST`, a body
+over 16 KiB is a plain 413, and every other answer is 202 with no body and no internal detail.
+Each request is counted in a small bounded per-address window in the Function's isolate (best
+effort), and the signed-out caller's address is passed on as `x-forwarded-for` so the database's
+own per-address and global limits apply to the reporter. Every report is reduced to the violated
+directive, the blocked origin or keyword and the page's path (no query, fragment, credentials,
+full URL, referrer, source file, sample or origin policy; follow, buddy-read and reading-page
+tokens are masked as in the app's error log), and identical reports in one batch are folded into
+one `p_count`. The scrubbed rows are written through `public.log_client_error` with **the anon
+key** and `kind = 'csp'` (no service-role key, no new setting). It reads the same production-only
+`NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_ANON_KEY` as `/r/`; a preview has neither,
+so reports are accepted and dropped quietly. Nothing is logged or stored raw. The policy is still
+`Content-Security-Policy-Report-Only`: enforcement is the later rename in issue #142, after a
+quiet soak (docs/OPERATIONS.md, Client errors).
 
 **`web/functions/manifest.webmanifest.js`** (German group B of #257) — the web app manifest, in German for a German
 browser. A manifest has no per-language members, but the browser asks for it with its own `Accept-Language` at install
@@ -105,7 +124,7 @@ speaks is German, the same file with `lang: de`, a German `description` and Germ
 (no production access here): after the first deploy, `curl -H 'Accept-Language: de' https://<site>/manifest.webmanifest` should
 say `"lang":"de"`.
 
-Everything else stays static, and only `/share`, `/r/*`, `/manifest.webmanifest`, `/cover` and `/c/*` invoke a Function.
+Everything else stays static, and only `/share`, `/r/*`, `/manifest.webmanifest`, `/cover`, `/c/*` and `/csp-report` invoke a Function.
 
 ## The cover cache
 
@@ -121,7 +140,7 @@ load it same-origin, a WebGL texture needs a CORS-clean image, so does a canvas 
   this host (either address of the instance: a request is judged against the host it was made to) or an origin in the
   Pages project's `COVER_ALLOWED_ORIGINS` variable (comma-separated: a second domain, a preview), otherwise it is a 403 with `no-store`, no CORS, and no host asked. A request with neither (curl) is
   not judged. **That keeps other sites from embedding our cache, no more. The guard against a flood burning the 100,000
-  Function requests a day (shared with `/r`, `/share` and `/c/*`) is a Cloudflare rate-limiting rule on `/cover`**
+  Function requests a day (shared with `/r`, `/share`, `/c/*` and `/csp-report`) is a Cloudflare rate-limiting rule on `/cover`**
   (Security → WAF → Rate limiting rules, by IP, on the path), which no code in a Function can be; set it up in the
   dashboard. In the `betterreads.de` zone a **WAF custom rule** answers `/cover` with a 403 when the request carries no
   `Referer` or a foreign one (the app always sends one; `curl` sends none). `/c/` belongs in both rules, in both zones
@@ -144,7 +163,7 @@ load it same-origin, a WebGL texture needs a CORS-clean image, so does a canvas 
   host's answer must be an image under 2 MB, from the host (or Open Library's archive.org) after redirects.
 - **No paid feature.** Only `caches.default` and `fetch`: no Cloudflare Images / Image Resizing (sizes are the
   hosts' own), no KV, R2 or Workers paid plan. What it uses up is the Workers **free plan's 100,000 Function
-  requests a day** (docs above: only `/cover`, `/share`, `/r/*` and the manifest are Function requests; every
+  requests a day** (docs above: only `/cover`, `/share`, `/r/*`, `/c/*`, `/csp-report` and the manifest are Function requests; every
   other file is a free static one). Past it Pages answers the Function's addresses with an error, not a
   bill, and the chain falls back to the hosts' own covers. A device that has a cover in its service worker's
   `libellus-cover-cache` (CacheFirst, 300 entries, 180 days, emptied on sign-out with the other member
@@ -192,7 +211,7 @@ object, and **a bucket that is not bound yet** are a 404 with `no-store`. Who ma
 - **Rate limiting and the WAF.** The `/cover` WAF custom rule (a `/cover` request that does not carry the app's
   `Referer` is a 403; already in place in the `betterreads.de` zone) and the rate-limiting rule on `/cover` get `/c/`
   added, **in both zones** (`betterreads.de`, and `fabkho.dev` for the `libellus.fabkho.dev` alias). They are the real guard on the
-  100,000 Function requests a day that `/share`, `/r/*`, `/cover` and `/c/*` share; the Function's own sender check only
+  100,000 Function requests a day that `/share`, `/r/*`, `/cover`, `/c/*` and `/csp-report` share; the Function's own sender check only
   keeps other sites from embedding it.
 - **In the app.** `runtimeConfig.public.ownCovers` (`NUXT_PUBLIC_OWN_COVERS`, `on`/`off`; unset: **off in every build**).
   `coverImage(book, size, useCoverHosts())` is a cover at a token size, `coverAt(book, { height, dpr, origin, ...hosts })` one at
@@ -287,23 +306,29 @@ Function, also `/r/<22 characters nobody owns>` (404) and `/r/nonsense` (404, th
 ## Response headers
 
 `web/public/_headers` holds the headers the app decides (the comments say why), and the build
-appends Nitro's: `/_nuxt/*` and `/_fonts/*` immutable for a year (their names carry a hash).
-On top of Pages' defaults (`X-Content-Type-Options: nosniff`,
+appends Nitro's: `/_nuxt/*` and `/_fonts/*` immutable for a year (their names carry a hash). Its
+`Reporting-Endpoints` and `Content-Security-Policy-Report-Only` lines are generated from
+`web/app/utils/csp.ts` by `pnpm csp:headers` (run by `pnpm build`/`pnpm generate`); edit the
+source, never the block. On top of Pages' defaults (`X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, `Access-Control-Allow-Origin: *`):
 
 - `Strict-Transport-Security`, `X-Frame-Options: DENY`, a `Permissions-Policy` that allows only
   the camera (the barcode scanner) and the microphone (a voice message in a buddy read), and only to BetterReads;
   the report-only CSP's `media-src` has Supabase Storage (`https://*.supabase.co`: the signed URL a voice message plays from) and `blob:` (the recording she just made).
-- `Content-Security-Policy-Report-Only`: violations show in the browser console, nothing is
-  blocked. A new host the app talks to (a search source, a cover host read with CORS: `i.gr-assets.com`, `assets.hardcover.app`) goes into
-  `connect-src` first. To enforce it, rename the header once a while of real use reports
-  nothing.
+- `Content-Security-Policy-Report-Only`: violations are reported to `/csp-report` (the Function
+  above, `Reporting-Endpoints` + `report-to` and the legacy `report-uri`), scrubbed into the
+  client error log with kind `csp`; nothing is blocked. A new host the app talks to (a search
+  source, a cover host read with CORS: `i.gr-assets.com`, `assets.hardcover.app`) goes into
+  `connect-src` in `web/app/utils/csp.ts` first, then `pnpm csp:headers`. To enforce it, after the
+  soak of issue #142 rename the header there (and keep the shared constant), once a while of real
+  use reports no violations.
 - `Cache-Control: no-cache` on `sw.js`, `sw-sync.js` and `manifest.webmanifest`.
 
 These rules reach **static answers only**: a Pages Function's response goes out as the Function
-wrote it, so `web/functions/r/[[path]].js` sets them itself (above). `npx wrangler pages dev` does
-apply `_headers` to a Function's response, so the gap only shows in production — a header added to
-the `/*` rule has to be added to the Function too.
+wrote it, so `web/functions/r/[[path]].js` sets them itself (above; its CSP and reporting headers
+are the shared constants). `npx wrangler pages dev` does apply `_headers` to a Function's
+response, so the gap only shows in production — a header added to the `/*` rule has to be added
+to the Function too (except the CSP block, which both read from `csp.ts`).
 
 To check a change before it ships, build with `CF_PAGES=1 pnpm generate` (writes `dist/` with the
 merged `_headers`) and serve it with `npx wrangler pages dev dist`, which applies `_headers` the

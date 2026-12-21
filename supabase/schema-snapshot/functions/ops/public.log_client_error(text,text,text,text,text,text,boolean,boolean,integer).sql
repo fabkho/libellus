@@ -18,7 +18,7 @@ declare
   -- Rows a caller may add in an hour: a member, one signed-out address.
   v_limit   integer := 30;
 begin
-  if p_kind is null or p_kind not in ('error', 'unhandledrejection', 'vue', 'chunk', 'outbox', 'shelf', 'vitals') then
+  if p_kind is null or p_kind not in ('error', 'unhandledrejection', 'vue', 'chunk', 'outbox', 'shelf', 'vitals', 'csp') then
     raise exception 'kind_invalid' using errcode = '22023';
   end if;
 
@@ -94,4 +94,4 @@ begin
 end;
 $function$
 ;
-comment on function public.log_client_error(p_kind text, p_message text, p_stack text, p_route text, p_app_version text, p_user_agent text, p_standalone boolean, p_online boolean, p_count integer) is 'Records an error the app met on the device (private.client_errors), or a Web Vital that went badly (kind vitals): scrubbed, capped, the same error within 10 minutes counted on one row, at most 30 rows an hour per member (10 per signed-out address, 100 for all signed-out callers). Answers logged, counted or dropped. Refuses kind_invalid and message_missing.';
+comment on function public.log_client_error(p_kind text, p_message text, p_stack text, p_route text, p_app_version text, p_user_agent text, p_standalone boolean, p_online boolean, p_count integer) is 'Records an error the app met on the device (private.client_errors), a Web Vital that went badly (kind vitals) or a Content-Security-Policy violation (kind csp): scrubbed, capped, the same error within 10 minutes counted on one row, at most 30 rows an hour per member (10 per signed-out address, 100 for all signed-out callers). Answers logged, counted or dropped. Refuses kind_invalid and message_missing.';

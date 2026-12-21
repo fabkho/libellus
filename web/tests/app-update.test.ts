@@ -506,6 +506,10 @@ describe('the Cloudflare Pages headers (public/_headers)', () => {
     expect(csp).toMatch(/media-src 'self' blob: https:\/\/\*\.supabase\.co(;|$)/)
     // The upload and the signing are asks of the same origin the rest of the app uses.
     expect(csp).toMatch(/connect-src [^;]*https:\/\/\*\.supabase\.co/)
+    // Reporting goes to the Pages Function (issue #142), still report-only; the endpoint is the production address.
+    expect(csp).toContain('report-to csp-endpoint')
+    expect(csp).toContain('report-uri /csp-report')
+    expect(rules['/*']?.['Reporting-Endpoints']).toBe('csp-endpoint="https://betterreads.de/csp-report"')
   })
 
   it('leaves every /_nuxt/ answer, and with it the cache, to Nitro’s Cloudflare preset', () => {

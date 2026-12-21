@@ -1468,7 +1468,8 @@
       "chunk": "Chunk",
       "outbox": "Write",
       "shelf": "Shelf",
-      "vitals": "Vitals"
+      "vitals": "Vitals",
+      "csp": "CSP"
     },
     "empty": {
       "title": "No errors in the last 7 days",
