@@ -4,13 +4,15 @@
 -- backfilled public, a new member's row gets `private = false` from the table default, and a
 -- member with no row yet counts as public through `private.social_of`. Any account can still
 -- switch itself private with `set_private(true)`; `set_private(false)` still accepts the
--- waiting, undeclined follow requests (and drops declined ones). The seven section switches,
+-- waiting, undeclined follow requests (and drops declined ones), and this migration settles them
+-- the same way for every account. The seven section switches,
 -- the follow link, grants and security are unchanged. `private.reachable` also requires the owner to
 -- exist in auth.users, so an unknown uuid still answers `not_found` now that a missing row is public.
 --
 -- Live data: the owner explicitly approved this one-time UPDATE of the small `social_settings`
--- table (every existing row goes public), alongside the column default and the replaced
--- function. `lock_timeout` keeps a busy table from queueing readers behind the migration.
+-- table (every existing row goes public), the one-time settlement of `follows` matching
+-- `set_private(false)`, the column default and the replaced function. `lock_timeout` keeps a
+-- busy table from queueing readers behind the migration.
 
 set local lock_timeout = '5s';
 
@@ -20,6 +22,18 @@ update public.social_settings
    set private = false
  where private;
 
+-- Mirrors set_private(false) for every account, since after the update above every account is public:
+-- every waiting, undeclined follow request is accepted and every declined one is deleted (on a public
+-- account a lone "requested" would tell the asker he was declined). Accepted follows, blocks, follow
+-- links and section flags are untouched.
+update public.follows
+   set accepted_at = now()
+ where accepted_at is null
+   and declined_at is null;
+
+delete from public.follows
+ where accepted_at is null
+   and declined_at is not null;
 comment on table public.social_settings is
   'Social v1: whether a member''s account is private, which sections of her reading others may see, '
   'and her follow link. No row = public, every section on, no link yet (private.social_of). '

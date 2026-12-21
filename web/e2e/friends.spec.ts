@@ -67,7 +67,7 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
       await sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, name])
     }
 
-    // Ida switches her account private, then opens Settings → Friends → Your follow link: private, so "they ask and you decide".
+    // Ida switches her account private, then opens Settings → Friends → Your follow link: private, so "they ask and you approve each follower".
     expect((await idaMember.client.rpc('set_private', { p_private: true })).error).toBeNull()
     await openSettings(ida)
     await ida.getByTestId('profile.followLink').click()
@@ -271,4 +271,29 @@ test('Ida shares her link, Anna asks and is let in, a finish shows in her friend
   } finally {
     await context.close()
   }
+})
+
+test('a member starts public and switches private and public from the Privacy sheet', async ({ page }) => {
+  await signedIn(page)
+  await openSettings(page)
+  await page.getByTestId('profile.privacy').click()
+  await expect(page.getByTestId('privacy')).toBeVisible()
+  const toggle = page.getByTestId('privacy.private')
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByText(en.privacy.privateHint)).toBeVisible()
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+  await toggle.click()
+  await expect(page.getByTestId('goPublic')).toBeVisible()
+  await page.getByTestId('goPublic.cancel').click()
+  await expect(page.getByTestId('goPublic')).toBeHidden()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+  await toggle.click()
+  await expect(page.getByTestId('goPublic')).toBeVisible()
+  await page.getByTestId('goPublic.confirm').click()
+  await expect(page.getByTestId('goPublic')).toBeHidden()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
 })

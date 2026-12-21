@@ -38,7 +38,8 @@ import {
 
 /**
  * Following (social v1, docs/proposals/social-v1-contract.md §2): her own social settings (private or
- * public, what her followers see, her follow link), opening someone's link, asking to follow,
+ * public, what others see while public or approved followers while private, her follow link),
+ * opening someone's link, asking to follow,
  * answering, unfollowing, blocking, her people, and another member's profile. Every rule is the
  * database's (contract §1.5); this file only calls its functions and reads what they answer.
  *

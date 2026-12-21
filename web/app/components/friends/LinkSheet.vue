@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// Her follow link (social v1, U1; Settings → Friends → Your follow link): the only way in for now. What it
-// does depends on her account (they ask, or they follow at once), then the link in mono, Share link (the
+// Her follow link (social v1, U1; Settings → Friends → Your follow link): a way to find and share her
+// profile, not an access boundary (any signed-in member can reach a public profile; a private account
+// approves followers). What following does depends on her account (private: they ask; public: they
+// follow at once), then the link in mono, Share link (the
 // platform's share sheet, the clipboard where there is none), Copy, and New link behind a Confirm (the
-// old one dies at once). Above them the link as a QR code (FriendsLinkQr), to scan in person. The link exists from the first time she opens Friends, private or public.
+// old one dies at once). Above them the link as a QR code (FriendsLinkQr), to scan in person. The link exists from the first time she opens Friends, private or public. Until her settings load (or when they fail) the sheet shows a neutral loading or unavailable state, never a guessed answer.
 import { followLink } from '~/data/social'
 import { useSocialStore } from '~/stores/social'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'
@@ -17,6 +19,7 @@ const online = useOnline()
 watch(open, (isOpen) => {
   if (!isOpen) return
   social.clearError('link')
+  social.clearError('load')
   outcome.value = null
   void social.load()
 })
@@ -44,12 +47,22 @@ async function renew() {
   }
 }
 const error = computed(() => (social.errors.link && social.errors.link !== 'offline' ? t('privacy.error') : null))
-</script>
+const loadError = computed(() => (social.errors.load && social.errors.load !== 'offline' ? t('followLink.loadError') : null))
 
+function retry() {
+  social.clearError('load')
+  void social.load(true)
+}
+</script>
 <template>
   <UiSheet v-model:open="open" :title="t('followLink.title')" :action="t('privacy.done')" testid="followLink" @action="open = false">
     <div class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-body text-ink">{{ social.mine?.private === false ? t('followLink.textPublic') : t('followLink.textPrivate') }}</p>
+      <p v-if="social.mine" class="text-body text-ink">{{ social.mine.private ? t('followLink.textPrivate') : t('followLink.textPublic') }}</p>
+      <p v-else-if="!social.errors.load" class="py-md text-center text-subhead text-ink-muted" role="status" data-testid="followLink.loading">{{ t('followLink.loading') }}</p>
+      <div v-else class="flex flex-col items-center gap-md py-md text-center" data-testid="followLink.loadError">
+        <p class="text-subhead text-ink-muted">{{ social.errors.load === 'offline' ? t('followLink.offline') : loadError }}</p>
+        <UiButton v-if="social.errors.load !== 'offline'" tone="secondary" size="md" :disabled="social.busy" data-testid="followLink.retry" @click="retry">{{ t('followLink.retry') }}</UiButton>
+      </div>
 
       <p class="figures min-h-(--size-touch) rounded-md bg-fill px-md py-sm text-caption break-all text-ink-muted" data-testid="followLink.value">{{ url ?? (online ? '' : t('followLink.offline')) }}</p>
 

@@ -25,8 +25,8 @@ import type { RelationChange } from '~/utils/memberProfile'
 import { createRereads } from '~/utils/rereads'
 
 /**
- * Following, her side (social v1, data/social.ts): her own settings (private or public, what her
- * followers see, her follow link), her people and the members she blocked. The one store of following
+ * Following, her side (social v1, data/social.ts): her own settings (private or public, what others
+ * see while public or approved followers while private, her follow link), her people and the members she blocked. The one store of following
  * for every screen of it: Profile → Friends (settings, link, blocked) and, later, People, the feed's
  * request rows, a member's profile. Each part is read when a screen needs it, once per sign-in, and
  * every change is written at once (no Save): what the database answered replaces what was shown.

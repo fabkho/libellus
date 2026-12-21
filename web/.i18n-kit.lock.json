@@ -2918,6 +2918,16 @@
           "de"
         ]
       },
+      "followLink.loadError": {
+        "82f0b0b6aba445aa": [
+          "de"
+        ]
+      },
+      "followLink.loading": {
+        "9e27d4d6e034732e": [
+          "de"
+        ]
+      },
       "followLink.offline": {
         "4e50c4f4288f6f4a": [
           "de"
@@ -2958,6 +2968,11 @@
           "de"
         ]
       },
+      "followLink.retry": {
+        "d8b8392e2c542950": [
+          "de"
+        ]
+      },
       "followLink.share": {
         "712a4823ccb996b0": [
           "de"
@@ -2969,12 +2984,12 @@
         ]
       },
       "followLink.textPrivate": {
-        "f0db44ff898a0a13": [
+        "a90642fcdeab0f72": [
           "de"
         ]
       },
       "followLink.textPublic": {
-        "30aedde9a19246d3": [
+        "a13e0d9cb178dba9": [
           "de"
         ]
       },
@@ -5724,7 +5739,7 @@
         ]
       },
       "privacy.goPublicText": {
-        "613efab67a84da25": [
+        "0a683c5e689c0d13": [
           "de"
         ]
       },
@@ -5733,8 +5748,23 @@
           "de"
         ]
       },
+      "privacy.loadError": {
+        "d8fa48fcf4993dff": [
+          "de"
+        ]
+      },
+      "privacy.loading": {
+        "af8088a01bf1f428": [
+          "de"
+        ]
+      },
       "privacy.never": {
-        "533de7ad9d9adadb": [
+        "17ccf749412f2c51": [
+          "de"
+        ]
+      },
+      "privacy.offline": {
+        "2d3fd238181e87b4": [
           "de"
         ]
       },
@@ -5744,7 +5774,12 @@
         ]
       },
       "privacy.privateHint": {
-        "2d75386707105346": [
+        "4567920ecaba5b14": [
+          "de"
+        ]
+      },
+      "privacy.retry": {
+        "d8b8392e2c542950": [
           "de"
         ]
       },
@@ -5784,7 +5819,7 @@
         ]
       },
       "privacy.sections": {
-        "ff88412db131183a": [
+        "7e87e01018106f7c": [
           "de"
         ]
       },

@@ -223,6 +223,15 @@ All `security definer`, granted to `authenticated` only, refusing `not_signed_in
 | `set_entry_hidden(p_entry uuid, p_hidden boolean)` | `void` | `entry_not_found` for an entry not hers. A hidden entry is gone for everyone but her: also from her public reading page and its Book cards (`private.reading_page_*`, `public_book_card`). Also an action of `sync_write` (`set_entry_hidden`, args `{ p_entry, p_hidden }`): the migration re-creates `sync_write` from its latest version (`20261010120000_reader_highlights.sql`), **copying the whole body** and adding one `when` branch. |
 | `can_see_member_photo(p_owner uuid)` | `boolean` | True for herself, and when `p_owner` is reachable for the caller. Lives in `public` (policies cannot call into `private`), `stable`. |
 
+
+`20261221010000_public_accounts_by_default.sql` makes public the default (the column default is
+`false`, `private.social_of` answers public with every section on and no link for a member with no
+row, and `private.reachable` also requires the owner to exist in `auth.users`), backfills every
+existing `social_settings` row public, and in the same migration settles `follows` exactly as
+`set_private(false)` does (waiting undeclined requests accepted, declined ones deleted; accepted
+follows, blocks, links and section flags preserved). The follow link is only a way to find and
+share a profile, not an access boundary: a public account is reachable by any signed-in member who
+is not blocked, while a private account approves each follower (existing followers stay).
 ```json
 // MySocial
 { "private": false, "sections": { …Sections }, "link": "<22-char token>", "requests": 0 }
@@ -658,8 +667,8 @@ New keys (English as written; `{name}` etc. are i18n parameters):
     "title": "Privacy",
     "done": "Done",
     "private": "Private account",
-    "privateHint": "Your account is public by default: any member with your link can follow you and see what's switched on below. Turn this on and you approve each follower.",
-    "sections": "What followers see",
+    "privateHint": "Public by default: any signed-in member who is not blocked can see the sections you switch on and follow you without asking. Your follow link only helps them find your profile. Turn this on to approve each follower; existing followers stay.",
+    "sections": "What others see",
     "section": {
       "reading": "Currently reading",
       "want": "Want to read",
@@ -669,18 +678,25 @@ New keys (English as written; `{name}` etc. are i18n parameters):
       "abandoned": "Did not finish",
       "year": "Year in review and figures"
     },
-    "never": "Followers never see your reasons for not finishing, your progress or your notes. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
+    "never": "Others never see your reasons for not finishing or your progress. Blocked members and signed-out visitors cannot see your profile or sections. Notes keep the audience you choose. Hide a single Book in its options. In a buddy read you join, its other members see which Section you are in, never a page or a percent.",
     "blocked": "Blocked",
     "blockedNone": "None",
     "goPublicTitle": "Make your account public?",
-    "goPublicText": "Any member with your link can follow you without asking. People waiting for an answer become followers now.",
+    "goPublicText": "Any signed-in member who is not blocked can see the sections you switch on and follow you without asking. People waiting for an answer become followers now.",
     "goPublicConfirm": "Make public",
+    "loading": "Loading your privacy settings…",
+    "loadError": "Your privacy settings couldn't be loaded.",
+    "offline": "You're offline. Your settings show once you're back.",
+    "retry": "Try again",
     "error": "That didn't save. Try again."
   },
   "followLink": {
     "title": "Your follow link",
-    "textPrivate": "Send it to friends in BetterReads. Your account is private, so they ask and you decide.",
-    "textPublic": "Send it to friends in BetterReads. Your account is public, so they can follow you straight away.",
+    "textPrivate": "Send it to friends in BetterReads. Your account is private, so they ask and you approve each follower. Existing followers stay.",
+    "textPublic": "Send it to friends in BetterReads to help them find your profile. Your account is public, so any signed-in member who is not blocked can see what you show and follow you without asking.",
+    "loading": "Loading your link…",
+    "loadError": "Your link couldn't be loaded.",
+    "retry": "Try again",
     "offline": "You're offline. Your link shows once you're back.",
     "share": "Share link",
     "copy": "Copy",

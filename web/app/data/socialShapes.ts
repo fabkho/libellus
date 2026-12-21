@@ -284,7 +284,7 @@ export function memberFinishedPageFromJson(json: MemberFinishedPageJson): Member
 /** The most Books `circleReading` / `circleWant` look at in one call (the database's limit too). */
 export const CIRCLE_BOOKS_MAX = 50
 
-/** What her followers see, section by section; all on by default. */
+/** What others see while public (or her approved followers while private), section by section; all on by default. */
 export const SOCIAL_SECTIONS = ['reading', 'want', 'finished', 'ratings', 'reviews', 'abandoned', 'year'] as const
 export type SocialSection = (typeof SOCIAL_SECTIONS)[number]
 export type SocialSections = Record<SocialSection, boolean>
