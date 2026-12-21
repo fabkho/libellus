@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.62.1](https://github.com/fabkho/libellus/compare/v1.62.0...v1.62.1) (2026-12-21)
+
+
+### Chores
+
+* **social:** public accounts by default ([#720](https://github.com/fabkho/libellus/issues/720)) ([faaab57](https://github.com/fabkho/libellus/commit/faaab57db53e33957d2bc4edd12840ff72469f20))
+
 ## [1.62.0](https://github.com/fabkho/libellus/compare/v1.61.0...v1.62.0) (2026-12-20)
 
 
