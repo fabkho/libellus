@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.64.0](https://github.com/fabkho/libellus/compare/v1.63.0...v1.64.0) (2026-12-21)
+
+
+### Features
+
+* **contact:** sync Contact messages to Linear ([#726](https://github.com/fabkho/libellus/issues/726)) ([06e3a48](https://github.com/fabkho/libellus/commit/06e3a4899a0d9703fd285ada9fd6be1289dadf81))
+
 ## [1.63.0](https://github.com/fabkho/libellus/compare/v1.62.1...v1.63.0) (2026-12-21)
 
 
