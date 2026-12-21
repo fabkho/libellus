@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION private.reachable(p_caller uuid, p_owner uuid)
  SET search_path TO 'pg_catalog', 'public', 'private'
 AS $function$
   select p_caller is not null and p_owner is not null and p_caller <> p_owner
+     and exists (select 1 from auth.users where id = p_owner)
      and not private.blocked_either(p_caller, p_owner)
      and (
        not (private.social_of(p_owner)).private

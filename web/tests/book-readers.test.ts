@@ -142,8 +142,9 @@ function edition(title: string, work: string): BookSnapshot {
 const workKey = () => `OL${Math.floor(Math.random() * 8_000_000) + 1_000_000}W`
 void uniqueAppleId
 
-/** Ben opens Ada's link, asks, she accepts (her account is private by default): he follows her. */
+/** Ben opens Ada's link, asks, she accepts (private for the test): he follows her. */
 async function follows(owner: TestMember, follower: TestMember) {
+  expect((await owner.client.rpc('set_private', { p_private: true })).error).toBeNull()
   const mine = await owner.client.rpc('my_social')
   expect((await follower.client.rpc('follow_target', { p_token: mine.data.link })).error).toBeNull()
   expect((await follower.client.rpc('follow', { p_member: owner.id })).error).toBeNull()

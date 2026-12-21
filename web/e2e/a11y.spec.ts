@@ -322,6 +322,7 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     expect((await ida.client.rpc('like', { p_session: read!.id })).error).toBeNull()
     // Settled, whatever the settle window is now (the social flow sets it to zero while it runs): shown to Anna at once.
     await sql(`update public.activity set visible_at = now() - interval '1 second' where member_id = any($1)`, [[ida.id, cleo.id, anna.id]])
+    expect((await ben.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const link = (await ben.client.rpc('my_social')).data.link as string
 
     // Home: the request, the card and the rows of Your friends.

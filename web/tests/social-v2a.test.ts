@@ -68,8 +68,10 @@ function book(title: string, workKey: string | null = null): BookSnapshot {
 
 const social = (member: TestMember) => createSocial(member.client, { online: () => true })
 const library = (member: TestMember) => createLibrary(member.client)
-const follow = (follower: TestMember, followee: TestMember) =>
-  sql(`insert into public.follows (follower_id, followee_id, accepted_at) values ($1, $2, now())`, [follower.id, followee.id])
+const follow = async (follower: TestMember, followee: TestMember) => {
+  expect((await social(followee).setPrivate(true)).error).toBeNull()
+  await sql(`insert into public.follows (follower_id, followee_id, accepted_at) values ($1, $2, now())`, [follower.id, followee.id])
+}
 
 /** A finished read; the entry. */
 async function finished(member: TestMember, snapshot: BookSnapshot, extra: { rating?: number; review?: string; reviewSpoilers?: boolean; endedOn?: string } = {}) {

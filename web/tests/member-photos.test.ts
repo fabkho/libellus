@@ -107,6 +107,7 @@ describe("another member's photo in the bucket", () => {
     expect(saved.error).toBeNull()
     const path = saved.data!.path!
 
+    expect((await ada.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const bens = createAvatar(ben.client)
     const refused = await bens.download(path)
     expect(refused.data).toBeNull()

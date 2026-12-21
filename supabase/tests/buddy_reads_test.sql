@@ -238,6 +238,12 @@ select tests.member('fay@buddy.pgtap.test', 'Fay') as fay \gset
 select tests.member('gus@buddy.pgtap.test', 'Gus') as gus \gset
 select tests.member('hal@buddy.pgtap.test', 'Hal') as hal \gset
 
+-- Cal, Dee and Fay keep a private account for the photo visibility checks.
+select tests.act_as(:'cal'); select public.set_private(true);
+select tests.act_as(:'dee'); select public.set_private(true);
+select tests.act_as(:'fay'); select public.set_private(true);
+reset role;
+
 -- Hana follows eleven of them and Uma (who blocked her); not Tom, not Vic. Wes follows Hana.
 select tests.follow(:'hana', m)
   from unnest(array[:'ivo', :'jo', :'kim', :'lu', :'max', :'ned', :'ola', :'pat', :'quin', :'rae', :'sam', :'uma']::uuid[]) m;
