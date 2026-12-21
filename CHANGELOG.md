@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.63.0](https://github.com/fabkho/libellus/compare/v1.62.1...v1.63.0) (2026-12-21)
+
+
+### Fixes
+
+* **friends:** space the feed row's actor line from the title ([#724](https://github.com/fabkho/libellus/issues/724)) ([f77aab0](https://github.com/fabkho/libellus/commit/f77aab006664231514b9ee5de73524d8ad4bfff1))
+
 ## [1.62.1](https://github.com/fabkho/libellus/compare/v1.62.0...v1.62.1) (2026-12-21)
 
 
