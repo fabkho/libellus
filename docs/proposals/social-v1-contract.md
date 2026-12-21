@@ -8,7 +8,7 @@ inside it. Behaviour and reasons: [social-v1.md](social-v1.md).
 Words: **the caller** is the signed-in member (`auth.uid()`); **the owner** is the member whose
 settings, reading or follows are asked about or acted on (for D1's setters, the caller herself).
 "Visible" always means: computed in a definer function at read time from the current follows, blocks,
-the owner's switches and her hidden Books. A member without a `social_settings` row counts as private
+the owner's switches and her hidden Books. A member without a `social_settings` row counts as public
 with every section on, everywhere (`private.social_of`).
 
 ---
@@ -60,7 +60,7 @@ before it they were `P0002` and `54000`, answered as 500.)
 -- D1
 create table public.social_settings (
   member_id      uuid primary key references auth.users on delete cascade,
-  private        boolean not null default true,
+  private        boolean not null default false,
   show_reading   boolean not null default true,
   show_want      boolean not null default true,
   show_finished  boolean not null default true,
@@ -71,7 +71,7 @@ create table public.social_settings (
   follow_token   text not null unique check (follow_token ~ '^[A-Za-z0-9_-]{22}$'),  -- private.reading_page_token(): 16 random bytes, base64url, padding stripped
   updated_at     timestamptz not null default now()
 );
--- A member without a row has the defaults above (private, everything on) and no link yet;
+-- A member without a row has the defaults above (public, everything on) and no link yet;
 -- private.social_of(member) answers that. The row is made by my_social() or any setter.
 
 create table public.follows (
@@ -225,7 +225,7 @@ All `security definer`, granted to `authenticated` only, refusing `not_signed_in
 
 ```json
 // MySocial
-{ "private": true, "sections": { …Sections }, "link": "<22-char token>", "requests": 0 }
+{ "private": false, "sections": { …Sections }, "link": "<22-char token>", "requests": 0 }
 ```
 
 `requests`: the number of requests to her that are neither accepted nor declined (D2 makes it
@@ -658,7 +658,7 @@ New keys (English as written; `{name}` etc. are i18n parameters):
     "title": "Privacy",
     "done": "Done",
     "private": "Private account",
-    "privateHint": "You approve each follower. Turn it off and any member with your link can follow you and see what's switched on below.",
+    "privateHint": "Your account is public by default: any member with your link can follow you and see what's switched on below. Turn this on and you approve each follower.",
     "sections": "What followers see",
     "section": {
       "reading": "Currently reading",
@@ -726,7 +726,7 @@ settle window is set to zero through the database in `beforeAll` and back to ten
 (`update private.social_config set settle_window = …`, with `sql` from `tests/support/stack.ts`), so a failure
 restores it too. Steps:
 
-1. Ida (private by default): Profile → Your follow link; the link is read from `followLink.value`, Copy says "Copied."
+1. Ida (switched private for this flow): Profile → Your follow link; the link is read from `followLink.value`, Copy says "Copied."
 2. Anna opens the link (`goto`): it lands on Ida's page, the private card (`member.private`), Ask to follow →
    `member.requested`.
 3. Ida's Home shows the request in Your circle (`home.circleRequest`); Accept (`home.circleAccept`) answers it.

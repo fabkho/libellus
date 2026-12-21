@@ -46,10 +46,10 @@ are stored and enforced is in [SPEC.md](SPEC.md) and issue #1.
   are not hidden. The same link seen from the other side is *following*.
 - **Follow request** — a Member's ask to follow a Private account, waiting for the owner's answer. Accept
   makes the asker a follower; Decline tells nobody, and the asker still sees "Requested".
-- **Private account** — the default for every Member. Nobody follows her except by her Accept, and nobody
-  sees anything of hers before that. Turned off, it is a Public account.
-- **Public account** — a Member's account that anyone with her Follow link can follow at once, without a
-  Follow request. Her switches still apply.
+- **Private account** — a Member's account switched private (any account can). Nobody follows her except
+  by her Accept, and nobody sees anything of hers before that. Turned off, it is a Public account.
+- **Public account** — the default for every Member (existing and new). Anyone with her Follow link can
+  follow at once, without a Follow request. Her switches still apply.
 - **Follow link** — a Member's link (`/f/<token>`, 128 random bits) that opens her profile for a signed-in
   visitor, who may then follow her or ask to. A new link kills the old one at once; followers stay.
 - **Friends** — the Members a Member follows, and what they read: *Your friends* on Home and the feed (it was called "Circle" / "Your circle"; the database functions `circle_reading`, `circle_want`, `circle_of` and the data layer that mirrors them (`circleReading`, `circleWant`, `CircleBook`) keep the old word, because renaming a deployed RPC would break installed apps). Not

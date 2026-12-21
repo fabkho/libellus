@@ -110,7 +110,7 @@ export type People = {
 }
 
 export interface Social {
-  /** Her settings; the first call makes them (private, every section on, a fresh link). */
+  /** Her settings; the first call makes them (public, every section on, a fresh link). */
   mine(): Promise<SocialResult<MySocial>>
   /** Going public accepts the requests waiting and drops the declined ones. */
   setPrivate(on: boolean): Promise<SocialResult<MySocial>>

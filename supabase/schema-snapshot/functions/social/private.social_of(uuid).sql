@@ -9,9 +9,10 @@ declare
 begin
   select * into v_row from public.social_settings where member_id = p_member;
   if not found then
-    v_row := row(p_member, true, true, true, true, true, true, true, true, null, now())::public.social_settings;
+    v_row := row(p_member, false, true, true, true, true, true, true, true, null, now())::public.social_settings;
   end if;
   return v_row;
 end;
 $function$
 ;
+comment on function private.social_of(p_member uuid) is 'Her settings, or the defaults (public, every section on, no link) when she has no row.';

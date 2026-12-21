@@ -2132,7 +2132,7 @@
     "title": "Privacy",
     "done": "Done",
     "private": "Private account",
-    "privateHint": "You approve each follower. Turn it off and any member with your link can follow you and see what's switched on below.",
+    "privateHint": "Your account is public by default: any member with your link can follow you and see what's switched on below. Turn this on and you approve each follower.",
     "sections": "What followers see",
     "section": {
       "reading": "Currently reading",

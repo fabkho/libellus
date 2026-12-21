@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Her privacy (social v1, U1; Settings → Friends → Privacy). Private account first: on by default, she
-// approves each follower; turning it off asks first (it accepts every request waiting) and turning it
-// on writes at once. Then what followers see, seven switches written one by one as she turns them,
+// Her privacy (social v1, U1; Settings → Friends → Privacy). Public account by default: any member with
+// her link can follow her at once and see what's switched on below. Turning the switch on (private)
+// writes at once; turning it off (public) asks first, accepting every request waiting. Then what followers see,
+// seven switches written one by one as she turns them,
 // what never shows, and Blocked, which opens the list of members she blocked. Every change is what the
 // database answered (stores/social.ts); offline the switches say so and wait.
 import { SOCIAL_SECTIONS } from '~/data/social'
@@ -54,7 +55,7 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
           <UiRow
             as="button"
             role="switch"
-            :aria-checked="social.mine?.private ?? true"
+            :aria-checked="social.mine?.private ?? false"
             :label="t('privacy.private')"
             :disabled="disabled"
             class="disabled:opacity-50"
@@ -62,7 +63,7 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
             @click="togglePrivate"
           >
             <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
-            <UiSwitch :on="social.mine?.private ?? true" />
+            <UiSwitch :on="social.mine?.private ?? false" />
           </UiRow>
         </UiRowGroup>
         <p class="px-xs text-footnote text-ink-faint">{{ t('privacy.privateHint') }}</p>

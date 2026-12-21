@@ -2132,7 +2132,7 @@
     "title": "Privatsphäre",
     "done": "Fertig",
     "private": "Privates Konto",
-    "privateHint": "Du bestätigst jeden Follower einzeln. Schaltest du es aus, kann dir jedes Mitglied mit deinem Link folgen und alles sehen, was unten aktiviert ist.",
+    "privateHint": "Dein Konto ist standardmäßig öffentlich: Jedes Mitglied mit deinem Link kann dir folgen und alles sehen, was unten aktiviert ist. Schaltest du es ein, bestätigst du jeden Follower einzeln.",
     "sections": "Was Follower sehen",
     "section": {
       "reading": "Lese ich gerade",

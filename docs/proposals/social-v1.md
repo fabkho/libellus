@@ -19,7 +19,7 @@ features it shows, by the letters and numbers of the list below):
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Consent model | **Like Instagram: a private account by default.** A private account approves each follower (a request she accepts or declines). A **public** account can be followed by any member who reaches her profile, without asking. |
+| 1 | Consent model | **Public by default, private optional** (owner decision, 20 December 2026). A **public** account can be followed by any member who reaches her profile, without asking. A **private** account (she switches it on) approves each follower (a request she accepts or declines). |
 | 2 | Finding each other | **The follow link only**, for now. Other ways (the reading page, an address, suggestions) maybe later. |
 | 3 | What followers see by default | **Everything on**, reviews and Did not finish included. Each stays a switch she can turn off. |
 | 4 | Manual books and own editions | **Shown to followers like any Book**, unless she hides one (below for the reasons against and the copy that changes). |
@@ -28,7 +28,8 @@ features it shows, by the letters and numbers of the list below):
 
 Kept from the proposal without a question: the 10-minute settle window, imports and old reads
 never make an entry, no counts or likes, no notifications, the outbox never queues a follow-related
-write, nothing visible to anyone until she lets a follower in (or makes her account public).
+write, nothing visible to anyone while her account is private until she lets a follower in (and her
+account is public by default).
 
 ### Question 4: what speaks against showing Manual books
 
@@ -56,12 +57,12 @@ already shows them (`private.reading_page_reads` joins `books` without an owner 
 
 ### A. Her privacy
 
-1. **Private account**, on by default for every member, existing ones included. While it is on,
-   nobody sees anything of hers until she accepts their request.
-2. **Public account**: switching *Private account* off lets any member who reaches her profile
-   follow at once and see it without following. Requests still waiting are accepted when she goes
-   public (as Instagram does), after a Confirm that says so. Going private again keeps the
-   followers she has.
+1. **Public account**, the default for every member, existing ones included. Any member who reaches
+   her profile can follow at once and see it without following.
+2. **Private account**: switching *Private account* on makes her approve each follower; while it
+   is on, nobody sees anything of hers until she accepts their request. Requests still waiting are
+   accepted when she goes public again (as Instagram does), after a Confirm that says so. Going
+   private keeps the followers she has.
 3. **What followers see**: seven switches, all on by default: Currently reading, Want to read,
    Finished, Ratings, Reviews, Did not finish, Year in review and figures. A switch applies to the
    feed, her profile and her figures at once, including what happened before it was turned off. The
@@ -146,7 +147,7 @@ already shows them (`private.reading_page_reads` joins `books` without an owner 
 
 ### F. Under the hood
 
-- **Database** (one migration, pgTAP): `social_settings` (`private` default true, the seven
+- **Database** (one migration, pgTAP): `social_settings` (`private` default false, the seven
   switches, `follow_token`), `follows` (`accepted_at` null = a request), `blocks`,
   `library_entries.hidden`, `activity` with its triggers, the quiet flag
   in `import_books` / `import_book_for`, `feed()`, `member_profile()`, `member_reading_record()`

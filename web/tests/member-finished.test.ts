@@ -165,7 +165,8 @@ describe('a member’s whole finished history, a page at a time', () => {
     const ada = await signUpMember()
     const stranger = await signUpMember()
     await finished(ada, 'Mine', 1)
-    // Private by default, and nobody asked: no profile, so no history either.
+    // She switches private, and nobody asked: no profile, so no history either.
+    expect((await social(ada).setPrivate(true)).error).toBeNull()
     expect((await social(stranger).profile(ada.id)).data).toBeNull()
     expect((await social(stranger).memberFinished(ada.id)).data).toBeNull()
 

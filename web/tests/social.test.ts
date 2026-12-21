@@ -49,10 +49,10 @@ async function twoMembers() {
 const ALL_ON = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true }
 
 describe('her social settings', () => {
-  it('start private with every section on and a 22-character link, which followLink turns into an address', async () => {
+  it('start public with every section on and a 22-character link, which followLink turns into an address', async () => {
     const { adaSocial } = await twoMembers()
     const mine = (await adaSocial.mine()).data!
-    expect(mine).toEqual({ private: true, sections: ALL_ON, link: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/), requests: 0 })
+    expect(mine).toEqual({ private: false, sections: ALL_ON, link: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/), requests: 0 })
     expect(followLink('https://libellus.app', mine.link)).toBe(`https://libellus.app/f/${mine.link}`)
     expect((await adaSocial.mine()).data!.link).toBe(mine.link)
   })
@@ -63,8 +63,8 @@ describe('her social settings', () => {
 
     const sections = (await adaSocial.setSections({ reviews: false, year: false })).data!
     expect(sections.sections).toEqual({ ...ALL_ON, reviews: false, year: false })
-    expect(sections.private).toBe(true)
-
+    expect(sections.private).toBe(false)
+    expect((await adaSocial.setPrivate(true)).data!.private).toBe(true)
     expect((await adaSocial.setPrivate(false)).data!.private).toBe(false)
     expect((await adaSocial.mine()).data!.sections.reviews).toBe(false)
 
@@ -80,6 +80,7 @@ describe('her social settings', () => {
 describe('following', () => {
   it('goes from her link to a request, her answer, and her profile with the finished Book', async () => {
     const { ada, ben, adaSocial, benSocial } = await twoMembers()
+    await adaSocial.setPrivate(true)
     const finished = (
       await createLibrary(ada.client).addToLibrary(book('Finished Well'), { status: 'finished', startedOn: isoDay(), endedOn: isoDay(), rating: 18 })
     ).data!
@@ -173,6 +174,7 @@ describe('her people in pages', () => {
     const { ada, ben, adaSocial, benSocial } = await twoMembers()
     await adaSocial.setPrivate(false)
     expect((await benSocial.follow(ada.id)).data).toBe('following')
+    await benSocial.setPrivate(true)
     expect((await adaSocial.follow(ben.id)).data).toBe('requested')
 
     const people = (await adaSocial.people()).data!
@@ -199,6 +201,7 @@ describe('her people in pages', () => {
 describe('blocking', () => {
   it('lists the blocked member, and her link answers null for him', async () => {
     const { ada, ben, adaSocial, benSocial } = await twoMembers()
+    await adaSocial.setPrivate(true)
     const link = (await adaSocial.mine()).data!.link
     expect((await benSocial.target(link)).data).not.toBeNull()
     expect((await benSocial.follow(ada.id)).data).toBe('requested')
@@ -242,6 +245,7 @@ describe('refusals', () => {
     expect(hidden.status).toBe(404)
     expect(hidden.error).toMatchObject({ message: 'entry_not_found', code: 'PT404' })
 
+    await benSocial.setPrivate(true)
     // Thirty follow calls an hour: a private member asked again and again is the cheapest way to count them.
     await adaSocial.target((await benSocial.mine()).data!.link)
     for (let call = 0; call < 30; call++) expect((await adaSocial.follow(ben.id)).error).toBeNull()

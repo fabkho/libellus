@@ -45,8 +45,10 @@ export function sectionsOf(n = 3, from = 1): BuddySectionInput[] {
   return [...parts, { kind: 'end', label: 'The whole book', toFraction: 1 }]
 }
 
-/** `follower` follows `followee`, who accepts (an account is private by default): the follower may then invite the followee to a read. */
+/** `follower` follows `followee`, who accepts (her account is switched private): the follower may then invite the followee to a read. */
 export async function follows(follower: TestMember, followee: TestMember) {
+  const madePrivate = await followee.client.rpc('set_private', { p_private: true })
+  if (madePrivate.error) throw new Error(`Fixture failed: ${madePrivate.error.message}`)
   const mine = await followee.client.rpc('my_social')
   const target = await follower.client.rpc('follow_target', { p_token: mine.data.link })
   if (target.error) throw new Error(`Fixture failed: ${target.error.message}`)

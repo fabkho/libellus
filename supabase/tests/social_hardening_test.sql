@@ -69,6 +69,7 @@ update private.social_config set settle_window = interval '0';
 -- ------------------------------------------------- a decline, then going public
 
 select tests.act_as((select id from ids where name = 'ada'));
+select public.set_private(true);
 insert into links values ('ada', (select public.my_social() ->> 'link'));
 select tests.act_as((select id from ids where name = 'ben'));
 select public.follow_target((select link from links where name = 'ada'));

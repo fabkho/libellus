@@ -2,8 +2,8 @@
 
 > **Decided since:** the owner answered §10's questions on 8 October 2026. The scope of version 1,
 > its mocks and a proposed version 2 are in [social-v1.md](social-v1.md), which wins where the two
-> differ (most visibly: accounts are private by default and public ones can be followed without
-> asking, as on Instagram; reviews and Did not finish are shown by default).
+> differ (most visibly: accounts are public by default, private optional, so public ones can be
+> followed without asking, as on Instagram; reviews and Did not finish are shown by default).
 
 Status: **proposal, nothing built.** This document changes no code, table or test. It is for the
 owner to decide on (§10 ends with the questions he has to answer first); each slice of the roadmap

@@ -12,7 +12,7 @@ const online = ref(true)
 const calls: string[] = []
 let mode: 'answer' | 'silent' = 'answer'
 
-const settings = { private: true, sections: {}, link: 'x'.repeat(22), requests: 0 }
+const settings = { private: false, sections: {}, link: 'x'.repeat(22), requests: 0 }
 const answers: Record<string, unknown> = {
   follow: { state: 'requested' },
   unfollow: null,
@@ -117,7 +117,7 @@ describe('back online', () => {
     expect(calls).toEqual(expect.arrayContaining(['my_social', 'my_people', 'my_blocked']))
     expect(social.people).not.toBeNull()
     expect(social.blocked).toEqual([])
-    expect(toRaw(social.mine)).toMatchObject({ private: true })
+    expect(toRaw(social.mine)).toMatchObject({ private: false })
   })
 })
 

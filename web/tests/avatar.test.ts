@@ -277,8 +277,9 @@ describe('the photo in the bucket', () => {
     expect(await filesIn(ida.id)).toEqual([])
   })
 
-  it('is hers alone: another member and a signed-out caller can neither read, list, overwrite nor delete it', async () => {
+  it('private, is hers alone: another member and a signed-out caller can neither read, list, overwrite nor delete it', async () => {
     const ida = await signUpMember()
+    expect((await ida.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const bea = await signUpMember()
     const files = await photoFiles()
     const path = (await createAvatar(ida.client).save(files)).data!.path!

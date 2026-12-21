@@ -102,6 +102,8 @@ describe("another member's photo in the bucket", () => {
   it('is refused to a member who is not connected, and downloads once she opened the follow link', async () => {
     const ada = await signUpMember()
     const ben = await signUpMember()
+    // Ada switches her account private: Ben is not connected until he opens her follow link.
+    expect((await ada.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const files = await photoFiles()
     const saved = await createAvatar(ada.client).save(files)
     expect(saved.error).toBeNull()

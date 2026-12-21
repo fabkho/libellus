@@ -238,6 +238,15 @@ select tests.member('fay@buddy.pgtap.test', 'Fay') as fay \gset
 select tests.member('gus@buddy.pgtap.test', 'Gus') as gus \gset
 select tests.member('hal@buddy.pgtap.test', 'Hal') as hal \gset
 
+-- Public accounts by default: Bo, Cal and Dee switch private so the photo checks below are
+-- about co-membership and an invitation, not a public account.
+select tests.act_as(:'bo');
+select public.set_private(true);
+select tests.act_as(:'cal');
+select public.set_private(true);
+select tests.act_as(:'dee');
+select public.set_private(true);
+
 -- Hana follows eleven of them and Uma (who blocked her); not Tom, not Vic. Wes follows Hana.
 select tests.follow(:'hana', m)
   from unnest(array[:'ivo', :'jo', :'kim', :'lu', :'max', :'ned', :'ola', :'pat', :'quin', :'rae', :'sam', :'uma']::uuid[]) m;
@@ -653,7 +662,7 @@ select public.create_buddy_read(:'b_bo', gen_random_uuid(), tests.secs(3), array
 select (:'v'::jsonb ->> 'id') as r_p, (:'v'::jsonb ->> 'link_token') as t_p \gset
 select tests.act_as(:'cal');
 select ok(not public.can_see_member_photo(:'dee') and not public.can_see_member_folder(:'dee'),
-  'before, Cal cannot see Dee''s photo (no follow, no link)');
+  'Dee is private: before, Cal cannot see Dee''s photo (no follow, no link)');
 select public.join_buddy_read(:'t_p');
 select tests.act_as(:'dee');
 select public.join_buddy_read(:'t_p');

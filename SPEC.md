@@ -17,7 +17,7 @@ is issue [#1](https://github.com/fabkho/libellus/issues/1). The words used here 
 - Invite-only accounts with a six-digit email code.
 - Replace Fable: import its history once, then delete it.
 - Built so a later Swift/Kotlin port is mechanical (the Trappist strategy).
-- Social, version 1 (follows by link, a feed on Home, private accounts by default): members see what
+- Social, version 1 (follows by link, a feed on Home, public accounts by default, private optional): members see what
   their friends read, and each decides what her followers see ([docs/proposals/social-v1.md](docs/proposals/social-v1.md)).
 
 Non-goals (v1): likes, notifications, people search or suggestions (social v2, see docs/proposals/social-v1.md), a
@@ -96,7 +96,7 @@ custom shelves.
   a filled honeypot (`website`) answers the same and stores nothing — and read, marked invited and
   deleted only through `owner_waitlist`, `owner_waitlist_set_invited`, `owner_waitlist_delete`, which
   raise `not_owner` for anyone but the member named in `private.instance_owner`.
-- **social_settings** (social v1) — per member: `private` (default true) and the seven switches (Currently
+- **social_settings** (social v1) — per member: `private` (default false: public by default, private optional) and the seven switches (Currently
   reading, Want to read, Finished, Ratings, Reviews, Did not finish, Year in review and figures), and her
   follow link's token. **follows** — follower, followee, requested, accepted or declined (the asker never
   sees declined); **blocks**; **follow_link_views** (who opened whose link: what lets a private account's
@@ -162,10 +162,11 @@ and ported as the design system (#5, docs/DESIGN.md); this spec fixes structure 
 - Privacy: minimal data, EU region, no trackers. Keys never committed. The profile photo (#156) is
   made on the device (512 and 128 px, re-encoded without EXIF or GPS) and kept in a private Storage
   bucket that she and the members connected to her can read; the device keeps a copy, deleted on sign-out.
-- Social (social v1): a private account until she switches it off. Followers see only the sections she
+- Social (social v1): a public account by default, which she can switch private. While private, nobody
+  follows her except by her Accept and nothing of hers is visible before that; public, any member with her
+  link can follow her at once. Followers see only the sections she
   switched on, never a hidden Book, her notes, her progress or her reasons for not finishing; a block hides
-  each member from the other everywhere. Nothing is visible to anyone before she lets a follower in or
-  makes her account public. Follow writes need the connection; only *Hide from followers* waits offline.
+  each member from the other everywhere. Follow writes need the connection; only *Hide from followers* waits offline.
   The one place progress is shown is a buddy read she joined: its members see which Section she is in,
   never a page, a percent or a date, and only while she is a member.
 - Buddy reads: a room for one Book with up to 12 members who joined by invitation or link, with a thread
@@ -241,7 +242,8 @@ upload and barcode scanning, quotes and notes, a custom domain, the native decis
   function and cached by the Pages Function in front of `/r/*` (docs/HOSTING.md).
 - **Covers resolved once** on entering the Catalogue (Apple → OpenLibrary → placeholder), stored as
   URL + thumbhash.
-- **Social, version 1** (owner, 8 October 2026): a private account by default; follows by the follow link
+- **Social, version 1** (owner, 8 October 2026; public accounts by default since 20 December 2026):
+  a public account by default, any account can switch private; follows by the follow link
   only; a feed on Home and on its own page; her seven switches decide what followers see; a Book she hides
   from followers is gone for them. The answers and their reasons: [docs/proposals/social-v1.md](docs/proposals/social-v1.md).
 - **Manual books stay private** to her Library, never in the Catalogue (followers see them with her reads,

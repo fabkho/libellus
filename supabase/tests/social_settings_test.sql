@@ -2,15 +2,15 @@
 -- (docs/proposals/social-v1-contract.md §1.2, §1.5 "D1"):
 --   supabase test db
 --
--- A member starts private with every section on and a follow link of 22 characters; only she
--- reads or changes her settings; a new link replaces the old one; going public accepts the
--- requests that wait (a declined one is deleted); the follow tables are closed to the API
--- roles; a Book can be hidden from followers, online and through sync_write; and a photo is for
--- the members she is connected to. Assertions ask about rows this test made, never counts of a
--- table.
+-- A member starts public with every section on and a follow link of 22 characters; she can
+-- switch private and public again; only she reads or changes her settings; a new link replaces
+-- the old one; going public accepts the requests that wait (a declined one is deleted); the
+-- follow tables are closed to the API roles; a Book can be hidden from followers, online and
+-- through sync_write; and a photo is for the members she is connected to. Assertions ask about
+-- rows this test made, never counts of a table.
 
 begin;
-select plan(43);
+select plan(44);
 
 create schema if not exists tests;
 
@@ -92,11 +92,18 @@ select has_column('public', 'library_entries', 'hidden', 'a Library entry can be
 
 -- ------------------------------------------------------------------ my_social
 
+select ok(
+  (select not s.private and s.show_reading and s.show_want and s.show_finished and s.show_ratings
+          and s.show_reviews and s.show_abandoned and s.show_year and s.follow_token is null
+          and s.member_id = (select id from ids where name = 'ada')
+     from private.social_of((select id from ids where name = 'ada')) s),
+  'a member without a settings row counts as public, every section on and no link');
+
 select tests.act_as((select id from ids where name = 'ada'));
 
 select is(
-  (select public.my_social() -> 'private'), 'true'::jsonb,
-  'a member starts with a private account');
+  (select public.my_social() -> 'private'), 'false'::jsonb,
+  'a member starts with a public account');
 select is(
   (select public.my_social() -> 'sections'),
   '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": true, "abandoned": true, "year": true}'::jsonb,
@@ -129,8 +136,8 @@ select throws_ok(
   $$ select public.set_social_sections('{"reviews": "no"}') $$, '22023', 'social_sections_invalid',
   'a section that is not a boolean is refused');
 
-select is((select public.set_private(false) -> 'private'), 'false'::jsonb, 'she makes her account public');
-select is((select public.set_private(true) -> 'private'), 'true'::jsonb, 'and private again');
+select is((select public.set_private(true) -> 'private'), 'true'::jsonb, 'she can make her account private');
+select is((select public.set_private(false) -> 'private'), 'false'::jsonb, 'and public again');
 
 -- -------------------------------------------- only she sees or changes hers
 

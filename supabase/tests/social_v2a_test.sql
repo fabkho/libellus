@@ -154,6 +154,7 @@ update private.social_config set settle_window = interval '0';
 -- Ida (private): a spoiler review, a plain one, a Book she will hide, three more finished reads (one
 -- of them in 2020), her Dune and Solaris, and Emma to read.
 select tests.act_as((select id from ids where name = 'ida'));
+select public.set_private(true);
 insert into ids values
   ('pir',  tests.finished('Piranesi', 'OL7770001W', 18, 'The twist is the house.', true)),
   ('cir',  tests.finished('Circe', 'OL7770002W', 16, 'Lovely.', false, current_date - 1)),
@@ -199,6 +200,7 @@ select tests.reading('Dune (E2)', 'OL7770004W');
 select tests.act_as((select id from ids where name = 'e3'));
 select tests.reading('Dune (E3)', 'OL7770004W');
 select tests.act_as((select id from ids where name = 'sam'));
+select public.set_private(true);
 select tests.reading('Solaris (Sam)', 'OL7770005W'), tests.wanting('Emma (Sam)', 'OL7770006W'), tests.finished('Sam Wrote This', 'OL7770008W', 14, 'Sam''s.'), tests.finished('Circe (Sam''s)', 'OL7770002W', 10, null);
 select tests.act_as((select id from ids where name = 'dan'));
 select tests.reading('Solaris (Dan)', 'OL7770005W'), tests.finished('Circe (Dan''s)', 'OL7770002W', 8, null);

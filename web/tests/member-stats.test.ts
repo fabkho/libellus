@@ -54,9 +54,10 @@ async function ada(): Promise<TestMember> {
   return member
 }
 
-/** Ben opens Ada's link, asks to follow, and she accepts (her account is private by default). */
+/** Ben opens Ada's link, asks to follow, and she accepts (her account is switched private). */
 async function follows(owner: TestMember): Promise<TestMember> {
   const ben = await signUpMember()
+  expect((await owner.client.rpc('set_private', { p_private: true })).error).toBeNull()
   const mine = await owner.client.rpc('my_social')
   expect(mine.error).toBeNull()
   const opened = await ben.client.rpc('follow_target', { p_token: mine.data.link })

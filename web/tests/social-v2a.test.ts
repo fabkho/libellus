@@ -71,6 +71,11 @@ const library = (member: TestMember) => createLibrary(member.client)
 const follow = (follower: TestMember, followee: TestMember) =>
   sql(`insert into public.follows (follower_id, followee_id, accepted_at) values ($1, $2, now())`, [follower.id, followee.id])
 
+/** Her account private by choice: only followers see her finished reads. */
+const setPrivate = async (member: TestMember) => {
+  expect((await member.client.rpc('set_private', { p_private: true })).error).toBeNull()
+}
+
 /** A finished read; the entry. */
 async function finished(member: TestMember, snapshot: BookSnapshot, extra: { rating?: number; review?: string; reviewSpoilers?: boolean; endedOn?: string } = {}) {
   const added = await library(member).addToLibrary(snapshot, { status: 'finished', startedOn: today, endedOn: today, ...extra })
@@ -365,6 +370,7 @@ describe('against the social stack', () => {
     const sam = await signUpMember()
     await follow(ben, ida)
     await follow(cy, ida)
+    await setPrivate(ida)
     const entry = await finished(ida, book('Likeable'), { rating: 14, review: 'Good.' })
     const session = await sessionId(ida, entry)
 
@@ -406,6 +412,7 @@ describe('against the social stack', () => {
     const ben = await signUpMember()
     const sam = await signUpMember()
     await follow(ben, ida)
+    await setPrivate(ida)
     await finished(ida, book('Shared', 'OLV2ASHARED'), { rating: 16 })
     const alone = await finished(ida, book('Hers Alone'), { rating: 8 })
     const bensEdition = book('Shared (Ben)', 'OLV2ASHARED')
