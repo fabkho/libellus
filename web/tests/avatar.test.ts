@@ -282,6 +282,7 @@ describe('the photo in the bucket', () => {
     const bea = await signUpMember()
     const files = await photoFiles()
     const path = (await createAvatar(ida.client).save(files)).data!.path!
+    expect((await ida.client.rpc('set_private', { p_private: true })).error).toBeNull()
 
     const beas = bea.client.storage.from('avatars')
     expect((await beas.download(path)).error).not.toBeNull()
