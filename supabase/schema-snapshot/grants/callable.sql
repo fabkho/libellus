@@ -99,6 +99,15 @@ private.enrich_kick()  anon=no  authenticated=no  security_definer=yes
 private.enrich_on_book()  anon=no  authenticated=no  security_definer=yes
 private.enrich_series(jsonb)  anon=no  authenticated=no  security_definer=yes
 private.enrich_work(jsonb)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_ambiguous(uuid,text)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_claim(integer)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_done(uuid,text,text,text)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_enqueue()  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_fail(uuid,text)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_gone()  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_kick(boolean)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_retry(uuid,text,integer)  anon=no  authenticated=no  security_definer=yes
+private.feedback_linear_tick()  anon=no  authenticated=no  security_definer=yes
 private.feedback_rate_limit()  anon=no  authenticated=no  security_definer=yes
 private.finished_same_book(uuid,uuid)  anon=no  authenticated=no  security_definer=no
 private.has_work(uuid,text)  anon=no  authenticated=no  security_definer=no
@@ -295,6 +304,11 @@ public.enrich_stale_authors(integer)  anon=no  authenticated=no  security_define
 public.enrich_status()  anon=no  authenticated=no  security_definer=yes
 public.entry_status_of(uuid)  anon=no  authenticated=no  security_definer=yes
 public.feed(timestampwithtimezone,uuid,integer)  anon=no  authenticated=yes  security_definer=yes
+public.feedback_linear_ambiguous(uuid,text)  anon=no  authenticated=no  security_definer=yes
+public.feedback_linear_claim(integer)  anon=no  authenticated=no  security_definer=yes
+public.feedback_linear_done(uuid,text,text,text)  anon=no  authenticated=no  security_definer=yes
+public.feedback_linear_fail(uuid,text)  anon=no  authenticated=no  security_definer=yes
+public.feedback_linear_retry(uuid,text,integer)  anon=no  authenticated=no  security_definer=yes
 public.feedback_list(integer,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
 public.feedback_mark_handled(uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.fill_book_covers(jsonb)  anon=no  authenticated=yes  security_definer=yes

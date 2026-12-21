@@ -73,6 +73,7 @@ The notice says these; confirm each, or change the text (and the version date) w
   `select public.owner_cover_status();` and the take-down steps (docs/OPERATIONS.md, "Own covers") when the feature is
   turned on.
 - **Resend**: the data processing agreement is accepted, and the notice's lines on its region, transfer basis and sub-processors still match its pages.
+- **Member feedback → Linear**: the privacy notice has a *Messages through Contact* bullet, a line in the legal basis, Linear in *Who receives data* and a retention line (in EN and DE), and the deletion page says a Contact message's Linear issue has no identity and is deleted on request. Before enabling the `feedback-linear` function address, check: the Linear workspace `BetterReads` is in the EU region, the DPA is accepted (US parent, EU SCCs + UK Addendum, subprocessors in Exhibit B), the API key has only Create and update issues on team ENG, the contact sheet says the message goes to the project's issue tracker (Linear, EU) without name or email, and the procedure in docs/OPERATIONS.md, "Member feedback → Linear" is understood. Deleting a member's account removes the Supabase message and queue reference but not the Linear issue: delete it by hand when asked.
 - **Sign-in sessions**: the notice says Supabase Auth keeps time, IP address and browser of sign-ins. That is what its
   session and audit tables hold today; check again after an upgrade.
 - **Email**: the notice promises that a deleted waitlist entry goes on request (`owner_waitlist_delete`, the Waitlist

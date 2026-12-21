@@ -185,6 +185,31 @@ supabase functions deploy reading-page-og                         # verify_jwt =
 No secrets: the runtime provides `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Without it the preview
 falls back to the Book's cover or the app icon.
 
+**Contact messages → Linear issue tracker** (off until configured). Eligible Contact messages (bug, feature request,
+something else; `report` rows stay out unless `include_reports` is turned on) are queued in
+`private.feedback_linear_queue` and synced to team ENG's Triage state by the `feedback-linear` edge function;
+`public.feedback` and the owner inbox stay the source of truth (docs/OPERATIONS.md, "Member feedback → Linear";
+supabase/functions/feedback-linear/README.md). Do it in this order:
+
+```sh
+supabase secrets set LINEAR_API_KEY=<Linear personal API key, team ENG only> \
+  FEEDBACK_LINEAR_TOKEN=$(openssl rand -hex 32)       # never commit or paste into an issue
+supabase functions deploy feedback-linear             # verify_jwt = false comes from supabase/config.toml
+```
+
+```sql
+-- The Vault twin of FEEDBACK_LINEAR_TOKEN (the same value; vault.update_secret rotates it).
+select vault.create_secret('<the FEEDBACK_LINEAR_TOKEN value>', 'feedback_linear_token');
+-- Only after the release applied the migration: where the function is. Null = off, messages queue and wait.
+update private.feedback_linear_settings
+   set function_url = 'https://<ref>.supabase.co/functions/v1/feedback-linear'
+ where id;
+```
+
+`LINEAR_TEAM_ID` (default the ENG team id), `LINEAR_TRIAGE_STATE_ID` (default the team's `Triage` state found by name)
+and `LINEAR_LABEL_IDS` (JSON map of label names to ids) are optional overrides. Do not set the function address before
+the release carrying the privacy notice and processor docs is out and `LINEAR_API_KEY` is set.
+
 **Stored covers** (off until the owner turns it on). The cover of a Book in a member's Library is copied into the private R2
 bucket `libellus-covers` and served from the app's own address `/c/…`, so it no longer waits on Apple, Open Library or
 Goodreads (docs/HOSTING.md, "Own covers"; the design in docs/covers.md, "Own covers"). Everything is optional: with none of
@@ -351,6 +376,10 @@ are off until set.
 | Function secrets | `BUDDY_VOICE_SWEEP_TOKEN` | unset (nobody is let in) | `buddy-voice-sweep`: the bearer the database sends; its Vault twin is `buddy_voice_sweep_token`. **Step 1 of 6**, before the release; `vault.create_secret` is step 2 (`vault.update_secret` rotates it), the address step 4 and only after the migration; the order and the checks are in [OPERATIONS.md, Voice messages](OPERATIONS.md#voice-messages). Without it the audio of deleted voice messages stays in the bucket. |
 | Database | `private.buddy_voice_settings.function_url`, `min_interval`, Vault `buddy_voice_sweep_token` | null (off), 1 minute, unset | `buddy-voice-sweep`: where the function is (**set after the release has applied the migration**: the row exists only then; until then deletions queue silently and the backlog drains once it is set), the debounce of the database's kicks, and the token the kicks and the jobs `sweep-buddy-voice` (hourly) and `sweep-buddy-voice-queue` (ten minutes) send ([OPERATIONS.md, Voice messages](OPERATIONS.md#voice-messages)). |
 | Database | `private.cover_store_settings.function_url`, `enabled`, Vault `cover_store_token` | null, `false` (off), unset | `cover-store`: where the function is, whether covers are stored at all, and the token the tick sends ([OPERATIONS.md, Own covers](OPERATIONS.md#own-covers)). Optional. |
+| Function secrets | `FEEDBACK_LINEAR_TOKEN` | unset (nobody is let in) | `feedback-linear`: the bearer the database sends; its Vault twin is `feedback_linear_token` (`openssl rand -hex 32`). Step 1 before the release; the Vault secret is step 2 and the address step 3 only after the migration; the order is in [OPERATIONS.md, Member feedback → Linear](OPERATIONS.md#member-feedback--linear). |
+| Function secrets | `LINEAR_API_KEY` | unset (function answers 503, messages wait) | `feedback-linear`: Linear personal API key with **Create and update issues** (and optional Read) on team **ENG** only, no Admin/Write; server-side only, never a web build variable. |
+| Function secrets | `LINEAR_TEAM_ID`, `LINEAR_TRIAGE_STATE_ID`, `LINEAR_LABEL_IDS` | ENG team id, the team's `Triage` state, labels looked up by name | `feedback-linear`: optional overrides for the Linear team id, the Triage state id and a JSON map of label names to ids (`{ "source:contact": "...", "kind:bug": "..." }`). |
+| Database | `private.feedback_linear_settings.function_url`, `enabled`, `include_reports`, Vault `feedback_linear_token` | null (off), `true`, `false` (off), unset | `feedback-linear`: where the function is (**set after the release has applied the migration**), whether it runs, whether moderation `report` rows also go to Linear, and the token the kick and the job `feedback-linear-tick` (every minute while a row is due) send ([OPERATIONS.md, Member feedback → Linear](OPERATIONS.md#member-feedback--linear)). |
 | Pages project | Custom domain, Web Analytics | none, off | Step 4; Optional pieces. |
 | Pages project | R2 binding `COVERS`, `NUXT_PUBLIC_OWN_COVERS` | none, unset (off) | The binding `COVERS` → `libellus-covers` that `/c/…` reads ([HOSTING.md, Own covers](HOSTING.md#own-covers)); the build variable turns the app's own covers on. Optional. |
 | Pages project | `NUXT_PUBLIC_IMPORT_ZIP` | unset (off) | `on`: the Import page also takes Hardcover's "everything" zip (the build variable; [parity.md, Import books](parity.md)). Optional. |
