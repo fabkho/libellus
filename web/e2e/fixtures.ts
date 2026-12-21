@@ -2,6 +2,7 @@ import { expect, test as base, type BrowserContext, type Locator, type Page } fr
 import { isChunkError } from '../app/data/errorLog'
 import { appleCover } from '../tests/support/apple'
 import { stack } from '../tests/support/stack'
+import { CSP_REPORT_ANSWER, isCspReport } from './reporting'
 import { isLocalAddress, isOwnRefusal } from './refusedRead'
 
 /**
@@ -198,8 +199,21 @@ export const test = base.extend<{
     { auto: true },
   ],
   noLiveApis: [
-    async ({ context }, use) => {
+    async ({ context, browser }, use) => {
       const reached: string[] = []
+      // The app's CSP reports (app/utils/csp.ts `Reporting-Endpoints`): production's endpoint is
+      // absolute, so a browser reporting a violation would otherwise reach betterreads.de and trip
+      // the unrecorded-host guard below. Answer them locally with 204; the guard stays strict for
+      // every other host and path.
+      const answerReports = (ctx: BrowserContext) => ctx.route(isCspReport, (route) => route.fulfill(CSP_REPORT_ANSWER))
+      await answerReports(context)
+      // A flow that opens a second member's context (`browser.newContext`) must answer reports too.
+      const newContext = browser.newContext
+      browser.newContext = async function (this: typeof browser, ...args: Parameters<typeof newContext>) {
+        const made = await newContext.apply(this, args)
+        await answerReports(made)
+        return made
+      } as typeof newContext
       // Page routes (the recordings) win over these context-wide ones.
       await context.route(
         (url) => /^https?:$/.test(url.protocol) && isCoverCdn(url),
@@ -215,13 +229,17 @@ export const test = base.extend<{
       // make it ask Goodreads. Unknown.
       await context.route(GOODREADS_FUNCTION, (route) => route.fulfill(goodreadsAnswer({ status: 'not_found' })))
       await context.route(
-        (url) => /^https?:$/.test(url.protocol) && !isLocal(url) && !isCoverCdn(url),
+        (url) => /^https?:$/.test(url.protocol) && !isLocal(url) && !isCoverCdn(url) && !isCspReport(url),
         (route) => {
           reached.push(`${route.request().method()} ${route.request().url()}`)
           return route.abort('blockedbyclient')
         },
       )
-      await use()
+      try {
+        await use()
+      } finally {
+        browser.newContext = newContext
+      }
       expect(reached, 'requests to hosts no recording answers').toEqual([])
     },
     { auto: true },

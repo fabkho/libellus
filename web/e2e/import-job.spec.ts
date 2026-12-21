@@ -5,7 +5,7 @@ import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { UPGRADE_LISTS_KEY } from '../app/utils/coverUpgradeList'
 import { signUpMember } from '../tests/support/member'
-import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
+import { clearImportWorld, lockImportWorld, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, goto, reopen, signedIn } from './support'
 
@@ -20,13 +20,30 @@ import { expectAccessible, goto, reopen, signedIn } from './support'
 // One queue for the whole database: the flows take turns.
 test.describe.configure({ mode: 'serial' })
 
+// The queue is shared by the whole database: hold its flow lock for the test and start with no live
+// job or queued place (the other import spec does the same), so cron cannot resurrect an old job
+// and no sibling flow can add a row ahead of this one.
+let unlockImportWorld: (() => Promise<void>) | undefined
+test.beforeEach(async () => {
+  unlockImportWorld = await lockImportWorld()
+  await clearImportWorld()
+})
+test.afterEach(async () => {
+  try {
+    await clearImportWorld()
+  } finally {
+    await unlockImportWorld?.()
+    unlockImportWorld = undefined
+  }
+})
+
 const FILE = readFileSync(new URL('../tests/fixtures/goodreads/library_export.csv', import.meta.url))
 const words = (plural: string, index: number) => plural.split(' | ')[index]!
 
 /** Somebody else's import is running: a row that has the slot and whose last beat is far ahead, so it never expires during the flow. */
 async function someoneElseRuns() {
   // The queue is one for the whole database: nothing of an earlier flow is in line.
-  await sql('delete from public.import_queue')
+  await clearImportWorld()
   const other = await signUpMember()
   await sql(
     `insert into public.import_queue (member_id, holder, rows, done, started_at, beat_at)
@@ -133,10 +150,6 @@ async function whenSubscribed(feed: FeedGate, sockets = 0) {
     })
     .toBe(true)
 }
-
-test.afterEach(async () => {
-  await sql(`delete from public.import_queue where holder = 'device:someone-else-0001'`)
-})
 
 test('she picks a file and watches the server: in line, looking up, covers, adding, done: live, with no review step', async ({ page }) => {
   const feed = await realtimeBetween(page, { deaf: false })

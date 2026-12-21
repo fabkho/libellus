@@ -226,6 +226,31 @@ export async function clearImportWorld() {
   `)
 }
 
+/**
+ * Serializes the flows that share the database's one import queue (`e2e/import-job.spec.ts` and
+ * `e2e/import-push.spec.ts`): Playwright runs the two files in parallel workers, and a row either
+ * starts makes the other's `ahead` count wrong (release run 50914416049, import-job.spec.ts:151
+ * saw "2 ahead" while import-push was starting a job). A session advisory lock on its own
+ * connection; the returned release unlocks and closes it (a dead connection releases it too).
+ */
+export async function lockImportWorld(): Promise<() => Promise<void>> {
+  const db = new PgClient({ connectionString: stack.dbUrl })
+  await db.connect()
+  try {
+    await db.query(`select pg_advisory_lock(hashtext('e2e_import_world'))`)
+  } catch (error) {
+    await db.end()
+    throw error
+  }
+  return async () => {
+    try {
+      await db.query(`select pg_advisory_unlock(hashtext('e2e_import_world'))`)
+    } finally {
+      await db.end()
+    }
+  }
+}
+
 type InviteFixture = { maxUses?: number; uses?: number; expiresAt?: Date | null }
 
 /** A fresh code per test, so nothing depends on the seed's stock being unused. */

@@ -158,7 +158,7 @@ test('double tap, long press, right click and the React button, Reply and a swip
     await expect(answer.getByTestId('buddyThread.quotePreview')).toHaveText('The ending undid me')
     await expect(answer.getByTestId('buddyThread.quoteName')).toHaveText('Ben')
     await expect(bubble(ben, 'Same, I had to put it down').getByTestId('buddyThread.quotePreview')).toHaveText('The ending undid me', { timeout: 10_000 })
-    expect(await sql(`select 1 from public.buddy_messages a join public.buddy_messages b on b.id = a.reply_to where a.body = 'Same, I had to put it down' and b.body = 'The ending undid me'`)).toHaveLength(1)
+    expect(await sql(`select 1 from public.buddy_messages a join public.buddy_messages b on b.id = a.reply_to where a.buddy_read_id = $1 and a.body = 'Same, I had to put it down' and b.body = 'The ending undid me'`, [made.id])).toHaveLength(1)
     await answer.getByTestId('buddyThread.quote').click()
     await expect(text).toHaveAttribute('data-highlight', 'true')
 
