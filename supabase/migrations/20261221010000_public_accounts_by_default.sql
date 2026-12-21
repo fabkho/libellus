@@ -5,6 +5,9 @@
 -- are deleted, exactly as `public.set_private(false)` does. Unknown UUIDs remain unreachable.
 
 set local lock_timeout = '5s';
+-- Flip the default first: this takes the table's ACCESS EXCLUSIVE lock until commit, so a
+-- concurrent follow() or set_private() cannot slip a pending request past the settlement scan.
+alter table public.social_settings alter column private set default false;
 
 -- Settle requests to accounts that were private or had no settings row before the backfill.
 update public.follows f
@@ -23,8 +26,6 @@ delete from public.follows f
                   where s.member_id = f.followee_id), true);
 
 update public.social_settings set private = false where private;
-
-alter table public.social_settings alter column private set default false;
 
 comment on table public.social_settings is
   'Social v1: whether a member''s account is private, which sections of her reading others may see, '
