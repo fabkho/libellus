@@ -25,6 +25,7 @@ A calm, mobile-first book tracker you install from the home screen: search a boo
 - **Sharing is opt-in.** A reading page is off until she turns it on, shows only the sections she picks (never her email, notes, highlights or a review she did not share), sits at an unguessable link out of search engines and dies when she turns it off; a cover that came with a Hardcover export shows inside the app only. The waitlist is the only address a visitor can leave: kept to send an invite, readable only by the owner, deleted on request.
 - **Delete is in the app or by email**: Profile → Settings (the gear) → Delete account removes your account and its database rows at once; your profile photo leaves storage first and voice/photo-note files shortly after (normally within the hour), other members' reports about you keep your account id and a 300-character excerpt, waitlist entries are separate and go on request, and the encrypted nightly backups forget it when they expire, within 35 days ([how it works](https://betterreads.de/delete-account), also by email to privacy@fabkho.dev). An export of your data is planned; until then the app only imports.
 - **Search and the reader stay plain.** The browser asks Apple Books and Open Library directly for the words you type, Google Books is asked by the server only where those find little (the question and never you), the Goodreads rating is looked up by the server (so Goodreads never sees you), and *Translate* and *Define* send only the words you select (MyMemory, Wiktionary); the book itself never leaves your device.
+- **Contact messages** go to the owner's inbox and, without your name, email or account id, to the project's private issue tracker (Linear, EU); see [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 - **Errors** (message, stack, screen, app version; never a book, note or search) go to a table in the instance's own Supabase, kept 30 days, and — when the owner turns them on — to Sentry (EU, 30 days, no account, IP or content).
 
 **Where your data lives** (details in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)):
@@ -38,12 +39,13 @@ A calm, mobile-first book tracker you install from the home screen: search a boo
 | [Sentry](https://sentry.io), EU region (Frankfurt) | Error reports and performance measurements, only when the instance turns Sentry on: message and stack, app version, browser and device family, the screen as a route pattern, the last taps, freeze length. No account, name, email, IP, content or replay; kept 30 days ([docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)) |
 | [Google Books](https://developers.google.com/books) (Google Ireland Ltd / Google LLC) | The last book source: asked by the server, never by your device, for a title, author, ISBN or search words when the other sources find little. No account, name or IP of yours goes with it; answers are kept at most a day. The cover of a book only Google knew is a link your browser loads from Google, never copied or shown outside the app |
 | [KLIPY](https://klipy.com) | GIF search/trending for Notes: our server sends only the search/feed words, page and locale — no account or member id. Picker previews and selected GIFs load from `static*.klipy.com`; the note stores the selected URL and dimensions ([details](docs/THIRD-PARTY.md)) |
+| [Linear](https://linear.app), EU region | The project's private issue tracker: Contact messages (text, kind, app/device context, feedback reference), without name, email or account id ([details](docs/THIRD-PARTY.md)) |
 | [GitHub](https://github.com) | The code and its CI. None of your data: the backup job encrypts the dump as it streams and keeps no artifact |
 
 ## Tech stack
 
 - **App**: [Nuxt 4](https://nuxt.com) as a single-page app (`ssr: false`), Vue 3, TypeScript, Pinia, Tailwind CSS v4 on generated design tokens; static files on Cloudflare Pages.
-- **Backend**: [Supabase](https://supabase.com): Postgres with the rules in the database (constraints, triggers, RPC, RLS), Auth by email code, thirteen Deno edge functions.
+- **Backend**: [Supabase](https://supabase.com): Postgres with the rules in the database (constraints, triggers, RPC, RLS), Auth by email code, fourteen Deno edge functions.
 - **Tests**: pgTAP for the database, Vitest against a real local stack, Playwright flows in WebKit at iPhone size.
 
 ## Quick start

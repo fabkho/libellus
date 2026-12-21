@@ -26,9 +26,33 @@ advice; the owner keeps it current when a source is added (the enrichment source
 
 ## Services that process data
 
-The ones that store or process members' data (Supabase, Cloudflare Pages, Cloudflare R2, Resend, Sentry) are listed with
+The ones that store or process members' data (Supabase, Cloudflare Pages, Cloudflare R2, Resend, Sentry, Linear) are listed with
 what each holds in the [README](../README.md) ("Where your data lives"). GitHub holds the code and
 its CI only. Sentry (Functional Software, Inc.; error reports and performance measurements, EU region Frankfurt, only when a DSN is set, kept 30 days) gets no account id, name, email, IP address or content: what it receives is in README "Sentry" and the privacy notice.
+
+### Linear (issue tracker)
+
+Linear (Linear Orbit, Inc., USA; https://linear.app) is the project's private issue tracker. When a member sends a message from
+Profile → Contact (a bug, a feature request or something else), the message is stored first in the instance's Supabase
+database and then copied to a Linear issue in the EU workspace `BetterReads` (team ENG, Triage state) by the
+`feedback-linear` edge function; the owner inbox in Supabase stays the source of truth and holds the member's name and email.
+
+- **What is sent:** the message text, kind, the context the app attaches (app version, route pattern, display mode,
+  platform, short browser description, locale, online state, screen size), the feedback id and received time. When the
+  message was sent: shortly after the member submits Contact (a durable outbox with retries and a pg_cron tick).
+- **What is not sent:** name, email address, member id, Library, tokens, search words. `report` rows stay in the owner
+  inbox only unless `private.feedback_linear_settings.include_reports` is turned on (default off).
+- **Terms and region:** Linear's data processing agreement (signed 17 Nov 2026; primary processing in the US with EU
+  SCCs and UK Addendum; subprocessors in Exhibit B, https://linear.app/dpa). The workspace is in Linear's EU region;
+  Linear documents that some account-level data (workspace/user info, API keys, notification mail) is always stored in
+  the US.
+- **Retention:** for the lifetime of the workspace. Issues are removed by hand on request (procedure under
+  docs/OPERATIONS.md, "Member feedback → Linear"). Deleting a member's account removes her message and the queue
+  reference in Supabase (`public.feedback` cascade and the outbox mapping), but not the Linear issue, which carries no
+  identity; delete that issue by searching Linear for `feedback:<feedback id>` (or the row's `linear_identifier`) when
+  asked.
+- **Secrets:** `LINEAR_API_KEY` (Create and update issues, team ENG only), `FEEDBACK_LINEAR_TOKEN` + its Vault twin
+  `feedback_linear_token`; setup in docs/SETUP.md, Optional pieces.
 
 ## Test fixtures: test-only recordings
 

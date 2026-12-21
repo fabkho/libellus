@@ -13,7 +13,7 @@ export const DELETION: LegalDocument = {
   en: {
     title: 'Delete your account',
     lead: 'You can delete your BetterReads account, and the data in it, yourself in the app or by email. This page says how, and what happens to your data.',
-    version: 'Version: 20 December 2026',
+    version: 'Version: 23 December 2026',
     sections: [
       {
         id: 'in-app',
@@ -52,6 +52,7 @@ export const DELETION: LegalDocument = {
             ul: [
               '**Backups**: a nightly encrypted backup is deleted after 35 days, so a deleted account has left the backups within 35 days. Profile photos, voice recordings and photo notes are not part of the backups.',
               '**Error reports at Sentry**: 30 days; they hold no account id, so they cannot be tied to an account.',
+              '**Contact messages sent to the issue tracker**: your messages and the queue reference in Supabase go with your account; the Linear issue they were copied to carries no name, email address or account id and is deleted on request (write to the address above and mention the message).',
               '**Reports other members sent about you**: if another member reported one of your messages or notes, the report stays in the moderation inbox after your account is deleted; it keeps your account id and the first 300 characters of the reported content. Reports you wrote yourself go with your account.',
               '**Buddy reads**: the room stays for its other members. The messages you wrote go with your account.',
               '**Waitlist entries**: if you left your email address on the waitlist, that entry is not tied to your account and stays after the account is deleted. Write to the email address above to have it removed.',
@@ -65,7 +66,7 @@ export const DELETION: LegalDocument = {
   de: {
     title: 'Konto löschen',
     lead: 'Du kannst dein BetterReads-Konto und alles darin selbst löschen, in der App oder per E-Mail. Hier steht, wie das geht und was mit deinen Daten passiert.',
-    version: 'Stand: 20. Dezember 2026',
+    version: 'Stand: 23. Dezember 2026',
     sections: [
       {
         id: 'in-app',
@@ -104,6 +105,7 @@ export const DELETION: LegalDocument = {
             ul: [
               '**Backups**: ein nächtliches verschlüsseltes Backup wird nach 35 Tagen gelöscht; ein gelöschtes Konto hat die Backups also nach 35 Tagen verlassen. Profilfotos, Sprachaufnahmen und Foto-Notizen sind nicht Teil der Backups.',
               '**Fehlerberichte bei Sentry**: 30 Tage; sie tragen keine Konto-Kennung und lassen sich keinem Konto zuordnen.',
+              '**Über „Kontakt“ an das Issue-Tracking geschickte Nachrichten**: Deine Nachrichten und der Warteschlangen-Verweis in Supabase gehen mit deinem Konto; das Linear-Issue, in das sie kopiert wurden, enthält keinen Namen, keine E-Mail-Adresse und keine Konto-Kennung und wird auf Anfrage gelöscht (schreib an die oben genannte Adresse und nenne die Nachricht).',
               '**Meldungen anderer Mitglieder über dich**: hat ein anderes Mitglied eine deiner Nachrichten oder Notizen gemeldet, bleibt die Meldung nach dem Löschen deines Kontos im Moderations-Postfach; sie enthält deine Konto-Kennung und die ersten 300 Zeichen des gemeldeten Inhalts. Deine eigenen Meldungen gehen mit deinem Konto.',
               '**Buddy-Reads**: der Raum bleibt für die anderen Mitglieder. Die Nachrichten, die du geschrieben hast, gehen mit deinem Konto.',
               '**Wartelisteneinträge**: hast du deine E-Mail-Adresse auf der Warteliste hinterlassen, ist dieser Eintrag nicht an dein Konto gebunden und bleibt nach dem Löschen des Kontos bestehen. Schreib an die oben genannte E-Mail-Adresse, um ihn entfernen zu lassen.',

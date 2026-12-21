@@ -470,6 +470,11 @@ verify_jwt = true
 [functions.buddy-voice-sweep]
 verify_jwt = false
 
+# Contact messages synced to Linear (feedback-linear): the database kick and the pg_cron tick carry
+# the Vault secret feedback_linear_token, which the function checks itself (FEEDBACK_LINEAR_TOKEN).
+[functions.feedback-linear]
+verify_jwt = false
+
 # The Notes composer's GIF picker (docs/plans/composer-rail.md): KLIPY searched server-side, so the
 # key (KLIPY_API_KEY, a function secret, never in this file) stays in the function and no member id,
 # customer_id or share ping leaves it. The function checks the caller itself (a signed-in member, or

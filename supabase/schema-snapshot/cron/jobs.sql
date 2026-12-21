@@ -13,6 +13,9 @@ select cron.schedule('enrich-drain', '*/10 * * * *', $job$select private.enrich_
 -- enrich-refresh
 select cron.schedule('enrich-refresh', '20 4 * * *', $job$select public.enrich_refresh(200)$job$);
 
+-- feedback-linear-tick
+select cron.schedule('feedback-linear-tick', '* * * * *', $job$select private.feedback_linear_tick()$job$);
+
 -- import-job-push
 select cron.schedule('import-job-push', '* * * * *', $job$select private.import_push_sweep()$job$);
 

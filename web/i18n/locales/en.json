@@ -1397,7 +1397,7 @@
     },
     "count": "{count} / {max}",
     "countLabel": "{count} of {max} characters",
-    "context": "We also send the app version and your device type.",
+    "context": "Your message goes to the project’s issue tracker (Linear, EU) without your name or email. We also send the app version, screen and device type.",
     "send": "Send",
     "sending": "Sending…",
     "retry": "Try again",

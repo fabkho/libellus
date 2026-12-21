@@ -412,6 +412,91 @@ notice's Sentry text is approved. Removing the variable and redeploying turns Se
 
 **Source maps.** Source maps are no longer uploaded to Sentry: the abandoned upload job was removed. Sentry still
 receives events, but their stack traces stay minified and unreadable.
+
+## Member feedback → Linear
+
+Contact messages (`public.feedback`) are also synced to the project's private Linear issue tracker (workspace `BetterReads`,
+team **ENG**, state `Triage`, labels `source:contact` + `kind:bug` | `kind:feature` | `kind:feedback`). `public.feedback` and
+the owner inbox (Profile → Feedback) stay the source of truth: Linear is a sync target, never the place a member's message
+first lands. A Linear outage, missing key or missing address never fails the member's send. The design and limits:
+`supabase/migrations/20261223010000_feedback_linear.sql`, `supabase/tests/feedback_linear_test.sql`,
+`supabase/functions/feedback-linear/README.md`; privacy: [THIRD-PARTY.md](THIRD-PARTY.md), Linear.
+
+**How it runs.** A trigger on `public.feedback` AFTER INSERT queues `bug`, `feature` and `other` rows in
+`private.feedback_linear_queue` (the kind and ids only, never the message body or identity; `report` rows stay out unless
+`include_reports` is true) and asks the `feedback-linear` edge function to run through pg_net (at most once a minute).
+The function claims due rows (`public.feedback_linear_claim`, joining the message text at claim time), creates one issue per
+message through Linear GraphQL, and records the result (`feedback_linear_done` / `_retry` / `_fail` / `_ambiguous`). The
+pg_cron job `feedback-linear-tick` runs every minute while a row is pending and due; a retry backs off 1 min, 5 min, 30 min,
+2 h, 12 h and stops after 5 attempts (`failed`). A 429 honours `Retry-After`; a 5xx, timeout or connection failure searches
+Linear for the `feedback:<uuid>` marker (and the deterministic title) first, so an issue that was created is recorded rather
+than duplicated, and a failed search parks the row as `failed` with `last_error = 'unverified…'`.
+
+**Setting it up.** The order is in [SETUP.md, Optional pieces](SETUP.md#optional-pieces): function secrets
+`LINEAR_API_KEY` and `FEEDBACK_LINEAR_TOKEN`, the same token in Vault as `feedback_linear_token`, deploy the function, and
+only then set `private.feedback_linear_settings.function_url` to
+`https://<ref>.supabase.co/functions/v1/feedback-linear`. While `function_url` is null (or `enabled` is false) the kick
+answers `off`: rows queue silently and wait, and nothing is sent. The function answers `503 not_configured` with the missing
+secret names if `FEEDBACK_LINEAR_TOKEN` or `LINEAR_API_KEY` is unset.
+
+**Is it working?** In the SQL editor, as the owner:
+
+```sql
+select status, count(*) from private.feedback_linear_queue group by 1 order by 1;
+select count(*) as pending_due, min(next_attempt_at) as oldest_due
+  from private.feedback_linear_queue where status = 'pending';
+select feedback_id, feedback_kind, status, attempts, next_attempt_at, last_error, linear_identifier
+  from private.feedback_linear_queue
+ where status <> 'sent'
+ order by created_at;
+```
+
+The function writes one line per attempt to Supabase → Edge Functions → `feedback-linear` → Logs, with the short feedback
+id, status codes and Linear identifier — never the message text, context, email or name. `last_error` holds a short code
+(`http_500`, `network`, `timeout`, `rate_limited`, `linear_invalid_input`, `unverified…`), never the member's text.
+
+**Replay a failed or unverified row** (after fixing the cause — key, label/state mapping, Linear status):
+
+```sql
+update private.feedback_linear_queue
+   set status = 'pending', attempts = 0, next_attempt_at = now(), claimed_at = null, last_error = null
+ where feedback_id = '<feedback uuid>';
+select private.feedback_linear_kick(true);
+```
+
+For an `unverified` row, search Linear for `feedback:<feedback uuid>` and the title first: if the issue exists, mark the
+row sent with `select public.feedback_linear_done('<feedback uuid>', '<issue id>', 'ENG-<n>', '<url>');` instead of
+replaying (which would create a duplicate). To replay every failed row, the same `update` with `where status = 'failed'`.
+
+**Turn it off / on.** `update private.feedback_linear_settings set function_url = null where id;` (or `enabled = false`)
+stops all sends; queued rows stay in `private.feedback_linear_queue` and drain when it is set again and kicked (or on the
+next minute's tick). Clearing `include_reports` back to false stops moderator reports while leaving the rest on.
+
+**Rotate the secrets.** `LINEAR_API_KEY`: create a new key in Linear (Settings → Account → Security & Access; Create and
+update issues, team ENG), `supabase secrets set LINEAR_API_KEY=<new key>`, deploy or restart the function, then revoke the
+old key. `FEEDBACK_LINEAR_TOKEN` / Vault `feedback_linear_token`: set the function secret to a new `openssl rand -hex 32`
+value and `select vault.update_secret((select id from vault.secrets where name = 'feedback_linear_token'), '<new value>');`
+— between the two a stored kick may be refused (401) and retried by the tick; the next kick carries the new token.
+
+**Erasure / member deletion.** Deleting an account cascades `public.feedback`; the outbox row remains with `feedback_id`
+null, `feedback_deleted_at` set and the Linear identifier/url, so the issue can be found. Linear issues carry no name, email
+or member id. For a deletion request:
+
+1. Find the queue rows: `select feedback_id, feedback_deleted_at, linear_identifier, linear_url, linear_issue_id from
+   private.feedback_linear_queue where feedback_deleted_at is not null and linear_identifier is not null;` (or the rows
+   of the member before the deletion if it has not run yet).
+2. In Linear, open the issue by its identifier and delete it (or search for `feedback:<feedback uuid>` / the title). If the
+   row has no Linear issue yet, nothing was sent; a pending row whose feedback is gone is not claimed (the claim joins
+   `public.feedback`), and can be deleted from the queue with
+   `delete from private.feedback_linear_queue where feedback_id is null;` if it is old.
+3. Do not paste member email or name into Linear; the issue description has none.
+
+**Known limits.** Exactly-once is not guaranteed by Linear (no idempotency key): the claim lease and the ambiguous search
+reduce duplicates, and a `failed` row with `unverified` must be checked by hand before replay. Whether Linear's
+`searchIssues` indexes description text is an assumption; the function searches the deterministic title as a second term.
+The queue keeps `feedback_kind` for debugging, never the message text. Existing rows in `public.feedback` are unchanged and
+not backfilled into Linear.
+
 ## Waitlist
 
 A reading page ends in a form where a visitor leaves her address to get an invite (#171). It is
