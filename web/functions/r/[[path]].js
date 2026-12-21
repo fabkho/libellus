@@ -18,6 +18,7 @@
 // image function): `?lang=de` on the address, which the app adds to the links of a member who uses German,
 // picks German; anything else is English, so links made before this one preview as they did.
 import { isHardcoverCover } from '../../app/data/hardcoverCover.ts'
+import { CSP_HEADERS } from '../../app/utils/csp.ts'
 import { previewLang, previewText } from '../../app/utils/previewText.ts'
 
 /** `/r/<token>`, `/r/<token>/og.png`, `/r/<token>/book/<id>`, `/r/<token>/book/<id>/og.png`. */
@@ -33,8 +34,10 @@ const IMAGE_MAX_AGE = 86400
  * The headers `web/public/_headers` puts on every static answer. Pages applies that file to its
  * static assets only — a Function's response goes out as the Function wrote it — and `ASSETS.fetch`
  * hands back the asset without them too, so they are read off the shell's response where they are
- * there and set from here where they are not. Keep in step with the `/*` rule of
- * `web/public/_headers`; the app shell is the same app under `/r/` as everywhere else.
+ * there and set from here where they are not. The CSP and its reporting headers come from
+ * `app/utils/csp.ts` (the same source the generated block of `web/public/_headers` is written
+ * from); the rest stay in step with the `/*` rule there. The app shell is the same app under
+ * `/r/` as everywhere else.
  */
 const SITE_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -42,8 +45,7 @@ const SITE_HEADERS = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Content-Security-Policy-Report-Only':
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://books.fabkho.dev https://itunes.apple.com https://openlibrary.org https://covers.openlibrary.org https://*.mzstatic.com https://cloudflareinsights.com https://api.mymemory.translated.net https://en.wiktionary.org; frame-src 'self' blob:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  ...CSP_HEADERS,
 }
 
 export async function onRequest(context) {

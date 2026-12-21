@@ -23,7 +23,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * handed in (plugins/error-log.client.ts, the tests).
  */
 
-export const ERROR_KINDS = ['error', 'unhandledrejection', 'vue', 'chunk', 'outbox', 'shelf', 'vitals'] as const
+export const ERROR_KINDS = ['error', 'unhandledrejection', 'vue', 'chunk', 'outbox', 'shelf', 'vitals', 'csp'] as const
 export type ErrorKind = (typeof ERROR_KINDS)[number]
 
 /** The sizes the database keeps (it cuts too). */

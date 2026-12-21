@@ -109,8 +109,11 @@ variables are in [Every setting](#every-setting).
 
 Save and deploy. Pages builds every push to its production branch, and a preview of every other
 branch. `web/public/_headers` gives the app its security and cache headers; its
-Content-Security-Policy only reports (nothing is blocked) and names `*.supabase.co`, so a Supabase
-on a custom domain needs adding to `connect-src` before you ever enforce it.
+Content-Security-Policy string comes from `web/app/utils/csp.ts` (written into `_headers` by
+`pnpm generate`/`pnpm csp:headers`) and only reports (nothing is blocked), to the `/csp-report`
+Pages Function when the two Supabase values below are set (production only; previews accept and
+drop the reports). It names `*.supabase.co`, so a Supabase on a custom domain needs adding to
+`connect-src` there before you ever enforce it.
 
 **Another static host** works the same: build with `pnpm install && pnpm generate` in `web/`, serve
 `web/.output/public` (also linked as `web/dist`), and answer every unknown path with `200.html` or
@@ -285,7 +288,7 @@ never any text) so another device opens at the same page. So are the member's **
 entry or the account): her own reading, so another device with the same file shows them. They are
 the only words of a book that reach the project, only the ones she chose to mark; the book and
 the file never do. A removed highlight stays as an empty tombstone (no words). The
-Content-Security-Policy in `web/public/_headers` names both hosts and allows the book's pages as
+Content-Security-Policy in `web/app/utils/csp.ts` (which generates `_headers`) names both hosts and allows the book's pages as
 `blob:` frames. A book is markup from anywhere: before a page is shown it is sanitized (DOMPurify),
 it carries its own `script-src 'none'` policy, and its frame runs no script where the browser allows
 that (not WebKit), so a crafted EPUB cannot act as the member (`web/app/data/reader/markup.ts`).
