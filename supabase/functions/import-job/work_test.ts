@@ -2,8 +2,8 @@ import { assert, assertEquals } from '@std/assert'
 import type { ImportBook } from '../../../web/app/data/import/rows.ts'
 import type { Job, JobRow, RowResult, WorkContext } from './runner.ts'
 import { APPLE_OFF_ANSWER, jobFetch, jobSources } from './sources.ts'
-import { emptyCatalogue, functions, NOBODY, PIRANESI, recordedOpenLibrary } from './test_support.ts'
-import { coverLender, type Edition, withLentCover } from '../../../web/app/data/bookImport.ts'
+import { emptyCatalogue, functions, NOBODY, PIRANESI, recordedOpenLibrary, row as fileRow } from './test_support.ts'
+import { coverLender, type Edition, type Lookups, withLentCover } from '../../../web/app/data/bookImport.ts'
 import type { Book } from '../../../web/app/data/books.ts'
 import { createWork, type EditionSummary, matchResult, matchRow, withHardcoverCover } from './work.ts'
 
@@ -62,6 +62,64 @@ Deno.test('a row its ISBN finds at Open Library with a cover: matched, nothing t
   assertEquals(result.cover_url, edition.book.coverUrl, 'the cover decision carries the address (the stage has nothing to do for this row)')
   assertEquals(result.cover_size, 'L')
   assert(w.asked.length > 0, 'Open Library was asked (through the shared pace)')
+})
+
+Deno.test('a conflicting ISBN writes the safe fallback, never the conflicting Catalogue Book, and is flagged for a look', async () => {
+  const monteCristo = fileRow({
+    key: 'hardcover:473869',
+    source: 'hardcover',
+    sourceId: '473869',
+    title: 'The Count of Monte Cristo',
+    authors: ['Alexandre Dumas'],
+    language: 'en',
+    isbn13: '9789060102275',
+    isbn10: '9060102274',
+    pageCount: 1276,
+    year: 2003,
+    publisher: 'Penguin Classics',
+  }, 1)
+  const conflicting = {
+    id: 'book-elzelina',
+    title: 'Elzelina',
+    authors: ['Jo van Ammers-Küller'],
+    isbn13: '9789060102275',
+    isbn10: null,
+    pageCount: 320,
+    year: 1971,
+    language: 'nl',
+    publisher: null,
+    description: null,
+    coverUrl: 'https://example.test/elzelina.jpg',
+    coverThumbhash: null,
+    coverColors: null,
+    source: 'openlibrary',
+    appleId: null,
+    openLibraryEditionKey: null,
+    openLibraryWorkKey: null,
+  } as unknown as Book
+  const lookups: Lookups = {
+    catalogue: { search: async (query: string) => (query === monteCristo.isbn13 ? [{ book: conflicting } as never] : []) },
+    search: { lookupIsbn: async () => null, search: async () => ({ results: [], pending: false, failed: false, editions: [] }) },
+  }
+  const found = await matchRow(jobRow(monteCristo, 0), lookups)
+  assert(found)
+  const result = matchResult(found)
+  assertEquals(result.verdict, 'fromFile')
+  assertEquals(result.tier, 'needsLook')
+  const summary = result.edition as EditionSummary
+  const notes = summary.notes as { code?: string }[]
+  assert(notes.some((note) => note.code === 'isbnConflict'))
+  assertEquals(summary.via, null)
+  assertEquals(summary.book.id, null, 'does not point at the conflicting Catalogue Book')
+  assertEquals(summary.book.isbn13, null)
+  assertEquals(summary.book.language, 'en')
+  assertEquals(summary.book.title, 'The Count of Monte Cristo')
+  // The write choice is the row's own private Manual book (no ISBN): the write phase never attaches it to the conflicting Book.
+  const written = (result.write as { book: { id?: string; source: string; title: string; isbn13?: string | null } }).book
+  assertEquals(written.source, 'manual')
+  assertEquals('id' in written, false)
+  assertEquals(written.isbn13, null)
+  assertEquals(written.title, 'The Count of Monte Cristo')
 })
 
 Deno.test('a row no source knows: the file\'s own row, one to look at', async () => {

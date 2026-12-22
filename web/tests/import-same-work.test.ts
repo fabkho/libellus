@@ -218,3 +218,24 @@ describe('what is not the book', () => {
     expect(rankEditions(row, [{ book: french }, { book: plain }]).map(({ book }) => book.coverUrl)).toEqual(['https://example.test/en.jpg', 'https://example.test/fr.jpg'])
   })
 })
+
+describe('co-authors, adaptations and distinguishing subtitles', () => {
+  it('rejects a play adaptation credited to an additional co-author the row does not name', () => {
+    const novel = { title: 'The Haunting of Hill House', authors: ['Shirley Jackson'] }
+    expect(isSameWork(novel, { title: 'The Haunting of Hill House', authors: ['Shirley Jackson', 'F. Andrew Leslie'] })).toBe(false)
+    expect(isSameWork(novel, { title: 'The Haunting of Hill House: A Play', authors: ['Shirley Jackson'] })).toBe(false)
+    // A book the row itself names both authors of is still its work.
+    expect(isSameWork({ title: 'Good Omens', authors: ['Terry Pratchett', 'Neil Gaiman'] }, { title: 'Good Omens', authors: ['Terry Pratchett', 'Neil Gaiman'] })).toBe(true)
+  })
+
+  it('does not drop a distinguishing colon subtitle for a bare title, while a descriptor subtitle still matches', () => {
+    expect(sameTitle('Dead Space: Martir', 'Dead Space')).toBe(false)
+    expect(sameTitle('Dead Space: Catalyst', 'Dead Space')).toBe(false)
+    expect(sameTitle('Dead Space: Martir', 'Dead Space: Catalyst')).toBe(false)
+    expect(sameTitle('Dead Space: Martir', 'Dead Space: Martir')).toBe(true)
+    expect(sameTitle('Cold Water: A Novel', 'Cold Water')).toBe(true)
+    const evenson = { title: 'Dead Space: Martir', authors: ['Brian Evenson'] }
+    expect(isSameWork(evenson, { title: 'Dead Space', authors: ['Brian Evenson'] })).toBe(false)
+    expect(isSameWork(evenson, { title: 'Dead Space: Catalyst', authors: ['Brian Evenson'] })).toBe(false)
+  })
+})

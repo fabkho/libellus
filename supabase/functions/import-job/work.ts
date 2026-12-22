@@ -77,7 +77,7 @@ function summary(book: Book | BookSnapshot, edition: Edition, review: ReturnType
       authors: [...book.authors],
       isbn13: book.isbn13 ?? null,
       year: book.year ?? null,
-      language: book.language ?? null,
+      language: book.language ?? edition.languageFallback ?? null,
       source: book.source,
       format: book.format ?? null,
       // The cover it shows: its own, or another edition's it borrows.

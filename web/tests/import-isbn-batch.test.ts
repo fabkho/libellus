@@ -89,6 +89,27 @@ describe('primeIsbns', () => {
     expect(fetch.asked).toHaveLength(asked)
   })
 
+  it('does not prime a named artwork whose title and author are not the row\'s work', async () => {
+    const a = isbn('979000000121')
+    const b = isbn('979000000122')
+    // The artwork names ISBN `a`, but the item is another work entirely: the row's work check rejects it.
+    const namedStranger = item({
+      trackId: 9151,
+      trackName: 'Moby Dick',
+      artistName: 'Herman Melville',
+      artworkUrl100: `https://is1-ssl.mzstatic.com/image/thumb/Pub11/v4/aa/bb/cc/${a}.jpg/100x100bb.jpg`,
+    })
+    const fetch = recording(batchAnswer([namedStranger]))
+    const search = createSearch({ fetch, languages: ['de-DE', 'en-US'] })
+    await search.primeIsbns([rowOf(a, 'Bleak House', 'Charles Dickens'), rowOf(b, 'Persuasion', 'Jane Austen')], (row, book) => isSameWork(row, book))
+    expect(batchUrls(fetch)).toHaveLength(2)
+
+    const asked = fetch.asked.length
+    expect(await search.lookupAppleIsbn(a)).toBeNull()
+    // Not trusted from the batch: the ISBN is looked up on its own.
+    expect(fetch.asked.length).toBeGreaterThan(asked)
+  })
+
   it('attributes an item whose artwork names no ISBN to the row whose work it is', async () => {
     const a = isbn('979000000103')
     const b = isbn('979000000104')

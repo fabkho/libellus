@@ -18,13 +18,14 @@ export { sameVolume, volumeOf }
  * Catalogue Book when it has an ISBN (the Catalogue's key), else the member's
  * own Manual book. Its cover is resolved later, if there is one to find.
  */
-export function bookFromRow(book: ImportBook): BookSnapshot {
-  const isbn13 = book.isbn13
+export function bookFromRow(book: ImportBook, { keepIsbn = true }: { keepIsbn?: boolean } = {}): BookSnapshot {
+  // A row whose ISBN belongs to another work falls back to a private Manual book: no ISBN, so no shared Catalogue Book is reused.
+  const isbn13 = keepIsbn ? book.isbn13 : null
   return {
     title: book.title,
     authors: book.authors,
     isbn13,
-    isbn10: book.isbn10,
+    isbn10: keepIsbn ? book.isbn10 : null,
     pageCount: book.pageCount,
     year: book.year,
     language: book.language,
@@ -265,13 +266,44 @@ export function titleForms(title: string): { full: string; main: string; head: s
  * "– Warm Sand") are not: only a form of the one is compared with the whole
  * of the other. Pure.
  */
+/** What a subtitle says that is only a descriptor ("A Novel"), never a distinguishing subtitle ("Martir", "Catalyst"). */
+const SUBTITLE_DESCRIPTOR =
+  /^(?:(?:a|an|un|une|una|um|ein|eine)\s+)?(?:(?:novel|roman|romance|novela|romanzo|memoir)\b.*|illustrated edition|special edition|deluxe edition|collector'?s edition)$/i
+
+/** The distinguishing subtitle after a colon, normalised; null when none or only a descriptor. */
+function colonSubtitle(title: string): string | null {
+  const parts = title.split(':')
+  if (parts.length < 2) return null
+  const rest = parts.slice(1).join(':').trim()
+  if (!rest || SUBTITLE_DESCRIPTOR.test(rest) || volumeOf(rest) !== null) return null
+  return normalize(rest) || null
+}
+
+
+/** Whether two titles of the same main work differ in their distinguishing colon subtitle ("…: Martir" vs bare). */
+function subtitleConflicts(a: string, b: string): boolean {
+  const ourSubtitle = colonSubtitle(a)
+  const theirSubtitle = colonSubtitle(b)
+  if (!ourSubtitle && !theirSubtitle) return false
+  if (ourSubtitle === theirSubtitle) return false
+  const ours = titleForms(a)
+  const theirs = titleForms(b)
+  return Boolean((ours.main && ours.main === theirs.main) || ours.full === theirs.full)
+}
+
 export function sameTitle(a: string, b: string): boolean {
   const ours = titleForms(a)
   const theirs = titleForms(b)
   if (!ours.full || !theirs.full) return false
   // The same words once the volume is dropped: not when only one names a volume, and a later one ("Harbour Lights" is
-  // not "Harbour Lights: Volume Three", nor "Harbour Lights - Buch 3": a series' name is its first book's).
-  if ((ours.main && ours.main === theirs.main) || ours.full === theirs.full) return !laterVolume(a, b)
+  // not "Harbour Lights: Volume Three", nor "Harbour Lights - Buch 3": a series' name is its first book's). A
+  // distinguishing colon subtitle ("Dead Space: Martir") is not dropped for a bare "Dead Space".
+  if ((ours.main && ours.main === theirs.main) || ours.full === theirs.full) {
+    if (laterVolume(a, b)) return false
+    const ourSubtitle = colonSubtitle(a)
+    const theirSubtitle = colonSubtitle(b)
+    return !ourSubtitle && !theirSubtitle ? true : ourSubtitle === theirSubtitle
+  }
   const wholeOurs = [ours.full, ours.main]
   const wholeTheirs = [theirs.full, theirs.main]
   return (
@@ -349,9 +381,13 @@ const crossScript = (title: string): boolean => {
  * (`Θνητοί Θεοί (Altered Carbon)`) is a translation, not the same book; a summary, study guide or workbook
  * sold under the book's title is not the book, nor is a set, an omnibus, an anniversary edition or a tie-in of it.
  */
+/** A play or other stage adaptation sold under the book's title ("…: A Play", "Stage Adaptation"). */
+const ADAPTATION = /\b(?:a play|stage play|play script|acting edition|stage adaptation|dramatiz(?:ed|ation)|adapted for (?:the )?stage|screenplay)\b/i
+
 export function isSameWork(row: Pick<ImportBook, 'title'> & { authors: readonly string[] }, found: Pick<BookSnapshot, 'title' | 'authors'>): boolean {
   // "Title (a Concise and Precise Summary)" is not the book, whatever its title and author say.
   if (COMPANION.test(found.title) && !COMPANION.test(row.title)) return false
+  if (ADAPTATION.test(found.title) && !ADAPTATION.test(row.title)) return false
   // "Ember Road (Box Set)", "Ember Road: Omnibus", "Ember Road (Anniversary Edition)": what the title sets aside says
   // it is not the book alone, which the title itself cannot show. Not read where the brackets are what names the work
   // in another script ("Θνητοί Θεοί (Altered Carbon)"): that aside is the translation's, refused below instead.
@@ -361,6 +397,11 @@ export function isSameWork(row: Pick<ImportBook, 'title'> & { authors: readonly 
   const wanted = row.authors[0]
   const named = Boolean(wanted && surname(wanted))
   const byAuthor = named && found.authors.some((name) => sameAuthor(wanted!, name))
+  // A found record that adds a co-author the row does not name is not its edition: a novel is not the
+  // play adaptation credited to Shirley Jackson and F. Andrew Leslie.
+  if (named && found.authors.some((name) => Boolean(name) && !row.authors.some((ours) => sameAuthor(ours, name)))) return false
+  // A distinguishing colon subtitle is not dropped for a bare title, even by the loose title matcher ("Dead Space: Martir").
+  if (subtitleConflicts(row.title, found.title)) return false
   // A title worded a little differently (a word more or less, a credit after it) counts only with the author (data/titleMatch.ts).
   if (!sameTitle(row.title, found.title) && !(LOOSE_TITLES && fuzzyTitleMatch(row.title, found.title, byAuthor))) return false
   // "Heartstopper: Volume Three" is not "Heartstopper: Volume Two": the colon drops the volume from the work title.

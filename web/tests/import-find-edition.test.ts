@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BookSnapshot } from '@/data/books'
+import type { Book, BookSnapshot } from '@/data/books'
 import { findEdition, needsLook, rememberingAnswers, reviewOf, type Edition, type GoodreadsQuery, type Lookups } from '@/data/bookImport'
 import type { ResolvedCover } from '@/data/covers'
 import type { SourceName } from '@/data/merge'
@@ -359,5 +359,202 @@ describe('sparing Apple', () => {
     sourcesAsked.length = 0
     await findEdition(row({ title: 'Persuasion', authors: ['Jane Austen'], binding: 'Kindle Edition', isbn13: null }), answering)
     expect(sourcesAsked.slice(0, 2)).toEqual(['catalogue,openlibrary', 'apple'])
+  })
+})
+
+describe('ISBN and language conflicts', () => {
+  // Sanitized representative fixture (ENG-9/473869): the export's edition mixes an English classic's metadata
+  // with a Dutch ISBN that belongs to another work. No member data.
+  const MONTE_CRISTO_ISBN = '9789060102275'
+  const monteCristo = row({
+    source: 'hardcover',
+    key: 'hardcover:473869',
+    sourceId: '473869',
+    title: 'The Count of Monte Cristo',
+    authors: ['Alexandre Dumas'],
+    language: 'en',
+    isbn13: MONTE_CRISTO_ISBN,
+    isbn10: '9060102274',
+    pageCount: 1276,
+    year: 2003,
+    publisher: 'Penguin Classics',
+  })
+  const elzelina = snapshot({
+    title: 'Elzelina',
+    authors: ['Jo van Ammers-Küller'],
+    isbn13: MONTE_CRISTO_ISBN,
+    language: 'nl',
+    year: 1971,
+    pageCount: 320,
+    source: 'google',
+    appleId: null,
+    coverUrl: 'https://example.test/elzelina.jpg',
+  })
+
+  it('never accepts an ISBN result of another work as exact: title lookup wins, and the row is flagged', async () => {
+    const english = snapshot({
+      title: 'The Count of Monte Cristo',
+      authors: ['Alexandre Dumas'],
+      language: 'en',
+      source: 'openlibrary',
+      appleId: null,
+      openLibraryEditionKey: 'OL1M',
+      coverUrl: 'https://example.test/monte-cristo.jpg',
+    })
+    const edition = await findEdition(
+      monteCristo,
+      lookups({ lookupIsbn: async () => elzelina, search: async () => outcome([english]) }),
+    )
+    expect(edition.via).toBe('title')
+    expect(edition.book).toMatchObject({ title: 'The Count of Monte Cristo', authors: ['Alexandre Dumas'], language: 'en' })
+    expect(edition.book).not.toBe(elzelina)
+    expect(edition.isbnConflict).toBe(true)
+    const review = reviewOf(monteCristo, edition, true)
+    expect(review.tier).toBe('needsLook')
+    expect(review.notes).toContainEqual({ code: 'isbnConflict' })
+  })
+
+  it('a conflicting ISBN with nothing found falls back to the row\'s private Manual book, not the other work', async () => {
+    const edition = await findEdition(monteCristo, lookups({ lookupIsbn: async () => elzelina }))
+    expect(edition.via).toBeNull()
+    expect(edition.book).toMatchObject({
+      title: 'The Count of Monte Cristo',
+      authors: ['Alexandre Dumas'],
+      language: 'en',
+      source: 'manual',
+      isbn13: null,
+      isbn10: null,
+      pageCount: 1276,
+      publisher: 'Penguin Classics',
+    })
+    expect('id' in edition.book).toBe(false)
+    expect(edition.isbnConflict).toBe(true)
+    const review = reviewOf(monteCristo, edition, false)
+    expect(review.tier).toBe('needsLook')
+    expect(review.notes).toContainEqual({ code: 'isbnConflict' })
+    expect(review.choose).toBe(true)
+  })
+
+  it('rejects a Catalogue Book that already holds the conflicting ISBN (second import cannot reuse it)', async () => {
+    const storedElzelina = { ...elzelina, id: 'book-elzelina' } as unknown as Book
+    const base = lookups({ search: async () => outcome([]) })
+    const edition = await findEdition(monteCristo, {
+      ...base,
+      catalogue: {
+        search: async (query: string) => (query === MONTE_CRISTO_ISBN ? [{ book: storedElzelina } as never] : []),
+      },
+    })
+    expect(edition.via).toBeNull()
+    expect(edition.book).not.toBe(storedElzelina)
+    expect(edition.book).toMatchObject({ title: 'The Count of Monte Cristo', source: 'manual', isbn13: null })
+    expect(edition.isbnConflict).toBe(true)
+    expect(reviewOf(monteCristo, edition, false).notes).toContainEqual({ code: 'isbnConflict' })
+  })
+
+  it('a same-work ISBN in another language prefers a same-language edition and stays flagged', async () => {
+    const lonesome = row({ title: 'Lonesome Dove', authors: ['Larry McMurtry'], language: 'en', isbn13: isbn('979000000301') })
+    const italian = snapshot({
+      title: 'Lonesome Dove',
+      authors: ['Larry McMurtry'],
+      language: 'it',
+      isbn13: lonesome.isbn13,
+      source: 'openlibrary',
+      appleId: null,
+      coverUrl: 'https://example.test/lonesome-it.jpg',
+    })
+    const english = snapshot({
+      title: 'Lonesome Dove',
+      authors: ['Larry McMurtry'],
+      language: 'en',
+      isbn13: isbn('979000000302'),
+      source: 'openlibrary',
+      appleId: null,
+      openLibraryEditionKey: 'OL2M',
+      coverUrl: 'https://example.test/lonesome-en.jpg',
+    })
+    const edition = await findEdition(lonesome, lookups({ lookupIsbn: async () => italian, search: async () => outcome([english]) }))
+    expect(edition.via).toBe('title')
+    expect(edition.book).toMatchObject({ language: 'en', coverUrl: 'https://example.test/lonesome-en.jpg' })
+    expect(edition.languageConflict).toBe(true)
+    const review = reviewOf(lonesome, edition, true)
+    expect(review.tier).toBe('needsLook')
+    expect(review.notes).toContainEqual({ code: 'languageConflict' })
+  })
+
+  it('a same-work ISBN in another language with no same-language edition preserves the row metadata', async () => {
+    const lonesome = row({ title: 'Lonesome Dove', authors: ['Larry McMurtry'], language: 'en', isbn13: isbn('979000000303') })
+    const italian = snapshot({
+      title: 'Lonesome Dove',
+      authors: ['Larry McMurtry'],
+      language: 'it',
+      isbn13: lonesome.isbn13,
+      source: 'openlibrary',
+      appleId: null,
+      coverUrl: 'https://example.test/lonesome-it.jpg',
+    })
+    const edition = await findEdition(lonesome, lookups({ lookupIsbn: async () => italian, search: async () => outcome([italian]) }))
+    expect(edition.via).toBeNull()
+    expect(edition.book).toMatchObject({ title: 'Lonesome Dove', language: 'en', source: 'manual', isbn13: null })
+    expect(edition.languageConflict).toBe(true)
+    const review = reviewOf(lonesome, edition, false)
+    expect(review.tier).toBe('needsLook')
+    expect(review.notes).toContainEqual({ code: 'languageConflict' })
+  })
+
+  it('a matched snapshot with no language takes the row\'s language without changing the source snapshot', async () => {
+    const work = snapshot({ title: 'Bleak House', authors: ['Charles Dickens'], language: null, source: 'openlibrary', appleId: null, coverUrl: 'https://example.test/bleak.jpg' })
+    const edition = await findEdition(row({ language: 'en' }), lookups({ search: async () => outcome([work]) }))
+    expect(edition.via).toBe('title')
+    expect(edition.book.language).toBe('en')
+    expect(work.language).toBeNull()
+    const review = reviewOf(row({ language: 'en' }), edition, true)
+    expect(review.notes).toContainEqual({ code: 'byTitle', year: null, language: 'en' })
+  })
+
+  it('a matched Catalogue Book with no language keeps the row\'s language as a display fallback and is not mutated', async () => {
+    const stored = {
+      ...snapshot({ title: 'Bleak House', authors: ['Charles Dickens'], language: null, source: 'openlibrary', appleId: null, coverUrl: 'https://example.test/bleak.jpg' }),
+      id: 'book-bleak',
+    } as unknown as Book
+    const base = lookups({ search: async () => outcome([]) })
+    const bookRow = row({ language: 'en' })
+    const edition = await findEdition(bookRow, {
+      ...base,
+      catalogue: { search: async () => [{ book: stored } as never] },
+    })
+    expect(edition.book).toBe(stored)
+    expect(stored.language).toBeNull()
+    expect(edition.languageFallback).toBe('en')
+    const review = reviewOf(bookRow, edition, true)
+    expect(review.notes).toContainEqual({ code: 'byTitle', year: null, language: 'en' })
+  })
+
+  it('rejects a play adaptation and a different same-title volume in the title lookup', async () => {
+    const hillHouse = row({ title: 'The Haunting of Hill House', authors: ['Shirley Jackson'], language: 'en' })
+    const play = snapshot({
+      title: 'The Haunting of Hill House',
+      authors: ['Shirley Jackson', 'F. Andrew Leslie'],
+      language: 'en',
+      pageCount: 78,
+      source: 'openlibrary',
+      appleId: null,
+      coverUrl: 'https://example.test/play.jpg',
+    })
+    const playEdition = await findEdition(hillHouse, lookups({ search: async () => outcome([play]) }))
+    expect(playEdition.via).toBeNull()
+    expect(playEdition.book).toMatchObject({ title: 'The Haunting of Hill House', source: 'manual' })
+
+    const martir = row({ title: 'Dead Space: Martir', authors: ['Brian Evenson'], language: 'en' })
+    const bare = snapshot({
+      title: 'Dead Space',
+      authors: ['Brian Evenson'],
+      language: 'en',
+      source: 'openlibrary',
+      appleId: null,
+      coverUrl: 'https://example.test/dead-space.jpg',
+    })
+    const deadSpaceEdition = await findEdition(martir, lookups({ search: async () => outcome([bare]) }))
+    expect(deadSpaceEdition.via).toBeNull()
+    expect(deadSpaceEdition.book).toMatchObject({ title: 'Dead Space: Martir', source: 'manual' })
   })
 })

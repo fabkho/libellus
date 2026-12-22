@@ -272,9 +272,15 @@ export function createSearch(options: {
       const unsure = new Set<string>()
       let orphan = false
       for (const { book } of found) {
-        // The artwork of most editions is named after their ISBN: that ISBN's edition for sure.
+        // The artwork of most editions is named after their ISBN: assign it to that ISBN's row only when it is
+        // still that row's work (a metadata conflict such as a wrong ISBN is not trusted as sure).
         const named = book.isbn13 && asked.has(book.isbn13) ? book.isbn13 : null
-        const owners = named ? [named] : batch.filter((row) => belongs(row, book)).map((row) => row.isbn13)
+        const namedRow = named ? batch.find((row) => row.isbn13 === named) : null
+        const owners = named
+          ? namedRow && belongs(namedRow, book)
+            ? [named]
+            : []
+          : batch.filter((row) => belongs(row, book)).map((row) => row.isbn13)
         if (owners.length === 1) {
           if (!owned.has(owners[0]!)) owned.set(owners[0]!, { ...book, isbn13: owners[0]! })
         } else if (owners.length) {
