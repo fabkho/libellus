@@ -37,9 +37,10 @@ const UPDATE_RESULT: Record<UpdateResult, string> = {
   available: 'profile.account.updateAvailable',
   failed: 'profile.account.updateFailed',
 }
-const updateResultKey = computed(() =>
-  appUpdate.result === 'available' && !appUpdate.installable ? 'profile.account.updateOnItsWay' : UPDATE_RESULT[appUpdate.result],
-)
+const updateResultKey = computed(() => {
+  if (appUpdate.applying) return 'profile.account.updateInstalling'
+  return appUpdate.result === 'available' && !appUpdate.installable ? 'profile.account.updateOnItsWay' : UPDATE_RESULT[appUpdate.result]
+})
 
 /** Look now, then install a waiting worker; a merely deployed update arrives on a later start. */
 async function checkForUpdate() {
@@ -97,8 +98,17 @@ const contacting = ref(false)
         data-testid="profile.install"
         @click="installApp.install()"
       />
-      <UiRow as="button" icon="repeat" :label="t('profile.account.update')" data-testid="profile.update" @click="checkForUpdate">
-        <span v-if="appUpdate.checking" class="text-ink-faint" data-testid="profile.updateValue">{{ t('profile.account.updateChecking') }}</span>
+      <UiRow
+        as="button"
+        icon="repeat"
+        :label="t('profile.account.update')"
+        :disabled="appUpdate.checking || appUpdate.applying"
+        class="disabled:opacity-50"
+        data-testid="profile.update"
+        @click="checkForUpdate"
+      >
+        <span v-if="appUpdate.applying" class="text-ink-faint" data-testid="profile.updateValue">{{ t('profile.account.updateInstalling') }}</span>
+        <span v-else-if="appUpdate.checking" class="text-ink-faint" data-testid="profile.updateValue">{{ t('profile.account.updateChecking') }}</span>
         <span v-else-if="whatsNew.notes.version" class="figures text-ink-muted" data-testid="profile.updateValue">{{ whatsNew.notes.version }}</span>
       </UiRow>
       <UiRow as="button" icon="pencil" :label="t('contact.row')" chevron data-testid="profile.contact" @click="contacting = true" />

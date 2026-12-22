@@ -36,6 +36,9 @@ export function useChunkRecovery() {
       const outcome = await updates.retryChunkUpdate()
       offered.value = outcome !== 'updating'
       return outcome === 'updating'
+    } catch {
+      offered.value = true
+      return false
     } finally {
       recovering.value = false
     }

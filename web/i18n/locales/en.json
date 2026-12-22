@@ -14,7 +14,8 @@
     "chooseDay": "Choose a day",
     "offline": "Offline",
     "chunkFailed": "Part of the app could not be loaded.",
-    "updateAndRetry": "Update and retry"
+    "updateAndRetry": "Update and retry",
+    "updating": "Updating…"
   },
   "rating": {
     "label": "{value} of 5 stars",
@@ -290,6 +291,7 @@
       "updateChecking": "Checking…",
       "updateCurrent": "You have the latest version.",
       "updateAvailable": "An update is ready.",
+      "updateInstalling": "Installing…",
       "updateFailed": "That did not work. Check your connection and try again.",
       "updateOnItsWay": "An update is on its way. It will be installed the next time you open the app."
     },

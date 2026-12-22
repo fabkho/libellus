@@ -292,7 +292,8 @@ wording too, for a host that answers a gone chunk with the shell). The same `app
 worker is known, it offers or performs one controlled "Update and retry" per build and route location
 (activating the waiting worker and reloading, never while a sheet, the reader or a field is open and
 never for Sentry's chunk); caches, the device copy and the offline outbox are not cleared
-(docs/parity.md, "App update").
+(docs/parity.md, "App update"). The waiting worker in `web/sw/sw.js` answers `SKIP_WAITING` only from that
+explicit press (no `skipWaiting()` on install), so prompt behaviour is preserved.
 
 `/r/<token>` is the one address that answers 404 on purpose while still sending the shell: the
 Function above says so when the link leads nowhere, and the app shows its not-found screen.
