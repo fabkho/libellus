@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { createHomeReadingStats, type HomeReadingStats } from '~/data/homeReadingStats'
+import { createHomeReadingStats, hasGoals, NO_GOALS, sameGoals, type HomeReadingStats, type ReadingGoals } from '~/data/homeReadingStats'
 import { useLibraryStore } from '~/stores/library'
 import { useSessionStore } from '~/stores/session'
 import { useSyncStore } from '~/stores/sync'
@@ -13,7 +13,7 @@ export const useHomeReadingStatsStore = defineStore('homeReadingStats', () => {
   const library = useLibraryStore()
   const sync = useSyncStore()
   const member = computed(() => session.member?.id)
-  const goal = shallowRef<number | null | undefined>()
+  const goal = shallowRef<ReadingGoals | null | undefined>()
   const loadingGoal = ref(false)
   const goalLoadFailed = ref(false)
   const savingGoal = ref(false)
@@ -64,23 +64,24 @@ export const useHomeReadingStatsStore = defineStore('homeReadingStats', () => {
     const revision = goalRevision.value
     loadingGoal.value = true
     goalLoadFailed.value = false
-    const pages = await repo.goal(id, signal)
+    const goals = await repo.goal(id, signal)
     if (id !== member.value || signal.aborted) return
     loadingGoal.value = false
     if (revision !== goalRevision.value) return
-    if (pages === undefined) goalLoadFailed.value = true
-    else goal.value = pages
+    if (goals === undefined) goalLoadFailed.value = true
+    else goal.value = goals
   }
 
-  async function saveGoal(pages: number | null): Promise<boolean> {
+  async function saveGoal(goals: ReadingGoals): Promise<boolean> {
     const id = member.value
-    if (!id || !repo || !online.value || loadingGoal.value || goalLoadFailed.value || savingGoal.value || goal.value === undefined || pages === goal.value) return false
+    const current = goal.value === null ? NO_GOALS : goal.value
+    if (!id || !repo || !online.value || loadingGoal.value || goalLoadFailed.value || savingGoal.value || current === undefined || sameGoals(current, goals)) return false
     savingGoal.value = true
-    const saved = await repo.saveGoal(id, pages)
+    const saved = await repo.saveGoal(id, goals)
     if (id !== member.value) return false
     savingGoal.value = false
     if (saved) {
-      goal.value = pages
+      goal.value = hasGoals(goals) ? goals : null
       goalRevision.value++
     }
     return saved

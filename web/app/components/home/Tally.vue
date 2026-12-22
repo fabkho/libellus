@@ -4,13 +4,41 @@
 // on the right. Counts finished sessions with an end date in the year, re-reads
 // included (data/library.ts, `readInYear`). A new mark (a Finish) lights up
 // in the lamp colour and settles into the row (docs/MOTION.md).
-const props = defineProps<{ year: number; count: number | null }>()
+import { numberFormat } from '~/utils/intl'
+import { yearlyGoalCaption } from '~/utils/readingGoalSurfaces'
+
+const props = defineProps<{ year: number; count: number | null; goalBooks?: number | null }>()
 const emit = defineEmits<{ open: [] }>()
+const { t, locale } = useI18n()
 
 /** Books read this year: the strip opens them (HomeTallySheet). None, or not counted yet: it only says so. */
 const opens = computed(() => Boolean(props.count))
 
-const { t } = useI18n()
+/** A yearly goal only shows beside the year it belongs to, and never as an empty zero-state. */
+const goal = computed(() => yearlyGoalCaption(props.count, props.goalBooks))
+const goalCaption = computed(() => {
+  const state = goal.value
+  if (!state) return null
+  if (state.state === 'met') return t('home.tallyGoal.met')
+  return t('home.tallyGoal.progress', {
+    goal: numberFormat(locale.value).format(props.goalBooks!),
+    remaining: numberFormat(locale.value).format(state.remaining),
+  }, props.goalBooks!)
+})
+const label = computed(() => {
+  const state = goal.value
+  if (!state) {
+    return props.count === null ? t('home.readIn', { year: props.year }) : t('home.readInLabel', { year: props.year, count: props.count })
+  }
+  if (state.state === 'met') return t('home.tallyGoal.metLabel', { year: props.year, count: props.count })
+  return t('home.tallyGoal.progressLabel', {
+    year: props.year,
+    count: props.count,
+    goal: numberFormat(locale.value).format(props.goalBooks!),
+    remaining: numberFormat(locale.value).format(state.remaining),
+  }, props.goalBooks!)
+})
+
 // Only a mark added to a count already shown lights up; the first count to
 // arrive just appears.
 const motion = ref<'tick' | 'none'>('none')
@@ -29,12 +57,13 @@ watch(
     :aria-haspopup="opens ? 'dialog' : undefined"
     class="flex w-full items-center justify-between gap-md border-y-(length:--stroke-hairline) border-hairline-strong py-ms text-left"
     :class="opens && '-mx-sm px-sm active:bg-fill-strong'"
-    :aria-label="count === null ? t('home.readIn', { year }) : t('home.readInLabel', { year, count })"
+    :aria-label="label"
     data-testid="home.tally"
     @click="opens && emit('open')"
   >
     <div class="flex min-w-0 flex-col gap-ms">
       <span class="text-body text-ink-muted" data-testid="home.tallyLabel">{{ t('home.readIn', { year }) }}</span>
+      <span v-if="goalCaption" class="text-footnote text-ink-muted" data-testid="home.tallyGoal" :data-goal-state="goal?.state">{{ goalCaption }}</span>
       <TransitionGroup v-show="count" :name="motion" tag="span" class="ticks" aria-hidden="true" data-testid="home.ticks">
         <span v-for="n in count ?? 0" :key="n" class="tick" :class="{ fifth: n % 5 === 0 }" />
       </TransitionGroup>

@@ -9,13 +9,20 @@
 import { useLibraryStore } from '~/stores/library'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { useSessionStore } from '~/stores/session'
+import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import type { LibraryEntry } from '~/data/library'
+import { isoDay } from '~/utils/dates'
 
 definePageMeta({ layout: 'tabs', screen: 'home', titleSize: 'title', dated: true, greeting: true, keepalive: true })
 
 const { t } = useI18n()
 const library = useLibraryStore()
 const session = useSessionStore()
+const statsStore = useHomeReadingStatsStore()
+// The layout's clock (local midnight rollover), shared so the tally's yearly goal follows the same day.
+const now = useState<Date>('greeting.now', () => new Date())
+const today = computed(() => isoDay(now.value))
+const yearlyGoal = computed(() => statsStore.statsFor(today.value)?.goalYearlyBooks ?? null)
 
 // Buddy reads: the "Reading together" card (small, from her buddy list) and a Currently reading card's "..." menu, which loads the setup sheet only when pressed.
 const togetherEntry = ref<LibraryEntry | null>(null)
@@ -112,7 +119,7 @@ watch(
     <!-- Buddy reads (W5): her active reads and the invitations that wait, read when Home is on screen; nothing with the switch off. -->
     <HomeTogether />
 
-    <HomeTally :year="library.readInYearOf" :count="readInYear" @open="tallyOpen = true" />
+    <HomeTally :year="library.readInYearOf" :count="readInYear" :goal-books="yearlyGoal" @open="tallyOpen = true" />
 
     <HomeUpNext v-if="wantToRead.length" :entries="wantToRead" :friends="friendsWant" />
     <!-- Last, so its coming (after the lists) moves nothing under it (#167). -->

@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { dailyGoalOf, DAILY_GOAL_MAX } from '~/data/homeReadingStats'
+import {
+  dailyGoalOf,
+  DAILY_GOAL_MAX,
+  NO_GOALS,
+  sameGoals,
+  weeklyGoalOf,
+  WEEKLY_GOAL_MAX,
+  yearlyBooksGoalOf,
+  YEARLY_BOOKS_MAX,
+  type ReadingGoals,
+} from '~/data/homeReadingStats'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import { numberFormat } from '~/utils/intl'
 import { useRowHighlight } from '~/composables/useRowHighlight'
@@ -10,17 +20,52 @@ const store = useHomeReadingStatsStore()
 const { active: highlighted } = useRowHighlight('profile.readingGoal')
 const online = useOnline()
 const open = ref(false)
-const edited = ref<string | null>(null)
-const draft = computed({
-  get: () => edited.value ?? (store.goal == null ? '' : String(store.goal)),
-  set: (value: string) => { edited.value = value },
-})
+const edited = ref<{ daily: string; weekly: string; yearly: string } | null>(null)
+const initial = computed(() => ({
+  daily: store.goal?.dailyPages == null ? '' : String(store.goal.dailyPages),
+  weekly: store.goal?.weeklyPages == null ? '' : String(store.goal.weeklyPages),
+  yearly: store.goal?.yearlyBooks == null ? '' : String(store.goal.yearlyBooks),
+}))
+function fieldDraft(key: 'daily' | 'weekly' | 'yearly') {
+  return computed({
+    get: () => edited.value?.[key] ?? initial.value[key],
+    set: (value: string) => { edited.value = { ...(edited.value ?? initial.value), [key]: value } },
+  })
+}
+const dailyDraft = fieldDraft('daily')
+const weeklyDraft = fieldDraft('weekly')
+const yearlyDraft = fieldDraft('yearly')
 const saveFailed = ref(false)
 const retry = ref(0)
-const inputId = useId()
-const parsed = computed(() => dailyGoalOf(draft.value))
-const validChange = computed(() => parsed.value !== null && store.goal !== undefined && parsed.value !== store.goal)
+const baseId = useId()
+const dailyId = `${baseId}-daily`
+const weeklyId = `${baseId}-weekly`
+const yearlyId = `${baseId}-yearly`
+const dailyParsed = computed(() => dailyGoalOf(dailyDraft.value))
+const weeklyParsed = computed(() => weeklyGoalOf(weeklyDraft.value))
+const yearlyParsed = computed(() => yearlyBooksGoalOf(yearlyDraft.value))
+const invalid = (text: string, parsed: number | null) => text.trim() !== '' && parsed === null
+const dailyError = computed(() => invalid(dailyDraft.value, dailyParsed.value) ? t('readingGoal.invalid', { max: numberFormat(locale).format(DAILY_GOAL_MAX) }) : null)
+const weeklyError = computed(() => invalid(weeklyDraft.value, weeklyParsed.value) ? t('readingGoal.invalid', { max: numberFormat(locale).format(WEEKLY_GOAL_MAX) }) : null)
+const yearlyError = computed(() => invalid(yearlyDraft.value, yearlyParsed.value) ? t('readingGoal.invalid', { max: numberFormat(locale).format(YEARLY_BOOKS_MAX) }) : null)
+const valid = computed(() => !invalid(dailyDraft.value, dailyParsed.value) && !invalid(weeklyDraft.value, weeklyParsed.value) && !invalid(yearlyDraft.value, yearlyParsed.value))
+const nextGoals = computed<ReadingGoals>(() => ({
+  dailyPages: dailyParsed.value,
+  weeklyPages: weeklyParsed.value,
+  yearlyBooks: yearlyParsed.value,
+}))
+const currentGoals = computed<ReadingGoals>(() => store.goal ?? NO_GOALS)
+const validChange = computed(() => valid.value && store.goal !== undefined && !sameGoals(currentGoals.value, nextGoals.value))
 const canSave = computed(() => online.value && !store.loadingGoal && !store.goalLoadFailed && !store.savingGoal)
+const summary = computed(() => {
+  const goal = store.goal
+  if (!goal) return []
+  const parts: string[] = []
+  if (goal.dailyPages !== null) parts.push(t('readingGoal.value', { number: numberFormat(locale).format(goal.dailyPages) }, goal.dailyPages))
+  if (goal.weeklyPages !== null) parts.push(t('readingGoal.weeklyValue', { number: numberFormat(locale).format(goal.weeklyPages) }, goal.weeklyPages))
+  if (goal.yearlyBooks !== null) parts.push(t('readingGoal.yearlyValue', { number: numberFormat(locale).format(goal.yearlyBooks) }, goal.yearlyBooks))
+  return parts
+})
 
 watch(() => store.member, () => { open.value = false })
 
@@ -37,18 +82,18 @@ function edit() {
   open.value = true
 }
 
-async function save(pages: number | null) {
+async function save(goals: ReadingGoals) {
   if (!canSave.value) return
   saveFailed.value = false
   const member = store.member
-  const saved = await store.saveGoal(pages)
+  const saved = await store.saveGoal(goals)
   if (member !== store.member) return
   if (saved) open.value = false
   else saveFailed.value = true
 }
 
 function submit() {
-  if (validChange.value) void save(parsed.value)
+  if (validChange.value) void save(nextGoals.value)
 }
 </script>
 
@@ -63,8 +108,8 @@ function submit() {
     data-testid="profile.readingGoal"
     @click="edit"
   >
-    <span v-if="store.goal" class="min-w-0 text-caption whitespace-normal text-ink-muted" data-testid="readingGoal.value">
-      {{ t('readingGoal.value', { number: numberFormat(locale).format(store.goal) }, store.goal) }}
+    <span v-if="summary.length" class="min-w-0 text-caption whitespace-normal text-ink-muted" data-testid="readingGoal.value">
+      {{ summary.join(' · ') }}
     </span>
     <span v-else-if="store.goal === null" class="text-ink-faint">{{ t('readingGoal.off') }}</span>
   </UiRow>
@@ -90,15 +135,40 @@ function submit() {
       </template>
       <template v-else>
         <UiField
-          :id="inputId"
-          v-model="draft"
+          :id="dailyId"
+          v-model="dailyDraft"
           :label="t('readingGoal.label')"
-          :error="draft.trim() && parsed === null ? t('readingGoal.invalid', { max: numberFormat(locale).format(DAILY_GOAL_MAX) }) : null"
+          :error="dailyError"
+          inputmode="numeric"
+          autocomplete="off"
+          enterkeyhint="next"
+          :disabled="store.savingGoal"
+          data-testid="readingGoal.input"
+          error-testid="readingGoal.dailyError"
+        />
+        <UiField
+          :id="weeklyId"
+          v-model="weeklyDraft"
+          :label="t('readingGoal.weeklyLabel')"
+          :error="weeklyError"
+          inputmode="numeric"
+          autocomplete="off"
+          enterkeyhint="next"
+          :disabled="store.savingGoal"
+          data-testid="readingGoal.weeklyInput"
+          error-testid="readingGoal.weeklyError"
+        />
+        <UiField
+          :id="yearlyId"
+          v-model="yearlyDraft"
+          :label="t('readingGoal.yearlyLabel')"
+          :error="yearlyError"
           inputmode="numeric"
           autocomplete="off"
           enterkeyhint="done"
           :disabled="store.savingGoal"
-          data-testid="readingGoal.input"
+          data-testid="readingGoal.yearlyInput"
+          error-testid="readingGoal.yearlyError"
         />
         <p v-if="saveFailed" class="text-footnote text-error" role="alert">{{ t('readingGoal.saveError') }}</p>
         <UiButton
@@ -109,7 +179,7 @@ function submit() {
           :disabled="!canSave"
           :offline="!online"
           data-testid="readingGoal.clear"
-          @click="save(null)"
+          @click="save(NO_GOALS)"
         >
           {{ t('readingGoal.clear') }}
         </UiButton>
@@ -119,7 +189,7 @@ function submit() {
 </template>
 
 <style scoped>
-/* A short pulse on the Daily reading goal row when the Home intro's action lands on Settings: the lamp's wash and
+/* A short pulse on the Reading goals row when the Home intro's action lands on Settings: the lamp's wash and
    ring, on for 2.5 s and gone (Reduce Motion: the same wash and ring, held still, then gone). */
 .goal-highlight {
   animation: goal-highlight calc(10 * var(--duration-standard)) var(--ease-standard) both;

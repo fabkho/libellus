@@ -175,16 +175,20 @@
     "owner": "Inhaber"
   },
   "readingGoal": {
-    "title": "Tägliches Leseziel",
+    "title": "Leseziele",
     "label": "Seiten pro Tag",
-    "hint": "Für dein privates Leseziel zählen nur Seiten, die du einträgst.",
+    "weeklyLabel": "Seiten pro Woche",
+    "yearlyLabel": "Bücher pro Jahr",
+    "hint": "Optional. Für diese privaten Leseziele zählen nur Seiten, die du einträgst, und Bücher, die du beendest.",
     "value": "{number} Seite pro Tag | {number} Seiten pro Tag",
+    "weeklyValue": "{number} Seite pro Woche | {number} Seiten pro Woche",
+    "yearlyValue": "{number} Buch pro Jahr | {number} Bücher pro Jahr",
     "off": "Aus",
-    "clear": "Leseziel ausschalten",
+    "clear": "Leseziele ausschalten",
     "invalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
-    "loading": "Dein Leseziel wird geladen …",
-    "loadError": "Dein Leseziel konnte nicht geladen werden.",
-    "saveError": "Dein Leseziel konnte nicht gespeichert werden. Versuch es nochmal."
+    "loading": "Deine Leseziele werden geladen …",
+    "loadError": "Deine Leseziele konnten nicht geladen werden.",
+    "saveError": "Deine Leseziele konnten nicht gespeichert werden. Versuch es nochmal."
   },
   "profile": {
     "editName": "Namen ändern",
@@ -384,7 +388,8 @@
       "streak": "{number} Tage am Stück",
       "finished": "Heute ein Buch beendet",
       "finishedMany": "Heute {number} Bücher beendet",
-      "remaining": "Heute noch {number} Seite | Heute noch {number} Seiten"
+      "remaining": "Heute noch {number} Seite | Heute noch {number} Seiten",
+      "weekly": "Diese Woche noch {number} Seite | Diese Woche noch {number} Seiten"
     },
     "reading": "Lese ich gerade",
     "readingEmpty": "Gerade nichts dabei. Fang etwas aus „Möchte ich lesen“ an oder suche nach einem Buch.",
@@ -392,6 +397,12 @@
     "seeAll": "Alle {count} ansehen",
     "readIn": "Gelesen {year}",
     "readInLabel": "Gelesen {year}: {count}",
+    "tallyGoal": {
+      "progress": "Ziel {goal} Buch · noch {remaining} | Ziel {goal} Bücher · noch {remaining}",
+      "met": "Ziel erreicht",
+      "progressLabel": "Gelesen {year}: {count} von {goal}, noch {remaining}",
+      "metLabel": "Gelesen {year}: {count}, Ziel erreicht"
+    },
     "yearInReview": "Jahresrückblick",
     "loadError": "Deine Bücher konnten nicht geladen werden.",
     "retry": "Nochmal versuchen",
@@ -2971,8 +2982,8 @@
         "text": "Unter der Begrüßung auf der Startseite stehen jetzt heute gelesene Seiten, deine Leseserie und heute beendete Bücher. Trifft nichts davon zu, wird nichts angezeigt."
       },
       "goal": {
-        "title": "Ein tägliches Leseziel",
-        "text": "Lege unter Einstellungen → Konto optional eine Seitenzahl pro Tag fest. Die Startseite zeigt dann, wie viele Seiten heute noch fehlen."
+        "title": "Leseziele für Tag, Woche und Jahr",
+        "text": "Lege unter Einstellungen → Konto optional Seiten pro Tag, Seiten pro Woche und Bücher pro Jahr fest. Die Startseite zeigt dann, wie weit du noch entfernt bist."
       }
     }
   }

@@ -1,10 +1,15 @@
 CREATE OR REPLACE FUNCTION public.home_reading_stats(p_today date)
- RETURNS TABLE(pages_today bigint, streak_days integer, finished_today bigint, goal_pages integer)
+ RETURNS TABLE(pages_today bigint, streak_days integer, finished_today bigint, goal_pages integer, pages_this_week bigint, goal_weekly_pages integer, books_this_year bigint, goal_yearly_books integer)
  LANGUAGE sql
  STABLE
  SET search_path TO 'pg_catalog'
 AS $function$
-  with recursive owner as (select auth.uid() as id),
+  with recursive owner as (
+    select
+      auth.uid() as id,
+      date_trunc('week', p_today)::date as week_start,
+      date_trunc('year', p_today)::date as year_start
+  ),
   streak(day, active) as (
     select p_today + 1, false from owner
     where id is not null and p_today between date '0001-01-01' and date '9999-12-31'
@@ -61,7 +66,29 @@ AS $function$
       join public.library_entries e on e.id = s.entry_id
       where e.member_id = owner.id and s.outcome = 'finished' and s.ended_on = p_today
     ),
-    (select g.daily_pages from public.reading_goals g where g.member_id = owner.id)
+    (select g.daily_pages from public.reading_goals g where g.member_id = owner.id),
+    (
+      -- Calendar week (Monday to Sunday) of the device-local today, exact logged pages only.
+      select coalesce(sum(greatest(0, case
+        when d.start_percent is null and d.end_page is not null
+          then least(d.logged_pages, d.end_page::bigint - coalesce(d.start_page, 0))
+        else d.logged_pages
+      end)), 0)::bigint
+      from public.reading_progress_days d
+      join public.reading_sessions s on s.id = d.session_id
+      join public.library_entries e on e.id = s.entry_id
+      where e.member_id = owner.id and d.logged_pages > 0
+        and d.day >= owner.week_start and d.day <= p_today
+    ),
+    (select g.weekly_pages from public.reading_goals g where g.member_id = owner.id),
+    (
+      select count(*) from public.reading_sessions s
+      join public.library_entries e on e.id = s.entry_id
+      where e.member_id = owner.id and s.outcome = 'finished'
+        and s.ended_on >= owner.year_start
+        and s.ended_on < (owner.year_start + interval '1 year')::date
+    ),
+    (select g.yearly_books from public.reading_goals g where g.member_id = owner.id)
   from owner
   where owner.id is not null and p_today between date '0001-01-01' and date '9999-12-31';
 $function$

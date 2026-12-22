@@ -17,7 +17,7 @@ select ok(not has_table_privilege('anon', 'public.reading_goals', 'select'), 'an
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'reader', 'role', 'authenticated')::text, true);
 select results_eq(
-  format('select * from public.home_reading_stats(%L)', :'today'),
+  format('select pages_today, streak_days, finished_today, goal_pages from public.home_reading_stats(%L)', :'today'),
   'values (0::bigint, 0, 0::bigint, null::integer)', 'a new account has no logs and no goal');
 
 select (public.add_to_library('{"title":"North Wind","source":"apple","apple_id":"990000077001","page_count":300}',
@@ -27,7 +27,7 @@ select (public.add_to_library('{"title":"Snowfall","source":"apple","apple_id":"
 select (public.add_to_library('{"title":"East Wind","source":"apple","apple_id":"990000077003","page_count":100000000}',
   'reading', :'today'::date - 4)).id as mixed \gset
 
-insert into public.reading_goals values (:'reader', 30);
+insert into public.reading_goals (member_id, daily_pages) values (:'reader', 30);
 select throws_ok(format('update public.reading_goals set daily_pages = 0 where member_id = %L', :'reader'),
   '23514', null, 'the goal must be positive');
 select throws_ok(format('update public.reading_goals set daily_pages = 10000 where member_id = %L', :'reader'),
@@ -37,7 +37,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :'friend', 'rol
 select (public.add_to_library('{"title":"North Wind","source":"apple","apple_id":"990000077001","page_count":300}',
   'reading', :'today'::date - 2)).id as friend_entry \gset
 select is((select count(*) from public.reading_goals), 0::bigint, 'another member cannot see the goal');
-select throws_ok(format('insert into public.reading_goals values (%L, 10)', :'reader'),
+select throws_ok(format('insert into public.reading_goals (member_id, daily_pages) values (%L, 10)', :'reader'),
   '42501', null, 'another member cannot set the goal');
 
 reset role;
@@ -67,11 +67,11 @@ insert into public.reading_sessions (entry_id, outcome, ended_on) values
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'reader', 'role', 'authenticated')::text, true);
-select results_eq(format('select * from public.home_reading_stats(%L)', :'today'),
+select results_eq(format('select pages_today, streak_days, finished_today, goal_pages from public.home_reading_stats(%L)', :'today'),
   'values (15::bigint, 61, 2::bigint, 30)', 'private and hidden reads count, exact page gains only, dated rereads count');
 select is((select pages_today from public.home_reading_stats(:'today'::date - 1)), 0::bigint,
   'a historical log without exact page deltas does not award page credit');
-select results_eq(format('select * from public.home_reading_stats(%L)', :'today'::date + 1),
+select results_eq(format('select pages_today, streak_days, finished_today, goal_pages from public.home_reading_stats(%L)', :'today'::date + 1),
   'values (0::bigint, 61, 0::bigint, 30)', 'tomorrow resets pages and finishes, leaving the streak active');
 select is((select streak_days from public.home_reading_stats(:'today'::date + 2)), 0, 'a missed calendar day ends the streak');
 
@@ -79,13 +79,13 @@ reset role;
 delete from public.reading_progress_days where session_id = :'other_read' and day = :'today';
 delete from public.reading_sessions where entry_id = :'entry' and outcome = 'finished' and ended_on = :'today';
 set local role authenticated;
-select results_eq(format('select * from public.home_reading_stats(%L)', :'today'),
+select results_eq(format('select pages_today, streak_days, finished_today, goal_pages from public.home_reading_stats(%L)', :'today'),
   'values (0::bigint, 61, 0::bigint, 30)', 'a deleted log or finish is gone; a forward unit switch can keep the streak');
 delete from public.reading_goals where member_id = :'reader';
 select is((select goal_pages from public.home_reading_stats(:'today')), null::integer, 'owner can turn the goal off');
 
 select set_config('request.jwt.claims', json_build_object('sub', :'friend', 'role', 'authenticated')::text, true);
-select results_eq(format('select * from public.home_reading_stats(%L)', :'today'),
+select results_eq(format('select pages_today, streak_days, finished_today, goal_pages from public.home_reading_stats(%L)', :'today'),
   'values (85::bigint, 1, 0::bigint, null::integer)', 'only the caller’s reading contributes');
 reset role;
 delete from public.reading_progress_days where session_id = :'mixed_read' and day = :'today';
