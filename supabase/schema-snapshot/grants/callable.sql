@@ -310,6 +310,7 @@ public.feedback_linear_done(uuid,text,text,text)  anon=no  authenticated=no  sec
 public.feedback_linear_fail(uuid,text)  anon=no  authenticated=no  security_definer=yes
 public.feedback_linear_retry(uuid,text,integer)  anon=no  authenticated=no  security_definer=yes
 public.feedback_list(integer,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
+public.feedback_list_with_linear(integer,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
 public.feedback_mark_handled(uuid,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.fill_book_covers(jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.finish_buddy_read(uuid)  anon=no  authenticated=yes  security_definer=yes

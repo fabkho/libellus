@@ -18,7 +18,7 @@ const context = buildContext({
 })
 const item = (id: string, handled = false): FeedbackItem => ({
   id, kind: 'bug', text: `message ${id}`, context: {}, at: new Date('2026-10-24T08:00:00Z'), cursor: `c${id}`,
-  handledAt: handled ? new Date() : null, memberName: null, memberEmail: null,
+  handledAt: handled ? new Date() : null, memberName: null, memberEmail: null, delivery: null,
 })
 
 let repo: Feedback

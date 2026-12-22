@@ -491,6 +491,18 @@ or member id. For a deletion request:
    `delete from private.feedback_linear_queue where feedback_id is null;` if it is old.
 3. Do not paste member email or name into Linear; the issue description has none.
 
+**Owner inbox: delivery vs. workflow vs. handled (Phase 2b).** Profile → Feedback shows, per message, a compact Linear
+delivery badge from `public.feedback_list_with_linear` (`supabase/migrations/20261224010000_feedback_list_with_linear.sql`),
+the same page as `feedback_list` with a LEFT JOIN on `private.feedback_linear_queue`. The mapping is fixed: `pending`
+(waiting for the first attempt or retrying after a backoff), `sent` (with `linear_identifier` and `linear_url`; linked as
+an ENG issue only when the URL is HTTPS on `linear.app`/`www.linear.app` with the matching `/betterreads/issue/ENG-<n>`
+path, otherwise shown as text), `failed` (parked for the owner: retries spent, a validation refusal, or `unverified`),
+or no badge when there is no queue row (historical messages and reports while `include_reports` is off — not a failure).
+It is delivery metadata only: the inbox never asks Linear for the issue's current workflow state (no Done → handled
+mapping, no cache of live status), `last_error` is never returned to the screen, and marking a message handled stays the
+owner's own `feedback_mark_handled` action, independent of delivery. No row in `public.feedback` is changed and nothing
+is backfilled into Linear.
+
 **Known limits.** Exactly-once is not guaranteed by Linear (no idempotency key): the claim lease and the ambiguous search
 reduce duplicates, and a `failed` row with `unverified` must be checked by hand before replay. Whether Linear's
 `searchIssues` indexes description text is an assumption; the function searches the deterministic title as a second term.
