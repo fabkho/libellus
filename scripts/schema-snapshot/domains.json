@@ -311,6 +311,7 @@
   "public.google_books_budget_take": "ops",
   "public.handle_new_user": "account",
   "public.handle_user_confirmed": "account",
+  "public.home_reading_stats": "library",
   "public.import_book_for": "import",
   "public.import_books": "import",
   "public.import_job_claim": "import",

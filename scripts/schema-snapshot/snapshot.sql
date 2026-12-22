@@ -328,6 +328,7 @@ with
     ('public.delete_session', 'library'),
     ('public.entry_status_of', 'library'),
     ('public.finish_reading', 'library'),
+    ('public.home_reading_stats', 'library'),
     ('public.latest_session', 'library'),
     ('public.library_entries_derive_status', 'library'),
     ('public.library_genres', 'library'),

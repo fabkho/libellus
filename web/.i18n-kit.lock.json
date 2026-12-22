@@ -3473,6 +3473,36 @@
           "de"
         ]
       },
+      "home.stats.finished": {
+        "bdfe3bbadf1d96d8": [
+          "de"
+        ]
+      },
+      "home.stats.finishedMany": {
+        "04c6ddf2ec992893": [
+          "de"
+        ]
+      },
+      "home.stats.label": {
+        "a76dbf8860206e5a": [
+          "de"
+        ]
+      },
+      "home.stats.pages": {
+        "4b1e368d4939f9f6": [
+          "de"
+        ]
+      },
+      "home.stats.remaining": {
+        "2a31f52db0845943": [
+          "de"
+        ]
+      },
+      "home.stats.streak": {
+        "44d460f4078b138d": [
+          "de"
+        ]
+      },
       "home.today": {
         "11fa3798e2b03cca": [
           "de"
@@ -6970,6 +7000,56 @@
       },
       "reader.where": {
         "f026d59168f4bee2": [
+          "de"
+        ]
+      },
+      "readingGoal.clear": {
+        "4406964daf413072": [
+          "de"
+        ]
+      },
+      "readingGoal.hint": {
+        "e64bfd6b35f6fda6": [
+          "de"
+        ]
+      },
+      "readingGoal.invalid": {
+        "221d640652c64106": [
+          "de"
+        ]
+      },
+      "readingGoal.label": {
+        "40f739c547b7a129": [
+          "de"
+        ]
+      },
+      "readingGoal.loadError": {
+        "71f6b7635a483deb": [
+          "de"
+        ]
+      },
+      "readingGoal.loading": {
+        "b283e30540b5c2af": [
+          "de"
+        ]
+      },
+      "readingGoal.off": {
+        "ca7981b46ecf2c17": [
+          "de"
+        ]
+      },
+      "readingGoal.saveError": {
+        "df064f87387cd408": [
+          "de"
+        ]
+      },
+      "readingGoal.title": {
+        "6a4147a36fb587dd": [
+          "de"
+        ]
+      },
+      "readingGoal.value": {
+        "e363438bf3e402ee": [
           "de"
         ]
       },

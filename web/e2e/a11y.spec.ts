@@ -296,6 +296,9 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await closeSheet(page, 'profileReviews')
     await openSettings(page)
     await expectAccessible(page, 'Settings')
+    await openSheet(page, 'profile.readingGoal', 'readingGoal')
+    await expect(page.getByTestId('readingGoal.input')).toBeVisible()
+    await expectAccessible(page, 'the daily reading goal sheet')
   })
 
   test('the social screens: Your friends on Home with its likes and the likers sheet, the feed, People, a member and her year, the follow link, Privacy and the member sheet', async ({ page }) => {

@@ -70,6 +70,9 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
         <template v-if="headerAction" #actions>
           <UiRoundButton :icon="headerAction.icon" :label="t(headerAction.label)" :data-testid="headerAction.testid" @click="navigateTo(headerAction.to)" />
         </template>
+        <template v-if="screen === 'home'" #below-title>
+          <HomeReadingStats :now="now" />
+        </template>
       </ShellHeader>
       <slot />
     </main>
