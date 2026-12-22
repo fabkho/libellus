@@ -3,6 +3,7 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createInviteCode, inviteCodeUses, readMailedCode, sql, uniqueEmail, runTitle, authUserExists, emailCooldown } from '../tests/support/stack'
 import { openSettings, recordedApple } from './support'
 import { test } from './fixtures'
+import { seedFeatureIntroSeen } from './support/feature-intro'
 
 /**
  * Delete your account from inside the app (#101): a fresh member signs up with
@@ -25,6 +26,9 @@ test('a member deletes her account: gone from the database and the device, the a
   await page.getByTestId('signUp.inviteCode').fill(invite)
   await page.getByTestId('signUp.submit').click()
   await expect(page).toHaveURL(/\/verify$/)
+  const [account] = await sql<{ id: string }>('select id from auth.users where email = $1', [email])
+  if (!account) throw new Error(`No account for ${email}`)
+  await seedFeatureIntroSeen(page, account.id)
   await page.getByTestId('verify.code').fill(await readMailedCode(email))
   await expect(page.getByTestId('home.title')).toBeVisible()
   expect(await inviteCodeUses(invite)).toBe(1)

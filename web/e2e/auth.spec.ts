@@ -1,7 +1,8 @@
 import { expect } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { signUpMember } from '../tests/support/member'
-import { emailCooldown, mistype, readMailedCode, uniqueEmail } from '../tests/support/stack'
+import { emailCooldown, mistype, readMailedCode, sql, uniqueEmail } from '../tests/support/stack'
+import { seedFeatureIntroSeen } from './support/feature-intro'
 import { openSettings, untilStill } from './support'
 import { test } from './fixtures'
 
@@ -39,6 +40,9 @@ test('a new member signs up with the dev invite, lands on Home and signs out', a
   await expect(page).toHaveURL(/\/verify$/)
   await expect(page.getByTestId('verify.sentTo')).toContainText(email)
   await expect(page.getByTestId('verify.mark')).toBeVisible()
+  const [account] = await sql<{ id: string }>('select id from auth.users where email = $1', [email])
+  if (!account) throw new Error(`No account for ${email}`)
+  await seedFeatureIntroSeen(page, account.id)
   await page.getByTestId('verify.code').fill(await readMailedCode(email))
 
   // Signed in: Home, with its empty state and the three tabs.
@@ -95,6 +99,7 @@ test('an invite code that does not work is refused under its field', async ({ pa
 
 test('a mistyped code is refused and the field is cleared for another go', async ({ page }) => {
   const member = await signUpMember()
+  await seedFeatureIntroSeen(page, member.id)
   await emailCooldown()
 
   await page.goto('/sign-in')

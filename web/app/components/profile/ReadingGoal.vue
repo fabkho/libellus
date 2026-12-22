@@ -2,9 +2,12 @@
 import { dailyGoalOf, DAILY_GOAL_MAX } from '~/data/homeReadingStats'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import { numberFormat } from '~/utils/intl'
+import { useRowHighlight } from '~/composables/useRowHighlight'
 
 const { t, locale } = useI18n()
 const store = useHomeReadingStatsStore()
+// Landing highlight from the Home feature intro's action (`?highlight=profile.readingGoal`).
+const { active: highlighted } = useRowHighlight('profile.readingGoal')
 const online = useOnline()
 const open = ref(false)
 const edited = ref<string | null>(null)
@@ -50,7 +53,16 @@ function submit() {
 </script>
 
 <template>
-  <UiRow as="button" icon="book" :label="t('readingGoal.title')" chevron data-testid="profile.readingGoal" @click="edit">
+  <UiRow
+    as="button"
+    icon="book"
+    :label="t('readingGoal.title')"
+    chevron
+    :class="highlighted && 'goal-highlight'"
+    :data-highlighted="highlighted ? 'true' : undefined"
+    data-testid="profile.readingGoal"
+    @click="edit"
+  >
     <span v-if="store.goal" class="min-w-0 text-caption whitespace-normal text-ink-muted" data-testid="readingGoal.value">
       {{ t('readingGoal.value', { number: numberFormat(locale).format(store.goal) }, store.goal) }}
     </span>
@@ -105,3 +117,33 @@ function submit() {
     </form>
   </UiSheet>
 </template>
+
+<style scoped>
+/* A short pulse on the Daily reading goal row when the Home intro's action lands on Settings: the lamp's wash and
+   ring, on for 2.5 s and gone (Reduce Motion: the same wash and ring, held still, then gone). */
+.goal-highlight {
+  animation: goal-highlight calc(10 * var(--duration-standard)) var(--ease-standard) both;
+}
+@keyframes goal-highlight {
+  0% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+  8%,
+  70% {
+    background-color: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 var(--stroke-focus) var(--color-accent-ink);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goal-highlight {
+    animation: none;
+    background-color: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 var(--stroke-focus) var(--color-accent-ink);
+  }
+}
+</style>
