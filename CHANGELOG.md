@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.65.0](https://github.com/fabkho/libellus/compare/v1.64.0...v1.65.0) (2026-12-22)
+
+
+
 ## [1.64.0](https://github.com/fabkho/libellus/compare/v1.63.0...v1.64.0) (2026-12-21)
 
 
