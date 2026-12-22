@@ -136,8 +136,25 @@ test('Get me there lands on Settings, scrolls the daily goal row to the centre a
 })
 
 test('the intro waits while What’s New is open, never shows both sheets at once', async ({ page }) => {
-  await freshMember(page, { whatsNewSeen: '1.65.0' })
+  // What's New auto-opens only for a release whose changelog has a new-feature section, and the build
+  // embeds only the current release (which can be empty, as 1.67.0 was). Give this flow its own
+  // feature release by rewriting the embedded release in the app's JS chunk: the real check, sheet
+  // and intro watcher then run, independent of the repository's current CHANGELOG.
+  const version = '9.9.0'
+  const sections = 'release:{version:`9.9.0`,date:`2026-01-01`,sections:[{kind:`features`,items:[`A test release note`]}]}'
+  let patched = false
+  await page.route('**/_nuxt/*.js', async (route) => {
+    const response = await route.fetch()
+    const body = await response.text()
+    const release = /release:\{version:`[^`]*`,date:`[^`]*`,sections:\[.*?\]\}/
+    if (!release.test(body)) return route.fulfill({ response, body })
+    patched = true
+    return route.fulfill({ response, body: body.replace(release, sections) })
+  })
+  await freshMember(page, { whatsNewSeen: '9.8.0' })
+  expect(patched).toBe(true)
   await expect(page.getByTestId('whatsNew')).toBeVisible()
+  await expect(page.getByTestId('whatsNew.version')).toContainText(version)
   await expect(page.getByTestId('featureIntro')).toHaveCount(0)
   await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(1)
 
