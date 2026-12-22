@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.68.0](https://github.com/fabkho/libellus/compare/v1.67.0...v1.68.0) (2026-12-22)
+
+
+### Features
+
+* **goals:** add weekly pages and yearly books reading goals ([0dd87db](https://github.com/fabkho/libellus/commit/0dd87dbbeea8882f90da0daaebfa6655b2e2435d))
+* **goals:** add weekly pages and yearly books reading goals ([670f9aa](https://github.com/fabkho/libellus/commit/670f9aa2afe7be421f0315f070242bef8a483da1))
+
+
+### Fixes
+
+* **goals:** show only whether reading goals are on in Settings ([598fe7f](https://github.com/fabkho/libellus/commit/598fe7f720a03e4d12478e2f6b32af53d988e159))
+* **web:** restore service worker update activation ([95315ce](https://github.com/fabkho/libellus/commit/95315cebd195c82d5250b98017e76f3eea9cb61f))
+* **web:** restore service worker update activation ([028b78f](https://github.com/fabkho/libellus/commit/028b78f27bb2e358eeddcaff74388589f20b60f0))
+
 ## [1.67.0](https://github.com/fabkho/libellus/compare/v1.66.0...v1.67.0) (2026-12-22)
 
 
