@@ -504,15 +504,16 @@ external reports; owner work, internal tasks, agent work and member feedback liv
 repository never links back to Linear (see below), so ENG issues are not visible from GitHub.
 
 **Labels.** `kind:bug`, `kind:feature`, `kind:perf`, `kind:feedback`, `kind:moderation`; source labels
-`source:contact`, `source:sentry`, `source:github`, `source:agent`; area labels `area:web`, `area:db`,
+`source:contact`, `source:sentry`, `source:github`, `source:perf`, `source:agent`; area labels `area:web`, `area:db`,
 `area:edge`, `area:import`, `area:reader`; plus `needs:owner` for work that waits on a decision and
 `ready:agent` for work an agent may pick up. The Contact pipeline adds `source:contact` and the kind label
 itself (`kind:bug`, `kind:feature`, or `kind:feedback`; moderator reports use `kind:moderation` once reports
 are included).
 
-**Templates and views.** Issue templates live in Linear for bug, feature, feedback and task-shaped work;
-views group ENG by state, by `needs:owner`, by `ready:agent` and by kind/source so triage is a short list.
-Keep a new template or view in Linear rather than adding a file to the repository.
+**Templates and views.** The Linear templates are **Bug report**, **Feature request**, **Member feedback**,
+**Sentry issue** and **Performance finding**. The shared views are **Open bugs**, **Contact inbox**,
+**Performance** and **Agent-ready**. Keep a new template or view in Linear rather than adding a file to the
+repository.
 
 **Workflow states.** `Triage` → `Todo` / `Backlog` → `In Progress` → `In Review` → `Done`; `Canceled` and
 `Duplicate` close work that will not ship. The Free plan has no Triage rules, so the owner (or an agent
@@ -522,14 +523,15 @@ auto-close after 6 months.
 
 **GitHub integration.** Linear's GitHub integration links pull requests to ENG issues through the magic
 words in the pull request body: `Fixes ENG-123` closes the issue when the pull request merges, and
-`Refs ENG-123` links it without closing. The integration moves the issue to `In Review` for an open linked
-pull request and to `Done` when it merges. The public linkback is disabled so private ENG identifiers and
-issue titles never appear on public GitHub; keep them out of public pull request text except the `ENG-<n>`
-reference required by the magic word. Branch names `eng-<number>-short` are optional and make the link
-easy to see.
+`Refs ENG-123` links it without closing. A linked branch or open linked pull request moves the issue to
+`In Progress`; a merged pull request with `Fixes ENG-123` closes the issue as `Done`. Moving to `In Review`
+is manual if the team uses it. The public linkback is disabled so private ENG identifiers and issue titles
+never appear on public GitHub; keep them out of public pull request text except the `ENG-<n>` reference
+required by the magic word. Branch names `eng-<number>-short` are optional and make the link easy to see.
 
-**Access for agents.** The Linear MCP server is how pi/agents and Orca Tasks read and create ENG issues;
-use it instead of calling the API with a pasted key. The key is restricted to team ENG (no Admin/Write)
+**Access for agents.** pi/agents read and create ENG issues through the Linear MCP server; Orca Tasks reads
+ENG through the Orca Linear connection. Use those instead of calling the API with a pasted key. The key is
+restricted to team ENG (no Admin/Write)
 and kept outside the repository at `~/.config/libellus/linear-api-key`, mode 600; never paste it into a
 prompt, an issue, a commit or a shell command that prints it. Setup of the function's `LINEAR_API_KEY` and
 the other runtime secrets is in [SETUP.md, Optional pieces](SETUP.md#optional-pieces); this section does not
