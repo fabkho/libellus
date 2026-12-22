@@ -8,6 +8,23 @@ dashboards. Pull requests are welcome for bugs, docs and small improvements; for
 please open an issue first and wait for a yes, since the app deliberately does one loop and stays
 small (SPEC.md, "Non-goals").
 
+## Issue tracking
+
+Public GitHub Issues stay open for reports from external contributors. Work owned by the project
+(owner tasks, internal notes, member feedback and anything that involves private context) lives in
+the private Linear team **ENG**; see [docs/OPERATIONS.md, Issue tracking (Linear)](docs/OPERATIONS.md#issue-tracking-linear).
+External contributors do not need Linear access and can report bugs and feature requests on GitHub
+as before.
+
+When a pull request addresses a Linear issue, put the magic word in the pull request body on its own
+line: `Fixes ENG-123` closes the issue on merge, and `Refs ENG-123` links it without closing. The
+branch name `eng-<number>-short` (for example `eng-42-fix-search`) is optional but makes the
+connection easy to spot.
+
+Do not put member identities, private feedback, email addresses or secrets into public GitHub
+issues, pull requests or comments. Move that material to Linear, or better, leave it in the owner
+inbox where it already lives.
+
 Working on the code:
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) runs it locally; [web/AGENTS.md](web/AGENTS.md) has the
