@@ -14,7 +14,8 @@
     "chooseDay": "Tag wählen",
     "offline": "Offline",
     "chunkFailed": "Ein Teil der App konnte nicht geladen werden.",
-    "updateAndRetry": "Aktualisieren und nochmal versuchen"
+    "updateAndRetry": "Aktualisieren und nochmal versuchen",
+    "updating": "Wird aktualisiert …"
   },
   "rating": {
     "label": "{value} von 5 Sternen",
@@ -292,6 +293,7 @@
       "updateChecking": "Suche …",
       "updateCurrent": "Du hast die neueste Version.",
       "updateAvailable": "Ein Update ist bereit.",
+      "updateInstalling": "Wird installiert …",
       "updateFailed": "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es nochmal.",
       "updateOnItsWay": "Ein Update ist unterwegs. Es wird beim nächsten Öffnen der App installiert."
     },

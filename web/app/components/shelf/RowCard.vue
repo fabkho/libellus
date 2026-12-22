@@ -106,7 +106,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 // Regal's chunk could not be had (offline before it was ever fetched): a quiet word, not a crash.
 const noChunk = ref(false)
-const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
+const { offered: updateOffered, recovering, recover, updateAndRetry } = useChunkRecovery()
 onErrorCaptured((error) => {
   if (!isChunkError(describeError(error).message)) return true
   noChunk.value = true
@@ -121,8 +121,8 @@ onErrorCaptured((error) => {
       <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
         {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
       </p>
-      <UiButton v-if="updateOffered" tone="secondary" size="sm" data-testid="shelf.updateRetry" @click="updateAndRetry">
-        {{ t('common.updateAndRetry') }}
+      <UiButton v-if="updateOffered" tone="secondary" size="sm" :disabled="recovering" data-testid="shelf.updateRetry" @click="updateAndRetry">
+        {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
       </UiButton>
     </div>
     <LazyShelfRow v-else-if="rowReady && inView" :year="year" :limit="limit" :label="label" :library="file" />

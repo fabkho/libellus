@@ -1,5 +1,5 @@
 import { useAppUpdateStore } from '~/stores/appUpdate'
-import { CHECK_INTERVAL_MS } from '~/utils/appUpdate'
+import { CHECK_INTERVAL_MS, hookServiceWorkerLifecycle } from '~/utils/appUpdate'
 
 /**
  * Looks for a new release of the installed app (stores/appUpdate.ts; docs/parity.md "App update"). It no
@@ -24,6 +24,16 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     const store = useAppUpdateStore()
     const router = useRouter()
+
+    // The PWA module reports its registration after it registers; keep it, guarded against a missing
+    // payload, and refresh/clear waiting when the controller changes (a waiting worker took over).
+    hookServiceWorkerLifecycle(nuxtApp, {
+      onRegistered: (registration) => store.setRegistration(registration),
+      onActivated: () => store.onControllerChange(),
+    })
+    if (import.meta.client && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => store.onControllerChange())
+    }
 
     const pwa = nuxtApp.$pwa
     if (pwa) {

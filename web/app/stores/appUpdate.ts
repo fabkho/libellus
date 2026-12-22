@@ -3,10 +3,12 @@ import {
   applyUpdate,
   checkForUpdate,
   dueForForegroundCheck,
+  isAppRegistration,
   latestBuildUrl,
   parseBuildId,
-  type CheckDeps,
+  resolveServiceWorkerRegistration,
   type RegistrationLike,
+  type ServiceWorkerContainerLike,
   type UpdateCheck,
   recoverChunkFailure,
   reloadWouldInterrupt,
@@ -45,10 +47,39 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
 
   let lastCheckAt: number | null = null
   let inflight: Promise<UpdateCheck> | null = null
+  /** The page's one registration, from the PWA hook or the navigator fallback. */
+  let cachedRegistration: RegistrationLike | undefined
+  let resolvingRegistration: Promise<RegistrationLike | undefined> | null = null
 
-  function registration(): RegistrationLike | undefined {
-    if (!import.meta.client) return undefined
-    return useNuxtApp().$pwa?.getSWRegistration?.() as RegistrationLike | undefined
+  function serviceWorkerContainer(): ServiceWorkerContainerLike | null {
+    if (!import.meta.client || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null
+    const serviceWorker = navigator.serviceWorker as unknown as ServiceWorkerContainerLike | undefined
+    return serviceWorker ?? null
+  }
+
+  function setRegistration(registration: RegistrationLike | null | undefined) {
+    if (isAppRegistration(registration)) cachedRegistration = registration
+  }
+
+  /**
+   * The registration the update logic works with: the one the PWA plugin reported, else
+   * `navigator.serviceWorker.getRegistration()`, else `ready` with a short timeout (utils/appUpdate.ts).
+   * Never depends on the PWA plugin's removed registration getter.
+   */
+  async function resolveRegistration(): Promise<RegistrationLike | undefined> {
+    if (cachedRegistration) return cachedRegistration
+    if (resolvingRegistration) return resolvingRegistration
+    const container = serviceWorkerContainer()
+    if (!container) return undefined
+    resolvingRegistration = resolveServiceWorkerRegistration(container)
+      .then((found) => {
+        if (found) cachedRegistration = found
+        return found
+      })
+      .finally(() => {
+        resolvingRegistration = null
+      })
+    return resolvingRegistration
   }
 
   /** The build id the server deploys now: a plain request past every cache, so no worker event is needed. */
@@ -62,25 +93,50 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     }
   }
 
-  function deps(): CheckDeps {
-    return {
-      registration: registration(),
-      fetchDeployedBuildId,
-      runningBuildId: runningBuildId(),
+  async function run(): Promise<UpdateCheck> {
+    if (!inflight) {
+      inflight = (async () => {
+        const registration = await resolveRegistration()
+        return checkForUpdate({
+          registration,
+          fetchDeployedBuildId,
+          runningBuildId: runningBuildId(),
+        })
+      })().finally(() => {
+        inflight = null
+      })
     }
-  }
-
-  function run(): Promise<UpdateCheck> {
-    inflight ??= checkForUpdate(deps()).finally(() => {
-      inflight = null
-    })
     return inflight
   }
 
-  /** The browser told us a worker is waiting (`$pwa.needRefresh`). */
+  /** Checks the waiting worker itself; `needRefresh` is only a hint to look. */
+  async function reconcileWaiting() {
+    const registration = await resolveRegistration()
+    if (!registration) {
+      waiting.value = false
+      if (result.value === 'available' && !outdated.value) result.value = 'current'
+      return
+    }
+    waiting.value = Boolean(registration.waiting)
+    if (waiting.value) {
+      if (result.value !== 'checking' && result.value !== 'failed') result.value = 'available'
+    } else if (result.value === 'available' && !outdated.value) {
+      result.value = 'current'
+    }
+  }
+
+  /** The browser told us a worker is waiting (`$pwa.needRefresh`): a hint, verified against the registration. */
   function markWaiting() {
     waiting.value = true
-    if (result.value !== 'checking') result.value = 'available'
+    if (result.value !== 'checking' && result.value !== 'failed') result.value = 'available'
+    void reconcileWaiting()
+  }
+
+  /** The controller changed (a waiting worker took over, here or in another tab): waiting is over. */
+  function onControllerChange() {
+    waiting.value = false
+    if (result.value === 'available' && !outdated.value) result.value = 'current'
+    void reconcileWaiting()
   }
 
   /**
@@ -95,16 +151,54 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     if (manual) result.value = 'checking'
     try {
       const found = await run()
-      waiting.value = found.waiting || waiting.value
+      // A registration that exists is the truth about waiting; `needRefresh`/an earlier look never sticks.
+      waiting.value = found.waiting
       outdated.value = found.outdated
       if (available.value) result.value = 'available'
       else if (!found.failed) result.value = 'current'
       else if (manual) result.value = 'failed'
-      else if (result.value === 'checking') result.value = 'idle'
+      else if (result.value === 'checking' || result.value === 'available') result.value = 'idle'
       return result.value
     } finally {
       checking.value = false
     }
+  }
+
+  /** Waits for `controllerchange`, or the timeout; `before` catches a change that happened before the listener. */
+  function waitForControllerChange(timeoutMs: number, before: unknown): Promise<void> {
+    const container = serviceWorkerContainer()
+    if (!container) return new Promise((resolve) => setTimeout(resolve, timeoutMs))
+    if (container.controller !== before) return Promise.resolve()
+    return new Promise((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const finish = () => {
+        if (timer !== undefined) clearTimeout(timer)
+        container.removeEventListener('controllerchange', finish)
+        resolve()
+      }
+      container.addEventListener('controllerchange', finish)
+      if (container.controller !== before) {
+        finish()
+        return
+      }
+      timer = setTimeout(finish, timeoutMs)
+    })
+  }
+
+  /** `$pwa.updateServiceWorker(true)` posts SKIP_WAITING; a direct message is the fallback if it is absent. */
+  async function activateWaiting(): Promise<void> {
+    const pwa = useNuxtApp().$pwa as { updateServiceWorker?: (reloadPage?: boolean) => Promise<void> | void } | undefined
+    if (typeof pwa?.updateServiceWorker === 'function') {
+      await pwa.updateServiceWorker(true)
+      return
+    }
+    const registration = await resolveRegistration()
+    const worker = registration?.waiting as { postMessage?: (message: unknown) => void } | null | undefined
+    if (worker?.postMessage) {
+      worker.postMessage({ type: 'SKIP_WAITING' })
+      return
+    }
+    throw new Error('No way to activate the waiting worker')
   }
 
   /**
@@ -115,19 +209,30 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
   async function apply(): Promise<boolean> {
     if (applying.value) return false
     applying.value = true
+    const container = serviceWorkerContainer()
+    const controllerAtStart = container?.controller
     try {
-      return await applyUpdate({
-        registration: registration(),
-        activateWaiting: () => useNuxtApp().$pwa?.updateServiceWorker(true),
+      const applied = await applyUpdate({
+        registration: await resolveRegistration(),
+        resolveRegistration,
+        activateWaiting,
         reload: () => window.location.reload(),
-        check: run,
+        check: async () => {
+          await check({ manual: true })
+          return { waiting: waiting.value, outdated: outdated.value, failed: result.value === 'failed' }
+        },
+        waitForController: (timeoutMs) => waitForControllerChange(timeoutMs, controllerAtStart),
       })
+      if (!applied && result.value === 'available' && !installable.value && !outdated.value) result.value = 'current'
+      return applied
+    } catch {
+      result.value = 'failed'
+      return false
     } finally {
       // The reload normally ends this page first; if it did not, she can try again.
       applying.value = false
     }
   }
-
 
   // ------------------------------------------------------------ a lazy chunk gone after a deploy
 
@@ -210,8 +315,13 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
   /** The member's press on "Update and retry": looks now, installs a waiting worker, reloads when one is there. */
   async function retryChunkUpdate(): Promise<ChunkRecoveryOutcome> {
     if (!import.meta.client || applying.value) return 'offer'
-    await check()
-    return (await apply()) ? 'updating' : 'offer'
+    try {
+      await check()
+      return (await apply()) ? 'updating' : 'offer'
+    } catch {
+      result.value = 'failed'
+      return 'offer'
+    }
   }
 
   return {
@@ -222,6 +332,9 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     result,
     available,
     installable,
+    setRegistration,
+    resolveRegistration,
+    onControllerChange,
     markWaiting,
     check,
     apply,

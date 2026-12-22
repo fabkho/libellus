@@ -28,6 +28,13 @@ precacheAndRoute(self.__WB_MANIFEST, {
 cleanupOutdatedCaches()
 clientsClaim()
 
+// The page asks for an update explicitly ("Update now", "Update and retry"): `$pwa.updateServiceWorker(true)`
+// posts this message to the waiting worker. Only then does it take over; install never calls skipWaiting on
+// its own, so prompt behaviour stays (docs/parity.md "App update").
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting()
+})
+
 // A member's public reading page and its Book cards (#171) always come from the network: the
 // Pages Function in front of them (functions/r/[[path]].js) puts the link preview's tags into
 // the shell and answers a dead link with a 404, which the precached shell would hide.

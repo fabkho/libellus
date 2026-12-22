@@ -33,6 +33,88 @@ export interface RegistrationLike {
   update(): Promise<unknown>
   readonly waiting: WorkerLike | null
   readonly installing: WorkerLike | null
+  /** The worker's address (`/sw.js` in the app); optional for stand-ins. */
+  readonly scriptURL?: string
+}
+
+/** What of `navigator.serviceWorker` the registration lookup needs. */
+export interface ServiceWorkerContainerLike {
+  readonly controller: unknown
+  getRegistration?(scope?: string): Promise<RegistrationLike | undefined>
+  readonly ready: Promise<RegistrationLike>
+  addEventListener(type: 'controllerchange', listener: () => void): void
+  removeEventListener(type: 'controllerchange', listener: () => void): void
+}
+
+/** How long a lookup waits for `navigator.serviceWorker.ready` when there is no registration yet. */
+export const REGISTRATION_READY_TIMEOUT_MS = 2_500
+
+/** A real registration of the app's own worker (another scope's worker is not ours). */
+export function isAppRegistration(value: unknown): value is RegistrationLike {
+  if (!value || typeof value !== 'object') return false
+  const registration = value as Partial<RegistrationLike>
+  if (typeof registration.update !== 'function') return false
+  const script = registration.scriptURL
+  return typeof script !== 'string' || !script || /\/sw\.js(?:[?#]|$)/.test(script)
+}
+
+/**
+ * Finds the page's registration without relying on a removed plugin helper: `getRegistration()` first
+ * (a registration that is already there), then `ready` raced with a short timeout (the hook may have
+ * been missed and the registration may still be starting). Never throws; returns undefined without
+ * service workers or when neither answers.
+ */
+export async function resolveServiceWorkerRegistration(
+  container: ServiceWorkerContainerLike | null | undefined,
+  readyTimeoutMs = REGISTRATION_READY_TIMEOUT_MS,
+): Promise<RegistrationLike | undefined> {
+  if (!container) return undefined
+  try {
+    const found = await container.getRegistration?.()
+    if (isAppRegistration(found)) return found
+  } catch {
+    // an unreadable lookup falls through to `ready`
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), readyTimeoutMs)
+    })
+    const found = await Promise.race([container.ready.then((r) => (isAppRegistration(r) ? r : undefined)), timeout])
+    if (isAppRegistration(found)) return found
+  } catch {
+    // `ready` refused (unsupported or blocked)
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+  return undefined
+}
+
+/** The shape of the Nuxt hooks the PWA module calls around registration. */
+export interface NuxtHooksLike {
+  hook(name: string, handler: (payload?: unknown) => void): void
+}
+
+export interface ServiceWorkerHookHandlers {
+  onRegistered?: (registration: RegistrationLike) => void
+  onActivated?: (registration?: RegistrationLike) => void
+}
+
+/** Hooks `service-worker:registered` (and activation) and guards a missing registration or payload. */
+export function hookServiceWorkerLifecycle(app: { hooks: NuxtHooksLike }, handlers: ServiceWorkerHookHandlers): void {
+  const payloadRegistration = (payload: unknown) => {
+    const registration = (payload as { registration?: unknown } | null | undefined)?.registration
+    return isAppRegistration(registration) ? registration : undefined
+  }
+  app.hooks.hook('service-worker:registered', (payload) => {
+    const registration = payloadRegistration(payload)
+    if (registration) handlers.onRegistered?.(registration)
+  })
+  app.hooks.hook('service-worker:activated', (payload) => {
+    const registration = payloadRegistration(payload)
+    if (registration) handlers.onRegistered?.(registration)
+    handlers.onActivated?.(registration)
+  })
 }
 
 /** The build id inside `latest.json` (`{ id, timestamp }`), null for anything else. */
@@ -139,10 +221,14 @@ export async function checkForUpdate(deps: CheckDeps): Promise<UpdateCheck> {
 
 export interface ApplyDeps {
   registration: RegistrationLike | null | undefined
-  /** vite-pwa's `updateServiceWorker(true)`: posts SKIP_WAITING and reloads once the worker is in control. */
+  /** Re-reads the registration after a look (the hook or navigator may have supplied it then). */
+  resolveRegistration?: () => Promise<RegistrationLike | undefined>
+  /** vite-pwa's `updateServiceWorker(true)`: posts SKIP_WAITING and lets the new worker take over. */
   activateWaiting: () => Promise<void> | void
   reload: () => void
   check: () => Promise<UpdateCheck>
+  /** Resolves when the new worker controls the page (`controllerchange`) or after the timeout. */
+  waitForController?: (timeoutMs: number) => Promise<void>
   reloadFallbackMs?: number
 }
 
@@ -155,10 +241,18 @@ export interface ApplyDeps {
  * end (docs/proposals/app-update-2026-11-18.md). Returns whether it reloaded.
  */
 export async function applyUpdate(deps: ApplyDeps): Promise<boolean> {
-  if (!deps.registration?.waiting) await deps.check()
-  if (deps.registration?.waiting) {
+  const resolve = () => (deps.resolveRegistration ? deps.resolveRegistration() : Promise.resolve(deps.registration ?? undefined))
+  let registration = await resolve()
+  if (!registration?.waiting) {
+    await deps.check()
+    // The look may have supplied the registration (or a worker may have started waiting).
+    registration = await resolve()
+  }
+  if (registration?.waiting) {
     await deps.activateWaiting()
-    await new Promise((resolve) => setTimeout(resolve, deps.reloadFallbackMs ?? RELOAD_FALLBACK_MS))
+    const waitMs = deps.reloadFallbackMs ?? RELOAD_FALLBACK_MS
+    if (deps.waitForController) await deps.waitForController(waitMs)
+    else await new Promise((resolve) => setTimeout(resolve, waitMs))
     deps.reload()
     return true
   }

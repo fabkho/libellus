@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { computed, ref } from 'vue'
 import {
   applyUpdate,
   checkForUpdate,
@@ -18,7 +20,11 @@ import {
   markChunkAttempt,
   recoverChunkFailure,
   reloadWouldInterrupt,
+  hookServiceWorkerLifecycle,
+  isAppRegistration,
+  resolveServiceWorkerRegistration,
   type ChunkAttemptStorage,
+  type ServiceWorkerContainerLike,
   type RegistrationLike,
   type WorkerLike,
 } from '../app/utils/appUpdate'
@@ -440,10 +446,16 @@ describe('the service worker setup', () => {
   // The worker is built from sw/sw.js (`pwa.buildSW.swSrc`), which importScripts the feature scripts.
   const sw = read('../sw/sw.js')
 
-  it('asks before an update takes over: prompt mode, no skipWaiting on install, and the first install claims the page', () => {
+  it('asks before an update takes over: prompt mode, conditional SKIP_WAITING only, and the first install claims the page', () => {
     expect(config).toMatch(/registerType:\s*'prompt'/)
     expect(sw).toMatch(/clientsClaim\(\)/)
-    expect(sw).not.toMatch(/skipWaiting/)
+    // Comments mention skipWaiting; the code must call it only from the explicit message listener.
+    const code = sw.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(code).not.toMatch(/^\s*self\.skipWaiting\(\)/m)
+    expect(code).toMatch(/self\.addEventListener\('message',\s*\(event\)\s*=>\s*\{/)
+    const skipLines = code.split('\n').filter((line) => line.includes('self.skipWaiting()'))
+    expect(skipLines).toHaveLength(1)
+    expect(skipLines[0]).toMatch(/if\s*\(event\.data(?:\?\.| && event\.data\.)type === 'SKIP_WAITING'\)\s*self\.skipWaiting\(\)/)
   })
 
   it('leaves Nuxt’s own hourly outdated-build reload off: it would land on the old cached shell', () => {
@@ -517,5 +529,329 @@ describe('the Cloudflare Pages headers (public/_headers)', () => {
     // of rules that match one URL, so a `Cache-Control` of ours on the catch-all would fight them.
     expect(Object.keys(rules).filter((path) => path.startsWith('/_nuxt'))).toEqual([])
     expect(rules['/*']?.['Cache-Control']).toBeUndefined()
+  })
+})
+
+type FakeRegistration = RegistrationLike & {
+  update: ReturnType<typeof vi.fn>
+  waiting: WorkerLike | null
+  installing: WorkerLike | null
+  scriptURL?: string
+}
+
+/** A registration stand-in with a controllable update() and scriptURL. */
+function fakeRegistration(opts: { waiting?: WorkerLike | null; scriptURL?: string; update?: () => Promise<unknown> } = {}): FakeRegistration {
+  const reg: FakeRegistration = {
+    waiting: opts.waiting ?? null,
+    installing: null,
+    scriptURL: opts.scriptURL ?? 'https://app.test/sw.js',
+    update: vi.fn(async () => {
+      if (opts.update) await opts.update()
+    }),
+  }
+  return reg
+}
+
+/** navigator.serviceWorker stand-in: getRegistration, ready, controllerchange listeners. */
+function fakeContainer(opts: { found?: RegistrationLike | null; ready?: Promise<RegistrationLike> } = {}) {
+  const listeners = new Set<() => void>()
+  let controller: unknown = 'old'
+  const container = {
+    get controller() {
+      return controller
+    },
+    getRegistration: vi.fn(async () => opts.found ?? undefined),
+    ready: opts.ready ?? new Promise<RegistrationLike>(() => {}),
+    addEventListener: (_type: 'controllerchange', fn: () => void) => void listeners.add(fn),
+    removeEventListener: (_type: 'controllerchange', fn: () => void) => void listeners.delete(fn),
+    fire() {
+      controller = 'new'
+      for (const fn of [...listeners]) fn()
+    },
+  }
+  return container
+}
+
+function browserStorage(): Storage {
+  const items = new Map<string, string>()
+  return {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, String(value)),
+    removeItem: (key) => void items.delete(key),
+    clear: () => items.clear(),
+    key: (index) => [...items.keys()][index] ?? null,
+    get length() {
+      return items.size
+    },
+  }
+}
+
+describe('the registration adapter (the removed $pwa.getSWRegistration)', () => {
+  it('hooks service-worker:registered with {url, registration}, guards the payload, and ignores another worker', () => {
+    const handlers: Record<string, (payload?: unknown) => void> = {}
+    const app = { hooks: { hook: (name: string, handler: (payload?: unknown) => void) => void (handlers[name] = handler) } }
+    const seen: RegistrationLike[] = []
+    const activated = vi.fn()
+    hookServiceWorkerLifecycle(app, { onRegistered: (registration) => void seen.push(registration), onActivated: activated })
+
+    const reg = fakeRegistration()
+    handlers['service-worker:registered']?.({ url: '/sw.js', registration: reg })
+    handlers['service-worker:registered']?.({ url: '/sw.js' })
+    handlers['service-worker:registered']?.(undefined)
+    handlers['service-worker:registered']?.({ url: '/other-sw.js', registration: fakeRegistration({ scriptURL: 'https://app.test/other-sw.js' }) })
+    expect(seen).toEqual([reg])
+    expect(activated).not.toHaveBeenCalled()
+
+    handlers['service-worker:activated']?.({ url: '/sw.js', registration: reg })
+    expect(seen).toEqual([reg, reg])
+    expect(activated).toHaveBeenCalledTimes(1)
+  })
+
+  it('resolves through getRegistration, then ready with a short timeout, and never throws', async () => {
+    const found = fakeRegistration()
+    const viaGet = fakeContainer({ found })
+    await expect(resolveServiceWorkerRegistration(viaGet)).resolves.toBe(found)
+    expect(viaGet.getRegistration).toHaveBeenCalledTimes(1)
+
+    const viaReady = fakeRegistration()
+    const readyContainer = fakeContainer({ ready: Promise.resolve(viaReady) })
+    await expect(resolveServiceWorkerRegistration(readyContainer)).resolves.toBe(viaReady)
+
+    const other = fakeRegistration({ scriptURL: 'https://app.test/other.js' })
+    await expect(resolveServiceWorkerRegistration(fakeContainer({ found: other }))).resolves.toBeUndefined()
+    await expect(resolveServiceWorkerRegistration(null)).resolves.toBeUndefined()
+
+    const rejecting = { ...fakeContainer(), ready: Promise.reject(new Error('blocked')) }
+    await expect(resolveServiceWorkerRegistration(rejecting)).resolves.toBeUndefined()
+    expect(isAppRegistration(found)).toBe(true)
+    expect(isAppRegistration(other)).toBe(false)
+    expect(isAppRegistration(null)).toBe(false)
+  })
+
+  it('gives up on navigator.serviceWorker.ready after the short timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      const container = fakeContainer({ ready: new Promise<RegistrationLike>(() => {}) })
+      const resolving = resolveServiceWorkerRegistration(container, 2_500)
+      let settled = false
+      void resolving.then(() => void (settled = true))
+      await vi.advanceTimersByTimeAsync(2_499)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(resolving).resolves.toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('the app update store uses the live registration', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  async function setupStore(
+    opts: {
+      container?: ServiceWorkerContainerLike | null
+      pwa?: { updateServiceWorker?: (reloadPage?: boolean) => Promise<void> | void }
+      deployedId?: string | null
+      fetch?: ReturnType<typeof vi.fn>
+    } = {},
+  ) {
+    const reload = vi.fn()
+    const fakeWindow = { location: { reload }, localStorage: browserStorage() }
+    const pwa = opts.pwa ?? { updateServiceWorker: vi.fn(async () => {}) }
+    vi.stubGlobal('ref', ref)
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useNuxtApp', () => ({ $pwa: pwa }))
+    vi.stubGlobal('useRuntimeConfig', () => ({ app: { baseURL: '/', buildAssetsDir: '/_nuxt/', buildId: 'old' } }))
+    vi.stubGlobal('useModalShown', () => ref(false))
+    vi.stubGlobal('window', fakeWindow)
+    const navigatorMock: Record<string, unknown> = { onLine: true }
+    if (opts.container) navigatorMock.serviceWorker = opts.container
+    vi.stubGlobal('navigator', navigatorMock)
+    const fetchMock =
+      opts.fetch ??
+      vi.fn(async () => ({ ok: opts.deployedId !== null, json: async () => ({ id: opts.deployedId ?? 'old' }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    setActivePinia(createPinia())
+    const { useAppUpdateStore } = await import('~/stores/appUpdate')
+    const store = useAppUpdateStore()
+    return { store, reload, pwa, fetchMock }
+  }
+
+  it('uses the registration stored by the hook to call update() and see the waiting worker', async () => {
+    const reg = fakeRegistration()
+    reg.update.mockImplementation(async () => {
+      reg.waiting = worker('installed')
+    })
+    const container = fakeContainer({ found: reg })
+    const { store } = await setupStore({ container })
+    const handlers: Record<string, (payload?: unknown) => void> = {}
+    hookServiceWorkerLifecycle(
+      { hooks: { hook: (name, handler) => void (handlers[name] = handler) } },
+      { onRegistered: (registration) => store.setRegistration(registration) },
+    )
+    handlers['service-worker:registered']?.({ url: '/sw.js', registration: reg })
+
+    expect(await store.check({ manual: true })).toBe('available')
+    expect(store.waiting).toBe(true)
+    expect(reg.update).toHaveBeenCalledTimes(1)
+    expect(container.getRegistration).not.toHaveBeenCalled()
+  })
+
+  it('falls back to navigator.serviceWorker.getRegistration() and ready when no hook fired', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const { store } = await setupStore({ container })
+    expect(await store.check({ manual: true })).toBe('available')
+    expect(store.waiting).toBe(true)
+    expect(container.getRegistration).toHaveBeenCalledTimes(1)
+
+    const readyReg = fakeRegistration({ waiting: worker('installed') })
+    const readyContainer = fakeContainer({ ready: Promise.resolve(readyReg) })
+    const second = await setupStore({ container: readyContainer })
+    expect(await second.store.check({ manual: true })).toBe('available')
+    expect(second.store.waiting).toBe(true)
+  })
+
+  it('works without service workers (SSR/no-SW guards): the build id alone still answers', async () => {
+    const { store } = await setupStore({ container: null, deployedId: 'old' })
+    expect(await store.check({ manual: true })).toBe('current')
+    expect(store.waiting).toBe(false)
+    expect(await store.apply()).toBe(false)
+  })
+
+  it('clears sticky waiting when the registration no longer has a waiting worker', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const { store } = await setupStore({ container })
+    await store.check({ manual: true })
+    expect(store.waiting).toBe(true)
+    reg.waiting = null
+    await store.check({ manual: true })
+    expect(store.waiting).toBe(false)
+    expect(store.result).toBe('current')
+  })
+
+  it('treats needRefresh as a hint and does not claim ready without a waiting worker', async () => {
+    const reg = fakeRegistration()
+    const container = fakeContainer({ found: reg })
+    const { store } = await setupStore({ container })
+    store.markWaiting()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(store.waiting).toBe(false)
+    expect(store.result).not.toBe('available')
+
+    reg.waiting = worker('installed')
+    store.markWaiting()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(store.waiting).toBe(true)
+    expect(store.result).toBe('available')
+  })
+
+  it('clears waiting and reconciles when the controller changes', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const { store } = await setupStore({ container })
+    await store.check({ manual: true })
+    reg.waiting = null
+    store.onControllerChange()
+    expect(store.waiting).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(store.waiting).toBe(false)
+    expect(store.result).toBe('current')
+  })
+
+  it('activates a waiting worker once and reloads on controllerchange (no double reload)', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const updateServiceWorker = vi.fn(async () => {
+      container.fire()
+    })
+    const { store, reload } = await setupStore({ container, pwa: { updateServiceWorker } })
+    expect(await store.apply()).toBe(true)
+    expect(updateServiceWorker).toHaveBeenCalledWith(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(store.applying).toBe(false)
+  })
+
+  it('falls back to a reload after the timeout when the controller does not change', async () => {
+    vi.useFakeTimers()
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const updateServiceWorker = vi.fn(async () => {})
+    const { store, reload } = await setupStore({ container, pwa: { updateServiceWorker } })
+    const applied = store.apply()
+    await vi.advanceTimersByTimeAsync(4_000)
+    await expect(applied).resolves.toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(store.applying).toBe(false)
+  })
+
+  it('reloads nothing when no worker waits, and reports an update on its way instead of ready', async () => {
+    const reg = fakeRegistration()
+    const container = fakeContainer({ found: reg })
+    const updateServiceWorker = vi.fn(async () => {})
+    const { store, reload } = await setupStore({
+      container,
+      pwa: { updateServiceWorker },
+      deployedId: 'new',
+    })
+    expect(await store.apply()).toBe(false)
+    expect(updateServiceWorker).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+    expect(store.waiting).toBe(false)
+    expect(store.outdated).toBe(true)
+    expect(store.result).toBe('available')
+    expect(store.installable).toBe(false)
+  })
+
+  it('guards a double press while applying', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    let release!: () => void
+    const updateServiceWorker = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+    )
+    const { store, reload } = await setupStore({ container, pwa: { updateServiceWorker } })
+    const first = store.apply()
+    expect(store.applying).toBe(true)
+    expect(await store.apply()).toBe(false)
+    await vi.waitFor(() => expect(updateServiceWorker).toHaveBeenCalledTimes(1))
+    container.fire()
+    release()
+    await expect(first).resolves.toBe(true)
+    expect(updateServiceWorker).toHaveBeenCalledTimes(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('updates the store to failed when activation throws and retry returns an offer', async () => {
+    const reg = fakeRegistration({ waiting: worker('installed') })
+    const container = fakeContainer({ found: reg })
+    const updateServiceWorker = vi.fn(async () => {
+      throw new Error('activation failed')
+    })
+    const { store, reload } = await setupStore({ container, pwa: { updateServiceWorker } })
+    expect(await store.apply()).toBe(false)
+    expect(store.result).toBe('failed')
+    expect(store.applying).toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+    expect(await store.retryChunkUpdate()).toBe('offer')
+    expect(store.result).toBe('failed')
+  })
+
+  it('does not depend on the removed getSWRegistration and hooks the PWA lifecycle', () => {
+    const store = read('../app/stores/appUpdate.ts')
+    const plugin = read('../app/plugins/app-update.client.ts')
+    expect(store).not.toContain('getSWRegistration')
+    expect(plugin).not.toContain('getSWRegistration')
+    expect(plugin).toContain('hookServiceWorkerLifecycle')
+    expect(plugin).toContain("addEventListener('controllerchange'")
   })
 })

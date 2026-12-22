@@ -59,7 +59,7 @@ const gate = reactive({
 const reelIn = ref(false)
 /** The chunk could not be had (offline before it was ever fetched): nothing of Regal can be drawn. */
 const chunkFailed = ref(false)
-const { offered: updateOffered, recover, updateAndRetry } = useChunkRecovery()
+const { offered: updateOffered, recovering, recover, updateAndRetry } = useChunkRecovery()
 /** The live reel threw: the still takes its place. */
 const reelErrored = ref(false)
 onErrorCaptured((error) => {
@@ -155,7 +155,7 @@ const listOpen = ref(false)
     <h2 class="eyebrow">{{ reel && items.length ? t('member.bothReadEyebrow', { count: figures.count }) : t('member.bothRead') }}</h2>
     <p v-if="updateOffered" class="flex flex-wrap items-center justify-center gap-sm text-caption text-ink-muted">
       {{ t('common.chunkFailed') }}
-      <UiButton tone="plain" size="sm" data-testid="member.bothRead.updateRetry" @click="updateAndRetry">{{ t('common.updateAndRetry') }}</UiButton>
+      <UiButton tone="plain" size="sm" :disabled="recovering" data-testid="member.bothRead.updateRetry" @click="updateAndRetry">{{ recovering ? t('common.updating') : t('common.updateAndRetry') }}</UiButton>
     </p>
 
     <!-- The slideshow is Regal's alone and in place from its first frame (its own, drawn from the same Books): nothing of ours under or over it, no wait for it. The card holds the height it will have (`--both-read-reel-height`, main.css) from the first paint, as empty paper (the reel's own stage is empty paper too until its covers are in, then its Books pop in: nothing of ours to take down, no cover before them) where the answer or Regal's chunk is not in yet; the reel's own height replaces it. -->
