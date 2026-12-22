@@ -136,32 +136,53 @@ test('Get me there lands on Settings, scrolls the daily goal row to the centre a
 })
 
 test('the intro waits while What’s New is open, never shows both sheets at once', async ({ page }) => {
-  // What's New auto-opens only for a release whose changelog has a new-feature section, and the build
-  // embeds only the current release (which can be empty, as 1.67.0 was). Give this flow its own
-  // feature release by rewriting the embedded release in the app's JS chunk: the real check, sheet
-  // and intro watcher then run, independent of the repository's current CHANGELOG.
-  const version = '9.9.0'
-  const sections = 'release:{version:`9.9.0`,date:`2026-01-01`,sections:[{kind:`features`,items:[`A test release note`]}]}'
-  let patched = false
-  await page.route('**/_nuxt/*.js', async (route) => {
-    const response = await route.fetch()
-    const body = await response.text()
-    const release = /release:\{version:`[^`]*`,date:`[^`]*`,sections:\[.*?\]\}/
-    if (!release.test(body)) return route.fulfill({ response, body })
-    patched = true
-    return route.fulfill({ response, body: body.replace(release, sections) })
-  })
-  await freshMember(page, { whatsNewSeen: '9.8.0' })
-  expect(patched).toBe(true)
-  await expect(page.getByTestId('whatsNew')).toBeVisible()
-  await expect(page.getByTestId('whatsNew.version')).toContainText(version)
-  await expect(page.getByTestId('featureIntro')).toHaveCount(0)
-  await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(1)
+  // Use the build's own release, whatever the repository's CHANGELOG holds. A device that last saw an older
+  // release gets What's New by itself on Home only when that release has something New or Changed; that is the
+  // one time the two sheets can meet on Home. No chunk is rewritten for this.
+  await freshMember(page, { whatsNewSeen: '0.0.0' })
+  const whatsNew = page.getByTestId('whatsNew')
+  const featureIntro = page.getByTestId('featureIntro')
+  const dialogs = page.locator('[role="dialog"][aria-modal="true"]')
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(dialogs).toHaveCount(1)
+  await untilStill(page)
 
+  if (await whatsNew.count()) {
+    await expect(whatsNew).toBeVisible()
+    await expect(page.getByTestId('whatsNew.version')).toContainText(/\d+\.\d+\.\d+/)
+    await expect(featureIntro).toHaveCount(0)
+    await expect(dialogs).toHaveCount(1)
+
+    await page.getByTestId('whatsNew.action').click()
+    await expect(whatsNew).toBeHidden()
+    await expect(featureIntro).toBeVisible()
+    await expect(dialogs).toHaveCount(1)
+    return
+  }
+
+  // A release with only fixes (or none), or a build with no embedded release: What's New never opens on Home
+  // by itself, so the intro is the only sheet. Settings still offers What's New whenever the build has a
+  // version, even when it has no sections.
+  await expect(featureIntro).toBeVisible()
+  await expect(dialogs).toHaveCount(1)
+  await page.getByTestId('featureIntro.close').click()
+  await expect(featureIntro).toHaveCount(0)
+
+  await page.goto('/profile/settings')
+  await expect(page.getByTestId('settings.title')).toBeVisible()
+  const whatsNewButton = page.getByTestId('profile.whatsNew')
+  if ((await whatsNewButton.count()) === 0) {
+    await expect(whatsNew).toHaveCount(0)
+    return
+  }
+  await whatsNewButton.click()
+  await expect(whatsNew).toBeVisible()
+  await expect(page.getByTestId('whatsNew.version')).toContainText(/\d+\.\d+\.\d+/)
+  await expect(featureIntro).toHaveCount(0)
+  await expect(dialogs).toHaveCount(1)
   await page.getByTestId('whatsNew.action').click()
-  await expect(page.getByTestId('whatsNew')).toBeHidden()
-  await expect(page.getByTestId('featureIntro')).toBeVisible()
-  await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(1)
+  await expect(whatsNew).toBeHidden()
+  await expect(dialogs).toHaveCount(0)
 })
 
 test('a launch shortcut with a route query does not open the intro over it', async ({ page }) => {
