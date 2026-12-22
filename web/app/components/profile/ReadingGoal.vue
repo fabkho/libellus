@@ -2,6 +2,7 @@
 import {
   dailyGoalOf,
   DAILY_GOAL_MAX,
+  hasGoals,
   NO_GOALS,
   sameGoals,
   weeklyGoalOf,
@@ -57,15 +58,7 @@ const nextGoals = computed<ReadingGoals>(() => ({
 const currentGoals = computed<ReadingGoals>(() => store.goal ?? NO_GOALS)
 const validChange = computed(() => valid.value && store.goal !== undefined && !sameGoals(currentGoals.value, nextGoals.value))
 const canSave = computed(() => online.value && !store.loadingGoal && !store.goalLoadFailed && !store.savingGoal)
-const summary = computed(() => {
-  const goal = store.goal
-  if (!goal) return []
-  const parts: string[] = []
-  if (goal.dailyPages !== null) parts.push(t('readingGoal.value', { number: numberFormat(locale).format(goal.dailyPages) }, goal.dailyPages))
-  if (goal.weeklyPages !== null) parts.push(t('readingGoal.weeklyValue', { number: numberFormat(locale).format(goal.weeklyPages) }, goal.weeklyPages))
-  if (goal.yearlyBooks !== null) parts.push(t('readingGoal.yearlyValue', { number: numberFormat(locale).format(goal.yearlyBooks) }, goal.yearlyBooks))
-  return parts
-})
+const hasGoal = computed(() => store.goal != null && hasGoals(store.goal))
 
 watch(() => store.member, () => { open.value = false })
 
@@ -108,9 +101,7 @@ function submit() {
     data-testid="profile.readingGoal"
     @click="edit"
   >
-    <span v-if="summary.length" class="min-w-0 text-caption whitespace-normal text-ink-muted" data-testid="readingGoal.value">
-      {{ summary.join(' · ') }}
-    </span>
+    <span v-if="hasGoal" class="text-ink-muted" data-testid="readingGoal.value">{{ t('readingGoal.on') }}</span>
     <span v-else-if="store.goal === null" class="text-ink-faint">{{ t('readingGoal.off') }}</span>
   </UiRow>
   <UiSheet

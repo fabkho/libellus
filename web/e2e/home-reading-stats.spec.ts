@@ -43,7 +43,7 @@ test('an optional goal follows pages logged on Home and can be turned off', asyn
   await input.fill('30')
   await save.click()
   await expect(page.getByTestId('readingGoal')).toBeHidden()
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
   await page.getByTestId('shell.tab.home').click()
   await expect(stats).toHaveText('30 pages left today')
 
@@ -84,7 +84,7 @@ test('a cached goal cannot be saved after a failed refresh or become a draft on 
   const repo = createHomeReadingStats(member.client, { online: () => true })
   expect(await repo.saveGoal(member.id, { dailyPages: 30, weeklyPages: null, yearlyBooks: null })).toBe(true)
   await openSettings(page)
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
   await page.getByTestId('settings.back').click()
   await expect(page).toHaveURL(/\/profile\/?$/)
 
@@ -147,7 +147,7 @@ test('pages and streak take the two slots ahead of a finish, even on a narrow ph
   expect(await stats.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true)
 })
 
-test('sets daily, weekly and yearly goals together in one sheet and shows the combined summary', async ({ page: initial }) => {
+test('sets daily, weekly and yearly goals together in one sheet and shows the goal as on', async ({ page: initial }) => {
   await signedIn(initial)
   const page = await reopen(initial)
   await expect(page.getByTestId('home.stats')).toHaveCount(0)
@@ -175,7 +175,7 @@ test('sets daily, weekly and yearly goals together in one sheet and shows the co
   await expect(save).toBeEnabled()
   await save.click()
   await expect(page.getByTestId('readingGoal')).toBeHidden()
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day · 120 pages a week · 2 books a year')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
 
   // Editing one goal keeps the others loaded; clearing every field turns all goals off.
   await openGoal(page)
@@ -229,7 +229,7 @@ test('weekly surfaces on Friday only after the daily goal is met, and yearly sit
   await page.getByTestId('readingGoal.yearlyInput').fill('1')
   await page.getByTestId('readingGoal.action').click()
   await expect(page.getByTestId('readingGoal')).toBeHidden()
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('20 pages a day · 120 pages a week · 1 book a year')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
   await page.getByTestId('shell.tab.home').click()
   await expect(stats.getByRole('listitem')).toHaveText(['65 pages left this week', 'Finished a book today'])
   await expect(stats.locator('[data-stat="weekly"]')).toHaveCount(1)
