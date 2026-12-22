@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.68.1](https://github.com/fabkho/libellus/compare/v1.67.0...v1.68.1) (2026-12-22)
+
+
+### Features
+
+* **goals:** add weekly pages and yearly books reading goals
+
+
+### Fixes
+
+* **goals:** show only whether reading goals are on in Settings
+* **web:** restore service worker update activation
+* **import:** guard ISBN lookups against conflicting works and languages
+
 ## [1.68.0](https://github.com/fabkho/libellus/compare/v1.67.0...v1.68.0) (2026-12-22)
 
 
