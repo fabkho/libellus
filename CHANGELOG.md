@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.67.0](https://github.com/fabkho/libellus/compare/v1.66.0...v1.67.0) (2026-12-22)
+
+
+### Features
+
+* **home:** add one-time feature intro for reading stats and goal ([#735](https://github.com/fabkho/libellus/issues/735)) ([d46c6af](https://github.com/fabkho/libellus/commit/d46c6af5f708d45e492c9b4eb03cc9ec91803d3b))
+
 ## [1.66.0](https://github.com/fabkho/libellus/compare/v1.65.0...v1.66.0) (2026-12-22)
 
 
