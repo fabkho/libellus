@@ -12,18 +12,21 @@ small (SPEC.md, "Non-goals").
 
 Public GitHub Issues stay open for reports from external contributors. Work owned by the project
 (owner tasks, internal notes, member feedback and anything that involves private context) lives in
-the private Linear team **ENG**; see [docs/OPERATIONS.md, Issue tracking (Linear)](docs/OPERATIONS.md#issue-tracking-linear).
+Linear team **ENG**, which is workspace-private (see
+[docs/OPERATIONS.md, Issue tracking (Linear)](docs/OPERATIONS.md#issue-tracking-linear)).
 External contributors do not need Linear access and can report bugs and feature requests on GitHub
 as before.
 
 When a pull request addresses a Linear issue, put the magic word in the pull request body on its own
-line: `Fixes ENG-123` closes the issue on merge, and `Refs ENG-123` links it without closing. The
-branch name `eng-<number>-short` (for example `eng-42-fix-search`) is optional but makes the
-connection easy to spot.
+line: `Fixes ENG-123` closes the issue on merge; `Refs ENG-123` links it without closing but may
+still trigger configured state transitions; `Related to ENG-123` is relation-only. For a relation-only
+or sensitive pull request, omit the `ENG-N` ID from the public branch name, title and commits and use
+only the explicit body relation, or link the pull request from Linear only. Public `ENG-N` references
+belong only on sanitized, explicitly safe engineering issues.
 
 Do not put member identities, private feedback, email addresses or secrets into public GitHub
-issues, pull requests or comments. Move that material to Linear, or better, leave it in the owner
-inbox where it already lives.
+issues, pull requests or comments, and never copy them into Linear either. Leave member feedback in
+the owner inbox where it already lives.
 
 Working on the code:
 
