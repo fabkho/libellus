@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
+import { createHomeReadingStats } from '../app/data/homeReadingStats'
 import { createLibrary } from '../app/data/library'
 import { addDays } from '../app/utils/dates'
 import { bookDays, dayBook, utcToday } from '../tests/support/progressDays'
 import { expect, test } from './fixtures'
-import { signedIn } from './support'
+import { openSettings, reopen, signedIn } from './support'
 
 // The dates sent by the browser and the fixtures agree even when the runner is not in UTC.
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
@@ -22,18 +23,18 @@ async function logPages(page: Page, value: number) {
   await expect(page.getByTestId('progress')).toBeHidden()
 }
 
-test('an optional goal follows pages logged on Home and can be turned off', async ({ page }) => {
-  const member = await signedIn(page)
+test('an optional goal follows pages logged on Home and can be turned off', async ({ page: initial }) => {
+  const member = await signedIn(initial)
   const library = createLibrary(member.client)
   const today = utcToday()
   const entry = await library.addToLibrary(dayBook('Under the reading lamp', 300), { status: 'reading', startedOn: today })
   expect(entry.error).toBeNull()
-  await page.reload()
+  const page = await reopen(initial)
   await expect(page.getByTestId('home.readingCard')).toHaveCount(1)
   const stats = page.getByTestId('home.stats')
   await expect(stats).toHaveCount(0)
 
-  await page.goto('/profile/settings')
+  await openSettings(page)
   await openGoal(page)
   const input = page.getByTestId('readingGoal.input')
   const save = page.getByTestId('readingGoal.action')
@@ -53,7 +54,7 @@ test('an optional goal follows pages logged on Home and can be turned off', asyn
   await page.getByTestId('home.undo').click()
   await expect(stats).toHaveText('15 pages left today')
 
-  await page.goto('/profile/settings')
+  await openSettings(page)
   await openGoal(page)
   await expect(input).toHaveValue('30')
   await page.getByTestId('readingGoal.clear').click()
@@ -66,7 +67,7 @@ test('the goal sheet retries a failed read without treating it as off', async ({
   await signedIn(page)
   const goalsUrl = '**/rest/v1/reading_goals?*'
   await page.route(goalsUrl, (route) => route.fulfill({ json: {}, status: 400 }))
-  await page.goto('/profile/settings')
+  await openSettings(page)
   await page.getByTestId('profile.readingGoal').click()
   const retry = page.getByTestId('readingGoal.retry')
   await expect(retry).toBeVisible()
@@ -78,17 +79,44 @@ test('the goal sheet retries a failed read without treating it as off', async ({
   await expect(page.getByTestId('readingGoal.input')).toBeVisible()
 })
 
-test('a dated finish fills a free slot and falls away at local midnight without a reload', async ({ page }) => {
+test('a cached goal cannot be saved after a failed refresh or become a draft on retry', async ({ page }) => {
+  const member = await signedIn(page)
+  const repo = createHomeReadingStats(member.client, { online: () => true })
+  expect(await repo.saveGoal(member.id, 30)).toBe(true)
+  await openSettings(page)
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day')
+  await page.getByTestId('settings.back').click()
+  await expect(page).toHaveURL(/\/profile\/?$/)
+
+  // Another device changed the goal. The first refresh fails, the retry succeeds.
+  expect(await repo.saveGoal(member.id, 60)).toBe(true)
+  const goalsUrl = '**/rest/v1/reading_goals?*'
+  await page.route(goalsUrl, (route) => route.fulfill({ json: {}, status: 400 }))
+  await openSettings(page)
+  await page.getByTestId('profile.readingGoal').click()
+  const retry = page.getByTestId('readingGoal.retry')
+  const save = page.getByTestId('readingGoal.action')
+  await expect(retry).toBeVisible()
+  await expect(save).toBeDisabled()
+  await expect(page.getByTestId('readingGoal.input')).toHaveCount(0)
+
+  await page.unroute(goalsUrl)
+  await retry.click()
+  await expect(page.getByTestId('readingGoal.input')).toHaveValue('60')
+  await expect(save).toBeDisabled()
+})
+
+test('a dated finish fills a free slot and falls away at local midnight without a reload', async ({ page: initial }) => {
   // Keep the fake clock behind the real one so it doesn't expire the sign-in token.
   const today = addDays(utcToday(), -1)
-  const member = await signedIn(page)
+  const member = await signedIn(initial)
   const library = createLibrary(member.client)
   const entry = await library.addToLibrary(dayBook('Ends before midnight', 240), { status: 'reading', startedOn: today })
   expect(entry.error).toBeNull()
   expect((await library.finish(entry.data!.id, { endedOn: today })).error).toBeNull()
 
-  await page.clock.install({ time: new Date(`${today}T23:59:15Z`) })
-  await page.reload()
+  await initial.clock.install({ time: new Date(`${today}T23:59:15Z`) })
+  const page = await reopen(initial)
   const stats = page.getByTestId('home.stats')
   await expect(stats).toHaveText('Finished a book today')
   await expect(page.getByTestId('home.title').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-testid', 'home.stats')
@@ -96,10 +124,10 @@ test('a dated finish fills a free slot and falls away at local midnight without 
   await expect(stats).toHaveCount(0)
 })
 
-test('pages and streak take the two slots ahead of a finish, even on a narrow phone', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  await page.addInitScript(() => localStorage.setItem('libellus-theme', 'dark'))
-  const member = await signedIn(page)
+test('pages and streak take the two slots ahead of a finish, even on a narrow phone', async ({ page: initial, context }) => {
+  await initial.setViewportSize({ width: 320, height: 844 })
+  await context.addInitScript(() => localStorage.setItem('libellus-theme', 'dark'))
+  const member = await signedIn(initial)
   const library = createLibrary(member.client)
   const today = utcToday()
   const yesterday = addDays(today, -1)
@@ -112,7 +140,8 @@ test('pages and streak take the two slots ahead of a finish, even on a narrow ph
   expect(finished.error).toBeNull()
   expect((await library.finish(finished.data!.id, { endedOn: today })).error).toBeNull()
 
-  await page.reload()
+  const page = await reopen(initial)
+  await page.setViewportSize({ width: 320, height: 844 })
   const stats = page.getByTestId('home.stats')
   await expect(stats.getByRole('listitem')).toHaveText(['32 pages logged today', '2-day streak'])
   expect(await stats.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true)

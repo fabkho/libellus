@@ -2,6 +2,7 @@ create table public.reading_progress_days (
   day date not null,
   end_page integer,
   end_percent smallint,
+  logged_pages bigint default 0 not null,
   session_id uuid not null,
   start_page integer,
   start_percent smallint,

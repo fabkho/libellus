@@ -74,7 +74,7 @@ export const useHomeReadingStatsStore = defineStore('homeReadingStats', () => {
 
   async function saveGoal(pages: number | null): Promise<boolean> {
     const id = member.value
-    if (!id || !repo || !online.value || loadingGoal.value || savingGoal.value || goal.value === undefined || pages === goal.value) return false
+    if (!id || !repo || !online.value || loadingGoal.value || goalLoadFailed.value || savingGoal.value || goal.value === undefined || pages === goal.value) return false
     savingGoal.value = true
     const saved = await repo.saveGoal(id, pages)
     if (id !== member.value) return false

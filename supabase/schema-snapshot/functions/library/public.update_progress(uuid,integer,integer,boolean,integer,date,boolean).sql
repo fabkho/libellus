@@ -94,11 +94,15 @@ begin
       return v_session;
     end if;
     insert into public.reading_progress_days as d
-           (session_id, day, start_page, start_percent, end_page, end_percent)
-    values (v_session.id, v_day, v_before.progress_page, v_before.progress_percent, v_page, v_percent)
+           (session_id, day, start_page, start_percent, end_page, end_percent, logged_pages)
+    values (v_session.id, v_day, v_before.progress_page, v_before.progress_percent, v_page, v_percent,
+      case when v_page is not null and v_before.progress_percent is null then
+        v_page::bigint - coalesce(public.clamp_progress_page(v_before.progress_page, v_page_count), 0)
+      else 0 end)
     on conflict (session_id, day) do update
        set end_page = excluded.end_page,
            end_percent = excluded.end_percent,
+           logged_pages = d.logged_pages + excluded.logged_pages,
            updated_at = now()
     returning * into v_row;
     -- A day that ends where it started (none counts as page or percent 0) read nothing.

@@ -7,18 +7,19 @@ const { t, locale } = useI18n()
 const store = useHomeReadingStatsStore()
 const online = useOnline()
 const open = ref(false)
-const draft = ref('')
+const edited = ref<string | null>(null)
+const draft = computed({
+  get: () => edited.value ?? (store.goal == null ? '' : String(store.goal)),
+  set: (value: string) => { edited.value = value },
+})
 const saveFailed = ref(false)
 const retry = ref(0)
 const inputId = useId()
 const parsed = computed(() => dailyGoalOf(draft.value))
 const validChange = computed(() => parsed.value !== null && store.goal !== undefined && parsed.value !== store.goal)
-const canSave = computed(() => online.value && !store.loadingGoal && !store.savingGoal)
+const canSave = computed(() => online.value && !store.loadingGoal && !store.goalLoadFailed && !store.savingGoal)
 
 watch(() => store.member, () => { open.value = false })
-watch(() => store.goal, (goal, previous) => {
-  if (previous === undefined) draft.value = goal == null ? '' : String(goal)
-})
 
 // Read once for the row, and retry after a load failure or a lost connection.
 watch([() => store.member, online, retry], (_, __, onCleanup) => {
@@ -28,7 +29,7 @@ watch([() => store.member, online, retry], (_, __, onCleanup) => {
 }, { immediate: true })
 
 function edit() {
-  draft.value = store.goal == null ? '' : String(store.goal)
+  edited.value = null
   saveFailed.value = false
   open.value = true
 }
@@ -66,7 +67,7 @@ function submit() {
     <form class="flex flex-col gap-md pt-xs pb-lg" novalidate @submit.prevent="submit">
       <p class="text-subhead text-ink-muted">{{ t('readingGoal.hint') }}</p>
       <p v-if="store.loadingGoal" class="text-footnote text-ink-muted" role="status">{{ t('readingGoal.loading') }}</p>
-      <template v-else-if="store.goal === undefined">
+      <template v-else-if="store.goal === undefined || store.goalLoadFailed">
         <p v-if="!online" class="text-footnote text-ink-muted" role="status">{{ t('common.offline') }}</p>
         <template v-else-if="store.goalLoadFailed">
           <p class="text-footnote text-error" role="alert">{{ t('readingGoal.loadError') }}</p>

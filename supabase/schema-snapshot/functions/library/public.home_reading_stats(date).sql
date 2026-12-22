@@ -43,12 +43,17 @@ AS $function$
   )
   select
     (
-      select coalesce(sum(d.end_page - coalesce(d.start_page, 0)), 0)
+      -- A day edit may move the start forward. Credit no more than the remaining
+      -- exact page span, without erasing logged pages if that edit is undone.
+      select coalesce(sum(greatest(0, case
+        when d.start_percent is null and d.end_page is not null
+          then least(d.logged_pages, d.end_page::bigint - coalesce(d.start_page, 0))
+        else d.logged_pages
+      end)), 0)::bigint
       from public.reading_progress_days d
       join public.reading_sessions s on s.id = d.session_id
       join public.library_entries e on e.id = s.entry_id
-      where e.member_id = owner.id and d.day = p_today and d.start_percent is null
-        and d.end_page > coalesce(d.start_page, 0)
+      where e.member_id = owner.id and d.day = p_today and d.logged_pages > 0
     ),
     (select count(*)::integer from streak where active),
     (

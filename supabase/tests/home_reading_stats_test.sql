@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 insert into public.invite_codes (code, label, max_uses) values ('T-HERO', 'Home stats test', 2);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data,
@@ -51,9 +51,12 @@ select id as friend_read from public.reading_sessions where entry_id = :'friend_
 -- correction, a mixed-unit update, and another member's update on the same book.
 insert into public.reading_progress_days (session_id, day, start_percent, end_percent)
 select :'read', :'today'::date - n, 95 - n, 96 - n from generate_series(1, 60) n;
-insert into public.reading_progress_days (session_id, day, start_page, end_page) values
-  (:'other_read', :'today', 40, 55), (:'read', :'today', 60, 55),
-  (:'friend_read', :'today', null, 85);
+insert into public.reading_progress_days (session_id, day, start_page, end_page, logged_pages) values
+  (:'other_read', :'today', 40, 55, 15), (:'read', :'today', 60, 55, -5),
+  (:'friend_read', :'today', null, 85, 85);
+-- A pre-feature page-shaped log lacks the provenance to award exact pages.
+insert into public.reading_progress_days (session_id, day, start_page, end_page)
+values (:'other_read', :'today'::date - 1, 25, 40);
 -- Catalogue page counts are positive integers without a smaller upper bound.
 insert into public.reading_progress_days (session_id, day, start_percent, end_page)
 values (:'mixed_read', :'today', 25, 25000001);
@@ -66,6 +69,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'reader', 'role', 'authenticated')::text, true);
 select results_eq(format('select * from public.home_reading_stats(%L)', :'today'),
   'values (15::bigint, 61, 2::bigint, 30)', 'private and hidden reads count, exact page gains only, dated rereads count');
+select is((select pages_today from public.home_reading_stats(:'today'::date - 1)), 0::bigint,
+  'a historical log without exact page deltas does not award page credit');
 select results_eq(format('select * from public.home_reading_stats(%L)', :'today'::date + 1),
   'values (0::bigint, 61, 0::bigint, 30)', 'tomorrow resets pages and finishes, leaving the streak active');
 select is((select streak_days from public.home_reading_stats(:'today'::date + 2)), 0, 'a missed calendar day ends the streak');

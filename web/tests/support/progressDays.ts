@@ -36,11 +36,12 @@ export function dayBook(title: string, pageCount: number | null): BookSnapshot {
 export async function bookDays(session: string, rows: [ago: number, start: number | null, end: number][], current: number | null) {
   const today = utcToday()
   for (const [ago, start, end] of rows) {
-    await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, $3, $4)', [
+    await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page, logged_pages) values ($1, $2, $3, $4, $5)', [
       session,
       addDays(today, -ago),
       start,
       end,
+      end - (start ?? 0),
     ])
   }
   if (current === null) return
