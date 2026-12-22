@@ -7,6 +7,7 @@ import { signUpMember } from '../../tests/support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueEditionKey } from '../../tests/support/stack'
 import { expect, test } from '../fixtures'
 import { handSession, sessionStorageInMemory, untilStill } from '../support'
+import { seedFeatureIntroSeen } from '../support/feature-intro'
 
 /**
  * One Book, one cover (docs/plans/covers-consistency.md): a list row and the Book's page show the
@@ -110,6 +111,7 @@ function snapshot(title: string, coverId: number | null): BookSnapshot {
 async function member(page: Page) {
   const { kept, storage } = sessionStorageInMemory()
   const signedUp = await signUpMember(storage)
+  await seedFeatureIntroSeen(page, signedUp.id)
   await handSession(page, kept)
   return signedUp
 }

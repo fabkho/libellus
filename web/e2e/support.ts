@@ -10,6 +10,7 @@ import { createAuth } from '../app/data/auth'
 import { signUpMember } from '../tests/support/member'
 import { emailCooldown, mailCount, newClient, readMailedCode, sql } from '../tests/support/stack'
 import { shelfOwner } from './shelfOwner'
+import { seedFeatureIntroSeen } from './support/feature-intro'
 
 /**
  * Answers every source behind search from the recordings: Apple
@@ -117,6 +118,7 @@ export async function signedIn(
   }
   const { kept, storage } = sessionStorageInMemory()
   const member = await signUpMember(storage)
+  await seedFeatureIntroSeen(page, member.id)
   if (!throughTheScreens) await handSession(page, kept)
   if (!importHint) {
     await page.addInitScript(
@@ -185,6 +187,7 @@ export async function signedInAsOwner(page: Page) {
   const auth = createAuth(newClient(storage))
   const verified = await signInOwner(auth, owner.email)
   if (verified.error) throw new Error(`The owner could not sign in: ${verified.error}`)
+  await seedFeatureIntroSeen(page, owner.id)
   await handSession(page, kept)
   await page.goto('/')
   await expect(page.getByTestId('home.title')).toBeVisible()

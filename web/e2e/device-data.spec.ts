@@ -4,6 +4,7 @@ import { signUpMember } from '../tests/support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
 import { goto, handSession, recordedApple, sessionStorageInMemory, signedIn, untilStill } from './support'
+import { seedFeatureIntroSeen } from './support/feature-intro'
 
 /**
  * What survives a sign-out and a dead session (security round F10, F11): a session whose refresh
@@ -116,6 +117,7 @@ test('a session that died is forgotten, and the next member on the device sees n
   const ben = await signUpMember(storage)
   const benBook = book('Ben’s own book', 'Ben Plain')
   await createLibrary(ben.client).addToLibrary(benBook, { status: 'want_to_read' })
+  await seedFeatureIntroSeen(page, ben.id)
   await handSession(page, kept)
   await goto(page, '/library')
   await expect(page.getByTestId('library.entry').filter({ hasText: benBook.title })).toBeVisible()

@@ -2959,5 +2959,21 @@
         "copied": "Kopiert"
       }
     }
+  },
+  "featureIntro": {
+    "eyebrow": "Zwei Tipps",
+    "title": "Gut zu wissen",
+    "close": "Tipps schließen",
+    "action": "Bring mich hin",
+    "tips": {
+      "stats": {
+        "title": "Deine private Lesestatistik",
+        "text": "Unter der Begrüßung auf der Startseite stehen jetzt heute gelesene Seiten, deine Leseserie und heute beendete Bücher. Trifft nichts davon zu, wird nichts angezeigt."
+      },
+      "goal": {
+        "title": "Ein tägliches Leseziel",
+        "text": "Lege unter Einstellungen → Konto optional eine Seitenzahl pro Tag fest. Die Startseite zeigt dann, wie viele Seiten heute noch fehlen."
+      }
+    }
   }
 }

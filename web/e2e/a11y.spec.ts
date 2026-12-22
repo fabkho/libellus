@@ -9,6 +9,7 @@ import { emailCooldown, readMailedCode, runTitle, sql, TEST_PUBLISHER, uniqueApp
 import { test } from './fixtures'
 import { seedHome } from './bookOpenSeed'
 import { endFromBook, expectAccessible, goto, openProfile, openSettings, recordedApple, signedIn, untilStill } from './support'
+import { seedFeatureIntroSeen } from './support/feature-intro'
 
 /**
  * Accessibility (docs/ACCESSIBILITY.md): axe-core over the screens and sheets of the critical paths
@@ -134,6 +135,7 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await expectAccessible(page, 'sign up')
 
     const member = await signUpMember()
+    await seedFeatureIntroSeen(page, member.id)
     await emailCooldown()
     await page.goto('/sign-in')
     await expect(page.getByTestId('signIn.title')).toBeVisible()

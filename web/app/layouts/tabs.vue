@@ -25,8 +25,19 @@
 //
 // `main`, with the header in it, is the page (`data-flight="page"`): what fades when a
 // cover flies into a book page and back (ShellBookFlight, docs/MOTION.md).
+import FeatureIntroSheet from '~/components/shell/FeatureIntroSheet.vue'
+import { useFeatureIntro } from '~/composables/useFeatureIntro'
+import { currentFeatureIntroId, featureIntroActionTarget, featureIntroCopy } from '~/copy/featureIntro'
+import { useLibraryStore } from '~/stores/library'
+import { useSearchStore } from '~/stores/search'
+import { useSessionStore } from '~/stores/session'
+import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
+
 const { t, locale } = useI18n()
 const route = useRoute()
+const session = useSessionStore()
+const library = useLibraryStore()
+const search = useSearchStore()
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
 useLaunch()
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
@@ -34,12 +45,53 @@ useShelfPreload()
 // What's new after an update, once per device (composables/useWhatsNew.ts). Not over a shortcut or a
 // share the app was opened with (`/?search=1`, …): those asked for something else first.
 const whatsNew = useWhatsNew()
-onMounted(() => {
-  if (Object.keys(route.query).length === 0) whatsNew.check()
-})
-
 const screen = computed(() => String(route.meta.screen ?? 'home'))
 const pushed = computed(() => Boolean(route.meta.pushed))
+// The one-time feature intro (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once for this member and
+// device on Home, once the session and Home's Library are ready, not over a launch shortcut (route query) and never
+// while What's New or any other sheet is on screen. A new intro id is seen independently of What's New's marker.
+const featureIntro = useFeatureIntro()
+const modalShown = useModalShown()
+const introOpen = ref(false)
+const introChecked = ref(false)
+const memberId = computed(() => session.member?.id ?? null)
+const featureIntroDef = computed(() => featureIntroCopy(t))
+const onHome = computed(() => screen.value === 'home' && !pushed.value)
+const launchQuiet = computed(() => Object.keys(route.query).length === 0)
+// A launch shortcut (`/?search=1`, `/?progress=1`) strips its query at once (useLaunch); remember that it asked for
+// something else until Home is visited again, so the intro never opens over the shortcut's own destination.
+const launchShortcut = ref(route.query[LAUNCH_SEARCH] !== undefined || route.query[LAUNCH_PROGRESS] !== undefined)
+watch(
+  () => route.query,
+  (query) => {
+    if (query[LAUNCH_SEARCH] !== undefined || query[LAUNCH_PROGRESS] !== undefined) launchShortcut.value = true
+  },
+)
+watch(onHome, (home) => {
+  if (!home) launchShortcut.value = false
+})
+onMounted(async () => {
+  if (launchQuiet.value) whatsNew.check()
+  await nextTick()
+  introChecked.value = true
+})
+watch(
+  [memberId, onHome, launchQuiet, launchShortcut, () => search.isOpen, () => library.loaded, () => whatsNew.open.value, () => modalShown.value, introChecked, introOpen],
+  ([id, home, quiet, shortcut, searchOpen, loaded, whatsNewOpen, modal, checked, alreadyOpen]) => {
+    if (alreadyOpen || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || whatsNewOpen || modal) return
+    if (!featureIntro.beenSeen(currentFeatureIntroId, id)) introOpen.value = true
+  },
+  { immediate: true },
+)
+function dismissFeatureIntro() {
+  if (!memberId.value) return
+  featureIntro.markSeen(currentFeatureIntroId, memberId.value)
+  introOpen.value = false
+}
+function openReadingGoal() {
+  dismissFeatureIntro()
+  void navigateTo(featureIntroActionTarget())
+}
 // A tab's own button beside the avatar (`headerAction` in its page meta: the Friends tab's People).
 const headerAction = computed(
   () => route.meta.headerAction as { icon: 'people'; label: string; to: string; testid: string } | undefined,
@@ -94,6 +146,7 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     <BookProgressSheet />
     <BookAbandonSheet />
     <ShellWhatsNewSheet />
+    <FeatureIntroSheet v-if="memberId" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="openReadingGoal" />
   </div>
 </template>
 

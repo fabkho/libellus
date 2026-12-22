@@ -2959,5 +2959,21 @@
         "copied": "Copied"
       }
     }
+  },
+  "featureIntro": {
+    "eyebrow": "Two tips",
+    "title": "Good to know",
+    "close": "Close tips",
+    "action": "Get me there",
+    "tips": {
+      "stats": {
+        "title": "Your private reading stats",
+        "text": "Pages logged today, a reading streak and books finished today now show on Home under your greeting. When none apply, nothing is shown."
+      },
+      "goal": {
+        "title": "A daily reading goal",
+        "text": "Set an optional pages-per-day target in Settings → Account. Home then shows how many pages are left today."
+      }
+    }
   }
 }
