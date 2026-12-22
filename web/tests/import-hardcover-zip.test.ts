@@ -3,7 +3,7 @@ import Papa from 'papaparse'
 import { strToU8, unzip, zipSync } from 'fflate'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { startImportJob } from '@/data/importJob'
-import { importArguments } from '@/data/bookImport'
+import { findEdition, importArguments } from '@/data/bookImport'
 import { parseExport } from '@/data/import/detect'
 import { hardcoverAdapter } from '@/data/import/hardcover'
 import { COVER_HINT_MIN_SIDE, judgeCover, LIST_LIMITS, limitLists, mapHardcoverExport, readHardcoverZip, ZIP_LIMITS } from '@/data/import/hardcoverZip'
@@ -394,6 +394,76 @@ describe('the mapping of a library book', () => {
       expect(row('Edition from read')).toMatchObject({ isbn13: testIsbn(901), pageCount: 444, publisher: 'Read Press', year: 2012 })
       expect(row('Edition default')).toMatchObject({ isbn13: testIsbn(902), pageCount: 555, language: 'de', publisher: 'Default Press' })
       expect(row('Edition foreign')).toMatchObject({ isbn13: null, pageCount: null, publisher: null })
+    })
+
+    it('does not accept an edition whose book_id is null', async () => {
+      const small = new Account()
+      const works = small.book({ title: 'Test Book: Null edition', authors: ['Nora Null'] })
+      const edition = small.edition(works, { isbn13: testIsbn(950), pages: 123, language: 'de', publisher: 'Null Press' })
+      small.shelve(works, { status: 1, edition })
+      small.records().editions!.find((rec) => rec.id === edition)!.book_id = null
+      const book = (await mapped(small)).books.find((one) => one.sourceId === String(works))
+      expect(book).toMatchObject({ title: 'Test Book: Null edition', authors: ['Nora Null'], isbn13: null, pageCount: null, language: null, publisher: null })
+    })
+
+    it('keeps the row\'s own source metadata for an edition whose ISBN resolves elsewhere', async () => {
+      const small = new Account()
+      const works = small.book({ title: 'The Count of Monte Cristo', authors: ['Alexandre Dumas'] })
+      const edition = small.edition(works, {
+        isbn13: '9789060102275',
+        pages: 1276,
+        language: 'en',
+        publisher: 'Penguin Classics',
+        year: 2003,
+      })
+      small.shelve(works, { status: 1, edition })
+      const book = (await mapped(small)).books.find((one) => one.sourceId === String(works))
+      // The sanitized ENG-9 fixture: the row keeps the export's own title/author/language/pages; the bad ISBN is not overwritten in the row.
+      expect(book).toMatchObject({
+        title: 'The Count of Monte Cristo',
+        authors: ['Alexandre Dumas'],
+        language: 'en',
+        isbn13: '9789060102275',
+        pageCount: 1276,
+        publisher: 'Penguin Classics',
+        year: 2003,
+      })
+      // Matching the ISBN that belongs to Elzelina does not replace the row's metadata: it falls back to a private Manual book, flagged.
+      const matched = await findEdition(book!, {
+        catalogue: { search: async () => [] },
+        search: {
+          lookupIsbn: async () => ({
+            title: 'Elzelina',
+            authors: ['Jo van Ammers-Küller'],
+            isbn13: '9789060102275',
+            isbn10: null,
+            pageCount: 320,
+            year: 1971,
+            language: 'nl',
+            publisher: null,
+            description: null,
+            coverUrl: 'https://example.test/elzelina.jpg',
+            coverThumbhash: null,
+            coverColors: null,
+            source: 'google' as const,
+            appleId: null,
+            openLibraryEditionKey: null,
+            openLibraryWorkKey: null,
+          }),
+          search: async () => ({ results: [], pending: false, failed: false, editions: [] }),
+        },
+      })
+      expect(matched.via).toBeNull()
+      expect(matched.isbnConflict).toBe(true)
+      expect(matched.book).toMatchObject({
+        title: 'The Count of Monte Cristo',
+        authors: ['Alexandre Dumas'],
+        language: 'en',
+        source: 'manual',
+        isbn13: null,
+        pageCount: 1276,
+        publisher: 'Penguin Classics',
+      })
     })
 
     it('no edition at all: the book’s own pages and year', () => {

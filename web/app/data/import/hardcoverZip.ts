@@ -529,7 +529,9 @@ function seriesOf(index: Index, bookId: number): string | null {
 function pickEdition(index: Index, bookId: number, candidates: readonly (number | null)[]): Edition | null {
   for (const id of candidates) {
     const rec = id === null ? undefined : index.editions.get(id)
-    if (rec && (whole(rec.book_id) === null || whole(rec.book_id) === bookId)) return { rec, id: id! }
+    // An edition keyed to no book cannot be confirmed as this row's: a malformed export record must not attach its
+    // ISBN, pages or language to the wrong book before the lookup runs.
+    if (rec && whole(rec.book_id) === bookId) return { rec, id: id! }
   }
   return null
 }

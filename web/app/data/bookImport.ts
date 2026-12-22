@@ -9,7 +9,7 @@ import { languageFits, mergeCover } from './coverFill.ts'
 import { type Candidate, type GenreLabel, type MergeSource, mergeGenreLabels, mergeSources } from './mergeBook.ts'
 import { abortError, type FetchLike } from './fetching.ts'
 import { editionSignature } from './editions.ts'
-import { bookFromRow, editionFit, isEbookBinding, isSameWork, nearEditions, otherLanguage, probablyGerman, rankEditions } from './import/editions.ts'
+import { bookFromRow, editionFit, isEbookBinding, isSameWork, languageCode, nearEditions, otherLanguage, probablyGerman, rankEditions } from './import/editions.ts'
 import { dnbQuestion, FREE_SOURCES, questionsFor } from './import/queries.ts'
 import type { ImportBook, ImportProblem } from './import/rows.ts'
 import { bookToRow, mapLibraryError, type LibraryErrorCode, type Result, type WriteOptions } from './library.ts'
@@ -121,6 +121,12 @@ export type Edition = {
   catalogueOnly?: boolean
   /** Only Goodreads knew the book (the file's own book id): its cover, and nothing else, came from there. */
   goodreadsOnly?: boolean
+  /** Its ISBN resolved to another work: not taken as the edition; the row falls back to its own work and is flagged. */
+  isbnConflict?: boolean
+  /** Its ISBN resolved to the same work in another language than the row's: not taken as exact; the row is flagged. */
+  languageConflict?: boolean
+  /** The row's language, shown/kept when the matched Catalogue Book has none (a shared Book is never changed). */
+  languageFallback?: string | null
   /**
    * The raw genre labels the sources gave the edition and its work's other editions (`mergeGenreLabels`, with their
    * sources): collected for the Book, not stored yet and not mapped onto the app's genre list.
@@ -386,6 +392,13 @@ async function inRowLanguage(row: ImportBook, found: TitleCandidates, lookups: L
 export async function findEdition(row: ImportBook, lookups: Lookups, signal?: AbortSignal): Promise<Edition> {
   return withGenres(await editionOf(row, lookups, signal))
 }
+/** The row's language when a found snapshot has none: fills the snapshot, never a shared Catalogue Book (it keeps a display fallback). */
+function withRowLanguage(row: Pick<ImportBook, 'language'>, book: Book | BookSnapshot): { book: Book | BookSnapshot; languageFallback?: string } {
+  const wanted = languageCode(row.language)
+  if (!wanted || languageCode(book.language)) return { book }
+  if ('id' in book) return { book, languageFallback: wanted }
+  return { book: { ...book, language: wanted } }
+}
 
 async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal): Promise<Edition> {
   let unsure = false
@@ -402,9 +415,27 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
     return ask((s) => lookups.search.lookupIsbn(isbn, { signal: s, strict: true }))
   }
 
-  const exact = row.isbn13 ? await byIsbn(row.isbn13) : null
+  const rawExact = row.isbn13 ? await byIsbn(row.isbn13) : null
+  let isbnConflict = false
+  let languageConflict = false
+  let exact: Book | BookSnapshot | null = null
+  if (rawExact) {
+    // An ISBN result is the row's edition only when it is the row's work and language. Otherwise it is a
+    // conflict (the book keyed by that ISBN is another work, or its foreign edition): never accept it as exact.
+    if (!isSameWork(row, rawExact)) isbnConflict = true
+    else if (otherLanguage(row, rawExact)) languageConflict = true
+    else exact = rawExact
+  }
+  const conflicts = {
+    ...(isbnConflict ? { isbnConflict: true } : {}),
+    ...(languageConflict ? { languageConflict: true } : {}),
+  }
+  const exactFit = exact ? withRowLanguage(row, exact) : null
+  const exactFields = exactFit
+    ? { book: exactFit.book, ...(exactFit.languageFallback ? { languageFallback: exactFit.languageFallback } : {}), ...conflicts }
+    : null
   // The very edition, with its own cover: nothing more to ask.
-  if (exact?.coverUrl) return { book: exact, via: 'isbn', unsure: false, ...(!external ? { catalogueOnly: true } : {}) }
+  if (exactFields?.book.coverUrl) return { ...exactFields, via: 'isbn', unsure: false, ...(!external ? { catalogueOnly: true } : {}) }
   // An ISBN lookup that could not be told is asked again at the end; the work found meanwhile stands.
   const pending = unsure
 
@@ -416,10 +447,20 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
   if (catalogued.sure) {
     const alternatives = catalogued.same.slice(0, ALTERNATIVES_KEPT)
     const near = catalogued.near.slice(0, NEAR_KEPT)
-    if (exact) {
-      return withLentCover({ book: exact, via: 'isbn', unsure: false, alternatives, near, ...(!external ? { catalogueOnly: true } : {}) }, coverLender(row, exact, alternatives))
+    if (exactFields) {
+      return withLentCover({ ...exactFields, via: 'isbn', unsure: false, alternatives, near, ...(!external ? { catalogueOnly: true } : {}) }, coverLender(row, exactFields.book, alternatives))
     }
-    const matched: Edition = { book: catalogued.sure, via: 'title', unsure: false, alternatives, near, ...(!external ? { catalogueOnly: true } : {}) }
+    const fitted = withRowLanguage(row, catalogued.sure)
+    const matched: Edition = {
+      book: fitted.book,
+      ...(fitted.languageFallback ? { languageFallback: fitted.languageFallback } : {}),
+      via: 'title',
+      unsure: false,
+      alternatives,
+      near,
+      ...conflicts,
+      ...(!external ? { catalogueOnly: true } : {}),
+    }
     return pending ? { ...matched, retry: true } : matched
   }
 
@@ -428,12 +469,14 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
   const found = await inRowLanguage(row, titled, lookups, asker(lookups, signal, () => {}))
   const alternatives = found.same.slice(0, ALTERNATIVES_KEPT)
   const near = found.near.slice(0, NEAR_KEPT)
-  if (exact) {
+  if (exactFields) {
     // The very edition, without a cover of its own: the work's best one is lent (its ebook first). Its edition is
     // sure; a cover still missing is the cover fill's to find (data/coverFill.ts), the row a look meanwhile.
-    return withLentCover({ book: exact, via: 'isbn', unsure: false, alternatives, near }, coverLender(row, exact, alternatives))
+    return withLentCover({ ...exactFields, via: 'isbn', unsure: false, alternatives, near }, coverLender(row, exactFields.book, alternatives))
   }
-  const best = found.same[0]
+  // A same-work ISBN in another language: prefer a same-language edition the title search found; when there is
+  // none, fall through to the row's own metadata rather than show the foreign edition.
+  const best = languageConflict ? (found.same.find((book) => !otherLanguage(row, book)) ?? null) : found.same[0]
   if (best) {
     // A real Book of the work, any format, before the file's own row (also for an ISBN no source knows). Found while
     // a source did not answer, it stands only when nothing better can come: its own cover, the row's language, and
@@ -441,13 +484,33 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
     // Found while a source did not answer: it stands when it will do (a cover shown, the row's language: any format is
     // fine), and is asked again for better (the exact edition, the ebook); without that, the row is unsure.
     const waiting = pending || found.incomplete
-    const matched = withLentCover({ book: best, via: 'title', unsure: false, alternatives, near }, coverLender(row, best, alternatives))
+    const fitted = withRowLanguage(row, best)
+    const matched = withLentCover(
+      {
+        book: fitted.book,
+        ...(fitted.languageFallback ? { languageFallback: fitted.languageFallback } : {}),
+        via: 'title',
+        unsure: false,
+        alternatives,
+        near,
+        ...conflicts,
+      },
+      coverLender(row, fitted.book, alternatives),
+    )
     const willDo = Boolean((matched.coverFrom ?? matched.book).coverUrl) && !otherLanguage(row, best)
     if (!waiting) return matched
     if (!willDo) return { ...matched, unsure: true }
     return pending || !settled(row, best) ? { ...matched, retry: true } : matched
   }
-  const edition: Edition = { book: bookFromRow(row), via: null, unsure: pending || found.incomplete, alternatives, near }
+  // A conflicting ISBN falls back to the member's own Manual book (no ISBN), never the conflicting shared Book.
+  const edition: Edition = {
+    book: bookFromRow(row, { keepIsbn: !(isbnConflict || languageConflict) }),
+    via: null,
+    unsure: pending || found.incomplete,
+    alternatives,
+    near,
+    ...conflicts,
+  }
   if (edition.unsure || !lookups.goodreads || row.source !== 'goodreads') return edition
   // The last resort: Goodreads' cover of the file's own book (its id, else its title and author).
   const answer = await ask((s) => lookups.goodreads!({ title: row.title, authors: row.authors, isbn13: row.isbn13, goodreadsBookId: row.sourceId }, s))
@@ -461,9 +524,15 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
  * file"): the `import` Book of its ISBN or the member's own Manual book, an
  * ISBN no source knows keeping the best edition's cover, as the match does.
  */
-export function fileEdition(row: ImportBook, alternatives: readonly (Book | BookSnapshot)[] = []): Edition {
-  const own = bookFromRow(row)
-  return { book: own, via: null, unsure: false, ...(own.isbn13 ? { coverFrom: coverLender(row, own, alternatives) ?? alternatives[0] ?? null } : {}), alternatives: [...alternatives] }
+export function fileEdition(row: ImportBook, alternatives: readonly (Book | BookSnapshot)[] = [], { keepIsbn = true }: { keepIsbn?: boolean } = {}): Edition {
+  const own = bookFromRow(row, { keepIsbn })
+  return {
+    book: own,
+    via: null,
+    unsure: false,
+    ...(own.isbn13 ? { coverFrom: coverLender(row, own, alternatives) ?? alternatives[0] ?? null } : {}),
+    alternatives: [...alternatives],
+  }
 }
 
 /**
@@ -482,9 +551,9 @@ export function fileEdition(row: ImportBook, alternatives: readonly (Book | Book
 export function needsLook(
   verdict: 'imported' | 'inLibrary' | 'matched' | 'fromFile' | null,
   shown: Pick<BookSnapshot, 'coverUrl'> | null,
-  row: { isbn13?: string | null; unsure?: boolean; goodreadsOnly?: boolean } = {},
+  row: { isbn13?: string | null; unsure?: boolean; goodreadsOnly?: boolean; isbnConflict?: boolean; languageConflict?: boolean } = {},
 ): boolean {
-  if (row.unsure) return true
+  if (row.unsure || row.isbnConflict || row.languageConflict) return true
   if (verdict === 'fromFile' && !row.isbn13 && !row.goodreadsOnly) return true
   return !shown?.coverUrl
 }
@@ -500,6 +569,8 @@ export type ReviewNote =
   | { code: 'unsureFound' }
   | { code: 'noCover' }
   | { code: 'byTitle'; year: number | null; language: string | null }
+  | { code: 'isbnConflict' }
+  | { code: 'languageConflict' }
 
 /** Where a row of the preview goes: not listed (`quiet`), "Probably fine" (a note to read) or "Needs a look". */
 export type ReviewTier = 'quiet' | 'probablyFine' | 'needsLook'
@@ -523,16 +594,29 @@ export function reviewOf(book: Pick<ImportBook, 'title' | 'isbn13' | 'language' 
   const verdict = matched ? 'matched' : 'fromFile'
   const notes: ReviewNote[] = []
   if (!matched) notes.push(edition.unsure ? { code: 'unsure' } : edition.book.isbn13 ? { code: 'fromFileIsbn' } : { code: 'fromFile' })
-  // Found by title: another edition of the work, which she may want to change after.
-  if (matched && edition.via === 'title') notes.push({ code: 'byTitle', year: edition.book.year, language: edition.book.language })
+  // Found by title: another edition of the work, which she may want to change after. A matched Catalogue Book
+  // without a language shows the row's own language rather than erasing it.
+  if (matched && edition.via === 'title') notes.push({ code: 'byTitle', year: edition.book.year, language: edition.book.language ?? edition.languageFallback ?? null })
   // Found, while a source could not be asked about its ISBN: asked again, a better edition may come.
   if (matched && edition.unsure) notes.push({ code: 'unsureFound' })
   const shown = edition.coverFrom ?? edition.book
   if (matched && !shown.coverUrl) notes.push({ code: 'noCover' })
+  if (edition.isbnConflict) notes.push({ code: 'isbnConflict' })
+  if (edition.languageConflict) notes.push({ code: 'languageConflict' })
   notes.push(...book.problems)
   // Found by title in another language than hers (a translation): the work's own edition may be missing, so she looks.
   const translated = matched && edition.via === 'title' && otherLanguage(book, edition.book)
-  const look = translated || needsLook(verdict, shown, { isbn13: edition.book.isbn13 ?? book.isbn13, unsure: edition.unsure, goodreadsOnly: edition.goodreadsOnly })
+  const look =
+    translated ||
+    edition.isbnConflict ||
+    edition.languageConflict ||
+    needsLook(verdict, shown, {
+      isbn13: edition.book.isbn13 ?? book.isbn13,
+      unsure: edition.unsure,
+      goodreadsOnly: edition.goodreadsOnly,
+      isbnConflict: edition.isbnConflict,
+      languageConflict: edition.languageConflict,
+    })
   const choose = !matched || edition.via === 'title' || !shown.coverUrl
   return { tier: look ? 'needsLook' : notes.length ? 'probablyFine' : 'quiet', shown, choose, notes }
 }
@@ -551,7 +635,8 @@ export type EditionChoice = { book: Book | BookSnapshot; current: boolean; file?
  */
 export function editionChoices(row: ImportBook, edition: Edition): EditionChoice[] {
   const alternatives = edition.alternatives ?? []
-  const inFile = fileEdition(row, alternatives)
+  // A conflicting ISBN's file row is the member's private Manual book (no ISBN), never the conflicting shared Book.
+  const inFile = fileEdition(row, alternatives, { keepIsbn: !(edition.isbnConflict || edition.languageConflict) })
   const lent = (book: Book | BookSnapshot, from: Book | BookSnapshot | null | undefined): Book | BookSnapshot =>
     from && !book.coverUrl ? { ...book, coverUrl: from.coverUrl, coverThumbhash: from.coverThumbhash, coverColors: from.coverColors } : book
   const asFile = edition.via === null
