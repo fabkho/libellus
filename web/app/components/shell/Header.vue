@@ -86,6 +86,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refreshReques
       <h1 class="truncate" :class="size === 'title' ? 'text-title' : 'text-large-title'" :data-testid="`${screen}.title`">
         {{ title }}
       </h1>
+      <slot name="below-title" />
     </div>
   </header>
 </template>

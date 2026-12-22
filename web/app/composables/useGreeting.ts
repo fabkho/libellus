@@ -19,12 +19,22 @@ export function useGreeting() {
   const now = useState('greeting.now', () => new Date())
 
   if (import.meta.client) {
-    const refresh = () => (now.value = new Date())
+    let midnight: ReturnType<typeof setTimeout> | undefined
+    function refresh() {
+      const current = new Date()
+      now.value = current
+      const next = new Date(current)
+      next.setHours(24, 0, 0, 0)
+      clearTimeout(midnight)
+      midnight = setTimeout(refresh, next.getTime() - current.getTime())
+    }
     onMounted(() => {
+      refresh()
       document.addEventListener('visibilitychange', refresh)
       window.addEventListener('focus', refresh)
     })
     onUnmounted(() => {
+      clearTimeout(midnight)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('focus', refresh)
     })

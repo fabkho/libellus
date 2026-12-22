@@ -67,7 +67,7 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   expect(await rowIds(page, 'settings.session')).toEqual(['profile.signOut', 'profile.delete'])
 
   const account = await rowIds(page, 'settings.account')
-  const expectedAccount = ['profile.photo', 'profile.name', 'profile.theme', 'profile.language']
+  const expectedAccount = ['profile.photo', 'profile.name', 'profile.theme', 'profile.language', 'profile.readingGoal']
   const ebooksSupported = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function')
   if (ebooksSupported) expectedAccount.push('profile.ebooks')
   expectedAccount.push('profile.import')

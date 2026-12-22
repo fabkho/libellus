@@ -2,6 +2,7 @@ create table public.reading_progress_days (
   day date not null,
   end_page integer,
   end_percent smallint,
+  logged_pages bigint default 0 not null,
   session_id uuid not null,
   start_page integer,
   start_percent smallint,
@@ -15,6 +16,9 @@ alter table public.reading_progress_days add constraint reading_progress_days_pe
 alter table public.reading_progress_days add constraint reading_progress_days_pkey PRIMARY KEY (session_id, day);
 alter table public.reading_progress_days add constraint reading_progress_days_session_id_fkey FOREIGN KEY (session_id) REFERENCES reading_sessions(id) ON DELETE CASCADE;
 alter table public.reading_progress_days add constraint reading_progress_days_start_one_kind CHECK ((num_nonnulls(start_page, start_percent) <= 1));
+
+-- indexes
+CREATE INDEX reading_progress_days_by_day ON public.reading_progress_days USING btree (day, session_id);
 
 -- row level security
 alter table public.reading_progress_days enable row level security;

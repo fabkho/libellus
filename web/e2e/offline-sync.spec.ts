@@ -67,7 +67,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   await recordedApple(page)
   const network = await keepShell(page, baseURL!)
   const member = await signedIn(page)
-  await createLibrary(member.client).addToLibrary(book('The Tidal Clock'), { status: 'reading', startedOn: addDays(isoDay(), -2) })
+  await createLibrary(member.client).addToLibrary(book('The Tidal Clock'), { status: 'reading', startedOn: isoDay() })
   await goto(page, '/')
   await expect(page.getByTestId('home.entryTitle')).toHaveText(runTitle('The Tidal Clock'))
   await expect(page.getByTestId('shell.sync')).toBeHidden()
@@ -85,6 +85,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   await expect(page.getByTestId('progress')).toBeHidden()
   await expect(page.getByTestId('home.progressValue')).toHaveText('64')
   await expect(page.getByTestId('shell.syncLabel')).toHaveText(waiting(1))
+  await expect(page.getByTestId('home.stats')).toHaveCount(0)
   expect((await readOf(member.email, 'The Tidal Clock'))[0]!.progress_page).toBeNull()
 
   // Opened again, still offline: the change and the chip are still there.
@@ -105,6 +106,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   await expect(page.getByTestId('shell.sync')).toBeHidden()
   await expect.poll(async () => (await readOf(member.email, 'The Tidal Clock'))[0]!.progress_page).toBe(64)
   await expect(page.getByTestId('home.progressValue')).toHaveText('64')
+  await expect(page.getByTestId('home.stats')).toHaveText('64 pages logged today')
 })
 
 /** Saves `page` as the progress of the Book on Home's card. */

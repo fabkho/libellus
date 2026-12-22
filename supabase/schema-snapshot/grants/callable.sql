@@ -321,6 +321,7 @@ public.goodreads_rating(books)  anon=no  authenticated=yes  security_definer=no
 public.google_books_budget_take(integer,text,integer)  anon=no  authenticated=no  security_definer=no
 public.handle_new_user()  anon=no  authenticated=no  security_definer=yes
 public.handle_user_confirmed()  anon=no  authenticated=no  security_definer=yes
+public.home_reading_stats(date)  anon=no  authenticated=yes  security_definer=no
 public.import_book_for(uuid,text,jsonb)  anon=no  authenticated=no  security_definer=yes
 public.import_books(jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.import_job_claim(text,integer)  anon=no  authenticated=no  security_definer=yes

@@ -36,6 +36,7 @@ alter table public.reading_sessions add constraint reading_sessions_review_when_
 
 -- indexes
 CREATE INDEX reading_sessions_entry ON public.reading_sessions USING btree (entry_id, ended_on DESC);
+CREATE INDEX reading_sessions_finished_by_day ON public.reading_sessions USING btree (ended_on, entry_id) WHERE ((outcome = 'finished'::session_outcome) AND (ended_on IS NOT NULL));
 CREATE UNIQUE INDEX reading_sessions_one_open ON public.reading_sessions USING btree (entry_id) WHERE (outcome IS NULL);
 
 -- row level security

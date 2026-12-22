@@ -27,6 +27,7 @@ declare
   v_end_pct    integer;
   v_new_page   integer;
   v_new_pct    integer;
+  v_logged_pages bigint;
 begin
   select * into v_cur from public.reading_progress_days where session_id = p_session.id and day = p_day;
   v_has_cur := found;
@@ -116,13 +117,22 @@ begin
       v_end_page := p_session.progress_page;
       v_end_pct  := p_session.progress_percent;
     end if;
+    -- Do not convert a percent endpoint to manufacture a page delta.
+    v_logged_pages := coalesce(v_cur.logged_pages, 0) +
+      case when v_end_page is not null and v_unit = 'page' then
+        case
+          when v_has_cur and v_cur.end_page is not null then v_end_page::bigint - v_cur.end_page
+          when not v_has_cur and v_start_pct is null then v_end_page::bigint - coalesce(v_start_page, 0)
+          else 0
+        end
+      else 0 end;
     if v_has_cur then
       update public.reading_progress_days
-         set end_page = v_end_page, end_percent = v_end_pct, updated_at = now()
+         set end_page = v_end_page, end_percent = v_end_pct, logged_pages = v_logged_pages, updated_at = now()
        where session_id = p_session.id and day = p_day;
     else
-      insert into public.reading_progress_days (session_id, day, start_page, start_percent, end_page, end_percent)
-      values (p_session.id, p_day, v_start_page, v_start_pct, v_end_page, v_end_pct);
+      insert into public.reading_progress_days (session_id, day, start_page, start_percent, end_page, end_percent, logged_pages)
+      values (p_session.id, p_day, v_start_page, v_start_pct, v_end_page, v_end_pct, v_logged_pages);
     end if;
   end if;
 
