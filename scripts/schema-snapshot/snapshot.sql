@@ -412,6 +412,7 @@ with
     ('public.delete_my_account', 'account'),
     ('public.delete_push_subscription', 'account'),
     ('public.feedback_list', 'account'),
+    ('public.feedback_list_with_linear', 'account'),
     ('public.feedback_mark_handled', 'account'),
     ('public.handle_new_user', 'account'),
     ('public.handle_user_confirmed', 'account'),

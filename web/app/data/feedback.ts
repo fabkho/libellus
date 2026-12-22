@@ -9,7 +9,8 @@ import { scrubRoute, scrubText } from '~/data/errorLog'
  * read it back, and the sheet needs no list). The database holds the rules again: 10 to 2000 characters, one
  * of three kinds, a context of at most 4000 bytes, and at most 5 messages an hour and 20 a day (refused with
  * `rate_limited`, HTTP 429). The instance's owner reads the inbox and marks messages handled through two
- * functions that refuse anyone else (`feedback_list`, `feedback_mark_handled`, `not_owner`).
+ * functions that refuse anyone else (`feedback_list_with_linear` for the page with delivery status,
+ * `feedback_mark_handled`, `not_owner`).
  *
  * What the app attaches without being asked (`buildContext`, and the sheet says so in one line): the build,
  * the route's pattern, how the app is shown, the platform and a cut browser string, the locale, whether it is
@@ -122,6 +123,18 @@ export type FeedbackSendError = 'offline' | 'rate_limited' | 'invalid' | 'unknow
 export type FeedbackOwnerError = 'not_owner' | 'offline' | 'unknown'
 export type FeedbackResult<T> = { data: T; error: null } | { data: null; error: FeedbackOwnerError }
 
+/**
+ * How a message's delivery to the Linear issue tracker stands
+ * (supabase/migrations/20261224010000_feedback_list_with_linear.sql). Delivery only: it says nothing about the
+ * issue's workflow state in Linear, and nothing about whether the owner handled the message. No delivery
+ * (`null` on FeedbackItem) means there is no queue row: a historical message or one excluded from the sync
+ * (a `report` while `include_reports` is off); it is not a failure.
+ */
+export type FeedbackDelivery =
+  | { state: 'pending' }
+  | { state: 'sent'; identifier: string | null; url: string | null }
+  | { state: 'failed' }
+
 /** One message as the owner reads it. `text` is plain text: render it as text, never as markup. */
 export type FeedbackItem = {
   id: string
@@ -134,6 +147,8 @@ export type FeedbackItem = {
   handledAt: Date | null
   memberName: string | null
   memberEmail: string | null
+  /** Where the Linear sync stands, or null when there is no queue row (historical or excluded). */
+  delivery: FeedbackDelivery | null
 }
 
 type ItemRow = {
@@ -145,6 +160,38 @@ type ItemRow = {
   handled_at: string | null
   member_name: string | null
   member_email: string | null
+  linear_state?: string | null
+  linear_identifier?: string | null
+  linear_url?: string | null
+}
+
+function deliveryFromRow(row: ItemRow): FeedbackDelivery | null {
+  if (row.linear_state === 'pending') return { state: 'pending' }
+  if (row.linear_state === 'failed') return { state: 'failed' }
+  if (row.linear_state === 'sent') return { state: 'sent', identifier: row.linear_identifier ?? null, url: row.linear_url ?? null }
+  return null
+}
+
+/**
+ * The validated Linear issue address for a sent message, or null. Only an HTTPS link on `linear.app`
+ * (or `www.linear.app`) whose path is exactly `/betterreads/issue/ENG-<n>` with that same identifier
+ * (optionally followed by one slug segment) is returned: anything else is shown as plain text, never as a link.
+ */
+export function linearIssueHref(identifier: string | null, url: string | null): string | null {
+  const id = identifier?.trim() ?? ''
+  if (!/^ENG-\d+$/.test(id) || !url) return null
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return null
+  }
+  if (parsed.protocol !== 'https:') return null
+  if (parsed.hostname !== 'linear.app' && parsed.hostname !== 'www.linear.app') return null
+  if (parsed.port || parsed.username || parsed.password || parsed.search || parsed.hash) return null
+  const match = /^\/betterreads\/issue\/(ENG-\d+)(?:\/[^/?#]+)?\/?$/.exec(parsed.pathname)
+  if (!match || match[1] !== id) return null
+  return parsed.href
 }
 
 const isKind = (kind: string): kind is FeedbackKind => (FEEDBACK_KINDS as readonly string[]).includes(kind)
@@ -161,6 +208,7 @@ export function itemFromRow(row: ItemRow): FeedbackItem {
     handledAt: row.handled_at ? new Date(row.handled_at) : null,
     memberName: row.member_name,
     memberEmail: row.member_email,
+    delivery: deliveryFromRow(row),
   }
 }
 
@@ -204,7 +252,7 @@ export function createFeedback(client: SupabaseClient, { online = () => true }: 
 
     async list({ limit = FEEDBACK_PAGE, before = null } = {}) {
       if (!online()) return { data: null, error: 'offline' }
-      const { data, error } = await client.rpc('feedback_list', { p_limit: limit, p_before: before })
+      const { data, error } = await client.rpc('feedback_list_with_linear', { p_limit: limit, p_before: before })
       if (error) return { data: null, error: ownerError(error) }
       return { data: ((data ?? []) as ItemRow[]).map(itemFromRow), error: null }
     },

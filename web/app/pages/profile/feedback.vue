@@ -16,7 +16,7 @@ import { relativeTime } from '~/utils/relativeTime'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import { useFeedbackStore } from '~/stores/feedback'
 import { useSessionStore } from '~/stores/session'
-import type { FeedbackItem } from '~/data/feedback'
+import { linearIssueHref, type FeedbackItem } from '~/data/feedback'
 
 definePageMeta({
   layout: 'tabs',
@@ -53,6 +53,18 @@ watch(() => store.items, () => (now.value = Date.now()))
 
 const who = (item: FeedbackItem) => [item.memberName, item.memberEmail].filter(Boolean).join(' · ') || t('feedback.anonymous')
 const when = (item: FeedbackItem) => relativeTime(item.at, now.value, locale.value)
+
+/** The Linear delivery badge: a link only when the URL matches the message's ENG identifier (checked here, not trusted from the database). */
+const deliveryHref = (item: FeedbackItem): string | null =>
+  item.delivery?.state === 'sent' ? linearIssueHref(item.delivery.identifier, item.delivery.url) : null
+const deliveryText = (item: FeedbackItem): string => {
+  const delivery = item.delivery
+  if (!delivery) return ''
+  if (delivery.state === 'pending') return t('feedback.linear.pending')
+  if (delivery.state === 'failed') return t('feedback.linear.failed')
+  const identifier = delivery.identifier?.trim()
+  return identifier ? t('feedback.linear.issue', { identifier }) : t('feedback.linear.sent')
+}
 
 /** The context as lines of text ("route: /profile"): every value cut, nothing is read as markup. */
 function details(item: FeedbackItem): string[] {
@@ -129,6 +141,24 @@ async function toggle(item: FeedbackItem) {
             <div class="flex flex-wrap items-center gap-sm">
               <span class="figures rounded-pill bg-fill px-sm text-meta text-ink-muted" :data-kind="item.kind" data-testid="feedback.kind">{{ t(`contact.kind.${item.kind}`) }}</span>
               <span class="figures text-meta text-ink-faint" data-testid="feedback.when">{{ when(item) }}</span>
+              <span
+                v-if="item.delivery"
+                class="figures text-meta"
+                :class="item.delivery.state === 'failed' ? 'text-error' : 'text-ink-muted'"
+                :data-linear="item.delivery.state"
+                data-testid="feedback.linear"
+              >
+                <a
+                  v-if="deliveryHref(item)"
+                  :href="deliveryHref(item)!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-2"
+                  :aria-label="t('feedback.linear.open', { identifier: item.delivery.state === 'sent' ? (item.delivery.identifier ?? '').trim() : '' })"
+                  data-testid="feedback.linearLink"
+                >{{ deliveryText(item) }}</a>
+                <template v-else>{{ deliveryText(item) }}</template>
+              </span>
             </div>
             <p class="text-footnote wrap-anywhere text-ink-muted" data-testid="feedback.who">{{ who(item) }}</p>
             <p class="text-body wrap-anywhere whitespace-pre-wrap" :class="item.handledAt ? 'text-ink-muted' : 'text-ink'" data-testid="feedback.text">{{ item.text }}</p>

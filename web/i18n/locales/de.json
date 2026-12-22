@@ -1438,6 +1438,13 @@
     "writeError": "Das konnte nicht gespeichert werden. Versuch es nochmal.",
     "offline": "Du bist offline. Funktioniert wieder, sobald du online bist.",
     "retry": "Nochmal versuchen",
+    "linear": {
+      "pending": "Linear: wartet oder versucht erneut",
+      "failed": "Linear: fehlgeschlagen — braucht Aufmerksamkeit",
+      "issue": "Linear {identifier}",
+      "sent": "Linear: gesendet",
+      "open": "Linear-Issue {identifier} in einem neuen Tab öffnen"
+    },
     "removeNote": {
       "action": "Notiz entfernen",
       "title": "Diese Notiz entfernen?",

@@ -301,6 +301,7 @@
   "public.feedback_linear_fail": "ops",
   "public.feedback_linear_retry": "ops",
   "public.feedback_list": "account",
+  "public.feedback_list_with_linear": "account",
   "public.feedback_mark_handled": "account",
   "public.fill_book_covers": "catalogue",
   "public.finish_buddy_read": "buddy",

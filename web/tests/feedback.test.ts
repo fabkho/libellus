@@ -7,6 +7,7 @@ import {
   FEEDBACK_MAX,
   feedbackProblem,
   itemFromRow,
+  linearIssueHref,
   USER_AGENT_MAX,
   type DeviceFacts,
 } from '@/data/feedback'
@@ -130,6 +131,7 @@ describe('a message as the owner reads it', () => {
       handledAt: null,
       memberName: 'Ada',
       memberEmail: 'a@example.org',
+      delivery: null,
     })
   })
 
@@ -137,6 +139,51 @@ describe('a message as the owner reads it', () => {
     expect(itemFromRow({ ...row, kind: 'nope', context: [1] }).kind).toBe('other')
     expect(itemFromRow({ ...row, context: [1] }).context).toEqual({})
     expect(itemFromRow({ ...row, context: null }).context).toEqual({})
+  })
+
+  it('maps the Linear delivery metadata: pending, sent with identifier and URL, failed, or null', () => {
+    expect(itemFromRow(row).delivery).toBeNull()
+    expect(itemFromRow({ ...row, linear_state: 'pending', linear_identifier: null, linear_url: null }).delivery).toEqual({ state: 'pending' })
+    expect(itemFromRow({ ...row, linear_state: 'failed', linear_identifier: null, linear_url: null }).delivery).toEqual({ state: 'failed' })
+    expect(
+      itemFromRow({ ...row, linear_state: 'sent', linear_identifier: 'ENG-42', linear_url: 'https://linear.app/betterreads/issue/ENG-42/title' }).delivery,
+    ).toEqual({ state: 'sent', identifier: 'ENG-42', url: 'https://linear.app/betterreads/issue/ENG-42/title' })
+    // An unknown state reads as no delivery, never as failed.
+    expect(itemFromRow({ ...row, linear_state: 'weird' }).delivery).toBeNull()
+  })
+})
+
+describe('a Linear issue link', () => {
+  it('accepts an HTTPS linear.app URL whose Betterreads path matches the identifier', () => {
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-42')).toBe('https://linear.app/betterreads/issue/ENG-42')
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-42/example-title')).toBe(
+      'https://linear.app/betterreads/issue/ENG-42/example-title',
+    )
+    expect(linearIssueHref('ENG-42', 'https://www.linear.app/betterreads/issue/ENG-42/')).toBe('https://www.linear.app/betterreads/issue/ENG-42/')
+    expect(linearIssueHref(' ENG-7 ', 'https://linear.app/betterreads/issue/ENG-7/the-title')).toBe('https://linear.app/betterreads/issue/ENG-7/the-title')
+  })
+
+  it('rejects anything else, so the badge falls back to text with no link', () => {
+    const good = 'https://linear.app/betterreads/issue/ENG-42/example-title'
+    // Scheme, host and port.
+    expect(linearIssueHref('ENG-42', good.replace('https:', 'http:'))).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app.evil.test/betterreads/issue/ENG-42')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://evil-linear.app/betterreads/issue/ENG-42')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app:8443/betterreads/issue/ENG-42')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://ada@linear.app/betterreads/issue/ENG-42')).toBeNull()
+    // Path must be the Betterreads issue path matching the identifier, no extra segments or query/hash.
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-41/example-title')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app/other/issue/ENG-42')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app/issue/ENG-42')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-42/title/extra')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-42?next=https://evil.test')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'https://linear.app/betterreads/issue/ENG-42#note')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'javascript:alert(1)')).toBeNull()
+    // Missing or malformed pieces.
+    expect(linearIssueHref('ENG-42', null)).toBeNull()
+    expect(linearIssueHref(null, good)).toBeNull()
+    expect(linearIssueHref('issue-1', 'https://linear.app/betterreads/issue/issue-1')).toBeNull()
+    expect(linearIssueHref('ENG-42', 'not a url')).toBeNull()
   })
 })
 
@@ -197,7 +244,7 @@ describe('the repository', () => {
     const list = await createFeedback(owner.client).list({ limit: 100 })
     expect(list.error).toBeNull()
     const ours = list.data!.find((item) => item.text === 'The sheet will not close on my phone.')!
-    expect(ours).toMatchObject({ kind: 'bug', memberEmail: ada.email, handledAt: null })
+    expect(ours).toMatchObject({ kind: 'bug', memberEmail: ada.email, handledAt: null, delivery: { state: 'pending' } })
     expect(ours.context).toMatchObject({ route: '/profile' })
 
     for (const member of [ada, bo]) expect(await createFeedback(member.client).list()).toEqual({ data: null, error: 'not_owner' })

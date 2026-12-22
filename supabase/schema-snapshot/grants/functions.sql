@@ -154,6 +154,8 @@ grant execute on function public.feedback_linear_fail(uuid,text) to service_role
 grant execute on function public.feedback_linear_retry(uuid,text,integer) to service_role;
 grant execute on function public.feedback_list(integer,timestampwithtimezone) to authenticated;
 grant execute on function public.feedback_list(integer,timestampwithtimezone) to service_role;
+grant execute on function public.feedback_list_with_linear(integer,timestampwithtimezone) to authenticated;
+grant execute on function public.feedback_list_with_linear(integer,timestampwithtimezone) to service_role;
 grant execute on function public.feedback_mark_handled(uuid,boolean) to authenticated;
 grant execute on function public.feedback_mark_handled(uuid,boolean) to service_role;
 grant execute on function public.fill_book_covers(jsonb) to authenticated;

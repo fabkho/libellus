@@ -1438,6 +1438,13 @@
     "writeError": "That could not be saved. Try again.",
     "offline": "You’re offline. This works once you’re back.",
     "retry": "Try again",
+    "linear": {
+      "pending": "Linear: waiting or retrying",
+      "failed": "Linear: failed — needs attention",
+      "issue": "Linear {identifier}",
+      "sent": "Linear: sent",
+      "open": "Open Linear issue {identifier} in a new tab"
+    },
     "removeNote": {
       "action": "Remove note",
       "title": "Remove this note?",
