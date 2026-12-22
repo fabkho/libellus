@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.68.1](https://github.com/fabkho/libellus/compare/v1.68.0...v1.68.1) (2026-12-22)
+
+
+### Fixes
+
+* **test:** use the build's own release in the feature intro overlap flow ([403cd3a](https://github.com/fabkho/libellus/commit/403cd3a641307905d088c3424057df734fd525d0))
+* **test:** use the build's own release in the feature intro overlap flow ([88dd6d8](https://github.com/fabkho/libellus/commit/88dd6d8063428b35e0df97572f71a6e04ea0b91d))
+
 ## [1.68.0](https://github.com/fabkho/libellus/compare/v1.67.0...v1.68.0) (2026-12-22)
 
 
