@@ -2,6 +2,7 @@
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import { isoDay } from '~/utils/dates'
 import { numberFormat } from '~/utils/intl'
+import { homeStatItems } from '~/utils/readingGoalSurfaces'
 
 const props = defineProps<{ now: Date }>()
 const { t, locale } = useI18n()
@@ -16,17 +17,7 @@ watch([() => store.heroKey, () => props.now], (_, __, onCleanup) => {
 
 const items = computed(() => {
   const stats = store.statsFor(today.value)
-  if (!stats) return []
-  const { pagesToday, streakDays, finishedToday, goalPages } = stats
-  const remaining = goalPages === null ? 0 : goalPages - pagesToday
-  const line: { kind: 'remaining' | 'pages' | 'streak' | 'finished' | 'finishedMany'; count: number }[] = []
-  if (remaining > 0) line.push({ kind: 'remaining', count: remaining })
-  else if (pagesToday > 0) line.push({ kind: 'pages', count: pagesToday })
-  if (streakDays >= 2) line.push({ kind: 'streak', count: streakDays })
-  if (line.length < 2 && finishedToday > 0) {
-    line.push({ kind: finishedToday === 1 ? 'finished' : 'finishedMany', count: finishedToday })
-  }
-  return line
+  return stats ? homeStatItems(stats, props.now.getDay()) : []
 })
 </script>
 

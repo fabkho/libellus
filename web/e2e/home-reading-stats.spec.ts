@@ -43,7 +43,7 @@ test('an optional goal follows pages logged on Home and can be turned off', asyn
   await input.fill('30')
   await save.click()
   await expect(page.getByTestId('readingGoal')).toBeHidden()
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
   await page.getByTestId('shell.tab.home').click()
   await expect(stats).toHaveText('30 pages left today')
 
@@ -82,14 +82,14 @@ test('the goal sheet retries a failed read without treating it as off', async ({
 test('a cached goal cannot be saved after a failed refresh or become a draft on retry', async ({ page }) => {
   const member = await signedIn(page)
   const repo = createHomeReadingStats(member.client, { online: () => true })
-  expect(await repo.saveGoal(member.id, 30)).toBe(true)
+  expect(await repo.saveGoal(member.id, { dailyPages: 30, weeklyPages: null, yearlyBooks: null })).toBe(true)
   await openSettings(page)
-  await expect(page.getByTestId('readingGoal.value')).toHaveText('30 pages a day')
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
   await page.getByTestId('settings.back').click()
   await expect(page).toHaveURL(/\/profile\/?$/)
 
   // Another device changed the goal. The first refresh fails, the retry succeeds.
-  expect(await repo.saveGoal(member.id, 60)).toBe(true)
+  expect(await repo.saveGoal(member.id, { dailyPages: 60, weeklyPages: null, yearlyBooks: null })).toBe(true)
   const goalsUrl = '**/rest/v1/reading_goals?*'
   await page.route(goalsUrl, (route) => route.fulfill({ json: {}, status: 400 }))
   await openSettings(page)
@@ -145,4 +145,104 @@ test('pages and streak take the two slots ahead of a finish, even on a narrow ph
   const stats = page.getByTestId('home.stats')
   await expect(stats.getByRole('listitem')).toHaveText(['32 pages logged today', '2-day streak'])
   expect(await stats.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true)
+})
+
+test('sets daily, weekly and yearly goals together in one sheet and shows the goal as on', async ({ page: initial }) => {
+  await signedIn(initial)
+  const page = await reopen(initial)
+  await expect(page.getByTestId('home.stats')).toHaveCount(0)
+  await expect(page.getByTestId('home.tallyGoal')).toHaveCount(0)
+
+  await openSettings(page)
+  await openGoal(page)
+  await expect(page.getByTestId('readingGoal.weeklyInput')).toBeVisible()
+  await expect(page.getByTestId('readingGoal.yearlyInput')).toBeVisible()
+  const daily = page.getByTestId('readingGoal.input')
+  const weekly = page.getByTestId('readingGoal.weeklyInput')
+  const yearly = page.getByTestId('readingGoal.yearlyInput')
+  const save = page.getByTestId('readingGoal.action')
+  await expect(save).toBeDisabled()
+
+  await weekly.fill('0')
+  await expect(page.getByTestId('readingGoal.weeklyError')).toBeVisible()
+  await expect(save).toBeDisabled()
+  await weekly.fill('120')
+  await yearly.fill('10000')
+  await expect(page.getByTestId('readingGoal.yearlyError')).toBeVisible()
+  await expect(save).toBeDisabled()
+  await yearly.fill('2')
+  await daily.fill('30')
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByTestId('readingGoal')).toBeHidden()
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
+
+  // Editing one goal keeps the others loaded; clearing every field turns all goals off.
+  await openGoal(page)
+  await expect(daily).toHaveValue('30')
+  await expect(weekly).toHaveValue('120')
+  await expect(yearly).toHaveValue('2')
+  await page.getByTestId('readingGoal.clear').click()
+  await expect(page.getByTestId('readingGoal')).toBeHidden()
+  await expect(page.getByTestId('profile.readingGoal')).toContainText('Off')
+  await page.getByTestId('shell.tab.home').click()
+  await expect(page.getByTestId('home.stats')).toHaveCount(0)
+  await expect(page.getByTestId('home.tallyGoal')).toHaveCount(0)
+})
+
+test('weekly surfaces on Friday only after the daily goal is met, and yearly sits on the tally without a zero-state', async ({ page: initial }) => {
+  const member = await signedIn(initial)
+  const library = createLibrary(member.client)
+  const realToday = utcToday()
+  const weekday = new Date(`${realToday}T00:00:00Z`).getUTCDay()
+  const friday = addDays(realToday, -((weekday - 5 + 7) % 7))
+  const monday = addDays(friday, -4)
+
+  const entry = await library.addToLibrary(dayBook('Weekend goal book', 300), { status: 'reading', startedOn: addDays(monday, -1) })
+  expect(entry.error).toBeNull()
+  expect((await library.setProgressDay(entry.data!.id, monday, { page: 30 })).error).toBeNull()
+  expect((await library.setProgressDay(entry.data!.id, friday, { page: 55 })).error).toBeNull()
+  const finished = await library.addToLibrary(dayBook('One book this year', 180), { status: 'reading', startedOn: monday })
+  expect(finished.error).toBeNull()
+  expect((await library.finish(finished.data!.id, { endedOn: friday })).error).toBeNull()
+
+  const repo = createHomeReadingStats(member.client, { online: () => true })
+  expect(await repo.saveGoal(member.id, { dailyPages: 30, weeklyPages: 120, yearlyBooks: 2 })).toBe(true)
+
+  // Keep the fake clock behind the real one so it doesn't expire the sign-in token.
+  await initial.clock.install({ time: new Date(`${friday}T12:00:00Z`) })
+  const page = await reopen(initial)
+  const stats = page.getByTestId('home.stats')
+  const tallyGoal = page.getByTestId('home.tallyGoal')
+
+  // The unmet daily goal keeps priority; the weekly goal stays out of the way.
+  await expect(stats.getByRole('listitem')).toHaveText(['5 pages left today', 'Finished a book today'])
+  await expect(stats.locator('[data-stat="weekly"]')).toHaveCount(0)
+  await expect(page.getByTestId('home.tallyCount')).toHaveText('1')
+  await expect(tallyGoal).toHaveText('Goal 2 books · 1 to go')
+  await expect(tallyGoal).toHaveAttribute('data-goal-state', 'progress')
+
+  // Daily met, weekly still open, yearly goal reached from one book.
+  await openSettings(page)
+  await openGoal(page)
+  await page.getByTestId('readingGoal.input').fill('20')
+  await page.getByTestId('readingGoal.yearlyInput').fill('1')
+  await page.getByTestId('readingGoal.action').click()
+  await expect(page.getByTestId('readingGoal')).toBeHidden()
+  await expect(page.getByTestId('readingGoal.value')).toHaveText('On')
+  await page.getByTestId('shell.tab.home').click()
+  await expect(stats.getByRole('listitem')).toHaveText(['65 pages left this week', 'Finished a book today'])
+  await expect(stats.locator('[data-stat="weekly"]')).toHaveCount(1)
+  await expect(tallyGoal).toHaveText('Goal met')
+  await expect(tallyGoal).toHaveAttribute('data-goal-state', 'met')
+
+  // Once the weekly goal is met too, no reminder replaces the logged pages.
+  await openSettings(page)
+  await openGoal(page)
+  await page.getByTestId('readingGoal.weeklyInput').fill('50')
+  await page.getByTestId('readingGoal.action').click()
+  await expect(page.getByTestId('readingGoal')).toBeHidden()
+  await page.getByTestId('shell.tab.home').click()
+  await expect(stats.getByRole('listitem')).toHaveText(['25 pages logged today', 'Finished a book today'])
+  await expect(stats.locator('[data-stat="weekly"]')).toHaveCount(0)
 })

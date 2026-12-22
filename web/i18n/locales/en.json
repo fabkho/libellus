@@ -175,16 +175,18 @@
     "owner": "Owner"
   },
   "readingGoal": {
-    "title": "Daily reading goal",
+    "title": "Reading goals",
     "label": "Pages per day",
-    "hint": "Only pages you log count toward this private goal.",
-    "value": "{number} page a day | {number} pages a day",
+    "weeklyLabel": "Pages per week",
+    "yearlyLabel": "Books per year",
+    "hint": "Optional. Only pages you log and books you finish count toward these private goals.",
+    "on": "On",
     "off": "Off",
-    "clear": "Turn off goal",
+    "clear": "Turn off goals",
     "invalid": "Enter a whole number from 1 to {max}.",
-    "loading": "Loading your goal…",
-    "loadError": "Couldn't load your goal.",
-    "saveError": "Couldn't save your goal. Try again."
+    "loading": "Loading your goals…",
+    "loadError": "Couldn't load your goals.",
+    "saveError": "Couldn't save your goals. Try again."
   },
   "profile": {
     "editName": "Edit your name",
@@ -384,7 +386,8 @@
       "streak": "{number}-day streak",
       "finished": "Finished a book today",
       "finishedMany": "Finished {number} books today",
-      "remaining": "{number} page left today | {number} pages left today"
+      "remaining": "{number} page left today | {number} pages left today",
+      "weekly": "{number} page left this week | {number} pages left this week"
     },
     "reading": "Currently reading",
     "readingEmpty": "Nothing in progress. Start something from Want to read, or search for a book.",
@@ -392,6 +395,12 @@
     "seeAll": "See all {count}",
     "readIn": "Read in {year}",
     "readInLabel": "Read in {year}: {count}",
+    "tallyGoal": {
+      "progress": "Goal {goal} book · {remaining} to go | Goal {goal} books · {remaining} to go",
+      "met": "Goal met",
+      "progressLabel": "Read in {year}: {count} of {goal}, {remaining} to go",
+      "metLabel": "Read in {year}: {count}, goal met"
+    },
     "yearInReview": "Year in review",
     "loadError": "Your books could not be loaded.",
     "retry": "Try again",
@@ -2971,8 +2980,8 @@
         "text": "Pages logged today, a reading streak and books finished today now show on Home under your greeting. When none apply, nothing is shown."
       },
       "goal": {
-        "title": "A daily reading goal",
-        "text": "Set an optional pages-per-day target in Settings → Account. Home then shows how many pages are left today."
+        "title": "Reading goals for the day, week and year",
+        "text": "Set optional pages-per-day, pages-per-week and books-per-year targets in Settings → Account. Home then shows how far you have to go."
       }
     }
   }
