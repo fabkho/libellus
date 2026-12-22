@@ -125,7 +125,7 @@ describe('importing a Goodreads export', () => {
     const isbns = { read: uniqueIsbn(), reading: uniqueIsbn(), owned: uniqueIsbn(), wish: uniqueIsbn() }
 
     // One of the books is in her Library already, being read, from search.
-    const owned = await library.addToLibrary(snapshot({ title: runTitle('Already Mine'), isbn13: isbns.owned }), {
+    const owned = await library.addToLibrary(snapshot({ title: runTitle('Already Mine'), authors: ['Ola Strand'], isbn13: isbns.owned }), {
       status: 'reading',
       startedOn: today,
     })

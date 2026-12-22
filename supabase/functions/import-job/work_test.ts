@@ -98,8 +98,8 @@ Deno.test('a conflicting ISBN writes the safe fallback, never the conflicting Ca
     openLibraryWorkKey: null,
   } as unknown as Book
   const lookups: Lookups = {
-    catalogue: { search: async (query: string) => (query === monteCristo.isbn13 ? [{ book: conflicting } as never] : []) },
-    search: { lookupIsbn: async () => null, search: async () => ({ results: [], pending: false, failed: false, editions: [] }) },
+    catalogue: { search: (query: string) => Promise.resolve(query === monteCristo.isbn13 ? [{ book: conflicting } as never] : []) },
+    search: { lookupIsbn: () => Promise.resolve(null), search: () => Promise.resolve({ results: [], pending: false, failed: false, editions: [] }) },
   }
   const found = await matchRow(jobRow(monteCristo, 0), lookups)
   assert(found)
