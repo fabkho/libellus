@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.66.0](https://github.com/fabkho/libellus/compare/v1.65.0...v1.66.0) (2026-12-22)
+
+
+### Features
+
+* **home:** add private reading stats and daily goals ([#733](https://github.com/fabkho/libellus/issues/733)) ([2c1b369](https://github.com/fabkho/libellus/commit/2c1b36999221a085e2e35429ed89bd4c38b110d0))
+
 ## [1.65.0](https://github.com/fabkho/libellus/compare/v1.64.0...v1.65.0) (2026-12-22)
 
 
