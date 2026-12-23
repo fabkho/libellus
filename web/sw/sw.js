@@ -18,10 +18,15 @@ import { ExpirationPlugin } from '@vite-pwa/workbox-swkit/expiration'
 import { CacheableResponsePlugin } from '@vite-pwa/workbox-swkit/cacheable-response'
 import { runtimeCaching } from './runtime-caching'
 
+// The Nuxt PWA transform adds latest.json even if the glob does not select it. It's the mutable
+// deployed-build pointer, not the current build's offline metadata under builds/meta/.
+const latestBuild = new URL('/_nuxt/builds/latest.json', self.location).href
+const precache = self.__WB_MANIFEST.filter(({ url }) => new URL(url, self.location).href !== latestBuild)
+
 // A first install takes the page over at once (and, after "Update now", the new worker claims it):
 // background sync and the app's own caches work without a reload. There is no skip-waiting on
 // install, which is what `prompt` is for: a waiting worker only takes over when she says so.
-precacheAndRoute(self.__WB_MANIFEST, {
+precacheAndRoute(precache, {
   // The icon URLs carry ?v= to make browsers refetch a redrawn icon; the precache holds them without it.
   ignoreURLParametersMatching: [/^v$/],
 })
