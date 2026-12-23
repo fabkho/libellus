@@ -9,6 +9,7 @@
     "generate": "nuxt generate",
     "prebuild": "tsx scripts/csp-headers.ts",
     "pregenerate": "tsx scripts/csp-headers.ts",
+    "postgenerate": "node scripts/carry-assets.mjs",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "vitest run",

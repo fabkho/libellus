@@ -152,6 +152,12 @@ jobs:
             pnpm exec playwright install --with-deps webkit chromium
           fi
 
+      # Standalone same-origin deploy fixture; no Nuxt build or stack setup needed.
+      - name: Pages asset carry-over
+        if: matrix.shard == 1
+        working-directory: web
+        run: pnpm exec playwright test -c e2e-assets/playwright.config.ts
+
       # The app the flows run on, as it ships: `nuxt generate` with the flows'
       # configuration (web/e2e/build.ts), while the stack is still starting. It
       # needs nothing of the stack: web/e2e/serve.mjs puts its address and key
