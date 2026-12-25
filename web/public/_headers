@@ -48,6 +48,10 @@
 /manifest.webmanifest
   Cache-Control: no-cache
 
+# Deploy-time asset inventory. It must not be cached like the hashed assets it names.
+/libellus-release-assets.json
+  Cache-Control: no-store
+
 # The Pages address of production (libellus-3q1.pages.dev) stays reachable, without a
 # redirect, but out of search results: betterreads.de is the main address (libellus.fabkho.dev, the
 # first one, is an alias that stays: docs/HOSTING.md, "Addresses"). Preview and
