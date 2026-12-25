@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.68.2](https://github.com/fabkho/libellus/compare/v1.68.1...v1.68.2) (2026-12-25)
+
+
+### Fixes
+
+* **pages:** retain recent hashed assets across deployments ([e087791](https://github.com/fabkho/libellus/commit/e0877911b8d1713ed55357a78e528bff7127fc32))
+* **pages:** retain recent hashed assets across deployments ([473bb11](https://github.com/fabkho/libellus/commit/473bb116619371367a8da257bb30039c2cef52a9))
+
 ## [1.68.1](https://github.com/fabkho/libellus/compare/v1.67.0...v1.68.1) (2026-12-22)
 
 
