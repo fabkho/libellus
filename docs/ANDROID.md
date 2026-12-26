@@ -200,8 +200,12 @@ APK asks Android for no permission at all).
 `web/public/.well-known/assetlinks.json` holds one statement for `de.betterreads.app` with the list of
 fingerprints (32 colon-separated upper-case hex pairs):
 
-the signing key above, the only entry today. Once the app is on Google Play, add Play's app signing key SHA-256
-next to it (Play re-signs what people install with its own key).
+the signing key above (the upload key; the sideloaded APK), and Play's app signing key certificate
+(`82:9E:CA:4A:…:72:1C:BC`, added 26 Dec 2026; Play re-signs what people install with its own key). Google's
+quantum-ready hybrid signing (the default for new apps with Google-generated keys) gives an app up to three
+app signing keys — a new classical one and an ML-DSA-65 one for Android 17+, a classical one for Android 16
+and older — and **every one shown on the Play App Signatur page belongs here**; a fingerprint missing means a
+phone on that Android version shows Chrome's address bar.
 
 `betterreads.de` and `libellus.fabkho.dev` are one Pages deploy, so both serve the file; the entry is
 about the app's package and key, not a host, and the app opens `https://betterreads.de` only.
@@ -371,12 +375,14 @@ earning money: re-declare if the app ever does (affiliate links, #213).
 5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
    `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
    *Review release* → *Start rollout*. (For production: the same into *Closed testing*.)
-6. **The app signing key's fingerprint**: *Test and release* → *App integrity* → *App signing* → copy the
-   **App signing key certificate SHA-256**.
-7. **assetlinks.json**: add that fingerprint to `web/public/.well-known/assetlinks.json` next to the
-   upload key's entry, merge, let Pages deploy, check as in *Digital Asset Links*. Until it is live the
-   Play-installed app opens with Chrome's address bar (the sideloaded APK is signed with the upload key
-   and stays verified by the first entry).
+6. **The app signing key's fingerprint**: *Mit Google Play geschützt* → *Google Play Store-Schutz* →
+   *Releases mit Play App-Signatur* (the former App-Integrität page moved there, 2026) → copy the **App
+   signing key certificate SHA-256** — **all** keys shown when the app is hybrid-signed (up to three).
+7. **assetlinks.json**: add that fingerprint — or those fingerprints — to
+   `web/public/.well-known/assetlinks.json` next to the upload key's entry, merge, let Pages deploy, check
+   as in *Digital Asset Links*. Until it is live the Play-installed app opens with Chrome's address bar
+   (the sideloaded APK is signed with the upload key and stays verified by the first entry). Done for the
+   first app signing key on 26 Dec 2026; if Play shows further keys (hybrid signing), add them the same way.
 8. **Testers**: *Internal testing* → *Testers* → create the email list (up to 100 Google accounts), save,
    send the opt-in link. Each opens it on the phone signed in with that account and installs from Play.
    Give them invite codes (`docs/OWNER.md`, the Waitlist screen) — BetterReads needs one to sign up.
