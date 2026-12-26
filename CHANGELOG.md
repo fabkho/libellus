@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.68.3](https://github.com/fabkho/libellus/compare/v1.68.2...v1.68.3) (2026-12-26)
+
+
+### Fixes
+
+* **pwa:** keep update reloads in the initiating tab ([993be50](https://github.com/fabkho/libellus/commit/993be508ddf5e64f0bda45ea570d16620560a91d))
+* **pwa:** keep update reloads in the initiating tab ([2a5af6c](https://github.com/fabkho/libellus/commit/2a5af6c64c426c5ecaadd53c6dcfa1b76ec27d4a))
+
+
+### Performance
+
+* **web:** precache only the root HTML shell ([b55f2df](https://github.com/fabkho/libellus/commit/b55f2df7b7f93b468217f6e70de058cb79eb058f))
+
 ## [1.68.2](https://github.com/fabkho/libellus/compare/v1.68.1...v1.68.2) (2026-12-25)
 
 
