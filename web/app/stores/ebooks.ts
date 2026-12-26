@@ -11,15 +11,20 @@ import {
   type EbookSource,
   type Ebooks,
 } from '~/data/ebooks/ebooks'
-import { memberDir, memoryFiles, opfsFiles } from '~/data/ebooks/files'
+import { memberDir, memoryFiles, opfsFiles, type EbookFiles } from '~/data/ebooks/files'
 import { firstEbookLinked, hasOpenableEbook } from '~/data/reader/prefetch'
 import { discardShared, pendingShare, readShared, type PendingShare } from '~/data/ebooks/shared'
-import { readEbooksSnapshot, saveEbooksSnapshot } from '~/data/ebooks/snapshot'
+import {
+  readEbooksComicSnapshot,
+  readEbooksSnapshot,
+  saveEbooksComicSnapshot,
+  saveEbooksSnapshot,
+} from '~/data/ebooks/snapshot'
 import { clearlyAnotherBook, fileAuthors, fileTitle, findQuery } from '~/data/ebooks/match'
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry, LibraryErrorCode } from '~/data/library'
 import { workKey } from '~/data/merge'
-import { SHARED_EBOOKS_CACHE } from '~/data/localData'
+import { SHARED_EBOOKS_CACHE, type DeviceStorage } from '~/data/localData'
 import { isLocalId } from '~/data/queuedWrites'
 import { useEditionStore } from '~/stores/edition'
 import { useLibraryStore } from '~/stores/library'
@@ -27,6 +32,26 @@ import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
 import { useSyncStore } from '~/stores/sync'
 import { prefetchReader } from '~/utils/readerChunks'
+import { isComicRecord, comicError, type ComicRecord } from '~/data/ebooks/comic'
+import { createIndexedDbComicDb, memoryComicDb, type ComicDb } from '~/data/ebooks/comicDb'
+import { admitComicStaging } from '~/data/ebooks/comicStage'
+import {
+  classifyComicError,
+  createComicDisposeHooks,
+  createComicLibrary,
+  createComicSessionFence,
+  newComicOwnerId,
+  reconcileComicStartup,
+  readComicSessionMarker,
+  type ComicDisposeHooks,
+  type ComicDraft,
+  type ComicLibrary,
+  type ComicSessionFence,
+} from '~/data/ebooks/comicStore'
+import { createComicWorkerBridge, type ComicWorkerBridge } from '~/utils/comicIngestWorker'
+import { resolveReaderLimits } from '@libellus/reader-engine/limits'
+import type { DocumentManifest, FormatAdapter, LocalBytes, PageDocument, ReaderErrorCode, ReaderReadiness } from '@libellus/reader-engine/types'
+import { detectLocalFormat } from '~/data/reader/comicFormat'
 
 /** Where a report came from: a share, a scan of the folder. */
 export type ReportSource = Extract<EbookSource, 'share' | 'folder'>
@@ -51,7 +76,23 @@ export type EditionChoice = { record: EbookRecord; entry: LibraryEntry; book: Bo
 export type LinkUndo = { before: EbookRecord | null; title: string; bookId: string }
 
 /** A file for a Book that has an ebook already: replace that one with it, or keep the one there (the file is ignored). */
-export type CopyQuestion = { record: EbookRecord; entry: LibraryEntry; current: EbookRecord; fromSearch: boolean }
+export type LocalFile = EbookRecord | ComicRecord
+
+/** Whether a device record is a comic/PDF record (D1 partition) rather than an EPUB record. */
+export const isComicFile = (record: LocalFile): record is ComicRecord => isComicRecord(record)
+
+/** The error shown for the last picker/action: stable codes only (never raw parser strings). */
+export type EbooksError =
+  | 'not_epub'
+  | 'storage'
+  | 'folder'
+  | ReaderErrorCode
+  | 'cold_offline'
+  | 'missing_assets'
+  | 'update_required'
+  | 'storage_unavailable'
+
+export type CopyQuestion = { record: LocalFile; entry: LibraryEntry; current: LocalFile; fromSearch: boolean }
 
 type DirectoryPicker = (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>
 type PermissionHandle = FileSystemDirectoryHandle & {
@@ -99,19 +140,19 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** The folder to show: the picked one, else the remembered one. */
   const folderShown = computed(() => folder.value ?? (loaded.value ? null : rememberedFolder.value))
   /** Whether the lists can be shown: read, or restored from the snapshot. */
-  const known = computed(() => loaded.value || restored.value)
+  const known = computed(() => loaded.value || restored.value || comicLoadedRef.value || comicRestored.value)
   /** A share or a scan is being taken in: how far. */
   const busy = ref<{ source: ReportSource | 'picker'; done: number; total: number } | null>(null)
   /** What the last share or scan did ("3 ebooks · 2 linked · 1 needs you"), until another replaces it. */
   const report = shallowRef<(EbookReport & { source: ReportSource }) | null>(null)
   /** The file the candidate sheet is about. */
-  const choosing = shallowRef<EbookRecord | null>(null)
+  const choosing = shallowRef<LocalFile | null>(null)
   /**
    * The waiting file whose Book the member is looking for (Find book): the next
    * Book she adds (from the search, or from a result's page) is linked to it,
    * within `FIND_WINDOW_MS`. Coming back to the ebooks page ends it.
    */
-  const finding = shallowRef<EbookRecord | null>(null)
+  const finding = shallowRef<LocalFile | null>(null)
   let findingSince = 0
   /** The edition question after Find book found another edition of one of her Books. */
   const editionChoice = shallowRef<EditionChoice | null>(null)
@@ -126,12 +167,36 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** The question for a file picked for a Book that is clearly another book. */
   const question = shallowRef<PickQuestion | null>(null)
   /** Why the last action failed: not an EPUB, no room, or a folder that could not be read. */
-  const error = ref<'not_epub' | 'storage' | 'folder' | null>(null)
+  const error = ref<EbooksError | null>(null)
   /** The entry the last Add ebook was for, so its page alone says how it went. */
   const pickedFor = ref<string | null>(null)
 
-  const linked = computed(() => records.value.filter((record) => record.state === 'linked'))
-  const waiting = computed(() => records.value.filter((record) => record.state === 'unlinked'))
+  // ---------------------------------------------------------------- comics (I1, D1 partition)
+  const comicRecords = shallowRef<readonly ComicRecord[]>([])
+  const comicMissing = shallowRef<ReadonlySet<string>>(new Set())
+  const comicReadinessState = reactive(new Map<string, ReaderReadiness>())
+  const comicPrepareBusy = ref<string | null>(null)
+  const comicPrepareError = ref<EbooksError | null>(null)
+  const comicRestored = ref(false)
+  const comicLoadedRef = ref(false)
+  /** Bumped when the comic member session is lost (cross-tab sign-out/owner switch): open readers close. */
+  const comicEpoch = ref(0)
+  interface ComicRepository {
+    readonly memberId: string
+    readonly db: ComicDb
+    readonly files: EbookFiles
+    readonly storage: DeviceStorage
+    readonly hooks: ComicDisposeHooks
+    readonly fence: ComicSessionFence
+    readonly bridge: ComicWorkerBridge
+    readonly library: ComicLibrary
+    readonly detachFence: () => void
+  }
+  let comicRepository: { memberId: string; promise: Promise<ComicRepository> } | null = null
+
+  const linked = computed<LocalFile[]>(() => [...records.value.filter((record) => record.state === 'linked'), ...comicRecords.value.filter((record) => record.state === 'linked')])
+  const waiting = computed<LocalFile[]>(() => [...records.value.filter((record) => record.state === 'unlinked'), ...comicRecords.value.filter((record) => record.state === 'unlinked')])
+  const linkedComics = computed(() => comicRecords.value.filter((record) => record.state === 'linked'))
   /**
    * The waiting files that are another copy of a Book with an ebook already
    * (matching found that one Book, and it has a file): the page shows them
@@ -139,11 +204,18 @@ export const useEbooksStore = defineStore('ebooks', () => {
    */
   const copies = computed(() => waiting.value.filter((record) => copyOf(record) !== null))
   /** The waiting files that need her to say which Book they are. */
-  const unmatched = computed(() => waiting.value.filter((record) => copyOf(record) === null))
+  const unmatched = computed(() => waiting.value.filter((record) => !isComicFile(record) && copyOf(record) === null))
 
   /** The entry a waiting file is another copy for, and the file linked to it now; null when it is not one. */
-  function copyOf(record: EbookRecord): { entry: LibraryEntry; current: EbookRecord } | null {
-    if (record.state !== 'unlinked' || record.candidates.length !== 1) return null
+  function copyOf(record: LocalFile): { entry: LibraryEntry; current: LocalFile } | null {
+    if (record.state !== 'unlinked') return null
+    if (isComicFile(record)) {
+      if (record.conflict?.kind !== 'link_taken') return null
+      const entry = (record.conflict.entryId ? library.entryById(record.conflict.entryId) : null) ?? (record.conflict.bookId ? library.entryForBook(record.conflict.bookId) : null)
+      const current = entry ? linkFor(entry) : null
+      return entry && current && current.id !== record.id ? { entry, current } : null
+    }
+    if (record.candidates.length !== 1) return null
     const entry = library.entryForBook(record.candidates[0]!)
     const current = entry ? linkFor(entry) : null
     return entry && current && current.id !== record.id ? { entry, current } : null
@@ -168,6 +240,133 @@ export const useEbooksStore = defineStore('ebooks', () => {
     return repository.ebooks
   }
 
+  /** Local storage for the comic session marker/snapshot; a memory stand-in outside a browser. */
+  function comicStorage(): DeviceStorage {
+    if (typeof localStorage !== 'undefined') return localStorage as unknown as DeviceStorage
+    const items = new Map<string, string>()
+    return {
+      getItem: (key) => items.get(key) ?? null,
+      setItem: (key, value) => void items.set(key, value),
+      removeItem: (key) => void items.delete(key),
+      get length() {
+        return items.size
+      },
+      key: (index) => [...items.keys()][index] ?? null,
+    }
+  }
+
+  function comicFiles(): EbookFiles {
+    return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function' ? opfsFiles() : memoryFiles()
+  }
+
+  function resetComicState() {
+    comicRecords.value = []
+    comicMissing.value = new Set()
+    comicReadinessState.clear()
+    comicLoadedRef.value = false
+    comicRestored.value = false
+    comicPrepareBusy.value = null
+    comicPrepareError.value = null
+  }
+
+  async function teardownComicRepository(reason: 'owner_switch' | 'signed_out') {
+    const existing = comicRepository
+    comicRepository = null
+    resetComicState()
+    if (!existing) return
+    try {
+      const repo = await existing.promise
+      repo.detachFence()
+      await repo.hooks.disposeAll().catch(() => undefined)
+      const storage = comicStorage()
+      const marker = readComicSessionMarker(storage)
+      if (marker?.memberId === existing.memberId) await repo.fence.forget(reason)
+      else await repo.fence.handleStorageEvent(null)
+      await repo.library.cleanup().catch(() => undefined)
+      repo.db.close?.()
+    } catch {
+      // failed startup or already closed
+    }
+  }
+
+  async function buildComicRepository(memberId: string): Promise<ComicRepository> {
+    const files = comicFiles()
+    const db = typeof indexedDB === 'undefined' ? memoryComicDb().db : createIndexedDbComicDb(indexedDB)
+    const storage = comicStorage()
+    const limits = resolveReaderLimits()
+    // Startup recovery runs before adopting a fresh marker: absent/other-member comic data is cleaned, EPUB data never.
+    await reconcileComicStartup({ db, files, storage, limits })
+    const ownerId = newComicOwnerId()
+    const hooks = createComicDisposeHooks()
+    const fence = createComicSessionFence({ storage, memberId, ownerId })
+    const library = createComicLibrary({ memberId, db, files, storage, ownerId, fence, hooks })
+    const bridge = createComicWorkerBridge()
+    const detachFence = fence.attach(typeof window !== 'undefined' ? (window as unknown as { addEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void; removeEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void }) : undefined)
+    fence.onLost(async () => {
+      await hooks.disposeAll().catch(() => undefined)
+      comicEpoch.value += 1
+      if (comicRepository?.memberId === memberId) {
+        comicRepository = null
+        resetComicState()
+        await library.cleanup().catch(() => undefined)
+        db.close?.()
+      }
+    })
+    await library.reconcile()
+    await library.drainGc().catch(() => undefined)
+    return { memberId, db, files, storage, hooks, fence, bridge, library, detachFence }
+  }
+
+  async function comicRepo(): Promise<ComicRepository | null> {
+    if (!supported) return null
+    const memberId = session.member?.id
+    if (!memberId) return null
+    if (comicRepository?.memberId === memberId) return comicRepository.promise
+    if (comicRepository) await teardownComicRepository(session.member ? 'owner_switch' : 'signed_out')
+    const promise = buildComicRepository(memberId)
+    const entry = { memberId, promise }
+    comicRepository = entry
+    try {
+      return await promise
+    } catch (failure) {
+      if (comicRepository === entry) comicRepository = null
+      throw failure
+    }
+  }
+
+  async function refreshComicReadiness(record: ComicRecord): Promise<void> {
+    if (record.state === 'ignored') return
+    const present = !comicMissing.value.has(record.id)
+    try {
+      const { readComicReadiness } = await import('~/utils/comicChunks')
+      const readiness = await readComicReadiness(record.format === 'pdf' ? 'pdf' : 'images', { copyPresent: present, online: isOnline() })
+      if (session.member?.id && comicRecords.value.some((item) => item.id === record.id)) comicReadinessState.set(record.id, readiness)
+    } catch {
+      const readiness: ReaderReadiness = present ? { state: 'missing_assets', copyPresent: true, offlineReady: false } : { state: 'missing_copy', copyPresent: false, offlineReady: false }
+      comicReadinessState.set(record.id, readiness)
+    }
+  }
+
+  async function loadComics(): Promise<void> {
+    const memberId = session.member?.id
+    if (!memberId) return
+    let repo: ComicRepository | null = null
+    try {
+      repo = await comicRepo()
+    } catch {
+      return
+    }
+    if (!repo || memberId !== session.member?.id) return
+    const [list, gone] = await Promise.all([repo.library.list(), repo.library.missing()])
+    if (memberId !== session.member?.id) return
+    comicRecords.value = list
+    comicMissing.value = new Set(gone)
+    comicLoadedRef.value = true
+    saveEbooksComicSnapshot(repo.storage, memberId, { records: list, missing: new Set(gone) })
+    const linkedNow = list.filter((record) => record.state !== 'ignored')
+    await Promise.all(linkedNow.map((record) => refreshComicReadiness(record)))
+  }
+
   let reads: Promise<void> = Promise.resolve()
   /**
    * Reads the member's records and which copies are gone. Reads queue: each
@@ -177,26 +376,121 @@ export const useEbooksStore = defineStore('ebooks', () => {
   function load(): Promise<void> {
     const read = async () => {
       const ebooks = repo()
-      if (!ebooks) return
       const memberId = session.member?.id
-      const [list, picked] = await Promise.all([ebooks.list(), ebooks.folder()])
-      const gone = await ebooks.missing(list)
+      const [list, picked] = ebooks ? await Promise.all([ebooks.list(), ebooks.folder()]) : [[], null] as const
+      const gone = ebooks ? await ebooks.missing(list) : new Set<string>()
       if (memberId !== session.member?.id) return
-      records.value = list
-      missing.value = gone
-      // A folder that could not be stored stays for the session.
-      folder.value = picked ?? folder.value
-      loaded.value = true
-      if (memberId && typeof localStorage !== 'undefined') saveEbooksSnapshot(localStorage, memberId, { records: list, missing: gone, folder: folder.value })
+      if (ebooks) {
+        records.value = list
+        missing.value = gone
+        // A folder that could not be stored stays for the session.
+        folder.value = picked ?? folder.value
+        loaded.value = true
+        if (memberId && typeof localStorage !== 'undefined') saveEbooksSnapshot(localStorage, memberId, { records: list, missing: gone, folder: folder.value })
+      }
+      await loadComics().catch(() => undefined)
     }
     reads = reads.then(read, read)
     return reads
   }
 
-  /** The file linked to an entry's Book (through the entry, so a change of edition keeps it). */
-  function linkFor(entry: Pick<LibraryEntry, 'id' | 'book'> | null | undefined): EbookRecord | null {
+  /** The EPUB file linked to an entry's Book (through the entry, so a change of edition keeps it). */
+  function epubLinkFor(entry: Pick<LibraryEntry, 'id' | 'book'> | null | undefined): EbookRecord | null {
     if (!entry) return null
-    return linked.value.find((record) => record.entryId === entry.id || record.bookId === entry.book.id) ?? null
+    return records.value.find((record) => record.state === 'linked' && (record.entryId === entry.id || record.bookId === entry.book.id)) ?? null
+  }
+
+  /** The comic (PDF) copy linked to an entry's Book. */
+  function comicLinkFor(entry: Pick<LibraryEntry, 'id' | 'book'> | null | undefined): ComicRecord | null {
+    if (!entry) return null
+    return comicRecords.value.find((record) => record.state === 'linked' && (record.entryId === entry.id || record.bookId === entry.book.id)) ?? null
+  }
+
+  /** The file linked to an entry's Book: EPUB or PDF (one link per Book, across both partitions). */
+  function linkFor(entry: Pick<LibraryEntry, 'id' | 'book'> | null | undefined): LocalFile | null {
+    return epubLinkFor(entry) ?? comicLinkFor(entry)
+  }
+
+  /** Whether a linked record's copy is gone from the device (EPUB or PDF). */
+  function missingOf(record: LocalFile): boolean {
+    return isComicFile(record) ? comicMissing.value.has(record.id) : missing.value.has(record.id)
+  }
+
+  /** The readiness of a linked PDF copy (missing copy, missing assets/code, cold offline, storage); null for EPUB. */
+  function comicReadinessOf(record: LocalFile, { online }: { online?: boolean } = {}): ReaderReadiness | null {
+    if (!isComicFile(record)) return null
+    const known = comicReadinessState.get(record.id)
+    if (known && online === undefined) return known
+    if (!record || record.state === 'ignored' || (online === false && comicMissing.value.has(record.id))) return { state: 'missing_copy', copyPresent: false, offlineReady: false }
+    return known ?? null
+  }
+
+  async function refreshComicReadinessOf(record: ComicRecord): Promise<ReaderReadiness | null> {
+    await refreshComicReadiness(record)
+    return comicReadinessState.get(record.id) ?? null
+  }
+
+  /** Reads the D1 stored manifest for a comic copy (bounded, validated against the record identity). */
+  async function comicManifestOf(record: ComicRecord): Promise<DocumentManifest> {
+    const repo = await comicRepo()
+    if (!repo) throw comicError('unavailable')
+    if (!record.indexPath) throw comicError('corrupt')
+    const file = await repo.files.read(record.indexPath)
+    if (!file) throw comicError('missing_assets')
+    let parsed: { version?: number; identity?: { sha256?: string; size?: number; orderVersion?: number }; manifest?: DocumentManifest } | null = null
+    try {
+      parsed = JSON.parse(await file.text()) as typeof parsed
+    } catch {
+      throw comicError('corrupt')
+    }
+    const identity = parsed?.identity
+    const manifest = parsed?.manifest
+    if (parsed?.version !== 1 || !manifest || manifest.version !== 1 || manifest.format !== 'pdf') throw comicError('corrupt')
+    if (identity?.sha256 !== record.hash || identity?.size !== record.size || identity?.orderVersion !== record.orderVersion) throw comicError('corrupt')
+    if (manifest.pageCount !== record.pageCount) throw comicError('corrupt')
+    return manifest
+  }
+
+  /** Opens the bounded PDF page document for a linked copy through B1's lazy format loader and P1's adapter. */
+  async function openComicDocument(record: ComicRecord): Promise<PageDocument> {
+    const repo = await comicRepo()
+    if (!repo) throw comicError('unavailable')
+    const token = repo.fence.capture()
+    if (!token) throw comicError('canceled')
+    const manifest = await comicManifestOf(record)
+    const bytes = repo.library.localBytes(record)
+    const { loadComicFormat, comicAssetMap } = await import('~/utils/comicChunks')
+    const module = await loadComicFormat<{ pdfAdapter?: FormatAdapter<LocalBytes>; default?: FormatAdapter<LocalBytes> }>('pdf', { signal: token.signal })
+    const adapter = module.pdfAdapter ?? module.default
+    if (!adapter) throw comicError('unsupported')
+    const context = { limits: resolveReaderLimits(), signal: token.signal, assets: comicAssetMap('pdf') }
+    return adapter.open(bytes, manifest, context)
+  }
+
+  /** Explicit Prepare offline (or after a missing asset/cold offline state): warms only the PDF group and rechecks readiness. */
+  async function prepareComicOffline(record: ComicRecord): Promise<boolean> {
+    if (comicPrepareBusy.value) return false
+    comicPrepareBusy.value = record.id
+    comicPrepareError.value = null
+    try {
+      const { ensureComicAssets } = await import('~/utils/comicChunks')
+      await ensureComicAssets('pdf')
+      await refreshComicReadiness(record)
+      return true
+    } catch (failure) {
+      comicPrepareError.value = pdfErrorState(failure)
+      await refreshComicReadiness(record)
+      return false
+    } finally {
+      comicPrepareBusy.value = null
+    }
+  }
+
+  /** Registers the open reader's close hook so D1 calls it before unlink/ignore/replacement. */
+  async function registerComicDispose(record: ComicRecord, dispose: () => void | Promise<void>): Promise<() => void> {
+    const repo = await comicRepo()
+    if (!repo) return () => undefined
+    return repo.hooks.register(record.id, dispose)
   }
 
   /**
@@ -213,7 +507,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** Ask the browser to keep the copies under storage pressure, once there is one worth keeping. */
   let persistAsked = false
   function persist() {
-    if (persistAsked || !linked.value.length) return
+    if (persistAsked || !(linked.value.length || comicRecords.value.some((record) => record.state === 'linked'))) return
     persistAsked = true
     void navigator.storage?.persist?.().catch(() => false)
   }
@@ -301,6 +595,11 @@ export const useEbooksStore = defineStore('ebooks', () => {
    * member is asked (`question`) and `confirmPick` links it anyway.
    */
   async function addForBook(file: File, entry: LibraryEntry, { checked = false } = {}): Promise<boolean> {
+    // Format dispatch happens before any replacement of the Book's linked file: PDF goes the lazy comic path,
+    // EPUB keeps the existing repository/ingest path. Structural header first (cheap, no whole-file read).
+    const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
+    const format = detectLocalFormat({ header, name: file.name, mime: file.type })
+    if (format === 'pdf') return addPdfForBook(file, entry)
     const ebooks = repo()
     if (!ebooks) return false
     error.value = null
@@ -330,6 +629,136 @@ export const useEbooksStore = defineStore('ebooks', () => {
     }
   }
 
+  /** Ids and helper for the PDF import transaction (inspect -> stage -> publish-before-retire). */
+  function pdfJobId(): string {
+    const uuid = (globalThis.crypto as { randomUUID?: () => string } | undefined)?.randomUUID?.()
+    return `pdf-${uuid ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`
+  }
+
+  function pdfErrorState(failure: unknown): EbooksError {
+    const candidate = failure as { name?: string; state?: string; code?: string } | null
+    if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string') return candidate.state as EbooksError
+    const typed = classifyComicError(failure)
+    return typed.code
+  }
+
+  function fileBytes(file: File, record: ComicRecord | null): LocalBytes {
+    return {
+      size: file.size,
+      async slice(start: number, end: number, signal?: AbortSignal): Promise<Uint8Array> {
+        if (signal?.aborted) throw comicError('canceled')
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > file.size) throw comicError('bad_range')
+        const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer())
+        if (signal?.aborted) throw comicError('canceled')
+        if (bytes.byteLength !== end - start) throw comicError('bad_range')
+        return bytes
+      },
+    }
+  }
+
+  /**
+   * PDF picked for a Book: warm/load only the PDF format group and its adapter, inspect the file
+   * (bounded manifest; encrypted/corrupt refuse before anything is stored), admit quota, stage
+   * through the D1 worker (hash + immutable OPFS object), then publish in one D1 transaction
+   * (publish-before-retire). A replacement that fails leaves the old linked copy untouched.
+   */
+  async function addPdfForBook(file: File, entry: LibraryEntry): Promise<boolean> {
+    error.value = null
+    comicPrepareError.value = null
+    pickedFor.value = entry.id
+    busy.value = { source: 'picker', done: 0, total: 1 }
+    let repo: ComicRepository | null = null
+    let lease: Awaited<ReturnType<ComicLibrary['acquireLease']>> | null = null
+    let heartbeat: ReturnType<typeof setInterval> | undefined
+    try {
+      repo = await comicRepo()
+      if (!repo) {
+        error.value = 'unavailable'
+        return false
+      }
+      const token = repo.fence.capture()
+      if (!token) {
+        error.value = 'canceled'
+        return false
+      }
+      const limits = resolveReaderLimits()
+      const { loadComicFormat, comicAssetMap } = await import('~/utils/comicChunks')
+      const module = await loadComicFormat<{ pdfAdapter?: FormatAdapter<LocalBytes>; default?: FormatAdapter<LocalBytes> }>('pdf', { signal: token.signal })
+      const adapter = module.pdfAdapter ?? module.default
+      if (!adapter) throw comicError('unsupported')
+      const bytes = fileBytes(file, null)
+      const context = { limits, signal: token.signal, assets: comicAssetMap('pdf') }
+      if (adapter.detect && !(await adapter.detect(bytes, context))) throw comicError('corrupt')
+      const manifest = await adapter.inspect(bytes, context)
+      if (manifest.format !== 'pdf' || manifest.version !== 1 || !Number.isInteger(manifest.pageCount) || manifest.pageCount < 1) throw comicError('corrupt')
+
+      const current = linkFor(entry)
+      const oldCopyBytes = current?.size ?? 0
+      await admitComicStaging({
+        estimate: () => navigator.storage?.estimate?.() as Promise<{ quota?: number; usage?: number } | undefined>,
+        fileBytes: file.size,
+        oldCopyBytes,
+        limits,
+      })
+
+      const jobId = pdfJobId()
+      lease = await repo.library.acquireLease(jobId)
+      const activeLease = lease
+      heartbeat = setInterval(() => {
+        void repo?.library.heartbeatLease(activeLease).catch(() => undefined)
+      }, Math.max(250, Math.floor(limits.leaseHeartbeatMs)))
+      const staged = await repo.bridge.stage(
+        {
+          memberId: repo.memberId,
+          jobId,
+          format: 'pdf',
+          file,
+          expectedBytes: file.size,
+          lease: activeLease,
+          manifest,
+          limits,
+        },
+        { signal: token.signal, timeoutMs: 120_000 },
+      )
+      repo.fence.check(token)
+      const draft: ComicDraft = {
+        jobId: staged.job.jobId,
+        identity: staged.identity,
+        manifest: staged.staged.manifest,
+        path: staged.path,
+        coverPath: staged.coverPath,
+        indexPath: staged.indexPath,
+        metadata: staged.staged.manifest.metadata,
+        pageCount: staged.staged.manifest.pageCount,
+        format: staged.staged.manifest.format,
+        orderVersion: staged.staged.manifest.orderVersion,
+      }
+      const published = await repo.library.publish(draft, {
+        lease: activeLease,
+        target: { bookId: entry.book.id, entryId: entry.id },
+        policy: 'ask',
+      })
+      await repo.library.releaseLease(activeLease).catch(() => undefined)
+      lease = null
+      await refresh()
+      if (published.outcome === 'conflict') {
+        const existing = current ?? linkFor(entry)
+        if (existing && existing.id !== published.record.id) copyQuestion.value = { record: published.record, entry, current: existing, fromSearch: false }
+        else error.value = 'conflict'
+        return false
+      }
+      return published.outcome === 'published' || published.outcome === 'duplicate'
+    } catch (failure) {
+      const state = pdfErrorState(failure)
+      error.value = state === 'canceled' ? null : state
+      return false
+    } finally {
+      if (heartbeat) clearInterval(heartbeat)
+      if (lease && repo) await repo.library.releaseLease(lease).catch(() => undefined)
+      busy.value = null
+    }
+  }
+
   /** The file's metadata without keeping it (the check before linking it to a Book). */
   async function peek(file: File) {
     try {
@@ -351,7 +780,21 @@ export const useEbooksStore = defineStore('ebooks', () => {
     question.value = null
   }
 
-  async function link(record: EbookRecord, entry: LibraryEntry) {
+  async function link(record: LocalFile, entry: LibraryEntry) {
+    error.value = null
+    if (isComicFile(record)) {
+      const repo = await comicRepo()
+      if (!repo) return
+      try {
+        await repo.library.link(record.id, { bookId: entry.book.id, entryId: entry.id }, 'replace')
+      } catch (failure) {
+        error.value = pdfErrorState(failure)
+        return
+      }
+      choosing.value = null
+      await refresh()
+      return
+    }
     const ebooks = repo()
     if (!ebooks) return
     await ebooks.link(record, entry)
@@ -359,7 +802,21 @@ export const useEbooksStore = defineStore('ebooks', () => {
     await refresh()
   }
 
-  async function unlink(record: EbookRecord) {
+  async function unlink(record: LocalFile) {
+    error.value = null
+    if (isComicFile(record)) {
+      const repo = await comicRepo()
+      if (!repo) return
+      try {
+        await repo.library.unlink(record.id)
+      } catch (failure) {
+        error.value = pdfErrorState(failure)
+        return
+      }
+      revoke(record.id)
+      await load()
+      return
+    }
     const ebooks = repo()
     if (!ebooks) return
     await ebooks.unlink(record)
@@ -367,7 +824,21 @@ export const useEbooksStore = defineStore('ebooks', () => {
     await load()
   }
 
-  async function ignore(record: EbookRecord) {
+  async function ignore(record: LocalFile) {
+    error.value = null
+    if (isComicFile(record)) {
+      const repo = await comicRepo()
+      if (!repo) return
+      try {
+        await repo.library.ignore(record.id)
+      } catch (failure) {
+        error.value = pdfErrorState(failure)
+        return
+      }
+      revoke(record.id)
+      await load()
+      return
+    }
     const ebooks = repo()
     if (!ebooks) return
     await ebooks.ignore(record)
@@ -375,11 +846,12 @@ export const useEbooksStore = defineStore('ebooks', () => {
   }
 
   /** The Books a waiting file could be, as the Library has them now. */
-  function candidatesOf(record: EbookRecord): LibraryEntry[] {
+  function candidatesOf(record: LocalFile): LibraryEntry[] {
     return record.candidates.map((bookId) => library.entryForBook(bookId)).filter((entry): entry is LibraryEntry => entry !== null)
   }
 
-  function choose(record: EbookRecord) {
+  function choose(record: LocalFile) {
+    if (isComicFile(record)) return
     choosing.value = record
   }
 
@@ -389,7 +861,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
    * one (`linkFound`), another edition of one asks which (`chooseEdition`),
    * and the Book she adds next is linked to the file.
    */
-  function find(record: EbookRecord) {
+  function find(record: LocalFile) {
+    if (isComicFile(record)) return
     finding.value = record
     findingSince = Date.now()
     search.open({ linking: true })
@@ -399,7 +872,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** The file being found, as it is now: null when it was linked or ignored meanwhile. */
   async function sought(): Promise<EbookRecord | null> {
     const record = finding.value
-    if (!record) return null
+    if (!record || isComicFile(record)) return null
     return (await repo()?.list())?.find((r) => r.id === record.id && r.state === 'unlinked') ?? null
   }
 
@@ -424,7 +897,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   }
 
   /** Another copy of a linked Book, from its row on the page: the same question as from search. */
-  function askCopy(record: EbookRecord) {
+  function askCopy(record: LocalFile) {
     const copy = copyOf(record)
     if (copy) copyQuestion.value = { record, ...copy, fromSearch: false }
   }
@@ -546,7 +1019,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
 
   /** Object URLs of the files' own cover images, made once per file. */
   const coverUrls = reactive(new Map<string, string>())
-  function coverOf(record: EbookRecord): string | null {
+  function coverOf(record: LocalFile): string | null {
+    if (isComicFile(record)) return null
     if (!record.coverPath) return null
     const known = coverUrls.get(record.id)
     if (known !== undefined) return known || null
@@ -648,11 +1122,18 @@ export const useEbooksStore = defineStore('ebooks', () => {
   function restore(memberId: string) {
     if (!supported || typeof localStorage === 'undefined') return
     const snapshot = readEbooksSnapshot(localStorage, memberId)
-    if (!snapshot) return
-    records.value = snapshot.records
-    missing.value = new Set(snapshot.missing)
-    rememberedFolder.value = snapshot.folder
-    restored.value = true
+    if (snapshot) {
+      records.value = snapshot.records
+      missing.value = new Set(snapshot.missing)
+      rememberedFolder.value = snapshot.folder
+      restored.value = true
+    }
+    const comics = readEbooksComicSnapshot(localStorage, memberId)
+    if (comics) {
+      comicRecords.value = comics.records
+      comicMissing.value = new Set(comics.missing)
+      comicRestored.value = true
+    }
   }
 
   function reset() {
@@ -676,6 +1157,9 @@ export const useEbooksStore = defineStore('ebooks', () => {
     loaded.value = false
     repository = null
     persistAsked = false
+    resetComicState()
+    comicRepository = null
+    comicEpoch.value += 1
   }
 
   // The reader is fetched ahead for a member who uses ebooks on this device (data/reader/prefetch.ts): at once when
@@ -697,10 +1181,22 @@ export const useEbooksStore = defineStore('ebooks', () => {
     },
   )
 
+  // A linked PDF asks B1 for its lazy PDF assets ahead on idle (online, no Save-Data); never for an EPUB-only member.
+  watch(
+    () => comicRecords.value.filter((record) => record.state === 'linked').map((record) => record.id).sort().join(','),
+    (now, before) => {
+      if (!now || now === before) return
+      void import('~/utils/comicChunks')
+        .then(({ prefetchComic }) => prefetchComic('pdf'))
+        .catch(() => undefined)
+    },
+  )
+
   watch(
     () => session.member?.id,
     (now, before) => {
       if (now === before) return
+      void teardownComicRepository(before ? (now ? 'owner_switch' : 'signed_out') : 'signed_out')
       reset()
       // Never a scan unasked (owner, #131): the page hints at Scan again instead.
       if (now) {
@@ -718,6 +1214,23 @@ export const useEbooksStore = defineStore('ebooks', () => {
     missing,
     loaded,
     known,
+    comicRecords,
+    comicMissing,
+    comicReadinessState,
+    comicPrepareBusy,
+    comicPrepareError,
+    comicEpoch,
+    linkedComics,
+    missingOf,
+    comicLinkFor,
+    comicReadinessOf,
+    comicReadinessFor: comicReadinessOf,
+    refreshComicReadinessOf,
+    prepareComicOffline,
+    registerComicDispose,
+    comicManifestOf,
+    openComicDocument,
+    isComicFile,
     folder,
     folderShown,
     busy,

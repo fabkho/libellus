@@ -1109,12 +1109,15 @@
   "bookOptions": {
     "title": "Options",
     "remove": "Remove from Library",
-    "addEbook": "Add ebook",
-    "replaceEbook": "Replace ebook file",
-    "unlinkEbook": "Unlink ebook",
+    "addEbook": "Add ebook or PDF",
+    "replaceEbook": "Replace ebook or PDF file",
+    "unlinkEbook": "Unlink ebook or PDF",
     "share": "Share",
     "hide": "Hide from followers",
-    "hideHint": "Hidden from your followers: not in their feed, not on your profile, not in the figures they see."
+    "hideHint": "Hidden from your followers: not in their feed, not on your profile, not in the figures they see.",
+    "prepareOffline": "Prepare for offline",
+    "preparingOffline": "Preparing…",
+    "offlineFailed": "The offline copy could not be prepared. Try again."
   },
   "removeEntry": {
     "title": "Remove “{title}” from your Library?",
@@ -1611,7 +1614,9 @@
       "not_epub": "That file isn't an EPUB.",
       "storage": "The ebook could not be kept on this device. Free some space and try again.",
       "folder": "BetterReads could not read the folder. Tap Scan and allow it, or choose the folder again."
-    }
+    },
+    "pdfName": "PDF",
+    "pdfUntitled": "Untitled PDF"
   },
   "bookEbook": {
     "line": "Ebook · on this device",
@@ -1627,7 +1632,11 @@
       "title": "Another book?",
       "text": "This file says it is “{title}”. Link it to this book anyway?",
       "action": "Link"
-    }
+    },
+    "pdfLine": "PDF · on this device",
+    "pdfMissing": "PDF · missing",
+    "preparingOffline": "Preparing for offline…",
+    "offlineFailed": "The offline copy could not be prepared. Try again."
   },
   "reader": {
     "back": "Back to the book",
@@ -2985,6 +2994,96 @@
         "title": "Reading goals for the day, week and year",
         "text": "Set optional pages-per-day, pages-per-week and books-per-year targets in Settings → Account. Home then shows how far you have to go."
       }
+    }
+  },
+  "comics": {
+    "reader": {
+      "label": "Comic reader"
+    },
+    "controls": {
+      "label": "Reader controls",
+      "show": "Show controls",
+      "hide": "Hide controls"
+    },
+    "close": "Close",
+    "back": "Back",
+    "previous": "Previous",
+    "next": "Next",
+    "mode": {
+      "label": "Layout",
+      "paged": "Paged",
+      "vertical": "Vertical"
+    },
+    "direction": {
+      "label": "Direction",
+      "ltr": "Left to right",
+      "rtl": "Right to left"
+    },
+    "fit": {
+      "page": "Fit page",
+      "width": "Fit width"
+    },
+    "zoom": {
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "reset": "Reset zoom",
+      "level": "Zoom {percent}%"
+    },
+    "page": {
+      "range": "Pages {start}–{end} of {count}",
+      "single": "Page {page} of {count}",
+      "label": "Page {page}"
+    },
+    "cover": "Cover",
+    "pairing": {
+      "label": "Page pairing",
+      "cover": "Cover alone",
+      "offset": "Pair from first page"
+    },
+    "jump": {
+      "title": "Jump to page",
+      "label": "Page number",
+      "placeholder": "Page",
+      "go": "Go",
+      "invalid": "Enter a page between 1 and {count}."
+    },
+    "loading": "Loading page…",
+    "retry": "Try again",
+    "announce": {
+      "single": "Page {page} of {count}",
+      "range": "Pages {start} to {end} of {count}"
+    },
+    "error": {
+      "generic": "This page could not be shown.",
+      "unsupported": "This format is not supported.",
+      "protected": "This file is protected and cannot be opened.",
+      "corrupt": "This file is damaged.",
+      "too_large": "This file is too large to open here.",
+      "no_storage": "There is not enough storage on this device.",
+      "canceled": "The page load was cancelled.",
+      "unavailable": "The file is not available on this device.",
+      "busy": "The file is busy in another view.",
+      "lease_lost": "The page was released and needs to be opened again.",
+      "incomplete_copy": "The local copy is incomplete.",
+      "render_failed": "This page could not be shown.",
+      "bad_range": "The file could not be read.",
+      "timed_out": "The page took too long to load.",
+      "conflict": "This file changed while it was open.",
+      "cold_offline": "This PDF is not ready offline yet. Open it once while online.",
+      "missing_assets": "The files PDF reading needs are missing on this device. Open the app once while online.",
+      "update_required": "The PDF files do not match this app version. Update the app and try again.",
+      "storage_unavailable": "Offline storage is not available in this browser.",
+      "missing_copy": "This PDF is not on this device."
+    },
+    "readiness": {
+      "ready": "Ready offline",
+      "cold_offline": "Needs one online start",
+      "missing_copy": "Copy missing on this device",
+      "missing_assets": "PDF files missing",
+      "storage_unavailable": "Offline storage unavailable",
+      "update_required": "App update needed",
+      "corrupt": "File damaged",
+      "unsupported": "Not supported"
     }
   }
 }

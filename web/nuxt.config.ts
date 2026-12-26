@@ -448,7 +448,7 @@ export default defineNuxtConfig({
       // styles): the app fetches it ahead for a member who has an ebook (data/reader/prefetch.ts) and the
       // cache keeps it, so a book opened before opens offline too.
       // Nor is the real Realtime client (`realtime`, the import job's live feed): it is fetched while a job of hers is live.
-      globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', ...comicAssets().globIgnores, ...regalAssets().globIgnores],
+      globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', '**/comicWorker-*.js', ...comicAssets().globIgnores, ...regalAssets().globIgnores],
     },
     devOptions: { enabled: false },
   },

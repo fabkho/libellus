@@ -206,14 +206,13 @@ export function collectComicManifest({
     const group = groupOverride ?? chunkGroup(chunk)
     if (!group) return
     const path = `/${chunk.fileName.replace(/^\/+/, '')}`
-    // A chunk carrying the manifest marker grows when the marker is replaced with the manifest JSON;
-    // its exact byte length is not known until after serialization, so leave it 0 (verified by MIME/body).
-    const bytes = chunk.code?.includes(COMIC_MANIFEST_MARKER) ? 0 : Buffer.byteLength(chunk.code ?? '')
-    add({ path, group, kind: 'code', bytes })
+    // Vite/Rolldown serializes and minifies chunks/CSS after generateBundle collected this manifest (and a
+    // marker chunk grows when the marker becomes the manifest JSON), so their final byte length is unknown
+    // here: leave it 0 (MIME/magic/body verified at warm, with the content hash in the path guarding staleness).
+    add({ path, group, kind: 'code', bytes: 0 })
     for (const css of chunk.viteMetadata?.importedCss ?? []) {
       const cssPath = `/${String(css).replace(/^\/+/, '')}`
-      const asset = Object.entries(bundle).find(([key, item]) => item.type === 'asset' && (item.fileName ?? key) === String(css).replace(/^\/+/, ''))?.[1] as BundleAsset | undefined
-      add({ path: cssPath, group, kind: 'style', bytes: asset ? assetBytes(asset) : 0 })
+      add({ path: cssPath, group, kind: 'style', bytes: 0 })
     }
     // Static import closure: comic-specific dependencies travel with the group; generic app-shell chunks are already precached.
     for (const imported of chunk.imports ?? []) {
@@ -230,8 +229,7 @@ export function collectComicManifest({
     const path = `/${chunk.fileName.replace(/^\/+/, '')}`
     if (!files.has(path) && (isComicAssetName(path) || Object.keys(chunk.modules ?? {}).some((id) => isComicImplementationModule(id)))) {
       const group = chunkGroup(chunk) ?? comicAssetPathGroup(path)
-      const bytes = chunk.code?.includes(COMIC_MANIFEST_MARKER) ? 0 : Buffer.byteLength(chunk.code ?? '')
-      if (group) add({ path, group, kind: 'code', bytes })
+      if (group) add({ path, group, kind: 'code', bytes: 0 })
     }
   }
 

@@ -1109,12 +1109,15 @@
   "bookOptions": {
     "title": "Optionen",
     "remove": "Aus Bibliothek entfernen",
-    "addEbook": "E-Book hinzufügen",
-    "replaceEbook": "E-Book-Datei ersetzen",
-    "unlinkEbook": "E-Book trennen",
+    "addEbook": "E-Book oder PDF hinzufügen",
+    "replaceEbook": "E-Book- oder PDF-Datei ersetzen",
+    "unlinkEbook": "E-Book oder PDF trennen",
     "share": "Teilen",
     "hide": "Vor Followern verbergen",
-    "hideHint": "Vor deinen Followern verborgen: nicht in ihrem Feed, nicht auf deinem Profil, nicht in ihren Zahlen."
+    "hideHint": "Vor deinen Followern verborgen: nicht in ihrem Feed, nicht auf deinem Profil, nicht in ihren Zahlen.",
+    "prepareOffline": "Für offline vorbereiten",
+    "preparingOffline": "Wird vorbereitet …",
+    "offlineFailed": "Die Offline-Kopie konnte nicht vorbereitet werden. Versuch es nochmal."
   },
   "removeEntry": {
     "title": "{title} aus deiner Bibliothek entfernen?",
@@ -1611,7 +1614,9 @@
       "not_epub": "Diese Datei ist kein EPUB.",
       "storage": "Das E-Book konnte auf diesem Gerät nicht gespeichert werden. Gib etwas Speicherplatz frei und versuch es nochmal.",
       "folder": "BetterReads konnte den Ordner nicht lesen. Tippe auf „Scannen“ und erlaube den Zugriff, oder wähle den Ordner nochmal."
-    }
+    },
+    "pdfName": "PDF",
+    "pdfUntitled": "PDF ohne Titel"
   },
   "bookEbook": {
     "line": "E-Book · auf diesem Gerät",
@@ -1627,7 +1632,11 @@
       "title": "Ein anderes Buch?",
       "text": "Laut dieser Datei ist es {title}. Trotzdem mit diesem Buch verknüpfen?",
       "action": "Verknüpfen"
-    }
+    },
+    "pdfLine": "PDF · auf diesem Gerät",
+    "pdfMissing": "PDF · fehlt",
+    "preparingOffline": "Wird für offline vorbereitet …",
+    "offlineFailed": "Die Offline-Kopie konnte nicht vorbereitet werden. Versuch es nochmal."
   },
   "reader": {
     "back": "Zurück zum Buch",
@@ -2985,6 +2994,96 @@
         "title": "Leseziele für Tag, Woche und Jahr",
         "text": "Lege unter Einstellungen → Konto optional Seiten pro Tag, Seiten pro Woche und Bücher pro Jahr fest. Die Startseite zeigt dann, wie weit du noch entfernt bist."
       }
+    }
+  },
+  "comics": {
+    "reader": {
+      "label": "Comic-Leser"
+    },
+    "controls": {
+      "label": "Leser-Steuerung",
+      "show": "Steuerung einblenden",
+      "hide": "Steuerung ausblenden"
+    },
+    "close": "Schließen",
+    "back": "Zurück",
+    "previous": "Vorherige",
+    "next": "Nächste",
+    "mode": {
+      "label": "Darstellung",
+      "paged": "Seiten",
+      "vertical": "Vertikal"
+    },
+    "direction": {
+      "label": "Leserichtung",
+      "ltr": "Links nach rechts",
+      "rtl": "Rechts nach links"
+    },
+    "fit": {
+      "page": "Ganze Seite",
+      "width": "Seitenbreite"
+    },
+    "zoom": {
+      "in": "Vergrößern",
+      "out": "Verkleinern",
+      "reset": "Zoom zurücksetzen",
+      "level": "Zoom {percent} %"
+    },
+    "page": {
+      "range": "Seiten {start}–{end} von {count}",
+      "single": "Seite {page} von {count}",
+      "label": "Seite {page}"
+    },
+    "cover": "Cover",
+    "pairing": {
+      "label": "Seitenpaarung",
+      "cover": "Cover allein",
+      "offset": "Ab der ersten Seite paaren"
+    },
+    "jump": {
+      "title": "Seite wählen",
+      "label": "Seitennummer",
+      "placeholder": "Seite",
+      "go": "Los",
+      "invalid": "Gib eine Seite zwischen 1 und {count} ein."
+    },
+    "loading": "Seite wird geladen …",
+    "retry": "Erneut versuchen",
+    "announce": {
+      "single": "Seite {page} von {count}",
+      "range": "Seiten {start} bis {end} von {count}"
+    },
+    "error": {
+      "generic": "Diese Seite konnte nicht angezeigt werden.",
+      "unsupported": "Dieses Format wird nicht unterstützt.",
+      "protected": "Diese Datei ist geschützt und kann nicht geöffnet werden.",
+      "corrupt": "Diese Datei ist beschädigt.",
+      "too_large": "Diese Datei ist zu groß, um sie hier zu öffnen.",
+      "no_storage": "Auf diesem Gerät ist nicht genug Speicher frei.",
+      "canceled": "Das Laden der Seite wurde abgebrochen.",
+      "unavailable": "Diese Datei ist auf diesem Gerät nicht verfügbar.",
+      "busy": "Die Datei wird gerade in einer anderen Ansicht verwendet.",
+      "lease_lost": "Die Seite wurde freigegeben und muss neu geöffnet werden.",
+      "incomplete_copy": "Die lokale Kopie ist unvollständig.",
+      "render_failed": "Diese Seite konnte nicht angezeigt werden.",
+      "bad_range": "Die Datei konnte nicht gelesen werden.",
+      "timed_out": "Das Laden der Seite hat zu lange gedauert.",
+      "conflict": "Die Datei hat sich während des Öffnens geändert.",
+      "cold_offline": "Dieses PDF ist noch nicht für offline vorbereitet. Öffne es einmal online.",
+      "missing_assets": "Die für PDFs nötigen Dateien fehlen auf diesem Gerät. Öffne die App einmal online.",
+      "update_required": "Die PDF-Dateien passen nicht zu dieser App-Version. Aktualisiere die App und versuch es nochmal.",
+      "storage_unavailable": "Der Offline-Speicher dieses Browsers ist nicht verfügbar.",
+      "missing_copy": "Dieses PDF ist nicht auf diesem Gerät."
+    },
+    "readiness": {
+      "ready": "Offline bereit",
+      "cold_offline": "Braucht einen Online-Start",
+      "missing_copy": "Kopie fehlt auf diesem Gerät",
+      "missing_assets": "PDF-Dateien fehlen",
+      "storage_unavailable": "Offline-Speicher nicht verfügbar",
+      "update_required": "App-Update nötig",
+      "corrupt": "Datei beschädigt",
+      "unsupported": "Nicht unterstützt"
     }
   }
 }

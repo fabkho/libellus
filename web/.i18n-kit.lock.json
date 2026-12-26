@@ -1488,6 +1488,26 @@
           "de"
         ]
       },
+      "bookEbook.offlineFailed": {
+        "a83f221ab6e37a49": [
+          "de"
+        ]
+      },
+      "bookEbook.pdfLine": {
+        "2fcc03fdca57b284": [
+          "de"
+        ]
+      },
+      "bookEbook.pdfMissing": {
+        "966cb28b8bdf79ba": [
+          "de"
+        ]
+      },
+      "bookEbook.preparingOffline": {
+        "2e410e6dff64de01": [
+          "de"
+        ]
+      },
       "bookEbook.unlink.action": {
         "1c3a51386d01fd5e": [
           "de"
@@ -1504,7 +1524,7 @@
         ]
       },
       "bookOptions.addEbook": {
-        "ef63be476572068c": [
+        "1e3dfa515e123cb0": [
           "de"
         ]
       },
@@ -1518,13 +1538,28 @@
           "de"
         ]
       },
+      "bookOptions.offlineFailed": {
+        "a83f221ab6e37a49": [
+          "de"
+        ]
+      },
+      "bookOptions.prepareOffline": {
+        "83fa0f0ec16f46de": [
+          "de"
+        ]
+      },
+      "bookOptions.preparingOffline": {
+        "5d1fa38bcf0d88ca": [
+          "de"
+        ]
+      },
       "bookOptions.remove": {
         "8025a3afd65f1cd0": [
           "de"
         ]
       },
       "bookOptions.replaceEbook": {
-        "9bdb2282d024ba8a": [
+        "8643486ab3f3b5d8": [
           "de"
         ]
       },
@@ -1539,7 +1574,7 @@
         ]
       },
       "bookOptions.unlinkEbook": {
-        "7e589bf17564d69e": [
+        "2614e66fdfc26c3e": [
           "de"
         ]
       },
@@ -2038,6 +2073,326 @@
           "de"
         ]
       },
+      "comics.announce.range": {
+        "8f84d32bf60421cf": [
+          "de"
+        ]
+      },
+      "comics.announce.single": {
+        "e80db00f5ef175ea": [
+          "de"
+        ]
+      },
+      "comics.back": {
+        "76900f1bfd16c8d4": [
+          "de"
+        ]
+      },
+      "comics.close": {
+        "7d9eb7acb13e2462": [
+          "de"
+        ]
+      },
+      "comics.controls.hide": {
+        "9adcc54fd17cf2d2": [
+          "de"
+        ]
+      },
+      "comics.controls.label": {
+        "65eae975696e7915": [
+          "de"
+        ]
+      },
+      "comics.controls.show": {
+        "e3e3f1acab9a5a9c": [
+          "de"
+        ]
+      },
+      "comics.cover": {
+        "fa8d84566676ee2e": [
+          "de"
+        ]
+      },
+      "comics.direction.label": {
+        "9c8a9579abe55bdc": [
+          "de"
+        ]
+      },
+      "comics.direction.ltr": {
+        "d6c332630f19797f": [
+          "de"
+        ]
+      },
+      "comics.direction.rtl": {
+        "909fb836633bf6b4": [
+          "de"
+        ]
+      },
+      "comics.error.bad_range": {
+        "f60f4735bf9953f6": [
+          "de"
+        ]
+      },
+      "comics.error.busy": {
+        "9c1b9e667e946426": [
+          "de"
+        ]
+      },
+      "comics.error.canceled": {
+        "1794988a03a614f3": [
+          "de"
+        ]
+      },
+      "comics.error.cold_offline": {
+        "89fb22746faa9b5a": [
+          "de"
+        ]
+      },
+      "comics.error.conflict": {
+        "e50df66e0114b7f6": [
+          "de"
+        ]
+      },
+      "comics.error.corrupt": {
+        "61fc05a14a0a781b": [
+          "de"
+        ]
+      },
+      "comics.error.generic": {
+        "404040594e1f0928": [
+          "de"
+        ]
+      },
+      "comics.error.incomplete_copy": {
+        "79fb28acce06b4dc": [
+          "de"
+        ]
+      },
+      "comics.error.lease_lost": {
+        "d61bd0ee9cb6d552": [
+          "de"
+        ]
+      },
+      "comics.error.missing_assets": {
+        "e123f9d2fc02ed6a": [
+          "de"
+        ]
+      },
+      "comics.error.missing_copy": {
+        "2a7694d0ddebf5ae": [
+          "de"
+        ]
+      },
+      "comics.error.no_storage": {
+        "e95163e2616536a4": [
+          "de"
+        ]
+      },
+      "comics.error.protected": {
+        "0340f5221c112116": [
+          "de"
+        ]
+      },
+      "comics.error.render_failed": {
+        "404040594e1f0928": [
+          "de"
+        ]
+      },
+      "comics.error.storage_unavailable": {
+        "a3cf02a58978e913": [
+          "de"
+        ]
+      },
+      "comics.error.timed_out": {
+        "87629bebbfeaaff9": [
+          "de"
+        ]
+      },
+      "comics.error.too_large": {
+        "b7c6bd11435163ac": [
+          "de"
+        ]
+      },
+      "comics.error.unavailable": {
+        "a3776e4e29949a71": [
+          "de"
+        ]
+      },
+      "comics.error.unsupported": {
+        "f449f3ac728b7120": [
+          "de"
+        ]
+      },
+      "comics.error.update_required": {
+        "a0daa03bb80de204": [
+          "de"
+        ]
+      },
+      "comics.fit.page": {
+        "3626161a468590df": [
+          "de"
+        ]
+      },
+      "comics.fit.width": {
+        "b911c419e49dd9b6": [
+          "de"
+        ]
+      },
+      "comics.jump.go": {
+        "6cc8519b91584e8b": [
+          "de"
+        ]
+      },
+      "comics.jump.invalid": {
+        "88bda1bf75642f4f": [
+          "de"
+        ]
+      },
+      "comics.jump.label": {
+        "05fa2e3b0a10226a": [
+          "de"
+        ]
+      },
+      "comics.jump.placeholder": {
+        "0a30a815d67d7dd2": [
+          "de"
+        ]
+      },
+      "comics.jump.title": {
+        "d35c8c692a3795bb": [
+          "de"
+        ]
+      },
+      "comics.loading": {
+        "ba7d61388ac8c05b": [
+          "de"
+        ]
+      },
+      "comics.mode.label": {
+        "a511909161e1b84f": [
+          "de"
+        ]
+      },
+      "comics.mode.paged": {
+        "9c62dbf67b37c6d2": [
+          "de"
+        ]
+      },
+      "comics.mode.vertical": {
+        "727cd3a64d792ad4": [
+          "de"
+        ]
+      },
+      "comics.next": {
+        "1ff57a29d7c9d11b": [
+          "de"
+        ]
+      },
+      "comics.page.label": {
+        "7b2478a95138b0b2": [
+          "de"
+        ]
+      },
+      "comics.page.range": {
+        "f289d218a37c0a32": [
+          "de"
+        ]
+      },
+      "comics.page.single": {
+        "e80db00f5ef175ea": [
+          "de"
+        ]
+      },
+      "comics.pairing.cover": {
+        "cd33490c2af2d168": [
+          "de"
+        ]
+      },
+      "comics.pairing.label": {
+        "f263de5c0cd23b4c": [
+          "de"
+        ]
+      },
+      "comics.pairing.offset": {
+        "beb664d2743c57b4": [
+          "de"
+        ]
+      },
+      "comics.previous": {
+        "a57b08a480b822a0": [
+          "de"
+        ]
+      },
+      "comics.reader.label": {
+        "1ff2737eb30e607a": [
+          "de"
+        ]
+      },
+      "comics.readiness.cold_offline": {
+        "f916a5ec498302d4": [
+          "de"
+        ]
+      },
+      "comics.readiness.corrupt": {
+        "4267cfdeb2399e2d": [
+          "de"
+        ]
+      },
+      "comics.readiness.missing_assets": {
+        "6e02c9e1d63f808f": [
+          "de"
+        ]
+      },
+      "comics.readiness.missing_copy": {
+        "6ecb432c9474a2e0": [
+          "de"
+        ]
+      },
+      "comics.readiness.ready": {
+        "a78eb4e6c8d18da6": [
+          "de"
+        ]
+      },
+      "comics.readiness.storage_unavailable": {
+        "79a5e1da1cc683cb": [
+          "de"
+        ]
+      },
+      "comics.readiness.unsupported": {
+        "74e8477e28e035b3": [
+          "de"
+        ]
+      },
+      "comics.readiness.update_required": {
+        "3bee88db69c9bc35": [
+          "de"
+        ]
+      },
+      "comics.retry": {
+        "d8b8392e2c542950": [
+          "de"
+        ]
+      },
+      "comics.zoom.in": {
+        "0e47f09a748fa132": [
+          "de"
+        ]
+      },
+      "comics.zoom.level": {
+        "fae5096bfa7fb13b": [
+          "de"
+        ]
+      },
+      "comics.zoom.out": {
+        "bc7b631a689b45ca": [
+          "de"
+        ]
+      },
+      "comics.zoom.reset": {
+        "91a661b24f1bc2bf": [
+          "de"
+        ]
+      },
       "common.cancel": {
         "19766ed6ccb2f4a3": [
           "de"
@@ -2470,6 +2825,16 @@
       },
       "ebooks.noMatch": {
         "f52d20eb27c5aa14": [
+          "de"
+        ]
+      },
+      "ebooks.pdfName": {
+        "1d393b0081b632c5": [
+          "de"
+        ]
+      },
+      "ebooks.pdfUntitled": {
+        "214f1a05efcac8b2": [
           "de"
         ]
       },
