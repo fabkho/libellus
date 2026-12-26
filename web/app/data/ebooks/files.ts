@@ -46,6 +46,8 @@ export type EbookFiles = {
   remove: (path: string) => Promise<void>
   /** Removes a folder with everything in it. */
   removeDir: (path: string) => Promise<void>
+  /** Lists a folder's entries (empty when it does not exist). */
+  list: (path: string) => Promise<{ name: string; kind: 'file' | 'directory' }[]>
 }
 
 function split(path: string): { dirs: string[]; name: string } {
@@ -129,6 +131,27 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
         if (!notFound(error)) throw error
       }
     },
+    async list(path) {
+      const dir = await folder(path.split('/').filter(Boolean), false)
+      if (!dir) return []
+      const entries: { name: string; kind: 'file' | 'directory' }[] = []
+      const iterable = dir as unknown as { entries?: () => AsyncIterable<[string, FileSystemHandle]> }
+      if (typeof iterable.entries === 'function') {
+        for await (const [name, handle] of iterable.entries()) entries.push({ name, kind: handle.kind === 'directory' ? 'directory' : 'file' })
+        return entries
+      }
+      for await (const name of (dir as unknown as { keys: () => AsyncIterable<string> }).keys()) {
+        let kind: 'file' | 'directory' = 'file'
+        try {
+          await dir.getDirectoryHandle(name)
+          kind = 'directory'
+        } catch {
+          // not a directory (or inaccessible): treat as a file
+        }
+        entries.push({ name, kind })
+      }
+      return entries
+    },
   }
 }
 
@@ -159,6 +182,22 @@ export function memoryFiles(): EbookFiles & { saved: Map<string, Uint8Array> } {
     },
     async removeDir(path) {
       for (const key of [...saved.keys()]) if (key.startsWith(`${path}/`)) saved.delete(key)
+    },
+    async list(path) {
+      const prefix = `${path.replace(/\/+$/, '')}/`
+      const found = new Map<string, 'file' | 'directory'>()
+      for (const key of saved.keys()) {
+        if (!key.startsWith(prefix)) continue
+        const rest = key.slice(prefix.length)
+        if (!rest) continue
+        const [first, ...tail] = rest.split('/')
+        found.set(first!, tail.length ? 'directory' : 'file')
+        if (tail.length) for (let index = 1; index < rest.split('/').length; index++) {
+          const parts = rest.split('/')
+          found.set(parts.slice(0, index).join('/'), 'directory')
+        }
+      }
+      return [...found.entries()].map(([name, kind]) => ({ name, kind }))
     },
   }
 }
