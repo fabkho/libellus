@@ -11,19 +11,40 @@
 // while the Book is wanted or being read; on a finished or abandoned Book this
 // line is the way in (`read`: "Ebook · on this device · Read").
 import type { LibraryEntry } from '~/data/library'
-import { useEbooksStore } from '~/stores/ebooks'
+import { useEbooksStore, isComicFile } from '~/stores/ebooks'
+import { comicErrorKey, comicReadinessKey } from '~/data/reader/comicFormat'
 
 const props = defineProps<{ entry: LibraryEntry; read?: boolean }>()
 defineEmits<{ read: [] }>()
 
 const { t } = useI18n()
 const ebooks = useEbooksStore()
+const online = useOnline()
 
 const record = computed(() => ebooks.linkFor(props.entry))
-const missing = computed(() => Boolean(record.value && ebooks.missing.has(record.value.id)))
+const comic = computed(() => (record.value && isComicFile(record.value) ? record.value : null))
+const missing = computed(() => Boolean(record.value && ebooks.missingOf(record.value)))
+const readiness = computed(() => {
+  const item = comic.value
+  if (!item) return null
+  const state = ebooks.comicReadinessOf(item) ?? { state: missing.value ? 'missing_copy' : 'missing_assets', copyPresent: !missing.value, offlineReady: false }
+  return { state: state.state, offlineReady: state.offlineReady, label: t(comicReadinessKey(state.state)) }
+})
+watch(
+  [record, online],
+  ([item]) => {
+    if (item && isComicFile(item) && !ebooks.missingOf(item)) void ebooks.refreshComicReadinessOf(item)
+  },
+  { immediate: true },
+)
 const mine = computed(() => ebooks.pickedFor === props.entry.id)
 const adding = computed(() => mine.value && ebooks.busy?.source === 'picker')
-const failed = computed(() => (mine.value && (ebooks.error === 'not_epub' || ebooks.error === 'storage') ? ebooks.error : null))
+const failed = computed(() => {
+  const code = ebooks.error
+  if (!mine.value || !code) return null
+  if (code === 'not_epub' || code === 'storage') return { key: `ebooks.error.${code}` }
+  return { key: comicErrorKey(code) }
+})
 
 const asking = computed({
   get: () => ebooks.question?.entry.id === props.entry.id,
@@ -46,7 +67,7 @@ watch(
     {{ t('bookEbook.adding') }}
   </p>
   <p v-else-if="failed" class="mt-ms text-center text-caption text-error" role="alert" data-testid="book.ebookError">
-    {{ t(`ebooks.error.${failed}`) }}
+    {{ t(failed.key) }}
   </p>
   <template v-else-if="record">
     <p
@@ -56,7 +77,12 @@ watch(
       :data-missing="missing || undefined"
     >
       <UiIcon name="ebook" :size="14" />
-      <span>{{ missing ? t('bookEbook.missing') : t('bookEbook.line') }}</span>
+      <span v-if="comic">{{ missing ? t('bookEbook.pdfMissing') : t('bookEbook.pdfLine') }}</span>
+      <span v-else>{{ missing ? t('bookEbook.missing') : t('bookEbook.line') }}</span>
+      <template v-if="comic && readiness && !missing">
+        <span class="text-ink-ghost" aria-hidden="true">·</span>
+        <span :class="readiness.offlineReady ? 'text-ink-faint' : 'text-error'" data-testid="book.ebookReadiness" :data-ready="readiness.offlineReady || undefined">{{ readiness.label }}</span>
+      </template>
       <template v-if="read && !missing">
         <span class="text-ink-ghost" aria-hidden="true">·</span>
         <button type="button" class="relative font-medium text-accent after:absolute after:-inset-ms after:content-['']" data-testid="book.ebookRead" @click="$emit('read')">

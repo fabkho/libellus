@@ -13,9 +13,10 @@
 // its Book; a copy the browser evicted says Missing. Nothing here is ever
 // uploaded, and the footer says so. A pushed screen in the tab layout.
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
-import type { EbookRecord } from '~/data/ebooks/ebooks'
+import type { LocalFile } from '~/stores/ebooks'
 import type { LibraryEntry } from '~/data/library'
-import { useEbooksStore } from '~/stores/ebooks'
+import { isComicFile, useEbooksStore } from '~/stores/ebooks'
+import { comicReadinessKey } from '~/data/reader/comicFormat'
 import { useLibraryStore } from '~/stores/library'
 import type { CoverImage } from '~/utils/coverRef'
 import { coverSizes } from '~/utils/cover'
@@ -92,13 +93,30 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
  * A linked file's cover, for the template (not a computed: `ebooks.coverOf` caches the file's image in the store as it is
  * asked): its Book's (utils/coverRef.ts) when it has one, else the file's own image, shown whole.
  */
-function linkedCover(entry: LibraryEntry | null, record: EbookRecord): CoverImage {
+function linkedCover(entry: LibraryEntry | null, record: LocalFile): CoverImage {
   return entry ? coverImage(entry.book, 'sm', coverHosts) : { src: ebooks.coverOf(record), srcset: null, sizes: coverSizes('sm'), fallbacks: [] }
 }
+const linkedTitle = (record: LocalFile) =>
+  isComicFile(record) ? record.metadata.title || t('ebooks.pdfUntitled') : fileTitle(record.metadata) || t('ebooks.untitled')
+const linkedAuthors = (record: LocalFile) =>
+  isComicFile(record) ? [...(record.metadata.writers ?? []), ...(record.metadata.creators ?? [])] : fileAuthors(record.metadata)
+const linkedFileName = (record: LocalFile) => (isComicFile(record) ? t('ebooks.pdfName') : record.name)
+const linkedReadiness = (record: LocalFile) => {
+  if (!isComicFile(record)) return null
+  const readiness = ebooks.comicReadinessOf(record)
+  if (!readiness || readiness.state === 'missing_copy') return null
+  return t(comicReadinessKey(readiness.state))
+}
 const linkedRows = computed(() =>
-  ebooks.linked.map((record) => ({ record, entry: record.bookId ? library.entryForBook(record.bookId) : null, missing: ebooks.missing.has(record.id) })),
+  ebooks.linked.map((record) => ({ record, entry: record.bookId ? library.entryForBook(record.bookId) : null, missing: ebooks.missingOf(record) })),
 )
-const empty = computed(() => ebooks.loaded && !ebooks.records.some((r) => r.state !== 'ignored') && !ebooks.folderSupported)
+const empty = computed(
+  () =>
+    ebooks.loaded &&
+    !ebooks.records.some((r) => r.state !== 'ignored') &&
+    !ebooks.comicRecords.some((r) => r.state !== 'ignored') &&
+    !ebooks.folderSupported,
+)
 </script>
 
 <template>
@@ -205,8 +223,8 @@ const empty = computed(() => ebooks.loaded && !ebooks.records.some((r) => r.stat
             >
               <UiCover
                 decorative
-                :title="entry?.book.title ?? fileTitle(record.metadata) ?? record.name"
-                :authors="entry?.book.authors ?? fileAuthors(record.metadata)"
+                :title="entry?.book.title ?? linkedTitle(record)"
+                :authors="entry?.book.authors ?? linkedAuthors(record)"
                 v-bind="linkedCover(entry, record)"
                 :thumbhash="entry?.book.coverThumbhash"
                 :colors="entry?.book.coverColors"
@@ -214,8 +232,9 @@ const empty = computed(() => ebooks.loaded && !ebooks.records.some((r) => r.stat
                 :whole="!entry"
               />
               <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-                <span class="book-title title-wrap text-body-large" data-testid="ebooks.linkedTitle">{{ entry?.book.title ?? fileTitle(record.metadata) ?? record.name }}</span>
-                <span class="figures truncate text-meta text-ink-faint">{{ record.name }}</span>
+                <span class="book-title title-wrap text-body-large" data-testid="ebooks.linkedTitle">{{ entry?.book.title ?? linkedTitle(record) }}</span>
+                <span class="figures truncate text-meta text-ink-faint">{{ linkedFileName(record) }}</span>
+                <span v-if="linkedReadiness(record)" class="text-meta text-ink-faint" data-testid="ebooks.linkedReadiness">{{ linkedReadiness(record) }}</span>
                 <span v-if="missing" class="flex items-center gap-xs text-meta text-error" data-testid="ebooks.linkedMissing">
                   <UiIcon name="ebook" :size="12" />{{ t('ebooks.missing') }}
                 </span>

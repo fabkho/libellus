@@ -23,10 +23,11 @@ import { parseBookKey, sourceKeys } from '~/data/books'
 import { isNotFinished, type LibraryEntry } from '~/data/library'
 import { useBookStore } from '~/stores/book'
 import { useEditionStore } from '~/stores/edition'
-import { useEbooksStore } from '~/stores/ebooks'
+import { isComicFile, useEbooksStore, type LocalFile } from '~/stores/ebooks'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { useReaderStore } from '~/stores/reader'
+import { useSessionStore } from '~/stores/session'
 import { useReadingStore } from '~/stores/reading'
 import { bookPageKey, followEdition } from '~/utils/bookPageKey'
 import { backFaceFields } from '~/utils/backFace'
@@ -35,6 +36,12 @@ import { previewOf } from '~/utils/bookPreview'
 import { afterMotion } from '#layers/ui/app/utils/motion'
 import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
+import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
+import { comicErrorKey } from '~/data/reader/comicFormat'
+import type { ComicRecord } from '~/data/ebooks/comic'
+import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
+import type { PageDocument } from '@libellus/reader-engine/types'
+import { defineAsyncComponent, onBeforeUnmount, shallowRef } from 'vue'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -267,15 +274,95 @@ watch(book, (now) => {
 
 const optionsOpen = ref(false)
 
-// Read now (#131 phase 2): the linked copy, when it is on this device.
+// Read now (#131 phase 2): the linked copy, when it is on this device. A PDF (manga V1) uses the same
+// link, readiness line and Read now, and opens the lazy full-page comic reader instead of the prose engine.
 const ebooks = useEbooksStore()
 const reader = useReaderStore()
+const sessionStore = useSessionStore()
+const ComicReader = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.default))
+const comicSession = useComicSession()
 const ebook = computed(() => {
   const record = ebooks.linkFor(entry.value)
-  return record && !ebooks.missing.has(record.id) ? record : null
+  if (!record || ebooks.missingOf(record)) return null
+  return record
 })
-// With its ebook here, the reader's code is fetched ahead (data/reader/prefetch.ts), so Read now opens it from memory.
-watch(ebook, (record) => record && onIdle(prefetchReader, { timeout: 1500 }), { immediate: true })
+const comicRecord = computed(() => (ebook.value && isComicFile(ebook.value) ? ebook.value : null))
+const comicWords = computed(() => ({
+  readerLabel: t('comics.reader.label'),
+  controls: t('comics.controls.label'),
+  close: t('comics.close'),
+  back: t('comics.back'),
+  previous: t('comics.previous'),
+  next: t('comics.next'),
+  controlsShow: t('comics.controls.show'),
+  controlsHide: t('comics.controls.hide'),
+  mode: t('comics.mode.label'),
+  modePaged: t('comics.mode.paged'),
+  modeVertical: t('comics.mode.vertical'),
+  direction: t('comics.direction.label'),
+  directionLtr: t('comics.direction.ltr'),
+  directionRtl: t('comics.direction.rtl'),
+  fitPage: t('comics.fit.page'),
+  fitWidth: t('comics.fit.width'),
+  zoomIn: t('comics.zoom.in'),
+  zoomOut: t('comics.zoom.out'),
+  zoomReset: t('comics.zoom.reset'),
+  zoomLevel: t('comics.zoom.level', { percent: '{percent}' }),
+  // The surface formats these templates itself (`formatComicWords`): pass the placeholders literally,
+  // not through `t()`'s interpolation (which would turn an omitted parameter into empty text).
+  pageRange: t('comics.page.range', { start: '{start}', end: '{end}', count: '{count}' }),
+  pageSingle: t('comics.page.single', { page: '{page}', count: '{count}' }),
+  pageLabel: t('comics.page.label', { page: '{page}' }),
+  cover: t('comics.cover'),
+  pairing: t('comics.pairing.label'),
+  pairingCover: t('comics.pairing.cover'),
+  pairingOffset: t('comics.pairing.offset'),
+  jump: t('comics.jump.title'),
+  jumpLabel: t('comics.jump.label'),
+  jumpPlaceholder: t('comics.jump.placeholder'),
+  jumpGo: t('comics.jump.go'),
+  jumpInvalid: t('comics.jump.invalid', { count: '{count}' }),
+  loading: t('comics.loading'),
+  retry: t('comics.retry'),
+  errorGeneric: t('comics.error.generic'),
+  errorByCode: {
+    unsupported: t('comics.error.unsupported'),
+    protected: t('comics.error.protected'),
+    corrupt: t('comics.error.corrupt'),
+    too_large: t('comics.error.too_large'),
+    no_storage: t('comics.error.no_storage'),
+    canceled: t('comics.error.canceled'),
+    unavailable: t('comics.error.unavailable'),
+    busy: t('comics.error.busy'),
+    lease_lost: t('comics.error.lease_lost'),
+    incomplete_copy: t('comics.error.incomplete_copy'),
+    render_failed: t('comics.error.render_failed'),
+    bad_range: t('comics.error.bad_range'),
+    timed_out: t('comics.error.timed_out'),
+    conflict: t('comics.error.conflict'),
+  },
+  announceSingle: t('comics.announce.single', { page: '{page}', count: '{count}' }),
+  announceRange: t('comics.announce.range', { start: '{start}', end: '{end}', count: '{count}' }),
+}))
+// With its ebook here, the reader's code is fetched ahead (data/reader/prefetch.ts for EPUB; B1's lazy
+// comic group on idle for a linked PDF), so Read now opens it from memory/cache.
+watch(
+  ebook,
+  (record) => {
+    if (!record) return
+    if (isComicFile(record)) {
+      void ebooks.refreshComicReadinessOf(record)
+      onIdle(
+        () =>
+          import('~/utils/comicChunks')
+            .then(({ prefetchComic }) => prefetchComic('pdf'))
+            .catch(() => undefined),
+        { timeout: 1500 },
+      )
+    } else onIdle(prefetchReader, { timeout: 1500 })
+  },
+  { immediate: true },
+)
 /**
  * Read now: the reader's code first (a no-op once it is in; a tap before it arrived, or after a failed fetch, loads
  * it), then the reader. The code that cannot come in (offline with nothing cached, or a build left behind by a
@@ -284,7 +371,88 @@ watch(ebook, (record) => record && onIdle(prefetchReader, { timeout: 1500 }), { 
  */
 const readFailed = ref(false)
 const { offered: updateOffered, recovering, recover, updateAndRetry } = useChunkRecovery()
+const comicOpening = ref(false)
+const comicReadFailed = ref<string | null>(null)
+interface OpenComic {
+  record: ComicRecord
+  entry: LibraryEntry
+  document: PageDocument
+  session: ComicSession
+  initialPage: number
+  initialOffsetFraction: number
+  layout?: ComicPlaceLayout
+  unregister: () => void
+}
+const openComicState = shallowRef<OpenComic | null>(null)
+
+function comicFailureCode(failure: unknown): string {
+  const candidate = failure as { name?: string; state?: string; code?: string } | null
+  if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string') return candidate.state
+  return typeof candidate?.code === 'string' ? candidate.code : 'unavailable'
+}
+
+async function readComic(record: ComicRecord, target: LibraryEntry): Promise<void> {
+  if (comicOpening.value || openComicState.value) return
+  comicOpening.value = true
+  comicReadFailed.value = null
+  readFailed.value = false
+  try {
+    if (ebooks.missingOf(record)) {
+      comicReadFailed.value = 'missing_copy'
+      return
+    }
+    let document: PageDocument
+    try {
+      document = await ebooks.openComicDocument(record)
+    } catch (failure) {
+      comicReadFailed.value = comicFailureCode(failure)
+      void recover(failure)
+      return
+    }
+    const session = comicSession.open(record, target)
+    if (!session) {
+      await document.close().catch(() => undefined)
+      comicReadFailed.value = 'canceled'
+      return
+    }
+    const resume = session.resume
+    const unregister = await ebooks.registerComicDispose(record, () => closeComic('release'))
+    openComicState.value = {
+      record,
+      entry: target,
+      document,
+      session,
+      initialPage: resume.page,
+      initialOffsetFraction: resume.offsetFraction,
+      ...(resume.layout ? { layout: resume.layout } : {}),
+      unregister,
+    }
+  } finally {
+    comicOpening.value = false
+  }
+}
+
+function onComicSettled(event: ComicSettledLike): void {
+  openComicState.value?.session.settled(event)
+}
+
+function closeComic(mode: 'close' | 'release' = 'close'): void {
+  const state = openComicState.value
+  if (!state) return
+  openComicState.value = null
+  state.unregister()
+  if (mode === 'close') state.session.close()
+  else state.session.dispose()
+  void state.document.close().catch(() => undefined)
+  comicSession.close()
+}
+
 async function read(target: LibraryEntry) {
+  const record = ebooks.linkFor(target)
+  if (record && isComicFile(record)) {
+    await readComic(record, target)
+    return
+  }
   try {
     await loadReader()
   } catch (error) {
@@ -295,6 +463,20 @@ async function read(target: LibraryEntry) {
   readFailed.value = false
   reader.open(target)
 }
+watch(
+  () => ebooks.comicEpoch,
+  () => closeComic('release'),
+)
+watch(
+  () => sessionStore.member?.id,
+  (now, before) => {
+    if (now !== before) closeComic('release')
+  },
+)
+onBeforeUnmount(() => {
+  comicSession.release()
+  closeComic('release')
+})
 const readerOpen = computed(() => Boolean(entry.value && ebook.value && reader.openEntryId === entry.value.id))
 
 /** The entry now has another Book (#41): the page, showing it already, takes its address in place of the old one. */
@@ -521,7 +703,25 @@ function back() {
     <BookOptionsSheet v-if="book" v-model:open="optionsOpen" :entry="entry" :shown="book" :page="routeKey" @removed="back" />
     <BookEditionSheet @changed="editionChanged" />
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
-    <LazyReader v-if="readerOpen && entry && ebook" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
+    <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
+    <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
+    <component
+      :is="ComicReader"
+      v-if="openComicState"
+      :key="openComicState.record.id"
+      :source="openComicState.document"
+      :title="openComicState.record.metadata.title ?? entry?.book.title"
+      :initial-page="openComicState.initialPage"
+      :initial-offset-fraction="openComicState.initialOffsetFraction"
+      :mode="openComicState.layout?.mode"
+      :fit="openComicState.layout?.fit"
+      :direction="openComicState.layout?.direction ?? null"
+      :cover-offset="openComicState.layout?.coverOffset ?? null"
+      :pairing="openComicState.layout?.pairing ?? null"
+      :words="comicWords"
+      @settled="onComicSettled"
+      @close="closeComic('close')"
+    />
 
     <!-- In your friends (social v2a, §1.5): the people she follows who have this Book, under its description and right above More from the author. -->
     <BookReaders v-if="book" :book="book" />
