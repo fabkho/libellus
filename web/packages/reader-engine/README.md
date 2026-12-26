@@ -16,7 +16,8 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   "./limits": "./src/limits.ts",
   "./geometry": "./src/geometry.ts",
   "./pdf": "./src/formats/pdf/index.ts",
-  "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts"
+  "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
+  "./raster": "./src/formats/raster/index.ts"
 }
 ```
 
@@ -31,9 +32,12 @@ Do not add their dependencies, parsers or types until a separate qualified task.
 - `./pdf` — lazy `pdfAdapter: FormatAdapter<LocalBytes>` (PDF only; dynamically imports `pdfjs-dist`
   and starts the package module worker). `./pdf/worker` is the worker entry
   (`comic-pdf-worker.ts`, importing `pdfjs-dist/build/pdf.worker.mjs`).
+- `./raster` — shared bounded raster pipeline for static JPEG/PNG/WebP: probe/orientation,
+  natural paths, decode lease/budget manager, cover hook; see "Raster pipeline (R1)" below.
+  No container, OPFS, UI or Book imports.
 
-P1 added `./pdf` + `./pdf/worker`. Reserved for later owners (each must exist before adding the export):
-R1 `./raster`; R2 `./zip`; F1 `./cbz`; F2 `./images`.
+P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`. Reserved for later owners (each must exist
+before adding the export): R2 `./zip`; F1 `./cbz`; F2 `./images`.
 Format modules are opened dynamically by the app; never import a format subpath from the package root.
 
 ## Runtime dependencies (pinned in `web/package.json`, as in S0)
@@ -72,6 +76,19 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - `prepareText(ordinal, visibleSource, signal?)` returns bounded plain-text runs in upright source coordinates (max 1000 items / 16 000 chars) intersecting `visibleSource`, or `null` when the region has no text (e.g. scans). It never returns HTML, annotations, forms, scripts or URLs; no viewer CSS is shipped.
 - **Asset contract for B1:** pass `context.assets.pdf` with same-origin `cMapUrl`, `standardFontDataUrl`, optional `iccUrl`, optional `wasmUrl` (trailing slash as PDF.js expects). The adapter forwards them to `getDocument` (`cMapPacked: true`, `useSystemFonts: false` when standard fonts are supplied) and never hardcodes app paths. No content-provided URLs are used.
 - **P1 gaps:** real device/codec fixtures (JBIG2, JPEG2000, CMYK/ICC, vertical Japanese fonts) are not exercised here; WASM/ICC URLs are forwarded but only CMaps/standard fonts were runtime-verified in S0. 20/100/300 MiB hardware measurements remain open.
+
+
+
+## Raster pipeline (R1)
+
+`./raster` (`src/formats/raster/`) is the shared bounded raster pipeline for F1/F2/reader/local storage; it owns no container parsing, OPFS, UI or Book code.
+
+- **Probe/header:** `probeRasterBytes(bytes, { limits?, signal? })` and `probeRasterImage(source, { limits?, signal? })` (`LocalBytes` or `Uint8Array`). The source path enforces `maxImageBytes` first, then reads at most `min(size, maxHeaderBytes)` bytes. Returns `RasterProbe` (`format`, `mimeType`, `encodedBytes`, coded `width`/`height`, EXIF `orientation`, upright `uprightWidth`/`uprightHeight`, `pixels`, `decodedBytes`). Accepts only static JPEG (SOF0/SOF1/SOF2, bounded EXIF orientation), PNG (IHDR + CRC, APNG/acTL refused) and WebP (VP8/VP8L/VP8X without animation flag/ANIM). GIF, SVG/HTML/markup, AVIF/unknown, animated, truncated, corrupt and oversized/over-area input refuses with typed C1 `ReaderError` codes (`unsupported`, `corrupt`, `too_large`, `canceled`, `unavailable`). Markup is never parsed or rendered.
+- **Paths:** `validateRasterPath(path)` refuses empty/absolute/backslash/control/traversal/drive/over-long UTF-8 paths (`unsupported`); `compareRasterPaths(a, b)` and `sortRasterPaths(paths)` sort by Unicode code point with numeric digit runs (locale-independent, stable); `isSupportedRasterName(name)` is an extension hint only (format comes from header bytes).
+- **Decode/budget:** `createRasterDecodeManager({ limits?, runtime? })` probes first, then reserves count/byte budget before calling the browser decoder seam `createImageBitmap(blob, { imageOrientation: 'none' })` (replaceable `runtime` for tests/workers). Never decodes unsupported/corrupt/over-limit input. `decode(source, { signal?, probe?, runtime? })` returns `RasterDecodeLease` (`bitmap`, upright `width`/`height`, actual `intrinsicWidth`/`intrinsicHeight`, `orientation` still to apply, `byteSize`, `probe`, `limits`); `release()`/`cancel()` are idempotent and close the `ImageBitmap` (`close()`; no object URLs); `manager.close()` cancels in-flight and active decodes. `decodeRasterImage()` is a one-shot convenience. Caps: `maxActiveDecodes` (2 → `busy`) and aggregate `maxDecodedBytes` (128 MiB → `too_large`). Cancellation races `LocalBytes.slice` and `createImageBitmap` so a late bitmap is closed.
+- **Cover hook:** `createRasterCover(lease, { mimeType?, quality?, signal?, runtime?, limits? })` draws the active lease into a side/pixel-capped orientation-corrected canvas (`computeRasterCoverSize`, `rasterOrientationMatrix`), encodes via `OffscreenCanvas`/detached canvas (`createBrowserRasterCoverRuntime`) and refuses output over `maxCoverBytes` (`too_large`). The cover never takes ownership of the decoded lease.
+- **Provisional budgets (`formats/raster/limits.ts`, `DEFAULT_RASTER_LIMITS`, `resolveRasterLimits`):** encoded image 64 MiB, header prefix 512 KiB, source side 8192, source pixels 16,000,000, active decodes 2, decoded RGBA aggregate 128 MiB, cover side 1024 / pixels 1,048,576 / bytes 2 MiB. All are provisional (not measured product caps), overridable per manager/probe/cover.
+- **Gaps:** browser decode/cover smoke ran in Chromium and WebKit; real-device peak memory, 100-turn memory plateau and 20/100/300 MiB performance measurements remain pending.
 
 ## Contracts and limits (provisional)
 
@@ -152,8 +169,12 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-Tests live in `tests/contract.test.ts` and `tests/pdf.test.ts`, importing the package subpaths (source
-TS). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate with
-`python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy build plus
-the already-pinned optional `@napi-rs/canvas` as the Node runtime seam (`createPdfAdapter` is internal;
-shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`).
+Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts` and `tests/raster.test.ts`, importing the
+package subpaths (source TS). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate
+with `python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy
+build plus the already-pinned optional `@napi-rs/canvas` as the Node runtime seam (`createPdfAdapter`
+is internal; shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`). The raster tests use tiny
+synthetic JPEG/PNG/WebP fixtures in `fixtures/raster/` (regenerate with
+`node fixtures/make-raster-fixtures.mjs`, requires ImageMagick 7 `magick` and `cwebp`) with
+injected decoder/cover runtime seams in Node; actual Chromium/WebKit `createImageBitmap`/cover smoke
+was run manually (Playwright against an esbuild bundle of `./raster`), not in the Node test env.
