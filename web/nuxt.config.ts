@@ -431,7 +431,9 @@ export default defineNuxtConfig({
       // the app shell, chunks and fonts have to be listed to be precached. Only
       // woff2 (the latin subsets main.css imports), never the woff fallbacks;
       // the icons the manifest names, not the larger ones nothing loads offline.
-      globPatterns: ['**/*.{js,css,html,woff2}', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg'],
+      // Only the root HTML is needed offline: controlled app navigations use the worker's shell.
+      // Nuxt still generates the other route HTML files for uncontrolled requests on Pages.
+      globPatterns: ['**/*.{js,css,woff2}', 'index.html', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg'],
       // The icon URLs carry ?v= to make browsers refetch a redrawn icon; the precache holds them without it.
       // The icon URLs carry ?v=; the worker's precache ignores the parameter (sw/sw.js, precacheAndRoute).
       // The barcode decoder (a script chunk and a 0.9 MB module) is not part of the app shell: it is

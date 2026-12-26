@@ -12,6 +12,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
+import { precacheFile, readPrecacheManifest } from './precache'
 
 const json = process.argv.includes('--json')
 const root = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? new URL('../.output/public', import.meta.url).pathname
@@ -66,28 +67,30 @@ const largest = assets
   .map((f) => ({ path: f.path, ...size(f.path), in: entry.includes(f.path) ? 'entry' : prefetch.includes(f.path) ? 'prefetch' : 'lazy', contains: f.path.endsWith('.js') ? describe(f.path) : [] }))
   .sort((a, b) => b.br - a.br)
 
-// The service worker's precache list (workbox's generated manifest).
+// The list emitted in the worker, before any runtime filtering.
 const sw = readFileSync(join(root, 'sw.js'), 'utf8')
-const precache = [...sw.matchAll(/\{url:"([^"]+)",revision:(null|"[^"]*")\}/g)].map((m) => m[1]!)
-const kind = (p: string) => (/\.html$/.test(p) ? 'html' : /\.js$/.test(p) ? 'js' : /\.css$/.test(p) ? 'css' : /\.woff2$/.test(p) ? 'font' : /\.(png|ico|svg)$/.test(p) ? 'icon' : 'other')
+const filePaths = new Set(files.map((file) => file.path))
+const precache = readPrecacheManifest(sw).map((entry) => {
+  const path = precacheFile(entry.url, filePaths)
+  return { ...entry, path, ...size(path) }
+})
+const kind = (p: string) => (/\.html$/.test(p) ? 'html' : /\.js$/.test(p) ? 'js' : /\.css$/.test(p) ? 'css' : /\.woff2$/.test(p) ? 'font' : /\.(png|ico|svg)$/.test(p) ? 'icon' : p.startsWith('_nuxt/builds/') ? 'build metadata' : 'other')
 const byKind: Record<string, { n: number; raw: number; br: number }> = {}
-for (const p of precache) {
-  const f = p.replace(/\?.*$/, '')
-  if (!files.some((x) => x.path === f)) continue
-  const k = kind(f)
+for (const file of precache) {
+  const k = kind(file.path)
   byKind[k] ??= { n: 0, raw: 0, br: 0 }
   byKind[k]!.n++
-  byKind[k]!.raw += size(f).raw
-  byKind[k]!.br += /\.(png|ico|woff2)$/.test(f) ? size(f).raw : size(f).br
+  byKind[k]!.raw += file.raw
+  byKind[k]!.br += /\.(png|ico|woff2)$/.test(file.path) ? file.raw : file.br
 }
-const precacheTotal = sum(precache.map((p) => p.replace(/\?.*$/, '')).filter((f) => files.some((x) => x.path === f)))
+const precacheTotal = sum(precache.map((file) => file.path))
 
 const result = {
   entry: { files: entry.length, ...sum(entry), list: entry.map((p) => ({ path: p, ...size(p), contains: p.endsWith('.js') ? describe(p) : [] })) },
   prefetched: { files: prefetch.length, ...sum(prefetch) },
   totalAssets: { files: assets.length, ...sum(assets.map((a) => a.path)) },
   largest: largest.slice(0, 20),
-  precache: { entries: precache.length, ...precacheTotal, byKind },
+  precache: { entries: precache.length, ...precacheTotal, byKind, list: precache },
   fonts: files.filter((f) => /\.woff2?$/.test(f.path)).map((f) => ({ path: f.path, bytes: size(f.path).raw })),
   html: files.filter((f) => f.path.endsWith('.html')).map((f) => ({ path: f.path, ...size(f.path) })),
   locale: (() => {
@@ -105,7 +108,7 @@ else {
   console.log(`## All JS and CSS in _nuxt/: ${assets.length} files, raw ${kb(result.totalAssets.raw)} KB, brotli ${kb(result.totalAssets.br)} KB`)
   console.log(`\n## Largest chunks (brotli)`)
   for (const l of result.largest) console.log(`  ${kb(l.raw)} raw ${kb(l.br)} br  [${l.in}] ${l.path}  ${l.contains.join(', ')}`)
-  console.log(`\n## Service worker precache: ${result.precache.entries} entries, raw ${kb(result.precache.raw)} KB, as downloaded (brotli, fonts and icons raw) ${kb(Object.values(byKind).reduce((a, k) => a + k.br, 0))} KB`)
+  console.log(`\n## Emitted service worker precache (before runtime filtering): ${result.precache.entries} entries, raw ${kb(result.precache.raw)} KB, estimated transfer (brotli; fonts and raster icons raw) ${kb(Object.values(byKind).reduce((a, k) => a + k.br, 0))} KB`)
   for (const [k, v] of Object.entries(byKind)) console.log(`  ${k.padEnd(6)} ${String(v.n).padStart(4)} files  raw ${kb(v.raw)} KB  download ${kb(v.br)} KB`)
   console.log(`\n## Fonts: ${result.fonts.map((f) => `${f.path.split('/').pop()} ${(f.bytes / 1024).toFixed(1)} KB`).join(', ')}`)
   console.log(`## HTML: ${result.html.length} files, ${result.html.map((h) => h.raw).join(', ')} bytes each`)
