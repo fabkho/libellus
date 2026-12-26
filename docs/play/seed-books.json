@@ -1,0 +1,616 @@
+[
+  {
+    "title": "Seven Surrenders",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Ada Palmer"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14677400-L.jpg",
+    "coverColors": {
+      "dominant": "#131319",
+      "secondary": "#2b466a"
+    },
+    "openLibraryEditionKey": "OL35525065M",
+    "openLibraryWorkKey": "OL19213555W",
+    "pageCount": 368,
+    "year": 2018,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 50,
+    "endedAgo": 47
+  },
+  {
+    "title": "Tuesdays with Morrie",
+    "genres": [
+      "biography"
+    ],
+    "authors": [
+      "Mitch Albom"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/9492663-L.jpg",
+    "coverColors": {
+      "dominant": "#ecd9b2",
+      "secondary": "#b1372c"
+    },
+    "openLibraryEditionKey": "OL38225782M",
+    "openLibraryWorkKey": "OL1822313W",
+    "pageCount": 193,
+    "year": 1997,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 130,
+    "endedAgo": 124
+  },
+  {
+    "title": "Stoner",
+    "genres": [
+      "literary"
+    ],
+    "authors": [
+      "John Williams"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15175631-L.jpg",
+    "coverColors": {
+      "dominant": "#242529",
+      "secondary": "#01457c"
+    },
+    "openLibraryEditionKey": "OL20190435M",
+    "openLibraryWorkKey": "OL3511459W",
+    "pageCount": 278,
+    "year": 2006,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 89,
+    "endedAgo": 80
+  },
+  {
+    "title": "Flowers for Algernon",
+    "genres": [
+      "sci-fi",
+      "literary"
+    ],
+    "authors": [
+      "Daniel Keyes"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14805253-L.jpg",
+    "coverColors": {
+      "dominant": "#fccb02",
+      "secondary": "#fcfbfb"
+    },
+    "openLibraryEditionKey": "OL37990813M",
+    "openLibraryWorkKey": "OL515754W",
+    "pageCount": 256,
+    "year": 2022,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 26,
+    "endedAgo": 14
+  },
+  {
+    "title": "The Urth of the New Sun",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Gene Wolfe"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/182770-L.jpg",
+    "coverColors": {
+      "dominant": "#291915",
+      "secondary": "#67280c"
+    },
+    "openLibraryEditionKey": "OL675961M",
+    "openLibraryWorkKey": "OL14871974W",
+    "pageCount": 372,
+    "year": 1997,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 217,
+    "endedAgo": 212
+  },
+  {
+    "title": "Ubik",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Philip K. Dick"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/10507192-L.jpg",
+    "coverColors": {
+      "dominant": "#dcd9ab",
+      "secondary": "#fcfcfa"
+    },
+    "openLibraryEditionKey": "OL30906851M",
+    "openLibraryWorkKey": "OL2172454W",
+    "pageCount": null,
+    "year": 2012,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 44,
+    "endedAgo": 36
+  },
+  {
+    "title": "I Am Legend",
+    "genres": [
+      "horror",
+      "sci-fi"
+    ],
+    "authors": [
+      "Richard Matheson"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14805160-L.jpg",
+    "coverColors": {
+      "dominant": "#fdcb02",
+      "secondary": "#971914"
+    },
+    "openLibraryEditionKey": "OL37999305M",
+    "openLibraryWorkKey": "OL11374287W",
+    "pageCount": 176,
+    "year": 2022,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 69,
+    "endedAgo": 58
+  },
+  {
+    "title": "The Fall of Hyperion",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Dan Simmons"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/13182281-L.jpg",
+    "coverColors": {
+      "dominant": "#fbfcfb",
+      "secondary": "#151a14"
+    },
+    "openLibraryEditionKey": "OL13297203M",
+    "openLibraryWorkKey": "OL1963251W",
+    "pageCount": null,
+    "year": 1991,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 29,
+    "endedAgo": 25
+  },
+  {
+    "title": "Hyperion",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Dan Simmons"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/10338503-L.jpg",
+    "coverColors": {
+      "dominant": "#030101",
+      "secondary": "#f8032a"
+    },
+    "openLibraryEditionKey": "OL7824641M",
+    "openLibraryWorkKey": "OL1963268W",
+    "pageCount": 512,
+    "year": 1990,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 90,
+    "endedAgo": 69
+  },
+  {
+    "title": "Piranesi",
+    "genres": [
+      "fantasy",
+      "literary"
+    ],
+    "authors": [
+      "Susanna Clarke"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/13652251-L.jpg",
+    "coverColors": {
+      "dominant": "#010001",
+      "secondary": "#382924"
+    },
+    "openLibraryEditionKey": "OL36128954M",
+    "openLibraryWorkKey": "OL20893680W",
+    "pageCount": 335,
+    "year": 2022,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 4,
+    "endedAgo": 3
+  },
+  {
+    "title": "Disquiet Gods",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Christopher Ruocchio"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15170257-L.jpg",
+    "coverColors": {
+      "dominant": "#171718",
+      "secondary": "#044647"
+    },
+    "openLibraryEditionKey": "OL60894035M",
+    "openLibraryWorkKey": "OL37567217W",
+    "pageCount": 704,
+    "year": 2025,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 248,
+    "endedAgo": 245
+  },
+  {
+    "title": "The Sandman, Vol. 3: Dream Country",
+    "genres": [
+      "graphic"
+    ],
+    "authors": [
+      "Neil Gaiman",
+      "Kelley Jones",
+      "Charles Vess",
+      "Colleen Doran"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/6626187-L.jpg",
+    "coverColors": {
+      "dominant": "#163727",
+      "secondary": "#c7c988"
+    },
+    "openLibraryEditionKey": "OL24377268M",
+    "openLibraryWorkKey": "OL14975232W",
+    "pageCount": 160,
+    "year": 2010,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 185,
+    "endedAgo": 179
+  },
+  {
+    "title": "The Sandman, Vol. 1: Preludes & Nocturnes",
+    "genres": [
+      "graphic"
+    ],
+    "authors": [
+      "Neil Gaiman"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/6626179-L.jpg",
+    "coverColors": {
+      "dominant": "#e7a824",
+      "secondary": "#771b1b"
+    },
+    "openLibraryEditionKey": "OL24377265M",
+    "openLibraryWorkKey": "OL9200964W",
+    "pageCount": 240,
+    "year": 2010,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 177,
+    "endedAgo": 168
+  },
+  {
+    "title": "The Dregs of Empire",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Christopher Ruocchio"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15170804-L.jpg",
+    "coverColors": {
+      "dominant": "#5987a7",
+      "secondary": "#295996"
+    },
+    "openLibraryEditionKey": "OL61330124M",
+    "openLibraryWorkKey": "OL44945333W",
+    "pageCount": 330,
+    "year": 2023,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 147,
+    "endedAgo": 135
+  },
+  {
+    "title": "Kingdoms of Death",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Christopher Ruocchio"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14755426-L.jpg",
+    "coverColors": {
+      "dominant": "#05050a",
+      "secondary": "#252548"
+    },
+    "openLibraryEditionKey": "OL37337085M",
+    "openLibraryWorkKey": "OL25321153W",
+    "pageCount": null,
+    "year": 2022,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 195,
+    "endedAgo": 190
+  },
+  {
+    "title": "Harry Potter und der Gefangene von Askaban",
+    "genres": [
+      "fantasy"
+    ],
+    "authors": [
+      "J. K. Rowling"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/6296115-L.jpg",
+    "coverColors": {
+      "dominant": "#d6dbc8",
+      "secondary": "#698597"
+    },
+    "openLibraryEditionKey": "OL24091958M",
+    "openLibraryWorkKey": "OL82536W",
+    "pageCount": 480,
+    "year": 2007,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 154,
+    "endedAgo": 146
+  },
+  {
+    "title": "Small Gods",
+    "genres": [
+      "fantasy"
+    ],
+    "authors": [
+      "Terry Pratchett",
+      "Ray Friesen"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14647167-L.jpg",
+    "coverColors": {
+      "dominant": "#252919",
+      "secondary": "#47681a"
+    },
+    "openLibraryEditionKey": "OL26140353M",
+    "openLibraryWorkKey": "OL453697W",
+    "pageCount": null,
+    "year": 2014,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 124,
+    "endedAgo": 113
+  },
+  {
+    "title": "Morning Star",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Pierce Brown"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/8566174-L.jpg",
+    "coverColors": {
+      "dominant": "#090b0a",
+      "secondary": "#f8fdfe"
+    },
+    "openLibraryEditionKey": "OL26870179M",
+    "openLibraryWorkKey": "OL19650409W",
+    "pageCount": 544,
+    "year": 2016,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 238,
+    "endedAgo": 234
+  },
+  {
+    "title": "Golden Son",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Pierce Brown"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14624865-L.jpg",
+    "coverColors": {
+      "dominant": "#070809",
+      "secondary": "#fefbf7"
+    },
+    "openLibraryEditionKey": "OL27171457M",
+    "openLibraryWorkKey": "OL19340986W",
+    "pageCount": 446,
+    "year": 2015,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 230,
+    "endedAgo": 223
+  },
+  {
+    "title": "Red Rising",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Pierce Brown"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/8185003-L.jpg",
+    "coverColors": {
+      "dominant": "#010101",
+      "secondary": "#c62b2b"
+    },
+    "openLibraryEditionKey": "OL26456624M",
+    "openLibraryWorkKey": "OL17076473W",
+    "pageCount": 416,
+    "year": 2014,
+    "status": "finished",
+    "rating": 20,
+    "startedAgo": 112,
+    "endedAgo": 102
+  },
+  {
+    "title": "The Light of All That Falls",
+    "genres": [
+      "fantasy"
+    ],
+    "authors": [
+      "James Islington"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/9248546-L.jpg",
+    "coverColors": {
+      "dominant": "#fefefe",
+      "secondary": "#383837"
+    },
+    "openLibraryEditionKey": "OL27891450M",
+    "openLibraryWorkKey": "OL20631459W",
+    "pageCount": 864,
+    "year": 2019,
+    "status": "finished",
+    "rating": 19,
+    "startedAgo": 160,
+    "endedAgo": 157
+  },
+  {
+    "title": "The Sandman, Vol. 2: The Doll's House",
+    "genres": [
+      "graphic"
+    ],
+    "authors": [
+      "Neil Gaiman"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/6667586-L.jpg",
+    "coverColors": {
+      "dominant": "#fdfdf9",
+      "secondary": "#070505"
+    },
+    "openLibraryEditionKey": "OL24417363M",
+    "openLibraryWorkKey": "OL15449786W",
+    "pageCount": 232,
+    "year": 2010,
+    "status": "finished",
+    "rating": 19,
+    "startedAgo": 207,
+    "endedAgo": 201
+  },
+  {
+    "title": "Blade Runner",
+    "genres": [
+      "sci-fi",
+      "crime"
+    ],
+    "authors": [
+      "Philip K. Dick"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/14445885-L.jpg",
+    "coverColors": {
+      "dominant": "#0b0a0c",
+      "secondary": "#571517"
+    },
+    "openLibraryEditionKey": "OL29345542M",
+    "openLibraryWorkKey": "OL2172356W",
+    "pageCount": 224,
+    "year": 2017,
+    "status": "finished",
+    "rating": 19,
+    "startedAgo": 100,
+    "endedAgo": 91
+  },
+  {
+    "title": "Demon in White",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "Christopher Ruocchio"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/13885929-L.jpg",
+    "coverColors": {
+      "dominant": "#181415",
+      "secondary": "#fcfafa"
+    },
+    "openLibraryEditionKey": "OL34697339M",
+    "openLibraryWorkKey": "OL20735114W",
+    "pageCount": null,
+    "year": 2021,
+    "status": "finished",
+    "rating": 19,
+    "startedAgo": 268,
+    "endedAgo": 256
+  },
+  {
+    "title": "The Things We Never Say",
+    "genres": [
+      "literary"
+    ],
+    "authors": [
+      "Elizabeth Strout"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15277280-L.jpg",
+    "coverColors": {
+      "dominant": "#16a8d6",
+      "secondary": "#142736"
+    },
+    "openLibraryEditionKey": "OL62989935M",
+    "openLibraryWorkKey": "OL44679187W",
+    "pageCount": 208,
+    "year": 2026,
+    "status": "finished",
+    "rating": 18,
+    "startedAgo": 272,
+    "endedAgo": 267
+  },
+  {
+    "title": "Engine Summer",
+    "genres": [
+      "sci-fi"
+    ],
+    "authors": [
+      "John Crowley"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15177987-L.jpg",
+    "coverColors": {
+      "dominant": "#d7e6d8",
+      "secondary": "#a6b998"
+    },
+    "openLibraryEditionKey": "OL61379522M",
+    "openLibraryWorkKey": "OL482569W",
+    "pageCount": null,
+    "year": 2013,
+    "status": "finished",
+    "rating": 18,
+    "startedAgo": 286,
+    "endedAgo": 278
+  },
+  {
+    "title": "Berserk Deluxe Volume 1",
+    "authors": [
+      "Kentaro Miura"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/8746964-L.jpg",
+    "coverColors": {
+      "dominant": "#151719",
+      "secondary": "#45464a"
+    },
+    "openLibraryEditionKey": "OL27246922M",
+    "openLibraryWorkKey": "OL20066940W",
+    "pageCount": 696,
+    "year": 2019,
+    "status": "reading",
+    "startedAgo": 8
+  },
+  {
+    "title": "Moby Dick",
+    "authors": [
+      "Herman Melville"
+    ],
+    "coverUrl": "https://covers.openlibrary.org/b/id/15339710-L.jpg",
+    "coverColors": {
+      "dominant": "#121e26",
+      "secondary": "#c4b897"
+    },
+    "openLibraryEditionKey": "OL3704476M",
+    "openLibraryWorkKey": "OL102749W",
+    "pageCount": null,
+    "year": 2003,
+    "status": "reading",
+    "startedAgo": 3
+  }
+]

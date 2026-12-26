@@ -1,0 +1,80 @@
+/** Shared capture order and copy. Compose reads only the names and headlines. */
+import assert from 'node:assert/strict'
+import type { Page } from '@playwright/test'
+
+export const work = '/tmp/betterreads-play'
+export type Seed = { viewer: string; readerEmail: string; reader: string; readerEntry: string; detail: string; covers: Record<string, string> }
+type Shot = {
+  name: string
+  headline: string
+  route: (seed: Seed) => string
+  ready: (page: Page) => Promise<void>
+}
+
+export const shots: Shot[] = [
+  {
+    name: 'home', headline: "What you're reading tonight", route: () => '/',
+    async ready(page) {
+      await page.getByTestId('home.tallyGoal').waitFor()
+      assert.match(await page.getByTestId('home.stats').innerText(), /streak/i)
+      assert.match(await page.getByTestId('home.readingCard').innerText(), /Berserk Deluxe Volume 1/)
+    },
+  },
+  {
+    name: 'shelf', headline: 'Your shelf, in three dimensions', route: () => '/profile',
+    async ready(page) {
+      const row = page.getByTestId('profile.shelfRow')
+      await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await row.locator('canvas').first().waitFor({ timeout: 30_000 })
+      // Leave space for the sticky controls, with the records directly below the spines.
+      await row.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 95))
+    },
+  },
+  {
+    name: 'book', headline: 'Notes and buddy reads, kept with the book', route: seed => '/book/' + seed.detail,
+    async ready(page) {
+      for (const id of ['book.rating', 'book.since', 'book.notes.friends', 'book.together.open']) await page.getByTestId(id).waitFor()
+    },
+  },
+  {
+    name: 'reader', headline: 'Bring your own EPUB and read it here', route: seed => '/book/' + seed.reader,
+    async ready(page) {
+      await page.getByTestId('book.options').click()
+      await page.getByTestId('bookOptions.addEbook').setInputFiles(work + '/whale.epub')
+      await page.getByTestId('book.read').click()
+      const reader = page.locator('[data-testid="reader"][data-ready="true"]')
+      await reader.waitFor()
+      // Opening the book alone never writes progress. Turn a page and return to the opening.
+      const first = await reader.getAttribute('data-fraction')
+      for (const direction of ['next', 'previous']) {
+        await page.getByTestId(`reader.assist.${direction}`).focus()
+        await page.keyboard.press('Enter')
+        await page.waitForFunction(({ first, direction }) =>
+          (document.querySelector('[data-testid="reader"]')?.getAttribute('data-fraction') === first) === (direction === 'previous'), { first, direction })
+      }
+      await page.touchscreen.tap(195, 422)
+      await page.waitForFunction(() => ['reader.top', 'reader.bottom'].every(id => {
+        const bar = document.querySelector(`[data-testid="${id}"]`)
+        return bar && getComputedStyle(bar).opacity === '1' && !bar.className.includes('enter')
+      }))
+      await page.getByTestId('reader.bottom').getByText(/\d+\s*%/).first().waitFor()
+    },
+  },
+  {
+    name: 'friends', headline: 'See what your friends are reading', route: () => '/friends',
+    async ready(page) {
+      await page.getByTestId('friends.entry').nth(2).waitFor()
+    },
+  },
+  {
+    name: 'search', headline: 'Find any book, add it in a tap', route: () => '/?search=1',
+    async ready(page) {
+      const query = page.getByTestId('search.query')
+      await query.fill('Ruocchio')
+      await page.getByTestId('search.resultTitle').nth(3).waitFor()
+      await page.getByTestId('search.resultStatus').first().waitFor()
+      await page.getByTestId('search.add').first().waitFor()
+      await query.blur()
+    },
+  },
+]

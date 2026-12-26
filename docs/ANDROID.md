@@ -42,8 +42,8 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme, adaptive icon, launcher activity, overlay) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
 | `android/scripts/build-release.sh` | The signed APK (sideload) and AAB (Play). |
-| `android/scripts/store-screenshots.mts` | Draws the Play listing's images into `docs/play/` from the app on the local stack (icon 512, feature graphic 1024 × 500, phone screenshots 1080 × 1920) using the app's own placeholder covers (no external cover art). |
-| `docs/play/` | The icon and feature graphic (own art). The phone screenshots were removed (the earlier set showed Apple-sourced cover art) and must be regenerated with the script before upload (see "Store listing"). |
+| `android/scripts/play-*.mts`, `android/scripts/store-screenshots.mts` | Seed the private Play stack, capture the app, then frame the listing images. See [Store listing](#store-listing). |
+| `docs/play/` | The store icon, feature graphic, six phone images and the book fixture. |
 | `web/public/.well-known/assetlinks.json` | Digital Asset Links. |
 | `web/public/_headers` | Serves it as `application/json`, no redirect, cached an hour. |
 | `web/app/pages/delete-account.vue`, `web/app/legal/deletion.ts` | `/delete-account`: the public deletion page Google Play's account-deletion requirement asks for (docs/legal-checklist.md). |
@@ -319,8 +319,7 @@ Not checked: a real phone, a verified origin, signed-in screens (voice messages,
 ## Google Play (prepared, not yet started)
 
 The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
-listing images (`docs/play/`: own icon and feature graphic; phone screenshots still to regenerate with
-`android/scripts/store-screenshots.mts`), the listing texts and
+listing images (`docs/play/`, subject to owner review), the listing texts and
 the App content answers (below), and the public deletion page `/delete-account` the Data safety form
 asks for (`docs/legal-checklist.md`). The shell is at `1.68.2` (`versionCode` 16802).
 
@@ -411,21 +410,64 @@ Every later release: `android/scripts/regenerate.sh` (after a web release), comm
 | Full description (≤ 4000) | BetterReads keeps your reading quietly: the books you want to read, the one on your nightstand and everything you have finished, with the dates, your progress, your stars and your reviews. Find any book by title, author or ISBN (or scan its barcode), keep collections, see your year in reading. Light and dark, works offline, no ads, no tracking. BetterReads is invite-only: you need a code from someone who uses it. |
 | App icon | `docs/play/icon-512.png` (512 × 512; Play rounds it) |
 | Feature graphic | `docs/play/feature-graphic.png` (1024 × 500) |
-| Phone screenshots | **To do**: regenerate with `android/scripts/store-screenshots.mts` into `docs/play/phone-1-home-dark.png` … `phone-5-home-light.png` (1080 × 1920; Play wants 2 to 8). The earlier set used Apple-sourced cover art and was removed; do not upload it. |
+| Phone screenshots | `docs/play/phone-1-home.png` through `phone-6-search.png` (1080 × 1920 each): Home, the 3D shelf, book details, EPUB reader, Friends and Search. |
 | Category | Books & Reference |
 | Contact email | fabian@fabkho.dev |
 | Website | https://betterreads.de |
 | Privacy policy | https://betterreads.de/privacy |
 
-The images are drawn again by `android/scripts/store-screenshots.mts`: the local stack up, a dev server
-on its own port with the stack's env (`LIBELLUS_E2E=1` turns the devtools badge off), then
-`cd web && pnpm tsx ../android/scripts/store-screenshots.mts --base http://localhost:3102`. It signs up
-a test member on the local stack with a Library of books whose covers are the app's own placeholders
-(title and author on the cloth; no Apple, Open Library or Google cover art, and external lookups blocked
-during capture), takes Home, Library, a Book and the search in the dark theme and Home in the light,
-frees her and her Books at the end, and frames everything in design D's night room with a caption.
-**The phone screenshots in `docs/play/` are to do**: the committed set with Apple-sourced covers was
-removed, so run the script and add its five phone PNGs before uploading the listing.
+#### Regenerate the listing images
+
+The images are for **owner review before upload**. The covers are third-party artwork from Open
+Library, not Apple artwork. Check rights before publishing. The scripts do not upload anything.
+
+Use a disposable Supabase project (`betterreads-play`, 55960–55969), **not** the shared development
+stack or a linked project. Start in the repository root with Docker, the repo's Supabase CLI, `web/`
+dependencies, Playwright Chromium and a Regal checkout. The extra `web/app` files are imports of the
+local edge functions. Do not copy `.env` or `supabase/.temp`.
+
+```sh
+STACK=/tmp/betterreads-play/stack
+mkdir -p "$STACK/supabase" "$STACK/web/app"
+cp -R supabase/{config.toml,functions,migrations,seed.sql,templates} "$STACK/supabase/"
+cp -R web/app/{data,utils} "$STACK/web/app/"
+perl -pi -e 's/5532(\d)/5596$1/g; s/^project_id = "libellus"/project_id = "betterreads-play"/' "$STACK/supabase/config.toml"
+(cd "$STACK" && supabase start -x studio,logflare,vector,imgproxy)
+cd web
+pnpm tsx ../android/scripts/play-seed.mts
+LIBELLUS_REGAL=1 REGAL_LAYER=/path/to/regal pnpm e2e:build
+pnpm tsx ../android/scripts/play-stack.mts 3110
+```
+
+`play-stack.mts` runs `node e2e/serve.mjs 3110` on loopback. The e2e build uses stand-ins;
+the server fills in the private stack's URL and anon key at serve time. The scripts read those
+settings from the private stack directly, not the shell's Supabase defaults. Use an available
+app port in both commands. In another terminal, from `web/`:
+
+```sh
+pnpm tsx ../android/scripts/store-screenshots.mts --base http://localhost:3110
+pnpm tsx ../android/scripts/play-compose.mts
+```
+
+- **Seed** creates invented members, friends, notes and a buddy read using `docs/play/seed-books.json`.
+  The first 26 titles are finished picks in descending star order (ratings in quarter stars), then
+  the current read and the reader excerpt. The invented shelves reuse these picks for other states
+  too. Dates are days before today (UTC). The script caches the public covers in
+  `/tmp/betterreads-play/covers/` and builds a public-domain excerpt of *Moby Dick* (chapter 1,
+  [Project Gutenberg #2701](https://www.gutenberg.org/ebooks/2701)). The reader uses a separate
+  fixture account so its synced progress never adds a second book to Home.
+- **Capture** uses `android/scripts/play-shots.mts` for routes, actions and copy. Chromium captures
+  the dark app at 390 × 844, DPR 3, with service workers blocked, local search and cached covers.
+  Raw screens go to `/tmp/betterreads-play/raw/`. For a UI update rebuild, restart the server and
+  recapture; add `--only shelf` for one screen. Allow 20 seconds between sign-ins to the same
+  account (including signup). Reseed for fresh relative dates.
+- **Compose** needs only the raw screens and local assets. Rerun it alone for framing or headline
+  changes. Review `/tmp/betterreads-play/review/contact-sheet.png` and the full-size PNGs in
+  `docs/play/`. The store icon is checked, never redrawn. Keep cache, raw screens, temporary
+  accounts and contact sheet out of git.
+
+Stop the server with Ctrl-C. From the private stack directory only, run `supabase stop --no-backup`
+to discard its data.
 
 ### App content (Policy → App content)
 
