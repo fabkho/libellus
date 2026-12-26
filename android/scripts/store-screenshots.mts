@@ -140,10 +140,22 @@ async function signIn(page: Page, email: string) {
   await page.waitForURL(/\/verify$/)
   await page.getByTestId('verify.code').fill(await readMailedCode(email, 2))
   await page.getByTestId('home.reading').waitFor()
+  await dismissSheets(page)
+}
+
+/** One-time sheets (the feature introduction, What's new) would cover the page: dismiss them. */
+async function dismissSheets(page: Page) {
+  for (let i = 0; i < 4; i++) {
+    const close = page.locator('[data-testid="featureIntro.close"]:visible, [data-testid="whatsNew.action"]:visible, [data-testid="whatsNew.close"]:visible').first()
+    if ((await close.count()) === 0) return
+    await close.click().catch(() => {})
+    await sleep(500)
+  }
 }
 
 /** The page as the member sees it, at a phone's size, at twice the pixels. */
 async function take(page: Page, name: string) {
+  await dismissSheets(page)
   await sleep(1200)
   await page.screenshot({ path: join(args.raw!, `${name}.png`) })
 }
@@ -208,7 +220,9 @@ async function main() {
   try {
     const member = await newMember()
     browser = await chromium.launch()
-    const page = await browser.newPage({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 })
+    // No service worker: it would answer image requests from its cache, out of the route's reach.
+    const context = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, serviceWorkers: 'block' })
+    const page = await context.newPage()
     // Own art only: block the app's external book lookups and cover hosts, so the pages show the app's
     // placeholder covers (and the local Catalogue) instead of artwork licensed from anyone else.
     await page.route(
@@ -216,6 +230,15 @@ async function main() {
       (route) => route.abort(),
     )
     await page.route(/\/functions\/v1\/google-books$/, (route) => route.abort())
+    // Any other external image (Apple's mzstatic CDN and the like): none of it in the store images.
+    const ownHosts = new Set([new URL(args.base!).hostname, '127.0.0.1', 'localhost'])
+    await page.route('**/*', (route) => {
+      const request = route.request()
+      if (request.resourceType() !== 'image') return route.continue()
+      const url = new URL(request.url())
+      if (url.protocol === 'data:' || ownHosts.has(url.hostname)) return route.continue()
+      return route.abort()
+    })
     await signIn(page, member.email)
 
     for (const scheme of ['dark', 'light'] as const) {
