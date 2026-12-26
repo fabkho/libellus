@@ -392,21 +392,9 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-<<<<<<< HEAD
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts`, `tests/comic-zip.test.ts` and
-`tests/comic-image-set.test.ts`, importing the package subpaths (source TS). `tests/comic-image-set.test.ts` covers
-natural/Unicode/leading-zero ordering, incoming/reverse/explicit handle correction, duplicate/unsafe/unsupported/
-animated/corrupt/oversized/strip refusals, geometry/hints, decode lease/busy/cancel/release/close, safe errors, cover
-hook and ordered framing; `web/tests/comic-image-set.test.ts` mounts `app/components/comics/ImageSetOrder.vue` in
-jsdom (keyboard/focus/reorder/44px/notice keys/isolation) and compiles the SFC. `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
-||||||| 778b2194
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts` and `tests/comic-zip.test.ts`, importing the
-package subpaths (source TS). `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
-=======
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts`, `tests/comic-zip.test.ts` and `tests/comic-cbz.test.ts`, importing the
-package subpaths (source TS). `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
->>>>>>> origin/feat/manga-cbz
-Deflate, data descriptors, Unicode/CP437/nested/leading-zero paths, malformed/ZIP64/multipart/encrypted/
+Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts`, `tests/comic-zip.test.ts`,
+`tests/comic-cbz.test.ts` and `tests/comic-image-set.test.ts`, importing the package subpaths (source TS).
+`tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/Deflate, data descriptors, Unicode/CP437/nested/leading-zero paths, malformed/ZIP64/multipart/encrypted/
 path attacks, caps, CRC/inflate failures, cancellation/close, cold/seek byte stats and EPUB/CBZ
 classification). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate with
 `python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy build plus
