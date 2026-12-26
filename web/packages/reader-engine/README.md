@@ -17,6 +17,7 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   "./geometry": "./src/geometry.ts",
   "./pdf": "./src/formats/pdf/index.ts",
   "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
+  "./cbz": "./src/formats/cbz/index.ts",
   "./raster": "./src/formats/raster/index.ts",
   "./zip": "./src/formats/zip/index.ts"
 }
@@ -33,13 +34,15 @@ Do not add their dependencies, parsers or types until a separate qualified task.
 - `./pdf` — lazy `pdfAdapter: FormatAdapter<LocalBytes>` (PDF only; dynamically imports `pdfjs-dist`
   and starts the package module worker). `./pdf/worker` is the worker entry
   (`comic-pdf-worker.ts`, importing `pdfjs-dist/build/pdf.worker.mjs`).
+- `./cbz` — lazy `cbzAdapter: FormatAdapter<LocalBytes>` (CBZ + bounded ComicInfo; uses `./zip` and
+  `./raster`; see "CBZ adapter (F1)" below).
 - `./raster` — shared bounded raster pipeline for static JPEG/PNG/WebP: probe/orientation,
   natural paths, decode lease/budget manager, cover hook; see "Raster pipeline (R1)" below.
   No container, OPFS, UI or Book imports.
 - `./zip` — bounded ZIP probe/resource (`createZipResource`, `classifyZipContainer`,
   `classifyZipInput`, `parseZipArchive`, limits/errors/path helpers; no app/Foliate/prose imports).
 
-P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`; R2 added `./zip`. Reserved for later owners (each must exist before adding the export): F1 `./cbz`; F2 `./images`.
+P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`; R2 added `./zip`; F1 added `./cbz`. Reserved for later owners: F2 `./images`.
 Format modules are opened dynamically by the app; never import a format subpath from the package root.
 
 ## Runtime dependencies (pinned in `web/package.json`, as in S0)
@@ -81,6 +84,96 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - `prepareText(ordinal, visibleSource, signal?)` returns bounded plain-text runs in upright source coordinates (max 1000 items / 16 000 chars) intersecting `visibleSource`, or `null` when the region has no text (e.g. scans). It never returns HTML, annotations, forms, scripts or URLs; no viewer CSS is shipped.
 - **Asset contract for B1:** pass `context.assets.pdf` with same-origin `cMapUrl`, `standardFontDataUrl`, optional `iccUrl`, optional `wasmUrl` (trailing slash as PDF.js expects). The adapter forwards them to `getDocument` (`cMapPacked: true`, `useSystemFonts: false` when standard fonts are supplied) and never hardcodes app paths. No content-provided URLs are used.
 - **P1 gaps:** real device/codec fixtures (JBIG2, JPEG2000, CMYK/ICC, vertical Japanese fonts) are not exercised here; WASM/ICC URLs are forwarded but only CMaps/standard fonts were runtime-verified in S0. 20/100/300 MiB hardware measurements remain open.
+
+## CBZ adapter (F1)
+
+`cbzAdapter` in `./cbz` implements `FormatAdapter<LocalBytes>` for CBZ only (also exports
+`CBZ_ORDER_VERSION = 1`, `CBZ_MAX_PAGES = 4096`, `CbzLimits`/`CbzLimitOverrides`/`CbzRuntime` types;
+`createCbzAdapter({ runtime?, limits? })` lives in `src/formats/cbz/adapter.ts` as the Node test seam).
+No app/Vue/route/store/locale imports, no dependency or lockfile change, no separate worker entry.
+
+- **Detection:** `detect` probes the ZIP container structurally through R2 (`createZipResource` +
+  `classifyZipContainer`), never by filename/MIME; EPUB markers and non-ZIP/unreadable input return
+  `false`, and a non-EPUB archive with story candidates returns `true` (`inspect` still validates bytes
+  and caps so unsupported archives fail closed).
+- **Inspect:** opens a bounded R2 resource, rejects EPUB (`unsupported`) and contradictory EPUB markers
+  (`corrupt`), then classifies entries. Ignored: directories, macOS/junk (`__MACOSX`, hidden dot
+  segments/`.DS_Store`, `Thumbs.db`, `desktop.ini`, `ehthumbs.db`), `ComicInfo.xml` (case-insensitive
+  basename; metadata only) and non-image sidecar extensions (`txt/xml/nfo/json/...`). Every other
+  non-directory entry is treated as story content and must validate as static JPEG/PNG/WebP through R1;
+  unsupported story entries (`.gif`/`.svg`/`.html`/`.avif`, markup or animated/dynamic bytes even under a
+  `.jpg`/`.png`/`.webp` name) are refused `unsupported`, never silently dropped. All story candidates are
+  checked before publishing, then sorted with R1 `sortRasterPaths` (Unicode code point + numeric digit
+  runs; `orderVersion: 1`). At most `CBZ_MAX_PAGES` (4096) story pages; a valid, non-EPUB archive with no
+  story entries refuses `unsupported`. Image headers are probed through R1 over a bounded R2 entry
+  stream prefix (`maxHeaderBytes` 512 KiB; entries larger than the prefix stop after it without full
+  extraction, smaller entries complete so R2 verifies size/CRC). Manifest v1:
+  `pageCount`, `pages` descriptors `{ ordinal, width: uprightWidth, height: uprightHeight, intrinsicRotation: 0 }`,
+  bounded `metadata`, `hints` (`direction` null unless authored, optional `coverPage`/`widePages`) and
+  `orderVersion`; UTF-8 JSON manifest bytes are capped at `limits.maxManifestBytes` (`too_large`).
+- **ComicInfo.xml:** read only when exactly one candidate exists (root or nested basename); multiple
+  candidates are ambiguous and ignored. Entry declared size over `maxComicInfoBytes` (default
+  `min(limits.maxManifestBytes, 256 KiB)`) is skipped before any read. UTF-8 fatal decode; a hand-written
+  bounded scanner (no DOMParser/HTML/markup renderer/network) accepts a bounded subset: `Title`,
+  `Series`, `Number`, comma-separated `Writers`, `Publisher`, `PageCount`, `Manga`/`ReadingDirection`
+  (`YesAndRightToLeft`/`RightToLeft`/`Yes` → `rtl`, `LeftToRight`/`No` → `ltr`, `Unknown`/conflicts →
+  unset), `Pages`/`Page` attributes `Image` (zero-based), `Type` (`FrontCover`/`Cover`), `DoublePage`,
+  `Width`/`Height` (also `ImageWidth`/`ImageHeight`). DTD/ENTITY declarations, unknown entities, malformed
+  XML, invalid UTF-8 and oversized metadata are ignored safely (metadata absent, pages unaffected; never
+  required); cancellation propagates `canceled`. Strings are clamped to `maxMetadataStringLength` (512
+  code points), arrays to `maxMetadataArrayLength` (16). `PageCount` inconsistent with the actual page
+  count discards page hints; duplicate/conflicting/out-of-range/missing `Image` references are ignored;
+  `widePages` comes from `DoublePage=true` or landscape `Width > Height`; a single unique cover ref sets
+  `coverPage`. Namespaced tags are matched by local name only; namespace URIs and entity
+  declarations are never trusted.
+- **Open:** validates `manifest.format === 'cbz'`/`version === 1`/`pageCount` and revalidates ZIP
+  structure, EPUB markers, story paths and page count (`conflict` on mismatch), returning a
+  `PageDocument`; page payloads are validated lazily by `describePage`/`preparePage` (no payload read at
+  open). `prepareText` is omitted. `close()` is idempotent, cancels in-flight ops with `canceled`,
+  releases leases/bitmaps/canvases, closes the R1 decode manager and closes the R2 `ZipResource`.
+- **Geometry:** `describePage(ordinal, signal?)` validates the ordinal (`unavailable` out of range,
+  `canceled` after close) and returns C1 `PageGeometry` in the upright basis:
+  `viewBox: [0, 0, uprightWidth, uprightHeight]`, `userUnit: 1`, `intrinsicRotation: 0`,
+  `sourceWidth/sourceHeight = upright` dimensions, `aspect`. Dimensions come from the R1-probed manifest
+  descriptors when present, else from a bounded R1 header probe over the selected R2 entry. EXIF
+  orientation is applied at draw time from the R1 decode lease (`lease.orientation`) and is not encoded
+  into `intrinsicRotation`.
+- **Prepare/lease:** `preparePage(ordinal, request, signal?)` validates `request.viewport` against C1
+  DPR/side/pixel/`maxSurfaceBytes` caps and `maxConcurrentRenderTasks` (`busy`), reads only the selected
+  entry through R2 `readBytes` bounded by `min(raster.maxImageBytes, zip.maxEntryBytes)`, probes complete
+  bytes with R1, decodes through the bounded R1 manager (`maxActiveDecodes` 2, aggregate
+  `maxDecodedBytes` 128 MiB; `busy`/`too_large`), and draws the selected page into a canvas sized
+  `viewport.pixelWidth × viewport.pixelHeight` using `backing * viewport.transform * orientationMatrix`
+  (orientation from R1 lease), so the returned `PageRenderLease` matches P1/U1 expectations: canvas
+  surface (`kind: 'canvas'`, surface width/height = CSS box), `width`/`height` = CSS box, `pixelWidth`/
+  `pixelHeight` = backing canvas size, `transform` = `viewport.transform`, `generation` echoed. The
+  lease owns its R1 bitmap/canvas: `release()`/`cancel()` are idempotent, close the `ImageBitmap`, zero
+  the canvas and drop the lease; an aborted/canceled prepare rejects `canceled` promptly and closes any
+  late bitmap/partial canvas. `visibleSource` is validated (`bad_range`) but the full bounded viewport is
+  rendered (partial tile clipping deferred, same as P1). Runtime seam `CbzRuntime` defaults to R1
+  `createImageBitmap` (`imageOrientation: 'none'`) + `OffscreenCanvas` with detached-canvas fallback
+  (`unavailable` when neither exists); no object URLs, `<img>`, HTML parser or network request.
+- **Error/limits summary:** stable C1 `ReaderError` codes only (`unsupported`, `protected` for
+  encrypted/AES, `corrupt`, `too_large`, `canceled`, `busy`, `unavailable`, `bad_range`, `render_failed`,
+  `conflict`); no filename/path/raw parser strings in errors. R2 caps enforced at open
+  (`maxFileBytes` from C1 `ReaderLimits`, `maxEntries`, central/entry/total/ratio/path/read caps;
+  ZIP64/multipart/encrypted/patched/non-stored-or-Deflate refused); R1 caps enforced per image and
+  decode budget; CBZ adds `maxPages` 4096, optional `maxComicInfoBytes` and manifest byte cap.
+  `resolveCbzLimits(readerLimits, overrides)` merges provisional overrides without mutating frozen
+  defaults. No full-archive extraction: inspect reads only bounded page headers (plus ignored metadata
+  reads), `preparePage` reads only the selected entry; repeated prepares of the same large entries count
+  against R2's cumulative `maxTotalUncompressedBytes` (provisional cap; re-read/caching trade-off left to
+  device measurements).
+- **Byte stats (Node fixture measurements):** commentless ZIP cold open = 42-byte tail + central
+  directory (2 slices); a 5-entry 34,220-byte fixture cold-opens in 311 bytes, and `preparePage` for a
+  Deflate page reads only 30-byte local header + 7-byte name + 249-byte compressed payload (3 slices,
+  286 bytes), never other entries; inspect of a stored 600 KiB entry reads a 512 KiB header prefix
+  (`524,288` payload bytes) rather than the full 600 KiB payload, and ignores a 32-64 KiB sidecar's
+  bytes. Browser smoke (Chromium + WebKit via Playwright over an esbuild `./cbz` bundle) decoded
+  JPEG/PNG/EXIF-6 JPEG pages through the real browser runtime, produced upright canvases with pixels,
+  released to 0×0 and closed with `canceled`; bundle closure is `./cbz` + R2 (`fflate`) + R1
+  probe/decode/orientation/sort + C1 geometry/limits (~129 KiB unminified test bundle), no PDF.js, no
+  cover encoder, no worker and no app dependency.
 
 ## Raster pipeline (R1)
 
@@ -207,8 +300,9 @@ It contains no story/OPF/image-codec policy and does not change the prose/Foliat
   streaming over `LocalBytes` slices, actual-output caps, CRC, EPUB/CBZ classification; owns the
   `ZipResource` library interface for F1/F3; no Foliate/prose changes (see "ZIP adapter (R2)").
   F1 must not add story/OPF policy to this module.
-- **F1/F2:** `formats/cbz/` (`./cbz`) and `formats/images/` (`./images`) use `FormatAdapter`/
-  `DocumentManifest`, R1/R2 and local handles (`LocalImageSet`); no shared registry edits.
+- **F1/F2:** F1 delivered `formats/cbz/` (`./cbz`) using `FormatAdapter<LocalBytes>`,
+  `DocumentManifest`, R1/R2 and bounded ComicInfo; F2 owns `formats/images/` (`./images`) with local
+  handles (`LocalImageSet`); no shared registry edits.
 - **I1 (Book/session):** use `ReaderReadiness` to distinguish cold offline/missing copy/missing
   assets/storage unavailable/corrupt/unsupported; exact place keyed by `CopyIdentity`; Library
   progress via existing `ProgressWriter`; no new schema/RPC/upload/sync; map errors to member copy
@@ -222,7 +316,7 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts` and `tests/comic-zip.test.ts`, importing the
+Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts`, `tests/comic-zip.test.ts` and `tests/comic-cbz.test.ts`, importing the
 package subpaths (source TS). `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
 Deflate, data descriptors, Unicode/CP437/nested/leading-zero paths, malformed/ZIP64/multipart/encrypted/
 path attacks, caps, CRC/inflate failures, cancellation/close, cold/seek byte stats and EPUB/CBZ
@@ -233,4 +327,8 @@ shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`). The raster tests 
 JPEG/PNG/WebP fixtures in `fixtures/raster/` (regenerate with `node fixtures/make-raster-fixtures.mjs`,
 requires ImageMagick 7 `magick` and `cwebp`) with injected decoder/cover runtime seams in Node; actual
 Chromium/WebKit `createImageBitmap`/cover smoke was run manually (Playwright against an esbuild bundle of
-`./raster`), not in the Node test env.
+`./raster`), not in the Node test env. `tests/comic-cbz.test.ts` builds synthetic CBZ archives in memory
+from those raster fixtures (stored/Deflate, data descriptors, junk/sidecars, malformed/oversized/ambiguous
+ComicInfo, EPUB/encrypted/ZIP64/multipart/unsupported pages, header-prefix/no-full-extraction byte stats,
+per-page leases, cancellation/close and busy caps) with injected `CbzRuntime` decode/canvas seams; a
+Chromium/WebKit `./cbz` browser smoke was also run manually against an esbuild bundle.

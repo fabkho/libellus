@@ -12,6 +12,7 @@
     "./geometry": "./src/geometry.ts",
     "./pdf": "./src/formats/pdf/index.ts",
     "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
+    "./cbz": "./src/formats/cbz/index.ts",
     "./zip": "./src/formats/zip/index.ts",
     "./raster": "./src/formats/raster/index.ts"
   }
