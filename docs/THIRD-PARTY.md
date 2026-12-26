@@ -71,6 +71,8 @@ services above under their own terms. Do not build on them and do not add real m
 | [fflate](https://github.com/101arrowz/fflate) (vendored, MOBI fonts only) | MIT | `web/app/reader/foliate-js/vendor/fflate.js` |
 | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (barcode scanner) | MIT (wraps ZXing C++, Apache-2.0) | `web/package.json` |
 | Geist, Geist Mono, Newsreader (`@fontsource/*`) | SIL Open Font License 1.1 | `web/package.json` |
+| `pdfjs-dist@6.5.438` (PDF renderer, pinned exactly) | Apache-2.0; bundles JBIG2/PDFium BSD-3-Clause, OpenJPEG BSD-2-Clause, qcms MIT; lazy CMaps (Adobe BSD-3-Clause-style), standard fonts (Foxit/PDFium BSD-3-Clause; Liberation GPLv2 with font-embedding exception), ICC (CC0), WASM helpers with their own licence files | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
+| `@noble/hashes@2.5.1` (incremental SHA-256 for local copy identity, pinned exactly) | MIT | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
 | Everything else installed from npm | Each package's own licence | `web/pnpm-lock.yaml` |
 
 BetterReads's own code is licensed as the [LICENSE](../LICENSE) file says. The 3D shelf (Regal) is a separate layer in

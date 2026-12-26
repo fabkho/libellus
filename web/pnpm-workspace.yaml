@@ -8,3 +8,7 @@ allowBuilds:
 # registration/install state, but leave all member reload decisions to appUpdate.
 patchedDependencies:
   '@vite-pwa/nuxt@2.0.5': patches/@vite-pwa__nuxt@2.0.5.patch
+
+# Private source packages (C1): `@libellus/reader-engine` — no app/Vue deps, lazy format subpaths.
+packages:
+  - "packages/*"
