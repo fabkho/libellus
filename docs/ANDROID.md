@@ -200,12 +200,13 @@ APK asks Android for no permission at all).
 `web/public/.well-known/assetlinks.json` holds one statement for `de.betterreads.app` with the list of
 fingerprints (32 colon-separated upper-case hex pairs):
 
-the signing key above (the upload key; the sideloaded APK), and Play's app signing key certificate
-(`82:9E:CA:4A:…:72:1C:BC`, added 26 Dec 2026; Play re-signs what people install with its own key). Google's
-quantum-ready hybrid signing (the default for new apps with Google-generated keys) gives an app up to three
-app signing keys — a new classical one and an ML-DSA-65 one for Android 17+, a classical one for Android 16
-and older — and **every one shown on the Play App Signatur page belongs here**; a fingerprint missing means a
-phone on that Android version shows Chrome's address bar.
+the signing key above (the upload key; the sideloaded APK), and Play's three app signing key certificates, added
+26 Dec 2026 (Play re-signs what people install with its own key; quantum-ready hybrid signing):
+the classical key for older devices (`A1:A6:0E:3C:…:28:70:61`, the fingerprint the page's Digital Asset Links
+JSON snippet carries), the new classical key (`DB:65:BE:51:…:4C:48:1F:95:85`) and the post-quantum ML-DSA-65
+key (`82:9E:CA:4A:…:72:1C:BC`), the last two for Android 17 and later. **Every SHA-256 shown on the Play
+App Signatur page belongs here**; a fingerprint missing means a phone on that Android version shows Chrome's
+address bar.
 
 `betterreads.de` and `libellus.fabkho.dev` are one Pages deploy, so both serve the file; the entry is
 about the app's package and key, not a host, and the app opens `https://betterreads.de` only.
@@ -381,8 +382,9 @@ earning money: re-declare if the app ever does (affiliate links, #213).
 7. **assetlinks.json**: add that fingerprint — or those fingerprints — to
    `web/public/.well-known/assetlinks.json` next to the upload key's entry, merge, let Pages deploy, check
    as in *Digital Asset Links*. Until it is live the Play-installed app opens with Chrome's address bar
-   (the sideloaded APK is signed with the upload key and stays verified by the first entry). Done for the
-   first app signing key on 26 Dec 2026; if Play shows further keys (hybrid signing), add them the same way.
+   (the sideloaded APK is signed with the upload key and stays verified by the first entry). Done for all
+   three Play keys on 26 Dec 2026 (the page's Digital Asset Links snippet carries the older-device classical
+   one; the *Klassischer Schlüssel* row is the new classical key, the other row the post-quantum one).
 8. **Testers**: *Internal testing* → *Testers* → create the email list (up to 100 Google accounts), save,
    send the opt-in link. Each opens it on the phone signed in with that account and installs from Play.
    Give them invite codes (`docs/OWNER.md`, the Waitlist screen) — BetterReads needs one to sign up.
