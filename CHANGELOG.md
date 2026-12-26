@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.69.0](https://github.com/fabkho/libellus/compare/v1.68.3...v1.69.0) (2026-12-26)
+
+
+### Features
+
+* **android:** add Play app signing key fingerprint to assetlinks.json ([#749](https://github.com/fabkho/libellus/issues/749)) ([9ef8f95](https://github.com/fabkho/libellus/commit/9ef8f95f41c0552425b25f0f23e3bd6c63ab2fb4))
+
 ## [1.68.3](https://github.com/fabkho/libellus/compare/v1.68.2...v1.68.3) (2026-12-26)
 
 
