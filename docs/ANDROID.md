@@ -105,8 +105,8 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.60.1`, versionCode
-  `1·10000 + 60·100 + 1 = 16001`), so a newer web release is always a newer APK, which Android needs to
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.68.2`, versionCode
+  `1·10000 + 68·100 + 2 = 16802`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
@@ -317,7 +317,7 @@ The app is on no store. Everything but the owner's account is ready: the AAB (`b
 listing images (`docs/play/`: own icon and feature graphic; phone screenshots still to regenerate with
 `android/scripts/store-screenshots.mts`), the listing texts and
 the App content answers (below), and the public deletion page `/delete-account` the Data safety form
-asks for (`docs/legal-checklist.md`). The shell is at `1.60.1` (`versionCode` 16001).
+asks for (`docs/legal-checklist.md`). The shell is at `1.68.2` (`versionCode` 16802).
 
 ### The tracks, and the 12 testers
 
@@ -366,7 +366,7 @@ earning money: re-declare if the app ever does (affiliate links, #213).
    reset in Play Console → App integrity; a new app is not needed.
 3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
    accept the declarations.
-4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.60.1-16001.aab`
+4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.68.2-16802.aab`
    (and the APK for sideloading).
 5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
    `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
