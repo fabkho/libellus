@@ -15,7 +15,7 @@
  * Nothing here is imported by entry or the prose reader, and no top-level call fetches anything: an
  * EPUB-only member never requests a comic file.
  */
-import type { OfflineState, ReaderReadiness } from '@libellus/reader-engine/types'
+import type { LocalBytes, OfflineState, ReaderReadiness } from '@libellus/reader-engine/types'
 import {
   COMIC_ASSET_CACHE_LIMIT_BYTES,
   COMIC_MANIFEST_MARKER,
@@ -385,6 +385,17 @@ export function prefetchComic(format: ComicFormat): void {
 /** Read now / Prepare offline: joins a warm on its way and rejects with `ComicAssetsError` when not ready. */
 export function ensureComicAssets(format: ComicFormat): Promise<{ files: string[]; bytes: number }> {
   return prefetcherFor(format).ensure().then(() => warmComicAssets(format))
+}
+
+/**
+ * Structural ZIP container classification for the picker (EPUB vs CBZ by package markers,
+ * never by filename). Loads only the shared bounded ZIP module, lazily; never called for an
+ * EPUB-marked file, so the EPUB flow requests no comic assets.
+ */
+export async function classifyComicZip(input: LocalBytes, options: { signal?: AbortSignal } = {}): Promise<'epub' | 'cbz' | 'unknown'> {
+  const { classifyZipInput } = await import('@libellus/reader-engine/zip')
+  const result = await classifyZipInput(input, { signal: options.signal })
+  return result.kind
 }
 
 export { emptyComicManifest, parseComicManifest }

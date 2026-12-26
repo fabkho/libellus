@@ -19,6 +19,7 @@ const props = withDefaults(
     title?: string
     initialPage?: number
     initialOffsetFraction?: number
+    initialRotation?: 0 | 90 | 180 | 270
     mode?: ComicMode
     fit?: ComicFit
     direction?: ReadingDirection | null
@@ -64,6 +65,7 @@ const options: ComicReaderOptions = {
   pairing: props.pairing ?? null,
   initialPage: props.initialPage,
   initialOffsetFraction: props.initialOffsetFraction,
+  rotation: props.initialRotation ?? 0,
   controlsOpen: props.controlsOpen,
   onSettled: (event) => {
     announcement.value = announce(event)

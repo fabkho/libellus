@@ -1109,15 +1109,21 @@
   "bookOptions": {
     "title": "Options",
     "remove": "Remove from Library",
-    "addEbook": "Add ebook or PDF",
-    "replaceEbook": "Replace ebook or PDF file",
-    "unlinkEbook": "Unlink ebook or PDF",
+    "addEbook": "Add ebook or comic",
+    "replaceEbook": "Replace ebook or comic file",
+    "unlinkEbook": "Unlink ebook or comic",
     "share": "Share",
     "hide": "Hide from followers",
     "hideHint": "Hidden from your followers: not in their feed, not on your profile, not in the figures they see.",
     "prepareOffline": "Prepare for offline",
     "preparingOffline": "Preparing…",
-    "offlineFailed": "The offline copy could not be prepared. Try again."
+    "offlineFailed": "The offline copy could not be prepared. Try again.",
+    "addImageSet": "Add loose images",
+    "replaceImageSet": "Replace with loose images",
+    "addImageFolder": "Add image folder",
+    "replaceImageFolder": "Replace with an image folder",
+    "formatHelp": "On this device: EPUB, unencrypted PDF, CBZ and loose JPEG, PNG or WebP images.",
+    "limitsHelp": "Comic limits: up to 512 MB per file, 4096 pages, JPEG/PNG/WebP images up to 64 MB and 8192 px per side. Encrypted files, CBR/CB7/CBT and fixed-layout EPUB are not supported yet."
   },
   "removeEntry": {
     "title": "Remove “{title}” from your Library?",
@@ -1543,7 +1549,7 @@
   "ebooks": {
     "title": "Ebooks",
     "back": "Back",
-    "intro": "EPUB files on this device, linked to the books in your Library. They never leave the device.",
+    "intro": "Ebook and comic files on this device, linked to the books in your Library. They never leave the device.",
     "folder": {
       "label": "Ebook folder",
       "choose": "Choose",
@@ -1579,9 +1585,9 @@
     "untitled": "Untitled ebook",
     "empty": {
       "title": "No ebooks yet",
-      "text": "Share EPUB files to BetterReads, or add one from a book's options."
+      "text": "Share EPUB files to BetterReads, or add an ebook, PDF, CBZ or image set from a book's options."
     },
-    "footer": "Ebook files stay on this device. BetterReads never uploads them, and signing out deletes them here.",
+    "footer": "Ebook and comic files stay on this device. BetterReads never uploads them, and signing out deletes them here.",
     "chooseSheet": {
       "title": "Which book is it?"
     },
@@ -1616,7 +1622,11 @@
       "folder": "BetterReads could not read the folder. Tap Scan and allow it, or choose the folder again."
     },
     "pdfName": "PDF",
-    "pdfUntitled": "Untitled PDF"
+    "pdfUntitled": "Untitled PDF",
+    "cbzName": "CBZ",
+    "cbzUntitled": "Untitled CBZ",
+    "imagesName": "Image set",
+    "imagesUntitled": "Untitled image set"
   },
   "bookEbook": {
     "line": "Ebook · on this device",
@@ -1636,7 +1646,17 @@
     "pdfLine": "PDF · on this device",
     "pdfMissing": "PDF · missing",
     "preparingOffline": "Preparing for offline…",
-    "offlineFailed": "The offline copy could not be prepared. Try again."
+    "offlineFailed": "The offline copy could not be prepared. Try again.",
+    "cbzLine": "CBZ · on this device",
+    "cbzMissing": "CBZ · missing",
+    "imagesLine": "Images · on this device",
+    "imagesMissing": "Images · missing",
+    "comicMissingHint": "Add the file again from this book's options to bring the copy back.",
+    "approxProgress": "Progress is approximate: the file has {file} pages and your Library count is {library}.",
+    "approxTitle": "Jump to your Library progress?",
+    "approxText": "Your Library is at about page {page} of {count}. This copy starts at page 1.",
+    "approxJump": "Jump to about page {page}",
+    "approxStart": "Start from page 1"
   },
   "reader": {
     "back": "Back to the book",
@@ -3055,10 +3075,10 @@
     },
     "error": {
       "generic": "This page could not be shown.",
-      "unsupported": "This format is not supported.",
+      "unsupported": "This file is not a supported comic. Use an unencrypted PDF, CBZ or JPEG, PNG or WebP images.",
       "protected": "This file is protected and cannot be opened.",
       "corrupt": "This file is damaged.",
-      "too_large": "This file is too large to open here.",
+      "too_large": "This file is too large to open here. Check the supported comic limits.",
       "no_storage": "There is not enough storage on this device.",
       "canceled": "The page load was cancelled.",
       "unavailable": "The file is not available on this device.",
@@ -3069,21 +3089,50 @@
       "bad_range": "The file could not be read.",
       "timed_out": "The page took too long to load.",
       "conflict": "This file changed while it was open.",
-      "cold_offline": "This PDF is not ready offline yet. Open it once while online.",
-      "missing_assets": "The files PDF reading needs are missing on this device. Open the app once while online.",
-      "update_required": "The PDF files do not match this app version. Update the app and try again.",
+      "cold_offline": "This comic is not ready offline yet. Open it once while online.",
+      "missing_assets": "The files this comic needs are missing on this device. Open the app once while online.",
+      "update_required": "The comic files do not match this app version. Update the app and try again.",
       "storage_unavailable": "Offline storage is not available in this browser.",
-      "missing_copy": "This PDF is not on this device."
+      "missing_copy": "This comic is not on this device."
     },
     "readiness": {
       "ready": "Ready offline",
       "cold_offline": "Needs one online start",
       "missing_copy": "Copy missing on this device",
-      "missing_assets": "PDF files missing",
+      "missing_assets": "Comic files missing",
       "storage_unavailable": "Offline storage unavailable",
       "update_required": "App update needed",
       "corrupt": "File damaged",
       "unsupported": "Not supported"
+    },
+    "imageSet": {
+      "title": "Check page order",
+      "label": "Image order",
+      "hint": "Check the page order before adding this volume.",
+      "keyboardHint": "Use Alt and the arrow keys to move the focused page.",
+      "natural": "Natural order",
+      "reverse": "Reverse order",
+      "moveUp": "Move page {page} up",
+      "moveDown": "Move page {page} down",
+      "count": "{count} pages",
+      "empty": "No images selected",
+      "announce": "Page {page} moved to position {position} of {count}",
+      "confirm": "Add to this book",
+      "busy": "Adding…",
+      "cancel": "Cancel",
+      "error": {
+        "empty": "Choose at least one image.",
+        "duplicate": "Two images have the same name. Rename or remove one.",
+        "unsafeName": "A file name contains an unsupported path. Rename it without folders or special characters.",
+        "unsupported": "Only static JPEG, PNG and WebP images are supported.",
+        "corrupt": "An image is damaged or truncated.",
+        "tooLarge": "The volume exceeds the image size limit.",
+        "stripTooLarge": "A single strip is too large. Split it into shorter images locally and import again.",
+        "tooMany": "The volume has too many images.",
+        "totalTooLarge": "The volume is larger than the supported size.",
+        "unavailable": "The images are not available on this device.",
+        "canceled": "The import was canceled."
+      }
     }
   }
 }

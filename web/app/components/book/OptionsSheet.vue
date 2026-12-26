@@ -26,7 +26,7 @@
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry, LibraryErrorCode } from '~/data/library'
 import { useEbooksStore, isComicFile } from '~/stores/ebooks'
-import { comicErrorKey } from '~/data/reader/comicFormat'
+import { comicErrorKey, comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'
 import { useEditionStore } from '~/stores/edition'
 import { useHistoryStore } from '~/stores/history'
 import { useSeriesStore } from '~/stores/series'
@@ -120,7 +120,9 @@ async function remove() {
 const ebooks = useEbooksStore()
 const ebook = computed(() => ebooks.linkFor(props.entry))
 const comic = computed(() => (ebook.value && isComicFile(ebook.value) ? ebook.value : null))
+const imageSet = computed(() => Boolean(comic.value && comic.value.format === 'images'))
 const preparing = computed(() => Boolean(comic.value && ebooks.comicPrepareBusy === comic.value.id))
+const directorySupported = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input')
 // Kept while the question slides away, like the book line above.
 const ebookName = ref('')
 const unlinking = ref(false)
@@ -135,10 +137,23 @@ function picked(event: Event) {
   void ebooks.addForBook(file, props.entry)
 }
 
+function pickedImages(event: Event) {
+  const field = event.target as HTMLInputElement
+  const files = Array.from(field.files ?? [])
+  // Emptied at once, so choosing the same files again is a change too.
+  field.value = ''
+  if (!files.length || !props.entry) return
+  open.value = false
+  ebooks.pickImageSet(files, props.entry)
+}
+
 function askUnlink() {
   const linked = ebook.value
   if (!linked) return
-  ebookName.value = isComicFile(linked) ? linked.metadata.title || t('ebooks.pdfName') : linked.name
+  if (isComicFile(linked)) {
+    const keys = isComicLocalFormat(linked.format) ? comicFormatKeys(linked.format) : null
+    ebookName.value = linked.metadata.title || (keys ? t(keys.name) : t('ebooks.pdfName'))
+  } else ebookName.value = linked.name
   open.value = false
   unlinking.value = true
 }
@@ -196,11 +211,44 @@ async function unlink() {
           >
             <input
               type="file"
-              accept=".epub,application/epub+zip,.pdf,application/pdf"
+              accept=".epub,application/epub+zip,.pdf,application/pdf,.cbz,application/vnd.comicbook+zip,application/x-cbz,application/zip"
               class="absolute inset-0 size-full cursor-pointer opacity-0"
               :aria-label="ebook ? t('bookOptions.replaceEbook') : t('bookOptions.addEbook')"
               :data-testid="ebook ? 'bookOptions.replaceEbook' : 'bookOptions.addEbook'"
               @change="picked"
+            />
+          </UiRow>
+          <UiRow
+            icon="ebook"
+            :label="imageSet ? t('bookOptions.replaceImageSet') : t('bookOptions.addImageSet')"
+            class="not-disabled:hover:bg-fill active:bg-fill-strong"
+            data-testid="bookOptions.imageSetRow"
+          >
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              class="absolute inset-0 size-full cursor-pointer opacity-0"
+              :aria-label="imageSet ? t('bookOptions.replaceImageSet') : t('bookOptions.addImageSet')"
+              :data-testid="imageSet ? 'bookOptions.replaceImageSet' : 'bookOptions.addImageSet'"
+              @change="pickedImages"
+            />
+          </UiRow>
+          <UiRow
+            v-if="directorySupported"
+            icon="ebook"
+            :label="imageSet ? t('bookOptions.replaceImageFolder') : t('bookOptions.addImageFolder')"
+            class="not-disabled:hover:bg-fill active:bg-fill-strong"
+            data-testid="bookOptions.imageFolderRow"
+          >
+            <input
+              type="file"
+              webkitdirectory
+              multiple
+              class="absolute inset-0 size-full cursor-pointer opacity-0"
+              :aria-label="imageSet ? t('bookOptions.replaceImageFolder') : t('bookOptions.addImageFolder')"
+              :data-testid="imageSet ? 'bookOptions.replaceImageFolder' : 'bookOptions.addImageFolder'"
+              @change="pickedImages"
             />
           </UiRow>
           <UiRow
@@ -224,6 +272,8 @@ async function unlink() {
           @click="ask"
         />
       </UiRowGroup>
+      <p v-if="ebooks.supported && entry" class="mt-sm text-footnote text-ink-faint" data-testid="bookOptions.formatHelp">{{ t('bookOptions.formatHelp') }}</p>
+      <p v-if="ebooks.supported && entry" class="mt-xxs text-footnote text-ink-faint" data-testid="bookOptions.limitsHelp">{{ t('bookOptions.limitsHelp') }}</p>
       <p v-if="hideError" class="mt-xs text-footnote text-error" role="alert" data-testid="bookOptions.hideError">{{ t(`library.error.${hideError}`) }}</p>
       <p v-if="comic && ebooks.comicPrepareError" class="mt-xs text-footnote text-error" role="alert" data-testid="bookOptions.offlineError">{{ t(comicErrorKey(ebooks.comicPrepareError)) }}</p>
       <p v-if="entry?.hidden" class="mt-xs text-footnote text-ink-faint" data-testid="bookOptions.hideHint">{{ t('bookOptions.hideHint') }}</p>

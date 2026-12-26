@@ -177,8 +177,13 @@ export function comicGroupForModule(id: string | null | undefined): ComicAssetGr
   const clean = id.split('?', 1)[0]!.replaceAll('\\', '/')
   const format = /\/packages\/reader-engine\/src\/formats\/(pdf|cbz|images)(?:\/|$)/.exec(clean)?.[1]
   if (format) return format as ComicFormat
+  // Shared bounded container/raster code (R1/R2) used by CBZ and/or loose images: part of the
+  // shared comic group so any format's closure carries it, never the app entry or prose reader.
+  if (/\/packages\/reader-engine\/src\/formats\/(?:zip|raster)(?:\/|$)/.test(clean)) return 'shared'
   if (/\/(?:node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?)?pdfjs-dist\//.test(clean)) return 'pdf'
   if (/\/app\/(?:components\/)?comics\//.test(clean)) return 'shared'
+  // The loose-image order sheet lives outside components/comics so U1's isolated surface stays store-free.
+  if (/\/app\/components\/book\/ImageSetSheet\.vue$/.test(clean)) return 'shared'
   // The lazy comic loader/manifest chunk is part of the shared group when dynamically imported; a
   // static import into a route/entry chunk would merge app code with comic assets and fails naming validation.
   if (/\/app\/utils\/comicChunks\.ts$/.test(clean)) return 'shared'

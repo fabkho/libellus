@@ -186,6 +186,7 @@ function onKeydown(event: KeyboardEvent): void {
           type="button"
           class="image-set-order__control"
           data-action="natural"
+          data-testid="order.natural"
           :disabled="disabled || orderedItems.length < 2"
           @click="applyNatural"
         >
@@ -195,6 +196,7 @@ function onKeydown(event: KeyboardEvent): void {
           type="button"
           class="image-set-order__control"
           data-action="reverse"
+          data-testid="order.reverse"
           :disabled="disabled || orderedItems.length < 2"
           @click="applyReverse"
         >
@@ -244,6 +246,7 @@ function onKeydown(event: KeyboardEvent): void {
             type="button"
             class="image-set-order__move"
             data-move="up"
+            data-testid="order.moveUp"
             :data-image-set-handle="item.handle"
             :aria-label="formatImageSetOrderWords(words.moveUp, { page: index + 1 })"
             :disabled="disabled || index === 0"
@@ -255,6 +258,7 @@ function onKeydown(event: KeyboardEvent): void {
             type="button"
             class="image-set-order__move"
             data-move="down"
+            data-testid="order.moveDown"
             :data-image-set-handle="item.handle"
             :aria-label="formatImageSetOrderWords(words.moveDown, { page: index + 1 })"
             :disabled="disabled || index === orderedItems.length - 1"

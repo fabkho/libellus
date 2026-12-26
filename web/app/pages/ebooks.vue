@@ -16,7 +16,7 @@ import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { LocalFile } from '~/stores/ebooks'
 import type { LibraryEntry } from '~/data/library'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
-import { comicReadinessKey } from '~/data/reader/comicFormat'
+import { comicFormatKeys, comicReadinessKey, isComicLocalFormat } from '~/data/reader/comicFormat'
 import { useLibraryStore } from '~/stores/library'
 import type { CoverImage } from '~/utils/coverRef'
 import { coverSizes } from '~/utils/cover'
@@ -96,11 +96,17 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
 function linkedCover(entry: LibraryEntry | null, record: LocalFile): CoverImage {
   return entry ? coverImage(entry.book, 'sm', coverHosts) : { src: ebooks.coverOf(record), srcset: null, sizes: coverSizes('sm'), fallbacks: [] }
 }
-const linkedTitle = (record: LocalFile) =>
-  isComicFile(record) ? record.metadata.title || t('ebooks.pdfUntitled') : fileTitle(record.metadata) || t('ebooks.untitled')
+const comicKeysOf = (record: LocalFile) => {
+  if (!isComicFile(record)) return null
+  return isComicLocalFormat(record.format) ? comicFormatKeys(record.format) : null
+}
+const linkedTitle = (record: LocalFile) => {
+  if (isComicFile(record)) return record.metadata.title || t(comicKeysOf(record)?.untitled ?? 'ebooks.pdfUntitled')
+  return fileTitle(record.metadata) || t('ebooks.untitled')
+}
 const linkedAuthors = (record: LocalFile) =>
   isComicFile(record) ? [...(record.metadata.writers ?? []), ...(record.metadata.creators ?? [])] : fileAuthors(record.metadata)
-const linkedFileName = (record: LocalFile) => (isComicFile(record) ? t('ebooks.pdfName') : record.name)
+const linkedFileName = (record: LocalFile) => (isComicFile(record) ? t(comicKeysOf(record)?.name ?? 'ebooks.pdfName') : record.name)
 const linkedReadiness = (record: LocalFile) => {
   if (!isComicFile(record)) return null
   const readiness = ebooks.comicReadinessOf(record)

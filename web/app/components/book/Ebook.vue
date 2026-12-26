@@ -12,7 +12,9 @@
 // line is the way in (`read`: "Ebook · on this device · Read").
 import type { LibraryEntry } from '~/data/library'
 import { useEbooksStore, isComicFile } from '~/stores/ebooks'
-import { comicErrorKey, comicReadinessKey } from '~/data/reader/comicFormat'
+import { comicErrorKey, comicFormatKeys, comicReadinessKey, isComicLocalFormat } from '~/data/reader/comicFormat'
+import { pageCountOf } from '~/data/progress'
+import { useReaderStore } from '~/stores/reader'
 
 const props = defineProps<{ entry: LibraryEntry; read?: boolean }>()
 defineEmits<{ read: [] }>()
@@ -21,8 +23,24 @@ const { t } = useI18n()
 const ebooks = useEbooksStore()
 const online = useOnline()
 
+const readerStore = useReaderStore()
 const record = computed(() => ebooks.linkFor(props.entry))
 const comic = computed(() => (record.value && isComicFile(record.value) ? record.value : null))
+const comicKeys = computed(() => (comic.value && isComicLocalFormat(comic.value.format) ? comicFormatKeys(comic.value.format) : null))
+const libraryPageCount = computed(() => {
+  if (!comic.value) return null
+  try {
+    return pageCountOf(readerStore.current(props.entry.id) ?? props.entry)
+  } catch {
+    return pageCountOf(props.entry)
+  }
+})
+const approxProgress = computed(() => {
+  const item = comic.value
+  const library = libraryPageCount.value
+  if (!item || !library || library <= 0 || library === item.pageCount) return null
+  return { file: item.pageCount, library }
+})
 const missing = computed(() => Boolean(record.value && ebooks.missingOf(record.value)))
 const readiness = computed(() => {
   const item = comic.value
@@ -77,7 +95,7 @@ watch(
       :data-missing="missing || undefined"
     >
       <UiIcon name="ebook" :size="14" />
-      <span v-if="comic">{{ missing ? t('bookEbook.pdfMissing') : t('bookEbook.pdfLine') }}</span>
+      <span v-if="comic">{{ missing ? t(comicKeys?.missing ?? 'bookEbook.pdfMissing') : t(comicKeys?.line ?? 'bookEbook.pdfLine') }}</span>
       <span v-else>{{ missing ? t('bookEbook.missing') : t('bookEbook.line') }}</span>
       <template v-if="comic && readiness && !missing">
         <span class="text-ink-ghost" aria-hidden="true">·</span>
@@ -90,7 +108,8 @@ watch(
         </button>
       </template>
     </p>
-    <p v-if="missing" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookMissingHint">{{ t('bookEbook.missingHint') }}</p>
+    <p v-if="comic && !missing && approxProgress" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookApprox">{{ t('bookEbook.approxProgress', approxProgress) }}</p>
+    <p v-if="missing" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookMissingHint">{{ comic ? t('bookEbook.comicMissingHint') : t('bookEbook.missingHint') }}</p>
   </template>
 
   <UiSheet v-model:open="asking" :title="t('bookEbook.another.title')" :action="t('bookEbook.another.action')" testid="ebookAnother" @action="ebooks.confirmPick()">

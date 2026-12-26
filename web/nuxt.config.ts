@@ -191,6 +191,9 @@ export default defineNuxtConfig({
           // named `regal`, only imported by the shelf's async component, left out of the precache.
           codeSplitting: {
             groups: [
+              // Shared bounded raster/ZIP code (R1/R2) used by CBZ and loose images: one named shared
+              // comic chunk so the build's comic manifest/cache/naming covers the common code too.
+              { name: 'comic-shared', test: /packages\/reader-engine\/src\/formats\/(?:raster|zip)\//, includeDependenciesRecursively: false },
               { name: 'zxing', test: /zxing-wasm/ },
               { name: 'ebook-reader', test: isReaderModule, includeDependenciesRecursively: false },
               // The real Realtime client (and its Phoenix socket), for the import job's live feed (data/importJobFeed.ts): one chunk,
@@ -212,7 +215,9 @@ export default defineNuxtConfig({
           chunkFileNames: (chunk: { name: string; facadeModuleId?: string | null }) =>
             chunk.name === 'zxing' || chunk.name === 'sentryInit' || chunk.name === 'regal' || chunk.name === 'regal-reel' || chunk.name === 'regal-preload' || chunk.name === 'regal-face' || chunk.name === 'ebook-reader' || chunk.name === 'realtime'
               ? `_nuxt/${chunk.name === 'sentryInit' ? 'sentry' : chunk.name}.[hash].js`
-              : isReaderEntry(chunk.facadeModuleId)
+              : /^comic-(?:shared|pdf|cbz|images)$/.test(chunk.name)
+                ? `_nuxt/${chunk.name}.[hash].js`
+                : isReaderEntry(chunk.facadeModuleId)
                 ? '_nuxt/ebook-reader-entry.[hash].js'
                 : comicChunkFileName(chunk.facadeModuleId) ?? '_nuxt/[hash].js',
         },
