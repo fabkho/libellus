@@ -100,12 +100,14 @@ describe('Pages release asset carry-over', () => {
   it('inventories only observed hashed asset formats, not fixed files, and accepts a linked output root', async () => {
     const css = '/_nuxt/_key_.Aa12_3-d.css'
     const woff = '/_nuxt/geist-latin-400-normal.Aa12_3-d.woff'
-    for (const asset of [old, worker, wasm, font, css, woff]) await put(asset)
+    const comicWorker = '/_nuxt/comic-pdf-worker-Ab12_3-d.js'
+    for (const asset of [old, worker, wasm, font, css, woff, comicWorker]) await put(asset)
     for (const asset of [
       '/_nuxt/404.html', '/_nuxt/entry.Aa12_3-d.js.map', '/_nuxt/builds/meta/Aa12_3-d.js',
       '/_nuxt/_payload.Aa12_3-d.json', '/_nuxt/sw-share.js', '/_nuxt/site.Aa12_3-d.svg', '/_fonts/fixed.woff2',
       '/_nuxt/sw.Aa12_3-d.js', '/_nuxt/service-worker.Aa12_3-d.js',
       '/_nuxt/feature.js', '/_headers', '/_redirects', '/_worker.js', '/sw-sync.js', '/index.html', '/models/bookcase.glb',
+      '/pdfjs/cmaps/UniJIS-UTF16-H.bcmap', '/pdfjs/comic-pdf-text.css', '/pdfjs/wasm/jbig2.wasm',
     ]) await put(asset)
     const oversized = '/_nuxt/Oo012345.js'
     await put(oversized)
@@ -113,7 +115,14 @@ describe('Pages release asset carry-over', () => {
     const output = join(dir, 'dist')
     await symlink(root, output, 'dir')
     await run({ output, env: { ...production, LIBELLUS_DISABLE_ASSET_CARRY: '1' } })
-    expect((await manifest()).current.files).toEqual([font, fresh, css, old, woff, worker, wasm].map((path) => entry(path)))
+    expect((await manifest()).current.files).toEqual([font, fresh, css, comicWorker, old, woff, worker, wasm].map((path) => entry(path)))
+  })
+
+  it('carries a comic format worker named comic-pdf-worker-<hash>.js and never the fixed /pdfjs helper tree', async () => {
+    const comicWorker = '/_nuxt/comic-pdf-worker-Ab12_3-d.js'
+    const fetchImpl = fixture(released([entry(comicWorker)]))
+    expect(await run({ fetchImpl })).toMatchObject({ reason: 'ok', copied: 1, missed: 0 })
+    expect((await manifest()).retained[0]!.files).toEqual([entry(comicWorker)])
   })
 
   it.each([
