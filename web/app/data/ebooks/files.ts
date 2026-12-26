@@ -140,7 +140,16 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
         for await (const [name, handle] of iterable.entries()) entries.push({ name, kind: handle.kind === 'directory' ? 'directory' : 'file' })
         return entries
       }
-      for await (const name of (dir as unknown as { keys: () => AsyncIterable<string> }).keys()) entries.push({ name, kind: 'file' })
+      for await (const name of (dir as unknown as { keys: () => AsyncIterable<string> }).keys()) {
+        let kind: 'file' | 'directory' = 'file'
+        try {
+          await dir.getDirectoryHandle(name)
+          kind = 'directory'
+        } catch {
+          // not a directory (or inaccessible): treat as a file
+        }
+        entries.push({ name, kind })
+      }
       return entries
     },
   }
