@@ -18,7 +18,8 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   "./pdf": "./src/formats/pdf/index.ts",
   "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
   "./raster": "./src/formats/raster/index.ts",
-  "./zip": "./src/formats/zip/index.ts"
+  "./zip": "./src/formats/zip/index.ts",
+  "./images": "./src/formats/images/index.ts"
 }
 ```
 
@@ -38,8 +39,11 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   No container, OPFS, UI or Book imports.
 - `./zip` — bounded ZIP probe/resource (`createZipResource`, `classifyZipContainer`,
   `classifyZipInput`, `parseZipArchive`, limits/errors/path helpers; no app/Foliate/prose imports).
+- `./images` — loose image-set / ordered folder-volume `FormatAdapter<LocalImageSet>` (`createImageSetAdapter`,
+  `imageSetAdapter`, `createImageSetCover`, ordering/framing helpers); see "Image-set adapter (F2)" below.
 
-P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`; R2 added `./zip`. Reserved for later owners (each must exist before adding the export): F1 `./cbz`; F2 `./images`.
+P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`; R2 added `./zip`; F2 added `./images`.
+Reserved for later owners (each must exist before adding the export): F1 `./cbz`.
 Format modules are opened dynamically by the app; never import a format subpath from the package root.
 
 ## Runtime dependencies (pinned in `web/package.json`, as in S0)
@@ -142,6 +146,77 @@ It contains no story/OPF/image-codec policy and does not change the prose/Foliat
   inspects `META-INF/container.xml`, OPF, spine and encryption itself. `formats/zip` has no
   `FormatAdapter`, registry or route wiring.
 
+## Image-set adapter (F2)
+
+`./images` adapts a `LocalImageSet` (explicit multi-file or directory batch of opaque per-image
+handles; see C1 `LocalInput`) as one loose-image volume. It owns no OPFS, persistence, UI, Book,
+locale or remote-fetch code: D1/I2 own staged copies, hashing and route wiring. No dependency or
+lockfile change; it reuses R1 `probeRasterImage`/decode/cover manager and C1 geometry.
+
+- **Input/order model:** `createImageSetAdapter({ ordering?, rasterLimits?, imageSetLimits?, decodeRuntime?, createCanvas? })`
+  returns a C1 `FormatAdapter<LocalImageSet>` (`format: 'images'`); `imageSetAdapter` is the default
+  natural-order instance. Every image needs a non-empty opaque `handle` and a safe relative `nameHint`
+  validated by R1 `validateRasterPath`; duplicate handles, duplicate exact/NFC-colliding names, unsafe
+  paths, missing names and empty sets refuse (`conflict`/`unsupported`). `ordering` accepts:
+  - `'natural'` (default): deterministic locale-independent natural order via R1 `sortRasterPaths`
+    (Unicode code points + numeric runs, leading zeros tie-break), deterministic across devices;
+  - `'incoming'`: preserve the caller's explicit order (needed after UI correction or when D1 supplies
+    an already-ordered set);
+  - `'reverse'`: reverse the natural order;
+  - `{ handles: string[] }`: explicit opaque handle order; must contain every input handle exactly once
+    (duplicates/omissions/unknowns refuse `conflict`; no page loss).
+  `orderImageSet(input, spec)`, `orderedImageSetHandles(input, spec)` and `orderImageSetEntries` expose
+  the same pure model for preview/UI; `IMAGE_SET_ORDER_VERSION = 1` is the manifest `orderVersion`.
+  `validateImageSetEntries` validates without reordering.
+- **Inspect:** probes every ordered image header with R1 (`probeRasterImage`). Accepts static JPEG/PNG/WebP
+  only; refuses SVG/HTML/GIF/AVIF/other markup, animated WebP/APNG, corrupt/truncated/CRC-broken and
+  oversized/over-area images with typed C1 codes (`unsupported`, `corrupt`, `too_large`, `canceled`,
+  `unavailable`). Per image uses the R1 limits; batch caps `IMAGE_SET_MAX_IMAGES = 4096` and
+  `IMAGE_SET_MAX_TOTAL_BYTES = 512 MiB` (also bounded by C1 `limits.maxFileBytes`), overridable via
+  `resolveImageSetLimits()`. Vertical strips within R1 limits pass (`maxSourceSide` 8192 / 16M pixels);
+  an over-limit single strip refuses `too_large` — UI copy should advise splitting it locally (not a
+  full-size canvas workaround). The manifest has `format: 'images'`, `orderVersion: 1`, `pageCount`,
+  ordered `pages` descriptors `{ ordinal, handle, width: uprightWidth, height: uprightHeight,
+  intrinsicRotation: 0 }`, `hints: { coverPage: 0, pairing: 'cover', widePages }` (first logical page is
+  the default cover; wide pages are upright aspect > 1.2; no direction guess), and empty `metadata`
+  (`{}`). Raw filename hints are never put into the manifest or errors; only opaque handles leave inspect.
+- **Page document:** `open(input, manifest, context)` resolves pages by the manifest's opaque handles
+  (extra/missing/duplicate handles or mismatched format/orderVersion/page count refuse; no silent page
+  loss or reorder). `describePage` returns upright C1 `PageGeometry` from manifest descriptors, or lazily
+  probes the image when descriptors omit dimensions. `preparePage` validates ordinal/request viewport
+  caps like P1, probes on demand (cached per ordinal), decodes through one R1 decode manager (max 2
+  active leases / 128 MiB aggregate; next refuses `busy`), and returns a `PageRenderLease` with
+  `width/height = CSS`, `pixelWidth/pixelHeight` and `transform` from `request.viewport`, generation,
+  and an upright `bitmap` surface (or bounded `canvas` surface when EXIF orientation must be applied
+  client-side). `release()`/`cancel()` are idempotent and close the bitmap; in-flight decodes cancel
+  promptly even if `LocalBytes.slice` ignores the signal; `close()` is idempotent, releases leases and
+  closes the manager; later calls refuse `canceled`. `prepareText` is omitted (image pages have no
+  text layer). `visibleSource` is validated but not partially clipped (same policy as P1); `size` is
+  read through R1's bounded single-slice decode (still capped by `maxImageBytes`).
+- **Cover/digest hooks:** `createImageSetCover(input, { ordering?, handle?, ... })` decodes the first
+  ordered page (or explicit handle) through R1 and returns a bounded `RasterCover` (always releases the
+  lease). `orderedImageHandles(manifest)` and `imageSetOrderFrame(manifest)` return the ordered opaque
+  handles and a deterministic framing (magic `libellus.image-set.order.v1\0`, big-endian orderVersion,
+  page count, then length-prefixed UTF-8 handles) for D1 to hash ordered manifest + staged bytes with
+  unambiguous framing; no names/paths enter the frame. No persistence happens in the adapter.
+- **Component keys for I2:** `web/app/components/comics/ImageSetOrder.vue` is isolated (no
+  Book/store/locales/network/file writes) and takes `words`/`notice` props. Declare these
+  `comics.imageSet.*` keys in `i18n/locales/{en,de}.json` (constants in `imageSetOrder.ts`):
+  `comics.imageSet.{label,hint,keyboardHint,natural,reverse,moveUp,moveDown,count,empty,announce}`
+  (`moveUp`/`moveDown` use `{page}`, `count` uses `{count}`, `announce` uses `{page} {position} {count}`)
+  and errors `comics.imageSet.error.{empty,duplicate,unsafeName,unsupported,corrupt,tooLarge,stripTooLarge,tooMany,totalTooLarge,unavailable,canceled}`;
+  `IMAGE_SET_ERROR_NOTICE_KEYS` maps stable C1 codes to notice keys (I2 chooses `stripTooLarge` for a
+  single over-limit strip). Component emits `update:modelValue` (ordered items) and `ordered`
+  (`{ handles, items }`), supports natural/reverse/move up/down and Alt+Arrow/Home/End reordering with
+  focus retained on the moved page, 44px targets, visible focus, polite live announcements and a
+  responsive mobile/desktop layout.
+- **F2 risks/gaps:** browser `createImageBitmap` EXIF orientation on real devices is covered by R1's
+  smoke; the orientation-canvas fallback is not exercised in Node tests (inject `createCanvas` seam) and
+  needs Chromium/WebKit/device checks. Event-level input/picker affordances, iOS directory-handle
+  behavior, real-device memory/scroll on long strips and screen-reader/VoiceOver/TalkBack passes are
+  pending Q1/Q2; no full e2e/browser run was done here. No persistence/staging means D1/I2 must stage
+  generated names and hash the ordered manifest+bytes; handles must stay opaque.
+
 ## Contracts and limits (provisional)
 
 - One zero-based logical ordinal per source page. `PageGeometry` is the upright source basis (intrinsic
@@ -208,7 +283,8 @@ It contains no story/OPF/image-codec policy and does not change the prose/Foliat
   `ZipResource` library interface for F1/F3; no Foliate/prose changes (see "ZIP adapter (R2)").
   F1 must not add story/OPF policy to this module.
 - **F1/F2:** `formats/cbz/` (`./cbz`) and `formats/images/` (`./images`) use `FormatAdapter`/
-  `DocumentManifest`, R1/R2 and local handles (`LocalImageSet`); no shared registry edits.
+  `DocumentManifest`, R1/R2 and local handles (`LocalImageSet`); no shared registry edits. F2 delivered
+  `formats/images/` and the isolated order component (see "Image-set adapter (F2)").
 - **I1 (Book/session):** use `ReaderReadiness` to distinguish cold offline/missing copy/missing
   assets/storage unavailable/corrupt/unsupported; exact place keyed by `CopyIdentity`; Library
   progress via existing `ProgressWriter`; no new schema/RPC/upload/sync; map errors to member copy
@@ -222,8 +298,12 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts` and `tests/comic-zip.test.ts`, importing the
-package subpaths (source TS). `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
+Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts`, `tests/comic-zip.test.ts` and
+`tests/comic-image-set.test.ts`, importing the package subpaths (source TS). `tests/comic-image-set.test.ts` covers
+natural/Unicode/leading-zero ordering, incoming/reverse/explicit handle correction, duplicate/unsafe/unsupported/
+animated/corrupt/oversized/strip refusals, geometry/hints, decode lease/busy/cancel/release/close, safe errors, cover
+hook and ordered framing; `web/tests/comic-image-set.test.ts` mounts `app/components/comics/ImageSetOrder.vue` in
+jsdom (keyboard/focus/reorder/44px/notice keys/isolation) and compiles the SFC. `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
 Deflate, data descriptors, Unicode/CP437/nested/leading-zero paths, malformed/ZIP64/multipart/encrypted/
 path attacks, caps, CRC/inflate failures, cancellation/close, cold/seek byte stats and EPUB/CBZ
 classification). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate with
@@ -233,4 +313,6 @@ shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`). The raster tests 
 JPEG/PNG/WebP fixtures in `fixtures/raster/` (regenerate with `node fixtures/make-raster-fixtures.mjs`,
 requires ImageMagick 7 `magick` and `cwebp`) with injected decoder/cover runtime seams in Node; actual
 Chromium/WebKit `createImageBitmap`/cover smoke was run manually (Playwright against an esbuild bundle of
-`./raster`), not in the Node test env.
+`./raster`), not in the Node test env. The image-set tests reuse `fixtures/raster/` plus
+`fixtures/images/` (`tall-strip.png`, `wide-page.png`, `strip-too-tall.png`; regenerate with
+`node fixtures/images/make-image-set-fixtures.mjs`, requires ImageMagick 7 `magick`).
