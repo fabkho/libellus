@@ -56,10 +56,14 @@ browser needs it. Schema v1 has `version: 1`, `current: { buildId, files }` and
 Files claimed by a newer build are not repeated. The fresh inventory stays distinct from copies.
 
 Only observed, hashed `/_nuxt/` and `/_fonts/` files qualify: JS (including the dedicated ebook
-worker), CSS, WOFF/WOFF2 and WASM (including `zxing_reader.<hash>.wasm`). Regal's fixed-name
-`/models/bookcase.glb` is excluded by Libellus' Regal build and is not carried. No HTML, Nuxt build
-metadata, source maps, service worker or its feature scripts are copied. The new worker and its
-precache list are unchanged. The script rechecks the source manifest and `latest.json` before
+worker and format workers named `comic-<format>-worker-<hash>.js`), CSS, WOFF/WOFF2 and WASM
+(including `zxing_reader.<hash>.wasm`). Regal's fixed-name `/models/bookcase.glb` is excluded by
+Libellus' Regal build and is not carried. The fixed same-origin PDF.js helper tree `/pdfjs/**`
+(CMaps, standard fonts, ICC, WASM fallbacks, text CSS) is emitted fresh by every build and is not
+carried: its build-time manifest records byte lengths and SHA-256 hashes, so an old shell whose PDF.js
+pin changed detects the mismatch and recovers as `update_required` instead of mixing versions. No
+HTML, Nuxt build metadata, source maps, service worker or its feature scripts are copied. The new
+worker and its precache list are unchanged. The script rechecks the source manifest and `latest.json` before
 publishing any copy and checks each file's MIME type, decoded size and SHA-256. A bad or missing
 asset is skipped; an unavailable, invalid or changing source discards the batch. The first release
 with this step seeds the inventory without copies. The app's update and missing-chunk recovery

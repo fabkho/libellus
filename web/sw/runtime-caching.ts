@@ -5,6 +5,7 @@
  * regal.assets.ts, the single source the build config and the worker both read.
  */
 import { regalAssets } from '../regal.assets'
+import { COMIC_MANIFEST_MARKER, comicAssetRuntimeCaching, comicCacheNames, parseComicManifest } from '../comic.assets'
 
 // The runtime-caching routes: the non-Regal ones always; Regal's part (regal.assets.ts, the single
 // source the build config and the worker both read) only when the build has Regal, with the two
@@ -18,8 +19,18 @@ declare const __REGAL_LIBRARY_SRC__: string
 const regalRoutes: ReturnType<typeof regalAssets>['runtimeCaching'] = []
 if (__REGAL_ENABLED__) regalRoutes.push(...regalAssets(__REGAL_ENABLED__, __REGAL_LIBRARY_SRC__).runtimeCaching)
 
+// The build injects this build's own comic manifest (comic.build.ts, pwa.buildSW.define.__LIBELLUS_COMIC_MANIFEST__).
+// A dev/placeholder value parses to null: no comic routes, no comic fetches.
+declare const __LIBELLUS_COMIC_MANIFEST__: string
+export const comicManifest = parseComicManifest(
+  typeof __LIBELLUS_COMIC_MANIFEST__ === 'string' ? __LIBELLUS_COMIC_MANIFEST__ : COMIC_MANIFEST_MARKER,
+)
+export const comicCaches = comicCacheNames(comicManifest)
+const comicRoutes = comicAssetRuntimeCaching(comicManifest)
+
 export const runtimeCaching = [
   ...regalRoutes,
+  ...comicRoutes,
   {
     // The barcode decoder, as the scanner asks for it. Cache first: the file's name carries its hash.
     urlPattern: ({ url }) => /\/_nuxt\/zxing[^/]*\.(js|wasm)$/.test(url.pathname),
