@@ -19,7 +19,7 @@ export const CHECK_INTERVAL_MS = 30 * 60_000
 export const FOREGROUND_GAP_MS = 60_000
 /** How long a check waits for a worker that is installing to finish. */
 export const INSTALL_WAIT_MS = 15_000
-/** `updateServiceWorker(true)` reloads by itself once the worker took over; if that never comes, so do we. */
+/** The app waits this long for the new controller before requesting its one reload. */
 export const RELOAD_FALLBACK_MS = 4_000
 
 export interface WorkerLike {
@@ -226,6 +226,8 @@ export interface ApplyDeps {
   /** vite-pwa's `updateServiceWorker(true)`: posts SKIP_WAITING and lets the new worker take over. */
   activateWaiting: () => Promise<void> | void
   reload: () => void
+  /** Automatic recovery rechecks that nothing opened while the worker was taking over. */
+  canReload?: () => boolean
   check: () => Promise<UpdateCheck>
   /** Resolves when the new worker controls the page (`controllerchange`) or after the timeout. */
   waitForController?: (timeoutMs: number) => Promise<void>
@@ -249,10 +251,12 @@ export async function applyUpdate(deps: ApplyDeps): Promise<boolean> {
     registration = await resolve()
   }
   if (registration?.waiting) {
+    if (deps.canReload?.() === false) return false
     await deps.activateWaiting()
     const waitMs = deps.reloadFallbackMs ?? RELOAD_FALLBACK_MS
     if (deps.waitForController) await deps.waitForController(waitMs)
     else await new Promise((resolve) => setTimeout(resolve, waitMs))
+    if (deps.canReload?.() === false) return false
     deps.reload()
     return true
   }
@@ -311,6 +315,8 @@ export interface ChunkRecoveryFacts {
   runningBuildId: string
   /** A newer worker waits for SKIP_WAITING. */
   waiting: boolean
+  /** A replacement controller already took over this document (another tab applied an update). */
+  controllerUpdated?: boolean
   /** The server deploys another build than this page runs. */
   outdated: boolean
   /** An automatic attempt was already made for this build and location. */
@@ -323,7 +329,7 @@ export interface ChunkRecoveryFacts {
 export function chunkRecovery(facts: ChunkRecoveryFacts): ChunkRecoveryDecision {
   if (!facts.chunkError || facts.telemetry || !facts.online || !facts.runningBuildId) return 'ignore'
   if (!facts.waiting && !facts.outdated) return 'ignore'
-  if (facts.waiting && !facts.attempted && !facts.busy) return 'update'
+  if ((facts.waiting || (facts.controllerUpdated && facts.outdated)) && !facts.attempted && !facts.busy) return 'update'
   return 'offer'
 }
 
@@ -387,8 +393,8 @@ export interface ChunkRecoveryDeps {
   busy: () => boolean
   storage: ChunkAttemptStorage | null
   /** Looks for a waiting worker / a newer build, and updates the store's signals. */
-  check: () => Promise<{ waiting: boolean; outdated: boolean }>
-  /** Activates a waiting worker and reloads; resolves whether it did. */
+  check: () => Promise<{ waiting: boolean; outdated: boolean; controllerUpdated?: boolean }>
+  /** Applies a waiting or already active update; resolves whether it did. */
   apply: () => Promise<boolean>
 }
 
@@ -401,7 +407,7 @@ export interface ChunkRecoveryDeps {
 export async function recoverChunkFailure(error: unknown, deps: ChunkRecoveryDeps): Promise<ChunkRecoveryOutcome> {
   const message = chunkFailureMessage(error)
   if (!message || isTelemetryChunkError(message) || !deps.online || !deps.runningBuildId) return 'ignore'
-  let found: { waiting: boolean; outdated: boolean }
+  let found: Awaited<ReturnType<ChunkRecoveryDeps['check']>>
   try {
     found = await deps.check()
   } catch {
@@ -413,6 +419,7 @@ export async function recoverChunkFailure(error: unknown, deps: ChunkRecoveryDep
     online: true,
     runningBuildId: deps.runningBuildId,
     waiting: found.waiting,
+    controllerUpdated: found.controllerUpdated,
     outdated: found.outdated,
     attempted: hasChunkAttempt(deps.storage, deps.runningBuildId, deps.location),
     busy: deps.busy(),

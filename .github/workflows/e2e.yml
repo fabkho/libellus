@@ -156,9 +156,16 @@ jobs:
       # configuration (web/e2e/build.ts), while the stack is still starting. It
       # needs nothing of the stack: web/e2e/serve.mjs puts its address and key
       # into the pages it serves.
+      # Shard 1 also runs the standalone same-origin deploy fixture (no build or
+      # stack needed) in the same step, so it does not add a step of its own.
+
       - name: Build the app for the flows
         working-directory: web
-        run: pnpm e2e:build
+        run: |
+          pnpm e2e:build
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            pnpm exec playwright test -c e2e-assets/playwright.config.ts
+          fi
 
       - name: Wait for Supabase
         timeout-minutes: 8

@@ -31,11 +31,15 @@ export default defineNuxtPlugin({
       onRegistered: (registration) => store.setRegistration(registration),
       onActivated: () => store.onControllerChange(),
     })
-    if (import.meta.client && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => store.onControllerChange())
-    }
-
     const pwa = nuxtApp.$pwa
+    if (import.meta.client && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // A peer can stay on this document across several updates. Rearm the waiting hint
+        // without dismissing the PWA client's separate offline-ready state.
+        if (pwa?.needRefresh) pwa.needRefresh = false
+        store.onControllerChange()
+      })
+    }
     if (pwa) {
       watch(
         () => pwa.needRefresh,

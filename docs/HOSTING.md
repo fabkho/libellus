@@ -38,6 +38,62 @@ A deploy is atomic and a rollback is one click (Workers & Pages → libellus →
 with its edge functions) is in docs/OPERATIONS.md, "Releases". The same commit can be built again with "Retry deployment", which is also how
 a change to the project's settings (below) reaches the live site without a commit.
 
+### Recent assets across deploys
+
+An open tab or installed app can still request a lazy chunk from its old build after Pages switches
+snapshots. `pnpm generate` runs `web/scripts/carry-assets.mjs` as `postgenerate`, **after** Nuxt and
+Workbox finish. It runs only with Pages' `CF_PAGES=1` and `CF_PAGES_BRANCH=production`; local and
+preview builds make no requests and publish no release inventory. The build command and upload
+directory stay the same. With the Pages preset Nitro writes `web/dist` directly; where Nuxt uses a
+`dist` symlink, the script resolves it once and refuses links inside the output.
+
+The script inventories the fresh output, then reads the outgoing deployment at the fixed
+`https://libellus-3q1.pages.dev` address (not the branch preview alias or custom domain). The
+`/libellus-release-assets.json` inventory is a static response with `Cache-Control: no-store`; no
+browser needs it. Schema v1 has `version: 1`, `current: { buildId, files }` and
+`retained: [{ buildId, retiredAt, files }]`. `buildId` is Nuxt's ID from `/_nuxt/builds/latest.json`,
+`retiredAt` is UTC epoch milliseconds, and each file has `path`, decoded `bytes` and a hex `sha256`.
+Files claimed by a newer build are not repeated. The fresh inventory stays distinct from copies.
+
+Only observed, hashed `/_nuxt/` and `/_fonts/` files qualify: JS (including the dedicated ebook
+worker), CSS, WOFF/WOFF2 and WASM (including `zxing_reader.<hash>.wasm`). Regal's fixed-name
+`/models/bookcase.glb` is excluded by Libellus' Regal build and is not carried. No HTML, Nuxt build
+metadata, source maps, service worker or its feature scripts are copied. The new worker and its
+precache list are unchanged. The script rechecks the source manifest and `latest.json` before
+publishing any copy and checks each file's MIME type, decoded size and SHA-256. A bad or missing
+asset is skipped; an unavailable, invalid or changing source discards the batch. The first release
+with this step seeds the inventory without copies. The app's update and missing-chunk recovery
+still handle old clients in that cutover and after history is pruned.
+
+The build keeps up to **three previous builds**, for **less than seven days after first observing
+that build as the outgoing live one**. Time on the live site does not use up the window. It drops
+oldest generations first to stay within **2,000 added files**, **64 MiB decoded added bytes** and
+**18,000 total output files** including the inventory; it will not delete any fresh file to fit.
+Each copy is at most **25 MiB**. The optional carry phase uses up to **eight concurrent fetches** and
+an **18-second deadline**; expiration is evaluated at deploy, not by a scheduled deletion job.
+
+**Security releases:** set `LIBELLUS_DISABLE_ASSET_CARRY=1` in the Pages production build environment
+before the release. It makes no source requests, uploads only fresh assets and seeds a fresh
+inventory. Remove the setting to resume carry from that clean snapshot. This does not purge prior
+snapshots, a browser's cache or code already loaded in an open tab. A Pages snapshot rollback
+cannot add files from the build it replaces; do not roll back to a snapshot containing code you
+meant to stop serving.
+
+**Verify on an authorized rollout:**
+
+1. In the first production build log, check the pnpm version and the `[asset-carry]` marker after
+   Workbox, with the current ID, `copied=0` and a source skip reason (a missing inventory can be an
+   HTML SPA response). Check that its inventory is JSON with `Cache-Control: no-store` and its
+   `current.buildId` matches `/_nuxt/builds/latest.json`.
+2. Before the next deployment, leave a tab open with the service worker active and an unvisited
+   lazy feature, and record one current hashed path that will change. After cutover check the
+   log's `sourceBuild`, `retained`, copy/miss/prune counts, bytes and elapsed time. The old path
+   should return `200` with the original content type, and the feature should open without a
+   reload. A nonexistent `/_nuxt/` URL should still return a real `404`. Compare `chunk` errors by
+   build after cutover ([OPERATIONS.md](OPERATIONS.md#client-errors)).
+3. To exercise the same checks locally without Pages or Supabase, run
+   `pnpm exec playwright test -c e2e-assets/playwright.config.ts` from `web/` with Chromium installed.
+
 ## The Pages Functions
 
 Pages builds `web/functions/` beside the output by itself (no setting), and generates the
@@ -282,18 +338,21 @@ back to the SPA shell, so `web/public/_nuxt/404.html` (a line of text) answers e
 SPA fallback. The service worker never precaches it (`globIgnores` has `**/404.html`). Do not
 add a `404.html` anywhere else: a top-level one switches the fallback off again.
 
-A browser that asks for a lazy chunk that is gone gets the error either way (404 or HTML in a
-script's place): Vite's loader fires `vite:preloadError`, Nuxt turns it into `app:chunkError` and
-reloads on the next navigation, and the error log files it as kind `chunk`
-(`app/plugins/error-log.client.ts`; `isChunkError` knows Safari's and Firefox's MIME-type
-wording too, for a host that answers a gone chunk with the shell). The same `app:chunkError` hook
-(and the places that catch their own chunk, `composables/useChunkRecovery.ts`) goes through
-`utils/appUpdate.ts` `recoverChunkFailure`: when the device is online and a newer build or waiting
-worker is known, it offers or performs one controlled "Update and retry" per build and route location
-(activating the waiting worker and reloading, never while a sheet, the reader or a field is open and
-never for Sentry's chunk); caches, the device copy and the offline outbox are not cleared
-(docs/parity.md, "App update"). The waiting worker in `web/sw/sw.js` answers `SKIP_WAITING` only from that
-explicit press (no `skipWaiting()` on install), so prompt behaviour is preserved.
+A browser that asks for a missing lazy chunk gets an error either way (404 or HTML in a
+script's place). Vite's `vite:preloadError` becomes Nuxt's `app:chunkError`, but Nuxt does not
+automatically reload. The app logs it as kind `chunk` and owns recovery. It can reload an idle,
+online tab once per build and route if a worker waits, or if the tab saw a replacement controller
+and confirmed the server is on another build. An open sheet, reader or focused field blocks automatic
+recovery. Sentry's chunk is excluded. Caches, the device copy and the offline outbox are not cleared
+([App update](parity.md#app-update)). `SKIP_WAITING` is conditional on an app request; nothing calls
+`skipWaiting()` on install.
+
+**First rollout of tab-owned reload:** documents that loaded the old PWA client can still reload
+when the first fixed worker takes control. Its listener is already in those documents; deploying new
+assets (including #744's asset carry) cannot remove it. On that transition, save drafts in all old tabs
+before applying an update, or save and close all old tabs and reopen after the new worker activates.
+Once a tab loads the fixed client, another tab applying an update will not reload it. There is no
+worker-side bridge that both retains the existing activation behavior and disables the old listener.
 
 `/r/<token>` is the one address that answers 404 on purpose while still sending the shell: the
 Function above says so when the link leads nowhere, and the app shows its not-found screen.

@@ -487,6 +487,37 @@ with `openProfile` (the record in, nothing moving). The Profile's account rows u
 the record said there was nothing finished; it now stands in its final shape from the first frame (the flow that
 looked at the rows' place on every frame was removed with the layout flows).
 
+## PWA update two-build gate
+
+Run against a migrated **local** Supabase stack and Mailpit. The gate uses the existing E2E
+stack settings and test-user cleanup. It is separate from the default user flows: it needs two
+fresh generated builds, a free loopback port (3106; override with `LIBELLUS_UPDATE_FIXTURE_PORT`),
+and Chromium with real service workers enabled.
+
+```sh
+cd web
+pnpm exec playwright install chromium
+pnpm e2e:build
+# Replace only the generated Build A fixture.
+rm -rf .output-e2e-update-a
+mv .output-e2e .output-e2e-update-a
+pnpm e2e:build
+pnpm exec playwright test -c e2e-update/playwright.config.ts
+```
+
+The fixture serves A, atomically switches to B on the same origin, then calls the native
+registration's `update()` to force discovery (not activation). It checks that B waits, that the
+Account action reloads its own tab once into B, and that B controls the peer without navigating
+it or discarding a Progress draft (focused and blurred), reader or edit sheet. It tests a real
+404 from a lazy import, natural activation on close/reopen, and a submitted offline change that
+survives an offline reload under B and receives one sync receipt when reconnected.
+
+To check the first rollout, set `LIBELLUS_UPDATE_BUILD_A` to an absolute `.output-e2e/public`
+path generated on the pre-fix revision (using that revision's lockfile). Run with
+`--grep 'last A client closes'` for natural takeover. Running `--grep 'off field'` with legacy A
+should instead fail at the no-peer-navigation assertion: the already-loaded legacy client reloads
+on takeover. See the [first rollout note in Hosting](HOSTING.md#deep-links).
+
 ## CI: what runs when
 
 `.github/workflows/ci.yml`. The repository is public, so standard runners cost no Actions minutes and have four cores (the
