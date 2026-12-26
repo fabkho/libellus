@@ -57,6 +57,9 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     return serviceWorker ?? null
   }
 
+  let controller = serviceWorkerContainer()?.controller
+  let controllerUpdated = false
+
   function setRegistration(registration: RegistrationLike | null | undefined) {
     if (isAppRegistration(registration)) cachedRegistration = registration
   }
@@ -134,6 +137,9 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
 
   /** The controller changed (a waiting worker took over, here or in another tab): waiting is over. */
   function onControllerChange() {
+    const next = serviceWorkerContainer()?.controller
+    if (controller && next && controller !== next) controllerUpdated = true
+    controller = next
     waiting.value = false
     if (result.value === 'available' && !outdated.value) result.value = 'current'
     void reconcileWaiting()
@@ -185,7 +191,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     })
   }
 
-  /** `$pwa.updateServiceWorker(true)` posts SKIP_WAITING; a direct message is the fallback if it is absent. */
+  /** The patched PWA client posts SKIP_WAITING but never reloads; the store owns the reload. */
   async function activateWaiting(): Promise<void> {
     const pwa = useNuxtApp().$pwa as { updateServiceWorker?: (reloadPage?: boolean) => Promise<void> | void } | undefined
     if (typeof pwa?.updateServiceWorker === 'function') {
@@ -206,8 +212,18 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
    * nothing and says so (`false`) — the build is on its way and the next start runs it; reloading the same
    * shell is the dead end the owner reported (fifty presses).
    */
-  async function apply(): Promise<boolean> {
-    if (applying.value) return false
+  function apply(): Promise<boolean> {
+    return applyInTab()
+  }
+
+  let reloadRequested = false
+  async function applyInTab(recovery?: 'automatic' | 'retry'): Promise<boolean> {
+    if (applying.value || reloadRequested) return false
+    const canReload = () => recovery !== 'automatic' || (onlineNow() && !busyNow())
+    const reload = () => {
+      window.location.reload()
+      reloadRequested = true
+    }
     applying.value = true
     const container = serviceWorkerContainer()
     const controllerAtStart = container?.controller
@@ -216,20 +232,27 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
         registration: await resolveRegistration(),
         resolveRegistration,
         activateWaiting,
-        reload: () => window.location.reload(),
+        reload,
+        canReload,
         check: async () => {
           await check({ manual: true })
           return { waiting: waiting.value, outdated: outdated.value, failed: result.value === 'failed' }
         },
         waitForController: (timeoutMs) => waitForControllerChange(timeoutMs, controllerAtStart),
       })
+      // An older document can stay open after a peer applied an update. Only chunk recovery can
+      // reload it into a controller we saw replace the original; a newer server build alone can't.
+      if (!applied && recovery && controllerUpdated && outdated.value && canReload()) {
+        reload()
+        return true
+      }
       if (!applied && result.value === 'available' && !installable.value && !outdated.value) result.value = 'current'
       return applied
     } catch {
       result.value = 'failed'
       return false
     } finally {
-      // The reload normally ends this page first; if it did not, she can try again.
+      // Only a failed or deferred reload can be retried in this document.
       applying.value = false
     }
   }
@@ -279,16 +302,16 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     return reloadWouldInterrupt(active, modal)
   }
 
-  async function recoveryLook(): Promise<{ waiting: boolean; outdated: boolean }> {
+  async function recoveryLook() {
     await check()
-    return { waiting: waiting.value, outdated: outdated.value }
+    return { waiting: waiting.value, outdated: outdated.value, controllerUpdated }
   }
 
   const inflightRecovery = new Map<string, Promise<ChunkRecoveryOutcome>>()
 
   /**
    * A lazy chunk of this build could not be loaded (utils/appUpdate.ts has the rules). Looks for a newer
-   * build/worker and, once per build and route location, installs a waiting worker and reloads. Otherwise
+   * build/worker and tries to reload once per build and route location if the update is usable. Otherwise
    * returns `offer` so the affected place can show "Update and retry". Never throws.
    */
   function recoverFromChunkFailure(error: unknown, location: string): Promise<ChunkRecoveryOutcome> {
@@ -304,7 +327,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
       busy: busyNow,
       storage: attemptStorage,
       check: recoveryLook,
-      apply,
+      apply: () => applyInTab('automatic'),
     })
       .catch(() => 'ignore' as const)
       .finally(() => inflightRecovery.delete(key))
@@ -317,7 +340,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     if (!import.meta.client || applying.value) return 'offer'
     try {
       await check()
-      return (await apply()) ? 'updating' : 'offer'
+      return (await applyInTab('retry')) ? 'updating' : 'offer'
     } catch {
       result.value = 'failed'
       return 'offer'

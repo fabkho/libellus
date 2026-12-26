@@ -21,6 +21,7 @@ web/.nuxt/
 web/.output/
 # The Playwright flows' build (LIBELLUS_E2E=1, web/e2e/build.ts).
 web/.output-e2e/
+web/.output-e2e-update-a/
 web/dist
 # The release job's upload payload: this build's maps under the served names (scripts/sentry-sourcemaps.mjs).
 web/sentry-maps/

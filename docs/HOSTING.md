@@ -338,18 +338,21 @@ back to the SPA shell, so `web/public/_nuxt/404.html` (a line of text) answers e
 SPA fallback. The service worker never precaches it (`globIgnores` has `**/404.html`). Do not
 add a `404.html` anywhere else: a top-level one switches the fallback off again.
 
-A browser that asks for a lazy chunk that is gone gets the error either way (404 or HTML in a
-script's place): Vite's loader fires `vite:preloadError`, Nuxt turns it into `app:chunkError` and
-reloads on the next navigation, and the error log files it as kind `chunk`
-(`app/plugins/error-log.client.ts`; `isChunkError` knows Safari's and Firefox's MIME-type
-wording too, for a host that answers a gone chunk with the shell). The same `app:chunkError` hook
-(and the places that catch their own chunk, `composables/useChunkRecovery.ts`) goes through
-`utils/appUpdate.ts` `recoverChunkFailure`: when the device is online and a newer build or waiting
-worker is known, it offers or performs one controlled "Update and retry" per build and route location
-(activating the waiting worker and reloading, never while a sheet, the reader or a field is open and
-never for Sentry's chunk); caches, the device copy and the offline outbox are not cleared
-(docs/parity.md, "App update"). The waiting worker in `web/sw/sw.js` answers `SKIP_WAITING` only from that
-explicit press (no `skipWaiting()` on install), so prompt behaviour is preserved.
+A browser that asks for a missing lazy chunk gets an error either way (404 or HTML in a
+script's place). Vite's `vite:preloadError` becomes Nuxt's `app:chunkError`, but Nuxt does not
+automatically reload. The app logs it as kind `chunk` and owns recovery. It can reload an idle,
+online tab once per build and route if a worker waits, or if the tab saw a replacement controller
+and confirmed the server is on another build. An open sheet, reader or focused field blocks automatic
+recovery. Sentry's chunk is excluded. Caches, the device copy and the offline outbox are not cleared
+([App update](parity.md#app-update)). `SKIP_WAITING` is conditional on an app request; nothing calls
+`skipWaiting()` on install.
+
+**First rollout of tab-owned reload:** documents that loaded the old PWA client can still reload
+when the first fixed worker takes control. Its listener is already in those documents; deploying new
+assets (including #744's asset carry) cannot remove it. On that transition, save drafts in all old tabs
+before applying an update, or save and close all old tabs and reopen after the new worker activates.
+Once a tab loads the fixed client, another tab applying an update will not reload it. There is no
+worker-side bridge that both retains the existing activation behavior and disables the old listener.
 
 `/r/<token>` is the one address that answers 404 on purpose while still sending the shell: the
 Function above says so when the link leads nowhere, and the app shows its not-found screen.

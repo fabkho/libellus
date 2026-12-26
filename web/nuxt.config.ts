@@ -89,7 +89,9 @@ export default defineNuxtConfig({
   // `TypeError: Invalid value used as weak map key` at load (issue #657). Off: the pre-4.7
   // template transform inlines the wrapper into the SFC module, as on 4.6.4. The build guard in
   // regal.config.ts fails if the cycle reappears.
-  experimental: { checkOutdatedBuildInterval: false, compilerComponentResolution: false },
+  // Keep app:chunkError events, but not Nuxt's unguarded route-error reload. Libellus checks for a
+  // newer worker/build and protects open sheets, readers and fields before recovering.
+  experimental: { checkOutdatedBuildInterval: false, emitRouteChunkError: 'manual', compilerComponentResolution: false },
   // The devtools badge floats over the tab bar and swallows taps in the
   // Playwright run, which sets LIBELLUS_E2E (playwright.config.ts).
   devtools: { enabled: !process.env.LIBELLUS_E2E },
