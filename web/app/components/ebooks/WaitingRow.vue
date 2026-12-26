@@ -13,6 +13,7 @@
 import type { LocalFile } from '~/stores/ebooks'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
+import { comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'
 
 const props = defineProps<{ record: LocalFile; copy?: boolean }>()
 
@@ -20,9 +21,10 @@ const { t } = useI18n()
 const ebooks = useEbooksStore()
 const comic = computed(() => (isComicFile(props.record) ? props.record : null))
 const candidates = computed(() => ebooks.candidatesOf(props.record).length)
-const title = computed(() => comic.value ? comic.value.metadata.title || t('ebooks.pdfUntitled') : fileTitle(props.record.metadata) || t('ebooks.untitled'))
+const comicKeys = computed(() => (comic.value && isComicLocalFormat(comic.value.format) ? comicFormatKeys(comic.value.format) : null))
+const title = computed(() => comic.value ? comic.value.metadata.title || t(comicKeys.value?.untitled ?? 'ebooks.pdfUntitled') : fileTitle(props.record.metadata) || t('ebooks.untitled'))
 const authors = computed(() => comic.value ? [...(comic.value.metadata.writers ?? []), ...(comic.value.metadata.creators ?? [])] : fileAuthors(props.record.metadata))
-const fileName = computed(() => (comic.value ? t('ebooks.pdfName') : props.record.name))
+const fileName = computed(() => (comic.value ? t(comicKeys.value?.name ?? 'ebooks.pdfName') : props.record.name))
 </script>
 
 <template>

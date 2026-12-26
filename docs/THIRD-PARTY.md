@@ -60,7 +60,9 @@ The recordings under `web/tests/fixtures/` (`apple`, `openlibrary`, `goodreads`,
 `supabase/functions/*/fixtures/` are answers of those services recorded for the tests (so no test reaches a
 real host) and are **for testing only**. They stay in the repository so a clone can run the suite offline. They are not
 part of the app, are not served, and are not licensed for any other use: the data in them belongs to the
-services above under their own terms. Do not build on them and do not add real members' data to a fixture.
+services above under their own terms. The comic fixtures under `web/packages/reader-engine/fixtures/{raster,images}`
+are generated synthetic test-only files (no third-party artwork or exploit material) and are not served. Do not build
+on them and do not add real members' data to a fixture.
 
 ## Code and assets shipped in the app
 
@@ -74,6 +76,12 @@ services above under their own terms. Do not build on them and do not add real m
 | `pdfjs-dist@6.5.438` (PDF renderer, pinned exactly) | Apache-2.0; bundles JBIG2/PDFium BSD-3-Clause, OpenJPEG BSD-2-Clause, qcms MIT; lazy CMaps (Adobe BSD-3-Clause-style), standard fonts (Foxit/PDFium BSD-3-Clause; Liberation GPLv2 with font-embedding exception), ICC (CC0), WASM helpers with their own licence files; a minimal `.textLayer` CSS subset (`/pdfjs/comic-pdf-text.css`) | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
 | `@noble/hashes@2.5.1` (incremental SHA-256 for local copy identity, pinned exactly) | MIT | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
 | Everything else installed from npm | Each package's own licence | `web/pnpm-lock.yaml` |
+
+Local comic files (PDF, CBZ and loose image sets): read entirely on the device through the Book/ebooks flow, with no
+upload and no third-party service. PDF.js and `@noble/hashes` are the pinned rows above; CBZ decompression uses the
+platform's built-in `DecompressionStream` and loose images use the browser's own image decoding, while the bounded ZIP
+index and raster pipeline are BetterReads's own code in `web/packages/reader-engine/`. No file, page, cover, filename,
+hash or exact place is sent to any service.
 
 BetterReads's own code is licensed as the [LICENSE](../LICENSE) file says. The 3D shelf (Regal) is a separate layer in
 its own repository and not part of that licence.

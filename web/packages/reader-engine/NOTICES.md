@@ -34,6 +34,15 @@ Pinned exactly in `web/package.json` for D1/R1 incremental full SHA-256 (`@noble
 runtime dependencies and no install/build scripts. Used locally for copy identity; hashes never
 leave the device.
 
+## Comic formats (PDF, CBZ, loose images)
+
+No additional third-party package is shipped for I2. PDF uses the `pdfjs-dist@6.5.438` pin above; copy identity uses
+the `@noble/hashes@2.5.1` pin above; CBZ uses the browser's built-in `DecompressionStream`; loose JPEG/PNG/WebP images
+use the browser's platform image decoding; the bounded ZIP index, raster pipeline and image-set adapters are
+BetterReads's own code in this package (`src/formats/zip`, `src/formats/raster`, `src/formats/cbz`,
+`src/formats/images`). The generated fixtures under `fixtures/` are test-only and not shipped. No file, cover, hash,
+filename or place is uploaded.
+
 ## `@libellus/reader-engine`
 
 Project code, MIT (repository `LICENSE`). Private workspace package; no third-party source

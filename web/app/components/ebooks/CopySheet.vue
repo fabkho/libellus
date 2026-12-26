@@ -7,6 +7,7 @@
 // Ignore: its copy deleted, never offered again).
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
+import { comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'
 
 const { t } = useI18n()
 const ebooks = useEbooksStore()
@@ -16,10 +17,16 @@ const titleOf = (record: { metadata: unknown } | null | undefined) => {
   const item = record as { metadata: { title?: string | null; writers?: readonly string[]; creators?: readonly string[] } }
   return item.metadata?.title || ''
 }
-const nameOf = (record: { name?: string; metadata?: { title?: string } } | null | undefined) => {
+const nameOf = (record: { name?: string; format?: string; metadata?: { title?: string } } | null | undefined) => {
   if (!record) return ''
-  if (isComicFile(record as Parameters<typeof isComicFile>[0])) return t('ebooks.pdfName')
+  if (isComicFile(record as Parameters<typeof isComicFile>[0])) {
+    return t(isComicLocalFormat(record.format) ? comicFormatKeys(record.format).name : 'ebooks.pdfName')
+  }
   return (record as { name?: string }).name ?? ''
+}
+const comicTitle = (record: { format?: string; metadata?: { title?: string } }) => {
+  const keys = isComicLocalFormat(record.format) ? comicFormatKeys(record.format) : null
+  return record.metadata?.title || t(keys?.untitled ?? 'ebooks.pdfUntitled')
 }
 const authorsOf = (record: unknown) => {
   const item = record as { metadata: { writers?: readonly string[]; creators?: readonly string[] } }
@@ -45,7 +52,7 @@ watch(
   <UiSheet v-model:open="open" :title="t('ebooks.copySheet.title', { title: asked?.entry.book.title ?? '' })" testid="ebookCopy">
     <div v-if="asked" class="flex flex-col gap-md px-xs pt-xs pb-lg">
       <UiBookLine
-        :title="isComicFile(asked.record) ? asked.record.metadata.title || t('ebooks.pdfUntitled') : fileTitle(asked.record.metadata) ?? asked.record.name"
+        :title="isComicFile(asked.record) ? comicTitle(asked.record) : fileTitle(asked.record.metadata) ?? asked.record.name"
         :authors="isComicFile(asked.record) ? authorsOf(asked.record) : fileAuthors(asked.record.metadata)"
         :src="ebooks.coverOf(asked.record)"
         whole

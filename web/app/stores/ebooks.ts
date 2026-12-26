@@ -50,8 +50,10 @@ import {
 } from '~/data/ebooks/comicStore'
 import { createComicWorkerBridge, type ComicWorkerBridge } from '~/utils/comicIngestWorker'
 import { resolveReaderLimits } from '@libellus/reader-engine/limits'
-import type { DocumentManifest, FormatAdapter, LocalBytes, PageDocument, ReaderErrorCode, ReaderReadiness } from '@libellus/reader-engine/types'
-import { detectLocalFormat } from '~/data/reader/comicFormat'
+import type { DocumentManifest, FormatAdapter, LocalBytes, LocalImageSet, PageDocument, ReaderErrorCode, ReaderReadiness } from '@libellus/reader-engine/types'
+import { detectLocalFormat, isComicLocalFormat, imageSetNoticeKey } from '~/data/reader/comicFormat'
+import type { LocalFormat } from '~/data/reader/comicFormat'
+import { imageSetHandlesForSizes, imageSetOpenInput, imageSetNameOf, isIgnoredImageSetPath } from '~/data/reader/comicImageSet'
 
 /** Where a report came from: a share, a scan of the folder. */
 export type ReportSource = Extract<EbookSource, 'share' | 'folder'>
@@ -93,6 +95,34 @@ export type EbooksError =
   | 'storage_unavailable'
 
 export type CopyQuestion = { record: LocalFile; entry: LibraryEntry; current: LocalFile; fromSearch: boolean }
+export type ComicImportFormat = 'pdf' | 'cbz' | 'images'
+
+export interface ComicAdapterModule {
+  readonly pdfAdapter?: FormatAdapter<LocalBytes>
+  readonly cbzAdapter?: FormatAdapter<LocalBytes>
+  readonly imageSetAdapter?: FormatAdapter<LocalImageSet>
+  readonly default?: FormatAdapter<LocalBytes>
+  readonly createImageSetAdapter?: (options: { ordering: 'incoming' }) => FormatAdapter<LocalImageSet>
+  readonly createImageSetCover?: (input: LocalImageSet, options: { ordering: 'incoming'; signal?: AbortSignal }) => Promise<{ blob: Blob }>
+  readonly imageSetOrderFrame?: (manifest: DocumentManifest) => Uint8Array
+  readonly IMAGE_SET_MAX_IMAGES?: number
+  readonly IMAGE_SET_MAX_TOTAL_BYTES?: number
+}
+
+export interface PendingImageSetItem {
+  readonly handle: string
+  readonly name: string
+  readonly file: File
+  readonly thumbnailUrl: string | null
+}
+
+export interface PendingImageSet {
+  readonly entry: LibraryEntry
+  readonly items: readonly PendingImageSetItem[]
+  readonly notice: { readonly key: string; readonly tone?: 'error' | 'limit' } | null
+  readonly busy: boolean
+}
+
 
 type DirectoryPicker = (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>
 type PermissionHandle = FileSystemDirectoryHandle & {
@@ -181,6 +211,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
   const comicLoadedRef = ref(false)
   /** Bumped when the comic member session is lost (cross-tab sign-out/owner switch): open readers close. */
   const comicEpoch = ref(0)
+  /** Loose image set picked for a Book, waiting for its explicit order confirmation. */
+  const pendingImageSet = shallowRef<PendingImageSet | null>(null)
   interface ComicRepository {
     readonly memberId: string
     readonly db: ComicDb
@@ -259,6 +291,19 @@ export const useEbooksStore = defineStore('ebooks', () => {
     return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function' ? opfsFiles() : memoryFiles()
   }
 
+  function revokePendingImages(pending: PendingImageSet | null): void {
+    if (!pending) return
+    for (const item of pending.items) {
+      if (item.thumbnailUrl) {
+        try {
+          URL.revokeObjectURL(item.thumbnailUrl)
+        } catch {
+          // already gone
+        }
+      }
+    }
+  }
+
   function resetComicState() {
     comicRecords.value = []
     comicMissing.value = new Set()
@@ -267,6 +312,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
     comicRestored.value = false
     comicPrepareBusy.value = null
     comicPrepareError.value = null
+    revokePendingImages(pendingImageSet.value)
+    pendingImageSet.value = null
   }
 
   async function teardownComicRepository(reason: 'owner_switch' | 'signed_out') {
@@ -337,9 +384,13 @@ export const useEbooksStore = defineStore('ebooks', () => {
   async function refreshComicReadiness(record: ComicRecord): Promise<void> {
     if (record.state === 'ignored') return
     const present = !comicMissing.value.has(record.id)
+    if (!isComicLocalFormat(record.format)) {
+      comicReadinessState.set(record.id, { state: 'unsupported', copyPresent: present, offlineReady: false })
+      return
+    }
     try {
       const { readComicReadiness } = await import('~/utils/comicChunks')
-      const readiness = await readComicReadiness(record.format === 'pdf' ? 'pdf' : 'images', { copyPresent: present, online: isOnline() })
+      const readiness = await readComicReadiness(record.format, { copyPresent: present, online: isOnline() })
       if (session.member?.id && comicRecords.value.some((item) => item.id === record.id)) comicReadinessState.set(record.id, readiness)
     } catch {
       const readiness: ReaderReadiness = present ? { state: 'missing_assets', copyPresent: true, offlineReady: false } : { state: 'missing_copy', copyPresent: false, offlineReady: false }
@@ -445,40 +496,58 @@ export const useEbooksStore = defineStore('ebooks', () => {
     }
     const identity = parsed?.identity
     const manifest = parsed?.manifest
-    if (parsed?.version !== 1 || !manifest || manifest.version !== 1 || manifest.format !== 'pdf') throw comicError('corrupt')
+    if (!isComicLocalFormat(record.format) || parsed?.version !== 1 || !manifest || manifest.version !== 1 || manifest.format !== record.format) throw comicError('corrupt')
     if (identity?.sha256 !== record.hash || identity?.size !== record.size || identity?.orderVersion !== record.orderVersion) throw comicError('corrupt')
+    if (!Number.isInteger(manifest.orderVersion) || manifest.orderVersion < 1) throw comicError('corrupt')
     if (manifest.pageCount !== record.pageCount) throw comicError('corrupt')
     return manifest
   }
 
-  /** Opens the bounded PDF page document for a linked copy through B1's lazy format loader and P1's adapter. */
+  /** Opens the bounded page document for a linked copy through B1's lazy format loader and the format adapter (PDF, CBZ, images). */
   async function openComicDocument(record: ComicRecord): Promise<PageDocument> {
     const repo = await comicRepo()
     if (!repo) throw comicError('unavailable')
     const token = repo.fence.capture()
     if (!token) throw comicError('canceled')
+    const format = record.format
+    if (!isComicLocalFormat(format)) throw comicError('unsupported')
     const manifest = await comicManifestOf(record)
     const bytes = repo.library.localBytes(record)
     const { loadComicFormat, comicAssetMap } = await import('~/utils/comicChunks')
-    const module = await loadComicFormat<{ pdfAdapter?: FormatAdapter<LocalBytes>; default?: FormatAdapter<LocalBytes> }>('pdf', { signal: token.signal })
-    const adapter = module.pdfAdapter ?? module.default
+    const module = await loadComicFormat<ComicAdapterModule>(format, { signal: token.signal })
+    const context = { limits: resolveReaderLimits(), signal: token.signal, assets: comicAssetMap(format) }
+    if (format === 'images') {
+      if (!module.imageSetAdapter || !module.imageSetOrderFrame) throw comicError('unsupported')
+      let input: LocalImageSet
+      try {
+        const frameLength = module.imageSetOrderFrame(manifest).byteLength
+        input = imageSetOpenInput(manifest, bytes, frameLength)
+      } catch {
+        throw comicError('corrupt')
+      }
+      return module.imageSetAdapter.open(input, manifest, context)
+    }
+    const adapter = format === 'cbz' ? (module.cbzAdapter ?? module.default) : (module.pdfAdapter ?? module.default)
     if (!adapter) throw comicError('unsupported')
-    const context = { limits: resolveReaderLimits(), signal: token.signal, assets: comicAssetMap('pdf') }
     return adapter.open(bytes, manifest, context)
   }
 
-  /** Explicit Prepare offline (or after a missing asset/cold offline state): warms only the PDF group and rechecks readiness. */
+  /** Explicit Prepare offline (or after a missing asset/cold offline state): warms only the copy's format group and rechecks readiness. */
   async function prepareComicOffline(record: ComicRecord): Promise<boolean> {
     if (comicPrepareBusy.value) return false
+    if (!isComicLocalFormat(record.format)) {
+      comicPrepareError.value = 'unsupported'
+      return false
+    }
     comicPrepareBusy.value = record.id
     comicPrepareError.value = null
     try {
       const { ensureComicAssets } = await import('~/utils/comicChunks')
-      await ensureComicAssets('pdf')
+      await ensureComicAssets(record.format)
       await refreshComicReadiness(record)
       return true
     } catch (failure) {
-      comicPrepareError.value = pdfErrorState(failure)
+      comicPrepareError.value = comicErrorState(failure)
       await refreshComicReadiness(record)
       return false
     } finally {
@@ -595,11 +664,33 @@ export const useEbooksStore = defineStore('ebooks', () => {
    * member is asked (`question`) and `confirmPick` links it anyway.
    */
   async function addForBook(file: File, entry: LibraryEntry, { checked = false } = {}): Promise<boolean> {
-    // Format dispatch happens before any replacement of the Book's linked file: PDF goes the lazy comic path,
-    // EPUB keeps the existing repository/ingest path. Structural header first (cheap, no whole-file read).
+    // Format dispatch happens before any replacement of the Book's linked file: PDF and CBZ go the lazy
+    // comic path, loose images open the explicit order sheet, EPUB keeps the existing repository/ingest path.
+    // Structural header first (cheap, no whole-file read); ZIP containers are classified by package markers.
     const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
-    const format = detectLocalFormat({ header, name: file.name, mime: file.type })
-    if (format === 'pdf') return addPdfForBook(file, entry)
+    let format: LocalFormat | null = detectLocalFormat({ header, name: file.name, mime: file.type })
+    const looksZip = header.length >= 2 && header[0] === 0x50 && header[1] === 0x4b
+    const mime = (file.type ?? '').toLowerCase()
+    const lowerName = file.name.toLowerCase()
+    if (format === 'epub' && looksZip) {
+      const likelyEpub = mime === 'application/epub+zip' || lowerName.endsWith('.epub')
+      if (!likelyEpub) {
+        let zipKind: 'epub' | 'cbz' | 'unknown' | null = null
+        try {
+          const { classifyComicZip } = await import('~/utils/comicChunks')
+          zipKind = await classifyComicZip(fileBytes(file, null))
+        } catch {
+          zipKind = null
+        }
+        if (zipKind) format = detectLocalFormat({ header, name: file.name, mime: file.type, zipKind })
+        else if (mime === 'application/vnd.comicbook+zip' || mime === 'application/x-cbz' || lowerName.endsWith('.cbz') || lowerName.endsWith('.zip')) format = 'cbz'
+      }
+    }
+    if (format === 'pdf' || format === 'cbz') return addComicForBook(file, entry, format)
+    if (format === 'images') {
+      pickImageSet([file], entry)
+      return false
+    }
     const ebooks = repo()
     if (!ebooks) return false
     error.value = null
@@ -629,20 +720,21 @@ export const useEbooksStore = defineStore('ebooks', () => {
     }
   }
 
-  /** Ids and helper for the PDF import transaction (inspect -> stage -> publish-before-retire). */
-  function pdfJobId(): string {
+  /** Ids for the comic import transactions (inspect -> stage -> publish-before-retire). */
+  function comicJobId(format: ComicImportFormat): string {
     const uuid = (globalThis.crypto as { randomUUID?: () => string } | undefined)?.randomUUID?.()
-    return `pdf-${uuid ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`
+    return `${format}-${uuid ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`
   }
 
-  function pdfErrorState(failure: unknown): EbooksError {
+  function comicErrorState(failure: unknown): EbooksError {
     const candidate = failure as { name?: string; state?: string; code?: string } | null
     if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string') return candidate.state as EbooksError
     const typed = classifyComicError(failure)
     return typed.code
   }
 
-  function fileBytes(file: File, record: ComicRecord | null): LocalBytes {
+  function fileBytes(file: Blob, record: ComicRecord | null): LocalBytes {
+    void record
     return {
       size: file.size,
       async slice(start: number, end: number, signal?: AbortSignal): Promise<Uint8Array> {
@@ -656,13 +748,18 @@ export const useEbooksStore = defineStore('ebooks', () => {
     }
   }
 
+  async function comicModuleFor(format: ComicImportFormat, signal: AbortSignal): Promise<ComicAdapterModule> {
+    const { loadComicFormat } = await import('~/utils/comicChunks')
+    return loadComicFormat<ComicAdapterModule>(format, { signal })
+  }
+
   /**
-   * PDF picked for a Book: warm/load only the PDF format group and its adapter, inspect the file
-   * (bounded manifest; encrypted/corrupt refuse before anything is stored), admit quota, stage
-   * through the D1 worker (hash + immutable OPFS object), then publish in one D1 transaction
+   * PDF or CBZ picked for a Book: warm/load only that format group and its adapter, inspect the file
+   * (bounded manifest; encrypted/corrupt/unsupported refuse before anything is stored), admit quota,
+   * stage through the D1 worker (hash + immutable OPFS object), then publish in one D1 transaction
    * (publish-before-retire). A replacement that fails leaves the old linked copy untouched.
    */
-  async function addPdfForBook(file: File, entry: LibraryEntry): Promise<boolean> {
+  async function addComicForBook(file: File, entry: LibraryEntry, format: 'pdf' | 'cbz'): Promise<boolean> {
     error.value = null
     comicPrepareError.value = null
     pickedFor.value = entry.id
@@ -682,15 +779,16 @@ export const useEbooksStore = defineStore('ebooks', () => {
         return false
       }
       const limits = resolveReaderLimits()
-      const { loadComicFormat, comicAssetMap } = await import('~/utils/comicChunks')
-      const module = await loadComicFormat<{ pdfAdapter?: FormatAdapter<LocalBytes>; default?: FormatAdapter<LocalBytes> }>('pdf', { signal: token.signal })
-      const adapter = module.pdfAdapter ?? module.default
+      const { comicAssetMap } = await import('~/utils/comicChunks')
+      const module = await comicModuleFor(format, token.signal)
+      const adapter = (format === 'cbz' ? (module.cbzAdapter ?? module.default) : (module.pdfAdapter ?? module.default)) as FormatAdapter<LocalBytes> | undefined
       if (!adapter) throw comicError('unsupported')
       const bytes = fileBytes(file, null)
-      const context = { limits, signal: token.signal, assets: comicAssetMap('pdf') }
-      if (adapter.detect && !(await adapter.detect(bytes, context))) throw comicError('corrupt')
+      const context = { limits, signal: token.signal, assets: comicAssetMap(format) }
+      // PDF keeps the structural detect (and its refusal); CBZ classification/inspect refuses EPUB and unsupported containers.
+      if (format === 'pdf' && adapter.detect && !(await adapter.detect(bytes, context))) throw comicError('corrupt')
       const manifest = await adapter.inspect(bytes, context)
-      if (manifest.format !== 'pdf' || manifest.version !== 1 || !Number.isInteger(manifest.pageCount) || manifest.pageCount < 1) throw comicError('corrupt')
+      if (manifest.format !== format || manifest.version !== 1 || !Number.isInteger(manifest.pageCount) || manifest.pageCount < 1) throw comicError('corrupt')
 
       const current = linkFor(entry)
       const oldCopyBytes = current?.size ?? 0
@@ -701,7 +799,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
         limits,
       })
 
-      const jobId = pdfJobId()
+      const jobId = comicJobId(format)
       lease = await repo.library.acquireLease(jobId)
       const activeLease = lease
       heartbeat = setInterval(() => {
@@ -711,7 +809,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
         {
           memberId: repo.memberId,
           jobId,
-          format: 'pdf',
+          format,
           file,
           expectedBytes: file.size,
           lease: activeLease,
@@ -749,7 +847,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       }
       return published.outcome === 'published' || published.outcome === 'duplicate'
     } catch (failure) {
-      const state = pdfErrorState(failure)
+      const state = comicErrorState(failure)
       error.value = state === 'canceled' ? null : state
       return false
     } finally {
@@ -757,6 +855,212 @@ export const useEbooksStore = defineStore('ebooks', () => {
       if (lease && repo) await repo.library.releaseLease(lease).catch(() => undefined)
       busy.value = null
     }
+  }
+
+  // ---------------------------------------------------------------- loose image sets
+
+  /** The picker's image files for a Book: shown in the explicit order sheet before anything is stored. */
+  function pickImageSet(files: readonly File[], entry: LibraryEntry): void {
+    error.value = null
+    comicPrepareError.value = null
+    pickedFor.value = entry.id
+    revokePendingImages(pendingImageSet.value)
+    const selected = files
+      .map((file) => ({ file, name: imageSetNameOf(file) }))
+      .filter(({ name }) => !isIgnoredImageSetPath(name))
+    if (!selected.length) {
+      pendingImageSet.value = { entry, items: [], notice: { key: 'comics.imageSet.error.empty', tone: 'error' }, busy: false }
+      return
+    }
+    const items: PendingImageSetItem[] = selected.map(({ file, name }, index) => {
+      let thumbnailUrl: string | null = null
+      try {
+        thumbnailUrl = URL.createObjectURL(file)
+      } catch {
+        thumbnailUrl = null
+      }
+      return { handle: `img-${index}`, name, file, thumbnailUrl }
+    })
+    pendingImageSet.value = { entry, items, notice: null, busy: false }
+  }
+
+  function cancelImageSet(): void {
+    revokePendingImages(pendingImageSet.value)
+    pendingImageSet.value = null
+  }
+
+  async function importImageSetForBook(items: readonly { file: File; name: string }[], entry: LibraryEntry): Promise<{ ok: boolean; noticeKey?: string }> {
+    error.value = null
+    comicPrepareError.value = null
+    pickedFor.value = entry.id
+    busy.value = { source: 'picker', done: 0, total: 1 }
+    let repo: ComicRepository | null = null
+    let lease: Awaited<ReturnType<ComicLibrary['acquireLease']>> | null = null
+    let heartbeat: ReturnType<typeof setInterval> | undefined
+    const count = items.length
+    const totalBytes = items.reduce((sum, item) => sum + item.file.size, 0)
+    let maxImages: number | undefined
+    let maxTotalBytes: number | undefined
+    try {
+      if (!count) throw comicError('unsupported')
+      repo = await comicRepo()
+      if (!repo) return { ok: false, noticeKey: comicErrorKeyFor('unavailable') }
+      const token = repo.fence.capture()
+      if (!token) return { ok: false, noticeKey: comicErrorKeyFor('canceled') }
+      const limits = resolveReaderLimits()
+      const { comicAssetMap } = await import('~/utils/comicChunks')
+      const module = await comicModuleFor('images', token.signal)
+      maxImages = module.IMAGE_SET_MAX_IMAGES
+      maxTotalBytes = Math.min(module.IMAGE_SET_MAX_TOTAL_BYTES ?? limits.maxFileBytes, limits.maxFileBytes)
+      const adapter = module.createImageSetAdapter ? module.createImageSetAdapter({ ordering: 'incoming' }) : module.imageSetAdapter
+      if (!adapter || !module.imageSetOrderFrame) throw comicError('unsupported')
+      let layout: ReturnType<typeof imageSetHandlesForSizes>
+      try {
+        layout = imageSetHandlesForSizes(items.map((item) => item.file.size))
+      } catch {
+        throw comicError('corrupt')
+      }
+      const input: LocalImageSet = {
+        kind: 'image-set',
+        images: items.map((item, ordinal) => ({
+          handle: layout.handles[ordinal]!,
+          bytes: fileBytes(item.file, null),
+          nameHint: item.name,
+        })),
+      }
+      const context = { limits, signal: token.signal, assets: comicAssetMap('images') }
+      const manifest = await adapter.inspect(input, context)
+      if (
+        manifest.format !== 'images' ||
+        manifest.version !== 1 ||
+        !Number.isInteger(manifest.orderVersion) ||
+        manifest.orderVersion < 1 ||
+        manifest.pageCount !== count ||
+        !Array.isArray(manifest.pages) ||
+        manifest.pages.length !== count ||
+        manifest.pages.some((page, ordinal) => page.ordinal !== ordinal || page.handle !== layout.handles[ordinal])
+      ) {
+        throw comicError('corrupt')
+      }
+      const frame = module.imageSetOrderFrame(manifest)
+      if (!(frame instanceof Uint8Array)) throw comicError('corrupt')
+      const packed = new Blob([frame, ...items.map((item) => item.file)], { type: 'application/octet-stream' })
+      const expectedBytes = frame.byteLength + layout.totalBytes
+      if (packed.size !== expectedBytes) throw comicError('corrupt')
+
+      // Local cover from the first ordered page; a cover failure alone keeps a neutral placeholder.
+      let cover: Blob | null = null
+      if (module.createImageSetCover) {
+        try {
+          const generated = await module.createImageSetCover(input, { ordering: 'incoming', signal: token.signal })
+          if (generated?.blob && generated.blob.size > 0) cover = generated.blob
+        } catch (failure) {
+          if (token.signal.aborted || comicErrorState(failure) === 'canceled') throw comicError('canceled')
+        }
+      }
+      if (token.signal.aborted) throw comicError('canceled')
+
+      const current = linkFor(entry)
+      await admitComicStaging({
+        estimate: () => navigator.storage?.estimate?.() as Promise<{ quota?: number; usage?: number } | undefined>,
+        fileBytes: packed.size,
+        oldCopyBytes: current?.size ?? 0,
+        limits,
+      })
+
+      const jobId = comicJobId('images')
+      lease = await repo.library.acquireLease(jobId)
+      const activeLease = lease
+      heartbeat = setInterval(() => {
+        void repo?.library.heartbeatLease(activeLease).catch(() => undefined)
+      }, Math.max(250, Math.floor(limits.leaseHeartbeatMs)))
+      const staged = await repo.bridge.stage(
+        {
+          memberId: repo.memberId,
+          jobId,
+          format: 'images',
+          file: packed,
+          expectedBytes: packed.size,
+          lease: activeLease,
+          manifest,
+          ...(cover ? { cover } : {}),
+          limits,
+        },
+        { signal: token.signal, timeoutMs: 120_000 },
+      )
+      repo.fence.check(token)
+      const draft: ComicDraft = {
+        jobId: staged.job.jobId,
+        identity: staged.identity,
+        manifest: staged.staged.manifest,
+        path: staged.path,
+        coverPath: staged.coverPath,
+        indexPath: staged.indexPath,
+        metadata: staged.staged.manifest.metadata,
+        pageCount: staged.staged.manifest.pageCount,
+        format: staged.staged.manifest.format,
+        orderVersion: staged.staged.manifest.orderVersion,
+      }
+      const published = await repo.library.publish(draft, {
+        lease: activeLease,
+        target: { bookId: entry.book.id, entryId: entry.id },
+        policy: 'ask',
+      })
+      await repo.library.releaseLease(activeLease).catch(() => undefined)
+      lease = null
+      await refresh()
+      if (published.outcome === 'conflict') {
+        const existing = current ?? linkFor(entry)
+        if (existing && existing.id !== published.record.id) copyQuestion.value = { record: published.record, entry, current: existing, fromSearch: false }
+        return { ok: true }
+      }
+      return { ok: published.outcome === 'published' || published.outcome === 'duplicate' }
+    } catch (failure) {
+      const code = comicErrorState(failure)
+      if (code === 'canceled') return { ok: false, noticeKey: 'comics.imageSet.error.canceled' }
+      return { ok: false, noticeKey: imageSetNoticeKey(code, { count, totalBytes, maxImages, maxTotalBytes }) }
+    } finally {
+      if (heartbeat) clearInterval(heartbeat)
+      if (lease && repo) await repo.library.releaseLease(lease).catch(() => undefined)
+      busy.value = null
+    }
+  }
+
+  function comicErrorKeyFor(code: string): string {
+    return imageSetNoticeKey(code)
+  }
+
+  async function confirmImageSet(handles: readonly string[]): Promise<boolean> {
+    const pending = pendingImageSet.value
+    if (!pending || pending.busy) return false
+    const byHandle = new Map(pending.items.map((item) => [item.handle, item]))
+    const ordered: PendingImageSetItem[] = []
+    const seen = new Set<string>()
+    for (const handle of handles) {
+      const item = byHandle.get(handle)
+      if (!item || seen.has(handle)) {
+        pendingImageSet.value = { ...pending, notice: { key: 'comics.imageSet.error.duplicate', tone: 'error' } }
+        return false
+      }
+      seen.add(handle)
+      ordered.push(item)
+    }
+    if (ordered.length !== pending.items.length) {
+      pendingImageSet.value = { ...pending, notice: { key: 'comics.imageSet.error.duplicate', tone: 'error' } }
+      return false
+    }
+    pendingImageSet.value = { ...pending, busy: true, notice: null }
+    const result = await importImageSetForBook(
+      ordered.map((item) => ({ file: item.file, name: item.name })),
+      pending.entry,
+    )
+    if (result.ok) {
+      cancelImageSet()
+      return true
+    }
+    const current = pendingImageSet.value
+    if (current) pendingImageSet.value = { ...current, busy: false, notice: { key: result.noticeKey ?? 'comics.imageSet.error.unavailable', tone: 'error' } }
+    return false
   }
 
   /** The file's metadata without keeping it (the check before linking it to a Book). */
@@ -788,7 +1092,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       try {
         await repo.library.link(record.id, { bookId: entry.book.id, entryId: entry.id }, 'replace')
       } catch (failure) {
-        error.value = pdfErrorState(failure)
+        error.value = comicErrorState(failure)
         return
       }
       choosing.value = null
@@ -810,7 +1114,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       try {
         await repo.library.unlink(record.id)
       } catch (failure) {
-        error.value = pdfErrorState(failure)
+        error.value = comicErrorState(failure)
         return
       }
       revoke(record.id)
@@ -832,7 +1136,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       try {
         await repo.library.ignore(record.id)
       } catch (failure) {
-        error.value = pdfErrorState(failure)
+        error.value = comicErrorState(failure)
         return
       }
       revoke(record.id)
@@ -1017,16 +1321,26 @@ export const useEbooksStore = defineStore('ebooks', () => {
     return (await repo()?.read(record)) ?? null
   }
 
-  /** Object URLs of the files' own cover images, made once per file. */
+  /** Object URLs of the files' own cover images, made once per file (EPUB covers, local comic previews). */
   const coverUrls = reactive(new Map<string, string>())
   function coverOf(record: LocalFile): string | null {
-    if (isComicFile(record)) return null
     if (!record.coverPath) return null
     const known = coverUrls.get(record.id)
     if (known !== undefined) return known || null
     coverUrls.set(record.id, '')
+    if (isComicFile(record)) {
+      const coverPath = record.coverPath
+      void comicRepo()
+        .then((comic) => comic?.files.read(coverPath) ?? null)
+        .then((blob) => {
+          if (!blob || !coverUrls.has(record.id)) return
+          coverUrls.set(record.id, URL.createObjectURL(blob))
+        })
+        .catch(() => undefined)
+      return null
+    }
     void repo()
-      ?.cover(record)
+      ?.cover(record as EbookRecord)
       .then((blob) => blob && coverUrls.set(record.id, URL.createObjectURL(blob)))
     return null
   }
@@ -1181,13 +1495,14 @@ export const useEbooksStore = defineStore('ebooks', () => {
     },
   )
 
-  // A linked PDF asks B1 for its lazy PDF assets ahead on idle (online, no Save-Data); never for an EPUB-only member.
+  // A linked comic asks B1 for its lazy format group ahead on idle (online, no Save-Data); never for an EPUB-only member.
   watch(
-    () => comicRecords.value.filter((record) => record.state === 'linked').map((record) => record.id).sort().join(','),
+    () => comicRecords.value.filter((record) => record.state === 'linked' && isComicLocalFormat(record.format)).map((record) => `${record.id}:${record.format}`).sort().join(','),
     (now, before) => {
       if (!now || now === before) return
+      const formats = [...new Set(comicRecords.value.filter((record) => record.state === 'linked' && isComicLocalFormat(record.format)).map((record) => record.format))]
       void import('~/utils/comicChunks')
-        .then(({ prefetchComic }) => prefetchComic('pdf'))
+        .then(({ prefetchComic }) => formats.forEach((format) => prefetchComic(format)))
         .catch(() => undefined)
     },
   )
@@ -1220,6 +1535,10 @@ export const useEbooksStore = defineStore('ebooks', () => {
     comicPrepareBusy,
     comicPrepareError,
     comicEpoch,
+    pendingImageSet,
+    pickImageSet,
+    confirmImageSet,
+    cancelImageSet,
     linkedComics,
     missingOf,
     comicLinkFor,

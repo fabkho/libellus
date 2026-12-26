@@ -37,7 +37,7 @@ import { afterMotion } from '#layers/ui/app/utils/motion'
 import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
-import { comicErrorKey } from '~/data/reader/comicFormat'
+import { comicErrorKey, isComicLocalFormat } from '~/data/reader/comicFormat'
 import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
 import type { PageDocument } from '@libellus/reader-engine/types'
@@ -280,6 +280,8 @@ const ebooks = useEbooksStore()
 const reader = useReaderStore()
 const sessionStore = useSessionStore()
 const ComicReader = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.default))
+const ImageSetSheet = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.ImageSetSheet))
+const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue').then((module) => module.default))
 const comicSession = useComicSession()
 const ebook = computed(() => {
   const record = ebooks.linkFor(entry.value)
@@ -352,10 +354,12 @@ watch(
     if (!record) return
     if (isComicFile(record)) {
       void ebooks.refreshComicReadinessOf(record)
+      if (!isComicLocalFormat(record.format)) return
+      const format = record.format
       onIdle(
         () =>
           import('~/utils/comicChunks')
-            .then(({ prefetchComic }) => prefetchComic('pdf'))
+            .then(({ prefetchComic }) => prefetchComic(format))
             .catch(() => undefined),
         { timeout: 1500 },
       )
@@ -384,6 +388,27 @@ interface OpenComic {
   unregister: () => void
 }
 const openComicState = shallowRef<OpenComic | null>(null)
+interface ApproximateOffer {
+  readonly page: number
+  readonly count: number
+}
+const approximateOffer = shallowRef<ApproximateOffer | null>(null)
+const approximateOpen = computed({
+  get: () => approximateOffer.value !== null && openComicState.value !== null,
+  set: (value: boolean) => {
+    if (!value) closeComic('release')
+  },
+})
+function approximateStart(): void {
+  approximateOffer.value = null
+}
+function approximateJump(): void {
+  const state = openComicState.value
+  const offer = approximateOffer.value
+  if (!state || !offer) return
+  openComicState.value = { ...state, initialPage: offer.page, initialOffsetFraction: 0 }
+  approximateOffer.value = null
+}
 
 function comicFailureCode(failure: unknown): string {
   const candidate = failure as { name?: string; state?: string; code?: string } | null
@@ -427,6 +452,11 @@ async function readComic(record: ComicRecord, target: LibraryEntry): Promise<voi
       ...(resume.layout ? { layout: resume.layout } : {}),
       unregister,
     }
+    // Another copy / no exact place with Library progress: offer a clearly marked approximate jump;
+    // never apply it automatically and never write Library progress from it.
+    if (!resume.exact && resume.approximate && resume.approximate.page > 0) {
+      approximateOffer.value = { page: resume.approximate.page, count: record.pageCount }
+    }
   } finally {
     comicOpening.value = false
   }
@@ -437,6 +467,7 @@ function onComicSettled(event: ComicSettledLike): void {
 }
 
 function closeComic(mode: 'close' | 'release' = 'close'): void {
+  approximateOffer.value = null
   const state = openComicState.value
   if (!state) return
   openComicState.value = null
@@ -701,18 +732,21 @@ function back() {
     <BookHistory v-if="entry" :entry="entry" />
     <BookEditSessionSheet />
     <BookOptionsSheet v-if="book" v-model:open="optionsOpen" :entry="entry" :shown="book" :page="routeKey" @removed="back" />
+    <component :is="ImageSetSheet" v-if="ebooks.pendingImageSet" />
+    <component :is="CopySheet" v-if="ebooks.copyQuestion" />
     <BookEditionSheet @changed="editionChanged" />
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
     <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
     <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
     <component
       :is="ComicReader"
-      v-if="openComicState"
+      v-if="openComicState && !approximateOffer"
       :key="openComicState.record.id"
       :source="openComicState.document"
       :title="openComicState.record.metadata.title ?? entry?.book.title"
       :initial-page="openComicState.initialPage"
       :initial-offset-fraction="openComicState.initialOffsetFraction"
+      :initial-rotation="openComicState.layout?.rotation ?? 0"
       :mode="openComicState.layout?.mode"
       :fit="openComicState.layout?.fit"
       :direction="openComicState.layout?.direction ?? null"
@@ -722,6 +756,19 @@ function back() {
       @settled="onComicSettled"
       @close="closeComic('close')"
     />
+    <UiSheet v-model:open="approximateOpen" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
+      <div v-if="approximateOffer" class="flex flex-col gap-md px-xs pt-xs pb-lg">
+        <p class="text-subhead text-ink-muted" data-testid="book.approxText">
+          {{ t('bookEbook.approxText', { page: approximateOffer.page + 1, count: approximateOffer.count }) }}
+        </p>
+        <UiButton tone="secondary" block data-testid="book.approxJump" @click="approximateJump">
+          {{ t('bookEbook.approxJump', { page: approximateOffer.page + 1 }) }}
+        </UiButton>
+        <UiButton tone="quiet" block data-testid="book.approxStart" @click="approximateStart">
+          {{ t('bookEbook.approxStart') }}
+        </UiButton>
+      </div>
+    </UiSheet>
 
     <!-- In your friends (social v2a, §1.5): the people she follows who have this Book, under its description and right above More from the author. -->
     <BookReaders v-if="book" :book="book" />

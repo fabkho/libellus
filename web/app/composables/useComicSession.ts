@@ -21,7 +21,7 @@
  */
 import type { LibraryEntry } from '~/data/library'
 import type { ComicRecord } from '~/data/ebooks/comic'
-import { pageCountOf, type ProgressValue } from '~/data/progress'
+import { pageCountOf, progressOf, type ProgressValue } from '~/data/progress'
 import { ProgressWriter, type ProgressPolicy, type Timers } from '~/data/reader/progress'
 import {
   comicPlaceMatches,
@@ -133,9 +133,15 @@ export {
   comicProgressApproximate,
   approximateComicPage,
   comicLibraryFraction,
+  comicFormatKeys,
+  isComicLocalFormat,
+  imageSetNoticeKey,
+  IMAGE_SET_NOTICE_KEYS,
   type ComicReadinessState,
+  type ComicLocalFormat,
+  type LocalFormat,
 } from '~/data/reader/comicFormat'
-import { comicLibraryFraction, approximateComicPage, comicProgressApproximate } from '~/data/reader/comicFormat'
+import { comicLibraryFraction, approximateComicPage, comicProgressApproximate, isComicLocalFormat } from '~/data/reader/comicFormat'
 
 export function createComicSession(options: ComicSessionOptions): ComicSession {
   const { memberId, entryId, record } = options
@@ -310,7 +316,7 @@ export function useComicSession() {
 
   function open(record: ComicRecord, entry: LibraryEntry): ComicSession | null {
     const memberId = sessionStore.member?.id
-    if (!memberId || record.format !== 'pdf') return null
+    if (!memberId || !isComicLocalFormat(record.format)) return null
     release()
     const session = createComicSession({
       memberId,
@@ -325,7 +331,7 @@ export function useComicSession() {
       },
       ...(storage ? { storage } : {}),
       progress: {
-        current: () => readerStore.progressFor(entry.id),
+        current: () => progressOf((readerStore.current(entry.id) ?? entry).latestSession),
         pageCount: () => {
           const live = readerStore.current(entry.id) ?? entry
           return pageCountOf(live)
