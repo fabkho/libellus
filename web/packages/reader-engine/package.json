@@ -9,6 +9,8 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./limits": "./src/limits.ts",
-    "./geometry": "./src/geometry.ts"
+    "./geometry": "./src/geometry.ts",
+    "./pdf": "./src/formats/pdf/index.ts",
+    "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts"
   }
 }

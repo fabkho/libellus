@@ -14,7 +14,9 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   ".": "./src/index.ts",
   "./types": "./src/types.ts",
   "./limits": "./src/limits.ts",
-  "./geometry": "./src/geometry.ts"
+  "./geometry": "./src/geometry.ts",
+  "./pdf": "./src/formats/pdf/index.ts",
+  "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts"
 }
 ```
 
@@ -26,9 +28,12 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   `stagingHeadroomBytes()`, `stagingAdmission()`.
 - `./geometry` — pure page geometry, fit/zoom/rotation/DPR/canvas caps, invertible affine transform,
   `buildSpreads()`/`spreadGeometry()`.
+- `./pdf` — lazy `pdfAdapter: FormatAdapter<LocalBytes>` (PDF only; dynamically imports `pdfjs-dist`
+  and starts the package module worker). `./pdf/worker` is the worker entry
+  (`comic-pdf-worker.ts`, importing `pdfjs-dist/build/pdf.worker.mjs`).
 
-Future format owners add their own subpaths (each must exist before adding the export):
-P1 `./pdf` + `./pdf/worker`; R1 `./raster`; R2 `./zip`; F1 `./cbz`; F2 `./images`.
+P1 added `./pdf` + `./pdf/worker`. Reserved for later owners (each must exist before adding the export):
+R1 `./raster`; R2 `./zip`; F1 `./cbz`; F2 `./images`.
 Format modules are opened dynamically by the app; never import a format subpath from the package root.
 
 ## Runtime dependencies (pinned in `web/package.json`, as in S0)
@@ -55,6 +60,18 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - Asset URLs stay app-supplied (`DocumentAssetLocations.pdf` = `cMapUrl`, `standardFontDataUrl`,
   `iccUrl`, `wasmUrl`); never hard-code paths in the engine or accept content-provided URLs. Only
   CMaps/standard fonts were runtime-verified in S0; WASM/ICC need real-codec fixtures in P1/Q2.
+
+## PDF adapter (P1)
+
+`pdfAdapter` in `./pdf` implements `FormatAdapter<LocalBytes>` for PDF only:
+
+- `detect` reads at most the first 1024 bytes from `LocalBytes` and looks for a structural `%PDF-<digit>` header; it never creates a worker. `inspect` refuses empty files (`corrupt`), files over `limits.maxFileBytes` (`too_large`), non-PDF input (`corrupt`), parse failures (`corrupt`), parsed encryption (`protected`, detail `encrypted:Standard` for empty-user-password files), and password prompts via `onPassword` without submitting a password (`protected`, detail `password-required:reason=N`). It closes its worker before returning the v1 manifest (`pageCount`, bounded plain-text title/creator/language metadata, `hints.direction: null`; page descriptors are lazy). `open` revalidates the input, confirms `pageCount`, and returns a `PageDocument`.
+- Range transport uses `LocalBytes` slices with `PDFDataRangeTransport`, `disableStream: true`, `disableAutoFetch: true`, `rangeChunkSize = min(limits.pdfRangeChunkBytes, limits.pdfRangeMaxRequestBytes)`. Single requests over `pdfRangeMaxRequestBytes` or the cumulative `pdfRangeTotalBytesCap` refuse with `too_large`; invalid offsets/short reads refuse with `bad_range`; read failures map to their typed code or `unavailable`; cancel/abort clears the queue and suppresses late chunks. `context.onRange` receives `RangeStats` snapshots; inspect/open cleanup ends with `aborted: true` and `errors: 0` when nothing failed.
+- The package starts the real module worker (`comic-pdf-worker.ts` → `comic-pdf-worker-<hash>.js`) through `new Worker(new URL(...), { type: 'module' })` and wraps it with `PDFWorker({ port })`. There is no fake-worker/main-thread fallback: if `Worker` cannot be created or fails to load/emit `error`/`messageerror`, the open refuses with `unavailable` and terminates the port. Open+metadata is bounded by `PDF_OPEN_TIMEOUT_MS` (15 s, provisional); a timeout refuses `timed_out` and destroys/terminates without awaiting a dead worker. `close()` destroys the loading task/worker and terminates the port; every `inspect`/failed `open` also terminates its worker.
+- `describePage` reads `viewBox`, intrinsic `/Rotate`, and `/UserUnit` into C1 `PageGeometry`. `preparePage` accepts a C1 `ViewportGeometry` (compute it with `computeViewport` from `./geometry`), enforces the `ReaderLimits` canvas caps (DPR, side, pixels, `maxSurfaceBytes`) and `maxConcurrentRenderTasks`, and returns a `PageRenderLease` whose canvas matches `pixelWidth × pixelHeight` and whose `transform` matches the viewport. `lease.cancel()`/`lease.release()` and document `close()` are idempotent, zero the canvas and clean up the PDF page; aborting the signal or closing the document cancels an in-flight render with `canceled`. `visibleSource` is validated but P1 renders the full bounded viewport (partial tile clipping deferred).
+- `prepareText(ordinal, visibleSource, signal?)` returns bounded plain-text runs in upright source coordinates (max 1000 items / 16 000 chars) intersecting `visibleSource`, or `null` when the region has no text (e.g. scans). It never returns HTML, annotations, forms, scripts or URLs; no viewer CSS is shipped.
+- **Asset contract for B1:** pass `context.assets.pdf` with same-origin `cMapUrl`, `standardFontDataUrl`, optional `iccUrl`, optional `wasmUrl` (trailing slash as PDF.js expects). The adapter forwards them to `getDocument` (`cMapPacked: true`, `useSystemFonts: false` when standard fonts are supplied) and never hardcodes app paths. No content-provided URLs are used.
+- **P1 gaps:** real device/codec fixtures (JBIG2, JPEG2000, CMYK/ICC, vertical Japanese fonts) are not exercised here; WASM/ICC URLs are forwarded but only CMaps/standard fonts were runtime-verified in S0. 20/100/300 MiB hardware measurements remain open.
 
 ## Contracts and limits (provisional)
 
@@ -135,4 +152,8 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-Tests live in `tests/contract.test.ts` and import the package subpaths (source TS).
+Tests live in `tests/contract.test.ts` and `tests/pdf.test.ts`, importing the package subpaths (source
+TS). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate with
+`python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy build plus
+the already-pinned optional `@napi-rs/canvas` as the Node runtime seam (`createPdfAdapter` is internal;
+shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`).

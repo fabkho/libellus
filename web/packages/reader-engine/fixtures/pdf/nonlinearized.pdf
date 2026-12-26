@@ -1,0 +1,66 @@
+%PDF-1.7
+%¿÷¢þ
+1 0 obj
+<< /Pages 2 0 R /Type /Catalog >>
+endobj
+2 0 obj
+<< /Count 3 /Kids [ 3 0 R 4 0 R 5 0 R ] /Type /Pages >>
+endobj
+3 0 obj
+<< /Contents 6 0 R /MediaBox [ 0 0 600 900 ] /Parent 2 0 R /Resources << /Font << /F1 7 0 R >> >> /Type /Page >>
+endobj
+4 0 obj
+<< /Contents 8 0 R /MediaBox [ 0 0 600 900 ] /Parent 2 0 R /Resources << /Font << /F1 7 0 R >> >> /Rotate 90 /Type /Page >>
+endobj
+5 0 obj
+<< /Contents 9 0 R /MediaBox [ 0 0 1200 900 ] /Parent 2 0 R /Resources << /Font << /F1 7 0 R >> >> /Type /Page >>
+endobj
+6 0 obj
+<< /Length 151 >>
+stream
+q 0.96 0.94 0.88 rg 0 0 600 900 re f Q
+q 0.8 0.2 0.2 rg 40 40 520 120 re f Q
+q 0 0 0 rg
+BT /F1 24 Tf 60 750 Td (Fixture page 1  600x900 rot=0) Tj ET
+Q
+endstream
+endobj
+7 0 obj
+<< /BaseFont /Helvetica /Subtype /Type1 /Type /Font >>
+endobj
+8 0 obj
+<< /Length 152 >>
+stream
+q 0.96 0.94 0.88 rg 0 0 600 900 re f Q
+q 0.8 0.2 0.2 rg 40 40 520 120 re f Q
+q 0 0 0 rg
+BT /F1 24 Tf 60 750 Td (Fixture page 2  600x900 rot=90) Tj ET
+Q
+endstream
+endobj
+9 0 obj
+<< /Length 154 >>
+stream
+q 0.96 0.94 0.88 rg 0 0 1200 900 re f Q
+q 0.8 0.2 0.2 rg 40 40 1120 120 re f Q
+q 0 0 0 rg
+BT /F1 24 Tf 60 750 Td (Fixture page 3  1200x900 rot=0) Tj ET
+Q
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000135 00000 n 
+0000000263 00000 n 
+0000000402 00000 n 
+0000000531 00000 n 
+0000000732 00000 n 
+0000000802 00000 n 
+0000001004 00000 n 
+trailer << /Root 1 0 R /Size 10 /ID [<70671eec48082ab141e2e51fde0df41d><70671eec48082ab141e2e51fde0df41d>] >>
+startxref
+1208
+%%EOF
