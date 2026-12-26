@@ -1,0 +1,2 @@
+# Unified diff context lines contain a leading space before upstream indentation.
+*.patch whitespace=-space-before-tab

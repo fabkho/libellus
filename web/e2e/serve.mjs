@@ -234,4 +234,4 @@ const server = createServer(async (req, res) => {
 // browser closes its connections itself well before this.
 server.keepAliveTimeout = 120_000
 server.headersTimeout = 125_000
-server.listen(port, () => console.log(`Serving ${root.split(sep).slice(-3).join('/')} like Pages on http://localhost:${port}`))
+server.listen(port, process.env.LIBELLUS_SERVE_HOST, () => console.log(`Serving ${root.split(sep).slice(-3).join('/')} like Pages on http://localhost:${port}`))

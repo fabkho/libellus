@@ -3,3 +3,8 @@
 # optional dependency; approving it keeps a fresh install from failing.
 allowBuilds:
   esbuild: true
+
+# The Nuxt wrapper does not forward the PWA client's onNeedReload option. Keep its
+# registration/install state, but leave all member reload decisions to appUpdate.
+patchedDependencies:
+  '@vite-pwa/nuxt@2.0.5': patches/@vite-pwa__nuxt@2.0.5.patch

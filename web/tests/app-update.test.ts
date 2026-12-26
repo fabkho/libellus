@@ -205,7 +205,7 @@ describe('applyUpdate', () => {
     }
   }
 
-  it('lets the waiting worker take over, then reloads (after the fallback, if the worker does not reload first)', async () => {
+  it('lets the waiting worker take over, then reloads (after the fallback, if the controller does not change first)', async () => {
     const d = deps(registration({ waiting: true }))
     const done = applyUpdate(d)
     await vi.advanceTimersByTimeAsync(10)
@@ -214,6 +214,18 @@ describe('applyUpdate', () => {
     await done
     expect(d.calls).toEqual(['skipWaiting', 'reload'])
     expect(d.check).not.toHaveBeenCalled()
+  })
+
+  it('does not reload when a draft opens during automatic activation', async () => {
+    const d = deps(registration({ waiting: true }))
+    let canReload = true
+    const done = applyUpdate({
+      ...d,
+      canReload: () => canReload,
+      waitForController: async () => { canReload = false },
+    })
+    expect(await done).toBe(false)
+    expect(d.calls).toEqual(['skipWaiting'])
   })
 
   it('looks once more when no worker waits, and activates the one it finds', async () => {
@@ -316,6 +328,9 @@ describe('a lazy chunk gone after a deploy', () => {
     expect(chunkRecovery(base)).toBe('update')
     expect(chunkRecovery({ ...base, waiting: false, outdated: false })).toBe('ignore')
     expect(chunkRecovery({ ...base, waiting: false, outdated: true })).toBe('offer')
+    expect(chunkRecovery({ ...base, waiting: false, outdated: true, controllerUpdated: true })).toBe('update')
+    expect(chunkRecovery({ ...base, waiting: false, outdated: false, controllerUpdated: true })).toBe('ignore')
+    expect(chunkRecovery({ ...base, waiting: false, outdated: true, controllerUpdated: true, busy: true })).toBe('offer')
     expect(chunkRecovery({ ...base, attempted: true })).toBe('offer')
     expect(chunkRecovery({ ...base, busy: true })).toBe('offer')
     expect(chunkRecovery({ ...base, online: false })).toBe('ignore')

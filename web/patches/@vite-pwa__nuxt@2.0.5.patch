@@ -1,0 +1,13 @@
+diff --git a/dist/runtime/plugins/pwa.js b/dist/runtime/plugins/pwa.js
+index 5e754c58d206f3fb5d21f9683db7a756fbf5f788..225caf0b48e7f970971e3de4e6aaf0ffd185d6b5 100644
+--- a/dist/runtime/plugins/pwa.js
++++ b/dist/runtime/plugins/pwa.js
+@@ -105,6 +105,8 @@ const plugin = defineNuxtPlugin({
+ 		const hooks = nuxtApp.hooks;
+ 		const options = {
+ 			immediate: true,
++			// Controller takeover is registration-wide. Libellus owns reloads per tab.
++			onNeedReload() {},
+ 			onRegisterError(error) {
+ 				hooks.callHook("service-worker:registration-failed", { error });
+ 				registrationError.value = true;
