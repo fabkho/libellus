@@ -7,7 +7,10 @@
       "namespace": "android_app",
       "package_name": "de.betterreads.app",
       "sha256_cert_fingerprints": [
-        "8C:F9:C1:85:76:F1:27:ED:8F:2A:11:C4:50:B2:B9:27:9F:71:94:46:0E:C6:81:B6:1B:E6:FD:85:7E:9E:86:AD"
+        "8C:F9:C1:85:76:F1:27:ED:8F:2A:11:C4:50:B2:B9:27:9F:71:94:46:0E:C6:81:B6:1B:E6:FD:85:7E:9E:86:AD",
+        "A1:A6:0E:3C:2B:FC:5A:F1:DF:80:E8:38:BC:16:B4:DE:B2:F6:04:C1:8B:77:F1:BC:FD:04:AF:F8:10:28:70:61",
+        "82:9E:CA:4A:78:0F:93:20:28:FE:F0:1B:B4:90:9F:EF:46:94:47:0B:5A:12:B4:8A:39:EF:9E:52:C7:72:1C:BC",
+        "DB:65:BE:51:D1:73:B9:2B:2C:40:F6:8D:77:30:55:DF:95:D2:B5:EB:D1:74:CB:B4:AC:59:F7:4C:48:1F:95:85"
       ]
     }
   }
