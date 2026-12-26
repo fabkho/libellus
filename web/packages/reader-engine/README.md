@@ -17,7 +17,8 @@ Do not add their dependencies, parsers or types until a separate qualified task.
   "./geometry": "./src/geometry.ts",
   "./pdf": "./src/formats/pdf/index.ts",
   "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
-  "./raster": "./src/formats/raster/index.ts"
+  "./raster": "./src/formats/raster/index.ts",
+  "./zip": "./src/formats/zip/index.ts"
 }
 ```
 
@@ -35,9 +36,10 @@ Do not add their dependencies, parsers or types until a separate qualified task.
 - `./raster` — shared bounded raster pipeline for static JPEG/PNG/WebP: probe/orientation,
   natural paths, decode lease/budget manager, cover hook; see "Raster pipeline (R1)" below.
   No container, OPFS, UI or Book imports.
+- `./zip` — bounded ZIP probe/resource (`createZipResource`, `classifyZipContainer`,
+  `classifyZipInput`, `parseZipArchive`, limits/errors/path helpers; no app/Foliate/prose imports).
 
-P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`. Reserved for later owners (each must exist
-before adding the export): R2 `./zip`; F1 `./cbz`; F2 `./images`.
+P1 added `./pdf` + `./pdf/worker`; R1 added `./raster`; R2 added `./zip`. Reserved for later owners (each must exist before adding the export): F1 `./cbz`; F2 `./images`.
 Format modules are opened dynamically by the app; never import a format subpath from the package root.
 
 ## Runtime dependencies (pinned in `web/package.json`, as in S0)
@@ -46,6 +48,9 @@ Format modules are opened dynamically by the app; never import a format subpath 
 - `@noble/hashes` **2.5.1** exactly (MIT; maintained, audited incremental SHA-256 via `@noble/hashes/sha2.js`;
   used by D1 staging while hashing 4 MiB slices).
 - No build scripts on either package; pnpm `allowBuilds` stays esbuild-only.
+- `./zip` reuses the existing app dependency `fflate` (`^0.8.4` in `web/package.json`, MIT; already
+  used by the app and tests) for incremental raw Deflate decompression. No new dependency or lockfile
+  change was made by R2.
 
 Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Code and assets shipped").
 
@@ -77,8 +82,6 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - **Asset contract for B1:** pass `context.assets.pdf` with same-origin `cMapUrl`, `standardFontDataUrl`, optional `iccUrl`, optional `wasmUrl` (trailing slash as PDF.js expects). The adapter forwards them to `getDocument` (`cMapPacked: true`, `useSystemFonts: false` when standard fonts are supplied) and never hardcodes app paths. No content-provided URLs are used.
 - **P1 gaps:** real device/codec fixtures (JBIG2, JPEG2000, CMYK/ICC, vertical Japanese fonts) are not exercised here; WASM/ICC URLs are forwarded but only CMaps/standard fonts were runtime-verified in S0. 20/100/300 MiB hardware measurements remain open.
 
-
-
 ## Raster pipeline (R1)
 
 `./raster` (`src/formats/raster/`) is the shared bounded raster pipeline for F1/F2/reader/local storage; it owns no container parsing, OPFS, UI or Book code.
@@ -89,6 +92,55 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - **Cover hook:** `createRasterCover(lease, { mimeType?, quality?, signal?, runtime?, limits? })` draws the active lease into a side/pixel-capped orientation-corrected canvas (`computeRasterCoverSize`, `rasterOrientationMatrix`), encodes via `OffscreenCanvas`/detached canvas (`createBrowserRasterCoverRuntime`) and refuses output over `maxCoverBytes` (`too_large`). The cover never takes ownership of the decoded lease.
 - **Provisional budgets (`formats/raster/limits.ts`, `DEFAULT_RASTER_LIMITS`, `resolveRasterLimits`):** encoded image 64 MiB, header prefix 512 KiB, source side 8192, source pixels 16,000,000, active decodes 2, decoded RGBA aggregate 128 MiB, cover side 1024 / pixels 1,048,576 / bytes 2 MiB. All are provisional (not measured product caps), overridable per manager/probe/cover.
 - **Gaps:** browser decode/cover smoke ran in Chromium and WebKit; real-device peak memory, 100-turn memory plateau and 20/100/300 MiB performance measurements remain pending.
+
+## ZIP adapter (R2)
+
+`./zip` exposes the shared bounded ZIP probe/resource for F1 CBZ and future F3 FXL preflight/loading.
+It contains no story/OPF/image-codec policy and does not change the prose/Foliate reader.
+
+- `createZipResource(input: LocalBytes, options?: ZipOpenOptions): Promise<ZipResource>` probes only
+  the EOCD tail (42 bytes for a commentless archive; a 42-byte fast probe plus an up-to-65,577-byte
+  search window when a comment is present) and the bounded central directory. No entry payload is
+  read until requested; the archive is never unpacked as a whole.
+- `ZipResource`: `entries` (archive order; directories included with `directory: true`, canonical paths
+  without trailing `/`), `entry(path)`, `has(path)`, `getSize(path): number | null` (declared
+  uncompressed size, `null` if missing), `readBytes(path, { signal?, maxBytes? }): Promise<Uint8Array | null>`,
+  `streamEntry(path, onChunk, { signal?, maxBytes? })`, `loadText(path, { signal?, maxBytes? }): Promise<string | null>`
+  (fatal UTF-8 decode), `loadBlob(path, type?, { signal?, maxBytes? }): Promise<Blob | null>` (caller
+  supplies type; no content sniffing), `stats(): ZipReadStats`, `isClosed()`, `close()` (idempotent;
+  aborts in-flight reads; later reads refuse `canceled`/`zip-closed`). Missing paths return `null`;
+  failures are typed `ReaderError` (`protected`, `unsupported`, `corrupt`, `too_large`, `canceled`,
+  `bad_range`, `unavailable`). `onStats` receives snapshots; cold-open bytes = tail + central
+  directory, and a seek adds local header + name/extra + that entry's bounded compressed chunks.
+- Each entry read validates the local header signature/method/flags/sizes/CRC/name/extra/extra fields
+  against the central directory, streams only that entry's compressed bytes in `readChunkBytes`
+  slices, inflates Deflate incrementally with `fflate` raw `Inflate`, caps actual output at
+  declared/`maxBytes`/`maxEntryBytes`/aggregate total, and verifies length + CRC-32 on the actual
+  output before returning. Stored entries require `compressedSize === uncompressedSize`.
+- Probe refuses ZIP64 markers (EOCD sentinels, locator, extra id `0x0001`), multi-disk archives,
+  encrypted/AES entries (flags bits 0/6/13, extra `0x9901`), patched flag, methods other than stored
+  (0) and Deflate (8), symlink/special Unix entries, directories with data, and absolute/drive/
+  traversal/backslash/encoded-separator (`%2f`/`%5c`/`%00`)/control/empty/duplicate NFC-normalized
+  paths. Names decode UTF-8 (flag bit 11, fatal) or CP437, NFC-normalize and cap by raw and NFC UTF-8
+  bytes.
+- Classification: `classifyZipContainer(resource, options?)` / `classifyZipInput(input, options?)`
+  returns `{ kind: 'epub' | 'cbz' | 'unknown', hasEpubMimetype, hasEpubContainer, imageEntries, entryCount }`.
+  EPUB requires `mimetype` content `application/epub+zip` plus `META-INF/container.xml`; missing or
+  contradictory markers throw `corrupt`. Otherwise CBZ when image-like entries (`jpg`/`jpeg`/`png`/`webp`
+  baseline path hint, replaceable via `isImagePath`) exist, else `unknown`. No OPF/container parsing;
+  F3 owns FXL/OPF/encryption policy.
+- Limits (`ZIP_*`, override per resource via `limits` / C1 `readerLimits.maxFileBytes`):
+  `maxFileBytes` 512 MiB; `maxEntries` 4096; `maxCentralDirectoryBytes` 4 MiB; `maxEntryBytes` 64 MiB;
+  `maxTotalUncompressedBytes` 512 MiB (declared sum and cumulative actual output budget per resource);
+  `maxCompressionRatio` 100 (declared, above 4096 bytes); `maxPathBytes` 1024; `readChunkBytes` 64 KiB;
+  `maxTotalReadBytes` 640 MiB (file cap plus 128 MiB header/directory headroom); EPUB mimetype cap 64.
+  All provisional. `resolveZipLimits()` / `DEFAULT_ZIP_LIMITS` are exported.
+- **F1/F3 contract:** open through `createZipResource` with C1 limits/signal; use `loadText`/`loadBlob`/
+  `getSize` for the Foliate loader shape (`getSize` returns `null` for missing; F3 adapts Foliate's
+  number expectation) or `readBytes`/`streamEntry` for CBZ pages; close on teardown and after
+  classification. R1/F1 validate actual image headers, dimensions, ordering and decode limits; F3
+  inspects `META-INF/container.xml`, OPF, spine and encryption itself. `formats/zip` has no
+  `FormatAdapter`, registry or route wiring.
 
 ## Contracts and limits (provisional)
 
@@ -151,9 +203,10 @@ Notices: `web/packages/reader-engine/NOTICES.md` and `docs/THIRD-PARTY.md` ("Cod
 - **R1 (raster):** `formats/raster/` (`./raster`): header allowlist JPEG/PNG/WebP, intrinsic
   orientation, deterministic natural paths, byte/pixel/side/cancel checks, decode leases/revoke;
   never own container parsing or route UI.
-- **R2 (ZIP):** `formats/zip/` (`./zip`): bounded central-directory probe, stored/Deflate streaming
-  over `LocalBytes` slices, actual-output caps, checksums, EPUB/CBZ classification; own resource
-  interface for F1/F3; no Foliate/prose changes.
+- **R2 (ZIP):** delivered `formats/zip/` (`./zip`): bounded central-directory probe, stored/Deflate
+  streaming over `LocalBytes` slices, actual-output caps, CRC, EPUB/CBZ classification; owns the
+  `ZipResource` library interface for F1/F3; no Foliate/prose changes (see "ZIP adapter (R2)").
+  F1 must not add story/OPF policy to this module.
 - **F1/F2:** `formats/cbz/` (`./cbz`) and `formats/images/` (`./images`) use `FormatAdapter`/
   `DocumentManifest`, R1/R2 and local handles (`LocalImageSet`); no shared registry edits.
 - **I1 (Book/session):** use `ReaderReadiness` to distinguish cold offline/missing copy/missing
@@ -169,12 +222,15 @@ Package-local vitest (no app/Supabase global setup):
 cd web && pnpm exec vitest run --config packages/reader-engine/vitest.config.ts
 ```
 
-Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts` and `tests/raster.test.ts`, importing the
-package subpaths (source TS). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate
-with `python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy
-build plus the already-pinned optional `@napi-rs/canvas` as the Node runtime seam (`createPdfAdapter`
-is internal; shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`). The raster tests use tiny
-synthetic JPEG/PNG/WebP fixtures in `fixtures/raster/` (regenerate with
-`node fixtures/make-raster-fixtures.mjs`, requires ImageMagick 7 `magick` and `cwebp`) with
-injected decoder/cover runtime seams in Node; actual Chromium/WebKit `createImageBitmap`/cover smoke
-was run manually (Playwright against an esbuild bundle of `./raster`), not in the Node test env.
+Tests live in `tests/contract.test.ts`, `tests/pdf.test.ts`, `tests/raster.test.ts` and `tests/comic-zip.test.ts`, importing the
+package subpaths (source TS). `tests/comic-zip.test.ts` builds synthetic ZIP fixtures in memory (stored/
+Deflate, data descriptors, Unicode/CP437/nested/leading-zero paths, malformed/ZIP64/multipart/encrypted/
+path attacks, caps, CRC/inflate failures, cancellation/close, cold/seek byte stats and EPUB/CBZ
+classification). The PDF tests use tiny synthetic fixtures in `fixtures/pdf/` (regenerate with
+`python3 fixtures/make-pdf-fixtures.py`, requires qpdf 12.x) and the pinned `pdfjs-dist` legacy build plus
+the already-pinned optional `@napi-rs/canvas` as the Node runtime seam (`createPdfAdapter` is internal;
+shipped `pdfAdapter` always uses `createBrowserPdfRuntime()`). The raster tests use tiny synthetic
+JPEG/PNG/WebP fixtures in `fixtures/raster/` (regenerate with `node fixtures/make-raster-fixtures.mjs`,
+requires ImageMagick 7 `magick` and `cwebp`) with injected decoder/cover runtime seams in Node; actual
+Chromium/WebKit `createImageBitmap`/cover smoke was run manually (Playwright against an esbuild bundle of
+`./raster`), not in the Node test env.
