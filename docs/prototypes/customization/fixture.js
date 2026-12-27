@@ -1,13 +1,12 @@
 // Invented fixture data shared by the three Customization round-1 ideas. No real member, book or setting.
 window.MOCK = {
-  member: { name: 'Jules', initials: 'JL', email: 'jules@example.com' },
   books: [
-    { title: 'Nightfall', author: 'Mara Lowe', page: 126, total: 300, tint: '#df8253', design: 0 },
-    { title: 'Soundings', author: 'Theo Hart', page: 218, total: 328, tint: '#6aaed1', design: 1 },
-    { title: 'Paper Moon', author: 'Ray Arden', page: 52, total: 288, tint: '#8382aa', design: 3 },
+    { title: 'Nightfall', author: 'Mara Lowe', page: 126, total: 300, tint: '#df8253' },
+    { title: 'Soundings', author: 'Theo Hart', page: 218, total: 328, tint: '#6aaed1' },
+    { title: 'Paper Moon', author: 'Ray Arden', page: 52, total: 288, tint: '#8382aa' },
   ],
-  defaults: { theme: 'dark', glass: 'strong', readingLayout: 'accordion', accent: '#efb768', progress: 'percent', titles: 'serif' },
-  labels: { theme: 'Dark mode', glass: 'Glass', readingLayout: 'Reading cards', accent: 'Accent colour', progress: 'Progress', titles: 'Book titles' },
+  defaults: { theme: 'dark', glass: 'strong', readingLayout: 'accordion', accent: '#efb768', titles: 'serif' },
+  labels: { theme: 'Theme', glass: 'Glass', readingLayout: 'Reading cards', accent: 'Accent colour', titles: 'Book titles' },
   options: {
     theme: [
       { value: 'light', label: 'Light' },
@@ -28,10 +27,6 @@ window.MOCK = {
       { value: '#8fb8e8', label: 'Sky' },
       { value: '#bc9dea', label: 'Iris' },
       { value: '#ef9fae', label: 'Rose' },
-    ],
-    progress: [
-      { value: 'percent', label: 'Percent' },
-      { value: 'pages', label: 'Pages' },
     ],
     titles: [
       { value: 'serif', label: 'Serif' },

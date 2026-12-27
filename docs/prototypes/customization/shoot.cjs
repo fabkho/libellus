@@ -3,7 +3,7 @@
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require(process.env.PLAYWRIGHT || '../../../web/node_modules/@playwright/test')
-const names = ['quiet-rows', 'live-preview', 'option-tiles']
+const names = ['illustrated-tiles', 'live-shelf', 'colour-focus']
 
 ;(async () => {
   const browser = await chromium.launch()

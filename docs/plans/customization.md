@@ -29,7 +29,7 @@ All three preferences stay in localStorage on the device (no server writes, no o
 
 The page renders Glass and Reading cards from exported registries rather than hard-coded loops: `GLASS_LEVELS` (`utils/glass.ts`) and `READING_LAYOUTS` (`stores/readingLayout.ts`). Labels are localized per value (`customization.glassOption.*`, `customization.readingLayoutOption.*`). Dark mode uses the existing two-state switch and copy key `customization.theme` ("Dark mode" / "Dunkelmodus").
 
-The [round-1 mocks](../prototypes/customization/README.md) keep the two-state Dark mode switch, Glass and Accordion/Depth. List stays out of the picker. They compare grouped rows, a live Home preview and illustrated tiles for future options: an accent colour picker with presets, progress in pages or percent, and serif or sans-serif book titles. Those controls exist only in the mocks.
+The [round-1 mocks](../prototypes/customization/README.md) compare three versions of the option tiles: Illustrated tiles, Live shelf and Colour focus. Light and Dark tiles replace the switch in the mocks only. Glass and Reading cards keep their shipped choices, with no List option. The proposed controls are Accent colour (five presets and a custom picker) and Book titles (Serif or Sans). There is no global progress format: page figures depend on each Book's page count and how the member recorded progress.
 
 ## Tests and docs
 

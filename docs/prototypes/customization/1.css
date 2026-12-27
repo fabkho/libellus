@@ -1,29 +1,8 @@
 html[data-idea="1"] {
-  .ui-row { min-height: 64px; gap: 8px; }
-  .ui-row + .ui-row::before { left: 40px; }
-  .seg { margin-left: auto; flex: 0 1 184px; }
-  [data-key="glass"] { flex-basis: 210px; }
-  .accent-row { display: block; padding-block: 14px 10px; }
-  .accent-row .label { margin-left: 26px; }
-  .accent-row .palette { margin-top: 8px; }
-  .accent-row .label::before {
-    content: '';
-    position: absolute;
-    left: 15px;
-    top: 16px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--color-accent) 50%, var(--color-accent-soft) 50%);
-    box-shadow: inset 0 0 0 1px var(--color-accent);
-  }
-  .example { display: block; margin-top: 2px; color: var(--color-ink-faint); font-size: var(--text-caption); line-height: 16px; }
-  #app[data-titles="serif"] .ui-row:has([data-key="titles"]) .example { font: 500 15px/16px var(--font-serif); }
-  .reset { margin-top: 18px; }
-  @media (max-width: 364px) {
-    .ui-row .lead, .accent-row .label::before { display: none; }
-    .ui-row + .ui-row::before { left: 14px; }
-    .accent-row .label { margin: 0; }
-    .swatch::before { width: 21px; height: 21px; }
-  }
+  .theme .tile { min-height: 60px; gap: 12px; }
+  .theme-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .theme-icon.light { background: #f4f0e9; color: #39332d; }
+  .theme-icon.dark { background: #100e0c; box-shadow: inset 0 0 0 1px var(--color-hairline-strong); }
+  .picker svg { order: -1; }
+  .section { margin-top: 18px; }
 }

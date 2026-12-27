@@ -3,7 +3,7 @@
 const params = new URLSearchParams(location.search)
 const requested = params.get('idea')
 const idea = ['1', '2', '3'].includes(requested) ? requested : '1'
-const ideas = { 1: 'Quiet rows', 2: 'Live preview', 3: 'Option tiles' }
+const ideas = { 1: 'Illustrated tiles', 2: 'Live shelf', 3: 'Colour focus' }
 document.documentElement.dataset.idea = idea
 
 const note = document.querySelector('.note')
@@ -21,6 +21,32 @@ if (switcher) {
 // Native inputs keep keyboard selection and the platform colour dialogue intact across updates.
 function mockControls(root, data, say) {
   const { labels, state, defaults, options } = data
+  const colors = data.books.map(book => book.tint)
+  const cover = (i, x, y, w, h) => `
+    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 20 30" preserveAspectRatio="none">
+      <rect width="20" height="30" rx="2" fill="${colors[i]}"/>
+      <circle cx="13" cy="11" r="5" fill="#fff4de" opacity=".8"/>
+      <path d="M0 22 11 12 20 19V30H0Z" fill="#211923" opacity=".52"/>
+      <path d="M2 0v30" stroke="#000" opacity=".25"/>
+    </svg>`
+  const layouts = {
+    accordion: `
+      <rect x="3" y="7" width="54" height="54" rx="6" fill="var(--card)"/>
+      ${cover(0, 8, 14, 19, 29)}
+      <path d="M33 21h17m-17 6h12" stroke="var(--print)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M9 51h42" stroke="#625b53" stroke-width="3" stroke-linecap="round"/>
+      <path d="M9 51h18" stroke="var(--color-accent)" stroke-width="3" stroke-linecap="round"/>
+      ${[1, 2].map(i => `<g transform="translate(${47 + i * 14} 7)">
+        <rect width="11" height="54" rx="4" fill="${colors[i]}" opacity=".72"/>
+        <path d="M5.5 8v22m0 13v3" stroke="#fff4de" stroke-width="2" stroke-linecap="round"/>
+      </g>`).join('')}`,
+    depth: `
+      <g opacity=".65">${cover(2, 4, 13, 26, 37)}${cover(1, 58, 13, 26, 37)}</g>
+      <rect x="18" y="3" width="52" height="56" rx="6" fill="var(--card)" stroke="#171512" stroke-width="2"/>
+      ${cover(0, 31, 8, 26, 38)}
+      <path d="M30 52h28" stroke="var(--print)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="37" cy="65" r="1.6" fill="#706961"/><circle cx="44" cy="65" r="2" fill="var(--color-accent)"/><circle cx="51" cy="65" r="1.6" fill="#706961"/>`,
+  }
   const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
   const header = (trailing = '') => `
     <div class="topbar">
@@ -29,45 +55,49 @@ function mockControls(root, data, say) {
     </div>
     <h1 class="large-title">Customization</h1>`
   const reset = `<button type="button" class="reset" data-reset>${icon('M3 4v6h6M4 9a8.5 8.5 0 1 1 .5 7')}Reset to defaults</button>`
-  const darkMode = `<label class="ui-row dark-mode">
-    <span class="lead">${icon('M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z')}
-      ${icon('M12 8a4 4 0 1 1 0 8 4 4 0 1 1 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19')}</span>
-    <span class="label">${labels.theme}</span>
-    <input type="checkbox" role="switch" name="theme">
-  </label>`
-  const palette = `<div class="palette" role="group" aria-label="${labels.accent}">
-    ${options.accent.map(({ value, label }) => `
-      <button type="button" class="swatch" value="${value}" style="--swatch:${value}" aria-label="${label}" title="${label}"></button>`).join('')}
-    <label class="picker">
-      ${icon('m14 5 5 5m-3-3 3-3a2 2 0 0 1 3 3l-3 3M5 15l9-9 4 4-9 9-5 1z')}
-      <span class="hex"></span>
-      <input type="color" name="accent" aria-label="Custom accent colour">
-    </label>
-  </div>`
-  function row(key, lead = '', detail = '') {
-    return `<div class="ui-row">
-      ${lead ? `<span class="lead">${icon(lead)}</span>` : ''}
-      <span class="label">${labels[key]}${detail}</span>
-      <div class="seg" data-key="${key}" role="radiogroup" aria-label="${labels[key]}" style="--n:${options[key].length}">
-        <span class="seg-ind"></span>
-        ${options[key].map(({ value, label }) => `<label class="seg-opt">
-          <input type="radio" name="${key}" value="${value}">${label}
+  const tick = `<svg class="tick" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>`
+  const themeIcons = {
+    dark: icon('M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z'),
+    light: icon('M12 8a4 4 0 1 1 0 8 4 4 0 1 1 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19'),
+  }
+  function sample(key, value) {
+    if (key === 'theme') return `<span class="theme-icon ${value}">${themeIcons[value]}</span>`
+    if (key === 'readingLayout') return `<svg class="layout-art" viewBox="0 0 88 68" aria-hidden="true">${layouts[value]}</svg>`
+    if (key === 'titles') return `<span class="title-example ${value}" aria-hidden="true">${data.books[0].title}</span>`
+    return `<span class="sample ${value}" aria-hidden="true"></span>`
+  }
+  function tiles(key, illustrate = true) {
+    return `<div class="tiles ${key}" role="radiogroup" aria-label="${labels[key]}">
+      ${options[key].map(({ value, label }) => `
+        <label class="tile">
+          <input type="radio" name="${key}" value="${value}">
+          ${illustrate ? sample(key, value) : ''}
+          <span>${label}</span>${tick}
         </label>`).join('')}
-      </div>
     </div>`
   }
-  function progress(book, format = state.progress) {
-    return format === 'pages' ? `${book.page} / ${book.total}` : `${Math.round(100 * book.page / book.total)}%`
+  function section(key, content = tiles(key)) {
+    return `<section class="section"><h2 class="eyebrow">${labels[key]}</h2>${content}</section>`
+  }
+  function palette(showName = false) {
+    return section('accent', `<div class="palette" role="group" aria-label="${labels.accent}">
+      ${options.accent.map(({ value, label }) => `
+        <button type="button" class="swatch" value="${value}" style="--swatch:${value}" aria-label="${label}" title="${label}">${tick}</button>`).join('')}
+      <label class="picker">
+        ${showName ? '<span class="colour-name"></span>' : ''}
+        <span class="hex"></span>
+        ${icon('m14 5 5 5m-3-3 3-3a2 2 0 0 1 3 3l-3 3M5 15l9-9 4 4-9 9-5 1z')}
+        <input type="color" name="accent" aria-label="Custom accent colour">
+      </label>
+    </div>`)
   }
   function bind(preview = () => {}) {
     const picker = root.querySelector('[name="accent"]')
     function update(key) {
-      root.querySelector('[name="theme"]').checked = state.theme === 'dark'
+      root.dataset.previewTheme = state.theme
       root.querySelectorAll('[type="radio"]').forEach(input => { input.checked = state[input.name] === input.value })
-      root.querySelectorAll('.seg').forEach(group => {
-        const field = group.dataset.key
-        group.style.setProperty('--i', options[field].findIndex(option => option.value === state[field]))
-      })
+      const name = root.querySelector('.colour-name')
+      if (name) name.textContent = options.accent.find(option => option.value === state.accent)?.label ?? 'Custom'
       root.style.setProperty('--picked', state.accent)
       root.querySelectorAll('.swatch').forEach(button => button.setAttribute('aria-pressed', button.value === state.accent))
       if (picker.value !== state.accent) picker.value = state.accent
@@ -80,7 +110,7 @@ function mockControls(root, data, say) {
       const label = options[key].find(option => option.value === value)?.label ?? value.toUpperCase()
       say(`<b>${labels[key]}: ${label}</b>${key === 'theme' ? '. The phone stays dark.' : ''}`)
     }
-    root.oninput = ({ target }) => choose(target.name, target.type === 'checkbox' ? (target.checked ? 'dark' : 'light') : target.value)
+    root.oninput = ({ target }) => choose(target.name, target.value)
     root.querySelectorAll('.swatch').forEach(button => { button.onclick = () => choose('accent', button.value) })
     root.querySelector('.round').onclick = () => say('Back returns to Settings in the app.')
     root.querySelector('[data-reset]').onclick = () => {
@@ -90,7 +120,7 @@ function mockControls(root, data, say) {
     }
     update()
   }
-  return { header, reset, darkMode, palette, row, progress, bind }
+  return { header, reset, palette, tiles, section, bind }
 }
 
 const root = document.getElementById('app')
