@@ -60,7 +60,7 @@ const manifest = {
   fallbackType: 'customtabs',
   features: {},
   alphaDependencies: { enabled: false },
-  // On, though the PWA has no use for it: androidbrowserhelper 2.7.4 (what Bubblewrap 1.27 pins) calls
+  // On, though the PWA has no use for it: androidbrowserhelper (2.7.4 what Bubblewrap 1.27 pins, patched to 2.8.0) calls
   // ManageDataLauncherActivity.setComponentEnabledSetting on every launch and crashes with "Component class ...
   // ManageDataLauncherActivity does not exist" when the manifest does not declare the activity. With it, Chrome's
   // site settings are Android's "Storage > Manage space" (and, where Chrome supports it, a fourth long-press
