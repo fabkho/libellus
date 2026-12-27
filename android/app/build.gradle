@@ -57,7 +57,7 @@ android {
         applicationId "de.betterreads.app"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 17500
+        versionCode 17501
         versionName "1.75.0"
 
         // The name for the application
@@ -211,6 +211,6 @@ repositories {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     
-        implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+        implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.4'
     
 }
