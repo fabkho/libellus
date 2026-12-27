@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.72.0](https://github.com/fabkho/libellus/compare/v1.71.0...v1.72.0) (2026-12-27)
+
+
+### Features
+
+* **comics:** add pure-black PDF room preference ([122b077](https://github.com/fabkho/libellus/commit/122b07704581ab1a8e8f7dc445492a754ffd581a))
+* **comics:** PDF Search, Contents, standalone Jump and pure-black room ([083f742](https://github.com/fabkho/libellus/commit/083f7425e4669b5be45b2d01b887de119bc3b0db))
+* **home:** gate Good to know tips and make What’s new manual only ([#763](https://github.com/fabkho/libellus/issues/763)) ([af377bf](https://github.com/fabkho/libellus/commit/af377bf1a9a8cf19fb29650ef986d05a53d3fc57))
+
+
+### Fixes
+
+* **comics:** wire PDF contents, text search and standalone jump sheet ([1fde8f7](https://github.com/fabkho/libellus/commit/1fde8f7d46a71fb9799908160d98f305261e5ccf))
+
 ## [1.71.0](https://github.com/fabkho/libellus/compare/v1.70.2...v1.71.0) (2026-12-27)
 
 
