@@ -5,8 +5,10 @@
 // Book route, store, locale, PWA or panel state. Copy comes by `words` prop (defaults declared in
 // words.ts) so I1 can pass localized strings for the message keys listed there.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { PageDocument, ReadingDirection } from '@libellus/reader-engine/types'
+import type { DocumentOutlineItem, PageDocument, ReadingDirection } from '@libellus/reader-engine/types'
 import ComicPage from './ComicPage.vue'
+import ComicContents from './ComicContents.vue'
+import ComicSearch from './ComicSearch.vue'
 import { createComicReader, type ComicReaderOptions } from './reader'
 import type { ComicFit, ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
 import { errorWords, formatComicWords, resolveComicWords, type ComicReaderWords } from './words'
@@ -28,18 +30,19 @@ const props = withDefaults(
     pairing?: 'cover' | 'offset' | null
     controlsOpen?: boolean
     words?: Partial<ComicReaderWords>
-    /** The reader's room (Reader.vue's settings.theme); sepia by default. */
-    theme?: 'light' | 'dark' | 'sepia'
+    /** The PDF reader's own room (pure-black OLED by default), independent of the prose reader's theme. */
+    theme?: 'black' | 'sepia' | 'light'
     /** Reader.vue's settings.style: printed (the capsule) or classic (bars). */
     chromeStyle?: 'printed' | 'classic'
   }>(),
-  { open: true, theme: 'sepia', chromeStyle: 'printed' },
+  { open: true, theme: 'black', chromeStyle: 'printed' },
 )
 
 const emit = defineEmits<{
   settled: [event: ComicSettled]
   close: []
   error: [error: ComicSurfaceError]
+  themeChange: [theme: 'black' | 'sepia' | 'light']
 }>()
 
 const words = computed<ComicReaderWords>(() => resolveComicWords(props.words))
@@ -51,12 +54,18 @@ const capsuleEl = ref<HTMLElement | null>(null)
 const scrubberEl = ref<HTMLElement | null>(null)
 const track = ref<HTMLElement | null>(null)
 const jumpValue = ref('')
+const searchOpen = ref(false)
+const contentsOpen = ref(false)
+const outline = ref<readonly DocumentOutlineItem[]>([])
+let outlineController: AbortController | null = null
+let outlineRequested = false
 const chrome = ref(false)
 const scrubbing = ref(false)
 const scrubValue = ref(0)
 const scrubDragging = ref(false)
 const classicScrub = ref<number | null>(null)
-const themeNow = computed(() => props.theme ?? 'sepia')
+const roomNow = computed<'black' | 'sepia' | 'light'>(() => props.theme ?? 'black')
+const themeNow = computed<'dark' | 'sepia' | 'light'>(() => (roomNow.value === 'black' ? 'dark' : roomNow.value))
 const announcement = ref('')
 const reducedMotion = ref(false)
 const modalOpen = ref(false)
@@ -176,12 +185,53 @@ const controlsSheetOpen = computed({
   },
 })
 
+const jumpSheetOpen = computed({
+  get: () => jumpOpen.value,
+  set: (open: boolean) => {
+    if (open) reader.openJump()
+    else reader.closeJump()
+  },
+})
+
 function toggleChrome() {
   chrome.value = !chrome.value
   if (!chrome.value) scrubbing.value = false
 }
 function openControlsSheet() {
+  if (searchOpen.value) searchOpen.value = false
+  if (contentsOpen.value) contentsOpen.value = false
+  if (jumpOpen.value) reader.closeJump()
   reader.toggleControls(true)
+}
+
+function openSearch() {
+  if (contentsOpen.value) contentsOpen.value = false
+  if (jumpOpen.value) reader.closeJump()
+  if (controlsOpen.value) reader.toggleControls(false)
+  searchOpen.value = true
+}
+
+function openContents() {
+  if (searchOpen.value) searchOpen.value = false
+  if (jumpOpen.value) reader.closeJump()
+  if (controlsOpen.value) reader.toggleControls(false)
+  contentsOpen.value = true
+}
+
+async function loadOutline() {
+  if (outlineRequested) return
+  outlineRequested = true
+  if (typeof props.source.outline !== 'function') return
+  const controller = new AbortController()
+  outlineController = controller
+  try {
+    const items = await props.source.outline(controller.signal)
+    if (!controller.signal.aborted) outline.value = items
+  } catch {
+    // Outline is optional: no error UI when unavailable.
+  } finally {
+    if (outlineController === controller) outlineController = null
+  }
 }
 
 // The printed style's capsule-grown page scrubber.
@@ -467,16 +517,20 @@ function onPointerCancel(event: PointerEvent) {
 function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented) return
   if (event.key === 'Tab') return // focus trap stays with useModalLayer
-  if (event.key === 'Escape' && !controlsOpen.value && !jumpOpen.value) {
-    if (scrubbing.value) {
-      event.preventDefault()
-      closeScrubber()
-      return
-    }
-    if (chrome.value) {
-      event.preventDefault()
-      chrome.value = false
-      return
+  if (event.key === 'Escape') {
+    // Search and Contents own Escape first; never fall through to closing the reader.
+    if (searchOpen.value || contentsOpen.value) return
+    if (!controlsOpen.value && !jumpOpen.value) {
+      if (scrubbing.value) {
+        event.preventDefault()
+        closeScrubber()
+        return
+      }
+      if (chrome.value) {
+        event.preventDefault()
+        chrome.value = false
+        return
+      }
     }
   }
   const action = reader.handleKey(event)
@@ -511,8 +565,23 @@ function submitJump() {
   const ok = reader.submitJump(jumpValue.value)
   if (ok) jumpValue.value = ''
 }
-function openJumpForm() {
+async function openJumpForm() {
+  if (searchOpen.value) searchOpen.value = false
+  if (contentsOpen.value) contentsOpen.value = false
+  if (controlsOpen.value) {
+    reader.toggleControls(false)
+    await nextTick()
+  }
+  jumpValue.value = ''
   reader.openJump()
+}
+function goContentsPage(page: number) {
+  contentsOpen.value = false
+  if (page >= 0 && page < pageCount.value) reader.jumpTo(page)
+}
+function goSearchPage(page: number) {
+  searchOpen.value = false
+  if (page >= 0 && page < pageCount.value) reader.jumpTo(page)
 }
 function retry() {
   void reader.refresh()
@@ -521,25 +590,15 @@ function closeReader() {
   modalOpen.value = false
   chrome.value = false
   scrubbing.value = false
+  searchOpen.value = false
+  contentsOpen.value = false
+  outlineController?.abort()
   giveBackTheme()
   void reader.close()
 }
 
 watch(controlsOpen, (open) => {
-  if (open) {
-    void nextTick(() => measureViewport())
-  } else if (jumpOpen.value) {
-    reader.closeJump()
-  }
-})
-watch(jumpOpen, async (open) => {
-  if (open) {
-    await nextTick()
-    document.getElementById('comic-jump-input')?.focus({ preventScroll: true })
-  } else if (controlsOpen.value) {
-    await nextTick()
-    root.value?.querySelector<HTMLElement>('[data-testid="comic.jump"]')?.focus({ preventScroll: true })
-  }
+  if (open) void nextTick(() => measureViewport())
 })
 watch(
   () => props.theme,
@@ -555,11 +614,31 @@ watch(
     if (!open) {
       chrome.value = false
       scrubbing.value = false
+      searchOpen.value = false
+      contentsOpen.value = false
+      outlineController?.abort()
       giveBackTheme()
       void reader.stop()
     }
   },
 )
+watch(searchOpen, async (isOpen) => {
+  if (isOpen || !modalOpen.value) return
+  await nextTick()
+  if (!modalOpen.value) return
+  const trigger = root.value?.querySelector<HTMLElement>('[data-testid="comic.search"]')
+  ;(trigger ?? root.value)?.focus({ preventScroll: true })
+})
+watch(jumpOpen, async (isOpen) => {
+  if (isOpen || !modalOpen.value) return
+  await nextTick()
+  if (modalOpen.value) root.value?.focus({ preventScroll: true })
+})
+watch(chrome, async (isOpen) => {
+  if (isOpen || !modalOpen.value) return
+  await nextTick()
+  if (modalOpen.value) root.value?.focus({ preventScroll: true })
+})
 watch([scroller, scrollTopTarget], () => {
   void nextTick(() => applyScrollTarget())
 })
@@ -583,6 +662,7 @@ onMounted(async () => {
   await nextTick()
   if (modalOpen.value) takeOverTheme()
   await reader.start()
+  void loadOutline()
   await nextTick()
   measureViewport()
   await applyScrollTarget()
@@ -590,6 +670,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (scrollTimer) clearTimeout(scrollTimer)
+  outlineController?.abort()
   window.removeEventListener('resize', onWindowResize)
   motionQuery?.removeEventListener?.('change', onMotionChange)
   resizeObserver?.disconnect()
@@ -599,7 +680,7 @@ onBeforeUnmount(() => {
 
 // The modal layer (which itself registers useBackDismiss) gives the reader the app's inert
 // background, focus trap/restore and system Back; Back and Escape close the topmost control
-// (jump, then controls panel), then the reader.
+// (search, contents, jump, controls panel), the chrome, then the reader.
 useBackDismiss(scrubbing, () => closeScrubber())
 useBackDismiss(chrome, () => {
   scrubbing.value = false
@@ -609,7 +690,9 @@ useModalLayer(modalOpen, {
   elements: () => [root.value],
   initialFocus: () => root.value,
   close: () => {
-    if (jumpOpen.value) reader.closeJump()
+    if (searchOpen.value) searchOpen.value = false
+    else if (contentsOpen.value) contentsOpen.value = false
+    else if (jumpOpen.value) reader.closeJump()
     else if (controlsOpen.value) reader.toggleControls(false)
     else if (chrome.value) {
       chrome.value = false
@@ -642,6 +725,11 @@ const directionOptions = computed(() => [
   { value: 'ltr' as ReadingDirection, label: words.value.directionLtr, testid: 'comic.directionLtr' },
   { value: 'rtl' as ReadingDirection, label: words.value.directionRtl, testid: 'comic.directionRtl' },
 ])
+const roomOptions = computed(() => [
+  { value: 'black' as const, label: words.value.roomBlack, testid: 'comic.room.black' },
+  { value: 'sepia' as const, label: words.value.roomSepia, testid: 'comic.room.sepia' },
+  { value: 'light' as const, label: words.value.roomLight, testid: 'comic.room.light' },
+])
 </script>
 
 <template>
@@ -650,6 +738,7 @@ const directionOptions = computed(() => [
       ref="root"
       class="comic-reader fixed inset-0 z-35 overflow-hidden bg-surface text-ink outline-none"
       :class="{ 'comic-reduce': reducedMotion }"
+      :data-room="roomNow"
       :data-theme="themeNow"
       :data-style="chromeStyle"
       role="dialog"
@@ -734,7 +823,7 @@ const directionOptions = computed(() => [
       <template v-if="chromeStyle !== 'classic'">
         <Transition name="capsule">
           <div
-            v-if="chrome && !initialLoading"
+            v-if="chrome && !initialLoading && !searchOpen"
             class="capsule-wrap pointer-events-none fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
             data-testid="comic.capsule"
           >
@@ -756,13 +845,14 @@ const directionOptions = computed(() => [
               <button
                 type="button"
                 class="comic-where figures min-h-(--size-touch) px-sm text-caption text-ink-muted"
-                :aria-label="`${pageText} · ${words.jump}`"
+                :aria-label="words.pageSlider"
                 data-testid="comic.where"
                 @click="openScrubber"
               >
                 {{ pageText }}
               </button>
-              <UiRoundButton icon="contents" :label="words.jump" data-testid="comic.contents" @click="openJumpForm" />
+              <UiRoundButton icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
+              <UiRoundButton icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
               <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
                 <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
               </UiRoundButton>
@@ -773,7 +863,7 @@ const directionOptions = computed(() => [
               ref="scrubberEl"
               class="scrubber pointer-events-auto glass edge absolute bottom-0 flex h-(--size-tab-bar) items-center gap-xs rounded-pill px-xs shadow-float"
               role="group"
-              :aria-label="words.jump"
+              :aria-label="words.pageSlider"
               data-testid="comic.scrubber"
             >
               <div
@@ -785,7 +875,7 @@ const directionOptions = computed(() => [
                 :aria-valuemax="pageCount"
                 :aria-valuenow="scrubOrdinal + 1"
                 :aria-valuetext="scrubText"
-                :aria-label="words.jump"
+                :aria-label="words.pageSlider"
                 data-testid="comic.scrubTrack"
                 :style="{ '--f': scrubFraction }"
                 @pointerdown="onScrubDown"
@@ -815,8 +905,8 @@ const directionOptions = computed(() => [
                 <UiRoundButton class="pointer-events-auto" icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
                 <span class="w-(--size-touch) shrink-0" aria-hidden="true" />
                 <p class="book-title min-w-0 flex-1 truncate text-center text-callout">{{ dialogLabel }}</p>
-                <UiRoundButton class="pointer-events-auto" icon="contents" :label="words.jump" data-testid="comic.contents" @click="openJumpForm" />
-                <UiRoundButton class="pointer-events-auto" icon="gear" :label="words.controls" data-testid="comic.controls" @click="openControlsSheet" />
+                <UiRoundButton class="pointer-events-auto" icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
+                <UiRoundButton class="pointer-events-auto" icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
               </div>
             </div>
           </header>
@@ -826,6 +916,7 @@ const directionOptions = computed(() => [
           <footer
             v-if="chrome && !initialLoading"
             class="glass safe-bottom fixed inset-x-0 screen-bottom z-10 border-t-(length:--stroke-hairline) border-hairline"
+            :class="searchOpen && 'invisible'"
             data-testid="comic.bottom"
           >
             <div class="mx-auto max-w-(--size-max-content) px-ml pb-xs">
@@ -841,7 +932,7 @@ const directionOptions = computed(() => [
                   :max="pageCount"
                   :value="classicOrdinal + 1"
                   :aria-valuetext="classicText"
-                  :aria-label="words.jump"
+                  :aria-label="words.pageSlider"
                   data-testid="comic.scrub"
                   @input="onClassicScrubInput"
                   @change="onClassicScrubChange"
@@ -852,7 +943,7 @@ const directionOptions = computed(() => [
                   <span class="block truncate text-caption text-ink">{{ dialogLabel }}</span>
                   <span class="figures block truncate text-meta text-ink-faint">{{ pageText }}</span>
                 </div>
-                <UiRoundButton :label="words.controls" data-testid="comic.type" @click="openControlsSheet">
+                <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
                   <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
                 </UiRoundButton>
               </div>
@@ -919,14 +1010,36 @@ const directionOptions = computed(() => [
           <UiRow
             as="button"
             :label="words.jump"
-            :aria-expanded="jumpOpen || undefined"
             data-testid="comic.jump"
-            @click="jumpOpen ? reader.closeJump() : openJumpForm()"
+            @click="openJumpForm"
           >
-            <UiIcon name="contents" :size="16" class="text-ink-faint" />
+            <UiIcon name="arrow" :size="16" class="text-ink-faint" />
           </UiRow>
         </UiRowGroup>
-        <form v-if="jumpOpen" class="mt-md flex flex-col gap-sm" data-testid="comic.jumpForm" @submit.prevent="submitJump">
+
+        <div class="mt-md grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="words.room" data-testid="comic.room">
+          <button
+            v-for="room in roomOptions"
+            :key="room.value"
+            type="button"
+            role="radio"
+            :aria-checked="roomNow === room.value"
+            class="room-swatch flex h-(--size-query) flex-col items-center justify-center gap-xxs rounded-md bg-surface text-ink edge"
+            :class="roomNow === room.value && 'on'"
+            :data-room="room.value"
+            :data-theme="room.value === 'black' ? 'dark' : room.value"
+            :data-testid="room.testid"
+            @click="emit('themeChange', room.value)"
+          >
+            <span class="book-title text-callout" aria-hidden="true">Aa</span>
+            <span class="text-meta text-ink-muted">{{ room.label }}</span>
+          </button>
+        </div>
+
+      </UiSheet>
+
+      <UiSheet v-model:open="jumpSheetOpen" :title="words.jump" testid="comic.jumpSheet">
+        <form class="flex flex-col gap-sm pt-xs" data-testid="comic.jumpForm" @submit.prevent="submitJump">
           <UiField
             id="comic-jump-input"
             v-model="jumpValue"
@@ -934,7 +1047,6 @@ const directionOptions = computed(() => [
             :placeholder="words.jumpPlaceholder"
             inputmode="numeric"
             autocomplete="off"
-            data-autofocus
             :error="jumpInvalid ? jumpInvalidText : null"
             error-testid="comic.jumpError"
             data-testid="comic.jumpInput"
@@ -942,6 +1054,25 @@ const directionOptions = computed(() => [
           <UiButton type="submit" tone="primary" size="md" block data-testid="comic.jumpGo">{{ words.jumpGo }}</UiButton>
         </form>
       </UiSheet>
+
+      <ComicContents
+        v-model:open="contentsOpen"
+        :outline="outline"
+        :title="dialogLabel"
+        :current-page="currentOrdinal"
+        :page-count="pageCount"
+        :words="words"
+        @jump="goContentsPage"
+      />
+
+      <ComicSearch
+        v-model:open="searchOpen"
+        :source="source"
+        :current-page="currentOrdinal"
+        :outline="outline"
+        :words="words"
+        @go="goSearchPage"
+      />
 
       <div v-if="error" class="comic-error edge flex items-center gap-sm rounded-md px-md py-sm text-caption text-ink shadow-float" role="alert" data-testid="comic.error" :data-code="error.code">
         <span class="min-w-0">{{ errorText }}</span>
@@ -1180,5 +1311,18 @@ const directionOptions = computed(() => [
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+.comic-reader[data-room='black'] {
+  --color-surface: #000;
+}
+.room-swatch {
+  transition: box-shadow var(--duration-quick) var(--ease-standard);
+}
+.room-swatch.on {
+  box-shadow: inset 0 0 0 var(--stroke-focus) var(--color-accent);
+}
+.room-swatch[data-room='black'] {
+  --color-surface: #000;
+  background: #000;
 }
 </style>

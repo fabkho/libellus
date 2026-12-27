@@ -358,10 +358,14 @@ test('restore, jump, zoom, rotation and backwards turns write no Library progres
   // Jump forward, zoom, rotate, then go backwards and close. None is deliberate reading progress.
   await showControls(page)
   await page.getByTestId('comic.jump').click()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await expect(page.getByTestId('comic.jumpSheet')).toBeVisible()
   await expect(page.getByTestId('comic.jumpForm')).toBeVisible()
+  await expect(page.getByTestId('comic.jumpInput')).not.toBeFocused()
   await page.getByTestId('comic.jumpInput').fill('3')
   await page.getByTestId('comic.jumpGo').click()
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
+  await showControls(page)
   await page.getByTestId('comic.zoomIn').click()
   await page.getByTestId('comic.rotate').click()
   await page.getByTestId('comic.previous').click()
@@ -448,6 +452,119 @@ test('a comic whose file page count differs from the Library count shows approxi
   await page.waitForTimeout(500)
   // Opening + approximate jump writes no Library progress: the saved page stays where it was.
   expect((await recordShell(member.email, 'PDF Approx'))[0]?.progress_page ?? null).toBe(4)
+})
+
+test('Contents, Search and Jump use their own surfaces, and Escape closes Search then chrome then the reader', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Surfaces', 3)
+  await linkPdf(page, entry, 'surfaces.pdf', pdfFixture('linearized.pdf'))
+  await openComic(page, 3)
+  await showChrome(page)
+
+  // Contents opens the contents sheet (not the controls sheet or jump) and shows the empty state for a PDF without bookmarks.
+  await page.getByTestId('comic.contents').click()
+  await expect(page.getByTestId('comic.contentsSheet')).toBeVisible()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await expect(page.getByTestId('comic.jumpSheet')).toBeHidden()
+  await expect(page.getByTestId('comic.contentsSheet.none')).toHaveText(en.comics.contents.none)
+  await page.getByTestId('comic.contentsSheet.cancel').click()
+  await expect(page.getByTestId('comic.contentsSheet')).toBeHidden()
+  await expect(page.getByTestId('comic.controls')).toBeVisible()
+
+  // Search opens the palette, focuses its field (expected for search), finds the PDF text layer, and a hit jumps there.
+  await page.getByTestId('comic.search').click()
+  await expect(page.getByTestId('comic.searchPalette')).toBeVisible()
+  await expect(page.getByTestId('comic.search.query')).toBeFocused()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await expect(page.getByTestId('comic.jumpSheet')).toBeHidden()
+  await page.getByTestId('comic.search.query').fill('Fixture')
+  await expect(page.getByTestId('comic.search.hit').first()).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId('comic.search.count')).toContainText('3')
+  const lastHit = page.getByTestId('comic.search.hit').last()
+  await expect(lastHit).toContainText('Page 3')
+  await lastHit.click()
+  await expect(page.getByTestId('comic.searchPalette')).toBeHidden()
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
+
+  // Escape closes Search first, keeping the chrome; the next closes the chrome; the last closes the reader.
+  await showChrome(page)
+  await page.getByTestId('comic.search').click()
+  await expect(page.getByTestId('comic.searchPalette')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('comic.searchPalette')).toBeHidden()
+  await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await expect(page.getByTestId('comic.controls')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('comic.controls')).toBeHidden()
+  await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+  await untilStill(page)
+})
+
+test('the PDF room defaults to pure black, switches through Aa swatches, persists across reloads, and leaves prose/app themes untouched', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Room', 3)
+  await linkPdf(page, entry, 'room.pdf', pdfFixture('linearized.pdf'))
+  const appThemeBefore = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    stored: localStorage.getItem('libellus-theme'),
+  }))
+  const room = page.getByTestId('comic.reader')
+  const roomBg = () => room.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const storedSettings = () => page.evaluate(() => JSON.parse(localStorage.getItem('libellus-reader') ?? 'null') as Record<string, unknown> | null)
+
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'black')
+  await expect(room).toHaveAttribute('data-theme', 'dark')
+  expect(await roomBg()).toBe('rgb(0, 0, 0)')
+  const tags = await page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content))
+  expect(tags.length).toBeGreaterThan(0)
+  expect(tags.every((value) => value.trim().toLowerCase() === '#000')).toBe(true)
+
+  // Aa swatches switch the room live behind the open controls sheet and persist it.
+  await showControls(page)
+  await expect(page.getByTestId('comic.room')).toBeVisible()
+  await page.getByTestId('comic.room.sepia').click()
+  await expect(room).toHaveAttribute('data-room', 'sepia')
+  await expect(room).toHaveAttribute('data-theme', 'sepia')
+  await expect.poll(roomBg).not.toBe('rgb(0, 0, 0)')
+  await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('sepia')
+  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await closeComic(page)
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'sepia')
+  await expect(room).toHaveAttribute('data-theme', 'sepia')
+
+  // Light works too and survives a reload; only comicTheme changed, never the prose or app theme.
+  await showControls(page)
+  await page.getByTestId('comic.room.light').click()
+  await expect(room).toHaveAttribute('data-room', 'light')
+  await expect(room).toHaveAttribute('data-theme', 'light')
+  await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('light')
+  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await closeComic(page)
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'light')
+  await expect(room).toHaveAttribute('data-theme', 'light')
+  await closeComic(page)
+  const settings = await storedSettings()
+  expect(settings?.theme).toBe('sepia')
+  expect(settings?.comicTheme).toBe('light')
+  expect(await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    stored: localStorage.getItem('libellus-theme'),
+  }))).toEqual(appThemeBefore)
+  await untilStill(page)
 })
 
 test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {

@@ -3039,7 +3039,33 @@
     "page": {
       "range": "Seiten {start}–{end} von {count}",
       "single": "Seite {page} von {count}",
-      "label": "Seite {page}"
+      "label": "Seite {page}",
+      "slider": "Seitenregler"
+    },
+    "contents": {
+      "label": "Inhalt",
+      "none": "Dieses PDF hat kein Inhaltsverzeichnis.",
+      "page": "S. {page}"
+    },
+    "search": {
+      "label": "Suchen",
+      "placeholder": "In diesem PDF suchen",
+      "close": "Suche schließen",
+      "clear": "Suche leeren",
+      "cancel": "Abbrechen",
+      "idle": "Gib mindestens zwei Buchstaben ein, um dieses PDF zu durchsuchen.",
+      "none": "Keine Treffer",
+      "noneDetail": "„{query}“ kommt in diesem PDF nicht vor.",
+      "fromStart": "Von vorn",
+      "count": "Treffer: {count}",
+      "noText": "Dieses PDF enthält keinen durchsuchbaren Text.",
+      "noTextDetail": "Es sieht aus wie ein gescanntes oder reines Bild-PDF, deshalb gibt es keine Wörter zum Durchsuchen."
+    },
+    "room": {
+      "label": "Seitenraum",
+      "black": "Schwarz",
+      "sepia": "Sepia",
+      "light": "Hell"
     },
     "cover": "Cover",
     "pairing": {

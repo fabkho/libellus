@@ -143,6 +143,13 @@ export interface DocumentPage {
   readonly handle?: SourcePageHandle
 }
 
+/** Bounded document bookmark/outline entry (PDF); labels are plain text and pages are zero-based ordinals. */
+export interface DocumentOutlineItem {
+  readonly label: string
+  readonly page: number
+  readonly depth: number
+}
+
 export interface DocumentHints {
   /** Direction from trustworthy authored metadata; null/undefined = unknown (caller defaults LTR). */
   readonly direction?: ReadingDirection | null
@@ -275,6 +282,8 @@ export interface PageDocument {
   preparePage(ordinal: number, request: PageRenderRequest, signal?: AbortSignal): Promise<PageRenderLease>
   /** Optional bounded visible text layer (PDF); omitted/refused for scans and image formats. */
   prepareText?(ordinal: number, visibleSource: SourceRect, signal?: AbortSignal): Promise<PageTextLayer | null>
+  /** Optional bounded document outline/bookmarks (PDF); missing/failed resolves to an empty list. */
+  outline?(signal?: AbortSignal): Promise<readonly DocumentOutlineItem[]>
   /** Idempotent teardown: cancels tasks, releases leases/resources and terminates workers. */
   close(): Promise<void>
 }

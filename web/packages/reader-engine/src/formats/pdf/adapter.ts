@@ -12,6 +12,7 @@ import type {
   AdapterContext,
   ComicMetadata,
   DocumentManifest,
+  DocumentOutlineItem,
   FormatAdapter,
   LocalBytes,
   PageDocument,
@@ -44,6 +45,16 @@ const BOUNDED_DESTROY_MS = 500
 const MAX_HEADER_BYTES = 1024
 const MAX_TEXT_ITEMS = 1000
 const MAX_TEXT_CHARS = 16_000
+export const MAX_PDF_OUTLINE_ITEMS = 200
+export const MAX_PDF_OUTLINE_DEPTH = 6
+export const MAX_PDF_OUTLINE_LABEL_CHARS = 200
+
+function outlineLabel(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const clean = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  return clean.length > MAX_PDF_OUTLINE_LABEL_CHARS ? `${clean.slice(0, MAX_PDF_OUTLINE_LABEL_CHARS - 1)}…` : clean
+}
 const RANGE_STATS_DEFAULT = {
   requests: 0,
   bytesRequested: 0,
@@ -1060,6 +1071,111 @@ function createPageDocument(
     }
   }
 
+  const outline = async (signal?: AbortSignal): Promise<readonly DocumentOutlineItem[]> => {
+    assertUsable(signal)
+    const doc = opened.doc
+    if (typeof doc.getOutline !== 'function' || pageCount <= 0) return []
+    const op = beginOperation()
+    const isAbort = (error: unknown): boolean =>
+      isReaderError(error) && error.code === 'canceled' && Boolean(signal?.aborted || closed || closePromise)
+    const resolveDestination = async (dest: unknown): Promise<number | null> => {
+      if (!dest) return null
+      let destination = dest
+      if (typeof dest === 'string') {
+        if (typeof doc.getDestination !== 'function') return null
+        try {
+          destination = await raceWith(
+            Promise.resolve().then(() => doc.getDestination!(dest)),
+            {
+              signal,
+              failure: failure.signal,
+              abort: op.abortPromise,
+              mapError: (error) => (isReaderError(error) ? error : readerError('unavailable', 'outline')),
+            },
+          )
+        } catch (error) {
+          if (isAbort(error)) throw error
+          return null
+        }
+      }
+      if (!Array.isArray(destination) || destination.length === 0) return null
+      const ref = destination[0]
+      let index: unknown
+      if (typeof ref === 'number') {
+        index = ref
+      } else if (ref && typeof ref === 'object') {
+        if (typeof doc.getPageIndex !== 'function') return null
+        try {
+          index = await raceWith(
+            Promise.resolve().then(() => doc.getPageIndex!(ref)),
+            {
+              signal,
+              failure: failure.signal,
+              abort: op.abortPromise,
+              mapError: (error) => (isReaderError(error) ? error : readerError('unavailable', 'outline')),
+            },
+          )
+        } catch (error) {
+          if (isAbort(error)) throw error
+          return null
+        }
+      } else {
+        return null
+      }
+      if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= pageCount) return null
+      return index
+    }
+    try {
+      let raw: unknown
+      try {
+        raw = await raceWith(
+          Promise.resolve().then(() => doc.getOutline!()),
+          {
+            signal,
+            failure: failure.signal,
+            abort: op.abortPromise,
+            mapError: (error) => (isReaderError(error) ? error : readerError('unavailable', 'outline')),
+          },
+        )
+      } catch (error) {
+        if (isAbort(error)) throw error
+        return []
+      }
+      if (!Array.isArray(raw) || raw.length === 0) return []
+      const items: DocumentOutlineItem[] = []
+      const walk = async (entries: readonly unknown[], depth: number): Promise<void> => {
+        if (depth > MAX_PDF_OUTLINE_DEPTH || items.length >= MAX_PDF_OUTLINE_ITEMS) return
+        for (const entry of entries) {
+          assertUsable(signal)
+          if (items.length >= MAX_PDF_OUTLINE_ITEMS) return
+          if (!entry || typeof entry !== 'object') continue
+          const node = entry as { title?: unknown; dest?: unknown; items?: unknown }
+          const label = outlineLabel(node.title)
+          if (label) {
+            const page = await resolveDestination(node.dest)
+            if (page !== null && items.length < MAX_PDF_OUTLINE_ITEMS) {
+              items.push({ label, page, depth })
+              if (items.length >= MAX_PDF_OUTLINE_ITEMS) return
+            }
+          }
+          if (Array.isArray(node.items) && node.items.length > 0) await walk(node.items, depth + 1)
+        }
+      }
+      try {
+        await walk(raw, 0)
+        assertUsable(signal)
+        return items
+      } catch (error) {
+        if (isAbort(error) || signal?.aborted || closed || closePromise) {
+          throw isReaderError(error) ? error : readerError('canceled', 'aborted')
+        }
+        return []
+      }
+    } finally {
+      op.end()
+    }
+  }
+
   const close = (): Promise<void> => {
     if (closePromise) return closePromise
     closed = true
@@ -1092,6 +1208,7 @@ function createPageDocument(
     describePage,
     preparePage,
     prepareText,
+    outline,
     close,
   }
   return document

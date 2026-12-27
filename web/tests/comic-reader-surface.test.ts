@@ -361,6 +361,14 @@ describe('settled events and safe error mapping', () => {
     expect(COMIC_MESSAGE_KEYS.readerLabel).toBe('comics.reader.label')
     expect(COMIC_MESSAGE_KEYS.announceRange).toBe('comics.announce.range')
     expect(COMIC_MESSAGE_KEYS.pageRange).toBe('comics.page.range')
+    expect(COMIC_MESSAGE_KEYS.pageSlider).toBe('comics.page.slider')
+    expect(COMIC_MESSAGE_KEYS.contents).toBe('comics.contents.label')
+    expect(COMIC_MESSAGE_KEYS.search).toBe('comics.search.label')
+    expect(COMIC_MESSAGE_KEYS.searchNoText).toBe('comics.search.noText')
+    expect(COMIC_MESSAGE_KEYS.room).toBe('comics.room.label')
+    expect(COMIC_MESSAGE_KEYS.roomBlack).toBe('comics.room.black')
+    expect(COMIC_MESSAGE_KEYS.roomSepia).toBe('comics.room.sepia')
+    expect(COMIC_MESSAGE_KEYS.roomLight).toBe('comics.room.light')
     expect(Object.values(COMIC_MESSAGE_KEYS).every((key) => key.startsWith('comics.'))).toBe(true)
     expect(DEFAULT_COMIC_WORDS.errorByCode.protected).toBeTruthy()
     expect(errorWords(resolveComicWords(), 'render_failed')).toBe(DEFAULT_COMIC_WORDS.errorByCode.render_failed)
@@ -712,7 +720,10 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     expect(reader.currentOrdinal.value).toBe(2)
 
     // Jump validation.
+    reader.toggleControls(false)
     reader.openJump()
+    expect(reader.controlsOpen.value).toBe(false)
+    expect(reader.jumpOpen.value).toBe(true)
     expect(reader.submitJump('0')).toBe(false)
     expect(reader.jumpInvalid.value).toBe(true)
     expect(reader.submitJump('999')).toBe(false)
@@ -1042,6 +1053,58 @@ describe('surface source boundaries and UI invariants', () => {
     expect(readerVue).not.toContain('Loading page')
     expect(readerVue).toContain('data-testid="comic.error"')
     expect(readerVue).toContain('data-testid="comic.retry"')
+    expect(readerVue).toContain('data-testid="comic.search"')
+    expect(readerVue).toContain('data-testid="comic.contents"')
+    // The PDF room defaults to pure black OLED with dark chrome/sheet tokens, independent of the prose theme.
+    expect(readerVue).toContain("{ open: true, theme: 'black', chromeStyle: 'printed' }")
+    expect(readerVue).toContain('themeChange:')
+    expect(readerVue).toContain('const roomNow = computed')
+    expect(readerVue).toContain(':data-room="roomNow"')
+    expect(readerVue).toContain(':data-theme="themeNow"')
+    expect(readerVue).toContain(".comic-reader[data-room='black']")
+    expect(readerVue).toContain('--color-surface: #000')
+    expect(readerVue).toContain('data-testid="comic.room"')
+    expect(readerVue).toContain("testid: 'comic.room.black'")
+    expect(readerVue).toContain("testid: 'comic.room.sepia'")
+    expect(readerVue).toContain("testid: 'comic.room.light'")
+    expect(readerVue).toContain("emit('themeChange'")
+    expect(readerVue).toContain('role="radiogroup"')
+    expect(readerVue).toContain('testid="comic.jumpSheet"')
+    expect(readerVue).not.toContain('comic.type')
+    // Controls sheet has no jump input and no autofocus; jump lives in its own sheet.
+    const controlsPanel = readerVue.slice(readerVue.indexOf('testid="comic.controlsPanel"'), readerVue.indexOf('testid="comic.jumpSheet"'))
+    expect(controlsPanel).toContain('data-testid="comic.jump"')
+    expect(controlsPanel).not.toContain('comic.jumpInput')
+    expect(controlsPanel).not.toContain('comic.jumpForm')
+    expect(controlsPanel).not.toContain('data-autofocus')
+    const jumpSheet = readerVue.slice(readerVue.indexOf('testid="comic.jumpSheet"'), readerVue.indexOf('<ComicContents'))
+    expect(jumpSheet).toContain('data-testid="comic.jumpForm"')
+    expect(jumpSheet).toContain('data-testid="comic.jumpInput"')
+    expect(jumpSheet).not.toContain('data-autofocus')
+    // Pressing Contents opens the contents sheet, never controls or jump.
+    const openContentsBody = readerVue.slice(readerVue.indexOf('function openContents()'), readerVue.indexOf('async function loadOutline()'))
+    expect(openContentsBody).not.toContain('reader.openJump')
+    expect(openContentsBody).not.toContain('toggleControls(true)')
+    const contentsVue = read('ComicContents.vue')
+    expect(contentsVue).toContain('testid="comic.contentsSheet"')
+    expect(contentsVue).toContain('comic.contentsSheet.item.')
+    expect(contentsVue).toContain('comic.contentsSheet.none')
+    expect(contentsVue).toContain('scrollIntoView')
+    const searchVue = read('ComicSearch.vue')
+    for (const testid of [
+      'comic.searchPalette',
+      'comic.search.query',
+      'comic.search.clear',
+      'comic.search.cancel',
+      'comic.searchBackdrop',
+      'comic.search.hit',
+      'comic.search.none',
+      'comic.search.noText',
+      'comic.search.count',
+    ]) {
+      expect(searchVue).toContain(testid)
+    }
+    expect(searchVue).toContain('input.value?.focus')
   })
 
   it('shows the initial loading spinner on import/open waits and stays reduced-motion friendly', () => {
@@ -1053,6 +1116,14 @@ describe('surface source boundaries and UI invariants', () => {
     expect(ebookVue).toContain('role="status"')
     const bookPage = readApp('pages/book/[key].vue')
     expect(bookPage).toContain('data-testid="book.comicOpening"')
+    expect(bookPage).toContain(':data-room="reader.settings.comicTheme"')
+    expect(bookPage).toContain(':data-theme="comicLoaderTheme"')
+    expect(bookPage).toContain(':theme="reader.settings.comicTheme"')
+    expect(bookPage).toContain('@theme-change="reader.settings.comicTheme = $event"')
+    expect(bookPage).toContain(".comic-opening[data-room='black']")
+    expect(bookPage).not.toContain('comicAppTheme')
+    expect(bookPage).not.toContain('const comicTheme')
+    expect(bookPage).not.toMatch(/reader\.settings\.theme\s*=/)
     expect(bookPage).toContain('role="status"')
     expect(bookPage).toContain('aria-busy="true"')
     expect(bookPage).toContain('<UiSpinner')

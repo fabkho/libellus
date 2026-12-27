@@ -980,7 +980,6 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   }
 
   function openJump(): void {
-    controlsOpen.value = true
     jumpOpen.value = true
     jumpInvalid.value = false
   }
