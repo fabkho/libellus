@@ -2,30 +2,40 @@ import { defineStore } from 'pinia'
 import { useSessionStore } from '~/stores/session'
 import { isShelfOwner } from '~/utils/shelfOwner'
 
-export const READING_LAYOUTS = ['accordion', 'depth'] as const
+export const READING_LAYOUTS = ['list', 'accordion', 'depth'] as const
 export type ReadingLayout = (typeof READING_LAYOUTS)[number]
+/** The gallery layouts (HomeReadingGallery only draws these two). */
+export type ReadingGalleryLayout = Exclude<ReadingLayout, 'list'>
 
-// Like Glass this survives sign-out, but it never changes another member's Home.
+// Like Glass this lives on the device and survives sign-out; with no stored choice the owner keeps
+// the Accordion gallery she has always had, while every other member stays on the familiar list.
 const KEY = 'libellus-reading-layout'
 
-function read(): ReadingLayout {
+/** The member's default when nothing is stored: the owner's Accordion, everyone else's list. */
+export function defaultReadingLayout(owner: boolean): ReadingLayout {
+  return owner ? 'accordion' : 'list'
+}
+
+function readStored(): ReadingLayout | null {
   try {
-    if (import.meta.client && window.localStorage.getItem(KEY) === 'depth') return 'depth'
+    if (!import.meta.client) return null
+    const raw = window.localStorage.getItem(KEY)
+    return raw && (READING_LAYOUTS as readonly string[]).includes(raw) ? (raw as ReadingLayout) : null
   } catch {
     // Storage blocked: the picker still works for this visit.
+    return null
   }
-  return 'accordion'
 }
 
 export const useReadingLayoutStore = defineStore('readingLayout', () => {
   const session = useSessionStore()
   const { shelfOwnerId } = useRuntimeConfig().public
-  const enabled = computed(() => isShelfOwner(session.member?.id, shelfOwnerId))
-  const layout = ref(read())
+  const owner = computed(() => isShelfOwner(session.member?.id, shelfOwnerId))
+  const stored = ref<ReadingLayout | null>(readStored())
+  const layout = computed<ReadingLayout>(() => stored.value ?? defaultReadingLayout(owner.value))
 
   function set(next: ReadingLayout) {
-    if (!enabled.value) return
-    layout.value = next
+    stored.value = next
     try {
       window.localStorage.setItem(KEY, next)
     } catch {
@@ -33,5 +43,15 @@ export const useReadingLayoutStore = defineStore('readingLayout', () => {
     }
   }
 
-  return { enabled, layout, set }
+  /** Back to this member's default (clear the device key). */
+  function reset() {
+    stored.value = null
+    try {
+      window.localStorage.removeItem(KEY)
+    } catch {
+      // The in-memory default still applies.
+    }
+  }
+
+  return { layout, set, reset }
 })

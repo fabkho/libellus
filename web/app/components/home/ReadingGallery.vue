@@ -2,12 +2,12 @@
 import { clothOf, glowOf } from '#layers/ui/app/utils/cloth'
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressOf, progressReachedEnd } from '~/data/progress'
-import type { ReadingLayout } from '~/stores/readingLayout'
+import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { FriendsGroup } from '~/utils/friendsNames'
 
 const props = defineProps<{
   entries: readonly LibraryEntry[]
-  layout: ReadingLayout
+  layout: ReadingGalleryLayout
   friends: Readonly<Record<string, FriendsGroup>>
 }>()
 const emit = defineEmits<{ together: [entry: LibraryEntry] }>()

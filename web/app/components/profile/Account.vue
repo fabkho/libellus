@@ -1,15 +1,15 @@
 <script setup lang="ts">
-// The Account group on Settings: the address over Photo, Name, Dark mode, Language, Ebooks, Import
+// The Account group on Settings: the address over Photo, Name, Language, Ebooks, Import
 // books, Edit book (the owner's), Install app, Check for new version and Contact. Photo and Name
 // ask the page to open their existing sheets. Signing out and deleting account are the separate end
 // group (Session.vue); owner rows are in Owner.vue; the version line is at the foot of the page.
+// Appearance and Home choices (Theme, Glass, Reading cards) live in Customization.vue.
 // Edit book (the owner's account only, stores/ownerBook.ts), after Import books: a shared Catalogue
 // Book by ISBN, with its cover and facts edited for every member.
 import { useAppUpdateStore, type UpdateResult } from '~/stores/appUpdate'
 import { useAvatarStore } from '~/stores/avatar'
 import { useEbooksStore } from '~/stores/ebooks'
 import { useSessionStore } from '~/stores/session'
-import { useThemeStore } from '~/stores/theme'
 import { isShelfOwner } from '~/utils/shelfOwner'
 
 const emit = defineEmits<{ photo: []; name: [] }>()
@@ -17,14 +17,9 @@ const { t } = useI18n()
 const session = useSessionStore()
 const isOwner = computed(() => isShelfOwner(session.member?.id, useRuntimeConfig().public.shelfOwnerId))
 const avatar = useAvatarStore()
-const theme = useThemeStore()
 const online = useOnline()
 onMounted(() => void avatar.load())
 
-const isDark = computed({
-  get: () => theme.theme === 'dark',
-  set: (dark: boolean) => dark !== (theme.theme === 'dark') && theme.toggle(),
-})
 const installApp = useInstallHint()
 
 // A new release of the installed app: the row looks now, and says what it found under the rows.
@@ -82,7 +77,6 @@ const contacting = ref(false)
       <UiRow as="button" icon="pencil" :label="t('account.name')" chevron data-testid="profile.name" @click="emit('name')">
         <span :class="session.member?.name ? 'text-ink-muted' : 'text-ink-faint'" data-testid="profile.nameValue">{{ session.member?.name ?? t('account.nameNone') }}</span>
       </UiRow>
-      <UiSwitchRow v-model="isDark" :icon="isDark ? 'moon' : 'sun'" :label="t('profile.account.theme')" testid="profile.theme" />
       <ProfileLanguage />
       <ProfileReadingGoal />
       <UiRow v-if="ebooks.supported" to="/ebooks" icon="ebook" :label="t('profile.account.ebooks')" chevron data-testid="profile.ebooks">

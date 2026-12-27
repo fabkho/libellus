@@ -4,9 +4,9 @@
  *
  * - The stored preference is `null | 'light' | 'dark'`. `null`, the default,
  *   follows the device's appearance.
- * - The switch shows two states only, Light and Dark. Its first tap stores the
- *   opposite of what is showing right now; every later tap flips. There is no
- *   way back to `null` from the interface.
+ * - The interface offers System, Light and Dark. System clears the stored
+ *   preference (the device decides again); Light and Dark store the choice.
+ *   (The old switch's nextPreference stays for callers that toggle.)
  *
  * The preference is a setting of this device, not of the member: it lives in
  * local storage, never in Supabase, and deliberately outside the `libellus.`
@@ -16,6 +16,9 @@
 
 export type Theme = 'light' | 'dark'
 export type ThemePreference = Theme | null
+/** The segmented control's values; `system` means no stored preference. */
+export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
+export type ThemePreferenceOption = (typeof THEME_PREFERENCES)[number]
 
 /** The local-storage key. Not under `libellus.`: sign-out keeps it. */
 export const THEME_KEY = 'libellus-theme'
@@ -27,6 +30,17 @@ export type ThemeColors = Record<Theme, string>
 export type ThemeStorage = {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
+  removeItem: (key: string) => void
+}
+
+/** What the segmented option means: `system` is no stored preference. */
+export function preferenceFromOption(option: ThemePreferenceOption): ThemePreference {
+  return option === 'system' ? null : option
+}
+
+/** The segmented option that shows a stored preference. */
+export function optionFromPreference(preference: ThemePreference): ThemePreferenceOption {
+  return preference ?? 'system'
 }
 
 /** What a stored string means; anything unknown is no preference. */
@@ -57,11 +71,12 @@ export function readPreference(storage: ThemeStorage): ThemePreference {
   }
 }
 
-export function writePreference(storage: ThemeStorage, preference: Theme): void {
+export function writePreference(storage: ThemeStorage, preference: ThemePreference): void {
   try {
-    storage.setItem(THEME_KEY, preference)
+    if (preference === null) storage.removeItem(THEME_KEY)
+    else storage.setItem(THEME_KEY, preference)
   } catch {
-    // Not persisted, but the switch still works for this visit.
+    // Not persisted, but the setting still works for this visit.
   }
 }
 

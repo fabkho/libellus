@@ -1,0 +1,144 @@
+html[data-idea="3"] .section {
+  margin-top: 21px;
+  gap: 9px;
+}
+
+html[data-idea="3"] .tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+html[data-idea="3"] .tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 74px;
+  padding: 11px 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+html[data-idea="3"] .tile input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+html[data-idea="3"] .tile:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+html[data-idea="3"] .tile:has(:checked) {
+  color: var(--color-accent-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+html[data-idea="3"] .mark {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+html[data-idea="3"] .tick {
+  position: absolute;
+  display: none;
+  place-items: center;
+  top: 7px;
+  right: 7px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: var(--color-on-ink);
+  background: var(--color-accent);
+}
+
+html[data-idea="3"] :checked ~ .tick { display: grid; }
+html[data-idea="3"] .tick .mark { width: 12px; height: 12px; stroke-width: 3; }
+html[data-idea="3"] [aria-labelledby="readingLayout"] .tile { padding: 18px 4px 10px; gap: 9px; }
+html[data-idea="3"] .layout-art { width: 86px; max-width: 92%; height: 67px; }
+
+/* The same warm and cool shapes behind a progressively more opaque floating panel. */
+html[data-idea="3"] .sample {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  background:
+    radial-gradient(circle at 12px 9px, #df8253 8px, transparent 9px),
+    radial-gradient(circle at 34px 16px, #6aaed1 9px, transparent 10px);
+}
+
+html[data-idea="3"] .sample::after {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border: 1px solid rgb(255 246 230 / .35);
+  border-radius: var(--radius-pill);
+  background: rgb(255 246 230 / .14);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+html[data-idea="3"] .sample.medium::after {
+  background: rgb(53 48 43 / .56);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+html[data-idea="3"] .sample.off::after {
+  background: #373430;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-idea="3"] .tile:disabled {
+  cursor: default;
+  background: transparent;
+  border: 1px dashed var(--color-hairline-strong);
+  box-shadow: none;
+  color: var(--color-ink-faint);
+  font-size: var(--text-footnote);
+  font-weight: 400;
+  gap: 4px;
+  padding: 9px 2px;
+}
+
+html[data-idea="3"] .tile:disabled .mark { width: 19px; height: 19px; }
+html[data-idea="3"] .badge {
+  border-radius: var(--radius-pill);
+  padding: 1px 7px;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  background: var(--color-fill);
+}
+
+html[data-idea="3"] .reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 11px auto 0;
+  padding: 0 12px;
+  min-height: var(--size-touch);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+html[data-idea="3"] .reset .mark { width: 16px; height: 16px; }

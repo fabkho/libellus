@@ -52,22 +52,25 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
     ['settings.friendsHeading', en.friends.section],
     ['settings.shareHeading', en.sharing.title],
     ['settings.accountHeading', en.profile.account.title],
+    ['settings.customizationHeading', en.settings.customizationHeading],
   ] as const) {
     await expect(page.getByTestId(testid)).toHaveText(copy)
     await expect(page.getByTestId(testid)).toHaveJSProperty('tagName', 'H2')
   }
 
   // No Owner section exists at all for another member.
-  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.session'])
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.customization', 'settings.session'])
   await expect(page.getByTestId('settings.owner')).toHaveCount(0)
   for (const testid of ['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glass', 'profile.readingLayout']) await expect(page.getByTestId(testid)).toHaveCount(0)
+  await expect(page.getByTestId('settings.customizationHeading')).toHaveText(en.settings.customizationHeading)
+  expect(await rowIds(page, 'settings.customization')).toEqual(['profile.customization'])
 
   expect(await rowIds(page, 'settings.friends')).toEqual(['profile.friendsRow', 'profile.people', 'profile.followLink', 'profile.privacy', 'profile.friendsTab'])
   expect(await rowIds(page, 'settings.share')).toEqual(['profile.readingPage', 'profile.links', 'profile.socialLinks'])
   expect(await rowIds(page, 'settings.session')).toEqual(['profile.signOut', 'profile.delete'])
 
   const account = await rowIds(page, 'settings.account')
-  const expectedAccount = ['profile.photo', 'profile.name', 'profile.theme', 'profile.language', 'profile.readingGoal']
+  const expectedAccount = ['profile.photo', 'profile.name', 'profile.language', 'profile.readingGoal']
   const ebooksSupported = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function')
   if (ebooksSupported) expectedAccount.push('profile.ebooks')
   expectedAccount.push('profile.import')
@@ -88,31 +91,30 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   await expect(page.getByTestId('legal.links')).toBeVisible()
 })
 
-test('direct Ebooks and Import entries fall back to Settings', async ({ page }) => {
+test('direct Ebooks, Import and Customization entries fall back to Settings', async ({ page }) => {
   await signedIn(page)
   for (const [path, title, back] of [
     ['/ebooks', 'ebooks.title', 'ebooks.back'],
     ['/import', 'import.title', 'import.back'],
+    ['/profile/customization', 'customization.title', 'customization.back'],
   ]) {
     await expectDirectBack(page, path, title, back)
   }
 })
 
-test('the owner gets the Owner group between Account and the session rows', async ({ page }) => {
+test('the owner gets the Owner group between Customization and the session rows', async ({ page }) => {
   test.slow()
   await recordedShelf(page)
   await signedInAsOwner(page)
   await page.goto('/profile/settings')
   await expect(page.getByTestId('settings.title')).toHaveText(en.settings.title)
 
-  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.owner', 'settings.session'])
+  expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.customization', 'settings.owner', 'settings.session'])
   await expect(page.getByTestId('settings.ownerHeading')).toHaveText(en.settings.owner)
   await expect(page.getByTestId('settings.ownerHeading')).toHaveJSProperty('tagName', 'H2')
-  expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glassRow', 'profile.readingLayoutRow'])
-  await expect(page.getByTestId('profile.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
-  await page.getByTestId('profile.readingLayout.depth').click()
-  await page.reload()
-  await expect(page.getByTestId('profile.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
+  expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback'])
+  await expect(page.getByTestId('profile.glassRow')).toHaveCount(0)
+  await expect(page.getByTestId('profile.readingLayoutRow')).toHaveCount(0)
   for (const [path, title, back] of [
     ['/profile/errors', 'errors.title', 'errors.back'],
     ['/profile/waitlist', 'waitlist.title', 'waitlist.back'],
