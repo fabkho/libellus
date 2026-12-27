@@ -6,6 +6,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import android.window.SplashScreenView;
 
 import androidx.browser.customtabs.CustomTabsClient;
@@ -25,21 +27,46 @@ import java.time.Instant;
  * later; Chrome's window then covers the rest. So that the animation is seen to its end, a start from
  * the launcher icon waits for it: the splash is kept up until the animation has played (the exit
  * listener below), warming Chrome up meanwhile, and only then is the Trusted Web Activity started.
- * The system splash is not faded or removed after the animation: it stays up while Chrome starts and
- * draws its own copy of the bitmap (drawable/splash.png, transferred by androidbrowserhelper 2.8.0),
- * and is removed only once this activity stops, by which point Chrome's splash is on screen.
+ * The system splash stays up until the launcher's own splash view has drawn too, then fades into it,
+ * so the handover is invisible instead of showing a blank frame.
  * A start with a link, a shortcut or a share (the intent carries data or extras) does not wait.
  */
 public class LauncherActivity
         extends com.google.androidbrowserhelper.trusted.LauncherActivity {
     /** The longest the splash may hold the launch, whatever the system reports. */
     private static final long MAX_HOLD_MS = 1100;
+    /** How long to wait for the launcher's own splash view to draw before removing the system one. */
+    private static final long CONTENT_DRAW_TIMEOUT_MS = 250;
+    /** Short cross-fade from the system splash to the launcher's own static splash view. */
+    private static final long SPLASH_FADE_MS = 150;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mRemoveSplash = new Runnable() {
+        @Override
+        public void run() {
+            removeSplashView();
+        }
+    };
+    private final Runnable mFadeSplash = new Runnable() {
+        @Override
+        public void run() {
+            fadeSplashView();
+        }
+    };
+    private final Runnable mRemoveSplashFailsafe = new Runnable() {
+        @Override
+        public void run() {
+            removeSplashView();
+        }
+    };
     private boolean mHeld;
     private boolean mLaunched;
+    private boolean mContentDrawn;
+    private boolean mSplashCleared;
     private boolean mSplashRemoved;
     private SplashScreenView mSplashView;
+    private ViewTreeObserver mPreDrawObserver;
+    private ViewTreeObserver.OnPreDrawListener mPreDrawListener;
 
     @Override
     protected boolean shouldLaunchImmediately() {
@@ -65,12 +92,16 @@ public class LauncherActivity
 
     private void holdSplashUntilAnimationEnds(SplashScreenView view) {
         mSplashView = view;
-        if (mSplashRemoved) {
+        if (mSplashCleared) {
             // Released already (for example by MAX_HOLD); remove this view too.
             removeSplashView();
             return;
         }
-        if (mLaunched) return;
+        if (mLaunched) {
+            // MAX_HOLD launched before the exit listener arrived; remove once content has drawn.
+            if (mContentDrawn) mHandler.post(mFadeSplash);
+            return;
+        }
         long remaining = 0;
         Instant start = view.getIconAnimationStart();
         Duration length = view.getIconAnimationDuration();
@@ -88,15 +119,58 @@ public class LauncherActivity
         }
         mLaunched = true;
         launchTwa();
+        awaitContentDraw();
+    }
+
+    private void awaitContentDraw() {
+        final View decor = getWindow().getDecorView();
+        decor.postInvalidateOnAnimation();
+        decor.invalidate();
+        mPreDrawObserver = decor.getViewTreeObserver();
+        mPreDrawListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                mContentDrawn = true;
+                removePreDrawListener();
+                // Let this frame draw under the system splash, then fade the splash out.
+                mHandler.post(mFadeSplash);
+                return true;
+            }
+        };
+        mPreDrawObserver.addOnPreDrawListener(mPreDrawListener);
+        mHandler.postDelayed(mRemoveSplashFailsafe, CONTENT_DRAW_TIMEOUT_MS);
+    }
+
+    private void fadeSplashView() {
+        final SplashScreenView view = mSplashView;
+        if (view == null || mSplashCleared) {
+            removeSplashView();
+            return;
+        }
+        mSplashCleared = true;
+        view.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction(mRemoveSplash).start();
+    }
+
+    private void removePreDrawListener() {
+        if (mPreDrawListener != null && mPreDrawObserver != null && mPreDrawObserver.isAlive()) {
+            mPreDrawObserver.removeOnPreDrawListener(mPreDrawListener);
+        }
+        mPreDrawListener = null;
+        mPreDrawObserver = null;
     }
 
     private void removeSplashView() {
-        if (mSplashRemoved) return;
-        mSplashRemoved = true;
-        mHandler.removeCallbacksAndMessages(null);
+        mSplashCleared = true;
+        mHandler.removeCallbacks(mRemoveSplash);
+        mHandler.removeCallbacks(mFadeSplash);
+        mHandler.removeCallbacks(mRemoveSplashFailsafe);
+        removePreDrawListener();
         SplashScreenView view = mSplashView;
         mSplashView = null;
-        if (view != null) view.remove();
+        if (view != null && !mSplashRemoved) {
+            mSplashRemoved = true;
+            view.remove();
+        }
     }
 
     /** Starts Chrome's process and its Custom Tabs service while the splash plays. */
@@ -115,13 +189,8 @@ public class LauncherActivity
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
-        removeSplashView();
-    }
-
-    @Override
     protected void onDestroy() {
+        mHandler.removeCallbacksAndMessages(null);
         removeSplashView();
         super.onDestroy();
     }

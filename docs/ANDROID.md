@@ -39,7 +39,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | --- | --- |
 | `android/origin.txt` | **The one place the app's address lives** (`https://betterreads.de`). |
 | `android/scripts/twa-manifest.mjs` | Writes `twa-manifest.json` (Bubblewrap's input) from `origin.txt`: package, names, colours, shortcuts, share target, version. The shell's choices are here. |
-| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.8.0 via `patch-project.mjs`), committed. |
+| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.7.4), committed. |
 | `android/overlay/` | What the shell adds to it: the animated splash, the themes, the icon's layers (`res/`), the launcher activity (`java/`). Bubblewrap rewrites `res/` and the Java on every update, so these are copied back in. |
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme, adaptive icon, launcher activity, overlay) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
@@ -64,7 +64,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 - minSdk 26 (Android 8): adaptive icons and vector drawables everywhere, no legacy PNG icons. Target and
   compile SDK 36.
 - Notifications delegation off: the app sends none. "Site settings" on (`enableSiteSettingsShortcut`),
-  which the PWA has no use for, but `androidbrowserhelper` 2.8.0 crashes at launch with
+  which the PWA has no use for, but `androidbrowserhelper` 2.7.4 crashes at launch with
   `Component class …ManageDataLauncherActivity does not exist` when it is off. It gives Android's
   *Storage → Manage space* a way into Chrome's site settings.
 - Fallback when the site does not vouch for the key: a Custom Tab (`fallbackType: customtabs`).
@@ -104,7 +104,7 @@ Tooling used (all current when this was written, 2 Nov 2026, except where noted)
 
 | | |
 | --- | --- |
-| Bubblewrap | `@bubblewrap/cli` **1.27.0** (latest). Pins the rest: Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, `androidbrowserhelper` **2.8.0** (Bubblewrap 1.27 writes 2.7.4; `patch-project.mjs` moves it to 2.8.0, which fixes the splash-image transfer on Chrome 152+, issue #623 / PR #648). Gradle 9.8 and AGP 9 exist but are not what Bubblewrap generates for; they were not forced on it. |
+| Bubblewrap | `@bubblewrap/cli` **1.27.0** (latest). Pins the rest: Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, `androidbrowserhelper` **2.7.4** (latest). Gradle 9.8 and AGP 9 exist but are not what Bubblewrap generates for; they were not forced on it. |
 | JDK | OpenJDK **17.0.20** (`brew install openjdk@17`; Bubblewrap's own choice, AGP 8.9 supports 17–21). |
 | Android SDK | platform **36**, build-tools **36.1.0**, command-line tools 15641748 (`docs/TESTING.md` sets the SDK up for the emulator). |
 | Node / pnpm | Node 24, pnpm 12. |
@@ -124,11 +124,11 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.73.0`, base versionCode
-  `1·10000 + 73·100 + 0 = 17300`), so a newer web release is always a newer APK, which Android needs to
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.72.1`, base versionCode
+  `1·10000 + 72·100 + 1 = 17201`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
-  The current shell is `1.73.0` (`17300`; the second APK of 1.72.1 was `17202`).
+  The current shell is that second APK of `1.72.1` (`17202`).
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -254,17 +254,14 @@ until that entry is live the Play-installed app opens with Chrome's address bar.
    for `betterreads.de` (Android checks at install; `adb shell pm verify-app-links --re-verify de.betterreads.app`
    asks again). Without it a `https://betterreads.de/…` link opens in Chrome, as on the emulator below.
 4. Check the splash handover once on the phone: `adb logcat -s SplashScreenStrategy` after a launch
-   should **not** say `Failed to transfer splash image` (2.8.0 no longer does on the emulator either;
-   see the splash notes).
+   should **not** say `Failed to transfer splash image` (see the splash notes: on the emulator,
+   unverified, it did).
 
 ### On the emulator, without the deploy
 
 Chrome has a command-line flag that skips the verification for one origin. With it the emulator behaves
 like a verified phone as far as the address bar goes (`docs/TESTING.md` has the rest of the emulator
-setup; Chrome prints a *"Chrome is loading flags from a command-line file"* banner). On Chrome 159 the
-flag logs `cr_ChromeOriginVerifier: Verification skipped for https://betterreads.de`, the app opens
-full screen in `TranslucentCustomTabActivity` without an address bar, and Chrome still shows its own
-"Running in Chrome" snackbar after the page paints:
+setup; Chrome prints a *"Chrome is loading flags from a command-line file"* banner):
 
 ```sh
 adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run --disable-digital-asset-link-verification-for-url=\"https://betterreads.de\"" > /data/local/tmp/chrome-command-line'
@@ -294,59 +291,47 @@ bare `Theme.Translucent.NoTitleBar` was) makes Android 12+ **suppress the system
 animated icon altogether: the launch shows only the transparent window (night room, or blank) and then
 Chrome's own launch icon. Keep the theme opaque so the system draws the splash and calls the exit listener.
 
-What is true, measured on the emulator (Pixel 9 image, Android 17, Chrome 159, software GPU: slower than
+What is true, measured on the emulator (Pixel 9 image, Android 17, Chrome 156, software GPU: slower than
 a phone, so only the shape matters):
 
 - **The animation is the system's, and the system takes the splash down when the launcher activity has
-  drawn its first frame** (`am start` reported 150–250 ms), not when the animation ends, and Chrome's
+  drawn its first frame** (`am start` reported 150–240 ms), not when the animation ends, and Chrome's
   window then covers it. Without more, the splash was on screen about 0.35 s and the 1000 ms animation
   never finished. The shell's `LauncherActivity` therefore **keeps the splash up until the animation has
   played** (the splash screen exit listener), warms Chrome's process up meanwhile, and only then starts
-  the Trusted Web Activity. A start from a link, a shortcut or a share (the intent carries data or
-  extras) does not wait. Cost: up to about 0.8 s on top of the launch (the splash window measured
-  0.8–1.0 s on the emulator); the page's first paint did not move beyond the noise between runs,
-  because Chrome starts during the splash instead of after it. To trade the animation for speed, make
-  `shouldLaunchImmediately` in `overlay/java/LauncherActivity.java` return `true`.
-- **No alpha cross-fade of the system splash.** On Android 12+ the animated icon is a separate
-  `SurfaceView` inside `SplashScreenView`, and `SplashScreenView.alpha` fades that surface and the
-  night-room background at different rates: the 150 ms cross-fade in 17202 produced a glow brightness
-  pulse at the handover. In 17300 the system splash is **not** faded and not removed when the animation
-  ends: it stays up while `launchTwa()` starts Chrome, and is removed once, guarded, in `onStop` /
-  `onDestroy` (when this activity is gone and Chrome's own window is up). The launcher's own opaque
-  `drawable/splash.png` view from `androidbrowserhelper` sits underneath the system splash and is never
-  seen.
-- **`androidbrowserhelper` 2.8.0 transfers the splash image to Chrome.** 2.7.4 failed on Chrome 152+
-  (`SplashScreenStrategy: Failed to transfer splash image`; missing FileProvider read grant, issue #623);
-  2.8.0 carries the fix (PR #648, `grantUriPermission` for the FileProvider URI). On 17300 the logcat
-  after a cold launch has no `Failed to transfer splash image` line, and once `LauncherActivity` stops
-  Chrome shows the transferred `drawable/splash.png` (the same static mark on the night room) and fades
-  it out over 300 ms (`splashScreenFadeOutDuration`). Chrome's window is then opaque: the web page
-  replaces the fade.
-- **What the 17300 cold launch looks like on the emulator** (frame analysis, 1080×2424, `/tmp/splash-17300-*`):
-  the 1000 ms AVD animation plays to its last frame; the static mark holds unchanged through the system
-  splash and Chrome's transferred splash; no upward brightness jump at the handover (ROI center mean
-  18.9 → 17.2 → 14.0 → 8.3 as Chrome's splash fades to the night room); no black frame at the cut and
-  no second splash surface popping in: the same static mark continues
-  into Chrome's transferred splash. After Chrome's 300 ms splash fade the emulator has a **~0.2 s dark
-  night-room gap before the web page's first paint** (frames at 2.82–2.91 s, page from 3.15 s; cold
-  Chrome, software-rendered emulator). That gap is Chrome/page paint timing, not the system splash or
-  the shell's own view; on a phone Chrome's splash is expected to cover it, which is what the owner
-  check on the phone is for. A hard cut to the local `splash.png` at animation end (no hold, no
-  cross-fade) was also tested and left a 1-frame black flash at the cut plus the same end gap, so it is
-  not used.
+  the Trusted Web Activity. The system splash is cross-faded out over 150 ms and removed only once
+  the launcher's own splash view (`drawable/splash.png`) has drawn its first frame, via a pre-draw
+  listener on the decor view with a 250 ms failsafe: removing it right after `launchTwa()` left 1–2
+  blank night-room frames between the animated splash and the static one (~33 ms at 60 fps; frames at
+  1.741–1.759 s, static logo from 1.776 s), which on a phone looked like the logo blinking. A start
+  from a link, a shortcut or a share does not wait (its intent carries data or extras). Cost: up to
+  about 0.8 s on top of the launch (the splash window measured 0.8 s on
+  the emulator); the page's first paint did not move beyond the noise between runs (4.8 s both
+  ways, cold Chrome, slow emulator), because Chrome starts during the splash instead of after it. To trade
+  the animation for speed, make `shouldLaunchImmediately` in `overlay/java/LauncherActivity.java` return `true`.
 - **The window opens over the first ~300 ms of the animation** (the system's launch transition), so
   the animation starts 120 ms late: the first beat would be played to nobody. Tuned by eye on the
   emulator; worth one look on the phone.
+- **The animation ends at the icon**: after it, the screen is the night room and the mark at rest, and
+  nothing moves until Chrome's window replaces it. **Chrome's window is not ours**: on the emulator
+  there was a dark gap of about 0.7 s (Chrome's window before it has drawn anything) and then Chrome's own
+  launch frame, the web manifest's icon on `background_color`, until the page paints (the live site's
+  manifest still serves the old plum-tile icons; the next deploy brings the mark alone,
+  `design/icons/app/README.md`). `androidbrowserhelper` is meant to close that gap by handing Chrome our
+  splash image (`drawable/splash.png`, the last frame) to show on the night room at once, but **Chrome
+  refused the transfer** here (`Failed to transfer splash image`; verification skipped by the flag, so
+  it may well accept it for a verified app: owner step 4 above). If it does, the mark stays still on the
+  night room from the splash to the page, which is the best a TWA can do.
 - **Below Android 12** (API 26–30; not tested, no image) there is no system splash animation: the window
   background is the night room, then the launcher's own splash view (`splash.png`, the last frame,
   static), then Chrome's. The animation cannot be
   longer than 1000 ms or loop, and nothing the shell draws can stay up until the page paints: Chrome's
-  window is on top by then. The brand motion's third wordmark beat (the app fading in) is the web
+  window is on top by then. The brand motion's third beat (the wordmark, the app fading in) is the web
   page's own and starts when the page paints.
 
 ## Checked on the emulator
 
-Emulator: `libellus-pixel` (Pixel 9, Android 17 / API 37, Google Play image, Chrome 159), release APK,
+Emulator: `libellus-pixel` (Pixel 9, Android 17 / API 37, Google Play image, Chrome 156), release APK,
 Chrome's verification skipped by the flag above, the live site (signed out).
 
 | Check | Result |
@@ -368,7 +353,7 @@ Not checked: a real phone, a verified origin, signed-in screens (voice messages,
 The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
 listing images (`docs/play/`, subject to owner review), the listing texts and
 the App content answers (below), and the public deletion page `/delete-account` the Data safety form
-asks for (`docs/legal-checklist.md`). The shell is at `1.73.0` (`versionCode` 17300).
+asks for (`docs/legal-checklist.md`). The shell is at `1.72.1` (`versionCode` 17202).
 
 ### The tracks, and the 12 testers
 
@@ -417,7 +402,7 @@ earning money: re-declare if the app ever does (affiliate links, #213).
    reset in Play Console → App integrity; a new app is not needed.
 3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
    accept the declarations.
-4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.73.0-17300.aab`
+4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.72.1-17202.aab`
    (and the APK for sideloading).
 5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
    `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
