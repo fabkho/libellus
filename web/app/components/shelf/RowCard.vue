@@ -9,8 +9,11 @@
 // finger and lets the page scroll on; a Book tapped breaks out to the whole
 // screen (ShelfRow).
 //
-// The card keeps its size (18rem) whatever is in it, so nothing shifts when
-// the row arrives. The row appears with its intro and no loading step of
+// The card keeps its size (22rem) whatever is in it, so nothing shifts when
+// the row arrives. Regal's row scales the 3D books and camera from the card's
+// height (`pxPerMetre` = height / view height), so the taller card is what makes
+// the row larger; no transform or crop of its own.
+// The row appears with its intro and no loading step of
 // ours: the owner's screens have already warmed Regal's chunk, the library file
 // and the first Spines (useShelfPreload); anyone's card warms its own when it
 // mounts. While nothing is drawn the card is its plain surface: no slabs, no
@@ -131,6 +134,6 @@ onErrorCaptured((error) => {
 
 <style scoped>
 .card {
-  height: 18rem;
+  height: 22rem;
 }
 </style>
