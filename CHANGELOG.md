@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.74.0](https://github.com/fabkho/libellus/compare/v1.73.0...v1.74.0) (2026-12-27)
+
+
+### Features
+
+* **profile:** enlarge the 3D shelf row card ([56dd221](https://github.com/fabkho/libellus/commit/56dd22160620f4876d556ed865a51db9801bde85))
+* **profile:** enlarge the horizontal 3D shelf row card to 22rem ([4300424](https://github.com/fabkho/libellus/commit/4300424db4d0ae7982715d8498b5a08c4d60eeab))
+
+
+### Fixes
+
+* **android:** 2.8.0 splash transfer and seamless handover ([#777](https://github.com/fabkho/libellus/issues/777)) ([804722b](https://github.com/fabkho/libellus/commit/804722b16a96cdd9e6f09c702e2e41aa0c52d4cc))
+* **android:** remove the one-frame blink after the boot splash ([#774](https://github.com/fabkho/libellus/issues/774)) ([d7bc075](https://github.com/fabkho/libellus/commit/d7bc0756733a03af372926816dfc5cc0d57dde35))
+
 ## [1.73.0](https://github.com/fabkho/libellus/compare/v1.72.1...v1.73.0) (2026-12-27)
 
 
