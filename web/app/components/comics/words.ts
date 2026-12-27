@@ -32,6 +32,22 @@ export interface ComicReaderWords {
   pageRange: string
   pageSingle: string
   pageLabel: string
+  pageSlider: string
+  contents: string
+  contentsNone: string
+  contentsPage: string
+  search: string
+  searchPlaceholder: string
+  searchClose: string
+  searchClear: string
+  searchCancel: string
+  searchIdle: string
+  searchNone: string
+  searchNoneDetail: string
+  searchFromStart: string
+  searchCount: string
+  searchNoText: string
+  searchNoTextDetail: string
   cover: string
   pairing: string
   pairingCover: string
@@ -77,6 +93,22 @@ export const COMIC_MESSAGE_KEYS = {
   pageRange: 'comics.page.range',
   pageSingle: 'comics.page.single',
   pageLabel: 'comics.page.label',
+  pageSlider: 'comics.page.slider',
+  contents: 'comics.contents.label',
+  contentsNone: 'comics.contents.none',
+  contentsPage: 'comics.contents.page',
+  search: 'comics.search.label',
+  searchPlaceholder: 'comics.search.placeholder',
+  searchClose: 'comics.search.close',
+  searchClear: 'comics.search.clear',
+  searchCancel: 'comics.search.cancel',
+  searchIdle: 'comics.search.idle',
+  searchNone: 'comics.search.none',
+  searchNoneDetail: 'comics.search.noneDetail',
+  searchFromStart: 'comics.search.fromStart',
+  searchCount: 'comics.search.count',
+  searchNoText: 'comics.search.noText',
+  searchNoTextDetail: 'comics.search.noTextDetail',
   cover: 'comics.cover',
   pairing: 'comics.pairing.label',
   pairingCover: 'comics.pairing.cover',
@@ -137,6 +169,22 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   pageRange: 'Pages {start}–{end} of {count}',
   pageSingle: 'Page {page} of {count}',
   pageLabel: 'Page {page}',
+  pageSlider: 'Page slider',
+  contents: 'Contents',
+  contentsNone: 'This PDF has no contents.',
+  contentsPage: 'p. {page}',
+  search: 'Search',
+  searchPlaceholder: 'Search in this PDF',
+  searchClose: 'Close search',
+  searchClear: 'Clear search',
+  searchCancel: 'Cancel',
+  searchIdle: 'Type at least two letters to search this PDF.',
+  searchNone: 'No matches',
+  searchNoneDetail: 'Nothing in this PDF matches “{query}”.',
+  searchFromStart: 'From the beginning',
+  searchCount: 'Matches: {count}',
+  searchNoText: 'This PDF has no searchable text.',
+  searchNoTextDetail: 'It looks like a scanned or image-only PDF, so there are no words to search.',
   cover: 'Cover',
   pairing: 'Page pairing',
   pairingCover: 'Cover alone',

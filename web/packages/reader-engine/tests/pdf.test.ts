@@ -16,7 +16,12 @@ import type {
   ReaderErrorCode,
   SourceRect,
 } from '@libellus/reader-engine/types'
-import { createPdfAdapter } from '../src/formats/pdf/adapter'
+import {
+  MAX_PDF_OUTLINE_DEPTH,
+  MAX_PDF_OUTLINE_ITEMS,
+  MAX_PDF_OUTLINE_LABEL_CHARS,
+  createPdfAdapter,
+} from '../src/formats/pdf/adapter'
 import { readerError } from '../src/formats/pdf/errors'
 import { createPdfRangeTransport, type PdfRangeBase } from '../src/formats/pdf/range'
 import { createBrowserPdfRuntime, PDF_OPEN_TIMEOUT_MS } from '../src/formats/pdf/runtime'
@@ -1350,5 +1355,248 @@ describe('in-flight cancellation, close and lease disposal', () => {
     expect(cleanupCount.value).toBe(2)
     await doc.close()
     expect(cleanupCount.value).toBe(8)
+  })
+})
+
+
+describe('bounded PDF outline resolver', () => {
+  const stubPage = (): PdfPageLike => ({
+    view: [0, 0, 600, 900],
+    rotate: 0,
+    userUnit: 1,
+    getViewport({ scale }) {
+      return { width: 600 * scale, height: 900 * scale, transform: [scale, 0, 0, -scale, 0, 900 * scale] }
+    },
+    render() {
+      return { promise: Promise.resolve(), cancel() {} }
+    },
+    getTextContent: async () => ({ items: [] }),
+    cleanup() {},
+  })
+
+  const openWith = async (doc: PdfDocumentLike) => {
+    const runtime: PdfRuntime = {
+      openTimeoutMs: 500,
+      async loadPdfJs() {
+        const pdfjs: PdfJsModule = {
+          PDFDataRangeTransport: FakeRangeBase,
+          PDFWorker: class {
+            destroy(): void {}
+          },
+          getDocument() {
+            return { promise: Promise.resolve(doc), destroy: async () => {} }
+          },
+        }
+        return pdfjs
+      },
+      createWorkerPort() {
+        return { raw: {}, onFailure: () => () => {}, terminate: () => {} }
+      },
+      createPdfWorker: () => ({ worker: {}, destroy() {} }),
+      createCanvas(width, height) {
+        return { canvas: { width, height }, context: {} }
+      },
+    }
+    const adapter = createPdfAdapter(runtime)
+    const bytes = fixture('linearized.pdf')
+    const manifest = await adapter.inspect(memoryLocalBytes(bytes), context())
+    const opened = await adapter.open(memoryLocalBytes(bytes), { ...manifest, pageCount: doc.numPages }, context())
+    return opened
+  }
+
+  it('flattens nested entries, resolves string and array destinations, and skips unresolved or blank entries', async () => {
+    const ref1 = { num: 1 }
+    const ref2 = { num: 2 }
+    const refBad = { num: 99 }
+    const doc: PdfDocumentLike = {
+      numPages: 4,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        return [
+          {
+            title: '  Chapter\n  One  ',
+            dest: 'ch1',
+            items: [
+              { title: 'Section A', dest: [ref2, { name: 'Fit' }] },
+              { title: 'Unresolved string', dest: 'missing' },
+              { title: 'Unresolved ref', dest: [refBad] },
+              { title: '   ', dest: [0] },
+              { title: 'Out of range', dest: [99] },
+              {
+                title: 'Orphan',
+                items: [{ title: 'Child of orphan', dest: [0] }],
+              },
+            ],
+          },
+          { title: 'Chapter Two', dest: [2] },
+          { title: 'Named numeric', dest: 'numeric' },
+          { title: 'Missing string method', dest: 123 },
+          null,
+        ]
+      },
+      async getDestination(id) {
+        if (id === 'ch1') return [ref1, { name: 'XYZ' }]
+        if (id === 'numeric') return [3]
+        return null
+      },
+      async getPageIndex(ref) {
+        if (ref === ref1) return 1
+        if (ref === ref2) return 2
+        if (ref === refBad) throw new Error('bad page ref')
+        return -1
+      },
+    }
+    const opened = await openWith(doc)
+    const outline = await opened.outline!()
+    expect(outline).toEqual([
+      { label: 'Chapter One', page: 1, depth: 0 },
+      { label: 'Section A', page: 2, depth: 1 },
+      { label: 'Child of orphan', page: 0, depth: 2 },
+      { label: 'Chapter Two', page: 2, depth: 0 },
+      { label: 'Named numeric', page: 3, depth: 0 },
+    ])
+    await opened.close()
+  })
+
+  it('bounds items, depth and label text; missing or failing outline helpers resolve to []', async () => {
+    const deep = (depth: number): unknown => ({
+      title: `depth ${depth}`,
+      dest: [0],
+      items: depth >= 12 ? [] : [deep(depth + 1)],
+    })
+    const doc: PdfDocumentLike = {
+      numPages: 2,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        return [{ title: `  ${'x'.repeat(500)}\nnext  `, dest: [0], items: [deep(1)] }]
+      },
+    }
+    const opened = await openWith(doc)
+    const bounded = await opened.outline!()
+    expect(bounded.length).toBeGreaterThan(1)
+    for (const item of bounded) {
+      expect(item.depth).toBeLessThanOrEqual(MAX_PDF_OUTLINE_DEPTH)
+      expect(item.label.length).toBeLessThanOrEqual(MAX_PDF_OUTLINE_LABEL_CHARS)
+      expect(item.label).not.toMatch(/[\n\r]/)
+    }
+    expect(bounded[0]!.label.endsWith('…')).toBe(true)
+    await opened.close()
+
+    const manyDoc: PdfDocumentLike = {
+      numPages: 2,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        return Array.from({ length: MAX_PDF_OUTLINE_ITEMS + 50 }, (_, i) => ({ title: `Entry ${i}`, dest: [0] }))
+      },
+    }
+    const manyOpened = await openWith(manyDoc)
+    expect(await manyOpened.outline!()).toHaveLength(MAX_PDF_OUTLINE_ITEMS)
+    await manyOpened.close()
+
+    const noOutlineDoc: PdfDocumentLike = {
+      numPages: 1,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+    }
+    const noOutline = await openWith(noOutlineDoc)
+    expect(await noOutline.outline!()).toEqual([])
+    await noOutline.close()
+
+    const failingDoc: PdfDocumentLike = {
+      numPages: 1,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        throw new Error('outline failed')
+      },
+    }
+    const failing = await openWith(failingDoc)
+    expect(await failing.outline!()).toEqual([])
+    await failing.close()
+
+    const partialDoc: PdfDocumentLike = {
+      numPages: 1,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        return [
+          { title: 'Named without helper', dest: 'name' },
+          { title: 'Numeric array only', dest: [0] },
+        ]
+      },
+    }
+    const partial = await openWith(partialDoc)
+    expect(await partial.outline!()).toEqual([{ label: 'Numeric array only', page: 0, depth: 0 }])
+    await partial.close()
+  })
+
+  it('honours abort and close while resolving the outline', async () => {
+    let resolveOutline: ((value: unknown) => void) | null = null
+    const doc: PdfDocumentLike = {
+      numPages: 1,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      getOutline() {
+        return new Promise((resolve) => {
+          resolveOutline = resolve
+        })
+      },
+    }
+    const opened = await openWith(doc)
+    const controller = new AbortController()
+    const pending = opened.outline!(controller.signal)
+    await flush()
+    controller.abort()
+    await expectReaderError(pending, 'canceled')
+    resolveOutline?.([{ title: 'Late', dest: [0] }])
+    await flush()
+    await opened.close()
+
+    const closedDoc: PdfDocumentLike = {
+      numPages: 1,
+      async getPage() {
+        return stubPage()
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+      async getOutline() {
+        return [{ title: 'Never read after close', dest: [0] }]
+      },
+    }
+    const closedOpened = await openWith(closedDoc)
+    await closedOpened.close()
+    await expectReaderError(closedOpened.outline!(), 'canceled')
   })
 })

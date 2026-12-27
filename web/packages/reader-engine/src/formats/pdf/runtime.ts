@@ -49,6 +49,10 @@ export interface PdfDocumentLike {
   readonly numPages: number
   getPage(pageNumber: number): Promise<PdfPageLike>
   getMetadata(): Promise<{ readonly info: Record<string, unknown> }>
+  /** Optional PDF.js outline/destination helpers; absent in minimal test doubles. */
+  getOutline?(): Promise<unknown> | unknown
+  getDestination?(id: string): Promise<unknown> | unknown
+  getPageIndex?(ref: unknown): Promise<number> | number
 }
 
 export interface PdfLoadingTaskLike {

@@ -3039,7 +3039,27 @@
     "page": {
       "range": "Pages {start}–{end} of {count}",
       "single": "Page {page} of {count}",
-      "label": "Page {page}"
+      "label": "Page {page}",
+      "slider": "Page slider"
+    },
+    "contents": {
+      "label": "Contents",
+      "none": "This PDF has no contents.",
+      "page": "p. {page}"
+    },
+    "search": {
+      "label": "Search",
+      "placeholder": "Search in this PDF",
+      "close": "Close search",
+      "clear": "Clear search",
+      "cancel": "Cancel",
+      "idle": "Type at least two letters to search this PDF.",
+      "none": "No matches",
+      "noneDetail": "Nothing in this PDF matches “{query}”.",
+      "fromStart": "From the beginning",
+      "count": "Matches: {count}",
+      "noText": "This PDF has no searchable text.",
+      "noTextDetail": "It looks like a scanned or image-only PDF, so there are no words to search."
     },
     "cover": "Cover",
     "pairing": {

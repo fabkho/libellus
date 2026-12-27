@@ -361,6 +361,10 @@ describe('settled events and safe error mapping', () => {
     expect(COMIC_MESSAGE_KEYS.readerLabel).toBe('comics.reader.label')
     expect(COMIC_MESSAGE_KEYS.announceRange).toBe('comics.announce.range')
     expect(COMIC_MESSAGE_KEYS.pageRange).toBe('comics.page.range')
+    expect(COMIC_MESSAGE_KEYS.pageSlider).toBe('comics.page.slider')
+    expect(COMIC_MESSAGE_KEYS.contents).toBe('comics.contents.label')
+    expect(COMIC_MESSAGE_KEYS.search).toBe('comics.search.label')
+    expect(COMIC_MESSAGE_KEYS.searchNoText).toBe('comics.search.noText')
     expect(Object.values(COMIC_MESSAGE_KEYS).every((key) => key.startsWith('comics.'))).toBe(true)
     expect(DEFAULT_COMIC_WORDS.errorByCode.protected).toBeTruthy()
     expect(errorWords(resolveComicWords(), 'render_failed')).toBe(DEFAULT_COMIC_WORDS.errorByCode.render_failed)
@@ -712,7 +716,10 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     expect(reader.currentOrdinal.value).toBe(2)
 
     // Jump validation.
+    reader.toggleControls(false)
     reader.openJump()
+    expect(reader.controlsOpen.value).toBe(false)
+    expect(reader.jumpOpen.value).toBe(true)
     expect(reader.submitJump('0')).toBe(false)
     expect(reader.jumpInvalid.value).toBe(true)
     expect(reader.submitJump('999')).toBe(false)
@@ -1042,6 +1049,44 @@ describe('surface source boundaries and UI invariants', () => {
     expect(readerVue).not.toContain('Loading page')
     expect(readerVue).toContain('data-testid="comic.error"')
     expect(readerVue).toContain('data-testid="comic.retry"')
+    expect(readerVue).toContain('data-testid="comic.search"')
+    expect(readerVue).toContain('data-testid="comic.contents"')
+    expect(readerVue).toContain('testid="comic.jumpSheet"')
+    expect(readerVue).not.toContain('comic.type')
+    // Controls sheet has no jump input and no autofocus; jump lives in its own sheet.
+    const controlsPanel = readerVue.slice(readerVue.indexOf('testid="comic.controlsPanel"'), readerVue.indexOf('testid="comic.jumpSheet"'))
+    expect(controlsPanel).toContain('data-testid="comic.jump"')
+    expect(controlsPanel).not.toContain('comic.jumpInput')
+    expect(controlsPanel).not.toContain('comic.jumpForm')
+    expect(controlsPanel).not.toContain('data-autofocus')
+    const jumpSheet = readerVue.slice(readerVue.indexOf('testid="comic.jumpSheet"'), readerVue.indexOf('<ComicContents'))
+    expect(jumpSheet).toContain('data-testid="comic.jumpForm"')
+    expect(jumpSheet).toContain('data-testid="comic.jumpInput"')
+    expect(jumpSheet).not.toContain('data-autofocus')
+    // Pressing Contents opens the contents sheet, never controls or jump.
+    const openContentsBody = readerVue.slice(readerVue.indexOf('function openContents()'), readerVue.indexOf('async function loadOutline()'))
+    expect(openContentsBody).not.toContain('reader.openJump')
+    expect(openContentsBody).not.toContain('toggleControls(true)')
+    const contentsVue = read('ComicContents.vue')
+    expect(contentsVue).toContain('testid="comic.contentsSheet"')
+    expect(contentsVue).toContain('comic.contentsSheet.item.')
+    expect(contentsVue).toContain('comic.contentsSheet.none')
+    expect(contentsVue).toContain('scrollIntoView')
+    const searchVue = read('ComicSearch.vue')
+    for (const testid of [
+      'comic.searchPalette',
+      'comic.search.query',
+      'comic.search.clear',
+      'comic.search.cancel',
+      'comic.searchBackdrop',
+      'comic.search.hit',
+      'comic.search.none',
+      'comic.search.noText',
+      'comic.search.count',
+    ]) {
+      expect(searchVue).toContain(testid)
+    }
+    expect(searchVue).toContain('input.value?.focus')
   })
 
   it('shows the initial loading spinner on import/open waits and stays reduced-motion friendly', () => {
