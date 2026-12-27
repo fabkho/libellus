@@ -7,6 +7,8 @@ import { chatLayer } from './chat.config'
 import { isRegalFaceModule, isRegalModule, isRegalPreloadModule, isRegalShelfModule, regalAssets, regalContainment, regalLayer, REGAL_ENABLED, REGAL_LIBRARY_SRC } from './regal.config'
 import { REALTIME_CLIENT, REALTIME_STUB } from './realtime.config'
 import { entryGuard } from './entry-guard.config'
+import { comicAssets, comicChunkFileName } from './comic.assets'
+import { comicAssetsModule, comicSwDefine } from './comic.build'
 
 // The browser chrome, the installed app's status bar and its splash take their
 // colour from the same token source as the CSS: the room's surface, per theme.
@@ -111,7 +113,7 @@ export default defineNuxtConfig({
       }
     },
   },
-  modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard],
+  modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard, comicAssetsModule],
   // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): `nuxt dev` only, never in a
   // build (both modules also do nothing outside dev, and `$development` keeps them out of the
   // generate run altogether), and not in the Playwright run, where the DevTools are off and an
@@ -178,7 +180,7 @@ export default defineNuxtConfig({
     // These are the packages the app reaches only from a later screen or a lazy import; bundled at
     // start-up, none is met late. Dev only: a build never asks.
     // `@fabkho/ui > thumbhash` is the shared base's one runtime dependency (its `utils/cloth.ts`), found through the package.
-    optimizeDeps: { include: ['@supabase/supabase-js', '@sentry/nuxt', 'thumbhash', '@fabkho/ui > thumbhash', 'fflate', 'papaparse', 'zxing-wasm/reader'] },
+    optimizeDeps: { include: ['@supabase/supabase-js', '@sentry/nuxt', 'thumbhash', '@fabkho/ui > thumbhash', 'fflate', 'papaparse', 'zxing-wasm/reader', 'pdfjs-dist', 'pdfjs-dist/build/pdf.worker.mjs'] },
     build: {
       rolldownOptions: {
         output: {
@@ -189,6 +191,9 @@ export default defineNuxtConfig({
           // named `regal`, only imported by the shelf's async component, left out of the precache.
           codeSplitting: {
             groups: [
+              // Shared bounded raster/ZIP code (R1/R2) used by CBZ and loose images: one named shared
+              // comic chunk so the build's comic manifest/cache/naming covers the common code too.
+              { name: 'comic-shared', test: /packages\/reader-engine\/src\/formats\/(?:raster|zip)\//, includeDependenciesRecursively: false },
               { name: 'zxing', test: /zxing-wasm/ },
               { name: 'ebook-reader', test: isReaderModule, includeDependenciesRecursively: false },
               // The real Realtime client (and its Phoenix socket), for the import job's live feed (data/importJobFeed.ts): one chunk,
@@ -210,9 +215,11 @@ export default defineNuxtConfig({
           chunkFileNames: (chunk: { name: string; facadeModuleId?: string | null }) =>
             chunk.name === 'zxing' || chunk.name === 'sentryInit' || chunk.name === 'regal' || chunk.name === 'regal-reel' || chunk.name === 'regal-preload' || chunk.name === 'regal-face' || chunk.name === 'ebook-reader' || chunk.name === 'realtime'
               ? `_nuxt/${chunk.name === 'sentryInit' ? 'sentry' : chunk.name}.[hash].js`
-              : isReaderEntry(chunk.facadeModuleId)
+              : /^comic-(?:shared|pdf|cbz|images)$/.test(chunk.name)
+                ? `_nuxt/${chunk.name}.[hash].js`
+                : isReaderEntry(chunk.facadeModuleId)
                 ? '_nuxt/ebook-reader-entry.[hash].js'
-                : '_nuxt/[hash].js',
+                : comicChunkFileName(chunk.facadeModuleId) ?? '_nuxt/[hash].js',
         },
       },
     },
@@ -423,10 +430,10 @@ export default defineNuxtConfig({
       // The worker's two Regal flags, resolved at build time: `process` does not exist in a
       // service worker, and with the flags as plain literals (`false`/`''` without Regal) the
       // bundle's dead-code elimination drops Regal's rules from `sw.js` (sw/runtime-caching.ts).
-      define: {
+      define: Object.assign(comicSwDefine(), {
         __REGAL_ENABLED__: REGAL_ENABLED,
         __REGAL_LIBRARY_SRC__: REGAL_LIBRARY_SRC,
-      },
+      }),
       // The module's defaults only pick up the build-meta JSON under `nuxt generate`;
       // the app shell, chunks and fonts have to be listed to be precached. Only
       // woff2 (the latin subsets main.css imports), never the woff fallbacks;
@@ -446,7 +453,7 @@ export default defineNuxtConfig({
       // styles): the app fetches it ahead for a member who has an ebook (data/reader/prefetch.ts) and the
       // cache keeps it, so a book opened before opens offline too.
       // Nor is the real Realtime client (`realtime`, the import job's live feed): it is fetched while a job of hers is live.
-      globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', ...regalAssets().globIgnores],
+      globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', '**/comicWorker-*.js', ...comicAssets().globIgnores, ...regalAssets().globIgnores],
     },
     devOptions: { enabled: false },
   },

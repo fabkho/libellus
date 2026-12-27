@@ -38,10 +38,15 @@ const ASSET_TYPES = {
 }
 
 // Observed Nuxt/Vite output: bare JS chunk hashes, name.hash for named chunks and
-// assets, and worker-hash.js for the dedicated OPFS worker (not a service worker).
-// @nuxt/fonts emits opaque, 87-character URL-safe names. No child directories,
-// encoding, fixed-name scripts, metadata, or unobserved extensions are allowed.
-const NUXT_ASSET = /^\/_nuxt\/(?:(?:[\w-]+\.)+[\w-]{8}\.(?:js|css|woff2?|wasm)|(?:worker-)?[\w-]{8}\.js)$/
+// assets, worker-hash.js for the dedicated OPFS worker (not a service worker), and
+// comic-<format>-worker-<hash>.js for a format's package-owned module worker (its
+// entry basename is natural, so it misses the dotted name.hash form). @nuxt/fonts
+// emits opaque, 87-character URL-safe names. The fixed /pdfjs/** helper tree is
+// emitted fresh by every build and is not carried (a changed pin is detected by the
+// old shell's manifest bytes/hash and recovers as update_required). No other child
+// directories, encoding, fixed-name scripts, metadata, or unobserved extensions.
+// comicWorker-<hash>.js is Nuxt's comic staging worker name.
+const NUXT_ASSET = /^\/_nuxt\/(?:(?:[\w-]+\.)+[\w-]{8}\.(?:js|css|woff2?|wasm)|(?:(?:worker-|comicWorker-|comic-(?:pdf|cbz|images)-worker-)?[\w-]{8}\.js))$/
 const NUXT_FONT = /^\/_fonts\/[\w-]{87}\.woff2?$/
 const SW_FEATURE = /^\/_nuxt\/(?:sw(?:-sync|-share|-push)?|service-worker)\./
 const assetPath = (path) => typeof path === 'string' && path.length <= 200 && path.trim() === path

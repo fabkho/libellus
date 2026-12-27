@@ -1109,12 +1109,21 @@
   "bookOptions": {
     "title": "Optionen",
     "remove": "Aus Bibliothek entfernen",
-    "addEbook": "E-Book hinzufügen",
-    "replaceEbook": "E-Book-Datei ersetzen",
-    "unlinkEbook": "E-Book trennen",
+    "addEbook": "E-Book oder Comic hinzufügen",
+    "replaceEbook": "E-Book- oder Comic-Datei ersetzen",
+    "unlinkEbook": "E-Book oder Comic trennen",
     "share": "Teilen",
     "hide": "Vor Followern verbergen",
-    "hideHint": "Vor deinen Followern verborgen: nicht in ihrem Feed, nicht auf deinem Profil, nicht in ihren Zahlen."
+    "hideHint": "Vor deinen Followern verborgen: nicht in ihrem Feed, nicht auf deinem Profil, nicht in ihren Zahlen.",
+    "prepareOffline": "Für offline vorbereiten",
+    "preparingOffline": "Wird vorbereitet …",
+    "offlineFailed": "Die Offline-Kopie konnte nicht vorbereitet werden. Versuch es nochmal.",
+    "addImageSet": "Lose Bilder hinzufügen",
+    "replaceImageSet": "Durch lose Bilder ersetzen",
+    "addImageFolder": "Bilderordner hinzufügen",
+    "replaceImageFolder": "Durch einen Bilderordner ersetzen",
+    "formatHelp": "Auf diesem Gerät: EPUB, unverschlüsseltes PDF, CBZ und lose JPEG-, PNG- oder WebP-Bilder.",
+    "limitsHelp": "Comic-Grenzen: bis zu 512 MB pro Datei, 4096 Seiten, JPEG/PNG/WebP-Bilder bis 64 MB und 8192 px pro Seite. Verschlüsselte Dateien, CBR/CB7/CBT und Festlayout-EPUB werden noch nicht unterstützt."
   },
   "removeEntry": {
     "title": "{title} aus deiner Bibliothek entfernen?",
@@ -1540,7 +1549,7 @@
   "ebooks": {
     "title": "E-Books",
     "back": "Zurück",
-    "intro": "EPUB-Dateien auf diesem Gerät, verknüpft mit den Büchern in deiner Bibliothek. Sie verlassen das Gerät nie.",
+    "intro": "E-Book- und Comic-Dateien auf diesem Gerät, mit den Büchern in deiner Bibliothek verknüpft. Sie verlassen dieses Gerät nie.",
     "folder": {
       "label": "E-Book-Ordner",
       "choose": "Wählen",
@@ -1576,9 +1585,9 @@
     "untitled": "Unbenanntes E-Book",
     "empty": {
       "title": "Noch keine E-Books",
-      "text": "Teile EPUB-Dateien mit BetterReads oder füge sie über die Optionen eines Buches hinzu."
+      "text": "Teile EPUB-Dateien mit BetterReads oder füge ein E-Book, PDF, CBZ oder einen Bildersatz über die Optionen eines Buchs hinzu."
     },
-    "footer": "E-Book-Dateien bleiben auf diesem Gerät. BetterReads lädt sie nie hoch, und beim Abmelden werden sie gelöscht.",
+    "footer": "E-Book- und Comic-Dateien bleiben auf diesem Gerät. BetterReads lädt sie nie hoch, und beim Abmelden werden sie hier gelöscht.",
     "chooseSheet": {
       "title": "Welches Buch ist es?"
     },
@@ -1610,8 +1619,15 @@
     "error": {
       "not_epub": "Diese Datei ist kein EPUB.",
       "storage": "Das E-Book konnte auf diesem Gerät nicht gespeichert werden. Gib etwas Speicherplatz frei und versuch es nochmal.",
+      "storage_unavailable": "Dieser Browser kann keine Dateien auf diesem Gerät speichern.",
       "folder": "BetterReads konnte den Ordner nicht lesen. Tippe auf „Scannen“ und erlaube den Zugriff, oder wähle den Ordner nochmal."
-    }
+    },
+    "pdfName": "PDF",
+    "pdfUntitled": "PDF ohne Titel",
+    "cbzName": "CBZ",
+    "cbzUntitled": "Unbenanntes CBZ",
+    "imagesName": "Bildersatz",
+    "imagesUntitled": "Unbenannter Bildersatz"
   },
   "bookEbook": {
     "line": "E-Book · auf diesem Gerät",
@@ -1627,7 +1643,21 @@
       "title": "Ein anderes Buch?",
       "text": "Laut dieser Datei ist es {title}. Trotzdem mit diesem Buch verknüpfen?",
       "action": "Verknüpfen"
-    }
+    },
+    "pdfLine": "PDF · auf diesem Gerät",
+    "pdfMissing": "PDF · fehlt",
+    "preparingOffline": "Wird für offline vorbereitet …",
+    "offlineFailed": "Die Offline-Kopie konnte nicht vorbereitet werden. Versuch es nochmal.",
+    "cbzLine": "CBZ · auf diesem Gerät",
+    "cbzMissing": "CBZ · fehlt",
+    "imagesLine": "Bilder · auf diesem Gerät",
+    "imagesMissing": "Bilder · fehlen",
+    "comicMissingHint": "Füge die Datei erneut über die Optionen dieses Buchs hinzu, um die Kopie zurückzuholen.",
+    "approxProgress": "Fortschritt ist ungefähr: Die Datei hat {file} Seiten, dein Bibliothekswert liegt bei {library}.",
+    "approxTitle": "Zu deinem Bibliotheksfortschritt springen?",
+    "approxText": "Deine Bibliothek steht bei etwa Seite {page} von {count}. Diese Kopie beginnt auf Seite 1.",
+    "approxJump": "Zu etwa Seite {page} springen",
+    "approxStart": "Auf Seite 1 beginnen"
   },
   "reader": {
     "back": "Zurück zum Buch",
@@ -2984,6 +3014,125 @@
       "goal": {
         "title": "Leseziele für Tag, Woche und Jahr",
         "text": "Lege unter Einstellungen → Konto optional Seiten pro Tag, Seiten pro Woche und Bücher pro Jahr fest. Die Startseite zeigt dann, wie weit du noch entfernt bist."
+      }
+    }
+  },
+  "comics": {
+    "reader": {
+      "label": "Comic-Leser"
+    },
+    "controls": {
+      "label": "Leser-Steuerung",
+      "show": "Steuerung einblenden",
+      "hide": "Steuerung ausblenden"
+    },
+    "close": "Schließen",
+    "back": "Zurück",
+    "previous": "Vorherige",
+    "next": "Nächste",
+    "mode": {
+      "label": "Darstellung",
+      "paged": "Seiten",
+      "vertical": "Vertikal"
+    },
+    "direction": {
+      "label": "Leserichtung",
+      "ltr": "Links nach rechts",
+      "rtl": "Rechts nach links"
+    },
+    "fit": {
+      "page": "Ganze Seite",
+      "width": "Seitenbreite"
+    },
+    "zoom": {
+      "in": "Vergrößern",
+      "out": "Verkleinern",
+      "reset": "Zoom zurücksetzen",
+      "level": "Zoom {percent} %"
+    },
+    "page": {
+      "range": "Seiten {start}–{end} von {count}",
+      "single": "Seite {page} von {count}",
+      "label": "Seite {page}"
+    },
+    "cover": "Cover",
+    "pairing": {
+      "label": "Seitenpaarung",
+      "cover": "Cover allein",
+      "offset": "Ab der ersten Seite paaren"
+    },
+    "jump": {
+      "title": "Seite wählen",
+      "label": "Seitennummer",
+      "placeholder": "Seite",
+      "go": "Los",
+      "invalid": "Gib eine Seite zwischen 1 und {count} ein."
+    },
+    "loading": "Seite wird geladen …",
+    "retry": "Erneut versuchen",
+    "announce": {
+      "single": "Seite {page} von {count}",
+      "range": "Seiten {start} bis {end} von {count}"
+    },
+    "error": {
+      "generic": "Diese Seite konnte nicht angezeigt werden.",
+      "unsupported": "Diese Datei ist kein unterstützter Comic. Verwende ein unverschlüsseltes PDF, CBZ oder JPEG-, PNG- oder WebP-Bilder.",
+      "protected": "Diese Datei ist geschützt und kann nicht geöffnet werden.",
+      "corrupt": "Diese Datei ist beschädigt.",
+      "too_large": "Diese Datei ist zu groß, um sie hier zu öffnen. Prüfe die unterstützten Comic-Grenzen.",
+      "no_storage": "Auf diesem Gerät ist nicht genug Speicher frei.",
+      "canceled": "Das Laden der Seite wurde abgebrochen.",
+      "unavailable": "Diese Datei ist auf diesem Gerät nicht verfügbar.",
+      "busy": "Die Datei wird gerade in einer anderen Ansicht verwendet.",
+      "lease_lost": "Die Seite wurde freigegeben und muss neu geöffnet werden.",
+      "incomplete_copy": "Die lokale Kopie ist unvollständig.",
+      "render_failed": "Diese Seite konnte nicht angezeigt werden.",
+      "bad_range": "Die Datei konnte nicht gelesen werden.",
+      "timed_out": "Das Laden der Seite hat zu lange gedauert.",
+      "conflict": "Die Datei hat sich während des Öffnens geändert.",
+      "cold_offline": "Dieser Comic ist noch nicht offline bereit. Öffne ihn einmal, während du online bist.",
+      "missing_assets": "Die Dateien, die dieser Comic braucht, fehlen auf diesem Gerät. Öffne die App einmal, während du online bist.",
+      "update_required": "Die Comic-Dateien passen nicht zu dieser App-Version. Aktualisiere die App und versuche es erneut.",
+      "storage_unavailable": "Der Offline-Speicher dieses Browsers ist nicht verfügbar.",
+      "missing_copy": "Dieser Comic ist nicht auf diesem Gerät."
+    },
+    "readiness": {
+      "ready": "Offline bereit",
+      "cold_offline": "Braucht einen Online-Start",
+      "missing_copy": "Kopie fehlt auf diesem Gerät",
+      "missing_assets": "Comic-Dateien fehlen",
+      "storage_unavailable": "Offline-Speicher nicht verfügbar",
+      "update_required": "App-Update nötig",
+      "corrupt": "Datei beschädigt",
+      "unsupported": "Nicht unterstützt"
+    },
+    "imageSet": {
+      "title": "Seitenreihenfolge prüfen",
+      "label": "Bildreihenfolge",
+      "hint": "Prüfe die Seitenreihenfolge, bevor du diesen Band hinzufügst.",
+      "keyboardHint": "Mit Alt und den Pfeiltasten verschiebst du die fokussierte Seite.",
+      "natural": "Natürliche Reihenfolge",
+      "reverse": "Umgekehrte Reihenfolge",
+      "moveUp": "Seite {page} nach oben",
+      "moveDown": "Seite {page} nach unten",
+      "count": "{count} Seiten",
+      "empty": "Keine Bilder ausgewählt",
+      "announce": "Seite {page} auf Position {position} von {count} verschoben",
+      "confirm": "Zu diesem Buch hinzufügen",
+      "busy": "Wird hinzugefügt…",
+      "cancel": "Abbrechen",
+      "error": {
+        "empty": "Wähle mindestens ein Bild aus.",
+        "duplicate": "Zwei Bilder haben denselben Namen. Benenne eines um oder entferne es.",
+        "unsafeName": "Ein Dateiname enthält einen nicht unterstützten Pfad. Benenne ihn ohne Ordner oder Sonderzeichen um.",
+        "unsupported": "Nur statische JPEG-, PNG- und WebP-Bilder werden unterstützt.",
+        "corrupt": "Ein Bild ist beschädigt oder abgeschnitten.",
+        "tooLarge": "Der Band überschreitet die Bildgrößen-Grenze.",
+        "stripTooLarge": "Ein einzelner Streifen ist zu groß. Teile ihn lokal in kürzere Bilder und importiere erneut.",
+        "tooMany": "Der Band enthält zu viele Bilder.",
+        "totalTooLarge": "Der Band ist größer als die unterstützte Größe.",
+        "unavailable": "Die Bilder sind auf diesem Gerät nicht verfügbar.",
+        "canceled": "Der Import wurde abgebrochen."
       }
     }
   }

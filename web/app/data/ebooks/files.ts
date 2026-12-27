@@ -46,6 +46,8 @@ export type EbookFiles = {
   remove: (path: string) => Promise<void>
   /** Removes a folder with everything in it. */
   removeDir: (path: string) => Promise<void>
+  /** Lists a folder's entries (empty when it does not exist). */
+  list: (path: string) => Promise<{ name: string; kind: 'file' | 'directory' }[]>
 }
 
 function split(path: string): { dirs: string[]; name: string } {
@@ -55,18 +57,82 @@ function split(path: string): { dirs: string[]; name: string } {
 
 const notFound = (error: unknown) => error instanceof DOMException && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
 
+/** Stable local storage failure (the browser advertises OPFS but rejects it or its storage API is unavailable). */
+export class StorageUnavailableError extends Error {
+  constructor() {
+    super('storage unavailable')
+    this.name = 'StorageUnavailableError'
+  }
+}
+
+export function storageUnavailableError(cause?: unknown): StorageUnavailableError {
+  const error = new StorageUnavailableError()
+  if (cause !== undefined) Object.defineProperty(error, 'cause', { value: cause, enumerable: false })
+  return error
+}
+
+/** Whether a browser error means the device storage could not be used (never quota, never a missing file). */
+export function isStorageUnavailableCause(error: unknown): boolean {
+  const name = (error as { name?: string } | null)?.name
+  return name === 'StorageUnavailableError' || name === 'UnknownError' || name === 'SecurityError' || name === 'NotSupportedError' || name === 'NotAllowedError'
+}
+
+export function isStorageUnavailableError(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === 'StorageUnavailableError'
+}
+
+/** Whether the browser exposes the OPFS entry point (function presence only; see `opfsAvailable`). */
+export function hasOpfsApi(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function'
+}
+
+let opfsProbe: Promise<boolean> | null = null
+
+/**
+ * Runtime OPFS availability, probed once and cached per page. WebKit can expose
+ * `getDirectory` yet reject it (Playwright WebKit 27.2 throws UnknownError), so
+ * function presence alone is not enough. Never throws.
+ */
+export function opfsAvailable(): Promise<boolean> {
+  if (!opfsProbe) {
+    opfsProbe = (async () => {
+      if (!hasOpfsApi()) return false
+      try {
+        await navigator.storage.getDirectory()
+        return true
+      } catch {
+        return false
+      }
+    })()
+  }
+  return opfsProbe
+}
+
+/** Test seam: forget the cached probe. */
+export function resetOpfsAvailability(): void {
+  opfsProbe = null
+}
+
 /**
  * The origin private file system. Writes with `createWritable` where it exists
  * (Chrome, also in a worker), else with a sync access handle (Safari, which
  * only writes OPFS files from a worker).
  */
 export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () => navigator.storage.getDirectory()): EbookFiles {
+  async function rootDir(): Promise<FileSystemDirectoryHandle> {
+    try {
+      return await root()
+    } catch (error) {
+      throw storageUnavailableError(error)
+    }
+  }
   async function folder(dirs: string[], create: boolean): Promise<FileSystemDirectoryHandle | null> {
-    let dir = await root()
+    let dir = await rootDir()
     try {
       for (const name of dirs) dir = await dir.getDirectoryHandle(name, { create })
     } catch (error) {
       if (notFound(error)) return null
+      if (isStorageUnavailableCause(error)) throw storageUnavailableError(error)
       throw error
     }
     return dir
@@ -79,6 +145,7 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
       return await dir.getFileHandle(name)
     } catch (error) {
       if (notFound(error)) return null
+      if (isStorageUnavailableCause(error)) throw storageUnavailableError(error)
       throw error
     }
   }
@@ -129,6 +196,27 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
         if (!notFound(error)) throw error
       }
     },
+    async list(path) {
+      const dir = await folder(path.split('/').filter(Boolean), false)
+      if (!dir) return []
+      const entries: { name: string; kind: 'file' | 'directory' }[] = []
+      const iterable = dir as unknown as { entries?: () => AsyncIterable<[string, FileSystemHandle]> }
+      if (typeof iterable.entries === 'function') {
+        for await (const [name, handle] of iterable.entries()) entries.push({ name, kind: handle.kind === 'directory' ? 'directory' : 'file' })
+        return entries
+      }
+      for await (const name of (dir as unknown as { keys: () => AsyncIterable<string> }).keys()) {
+        let kind: 'file' | 'directory' = 'file'
+        try {
+          await dir.getDirectoryHandle(name)
+          kind = 'directory'
+        } catch {
+          // not a directory (or inaccessible): treat as a file
+        }
+        entries.push({ name, kind })
+      }
+      return entries
+    },
   }
 }
 
@@ -159,6 +247,22 @@ export function memoryFiles(): EbookFiles & { saved: Map<string, Uint8Array> } {
     },
     async removeDir(path) {
       for (const key of [...saved.keys()]) if (key.startsWith(`${path}/`)) saved.delete(key)
+    },
+    async list(path) {
+      const prefix = `${path.replace(/\/+$/, '')}/`
+      const found = new Map<string, 'file' | 'directory'>()
+      for (const key of saved.keys()) {
+        if (!key.startsWith(prefix)) continue
+        const rest = key.slice(prefix.length)
+        if (!rest) continue
+        const [first, ...tail] = rest.split('/')
+        found.set(first!, tail.length ? 'directory' : 'file')
+        if (tail.length) for (let index = 1; index < rest.split('/').length; index++) {
+          const parts = rest.split('/')
+          found.set(parts.slice(0, index).join('/'), 'directory')
+        }
+      }
+      return [...found.entries()].map(([name, kind]) => ({ name, kind }))
     },
   }
 }

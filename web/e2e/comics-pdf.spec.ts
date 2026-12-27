@@ -1,0 +1,417 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { expect, type Page } from '@playwright/test'
+import en from '../i18n/locales/en.json' with { type: 'json' }
+import type { BookSnapshot } from '../app/data/books'
+import { createLibrary, type LibraryEntry } from '../app/data/library'
+import { addDays, isoDay } from '../app/utils/dates'
+import type { TestMember } from '../tests/support/member'
+import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
+import { test } from './fixtures'
+import { keepShell } from './offlineShell'
+import { openReader, shelve, withEbook } from './readerSupport'
+import { goto, recordedApple, signedIn, untilStill } from './support'
+
+/**
+ * Manga V1 PDF critical path (I1): the real static build, real PDF.js worker
+ * and PDF assets, the D1 comic store in the device's origin private file system
+ * and the real local stack. The member links a PDF from the Book's picker,
+ * reads it in the comic surface, resumes the exact local place offline, saves
+ * ordinary Library progress that syncs once online, finishes explicitly, and
+ * removes the copy; a failed replacement leaves the old copy alone. Also the
+ * no-progress gates (restore, jump, zoom, rotation, backwards), the one-page
+ * path, a stale build/cold code recovery, and an EPUB regression.
+ */
+test.use({
+  browserName: 'chromium',
+  launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] },
+  // The stale-build flow takes the comic chunks away on purpose (the 404 route).
+  chunksMayBeMissing: true,
+})
+
+test.beforeEach(async ({ page }) => {
+  await recordedApple(page)
+})
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+const PDF_FIXTURES = new URL('../packages/reader-engine/fixtures/pdf/', import.meta.url)
+const pdfFixture = (name: string) => readFileSync(fileURLToPath(new URL(name, PDF_FIXTURES)))
+const pdf = (name: string, bytes: Buffer) => ({ name, mimeType: 'application/pdf', buffer: bytes })
+
+/** A valid one-page synthetic PDF, like packages/reader-engine/fixtures/make-pdf-fixtures.py's base. */
+function onePagePdf(): Buffer {
+  const objects: Buffer[] = []
+  const add = (value: Buffer) => {
+    objects.push(value)
+    return objects.length
+  }
+  const catalog = add(Buffer.from(''))
+  const pages = add(Buffer.from(''))
+  const font = add(Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'))
+  const resources = Buffer.from(`<< /Font << /F1 ${font} 0 R >> >>`)
+  const content = Buffer.from(
+    'q 0.96 0.94 0.88 rg 0 0 600 900 re f Q\n' +
+      'q 0.8 0.2 0.2 rg 40 40 520 120 re f Q\n' +
+      'q 0 0 0 rg BT /F1 24 Tf 60 750 Td (One page PDF) Tj ET Q\n',
+  )
+  const contents = add(Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`), content, Buffer.from('endstream')]))
+  const page = add(Buffer.from(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 600 900] /Resources ${resources} /Contents ${contents} 0 R >>`))
+  objects[catalog - 1] = Buffer.from(`<< /Type /Catalog /Pages ${pages} 0 R >>`)
+  objects[pages - 1] = Buffer.from(`<< /Type /Pages /Kids [${page} 0 R] /Count 1 >>`)
+  const chunks: Buffer[] = [Buffer.from('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n')]
+  let offset = chunks[0]!.length
+  const offsets: number[] = []
+  for (let i = 0; i < objects.length; i++) {
+    offsets[i] = offset
+    const obj = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), objects[i]!, Buffer.from('\nendobj\n')])
+    chunks.push(obj)
+    offset += obj.length
+  }
+  const xref = offset
+  const xrefLines = [`xref`, `0 ${objects.length + 1}`, `0000000000 65535 f `]
+  for (let i = 0; i < objects.length; i++) xrefLines.push(`${String(offsets[i]).padStart(10, '0')} 00000 n `)
+  const tail = `${xrefLines.join('\n')}\ntrailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  chunks.push(Buffer.from(tail))
+  return Buffer.concat(chunks)
+}
+
+function bookSnapshot(title: string, pageCount: number | null): BookSnapshot {
+  return {
+    title: runTitle(title),
+    authors: ['Franz Kafka'],
+    isbn13: null,
+    isbn10: null,
+    pageCount,
+    year: 1915,
+    language: 'en',
+    publisher: TEST_PUBLISHER,
+    description: null,
+    coverUrl: null,
+    coverThumbhash: null,
+    coverColors: null,
+    source: 'apple',
+    appleId: uniqueAppleId(),
+    openLibraryEditionKey: null,
+    openLibraryWorkKey: null,
+  }
+}
+
+async function shelveReading(member: TestMember, title: string, pageCount: number): Promise<LibraryEntry> {
+  const added = await createLibrary(member.client).addToLibrary(bookSnapshot(title, pageCount), {
+    status: 'reading',
+    startedOn: addDays(isoDay(), -1),
+  })
+  return added.data!
+}
+
+async function openBook(page: Page, entry: LibraryEntry) {
+  await goto(page, `/book/${entry.book.id}`)
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+}
+
+async function openOptions(page: Page) {
+  await untilStill(page)
+  await page.getByTestId('book.options').click()
+  await expect(page.getByTestId('bookOptions')).toBeVisible()
+}
+
+async function pickFile(page: Page, testId: string, file: { name: string; mimeType: string; buffer: Buffer }) {
+  await openOptions(page)
+  await page.getByTestId(testId).setInputFiles(file)
+  await untilStill(page)
+}
+
+async function linkPdf(page: Page, entry: LibraryEntry, name: string, bytes: Buffer) {
+  await openBook(page, entry)
+  await expect(page.getByTestId('book.ebook')).toHaveCount(0)
+  await pickFile(page, 'bookOptions.addEbook', pdf(name, bytes))
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
+  await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 20_000 })
+  // Explicit Prepare offline warms only the PDF group and returns to the idle row.
+  await openOptions(page)
+  await expect(page.getByTestId('bookOptions.prepareOffline')).toBeVisible()
+  await page.getByTestId('bookOptions.prepareOffline').click()
+  await expect(page.getByTestId('bookOptions.prepareOffline')).toContainText(en.bookOptions.prepareOffline)
+  await page.getByTestId('bookOptions.cancel').click()
+  await expect(page.getByTestId('bookOptions')).toBeHidden()
+}
+
+async function openComic(page: Page, pages: number) {
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText(`Page 1 of ${pages}`, { timeout: 20_000 })
+  await expect(page.locator('[data-testid="comic.pageCanvas"], [data-testid="comic.pageImage"]').first()).toBeVisible({ timeout: 20_000 })
+}
+
+async function showControls(page: Page) {
+  const panel = page.getByTestId('comic.controlsPanel')
+  if (!(await panel.isVisible().catch(() => false))) await page.getByTestId('comic.controls').click()
+  await expect(panel).toBeVisible()
+}
+
+async function closeComic(page: Page) {
+  await page.getByTestId('comic.close').click()
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+}
+
+const recordShell = (email: string, title: string) =>
+  sql<{ outcome: string | null; progress_page: number | null; status: string }>(
+    `select s.outcome::text, s.progress_page, e.status::text
+       from public.reading_sessions s
+       join public.library_entries e on e.id = s.entry_id
+       join public.books b on b.id = e.book_id
+       join auth.users u on u.id = e.member_id
+      where u.email = $1 and b.title = $2
+      order by s.created_at desc limit 1`,
+    [email, runTitle(title)],
+  )
+
+const placeKey = (memberId: string, entryId: string) => `libellus.comic.place.${memberId}.${entryId}`
+
+/** The comic records in the device's IDB `ebooks` store (not the EPUB partition). */
+async function comicRecords(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('libellus')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    try {
+      const records = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+        const request = db.transaction('ebooks', 'readonly').objectStore('ebooks').getAll()
+        request.onsuccess = () => resolve(request.result as Array<Record<string, unknown>>)
+        request.onerror = () => reject(request.error)
+      })
+      return records.filter((record) => record?.kind === 'comic')
+    } finally {
+      db.close()
+    }
+  })
+}
+
+/** Every file under `ebooks/` in the origin private file system. */
+async function localFiles(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const found: string[] = []
+    async function walk(dir: FileSystemDirectoryHandle, prefix: string) {
+      for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+        if (handle.kind === 'directory') await walk(handle as FileSystemDirectoryHandle, `${prefix}${name}/`)
+        else found.push(`${prefix}${name}`)
+      }
+    }
+    const root = await navigator.storage.getDirectory()
+    try {
+      await walk(await root.getDirectoryHandle('ebooks'), 'ebooks/')
+    } catch {
+      // None yet.
+    }
+    return found
+  })
+}
+
+async function clearComicCaches(page: Page) {
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) if (name.startsWith('libellus-comic-')) await caches.delete(name)
+  })
+}
+
+test('links a PDF, reads it, resumes the exact place offline, syncs ordinary progress, finishes explicitly and cleans up', async ({ page, baseURL }) => {
+  const network = await keepShell(page, baseURL!)
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Flow', 3)
+  await linkPdf(page, entry, 'flow.pdf', pdfFixture('linearized.pdf'))
+  expect((await comicRecords(page)).filter((record) => record.state === 'linked')).toHaveLength(1)
+  expect((await localFiles(page)).some((path) => path.includes('/comics/objects/'))).toBe(true)
+
+  // Read online, turn to page 2, close: the exact local place is saved and the pending progress flushes.
+  await openComic(page, 3)
+  await showControls(page)
+  await page.getByTestId('comic.next').click()
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.page ?? null, placeKey(member.id, entry.id))).toBe(1)
+  await closeComic(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.progress_page ?? null).toBe(2)
+
+  // Let Home load the Library on the device (so its snapshot holds the entry for an offline reload), then reopen the Book.
+  await goto(page, '/')
+  await expect(page.getByTestId('home.entryTitle')).toContainText(entry.book.title)
+  await openBook(page, entry)
+
+  // Offline: reload the book from the kept shell, reopen from the exact local place, turn to the end,
+  // close: no network is needed and the progress waits for the outbox.
+  await network.goOffline()
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
+  await showControls(page)
+  await page.getByTestId('comic.next').click()
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.page ?? null, placeKey(member.id, entry.id))).toBe(2)
+  await closeComic(page)
+  await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.progress_page ?? null).toBe(2)
+
+  // Back online: the ordinary Library progress syncs; then Finish is explicit on the Book.
+  await network.goOnline()
+  await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.progress_page ?? null, { timeout: 15_000 }).toBe(3)
+  await page.getByTestId('book.updateProgress').click()
+  await expect(page.getByTestId('progress.sheetTitle')).toBeVisible()
+  await page.getByTestId('progress.finish').click()
+  await expect(page.getByTestId('finish')).toBeVisible()
+  await page.getByTestId('finish.submit').click()
+  await expect(page.getByTestId('finish')).toBeHidden()
+  await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
+  await expect.poll(async () => (await recordShell(member.email, 'PDF Flow'))[0]?.outcome ?? null).toBe('finished')
+
+  // Cleanup: Unlink removes the local comic record and copy.
+  await openOptions(page)
+  await page.getByTestId('bookOptions.unlinkEbook').click()
+  await expect(page.getByTestId('unlinkEbook')).toBeVisible()
+  await page.getByTestId('unlinkEbook.confirm').click()
+  await expect(page.getByTestId('book.ebook')).toHaveCount(0)
+  await expect.poll(async () => (await comicRecords(page)).length).toBe(0)
+  await expect.poll(async () => (await localFiles(page)).some((path) => path.includes('/comics/'))).toBe(false)
+})
+
+test('a failed replacement preserves the old PDF copy and keeps it readable', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Replace', 3)
+  await linkPdf(page, entry, 'old.pdf', pdfFixture('linearized.pdf'))
+  const before = await comicRecords(page)
+  const linked = before.find((record) => record.state === 'linked')!
+  const oldPath = String(linked.path)
+  expect((await localFiles(page)).filter((path) => path.endsWith('/part.bin'))).toHaveLength(1)
+
+  await pickFile(page, 'bookOptions.replaceEbook', pdf('broken.pdf', pdfFixture('corrupt.pdf')))
+  await expect(page.getByTestId('book.ebookError')).toBeVisible()
+  await expect(page.getByTestId('book.ebookError')).toHaveText(en.comics.error.corrupt)
+
+  // The old record and its bytes are still there, linked, and the old PDF still reads.
+  const after = await comicRecords(page)
+  expect(after.filter((record) => record.state === 'linked')).toHaveLength(1)
+  expect(String(after.find((record) => record.state === 'linked')!.id)).toBe(String(linked.id))
+  expect(await localFiles(page)).toContain(oldPath)
+
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await openComic(page, 3)
+  await expect(page.locator('[data-testid="comic.pageCanvas"], [data-testid="comic.pageImage"]').first()).toBeVisible()
+  await closeComic(page)
+})
+
+test('restore, jump, zoom, rotation and backwards turns write no Library progress', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Still', 3)
+  await linkPdf(page, entry, 'still.pdf', pdfFixture('linearized.pdf'))
+  const linked = (await comicRecords(page)).find((record) => record.state === 'linked')!
+  // A saved exact local place makes opening a restore; it must not write Library progress.
+  await page.evaluate(
+    ([key, place]) => localStorage.setItem(key!, JSON.stringify(place)),
+    [
+      placeKey(member.id, entry.id),
+      {
+        version: 1,
+        memberId: member.id,
+        entryId: entry.id,
+        copy: { sha256: linked.hash, size: linked.size, orderVersion: linked.orderVersion },
+        page: 1,
+        offsetFraction: 0,
+        updatedAt: new Date().toISOString(),
+      },
+    ] as const,
+  )
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
+
+  // Jump forward, zoom, rotate, then go backwards and close. None is deliberate reading progress.
+  await showControls(page)
+  await page.getByTestId('comic.jump').click()
+  await expect(page.getByTestId('comic.jumpForm')).toBeVisible()
+  await page.getByTestId('comic.jumpInput').fill('3')
+  await page.getByTestId('comic.jumpGo').click()
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
+  await page.getByTestId('comic.zoomIn').click()
+  await page.getByTestId('comic.rotate').click()
+  await page.getByTestId('comic.previous').click()
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
+  await closeComic(page)
+
+  await page.waitForTimeout(500)
+  expect((await recordShell(member.email, 'PDF Still'))[0]?.progress_page ?? null).toBeNull()
+})
+
+test('the one-page path opens, has no next page, and still finishes explicitly', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF One Page', 1)
+  await linkPdf(page, entry, 'one-page.pdf', onePagePdf())
+  await openComic(page, 1)
+  await showControls(page)
+  await expect(page.getByTestId('comic.next')).toBeDisabled()
+  await closeComic(page)
+  expect((await recordShell(member.email, 'PDF One Page'))[0]?.progress_page ?? null).toBeNull()
+  await page.getByTestId('book.updateProgress').click()
+  await page.getByTestId('progress.finish').click()
+  await expect(page.getByTestId('finish')).toBeVisible()
+  await page.getByTestId('finish.submit').click()
+  await expect(page.getByTestId('finish')).toBeHidden()
+  await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
+  await expect.poll(async () => (await recordShell(member.email, 'PDF One Page'))[0]?.outcome ?? null).toBe('finished')
+})
+
+test('stale build code and cold code say so safely, then recover without a reload', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Recovery', 3)
+  await linkPdf(page, entry, 'recover.pdf', pdfFixture('linearized.pdf'))
+
+  // A release pruned this build's comic files: the read says app update needed and never opens a blank reader.
+  await clearComicCaches(page)
+  await page.route('**/_nuxt/comic-*', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' }))
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('book.comicReadFailed')).toHaveText(en.comics.error.update_required, { timeout: 20_000 })
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+
+  // Reachable again: the next tap opens it, nothing kept a failed import for good.
+  await page.unroute('**/_nuxt/comic-*')
+  await openComic(page, 3)
+  await closeComic(page)
+
+  // Cold code: the assets were evicted and the device is offline; the safe cold message shows, not a stall.
+  await clearComicCaches(page)
+  await page.context().setOffline(true)
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('book.comicReadFailed')).toHaveText(en.comics.error.cold_offline, { timeout: 20_000 })
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+
+  // Online again: the same tap warms the files and opens.
+  await page.context().setOffline(false)
+  await openComic(page, 3)
+  await closeComic(page)
+})
+
+test('an EPUB still links and opens in the prose reader without comic assets', async ({ page }) => {
+  const comicRequests: string[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/_nuxt/comic-') || path.startsWith('/pdfjs/')) comicRequests.push(path)
+  })
+  const member = await signedIn(page)
+  const entry = await shelve(member, 'Metamorphosis', 'reading')
+  await withEbook(page, entry)
+  const reader = await openReader(page)
+  await expect(reader).toHaveAttribute('data-ready', 'true')
+  expect(comicRequests).toEqual([])
+})

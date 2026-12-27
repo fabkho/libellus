@@ -16,7 +16,8 @@ import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
 import { CacheFirst, NetworkFirst } from '@vite-pwa/workbox-swkit/strategies'
 import { ExpirationPlugin } from '@vite-pwa/workbox-swkit/expiration'
 import { CacheableResponsePlugin } from '@vite-pwa/workbox-swkit/cacheable-response'
-import { runtimeCaching } from './runtime-caching'
+import { comicManifest, runtimeCaching } from './runtime-caching'
+import { comicCachePlugin, staleComicCacheNames } from '../comic.assets'
 
 // The Nuxt PWA transform adds latest.json even if the glob does not select it. It's the mutable
 // deployed-build pointer, not the current build's offline metadata under builds/meta/.
@@ -32,6 +33,16 @@ precacheAndRoute(precache, {
 })
 cleanupOutdatedCaches()
 clientsClaim()
+
+// Comic asset caches are keyed by build/format group (libellus-comic-<group>-<revision>). A new
+// worker drops caches from older revisions; a stale/evicted cache is re-verified by comicChunks.ts.
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    if (!comicManifest) return
+    const names = await caches.keys()
+    await Promise.all(staleComicCacheNames(names, comicManifest).map((name) => caches.delete(name)))
+  })())
+})
 
 // The page asks for an update explicitly ("Update now", "Update and retry"): `$pwa.updateServiceWorker(true)`
 // posts this message to the waiting worker. Only then does it take over; install never calls skipWaiting on
@@ -49,9 +60,10 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/'), { denylist: [/^\
 // above, so a precached URL is answered from the precache first, as the generated worker did.
 const STRATEGIES = { CacheFirst, NetworkFirst }
 for (const { urlPattern, handler, options = {} } of runtimeCaching) {
-  const { cacheableResponse, expiration, ...strategyOptions } = options
+  const { cacheableResponse, expiration, comic, ...strategyOptions } = options
   const plugins = []
   if (cacheableResponse) plugins.push(new CacheableResponsePlugin(cacheableResponse))
   if (expiration) plugins.push(new ExpirationPlugin(expiration))
+  if (comic) plugins.push(comicCachePlugin(comicManifest))
   registerRoute(urlPattern, new STRATEGIES[handler]({ ...strategyOptions, plugins }))
 }

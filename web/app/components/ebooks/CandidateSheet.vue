@@ -6,7 +6,8 @@
 // file to that Book (one file per Book: one linked before is replaced).
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { LibraryEntry } from '~/data/library'
-import { useEbooksStore } from '~/stores/ebooks'
+import { isComicFile, useEbooksStore } from '~/stores/ebooks'
+import { comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -29,6 +30,12 @@ watch(
   },
 )
 const candidates = computed(() => (record.value ? ebooks.candidatesOf(record.value) : []))
+const comicTitle = computed(() => {
+  const item = record.value
+  if (!item || !isComicFile(item)) return ''
+  const keys = isComicLocalFormat(item.format) ? comicFormatKeys(item.format) : null
+  return item.metadata.title || t(keys?.untitled ?? 'ebooks.pdfUntitled')
+})
 
 function pick(entry: LibraryEntry) {
   if (record.value) void ebooks.link(record.value, entry)
@@ -38,7 +45,7 @@ function pick(entry: LibraryEntry) {
 <template>
   <UiSheet v-model:open="open" :title="t('ebooks.chooseSheet.title')" testid="ebookCandidates">
     <div v-if="record" class="pt-xs pb-sm">
-      <UiBookLine :title="fileTitle(record.metadata) ?? record.name" :authors="fileAuthors(record.metadata)" :src="ebooks.coverOf(record)" whole />
+      <UiBookLine :title="isComicFile(record) ? comicTitle : fileTitle(record.metadata) ?? record.name" :authors="isComicFile(record) ? [...(record.metadata.writers ?? []), ...(record.metadata.creators ?? [])] : fileAuthors(record.metadata)" :src="ebooks.coverOf(record)" whole />
       <ul class="mt-xs flex flex-col">
         <li v-for="entry in candidates" :key="entry.id">
           <button

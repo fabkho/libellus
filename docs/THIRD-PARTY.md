@@ -60,7 +60,10 @@ The recordings under `web/tests/fixtures/` (`apple`, `openlibrary`, `goodreads`,
 `supabase/functions/*/fixtures/` are answers of those services recorded for the tests (so no test reaches a
 real host) and are **for testing only**. They stay in the repository so a clone can run the suite offline. They are not
 part of the app, are not served, and are not licensed for any other use: the data in them belongs to the
-services above under their own terms. Do not build on them and do not add real members' data to a fixture.
+services above under their own terms. The comic fixtures under `web/packages/reader-engine/fixtures/{raster,images}`
+and the generated PDF fixtures under `web/packages/reader-engine/fixtures/pdf/*.pdf` (built by
+`web/packages/reader-engine/fixtures/make-pdf-fixtures.py`) are generated synthetic test-only files (no third-party
+artwork or exploit material) and are not served. Do not build on them and do not add real members' data to a fixture.
 
 ## Code and assets shipped in the app
 
@@ -68,10 +71,22 @@ services above under their own terms. Do not build on them and do not add real m
 | --- | --- | --- |
 | [foliate-js](https://github.com/johnfactotum/foliate-js) (the ebook reader's engine, vendored) | MIT | `web/app/reader/foliate-js/`, [VENDORED.md](../web/app/reader/foliate-js/VENDORED.md) |
 | [zip.js](https://github.com/gildas-lormeau/zip.js) (inside the vendored reader) | BSD-3-Clause | `web/app/reader/foliate-js/vendor/zip.js` (the licence comment stays in the build) |
-| [fflate](https://github.com/101arrowz/fflate) (vendored, MOBI fonts only) | MIT | `web/app/reader/foliate-js/vendor/fflate.js` |
+| [fflate](https://github.com/101arrowz/fflate) (vendored for MOBI fonts; ZIP reads use the existing npm `fflate@^0.8.4` dependency) | MIT | `web/app/reader/foliate-js/vendor/fflate.js`, `web/package.json` (`web/packages/reader-engine/src/formats/zip/resource.ts`) |
 | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (barcode scanner) | MIT (wraps ZXing C++, Apache-2.0) | `web/package.json` |
 | Geist, Geist Mono, Newsreader (`@fontsource/*`) | SIL Open Font License 1.1 | `web/package.json` |
+| `pdfjs-dist@6.5.438` (PDF renderer, pinned exactly) | Apache-2.0; bundles JBIG2/PDFium BSD-3-Clause, OpenJPEG BSD-2-Clause, qcms MIT; lazy CMaps (Adobe BSD-3-Clause-style), standard fonts (Foxit/PDFium BSD-3-Clause; Liberation GPLv2 with font-embedding exception), ICC (CC0), WASM helpers; their matching licence/notice files are served beside the tree at `/pdfjs/LICENSE`, `/pdfjs/cmaps/LICENSE`, `/pdfjs/iccs/LICENSE`, `/pdfjs/standard_fonts/LICENSE_FOXIT`, `/pdfjs/standard_fonts/LICENSE_LIBERATION`, `/pdfjs/wasm/LICENSE_{JBIG2,OPENJPEG,QCMS}` and `/pdfjs/wasm/LICENSE_PDFJS_{JBIG2,OPENJPEG,QCMS}` (not in the runtime cache closure); a minimal `.textLayer` CSS subset (`/pdfjs/comic-pdf-text.css`) | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
+| `@noble/hashes@2.5.1` (incremental SHA-256 for local copy identity, pinned exactly) | MIT | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
 | Everything else installed from npm | Each package's own licence | `web/pnpm-lock.yaml` |
+
+The `pdfjs-dist` licence/notice files travel with the served static tree under `/pdfjs/**` (exact paths in
+`web/packages/reader-engine/NOTICES.md`); they are not runtime-required PDF bytes and are not in the comic manifest/offline
+cache closure. Owner legal approval remains a release-owner checkbox; this table records the licences, not a legal approval.
+
+Local comic files (PDF, CBZ and loose image sets): read entirely on the device through the Book/ebooks flow, with no
+upload and no third-party service. PDF.js and `@noble/hashes` are the pinned rows above; CBZ decompression uses the
+platform's built-in `DecompressionStream` and loose images use the browser's own image decoding, while the bounded ZIP
+index and raster pipeline are BetterReads's own code in `web/packages/reader-engine/`. No file, page, cover, filename,
+hash or exact place is sent to any service.
 
 BetterReads's own code is licensed as the [LICENSE](../LICENSE) file says. The 3D shelf (Regal) is a separate layer in
 its own repository and not part of that licence.

@@ -1,0 +1,20 @@
+{
+  "name": "@libellus/reader-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./limits": "./src/limits.ts",
+    "./geometry": "./src/geometry.ts",
+    "./pdf": "./src/formats/pdf/index.ts",
+    "./pdf/worker": "./src/formats/pdf/comic-pdf-worker.ts",
+    "./cbz": "./src/formats/cbz/index.ts",
+    "./zip": "./src/formats/zip/index.ts",
+    "./raster": "./src/formats/raster/index.ts",
+    "./images": "./src/formats/images/index.ts"
+  }
+}
