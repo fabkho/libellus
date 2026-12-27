@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// The Owner group on Settings, rendered only for the instance's owner: Errors, Waitlist, Feedback
-// and Glass. The stores guard both the rows and their reads, so another member gets no group and no
-// owner request. Glass keeps its existing segmented choice on this device.
+// Only the owner sees this group. Glass and reading cards are preferences for this device.
 import { useFeedbackStore } from '~/stores/feedback'
 import { useGlassStore } from '~/stores/glass'
 import { useOwnerErrorsStore } from '~/stores/ownerErrors'
+import { READING_LAYOUTS, useReadingLayoutStore } from '~/stores/readingLayout'
 import { useWaitlistStore } from '~/stores/waitlist'
 import { GLASS_LEVELS, type GlassLevel } from '~/utils/glass'
 
@@ -21,6 +20,8 @@ onMounted(() => {
 
 const glassLevel = computed({ get: () => glass.level, set: (level: GlassLevel) => glass.set(level) })
 const glassOptions = computed(() => GLASS_LEVELS.map((value) => ({ value, label: t(`profile.account.glassLevel.${value}`) })))
+const cards = useReadingLayoutStore()
+const layoutOptions = computed(() => READING_LAYOUTS.map((value) => ({ value, label: t(`profile.account.layout.${value}`) })))
 </script>
 
 <template>
@@ -48,6 +49,19 @@ const glassOptions = computed(() => GLASS_LEVELS.map((value) => ({ value, label:
       <UiRow icon="stack" :label="t('profile.account.glass')" data-testid="profile.glassRow">
         <template #trailing>
           <UiSegmented v-model="glassLevel" compact :options="glassOptions" :label="t('profile.account.glass')" testid="profile.glass" />
+        </template>
+      </UiRow>
+      <UiRow class="flex-wrap gap-y-sm py-sm" icon="book" :label="t('profile.account.readingLayout')" data-testid="profile.readingLayoutRow">
+        <template #trailing>
+          <UiSegmented
+            class="ml-auto"
+            :model-value="cards.layout"
+            compact
+            :options="layoutOptions"
+            :label="t('profile.account.readingLayout')"
+            testid="profile.readingLayout"
+            @update:model-value="cards.set"
+          />
         </template>
       </UiRow>
     </UiRowGroup>

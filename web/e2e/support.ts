@@ -184,14 +184,15 @@ export async function signedInAsOwner(page: Page) {
     [IMPORT_HINT_KEY, owner.id],
   )
   const { kept, storage } = sessionStorageInMemory()
-  const auth = createAuth(newClient(storage))
+  const client = newClient(storage)
+  const auth = createAuth(client)
   const verified = await signInOwner(auth, owner.email)
   if (verified.error) throw new Error(`The owner could not sign in: ${verified.error}`)
   await seedFeatureIntroSeen(page, owner.id)
   await handSession(page, kept)
   await page.goto('/')
   await expect(page.getByTestId('home.title')).toBeVisible()
-  return owner
+  return { ...owner, client }
 }
 
 /**

@@ -1,0 +1,59 @@
+import { createLibrary } from '../app/data/library'
+import { addDays, isoDay } from '../app/utils/dates'
+import { catalogueEdition } from '../tests/support/buddy'
+import { expect, test } from './fixtures'
+import { recordedShelf } from './shelfOwner'
+import { signedIn, signedInAsOwner } from './support'
+
+test('the owner can update and undo the selected read, then switch to Depth and wrap around', async ({ page }) => {
+  test.slow()
+  await recordedShelf(page)
+  const { client } = await signedInAsOwner(page)
+  const library = createLibrary(client)
+  const ids: string[] = []
+  try {
+    for (const [i, title] of ['Orchard', 'Moonrise', 'Paper Moon and the Sea of Stars'].entries()) {
+      const entry = (await library.addToLibrary(catalogueEdition(title), { status: 'reading', startedOn: addDays(isoDay(), -i) })).data!
+      ids.push(entry.id)
+      expect((await library.updateProgress(entry.id, { page: 30 * (i + 1) })).error).toBeNull()
+    }
+    await page.reload()
+    const gallery = page.getByTestId('home.readingGallery')
+    const card = gallery.locator('article:not([inert])')
+    await expect(gallery).toHaveAttribute('data-layout', 'accordion')
+    await expect(card.getByTestId('home.entryTitle')).toContainText('Orchard')
+    await gallery.getByTestId('home.readingNeighbour').last().click()
+    await expect(card.getByTestId('home.entryTitle')).toContainText('Paper Moon')
+    await card.getByTestId('home.update').click()
+    await expect(page.getByTestId('progress.wheel')).toHaveAttribute('aria-valuenow', '90')
+    await page.getByTestId('progress.plus').click()
+    await page.getByTestId('progress.action').click()
+    await expect(card.getByTestId('home.progressValue')).toHaveText('91')
+    await card.getByTestId('home.undo').click()
+    await expect(card.getByTestId('home.progressValue')).toHaveText('90')
+
+    await page.goto('/profile/settings')
+    await page.getByTestId('profile.readingLayout.depth').click()
+    await page.goto('/')
+    await expect(gallery).toHaveAttribute('data-layout', 'depth')
+    await gallery.getByTestId('home.readingPick').first().press('ArrowLeft')
+    await expect(card.getByTestId('home.entryTitle')).toContainText('Paper Moon')
+    await card.getByTestId('home.entry').click()
+    await expect(page.getByTestId('book.updateProgress')).toBeVisible()
+  } finally {
+    for (const id of ids) await library.removeFromLibrary(id)
+  }
+})
+
+test('another member on a device set to Depth still has the ordinary reading list', async ({ page }) => {
+  const { client } = await signedIn(page)
+  const library = createLibrary(client)
+  for (const title of ['Orchard', 'Moonrise']) {
+    const added = await library.addToLibrary(catalogueEdition(title), { status: 'reading', startedOn: isoDay() })
+    expect(added.error).toBeNull()
+  }
+  await page.evaluate(() => localStorage.setItem('libellus-reading-layout', 'depth'))
+  await page.reload()
+  await expect(page.getByTestId('home.update')).toHaveCount(2)
+  await expect(page.getByTestId('home.readingGallery')).toHaveCount(0)
+})

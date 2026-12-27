@@ -1,0 +1,86 @@
+/* One continuous surface per book. --open walks from 0 (binding) to 1 (card)
+   on both taps and drags. Its neighbours never acquire a different clip. */
+html[data-idea='1'] {
+  .stage {
+    container-type: inline-size; display: flex; align-items: center; gap: 5px;
+    margin-inline: -10px; overflow: clip; --spine: clamp(32px, 9.5vw, 38px);
+    --text-start: 112px; /* inset + cover + gap */
+    @media (max-width: 360px) { --text-start: 94px; }
+  }
+  .slot {
+    --full: calc(100cqw - var(--neighbors) * (var(--spine) + 5px));
+    --closed: calc(1 - var(--open));
+    --turn: calc(var(--closed) * var(--closed) * (3 - 2 * var(--closed)));
+    --lift: calc(22px * var(--open) * var(--closed));
+    --cloth: color-mix(in srgb, var(--tint) 48%, white);
+    --ink: color-mix(in srgb, var(--cloth) calc(100% * var(--closed)), var(--color-ink));
+    position: relative; flex: none; overflow: hidden; background: var(--color-surface-raised);
+    width: calc(var(--spine) + (var(--full) - var(--spine)) * var(--open));
+    height: calc(143px + 11px * var(--open)); border-radius: calc(6px + 14px * var(--open));
+    transform: translateX(calc(var(--shift) * (var(--spine) + 5px)));
+  }
+  .slot::before, .slot::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+  /* Rounded cloth, a dark hinge and a narrow highlight along the binding. */
+  .slot::before {
+    opacity: var(--closed);
+    background:
+      linear-gradient(90deg, #0008, #fff1 7%, #0004 11%, transparent 16%, #fff1 34%, transparent 65%, #0003 90%, #0007),
+      repeating-linear-gradient(0deg, #fff1 0, transparent 1px 3px),
+      linear-gradient(color-mix(in srgb, var(--tint) 48%, #141212), color-mix(in srgb, var(--tint) 24%, #141212));
+  }
+  .slot::after { border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-hairline); }
+  .card {
+    width: var(--full); top: 50%; transform: translateY(-50%);
+    border-radius: 0; box-shadow: none; background: transparent;
+  }
+  .card::after { content: none; }
+  .amb { opacity: var(--open); }
+  /* Fold the jacket back along the binding. Keep the title and percentage
+     alive all the way through, including on a reversal halfway through. */
+  .coverwrap {
+    transform-origin: left center;
+    transform: perspective(350px) translateX(calc(-12px * var(--closed))) rotateY(calc(86deg * var(--closed)));
+    opacity: clamp(0, var(--open) * 1.65 - .18, 1);
+  }
+  /* Limit the line BEFORE rotation: either size leaves at most 84px of ink
+     above the lower band. Don't release the ellipsis until the title turns. */
+  .slot { --line: 110px; --type-scale: .76; }
+  .slot[data-long] { --line: 132px; --type-scale: .63; }
+  .title {
+    color: var(--ink); transform-origin: left center;
+    padding-right: calc(22px * max(0, var(--open) * 4 - 3));
+    max-width: calc(var(--line) + max(0px, (var(--open) - .55) * 360px));
+    /* Offset Newsreader's extra space below the baseline once rotated. */
+    transform: translate(calc((var(--spine) / 2 - var(--text-start) - 1px) * var(--closed) + var(--lift)), calc(-5px * var(--closed)))
+      rotate(calc(90deg * var(--turn))) scale(calc(var(--type-scale) + (1 - var(--type-scale)) * var(--open) * var(--open)));
+  }
+  .pct {
+    color: var(--color-ink);
+    transform: translate(calc((var(--spine) / 2 - var(--text-start) - 50%) * var(--closed) + var(--lift)), calc(6px * var(--closed)))
+      scale(calc(1 - .46 * var(--closed)));
+  }
+  .authrow { opacity: clamp(0, var(--open) * 6 - 4.8, 1); transform: translateY(calc(24px * var(--closed))); }
+  .barwrap { opacity: clamp(0, var(--open) * 4 - 2.4, 1); transform-origin: left; transform: scaleX(max(0, 1 - 1.5 * var(--closed))); }
+  .more, .foot .btn, .end { opacity: clamp(0, var(--open) * 5 - 4, 1); }
+  .more, .foot .btn { transform: translateX(calc((var(--spine) - var(--full)) * var(--closed))); }
+  .spine { display: block; position: absolute; inset: 0; width: 100%; border-radius: inherit; }
+  /* Foil rules and a separate foot for the page percentage. */
+  .spine::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    opacity: clamp(0, 1 - var(--open) * 4, 1);
+    background:
+      linear-gradient(90deg, #0005, transparent 28%, transparent 72%, #0005),
+      linear-gradient(#0000 109px, #0002 109px),
+      linear-gradient(transparent 7px, #f8d491ad 7px 8px, transparent 8px 10px, #f8d49177 10px 11px,
+        transparent 11px 108px, #f8d49177 108px 109px, transparent 109px 111px, #f8d491ad 111px 112px,
+        transparent 112px 136px, #f8d49191 136px 137px, transparent 137px);
+  }
+  .spine > * { opacity: 0; }
+  .slot:has(.end) .spine .figures {
+    position: absolute; inset: auto 0 9px; font-size: 10px; color: var(--color-ink);
+    opacity: clamp(0, 1 - var(--open) * 2, 1);
+  }
+  .spine:focus-visible { outline-offset: -3px; }
+  .slot[data-pos='0'] .spine { pointer-events: none; }
+  .gallery[data-many] .picker { display: flex; }
+}

@@ -275,6 +275,11 @@
     "account": {
       "title": "Konto",
       "theme": "Dunkelmodus",
+      "readingLayout": "Lesekarten",
+      "layout": {
+        "accordion": "Akkordeon",
+        "depth": "Tiefe"
+      },
       "glass": "Glas",
       "friendsTab": "Freunde-Tab",
       "glassLevel": {
@@ -392,6 +397,7 @@
       "weekly": "Diese Woche noch {number} Seite | Diese Woche noch {number} Seiten"
     },
     "reading": "Lese ich gerade",
+    "readingPosition": "{title}, {position} von {count}",
     "readingEmpty": "Gerade nichts dabei. Fang etwas aus „Möchte ich lesen“ an oder suche nach einem Buch.",
     "upNext": "Möchte ich lesen",
     "seeAll": "Alle {count} ansehen",

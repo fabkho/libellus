@@ -1,0 +1,22 @@
+/* Two stepped edges under the top card. Deal the old one out and tuck it back. */
+.slot { position: absolute; inset: 0; transform-origin: center bottom; transition: transform .58s cubic-bezier(.18,.86,.27,1.16); }
+.slot[data-pos='0'] { z-index: 3; }
+.slot[data-pos='1'] { z-index: 2; transform: translateY(12px) scale(.93); }
+.slot[data-pos='-1'] { z-index: 1; transform: translateY(23px) scale(.85); }
+.slot .card { transition: background-color .42s, box-shadow .42s; }
+.slot:not([data-pos='0']) .card { background-color: color-mix(in srgb, var(--tint) 35%, var(--color-surface-raised)); box-shadow: inset 0 -1px 0 #fff2; }
+.slot[data-pos='0'] .card { box-shadow: 0 5px 12px #0006; }
+.gallery { --out: -1; }
+.gallery[data-dir='-1'] { --out: 1; }
+.slot[data-leaving] { pointer-events: none; transition: none; animation: deal .7s both; }
+@keyframes deal {
+  0% { transform: none; z-index: 4; animation-timing-function: cubic-bezier(.4,0,.7,.95); }
+  44% { transform: translate(calc(var(--out) * 104%), -12px) rotate(calc(var(--out) * 9deg)) scale(.96); z-index: 4; }
+  45% { z-index: 0; animation-timing-function: cubic-bezier(.2,.8,.17,1.1); }
+  100% { z-index: 0; }
+}
+.picker { display: flex; justify-content: center; gap: 6px; padding-top: 31px; margin-bottom: -8px; counter-reset: book; }
+.picker button { width: 40px; height: 36px; counter-increment: book; }
+.picker button > * { display: none; }
+.picker button::before { content: counter(book, decimal-leading-zero); font: 12px var(--font-mono); color: var(--color-ink-faint); padding: 4px 9px; border-radius: 8px; transition: background .4s, color .4s; }
+.picker [aria-pressed='true']::before { background: var(--color-accent-soft); color: var(--color-accent); }

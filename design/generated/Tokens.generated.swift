@@ -212,11 +212,13 @@ enum Tokens {
         static let keyboard: TimeInterval = 0.25
         static let caret: TimeInterval = 1.1
         static let wave: TimeInterval = 1.6
+        static let unfold: TimeInterval = 0.6
         static let gentle: TimeInterval = 0.45
     }
 
     enum Easing {
         static let standard = TimingCurve(x1: 0.2, y1: 0, x2: 0, y2: 1)
+        static let unfold = TimingCurve(x1: 0.3, y1: 0, x2: 0.53, y2: 1)
         static let exit = TimingCurve(x1: 0.4, y1: 0, x2: 1, y2: 1)
         static let sheet = TimingCurve(x1: 0.32, y1: 0.72, x2: 0, y2: 1)
         static let keyboard = TimingCurve(x1: 0.1, y1: 0.76, x2: 0.55, y2: 0.9)

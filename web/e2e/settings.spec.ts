@@ -60,7 +60,7 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   // No Owner section exists at all for another member.
   expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.session'])
   await expect(page.getByTestId('settings.owner')).toHaveCount(0)
-  for (const testid of ['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glass']) await expect(page.getByTestId(testid)).toHaveCount(0)
+  for (const testid of ['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glass', 'profile.readingLayout']) await expect(page.getByTestId(testid)).toHaveCount(0)
 
   expect(await rowIds(page, 'settings.friends')).toEqual(['profile.friendsRow', 'profile.people', 'profile.followLink', 'profile.privacy', 'profile.friendsTab'])
   expect(await rowIds(page, 'settings.share')).toEqual(['profile.readingPage', 'profile.links', 'profile.socialLinks'])
@@ -108,7 +108,11 @@ test('the owner gets the Owner group between Account and the session rows', asyn
   expect(await groupIds(page)).toEqual(['settings.friends', 'settings.share', 'settings.account', 'settings.owner', 'settings.session'])
   await expect(page.getByTestId('settings.ownerHeading')).toHaveText(en.settings.owner)
   await expect(page.getByTestId('settings.ownerHeading')).toHaveJSProperty('tagName', 'H2')
-  expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glassRow'])
+  expect(await rowIds(page, 'settings.owner')).toEqual(['profile.errors', 'profile.waitlist', 'profile.feedback', 'profile.glassRow', 'profile.readingLayoutRow'])
+  await expect(page.getByTestId('profile.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
+  await page.getByTestId('profile.readingLayout.depth').click()
+  await page.reload()
+  await expect(page.getByTestId('profile.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
   for (const [path, title, back] of [
     ['/profile/errors', 'errors.title', 'errors.back'],
     ['/profile/waitlist', 'waitlist.title', 'waitlist.back'],
