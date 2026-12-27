@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.77.1](https://github.com/fabkho/libellus/compare/v1.77.0...v1.77.1) (2026-12-27)
+
+
+### Fixes
+
+* **android:** overlap splash preparation and keep local window until Chrome covers ([#795](https://github.com/fabkho/libellus/issues/795)) ([e31eb30](https://github.com/fabkho/libellus/commit/e31eb30d1c664aea26259d8caceb7447e2adb448))
+* **layout:** include open UiReveal blocks in first-load reveal ([bb48332](https://github.com/fabkho/libellus/commit/bb483320beadd0e954def814f2754406c777e37d))
+* **layout:** include open UiReveal blocks in first-load reveal ([29949ba](https://github.com/fabkho/libellus/commit/29949ba1355f9f39a1f66f4f0f80aecfaa2de526))
+
 ## [1.77.0](https://github.com/fabkho/libellus/compare/v1.76.1...v1.77.0) (2026-12-27)
 
 
