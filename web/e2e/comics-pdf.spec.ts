@@ -168,7 +168,8 @@ async function showControls(page: Page) {
 async function closeComic(page: Page) {
   const panel = page.getByTestId('comic.controlsPanel')
   if (await panel.isVisible().catch(() => false)) {
-    await page.getByTestId('comic.controlsPanel.cancel').click()
+    const cancel = page.getByTestId('comic.controlsPanel.cancel')
+    if (await cancel.isVisible().catch(() => false)) await cancel.click()
     await expect(panel).toBeHidden()
   }
   if (!(await page.getByTestId('comic.close').isVisible().catch(() => false))) await showChrome(page)
@@ -548,6 +549,7 @@ test('the PDF room defaults to pure black, switches through Aa swatches, persist
   await expect(room).toHaveAttribute('data-theme', 'light')
   await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('light')
   await page.getByTestId('comic.controlsPanel.cancel').click()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await closeComic(page)
   await page.reload()
   await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
