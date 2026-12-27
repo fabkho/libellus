@@ -618,7 +618,13 @@ test('replacing a linked image set asks Replace/Keep after order confirm, swaps 
 test('a comic whose file page count differs from the Library count shows approximate progress and offers an explicit jump', async ({ page }) => {
   const member = await signedIn(page)
   const entry = await shelveReading(member, 'CBZ Approx', 6, 4)
+  // The entry was added through the API and its progress was written by SQL after that: reload so the
+  // app reads the Library lists with that progress (the initial Home load may hold the entry without it).
+  await page.reload()
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page.getByTestId('home.entryTitle')).toContainText(entry.book.title)
   await openBook(page, entry)
+  await expect(page.getByTestId('book.progressText')).toContainText('p. 4 of 6')
   await pickFile(page, 'bookOptions.addEbook', cbz('approx.cbz', threePageCbz()))
   await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.cbzLine, { timeout: 20_000 })
   await expect(page.getByTestId('book.ebookApprox')).toBeVisible()
