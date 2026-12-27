@@ -87,7 +87,7 @@ try {
     const screen = await phone(shot.name)
     const image = await render(`phone-${i + 1}-${shot.name}.png`, 1080, 1920, `
       <header><small>BETTERREADS</small><h1>${shot.headline}</h1></header>
-      ${shot.name === 'stack' ? `<div class="pair">${await phone('stack-rest')}${screen}</div>` : screen}`)
+      ${shot.name === 'pick' ? `<div class="pair">${await phone('pick-rest')}${screen}</div>` : screen}`)
     tiles.push({ input: await sharp(image).resize(360).toBuffer(), left: (i % 3) * 368, top: Math.floor(i / 3) * 648 })
   }
   const icon = readFileSync(new URL('../../design/icons/app/icon.svg', import.meta.url)).toString('base64')

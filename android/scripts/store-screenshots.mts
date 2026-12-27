@@ -75,8 +75,9 @@ async function signIn(email: string) {
 }
 
 // Read the composited pixels, not WebGL's already-cleared drawing buffer. Exclude the card's edges.
-async function shelfReady(page: Page, name: string) {
-  const canvas = page.getByTestId(name === 'stack' ? 'shelf.stage' : 'profile.shelfRow').locator('canvas').first()
+async function shelfReady(page: Page) {
+  // Inspecting a book moves the row canvas out of its card and over the viewport.
+  const canvas = page.locator('canvas:visible').first()
   await expect.poll(async () => {
     const image = sharp(await canvas.screenshot({ scale: 'css' }))
     const { width, height } = await image.metadata()
@@ -119,7 +120,7 @@ try {
     try {
       await shot.ready(page)
       await page.waitForLoadState('networkidle')
-      if (shot.name === 'shelf' || shot.name === 'stack') await shelfReady(page, shot.name)
+      if (shot.name === 'shelf' || shot.name === 'pick') await shelfReady(page)
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await expect(page.locator('[data-testid="featureIntro.close"]:visible, [data-testid="whatsNew.action"]:visible')).toHaveCount(0)
       await checkImages(page)

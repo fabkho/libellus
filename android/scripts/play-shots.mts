@@ -11,6 +11,14 @@ type Shot = {
   ready: (page: Page) => Promise<void>
 }
 
+async function showShelf(page: Page) {
+  const row = page.getByTestId('profile.shelfRow')
+  await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await row.locator('canvas').first().waitFor({ timeout: 30_000 })
+  // Leave space for the sticky controls, with the records directly below the spines.
+  await row.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 95))
+}
+
 export const shots: Shot[] = [
   {
     name: 'home', headline: "What you're reading tonight", route: () => '/',
@@ -26,13 +34,7 @@ export const shots: Shot[] = [
   },
   {
     name: 'shelf', headline: 'Your shelf, in three dimensions', route: () => '/profile',
-    async ready(page) {
-      const row = page.getByTestId('profile.shelfRow')
-      await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-      await row.locator('canvas').first().waitFor({ timeout: 30_000 })
-      // Leave space for the sticky controls, with the records directly below the spines.
-      await row.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 95))
-    },
+    ready: showShelf,
   },
   {
     name: 'book', headline: 'Notes and buddy reads, kept with the book', route: seed => '/book/' + seed.detail,
@@ -87,17 +89,19 @@ export const shots: Shot[] = [
     },
   },
   {
-    name: 'stack', headline: 'Pull a book from the stack', route: () => '/profile/shelf',
+    name: 'pick', headline: 'Pull a book from the shelf', route: () => '/profile',
     async ready(page) {
-      const stage = page.getByTestId('shelf.stage')
-      await stage.locator('canvas').first().waitFor({ timeout: 30_000 })
-      await page.getByTestId('shelf.loading').waitFor({ state: 'hidden' })
+      await showShelf(page)
       await page.waitForLoadState('networkidle')
-      // Capture the same full-screen stack before and after pulling Hyperion out of the pile.
-      await page.screenshot({ path: work + '/raw/stack-rest.png', animations: 'disabled', caret: 'hide' })
-      await page.touchscreen.tap(195, 524)
-      await page.getByTestId('shelf.putBack').waitFor()
-      await page.getByText('Hyperion', { exact: true }).waitFor()
+      // Focus Hyperion first so the title under the spines matches the book being pulled out.
+      const book = page.getByTestId('profile.shelfRow').getByRole('button', { name: /^Hyperion,/ })
+      await book.focus()
+      await book.blur()
+      await page.getByTestId('profile.shelfRow').getByText('Hyperion', { exact: true }).waitFor()
+      await page.screenshot({ path: work + '/raw/pick-rest.png', animations: 'disabled', caret: 'hide' })
+      await book.press('Enter')
+      await page.getByTestId('shelfRow.putBack').waitFor()
+      assert.equal(await page.getByTestId('shelfRow.title').innerText(), 'Hyperion')
       // A slight turn reveals the spine. Pause before releasing so the book does not coast.
       await page.mouse.move(180, 364)
       await page.mouse.down()
