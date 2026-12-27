@@ -178,11 +178,7 @@ const controlsSheetOpen = computed({
 
 function toggleChrome() {
   chrome.value = !chrome.value
-  if (!chrome.value) {
-    scrubbing.value = false
-    return
-  }
-  void nextTick(() => root.value?.querySelector<HTMLElement>('[data-testid="comic.close"]')?.focus({ preventScroll: true }))
+  if (!chrome.value) scrubbing.value = false
 }
 function openControlsSheet() {
   reader.toggleControls(true)
