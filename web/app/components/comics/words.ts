@@ -22,10 +22,13 @@ export interface ComicReaderWords {
   directionRtl: string
   fitPage: string
   fitWidth: string
+  zoomLabel: string
   zoomIn: string
   zoomOut: string
   zoomReset: string
   zoomLevel: string
+  rotate: string
+  scrubDone: string
   pageRange: string
   pageSingle: string
   pageLabel: string
@@ -64,10 +67,13 @@ export const COMIC_MESSAGE_KEYS = {
   directionRtl: 'comics.direction.rtl',
   fitPage: 'comics.fit.page',
   fitWidth: 'comics.fit.width',
+  zoomLabel: 'comics.zoom.label',
   zoomIn: 'comics.zoom.in',
   zoomOut: 'comics.zoom.out',
   zoomReset: 'comics.zoom.reset',
   zoomLevel: 'comics.zoom.level',
+  rotate: 'comics.rotate',
+  scrubDone: 'comics.scrub.done',
   pageRange: 'comics.page.range',
   pageSingle: 'comics.page.single',
   pageLabel: 'comics.page.label',
@@ -121,10 +127,13 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   directionRtl: 'Right to left',
   fitPage: 'Fit page',
   fitWidth: 'Fit width',
+  zoomLabel: 'Zoom',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomReset: 'Reset zoom',
   zoomLevel: 'Zoom {percent}%',
+  rotate: 'Rotate',
+  scrubDone: 'Done',
   pageRange: 'Pages {start}–{end} of {count}',
   pageSingle: 'Page {page} of {count}',
   pageLabel: 'Page {page}',

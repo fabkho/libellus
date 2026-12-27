@@ -3026,10 +3026,15 @@
       "width": "Seitenbreite"
     },
     "zoom": {
+      "label": "Zoom",
       "in": "Vergrößern",
       "out": "Verkleinern",
       "reset": "Zoom zurücksetzen",
       "level": "Zoom {percent} %"
+    },
+    "rotate": "Drehen",
+    "scrub": {
+      "done": "Fertig"
     },
     "page": {
       "range": "Seiten {start}–{end} von {count}",
