@@ -1,40 +1,72 @@
 html[data-idea="2"] {
+  .section { margin-top: 14px; }
   .swatch, .picker { border-radius: var(--radius-pill); }
-  .swatch::before { width: 28px; height: 28px; }
-  .picker { background: var(--color-accent-soft); }
+  .swatch::before {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 26%, rgb(255 255 255 / .88) 0, rgb(255 255 255 / .3) 20%, transparent 43%),
+      radial-gradient(circle at 72% 82%, rgb(0 0 0 / .32), transparent 58%),
+      var(--swatch);
+    box-shadow:
+      inset -2px -3px 5px rgb(0 0 0 / .3),
+      inset 2px 2px 4px rgb(255 255 255 / .45),
+      0 3px 6px rgb(0 0 0 / .35),
+      0 1px 1px rgb(0 0 0 / .2);
+  }
+  .swatch[aria-pressed='true']::before {
+    outline: 0;
+    box-shadow:
+      0 0 0 2px var(--color-surface),
+      0 0 0 3.5px var(--swatch),
+      inset -2px -3px 5px rgb(0 0 0 / .3),
+      inset 2px 2px 4px rgb(255 255 255 / .45),
+      0 3px 6px rgb(0 0 0 / .35),
+      0 1px 1px rgb(0 0 0 / .2);
+  }
+  .picker {
+    background: transparent;
+    color: var(--color-ink-muted);
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
+  }
+  .picker svg { color: var(--color-ink-faint); }
   .readingLayout .tile { min-height: var(--size-touch); }
   .readingLayout .tick { top: calc(50% - 7.5px); right: 12px; }
   .shelf {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
     padding: 10px 12px 12px;
     border-radius: var(--radius-md);
     background: var(--color-surface-raised);
     box-shadow: inset 0 0 0 1px var(--color-hairline);
   }
-  .shelf figcaption { margin: 0 2px 8px; font: 500 15px/20px var(--font-sans); letter-spacing: -.02em; }
+  .shelf-heading { padding-left: 2px; font: 500 15px/20px var(--font-sans); letter-spacing: -.02em; }
+  .shelf-hint { padding-right: 2px; color: var(--color-ink-muted); font: 400 11px/16px var(--font-sans); }
   .mini-books {
+    grid-column: 1 / -1;
+    position: relative;
     display: flex;
     gap: 6px;
-    height: 106px;
-    border-radius: var(--radius-md);
+    height: 118px;
     --wash: 64%;
     --blur: 16px;
   }
   .mini-books[data-glass="medium"] { --wash: 84%; --blur: 5px; }
   .mini-books[data-glass="off"] { --wash: 100%; --blur: 0px; }
-  .mini-card {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
+  .glass-panel {
     min-width: 0;
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     position: relative;
     isolation: isolate;
-    overflow: hidden;
-    background: radial-gradient(ellipse at 12% 0, var(--tint), transparent 68%), radial-gradient(ellipse at 100% 100%, #6aaed1, transparent 56%), var(--color-surface);
+    background:
+      radial-gradient(ellipse at 12% 0, var(--tint), transparent 68%),
+      radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--tint) 48%, #6aaed1), transparent 62%),
+      var(--color-surface);
   }
-  .mini-card::before {
+  .glass-panel::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -44,6 +76,13 @@ html[data-idea="2"] {
     background: color-mix(in srgb, var(--color-surface-raised) var(--wash), transparent);
     -webkit-backdrop-filter: blur(var(--blur));
     backdrop-filter: blur(var(--blur));
+  }
+  .mini-card {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
   }
   .jacket {
     flex: none;
@@ -70,35 +109,111 @@ html[data-idea="2"] {
       linear-gradient(23deg, #302a43 28%, var(--tint) 29% 42%, #453952 43%);
   }
   .details { flex: 1; min-width: 0; color: var(--color-ink-muted); font: 400 12px/16px var(--font-sans); }
-  .details strong, .details span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .details strong { color: var(--color-ink); font: 500 19px/23px var(--font-serif); }
-  .mini-books[data-titles="sans"] :is(strong, .spine span) { font: 500 15px/23px var(--font-sans); }
-  .track { height: 4px; margin: 9px 0 3px; background: var(--color-fill-strong); border-radius: 3px; }
-  .track::before { content: ''; display: block; height: 100%; width: var(--read); background: var(--picked); border-radius: inherit; }
-  .figures { font: 400 11px/16px var(--font-mono); }
+  .book-title { font: 500 19px/23px var(--font-serif); }
+  [data-titles="sans"] .book-title { font-family: var(--font-sans); font-size: 15px; }
+  .details > span, .details strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .details strong { color: var(--color-ink); }
+  .track { height: 4px; background: var(--color-fill-strong); border-radius: 3px; }
+  .track::before { content: ''; display: block; height: 100%; width: var(--read); background: var(--color-accent); border-radius: inherit; }
+  .details .track { margin: 9px 0 3px; }
+  .figures { color: var(--color-ink-muted); font: 400 11px/16px var(--font-mono); }
+
+  /* Spine shelf: two physical touch targets lead into one open book. */
   .spine {
+    position: relative;
     display: grid;
     place-items: center;
-    flex: 0 0 44px;
+    flex: 0 0 var(--size-touch);
     border-radius: 5px;
     color: var(--color-cloth-ink);
     background: linear-gradient(90deg, #0003, #fff1 10%, transparent 22%, #0003), color-mix(in srgb, var(--tint) 45%, var(--color-cloth2));
     box-shadow: inset 0 0 0 .5px var(--color-hairline-strong);
   }
-  .spine span { writing-mode: vertical-rl; font: 500 16px/20px var(--font-serif); }
-  .mini-books[data-layout="depth"] {
-    position: relative;
+  .spine .book-title { writing-mode: vertical-rl; font-size: 16px; }
+  [data-titles="sans"] .spine .book-title { font-size: 13px; }
+  [data-reading="1"] [data-layout="depth"] {
+    gap: 0;
     align-items: center;
-    padding-inline: 44px;
-    .mini-card { z-index: 1; height: 100%; box-shadow: var(--shadow-float), inset 0 0 0 1px var(--color-hairline-strong); }
-    .spine { position: absolute; width: 60px; height: 96px; border-radius: 12px; }
-    .left { left: 0; justify-items: start; padding-left: 9px; transform: perspective(350px) rotateY(15deg); }
-    .right { right: 0; justify-items: end; padding-right: 9px; transform: perspective(350px) rotateY(-15deg); }
+    .mini-card { z-index: 1; height: 100%; box-shadow: var(--shadow-float); }
+    .spine { height: 96px; border-radius: 10px 0 0 10px; }
+    .spine.right { border-radius: 0 10px 10px 0; }
+    .spine::before {
+      content: '';
+      position: absolute;
+      inset: -4px -6px -4px 5px;
+      border-radius: inherit;
+      box-shadow: inset 1px 0 0 #fff2;
+      transform: perspective(350px) rotateY(25deg);
+      pointer-events: none;
+    }
+    .spine.right::before { inset-inline: -6px 5px; transform: perspective(350px) rotateY(-25deg); }
   }
+
+  /* Progress board: compare all three; the bookmark makes the featured book explicit. */
+  .board-card {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    padding: 6px;
+  }
+  .board-card .jacket { width: 38px; }
+  .board-card .book-title { font-size: 16px; line-height: 18px; white-space: nowrap; }
+  [data-titles="sans"] .board-card .book-title { font-size: 12px; }
+  .board-card .track { width: 100%; max-width: 72px; height: 3px; }
+  .board-card[aria-pressed="true"]::before {
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  .board-card[aria-pressed="true"]::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 9px;
+    width: 8px;
+    height: 13px;
+    background: var(--color-accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  }
+  [data-reading="2"] [data-layout="accordion"] .board-card[aria-pressed="true"] { flex-grow: 1.18; }
+  [data-reading="2"] [data-layout="depth"] {
+    .board-card:not([aria-pressed="true"]) { margin-top: 10px; }
+    .board-card[aria-pressed="true"] { margin-bottom: 5px; box-shadow: var(--shadow-float); }
+  }
+
+  /* Page deck: browse from the header and scrub mock progress on the active card. */
+  .shelf[data-reading="3"] { padding-top: 2px; gap: 2px 8px; }
+  .deck-nav { display: flex; align-items: center; }
+  .deck-nav button { display: grid; place-items: center; width: var(--size-touch); height: var(--size-touch); border-radius: 50%; }
+  .deck-nav button:hover, .deck-nav button:focus-visible { background: var(--color-fill-strong); }
+  .deck-nav svg { width: 24px; height: 24px; padding: 3px; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .deck-position { min-width: 40px; text-align: center; color: var(--color-ink-muted); font: 400 11px/16px var(--font-mono); }
+  [data-reading="3"] .mini-books { height: 116px; }
+  .deck-edge {
+    flex: 0 0 9px;
+    align-self: stretch;
+    margin-block: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #0003, #fff2, #0003), color-mix(in srgb, var(--tint) 48%, var(--color-cloth2));
+  }
+  [data-reading="3"] [data-layout="depth"] {
+    padding-inline: 16px;
+    .mini-card { z-index: 1; margin-bottom: 5px; box-shadow: var(--shadow-float); }
+    .deck-edge { position: absolute; width: 65%; inset-block: 9px 0; margin: 0; border-radius: 12px; }
+    .left { left: 2px; transform: perspective(400px) rotateY(-10deg); }
+    .right { right: 2px; transform: perspective(400px) rotateY(10deg); }
+  }
+  .page-control { display: block; position: relative; margin-top: 5px; }
+  .page-label { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-size: 11px; }
+  .page-control input { display: block; width: 100%; height: 32px; accent-color: var(--color-accent); cursor: ew-resize; }
 
   @media (max-width: 384px) {
     .mini-card { padding-inline: 8px; gap: 8px; }
-    .jacket { width: 46px; }
-    .details strong { font-size: 17px; }
+    .mini-card .jacket { width: 46px; }
+    .details .book-title { font-size: 17px; }
+    [data-titles="sans"] .details .book-title { font-size: 14px; }
+    .board-card { padding-inline: 4px; }
+    .board-card .book-title { font-size: 15px; }
   }
 }

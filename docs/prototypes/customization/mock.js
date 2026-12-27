@@ -11,11 +11,23 @@ function say(html) {
   if (note) note.innerHTML = html
 }
 
-const switcher = document.querySelector('.switcher')
-if (switcher) {
-  switcher.innerHTML = Object.entries(ideas)
-    .map(([id, name]) => `<a href="?idea=${id}" ${id === idea ? 'aria-current="page"' : ''}>${id}. ${name}</a>`)
+function renderLinks(container, entries, href, current) {
+  container.innerHTML = Object.entries(entries)
+    .map(([id, name]) => `<a href="${href(id)}" ${id === current ? 'aria-current="page"' : ''}>${id}. ${name}</a>`)
     .join('')
+}
+
+const switcher = document.querySelector('.switcher')
+if (switcher) renderLinks(switcher, ideas, id => `?idea=${id}`, idea)
+
+let reading
+if (idea === '2') {
+  const readingIdeas = window.ReadingIdeas
+  const requestedReading = params.get('reading')
+  reading = Object.hasOwn(readingIdeas, requestedReading) ? requestedReading : '1'
+  const readingSwitcher = document.querySelector('.reading-switcher')
+  renderLinks(readingSwitcher.querySelector('.switcher'), readingIdeas, id => `?idea=2&amp;reading=${id}`, reading)
+  readingSwitcher.hidden = false
 }
 
 // Native inputs keep keyboard selection and the platform colour dialogue intact across updates.
@@ -137,7 +149,9 @@ function mockControls(root, data, say) {
       say(`<b>${labels[key]}: ${label}</b>`)
     }
 
-    root.oninput = ({ target }) => choose(target.name, target.value)
+    root.oninput = ({ target }) => {
+      if (target === picker || target.matches('.tile input[type="radio"]')) choose(target.name, target.value)
+    }
     root.querySelectorAll('.swatch').forEach(button => { button.onclick = () => choose('accent', button.value) })
     toggle.onclick = () => {
       state.theme = themeNow() === 'dark' ? 'light' : 'dark'
@@ -160,5 +174,5 @@ function mockControls(root, data, say) {
 
 const root = document.getElementById('app')
 const render = window.Mocks && window.Mocks[idea]
-if (render) render(root, window.MOCK, say)
+if (render) render(root, window.MOCK, say, reading)
 else if (root) root.innerHTML = '<p class="intro" style="padding-top:40px">Mock not loaded.</p>'
