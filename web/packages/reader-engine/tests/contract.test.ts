@@ -344,7 +344,7 @@ describe('provisional limits and policy helpers', () => {
     expect(LEASE_STALE_MS).toBe(10_000)
     expect(GC_STALE_TTL_MS).toBeGreaterThanOrEqual(30_000)
     expect(PDF_RANGE_MAX_REQUEST_BYTES).toBe(4 * MiB)
-    expect(PDF_RANGE_MAX_IN_FLIGHT).toBe(4)
+    expect(PDF_RANGE_MAX_IN_FLIGHT).toBe(8)
     expect(PDF_RANGE_CHUNK_BYTES).toBe(64 * 1024)
     expect(PDF_RANGE_TOTAL_BYTES_CAP).toBeGreaterThanOrEqual(MAX_FILE_BYTES)
     expect(MAX_CANVAS_SIDE).toBe(4096)

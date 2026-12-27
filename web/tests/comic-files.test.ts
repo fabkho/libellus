@@ -140,9 +140,10 @@ function makeFilesWithEpub() {
 
 type WriterOptions = {
   mode?: 'sync' | 'writable'
-  corrupt?: boolean
   truncateTo?: number
   quotaAfter?: number
+  /** Report this many bytes written (to simulate a short/lying writer). */
+  reportBytes?: number
   observedChunks?: number[]
   /** Writable-stream fallback chunk size (stream chunks are smaller than the 4 MiB slice). */
   streamBytes?: number
@@ -161,10 +162,7 @@ function fakeWriter(files: ReturnType<typeof memoryFiles>, options: WriterOption
         bytes.set(chunk, offset)
         offset += chunk.byteLength
       }
-      if (final) {
-        if (options.corrupt && bytes.byteLength > 0) bytes[0] = bytes[0]! ^ 0xff
-        if (options.truncateTo !== undefined) bytes = bytes.slice(0, options.truncateTo)
-      }
+      if (final && options.truncateTo !== undefined) bytes = bytes.slice(0, options.truncateTo)
       files.saved.set(path, bytes)
     }
     const writable: ComicObjectWriter = {
@@ -185,14 +183,14 @@ function fakeWriter(files: ReturnType<typeof memoryFiles>, options: WriterOption
           offset += chunk.byteLength
           persist()
         }
-        return offset
+        return options.reportBytes ?? offset
       },
       async flush() {
         // sync handle flushes on close in this fake
       },
       async close() {
         if (failed) return
-        if (options.corrupt || options.truncateTo !== undefined) persist(true)
+        if (options.truncateTo !== undefined) persist(true)
       },
       async abort() {
         persist()
@@ -378,11 +376,24 @@ describe('comic staging: bounded writer, exact identity, hash and size checks', 
     const bytes = new TextEncoder().encode('stream fallback bytes')
     const lease: StagingLease = { ownerId: 'owner-1', epoch: 1, heartbeatAt: 1000 }
     const observed: number[] = []
+    let reads = 0
     const limits = resolveReaderLimits({ workerSliceBytes: 1024 })
     const result = await stageBytes({ files, bytes, lease, limits, writer: { mode: 'writable', streamBytes: 3, observedChunks: observed } })
     expect(observed.every((size) => size <= 3)).toBe(true)
     expect(result.identity.sha256).toBe(incrementalSha256([bytes]))
     expect(files.saved.get(result.path)).toEqual(bytes)
+
+    const counted = {
+      ...files,
+      read: async (path: string) => {
+        reads += 1
+        return files.read(path)
+      },
+    }
+    const once = await stageBytes({ files: counted, bytes, lease, jobId: 'job-once' })
+    expect(once.identity.sha256).toBe(incrementalSha256([bytes]))
+    // Staging hashes while copying; it never re-reads the stored object.
+    expect(reads).toBe(0)
 
     const bad = await stageBytes({ files, bytes, lease, jobId: '../escape' }).catch((error) => error)
     expect(isComicError(bad, 'corrupt')).toBe(true)
@@ -421,14 +432,14 @@ describe('comic staging: bounded writer, exact identity, hash and size checks', 
     expect(files.saved.has(comicJobPartPath(MEMBER, 'job-quota'))).toBe(false)
   })
 
-  it('deletes the job directory on stored size or hash mismatch', async () => {
+  it('deletes the job directory on writer byte-count or stored size mismatch', async () => {
     const lease: StagingLease = { ownerId: 'owner-1', epoch: 1, heartbeatAt: 1000 }
     const bytes = new TextEncoder().encode('12345')
     {
       const files = memoryFiles()
-      const error = await stageBytes({ files, bytes, lease, jobId: 'job-hash', writer: { corrupt: true } }).catch((err) => err)
-      expect(isComicError(error, 'corrupt')).toBe(true)
-      expect(files.saved.has(comicJobPartPath(MEMBER, 'job-hash'))).toBe(false)
+      const error = await stageBytes({ files, bytes, lease, jobId: 'job-count', writer: { reportBytes: 4 } }).catch((err) => err)
+      expect(isComicError(error, 'incomplete_copy')).toBe(true)
+      expect(files.saved.has(comicJobPartPath(MEMBER, 'job-count'))).toBe(false)
     }
     {
       const files = memoryFiles()

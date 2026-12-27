@@ -940,3 +940,13 @@ function rotationTransformFor(geometry: PageGeometry, rotation: Rotation): Matri
       return [1, 0, 0, 1, 0, 0]
   }
 }
+
+/** Whether every visible initial page/spread surface has painted and no error is showing. */
+export function initialSurfaceReady(
+  visibleOrdinals: readonly number[],
+  paintedOrdinals: readonly number[],
+  hasError: boolean,
+): boolean {
+  if (hasError || visibleOrdinals.length === 0) return false
+  return visibleOrdinals.every((ordinal) => paintedOrdinals.includes(ordinal))
+}

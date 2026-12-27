@@ -71,7 +71,7 @@ import {
   type VerticalAnchor,
   type VerticalPageBox,
 } from './surface'
-import { createComicRenderCoordinator, type ComicRenderCoordinator, type ComicRenderState } from './render'
+import { createComicRenderCoordinator, type ComicRenderCoordinator, type ComicRenderState, type ComicRenderTarget } from './render'
 
 export interface ComicReaderOptions {
   document: PageDocument
@@ -92,6 +92,7 @@ export interface ComicReaderOptions {
   overscanPx?: number
   controlsOpen?: boolean
   maxConcurrentRenders?: number
+  maxDecodedBytes?: number
   onSettled?: (event: ComicSettled) => void
   onError?: (error: ComicSurfaceError) => void
   onRenderState?: (state: ComicRenderState) => void
@@ -232,6 +233,9 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   let previousSettledKey: string | null = null
   const renderVersion = ref(0)
   const visualGeneration = ref(0)
+  /** The spread frame the reader actually shows; on a turn it stays on the old spread until the new leases are ready. */
+  const displayedSpreadIndex = ref<number | null>(null)
+  const displayedGeneration = ref(0)
   const started = ref(false)
   const closed = ref(false)
   const renderState = ref<ComicRenderState>({
@@ -253,6 +257,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   coordinator = createComicRenderCoordinator({
     document: source,
     maxConcurrent: options.maxConcurrentRenders ?? 2,
+    ...(options.maxDecodedBytes !== undefined ? { maxDecodedBytes: options.maxDecodedBytes } : {}),
     onError: (safe) => {
       error.value = safe
       options.onError?.(safe)
@@ -260,6 +265,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     onChange: (state) => {
       renderState.value = state
       renderVersion.value += 1
+      syncPagedDisplay()
       options.onRenderState?.(state)
     },
   })
@@ -274,7 +280,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     geometryVersion.value += 1
   }
 
-  function loadGeometry(ordinal: number): Promise<PageGeometry | null> {
+  function loadGeometry(ordinal: number, quiet = false): Promise<PageGeometry | null> {
     if (geometryMap.has(ordinal)) return Promise.resolve(geometryMap.get(ordinal) ?? null)
     const descriptor = manifest.pages?.[ordinal]
     if (descriptor) {
@@ -299,9 +305,11 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
       })
       .catch((reason: unknown) => {
         if (closed.value || controller.signal.aborted || isCanceledError(reason)) return null
-        const safe = safeComicError(reason, ordinal)
-        error.value = safe
-        options.onError?.(safe)
+        if (!quiet) {
+          const safe = safeComicError(reason, ordinal)
+          error.value = safe
+          options.onError?.(safe)
+        }
         return null
       })
       .finally(() => {
@@ -312,10 +320,10 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     return promise
   }
 
-  async function ensureGeometries(ordinals: readonly number[]): Promise<void> {
+  async function ensureGeometries(ordinals: readonly number[], quiet = false): Promise<void> {
     const missing = [...new Set(ordinals)].filter((ordinal) => ordinal >= 0 && ordinal < count && !geometryMap.has(ordinal))
     if (!missing.length) return
-    await Promise.all(missing.map((ordinal) => loadGeometry(ordinal)))
+    await Promise.all(missing.map((ordinal) => loadGeometry(ordinal, quiet)))
   }
 
   const settings = computed(() => {
@@ -374,8 +382,12 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   const pagedViews = computed<readonly ComicPagedView[]>(() => {
     renderVersion.value
     geometryVersion.value
-    if (mode.value !== 'paged' || !pagedFrame.value) return []
-    return pagedFrame.value.pages.map((page) => ({
+    if (mode.value !== 'paged' || count === 0) return []
+    const index = displayedSpreadIndex.value
+    if (index === null || displayedGeneration.value !== visualGeneration.value) return []
+    const frame = pagedFrameFor(spreadViewOf(spreads.value, index), zoom.value, pan.value)
+    if (!frame) return []
+    return frame.pages.map((page) => ({
       ordinal: page.ordinal,
       geometry: page.geometry,
       viewport: page.viewport,
@@ -414,32 +426,104 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     visualGeneration.value += 1
   }
 
-  function buildPagedRequests(): Array<{ ordinal: number; request: PageRenderRequest }> {
-    const frame = pagedFrame.value
-    if (!frame) return []
-    const generation = visualGeneration.value
-    return frame.pages.map((page) => {
-      const visibleSource = visibleSourceFor(page.geometry, page.viewport, page.box, viewport.width, viewport.height)
-      return {
-        ordinal: page.ordinal,
-        request: {
-          viewport: page.viewport,
-          visibleSource,
-          generation,
-          maxCanvasSide: MAX_CANVAS_SIDE,
-          maxCanvasPixels: MAX_CANVAS_PIXELS,
-          maxSurfaceBytes: Math.max(1, page.viewport.pixelWidth * page.viewport.pixelHeight * 4),
-        },
-      }
-    })
+  function pagedPageRequest(
+    generation: number,
+    page: { ordinal: number; geometry: PageGeometry; viewport: ViewportGeometry; box: ComicPagedFrame['pages'][number]['box'] },
+  ): PageRenderRequest {
+    const visibleSource = visibleSourceFor(page.geometry, page.viewport, page.box, viewport.width, viewport.height)
+    return {
+      viewport: page.viewport,
+      visibleSource,
+      generation,
+      maxCanvasSide: MAX_CANVAS_SIDE,
+      maxCanvasPixels: MAX_CANVAS_PIXELS,
+      maxSurfaceBytes: Math.max(1, page.viewport.pixelWidth * page.viewport.pixelHeight * 4),
+    }
   }
 
-  function buildVerticalRequests(): Array<{ ordinal: number; request: PageRenderRequest }> {
+  /** Next spread, then previous spread (bounded neighbour window). */
+  function pagedNeighbourSpreads(): ComicSpreadView[] {
+    const current = currentSpread.value
+    const spreadsRaw = spreads.value.spreads
+    const neighbours: ComicSpreadView[] = []
+    for (const index of [current.index + 1, current.index - 1]) {
+      if (index < 0 || index >= spreadsRaw.length) continue
+      const spread = spreadViewOf(spreads.value, index)
+      if (spread.pages.length) neighbours.push(spread)
+    }
+    return neighbours
+  }
+
+  /** Visible spread first (pinned); neighbours only when their geometry is already known (prefetched). */
+  function buildPagedTargets(): ComicRenderTarget[] {
+    const current = currentSpread.value
+    const frame = pagedFrameFor(current, zoom.value, pan.value)
+    if (!frame) return []
+    const generation = visualGeneration.value
+    const targets: ComicRenderTarget[] = frame.pages.map((page) => ({
+      ordinal: page.ordinal,
+      request: pagedPageRequest(generation, page),
+      visible: true,
+    }))
+    for (const neighbour of pagedNeighbourSpreads()) {
+      if (!neighbour.pages.every((ordinal) => geometryMap.has(ordinal))) continue
+      const neighbourFrame = pagedFrameFor(neighbour, zoom.value, pan.value)
+      if (!neighbourFrame) continue
+      for (const page of neighbourFrame.pages) {
+        if (targets.some((target) => target.ordinal === page.ordinal)) continue
+        targets.push({ ordinal: page.ordinal, request: pagedPageRequest(generation, page), visible: false })
+      }
+    }
+    return targets
+  }
+
+  /** Old displayed spread leases kept on a page turn until the new visible spread commits. */
+  function retainedDisplayedOrdinals(): number[] {
+    if (mode.value !== 'paged') return []
+    const index = displayedSpreadIndex.value
+    if (index === null || displayedGeneration.value !== visualGeneration.value) return []
+    if (index === currentSpread.value.index) return []
+    return spreadViewOf(spreads.value, index).pages.slice()
+  }
+
+  let syncingDisplay = false
+  /** Atomically commits the displayed paged spread once all its visible leases are ready, then releases old ones. */
+  function syncPagedDisplay(): void {
+    if (syncingDisplay) return
+    syncingDisplay = true
+    try {
+      if (mode.value !== 'paged' || count === 0) {
+        displayedSpreadIndex.value = null
+        return
+      }
+      if (displayedGeneration.value !== visualGeneration.value) {
+        displayedSpreadIndex.value = null
+        displayedGeneration.value = visualGeneration.value
+      }
+      const current = currentSpread.value
+      const frame = pagedFrame.value
+      if (!frame) return
+      if (displayedSpreadIndex.value === current.index) return
+      if (!frame.pages.length || !frame.pages.every((page) => coordinator.isReady(page.ordinal))) return
+      displayedSpreadIndex.value = current.index
+      displayedGeneration.value = visualGeneration.value
+      // Vue flushes the DOM replacement first (old canvas detached), then the old leases are released.
+      queueMicrotask(() => {
+        if (closed.value || mode.value !== 'paged' || displayedSpreadIndex.value !== current.index) return
+        coordinator.setWindow(buildPagedTargets(), { retain: [] })
+      })
+    } finally {
+      syncingDisplay = false
+    }
+  }
+
+  function buildVerticalRequests(): ComicRenderTarget[] {
     const win = verticalWindowInfo.value
     const priority = [...win.visible, ...win.mounted.filter((ordinal) => !win.visible.includes(ordinal))]
+    const pinned = new Set(win.visible)
     const byOrdinal = new Map(verticalLayout.value.items.map((item) => [item.ordinal, item]))
     const generation = visualGeneration.value
-    const requests: Array<{ ordinal: number; request: PageRenderRequest }> = []
+    const requests: ComicRenderTarget[] = []
     for (const ordinal of priority) {
       const item = byOrdinal.get(ordinal)
       if (!item) continue
@@ -462,6 +546,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
           maxCanvasPixels: MAX_CANVAS_PIXELS,
           maxSurfaceBytes: Math.max(1, viewport.pixelWidth * viewport.pixelHeight * 4),
         },
+        visible: pinned.has(ordinal),
       })
     }
     return requests
@@ -475,10 +560,25 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     }
     const sequence = ++prepareSequence
     if (mode.value === 'paged') {
-      const targets = currentSpread.value.pages.slice()
-      await ensureGeometries(targets)
-      if (sequence !== prepareSequence || closed.value) return
-      coordinator.setWindow(buildPagedRequests())
+      const visible = currentSpread.value.pages.slice()
+      await ensureGeometries(visible)
+      if (sequence !== prepareSequence || closed.value || mode.value !== 'paged') return
+      const apply = () => {
+        if (sequence !== prepareSequence || closed.value || mode.value !== 'paged') return
+        coordinator.setWindow(buildPagedTargets(), { retain: retainedDisplayedOrdinals() })
+        syncPagedDisplay()
+      }
+      apply()
+      // Load neighbour geometry in the background and widen the window when it arrives.
+      const neighbourOrdinals = [
+        ...new Set(pagedNeighbourSpreads().flatMap((spread) => spread.pages)),
+      ].filter((ordinal) => ordinal >= 0 && ordinal < count && !geometryMap.has(ordinal))
+      if (neighbourOrdinals.length) {
+        void ensureGeometries(neighbourOrdinals, true).then(() => {
+          if (sequence !== prepareSequence || closed.value || mode.value !== 'paged') return
+          apply()
+        })
+      }
       return
     }
     const win = verticalWindowInfo.value
@@ -558,7 +658,8 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     }
     await prepareVisible()
     emitSettled(options.initialPage !== undefined || initialFraction > 0 ? 'restore' : 'open')
-    await coordinator.flush()
+    await coordinator.flushVisible()
+    syncPagedDisplay()
   }
 
   let stopped = false
@@ -575,6 +676,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     }
     geometryControllers.clear()
     geometryPending.clear()
+    displayedSpreadIndex.value = null
     await coordinator.close()
     renderVersion.value += 1
   }

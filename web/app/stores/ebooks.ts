@@ -152,7 +152,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** Whether the lists can be shown: read, or restored from the snapshot. */
   const known = computed(() => loaded.value || restored.value || comicLoadedRef.value || comicRestored.value)
   /** A share or a scan is being taken in: how far. */
-  const busy = ref<{ source: ReportSource | 'picker'; done: number; total: number } | null>(null)
+  const busy = ref<{ source: ReportSource | 'picker'; done: number; total: number; format?: 'pdf' } | null>(null)
   /** What the last share or scan did ("3 ebooks · 2 linked · 1 needs you"), until another replaces it. */
   const report = shallowRef<(EbookReport & { source: ReportSource }) | null>(null)
   /** The file the candidate sheet is about. */
@@ -560,20 +560,28 @@ export const useEbooksStore = defineStore('ebooks', () => {
     if (!token) throw comicError('canceled')
     const format = record.format
     if (!isComicLocalFormat(format)) throw comicError('unsupported')
-    const manifest = await comicManifestOf(record)
-    const bytes = repo.library.localBytes(record)
+    // Overlap the independent startup work (manifest, readiness probe, lazy loader chunk); the
+    // cached readiness answer and manifest still run their refusal/error paths first.
+    const manifestPromise = comicManifestOf(record)
+    manifestPromise.catch(() => undefined)
     const online = isOnline()
-    const fast = await cachedComicReadiness(format, { copyPresent: true, online })
+    const readinessPromise = cachedComicReadiness(format, { copyPresent: true, online })
+    const chunksPromise = import('~/utils/comicChunks').then(
+      (chunk) => ({ ok: true as const, chunk }),
+      () => ({ ok: false as const }),
+    )
+    const fast = await readinessPromise
     if (fast.definitive && (fast.readiness.state === 'cold_offline' || fast.readiness.state === 'storage_unavailable' || fast.readiness.state === 'missing_copy')) {
       throw new ComicAssetsError(fast.readiness.state)
     }
-    let chunks: typeof import('~/utils/comicChunks')
-    try {
-      chunks = await import('~/utils/comicChunks')
-    } catch {
+    const manifest = await manifestPromise
+    const bytes = repo.library.localBytes(record)
+    const chunksLoaded = await chunksPromise
+    if (!chunksLoaded.ok) {
       const state = await comicLoaderFailureState(format, { copyPresent: true, online })
       throw new ComicAssetsError(state)
     }
+    const chunks = chunksLoaded.chunk
     let module: ComicAdapterModule
     try {
       module = await chunks.loadComicFormat<ComicAdapterModule>(format, { signal: token.signal })
@@ -806,7 +814,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   async function addComicForBook(file: File, entry: LibraryEntry, format: 'pdf'): Promise<boolean> {
     error.value = null
     pickedFor.value = entry.id
-    busy.value = { source: 'picker', done: 0, total: 1 }
+    busy.value = { source: 'picker', done: 0, total: 1, format }
     let repo: ComicRepository | null = null
     let lease: Awaited<ReturnType<ComicLibrary['acquireLease']>> | null = null
     let heartbeat: ReturnType<typeof setInterval> | undefined

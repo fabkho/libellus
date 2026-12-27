@@ -23,6 +23,7 @@ import {
   safeComicError,
   settledKey,
   settledVerticalRange,
+  initialSurfaceReady,
   spreadIndexOfOrdinal,
   verticalAnchorAt,
   verticalScrollTopForAnchor,
@@ -418,6 +419,19 @@ describe('settled events and safe error mapping', () => {
   })
 })
 
+describe('initial ready state for the opening overlay', () => {
+  it('requires every visible opening surface painted, ignores prefetch, and yields to the error UI', () => {
+    expect(initialSurfaceReady([], [0], false)).toBe(false)
+    expect(initialSurfaceReady([0], [], false)).toBe(false)
+    expect(initialSurfaceReady([1, 2], [1], false)).toBe(false)
+    expect(initialSurfaceReady([1, 2], [0, 1, 3], false)).toBe(false)
+    expect(initialSurfaceReady([1, 2], [1, 2, 5], false)).toBe(true)
+    expect(initialSurfaceReady([0], [0], false)).toBe(true)
+    // A page error shows the real error/retry UI instead of the spinner.
+    expect(initialSurfaceReady([0], [0], true)).toBe(false)
+  })
+})
+
 describe('render coordinator lifecycle: generation cancellation, eviction, errors and concurrency', () => {
   it('evicts and releases leases, then closes the document and leaves zero active leases', async () => {
     const source = fake(PORTRAIT)
@@ -468,6 +482,58 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
     await coordinator.close()
   })
 
+  it('retains the displayed leases on a turn window until released, without evicting pinned pages', async () => {
+    const source = fake(PORTRAIT)
+    const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2 })
+    coordinator.setWindow([
+      { ordinal: 0, request: requestFor(geometryOf(PORTRAIT[0]!), 1) },
+      { ordinal: 1, request: requestFor(geometryOf(PORTRAIT[1]!, 1), 1), visible: false },
+    ])
+    await coordinator.flush()
+    expect(coordinator.stats().leases).toEqual([0, 1])
+    // Turn: new visible page 2 arrives while old page 0 is retained until commit.
+    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(PORTRAIT[2]!, 2), 1) }], { retain: [0] })
+    await coordinator.flush()
+    expect(coordinator.stats().leases).toEqual([0, 2])
+    expect(coordinator.isReady(2)).toBe(true)
+    expect(source.stats.activeLeases).toBe(2)
+    expect(source.stats.releasedLeases).toBe(1) // page 1 was outside the new window
+    // Commit releases the retained old lease promptly.
+    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(PORTRAIT[2]!, 2), 1) }], { retain: [] })
+    await coordinator.flush()
+    expect(coordinator.stats().leases).toEqual([2])
+    expect(coordinator.leaseOf(0)).toBeNull()
+    expect(source.stats.releasedLeases).toBe(2)
+    await coordinator.close()
+    expect(source.stats.activeLeases).toBe(0)
+  })
+
+  it('evicts prefetched leases over the decoded-byte budget and never pinned visible pages', async () => {
+    const tiny: FakePageSpec[] = Array.from({ length: 4 }, () => ({ width: 100, height: 100 }))
+    const source = fake(tiny)
+    const geometry = (ordinal: number) => geometryOf(tiny[ordinal]!, ordinal)
+    const request = (ordinal: number, generation: number) => requestFor(geometry(ordinal), generation, 100, 100)
+    const pageBytes = request(0, 1).viewport.pixelWidth * request(0, 1).viewport.pixelHeight * 4
+    const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2, maxDecodedBytes: pageBytes + 1 })
+    coordinator.setWindow([
+      { ordinal: 0, request: request(0, 1), visible: true },
+      { ordinal: 1, request: request(1, 1), visible: false },
+    ])
+    await coordinator.flush()
+    expect(coordinator.stats().leases).toEqual([0])
+    expect(coordinator.isReady(0)).toBe(true)
+    expect(coordinator.leaseOf(1)).toBeNull()
+    expect(coordinator.stats().decodedBytes).toBeLessThanOrEqual(pageBytes + 1)
+    expect(coordinator.stats().released).toBeGreaterThanOrEqual(1)
+
+    // A budget smaller than a pinned page cannot evict the visible page.
+    coordinator.setWindow([{ ordinal: 2, request: request(2, 1), visible: true }])
+    await coordinator.flush()
+    expect(coordinator.stats().leases).toEqual([2])
+    expect(source.stats.activeLeases).toBe(1)
+    await coordinator.close()
+  })
+
   it('bounds concurrent prepare tasks to the configured limit and reports safe errors only', async () => {
     const source = fake(PORTRAIT, {
       prepareDelayMs: 8,
@@ -505,8 +571,10 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
       onSettled: (event) => settled.push(event),
     })
     await reader.start()
-    expect(source.stats.prepareCalls.map((call) => call.ordinal)).toEqual([0])
-    expect(source.stats.activeLeases).toBe(1)
+    // Visible spread first, then the bounded next-spread prefetch (no previous spread at page 0).
+    expect(source.stats.prepareCalls.map((call) => call.ordinal)).toEqual([0, 1])
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    expect(source.stats.activeLeases).toBeGreaterThanOrEqual(1)
     expect(reader.lastSettled.value).toMatchObject({
       reason: 'open',
       mode: 'paged',
@@ -521,18 +589,23 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
       zoom: 1,
       rotation: 0,
     })
-    expect(reader.renderState.value.leases).toEqual([0])
+    await reader.flush()
+    expect(reader.renderState.value.leases).toEqual([0, 1])
 
     expect(reader.next()).toBe(true)
     await reader.flush()
     expect(reader.lastSettled.value).toMatchObject({ reason: 'turn', ordinal: 1, range: { start: 1, end: 1 } })
-    expect(source.stats.activeLeases).toBe(1)
-    expect(source.stats.releasedLeases).toBe(1)
-    expect(reader.renderState.value.leases).toEqual([1])
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([1])
+    // The bounded window keeps previous, visible and next spread leases; nothing unbounded.
+    expect(reader.renderState.value.leases).toEqual([0, 1, 2])
+    expect(source.stats.activeLeases).toBe(3)
 
     expect(reader.prev()).toBe(true)
     await reader.flush()
     expect(reader.currentOrdinal.value).toBe(0)
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    expect(reader.renderState.value.leases).toEqual([0, 1])
+    expect(source.stats.activeLeases).toBe(2)
 
     expect(reader.jumpTo(5)).toBe(true)
     await reader.flush()
@@ -557,6 +630,60 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     expect(reader.direction.value).toBe('rtl')
     expect(reader.lastSettled.value).toMatchObject({ reason: 'direction', ordinal: 5, direction: 'rtl' })
 
+  })
+
+  it('keeps the old spread displayed and leased until the new visible spread is ready, then swaps and releases', async () => {
+    const source = fake(PORTRAIT)
+    const originalPrepare = source.document.preparePage.bind(source.document)
+    let releasePage5!: () => void
+    const page5Gate = new Promise<void>((resolve) => {
+      releasePage5 = resolve
+    })
+    source.document.preparePage = async (ordinal, request, signal) => {
+      if (ordinal === 5) await page5Gate
+      return originalPrepare(ordinal, request, signal)
+    }
+    const reader = createComicReader({ document: source.document, viewportWidth: 390, viewportHeight: 844 })
+    await reader.start()
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    expect(reader.jumpTo(5)).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // The new spread's lease is not ready: page 0 stays displayed and its lease is retained.
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    expect(reader.coordinator.leaseOf(0)).not.toBeNull()
+    expect(reader.renderState.value.leases).toContain(0)
+    releasePage5()
+    await reader.flush()
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([5])
+    expect(reader.coordinator.leaseOf(5)).not.toBeNull()
+    // Retained old leases outside the new window are released after commit.
+    expect(reader.coordinator.leaseOf(0)).toBeNull()
+    expect(reader.renderState.value.leases).toEqual([4, 5, 6])
+    await reader.close()
+    expect(source.stats.activeLeases).toBe(0)
+  })
+
+  it('keeps a prefetched neighbour failure quiet until that page becomes visible', async () => {
+    const source = fake(PORTRAIT, { failPages: { 1: { code: 'corrupt', message: 'raw neighbour failure' } } })
+    const errors: unknown[] = []
+    const reader = createComicReader({
+      document: source.document,
+      viewportWidth: 390,
+      viewportHeight: 844,
+      onError: (error) => errors.push(error),
+    })
+    await reader.start()
+    await reader.flush()
+    expect(reader.error.value).toBeNull()
+    expect(errors).toEqual([])
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    expect(reader.next()).toBe(true)
+    await reader.flush()
+    expect(reader.error.value).toEqual({ code: 'corrupt', page: 1, key: 'comics.error.corrupt' })
+    expect(errors).toEqual([{ code: 'corrupt', page: 1, key: 'comics.error.corrupt' }])
+    // The old page remains displayed (never a blank flash) while the error UI offers retry.
+    expect(reader.pagedViews.value.map((view) => view.ordinal)).toEqual([0])
+    await reader.close()
   })
 
   it('phone gestures: center tap toggles controls; edge tap/swipe turn; keys follow direction', async () => {
@@ -613,7 +740,10 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
       visible: [0],
     })
     expect(reader.spreads.value.spreadEnabled).toBe(true)
-    expect(source.stats.activeLeases).toBe(1)
+    await reader.flush()
+    // Page 0 visible plus the next spread (pages 1 and 2) prefetched, bounded to one spread.
+    expect(source.stats.activeLeases).toBe(3)
+    expect([...new Set(source.stats.prepareCalls.map((call) => call.ordinal))].sort((a, b) => a - b)).toEqual([0, 1, 2])
     expect(reader.next()).toBe(true)
     await reader.flush()
     expect(reader.lastSettled.value).toMatchObject({
@@ -624,8 +754,9 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
       visible: [1, 2],
       furthestVisible: 2,
     })
-    expect(source.stats.activeLeases).toBe(2)
-    expect([...new Set(source.stats.prepareCalls.map((call) => call.ordinal))].sort((a, b) => a - b)).toEqual([0, 1, 2])
+    // Visible spread [1, 2], next spread [3, 4], previous spread [0]: three spreads at most.
+    expect(source.stats.activeLeases).toBe(5)
+    expect([...new Set(source.stats.prepareCalls.map((call) => call.ordinal))].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4])
 
     await reader.setCoverOffset(1)
     expect(reader.settings.value.coverOffset).toBe(1)
@@ -752,7 +883,8 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     await reader.flush()
     expect(reader.renderState.value.staleDiscarded).toBeGreaterThanOrEqual(1)
     expect(source.stats.canceledLeases).toBeGreaterThanOrEqual(1)
-    expect(source.stats.activeLeases).toBe(1)
+    // Visible page plus the bounded neighbour prefetch.
+    expect(source.stats.activeLeases).toBe(2)
     expect(reader.coordinator.leaseOf(0)?.generation).toBeGreaterThan(0)
     expect(source.stats.prepareCalls.at(-1)?.rotation).toBe(90)
     await reader.close()
@@ -854,6 +986,7 @@ describe('surface source boundaries and UI invariants', () => {
   const componentDir = resolve(process.cwd(), 'app/components/comics')
   const files = readdirSync(componentDir).filter((name) => /\.(ts|vue)$/.test(name))
   const read = (name: string) => readFileSync(resolve(componentDir, name), 'utf8')
+  const readApp = (path: string) => readFileSync(resolve(process.cwd(), 'app', path), 'utf8')
 
   it('imports only reader-engine contracts/helpers and Vue, with no PDF/CBZ/ZIP/Folio heavy modules or app stores', () => {
     expect(files.length).toBeGreaterThanOrEqual(5)
@@ -895,5 +1028,39 @@ describe('surface source boundaries and UI invariants', () => {
     expect(pageVue).toContain(':aria-label="alt"')
     expect(pageVue).toContain('filter: none')
     expect(pageVue).not.toMatch(/filter:\s*invert/)
+    // A canvas lease mounts its own canvas node directly: no template canvas or duplicate copy.
+    expect(pageVue).not.toContain('<canvas')
+    expect(pageVue).toContain('appendChild(canvas)')
+    expect(pageVue).toContain("data-testid', 'comic.pageCanvas'")
+    // One initial centered spinner/label, hidden from the turn path; error/retry stays real UI.
+    expect(readerVue).toContain('data-testid="comic.preparing"')
+    expect(readerVue).toContain('role="status"')
+    expect(readerVue).toContain('aria-busy="true"')
+    expect(readerVue).toContain('initialLoading')
+    expect(readerVue).toContain('<UiSpinner')
+    expect(readerVue).toContain('@ready="onPageReady(view.ordinal)"')
+    expect(readerVue).not.toContain('Loading page')
+    expect(readerVue).toContain('data-testid="comic.error"')
+    expect(readerVue).toContain('data-testid="comic.retry"')
+  })
+
+  it('shows the initial loading spinner on import/open waits and stays reduced-motion friendly', () => {
+    const ebookVue = readApp('components/book/Ebook.vue')
+    expect(ebookVue).toContain('data-testid="book.ebookAdding"')
+    expect(ebookVue).toContain('<UiSpinner')
+    expect(ebookVue).toContain("comics.preparing")
+    expect(ebookVue).toContain('bookEbook.adding')
+    expect(ebookVue).toContain('role="status"')
+    const bookPage = readApp('pages/book/[key].vue')
+    expect(bookPage).toContain('data-testid="book.comicOpening"')
+    expect(bookPage).toContain('role="status"')
+    expect(bookPage).toContain('aria-busy="true"')
+    expect(bookPage).toContain('<UiSpinner')
+    expect(bookPage).toContain(':inert="comicOpening || undefined"')
+    expect(bookPage).toContain("t('comics.preparing')")
+    const spinner = readFileSync(resolve(process.cwd(), 'app/components/ui/Spinner.vue'), 'utf8')
+    expect(spinner).toContain('aria-hidden="true"')
+    expect(spinner).toContain('prefers-reduced-motion: reduce')
+    expect(spinner).toContain('animation: none')
   })
 })

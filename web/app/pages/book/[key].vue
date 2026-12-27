@@ -324,6 +324,7 @@ const comicWords = computed(() => ({
   jumpGo: t('comics.jump.go'),
   jumpInvalid: t('comics.jump.invalid', { count: '{count}' }),
   retry: t('comics.retry'),
+  preparing: t('comics.preparing'),
   errorGeneric: t('comics.error.generic'),
   errorByCode: {
     unsupported: t('comics.error.unsupported'),
@@ -520,7 +521,7 @@ function back() {
 </script>
 
 <template>
-  <div ref="pageEl" class="relative min-h-dvh" :aria-busy="loading || undefined">
+  <div ref="pageEl" class="relative min-h-dvh" :aria-busy="loading || comicOpening || undefined" :inert="comicOpening || undefined">
     <UiAmbient :colors="heroBook?.coverColors ?? null" :cloth="coverFallback ? clothColor : null" />
     <!-- What comes after the first frame is said once, politely: the Book is on its way. -->
     <p class="sr-only" role="status" data-testid="book.loadingStatus">{{ loading ? t('book.loading') : '' }}</p>
@@ -731,6 +732,12 @@ function back() {
     <BookEditionSheet @changed="editionChanged" />
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
     <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
+    <Teleport to="body">
+      <div v-if="comicOpening" class="comic-opening" role="status" aria-busy="true" data-testid="book.comicOpening">
+        <UiSpinner :size="28" />
+        <span>{{ t('comics.preparing') }}</span>
+      </div>
+    </Teleport>
     <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
     <component
       :is="ComicReader"
@@ -782,6 +789,19 @@ function back() {
 </template>
 
 <style scoped>
+.comic-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #111113;
+  color: #f5f5f5;
+  font-size: 0.95rem;
+}
 .dot {
   width: var(--spacing-xxs);
   height: var(--spacing-xxs);

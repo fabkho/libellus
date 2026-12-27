@@ -35,7 +35,7 @@ export const GC_STALE_TTL_MS = 30_000
 
 /** S0 PDF range transport caps. */
 export const PDF_RANGE_MAX_REQUEST_BYTES = 4 * MiB
-export const PDF_RANGE_MAX_IN_FLIGHT = 4
+export const PDF_RANGE_MAX_IN_FLIGHT = 8
 export const PDF_RANGE_CHUNK_BYTES = 64 * 1024
 /**
  * Provisional cumulative fetched-bytes cap per open PDF (S0 asked P1 to enforce one).

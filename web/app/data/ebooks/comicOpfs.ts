@@ -4,10 +4,11 @@ import type { ComicObjectWriter, OpenComicObjectWriter } from './comicStage'
 
 /**
  * OPFS job writer for comic staging (D1/S1). Runs only in the dedicated
- * worker: prefers `createSyncAccessHandle` with bounded 4 MiB slices and
- * falls back to `createWritable` plus `Blob.stream()` where sync handles are
- * missing (Safari). Never a main-thread sync handle and never a whole-buffer
- * fallback for large files.
+ * worker: prefers `createSyncAccessHandle` with bounded 4 MiB slices (Safari
+ * 15.2+ supports sync handles in dedicated workers; `createWritable` arrives
+ * only in Safari 26) and falls back to `createWritable` plus `Blob.stream()`
+ * where sync handles are missing. Never a main-thread sync handle and never a
+ * whole-buffer fallback for large files.
  */
 
 type SyncAccess = {
