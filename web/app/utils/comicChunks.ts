@@ -53,6 +53,8 @@ export interface ComicRuntimeEnv {
   online?: boolean
   /** Override the build-injected manifest (tests only). `null` means no manifest. */
   manifest?: ComicAssetsManifest | null
+  /** Override the running app shell build ID (tests only); defaults to `useRuntimeConfig().app.buildId`. */
+  buildId?: string
 }
 
 export interface ComicWarmOptions extends ComicRuntimeEnv {
@@ -73,6 +75,37 @@ const adapterModules = import.meta.glob('../../packages/reader-engine/src/format
 function resolveManifest(env: ComicRuntimeEnv): ComicAssetsManifest | null {
   if (env.manifest !== undefined) return env.manifest
   return builtComicManifest
+}
+
+/**
+ * The running app shell's build ID. Nuxt exposes the same `buildId` the comic build wrote into this
+ * build's manifest; tests/dev without Nuxt or with a placeholder build get `''` (comparison skipped).
+ */
+function runningBuildId(env: ComicRuntimeEnv): string {
+  if (typeof env.buildId === 'string') return env.buildId
+  try {
+    if (typeof useRuntimeConfig === 'function') {
+      const app = (useRuntimeConfig() as { app?: { buildId?: unknown } } | undefined)?.app
+      return typeof app?.buildId === 'string' ? app.buildId : ''
+    }
+  } catch {
+    // no Nuxt runtime (unit tests/Node)
+  }
+  return ''
+}
+
+/** Whether a resolved manifest belongs to another build than the running app shell. Empty IDs skip the check. */
+export function comicManifestBuildMismatch(manifest: ComicAssetsManifest | null, env: ComicRuntimeEnv = {}): boolean {
+  if (!manifest || !manifest.buildId) return false
+  const running = runningBuildId(env)
+  return Boolean(running) && manifest.buildId !== running
+}
+
+function assertComicManifestBuild(manifest: ComicAssetsManifest, env: ComicRuntimeEnv): void {
+  if (comicManifestBuildMismatch(manifest, env)) {
+    // A stale SW/page mix: never use another build's manifest or claim its cached groups are ready.
+    throw new ComicAssetsError('update_required', [], 'comic manifest belongs to another build')
+  }
 }
 
 function currentOrigin(): string | undefined {
@@ -186,6 +219,7 @@ export async function missingComicAssets(format: ComicFormat, options: ComicRunt
 export async function warmComicAssets(format: ComicFormat, options: ComicWarmOptions = {}): Promise<{ files: string[]; bytes: number }> {
   const manifest = resolveManifest(options)
   if (!manifest) throw new ComicAssetsError('missing_assets', [], 'no comic asset manifest in this build')
+  assertComicManifestBuild(manifest, options)
   const required = comicRequiredFiles(manifest, format)
   const requiredPaths = comicRequiredPaths(manifest, format)
   if (!required.length || required.length !== requiredPaths.length) {
@@ -301,6 +335,7 @@ export async function readComicReadiness(
 ): Promise<ReaderReadiness> {
   if (!options.copyPresent) return { state: 'missing_copy', copyPresent: false, offlineReady: false }
   const manifest = resolveManifest(options)
+  if (comicManifestBuildMismatch(manifest, options)) return { state: 'update_required', copyPresent: true, offlineReady: false }
   const required = manifest ? comicRequiredFiles(manifest, format) : []
   if (!manifest || !required.length) return { state: 'missing_assets', copyPresent: true, offlineReady: false }
   const cacheStorage = defaultCaches(options)

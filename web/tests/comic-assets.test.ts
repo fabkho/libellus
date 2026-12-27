@@ -32,6 +32,7 @@ import { buildComicManifest, collectComicManifest, readComicHelpers, validateCom
 import {
   ComicAssetsError,
   comicAssetMap,
+  comicManifestBuildMismatch,
   comicPdfTextCssUrl,
   createComicPrefetcher,
   loadComicFormat,
@@ -39,6 +40,7 @@ import {
   readComicReadiness,
   warmComicAssets,
 } from '@/utils/comicChunks'
+import { cachedComicReadiness, comicLoaderFailureState } from '@/data/reader/offlineReadiness'
 
 
 const enc = (text: string) => new TextEncoder().encode(text)
@@ -469,6 +471,78 @@ describe('comic warming, offline readiness and eviction', () => {
     const missingFetch = mockFetch({ '/_nuxt/comic-pdf.Cd34_5-f.js': () => fakeResponse('not found', 'text/html', { status: 404 }) })
     const storage2 = new FakeCaches()
     await expect(warmComicAssets('pdf', { manifest, cacheStorage: storage2 as never, fetcher: missingFetch.fetcher, origin, online: true })).rejects.toMatchObject({ state: 'update_required' })
+  })
+
+  it('refuses a manifest chunk from another app shell build as update_required before warming caches', async () => {
+    const stale = fixtureManifest('old-build', 'helpers-1')
+    const cacheStorage = new FakeCaches()
+    const { fetcher, asked } = mockFetch()
+    vi.stubGlobal('useRuntimeConfig', () => ({ app: { buildId: 'new-build' } }))
+    try {
+      expect(comicManifestBuildMismatch(stale)).toBe(true)
+      expect(comicManifestBuildMismatch(stale, { buildId: 'old-build' })).toBe(false)
+      expect(comicManifestBuildMismatch(fixtureManifest(''), { buildId: 'new-build' })).toBe(false)
+      expect(comicManifestBuildMismatch(fixtureManifest('old-build'), { buildId: '' })).toBe(false)
+      await expect(
+        warmComicAssets('pdf', { manifest: stale, cacheStorage: cacheStorage as never, fetcher, origin, online: true }),
+      ).rejects.toMatchObject({ state: 'update_required', missingAssets: [] })
+      expect(asked).toEqual([])
+      expect(await cacheStorage.keys()).toEqual([])
+      expect(
+        await readComicReadiness('pdf', { manifest: stale, cacheStorage: cacheStorage as never, origin, copyPresent: true, online: true }),
+      ).toEqual({ state: 'update_required', copyPresent: true, offlineReady: false })
+      const importer = vi.fn(async () => ({ opened: true }))
+      await expect(
+        loadComicFormat('pdf', { manifest: stale, cacheStorage: cacheStorage as never, fetcher, origin, online: true, importer, injectCss: false }),
+      ).rejects.toMatchObject({ state: 'update_required' })
+      expect(importer).not.toHaveBeenCalled()
+      expect(asked).toEqual([])
+      expect(await cacheStorage.keys()).toEqual([])
+      // Prefetch/ensure share the same guard: a stale manifest never starts a cache warm.
+      const ahead = createComicPrefetcher('pdf', {
+        manifest: stale,
+        cacheStorage: cacheStorage as never,
+        fetcher,
+        origin,
+        online: true,
+        connection: () => ({ online: true, saveData: false }),
+        delays: [],
+      })
+      ahead.prefetch()
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(ahead.started).toBe(false)
+      await expect(ahead.ensure()).rejects.toMatchObject({ state: 'update_required' })
+      expect(asked).toEqual([])
+      // Explicit env seam and an explicit same-build runtime config succeed.
+      await expect(
+        warmComicAssets('pdf', { manifest: stale, buildId: 'new-build', cacheStorage: new FakeCaches() as never, fetcher, origin, online: true }),
+      ).rejects.toMatchObject({ state: 'update_required' })
+      vi.unstubAllGlobals()
+      vi.stubGlobal('useRuntimeConfig', () => ({ app: { buildId: 'build-1' } }))
+      await expect(
+        warmComicAssets('pdf', { manifest: fixtureManifest(), cacheStorage: new FakeCaches() as never, fetcher, origin, online: true }),
+      ).resolves.toMatchObject({ bytes: expect.any(Number) })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('precached eviction readiness classifies offline/evicted groups without importing the lazy loader', async () => {
+    const empty = { keys: async () => [] as string[], open: async () => ({ keys: async () => [] }) }
+    expect(await cachedComicReadiness('pdf', { copyPresent: true, online: false, cacheStorage: empty as never })).toEqual({
+      readiness: { state: 'cold_offline', copyPresent: true, offlineReady: false },
+      definitive: true,
+    })
+    expect(await comicLoaderFailureState('pdf', { copyPresent: true, online: false, cacheStorage: empty as never })).toBe('cold_offline')
+    const withEntries = {
+      keys: async () => ['libellus-comic-pdf-oldrev'],
+      open: async () => ({ keys: async () => ['/_nuxt/comic-pdf.Cd34_5-f.js'] }),
+    }
+    expect(await cachedComicReadiness('pdf', { copyPresent: true, online: false, cacheStorage: withEntries as never })).toEqual({
+      readiness: { state: 'missing_assets', copyPresent: true, offlineReady: false },
+      definitive: false,
+    })
+    expect(await comicLoaderFailureState('pdf', { copyPresent: true, online: false, cacheStorage: withEntries as never })).toBe('missing_assets')
   })
 
   it('drops stale build/format caches after a successful warm', async () => {

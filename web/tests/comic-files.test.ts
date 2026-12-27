@@ -3,6 +3,7 @@ import type { DocumentManifest, ReaderError, StagingLease } from '@libellus/read
 import { resolveReaderLimits } from '@libellus/reader-engine/limits'
 import {
   COMIC_SESSION_KEY,
+  classifyComicError,
   comicError,
   comicJobMetaPath,
   comicJobPartPath,
@@ -15,7 +16,7 @@ import {
   isComicError,
   type ComicRecord,
 } from '@/data/ebooks/comic'
-import { comicGcKey, comicLeaseKey, memoryComicDb, readComicLeaseCheck, type MemoryComicDb } from '@/data/ebooks/comicDb'
+import { comicGcKey, comicLeaseKey, memoryComicDb, readComicLeaseCheck, type ComicDb, type MemoryComicDb } from '@/data/ebooks/comicDb'
 import {
   admitComicStaging,
   incrementalSha256,
@@ -317,6 +318,22 @@ function fakeIndexedDb(store: MemoryComicDb) {
 }
 
 describe('comic staging: bounded writer, exact identity, hash and size checks', () => {
+  it('classifies unreadable File/browser errors (including NotReadableError) to safe stable codes only', () => {
+    for (const name of ['NotReadableError', 'NotFoundError', 'InvalidStateError']) {
+      const raw = Object.assign(new Error(`raw browser detail ${name}`), { name })
+      const mapped = classifyComicError(raw, 'unavailable')
+      expect(mapped.name).toBe('ReaderError')
+      expect(mapped.code).toBe('unavailable')
+      expect(mapped.message).toBe('unavailable')
+    }
+    const quota = Object.assign(new Error('raw quota'), { name: 'QuotaExceededError' })
+    expect(classifyComicError(quota, 'unavailable').code).toBe('no_storage')
+    const aborted = Object.assign(new Error('raw abort'), { name: 'AbortError' })
+    expect(classifyComicError(aborted, 'unavailable').code).toBe('canceled')
+    const unknown = Object.assign(new Error('raw unknown'), { name: 'UnknownError' })
+    expect(classifyComicError(unknown, 'unavailable').code).toBe('storage_unavailable')
+  })
+
   it('writes part.bin/job.json/manifest.json with incremental SHA-256 and 4 MiB-configured slices', async () => {
     const files = memoryFiles()
     const bytes = new TextEncoder().encode('abc')
@@ -597,6 +614,55 @@ describe('publish-before-retire link transactions, conflict and GC', () => {
     expect(files.saved.has(`ebooks/${MEMBER}/epub-1.epub`)).toBe(true)
     expect(await store.db.read((tx) => tx.listComics(MEMBER))).toEqual([])
     await releaseComicLease({ db: store.db, memberId: MEMBER, lease: taken })
+  })
+
+  it('re-checks the session fence inside the publish tx (marker removed/owner switch commits nothing) and normal publish with a token succeeds', async () => {
+    for (const scenario of ['marker_removed', 'owner_switch'] as const) {
+      const files = makeFilesWithEpub()
+      const store = memoryComicDb()
+      await store.db.write((tx) => tx.putEbook(epubRecord()))
+      const time = clock()
+      const lease = await acquireComicLease({ db: store.db, memberId: MEMBER, ownerId: 'owner-1', jobId: 'job-fence', now: time.nowMs() })
+      const staged = await stageBytes({ files, bytes: new TextEncoder().encode('fence-bytes'), lease, jobId: 'job-fence' })
+      const storage = memoryStorage()
+      const fence = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-1', now: () => 1000 })
+      const token = fence.capture()!
+      let writes = 0
+      const guarded: ComicDb = {
+        read: (fn) => store.db.read(fn),
+        write: (fn) => {
+          writes++
+          // The session marker is gone / switched just before the publish tx callback runs.
+          if (scenario === 'marker_removed') storage.removeItem(COMIC_SESSION_KEY)
+          else storage.setItem(COMIC_SESSION_KEY, JSON.stringify({ version: 1, memberId: 'member-2', at: 2000 }))
+          return store.db.write(fn)
+        },
+      }
+      const library = createComicLibrary({ memberId: MEMBER, db: guarded, files, storage, ownerId: 'owner-1', fence })
+      const rejected = await library.publish(draftOf(staged), { lease, fenceToken: token, target: BLOCK, policy: 'replace' }).catch((error) => error)
+      expect(writes).toBe(1)
+      expect(isComicError(rejected, 'canceled')).toBe(true)
+      expect(token.signal.aborted).toBe(true)
+      // No comic record/link committed, no retire/GC queued, the live staged job and old EPUB copy stay.
+      expect(await store.db.read((tx) => tx.listComics(MEMBER))).toEqual([])
+      expect((await store.legacyRecords.list(MEMBER))[0]).toMatchObject({ state: 'linked', bookId: BLOCK.bookId, entryId: BLOCK.entryId })
+      expect(await store.db.read((tx) => tx.getFolder(comicGcKey(MEMBER)))).toBeNull()
+      expect(files.saved.has(comicJobPartPath(MEMBER, 'job-fence'))).toBe(true)
+      expect(files.saved.has(`ebooks/${MEMBER}/epub-1.epub`)).toBe(true)
+    }
+
+    // Normal publish with the fence token still succeeds and links the record.
+    const files = memoryFiles()
+    const store = memoryComicDb()
+    const storage = memoryStorage()
+    const fence = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-1', now: () => 1000 })
+    const token = fence.capture()!
+    const library = createComicLibrary({ memberId: MEMBER, db: store.db, files, storage, ownerId: 'owner-1', fence })
+    const lease = await library.acquireLease('job-fence-ok')
+    const staged = await stageBytes({ files, bytes: new TextEncoder().encode('fence-ok'), lease, jobId: 'job-fence-ok' })
+    const published = await library.publish(draftOf(staged), { lease, fenceToken: token, target: BLOCK, policy: 'ask' })
+    expect(published.outcome).toBe('published')
+    expect(published.record).toMatchObject({ state: 'linked', bookId: BLOCK.bookId, entryId: BLOCK.entryId })
   })
 })
 
