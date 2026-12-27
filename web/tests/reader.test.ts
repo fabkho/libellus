@@ -28,23 +28,46 @@ function memoryStorage() {
 }
 
 describe('reader settings', () => {
-  it('starts on the printed page, in pages, sepia', () => {
+  it('starts on the printed page, in pages, sepia; the PDF room is pure black', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS)
-    expect(DEFAULT_SETTINGS).toMatchObject({ style: 'printed', flow: 'pages', theme: 'sepia' })
+    expect(DEFAULT_SETTINGS).toMatchObject({ style: 'printed', flow: 'pages', theme: 'sepia', comicTheme: 'black' })
   })
 
   it('keeps every valid field and drops the rest to the default', () => {
-    const raw = JSON.stringify({ style: 'classic', flow: 'scroll', theme: 'dark', size: 6, leading: 9, margins: -1, justify: 'yes', translateTo: 'fr', extra: 1 })
-    expect(parseSettings(raw)).toEqual({ ...DEFAULT_SETTINGS, style: 'classic', flow: 'scroll', theme: 'dark', size: 6, translateTo: 'fr' })
+    const raw = JSON.stringify({
+      style: 'classic',
+      flow: 'scroll',
+      theme: 'dark',
+      comicTheme: 'sepia',
+      size: 6,
+      leading: 9,
+      margins: -1,
+      justify: 'yes',
+      translateTo: 'fr',
+      extra: 1,
+    })
+    expect(parseSettings(raw)).toEqual({
+      ...DEFAULT_SETTINGS,
+      style: 'classic',
+      flow: 'scroll',
+      theme: 'dark',
+      comicTheme: 'sepia',
+      size: 6,
+      translateTo: 'fr',
+    })
     expect(parseSettings('{not json')).toEqual(DEFAULT_SETTINGS)
     expect(parseSettings(JSON.stringify({ translateTo: 'french' })).translateTo).toBeNull()
+    expect(parseSettings(JSON.stringify({ comicTheme: 'dark' })).comicTheme).toBe('black')
+    expect(parseSettings(JSON.stringify({ comicTheme: 'grey' })).comicTheme).toBe('black')
   })
 
   it('round-trips through storage under a key signing out leaves alone', () => {
     const storage = memoryStorage()
-    writeSettings(storage, { ...DEFAULT_SETTINGS, style: 'classic' })
+    writeSettings(storage, { ...DEFAULT_SETTINGS, style: 'classic', comicTheme: 'light' })
     expect(READER_SETTINGS_KEY.startsWith('libellus.')).toBe(false)
     expect(readSettings(storage).style).toBe('classic')
+    expect(readSettings(storage).comicTheme).toBe('light')
+    expect(readSettings(storage).theme).toBe('sepia')
   })
 })
 

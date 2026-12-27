@@ -6,6 +6,8 @@
  * signing out clears. Framework-free; a native port reads the steps from here.
  */
 export type ReaderTheme = 'light' | 'dark' | 'sepia'
+/** The PDF reader's own room; pure black (OLED) by default, independent of the prose reader's theme. */
+export type ComicTheme = 'black' | 'sepia' | 'light'
 
 export interface ReaderSettings {
   /** Pages, or one scrolling page per chapter. */
@@ -14,6 +16,8 @@ export interface ReaderSettings {
   style: 'printed' | 'classic'
   /** The reader's room; sepia by default whatever the app's theme. null: the app's own. */
   theme: ReaderTheme | null
+  /** The PDF reader's room (OLED black by default), independent of the prose reader's theme. */
+  comicTheme: ComicTheme
   font: 'serif' | 'sans'
   /** Index into FONT_SIZES. */
   size: number
@@ -48,6 +52,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   flow: 'pages',
   style: 'printed',
   theme: 'sepia',
+  comicTheme: 'black',
   font: 'serif',
   size: 2,
   leading: 2,
@@ -77,6 +82,7 @@ export function parseSettings(raw: string | null): ReaderSettings {
   if (stored.flow === 'pages' || stored.flow === 'scroll') s.flow = stored.flow
   if (stored.style === 'printed' || stored.style === 'classic') s.style = stored.style
   if (stored.theme === null || stored.theme === 'light' || stored.theme === 'dark' || stored.theme === 'sepia') s.theme = stored.theme
+  if (stored.comicTheme === 'black' || stored.comicTheme === 'sepia' || stored.comicTheme === 'light') s.comicTheme = stored.comicTheme
   if (stored.font === 'serif' || stored.font === 'sans') s.font = stored.font
   if (inRange(stored.size, FONT_SIZES.length)) s.size = stored.size as number
   if (inRange(stored.leading, LEADINGS.length)) s.leading = stored.leading as number

@@ -3061,6 +3061,12 @@
       "noText": "This PDF has no searchable text.",
       "noTextDetail": "It looks like a scanned or image-only PDF, so there are no words to search."
     },
+    "room": {
+      "label": "Room",
+      "black": "Black",
+      "sepia": "Sepia",
+      "light": "Light"
+    },
     "cover": "Cover",
     "pairing": {
       "label": "Page pairing",

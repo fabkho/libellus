@@ -288,11 +288,10 @@ const ebook = computed(() => {
   return record
 })
 const comicRecord = computed(() => (ebook.value && isComicFile(ebook.value) ? ebook.value : null))
-// The comic reader wears the same room and chrome style as the prose reader (Reader.vue).
-const comicAppTheme: 'light' | 'dark' =
-  (document.documentElement.dataset.theme as 'light' | 'dark' | undefined) ??
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-const comicTheme = computed(() => reader.settings.theme ?? comicAppTheme)
+// The PDF reader has its own room (pure black by default), independent of the prose reader's theme.
+const comicLoaderTheme = computed<'dark' | 'sepia' | 'light'>(() =>
+  reader.settings.comicTheme === 'black' ? 'dark' : reader.settings.comicTheme,
+)
 const comicStyle = computed(() => reader.settings.style)
 const comicWords = computed(() => ({
   readerLabel: t('comics.reader.label'),
@@ -339,6 +338,10 @@ const comicWords = computed(() => ({
   searchCount: t('comics.search.count', { count: '{count}' }),
   searchNoText: t('comics.search.noText'),
   searchNoTextDetail: t('comics.search.noTextDetail'),
+  room: t('comics.room.label'),
+  roomBlack: t('comics.room.black'),
+  roomSepia: t('comics.room.sepia'),
+  roomLight: t('comics.room.light'),
   cover: t('comics.cover'),
   pairing: t('comics.pairing.label'),
   pairingCover: t('comics.pairing.cover'),
@@ -758,7 +761,7 @@ function back() {
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
     <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
     <Teleport to="body">
-      <div v-if="comicOpening" class="comic-opening bg-surface text-ink" :data-theme="comicTheme" role="status" aria-busy="true" data-testid="book.comicOpening">
+      <div v-if="comicOpening" class="comic-opening bg-surface text-ink" :data-room="reader.settings.comicTheme" :data-theme="comicLoaderTheme" role="status" aria-busy="true" data-testid="book.comicOpening">
         <UiSpinner :size="28" />
         <span>{{ t('comics.preparing') }}</span>
       </div>
@@ -779,9 +782,10 @@ function back() {
       :cover-offset="openComicState.layout?.coverOffset ?? null"
       :pairing="openComicState.layout?.pairing ?? null"
       :words="comicWords"
-      :theme="comicTheme"
+      :theme="reader.settings.comicTheme"
       :chrome-style="comicStyle"
       @settled="onComicSettled"
+      @theme-change="reader.settings.comicTheme = $event"
       @close="closeComic('close')"
     />
     <UiSheet v-model:open="approximateOpen" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
@@ -827,6 +831,10 @@ function back() {
   gap: 12px;
   background: var(--color-surface);
   color: var(--color-ink);
+}
+.comic-opening[data-room='black'] {
+  --color-surface: #000;
+  background: #000;
 }
 .dot {
   width: var(--spacing-xxs);

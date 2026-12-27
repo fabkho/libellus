@@ -3061,6 +3061,12 @@
       "noText": "Dieses PDF enthält keinen durchsuchbaren Text.",
       "noTextDetail": "Es sieht aus wie ein gescanntes oder reines Bild-PDF, deshalb gibt es keine Wörter zum Durchsuchen."
     },
+    "room": {
+      "label": "Seitenraum",
+      "black": "Schwarz",
+      "sepia": "Sepia",
+      "light": "Hell"
+    },
     "cover": "Cover",
     "pairing": {
       "label": "Seitenpaarung",

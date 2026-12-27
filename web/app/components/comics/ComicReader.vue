@@ -30,18 +30,19 @@ const props = withDefaults(
     pairing?: 'cover' | 'offset' | null
     controlsOpen?: boolean
     words?: Partial<ComicReaderWords>
-    /** The reader's room (Reader.vue's settings.theme); sepia by default. */
-    theme?: 'light' | 'dark' | 'sepia'
+    /** The PDF reader's own room (pure-black OLED by default), independent of the prose reader's theme. */
+    theme?: 'black' | 'sepia' | 'light'
     /** Reader.vue's settings.style: printed (the capsule) or classic (bars). */
     chromeStyle?: 'printed' | 'classic'
   }>(),
-  { open: true, theme: 'sepia', chromeStyle: 'printed' },
+  { open: true, theme: 'black', chromeStyle: 'printed' },
 )
 
 const emit = defineEmits<{
   settled: [event: ComicSettled]
   close: []
   error: [error: ComicSurfaceError]
+  themeChange: [theme: 'black' | 'sepia' | 'light']
 }>()
 
 const words = computed<ComicReaderWords>(() => resolveComicWords(props.words))
@@ -63,7 +64,8 @@ const scrubbing = ref(false)
 const scrubValue = ref(0)
 const scrubDragging = ref(false)
 const classicScrub = ref<number | null>(null)
-const themeNow = computed(() => props.theme ?? 'sepia')
+const roomNow = computed<'black' | 'sepia' | 'light'>(() => props.theme ?? 'black')
+const themeNow = computed<'dark' | 'sepia' | 'light'>(() => (roomNow.value === 'black' ? 'dark' : roomNow.value))
 const announcement = ref('')
 const reducedMotion = ref(false)
 const modalOpen = ref(false)
@@ -723,6 +725,11 @@ const directionOptions = computed(() => [
   { value: 'ltr' as ReadingDirection, label: words.value.directionLtr, testid: 'comic.directionLtr' },
   { value: 'rtl' as ReadingDirection, label: words.value.directionRtl, testid: 'comic.directionRtl' },
 ])
+const roomOptions = computed(() => [
+  { value: 'black' as const, label: words.value.roomBlack, testid: 'comic.room.black' },
+  { value: 'sepia' as const, label: words.value.roomSepia, testid: 'comic.room.sepia' },
+  { value: 'light' as const, label: words.value.roomLight, testid: 'comic.room.light' },
+])
 </script>
 
 <template>
@@ -731,6 +738,7 @@ const directionOptions = computed(() => [
       ref="root"
       class="comic-reader fixed inset-0 z-35 overflow-hidden bg-surface text-ink outline-none"
       :class="{ 'comic-reduce': reducedMotion }"
+      :data-room="roomNow"
       :data-theme="themeNow"
       :data-style="chromeStyle"
       role="dialog"
@@ -1009,6 +1017,25 @@ const directionOptions = computed(() => [
           </UiRow>
         </UiRowGroup>
 
+        <div class="mt-md grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="words.room" data-testid="comic.room">
+          <button
+            v-for="room in roomOptions"
+            :key="room.value"
+            type="button"
+            role="radio"
+            :aria-checked="roomNow === room.value"
+            class="room-swatch flex h-(--size-query) flex-col items-center justify-center gap-xxs rounded-md bg-surface text-ink edge"
+            :class="roomNow === room.value && 'on'"
+            :data-room="room.value"
+            :data-theme="room.value === 'black' ? 'dark' : room.value"
+            :data-testid="room.testid"
+            @click="emit('themeChange', room.value)"
+          >
+            <span class="book-title text-callout" aria-hidden="true">Aa</span>
+            <span class="text-meta text-ink-muted">{{ room.label }}</span>
+          </button>
+        </div>
+
       </UiSheet>
 
       <UiSheet v-model:open="jumpSheetOpen" :title="words.jump" testid="comic.jumpSheet">
@@ -1284,5 +1311,18 @@ const directionOptions = computed(() => [
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+.comic-reader[data-room='black'] {
+  --color-surface: #000;
+}
+.room-swatch {
+  transition: box-shadow var(--duration-quick) var(--ease-standard);
+}
+.room-swatch.on {
+  box-shadow: inset 0 0 0 var(--stroke-focus) var(--color-accent);
+}
+.room-swatch[data-room='black'] {
+  --color-surface: #000;
+  background: #000;
 }
 </style>

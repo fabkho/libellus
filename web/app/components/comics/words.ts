@@ -48,6 +48,10 @@ export interface ComicReaderWords {
   searchCount: string
   searchNoText: string
   searchNoTextDetail: string
+  room: string
+  roomBlack: string
+  roomSepia: string
+  roomLight: string
   cover: string
   pairing: string
   pairingCover: string
@@ -109,6 +113,10 @@ export const COMIC_MESSAGE_KEYS = {
   searchCount: 'comics.search.count',
   searchNoText: 'comics.search.noText',
   searchNoTextDetail: 'comics.search.noTextDetail',
+  room: 'comics.room.label',
+  roomBlack: 'comics.room.black',
+  roomSepia: 'comics.room.sepia',
+  roomLight: 'comics.room.light',
   cover: 'comics.cover',
   pairing: 'comics.pairing.label',
   pairingCover: 'comics.pairing.cover',
@@ -185,6 +193,10 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   searchCount: 'Matches: {count}',
   searchNoText: 'This PDF has no searchable text.',
   searchNoTextDetail: 'It looks like a scanned or image-only PDF, so there are no words to search.',
+  room: 'Room',
+  roomBlack: 'Black',
+  roomSepia: 'Sepia',
+  roomLight: 'Light',
   cover: 'Cover',
   pairing: 'Page pairing',
   pairingCover: 'Cover alone',

@@ -502,6 +502,71 @@ test('Contents, Search and Jump use their own surfaces, and Escape closes Search
   await untilStill(page)
 })
 
+test('the PDF room defaults to pure black, switches through Aa swatches, persists across reloads, and leaves prose/app themes untouched', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Room', 3)
+  await linkPdf(page, entry, 'room.pdf', pdfFixture('linearized.pdf'))
+  const appThemeBefore = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    stored: localStorage.getItem('libellus-theme'),
+  }))
+  const room = page.getByTestId('comic.reader')
+  const roomBg = () => room.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const storedSettings = () => page.evaluate(() => JSON.parse(localStorage.getItem('libellus-reader') ?? 'null') as Record<string, unknown> | null)
+
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'black')
+  await expect(room).toHaveAttribute('data-theme', 'dark')
+  expect(await roomBg()).toBe('rgb(0, 0, 0)')
+  const tags = await page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content))
+  expect(tags.length).toBeGreaterThan(0)
+  expect(tags.every((value) => value.trim().toLowerCase() === '#000')).toBe(true)
+
+  // Aa swatches switch the room live behind the open controls sheet and persist it.
+  await showControls(page)
+  await expect(page.getByTestId('comic.room')).toBeVisible()
+  await page.getByTestId('comic.room.sepia').click()
+  await expect(room).toHaveAttribute('data-room', 'sepia')
+  await expect(room).toHaveAttribute('data-theme', 'sepia')
+  await expect.poll(roomBg).not.toBe('rgb(0, 0, 0)')
+  await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('sepia')
+  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await closeComic(page)
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'sepia')
+  await expect(room).toHaveAttribute('data-theme', 'sepia')
+
+  // Light works too and survives a reload; only comicTheme changed, never the prose or app theme.
+  await showControls(page)
+  await page.getByTestId('comic.room.light').click()
+  await expect(room).toHaveAttribute('data-room', 'light')
+  await expect(room).toHaveAttribute('data-theme', 'light')
+  await expect.poll(async () => (await storedSettings())?.comicTheme ?? null).toBe('light')
+  await page.getByTestId('comic.controlsPanel.cancel').click()
+  await closeComic(page)
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine)
+  await openComic(page, 3)
+  await expect(room).toHaveAttribute('data-room', 'light')
+  await expect(room).toHaveAttribute('data-theme', 'light')
+  await closeComic(page)
+  const settings = await storedSettings()
+  expect(settings?.theme).toBe('sepia')
+  expect(settings?.comicTheme).toBe('light')
+  expect(await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    stored: localStorage.getItem('libellus-theme'),
+  }))).toEqual(appThemeBefore)
+  await untilStill(page)
+})
+
 test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {
   const member = await signedIn(page)
   const entry = await shelveReading(member, 'PDF Back', 3)
