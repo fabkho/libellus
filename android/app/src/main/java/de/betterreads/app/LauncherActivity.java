@@ -34,6 +34,9 @@ import java.time.Instant;
  * so the handover is invisible instead of showing a blank frame. Before the fade its animated icon view
  * is replaced by a plain ImageView of the same splash bitmap, so one view hierarchy fades and the glow
  * does not double-composite.
+ * With androidbrowserhelper 2.8.0 the finish is deferred until Chrome actually covers this activity
+ * (onStop), so the local static splash stays underneath Chrome's splash until then and no home screen
+ * shows through; the finish then uses no window animation.
  * A start with a link, a shortcut or a share (the intent carries data or extras) does not wait.
  */
 public class LauncherActivity
@@ -44,6 +47,8 @@ public class LauncherActivity
     private static final long CONTENT_DRAW_TIMEOUT_MS = 250;
     /** Short cross-fade from the system splash to the launcher's own static splash view. */
     private static final long SPLASH_FADE_MS = 150;
+    /** Upper bound on the deferred finish, in case Chrome never covers this activity. */
+    private static final long DEFERRED_FINISH_TIMEOUT_MS = 3000;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRemoveSplash = new Runnable() {
@@ -64,6 +69,16 @@ public class LauncherActivity
             removeSplashView();
         }
     };
+    private final Runnable mDeferredFinishFailsafe = new Runnable() {
+        @Override
+        public void run() {
+            if (mFinishDeferred && !isFinishing()) {
+                mFinishDeferred = false;
+                mAllowFinish = true;
+                finish();
+            }
+        }
+    };
     private boolean mHeld;
     private boolean mLaunched;
     private boolean mContentDrawn;
@@ -72,6 +87,9 @@ public class LauncherActivity
     private SplashScreenView mSplashView;
     private ViewTreeObserver mPreDrawObserver;
     private ViewTreeObserver.OnPreDrawListener mPreDrawListener;
+    private boolean mFinishDeferred;
+    private boolean mAllowFinish;
+    private boolean mChromeCovered;
 
     @Override
     protected boolean shouldLaunchImmediately() {
@@ -225,6 +243,68 @@ public class LauncherActivity
                 });
     }
 
+    /**
+     * On androidbrowserhelper 2.8.0 the base activity calls finish() as soon as Chrome reports the
+     * browser launched, before Chrome's splash/window is on screen. Finishing then removes the local
+     * splash window and exposes the home screen for a moment. Hold the finish until onStop() (Chrome
+     * covers this activity), then finish with no window animation. A link/shortcut/share start does
+     * not hold (mHeld is false), and a real back press finishes at once. If the activity restarts
+     * (Chrome closed before covering it), the base activity's finish() from onRestart runs at once;
+     * if Chrome never covers this activity at all, the deferred finish runs after a 3 s failsafe.
+     */
+    @Override
+    public void finish() {
+        if (mHeld && mLaunched && !mChromeCovered && !mAllowFinish && !isFinishing()) {
+            if (!mFinishDeferred) {
+                mFinishDeferred = true;
+                mHandler.postDelayed(mDeferredFinishFailsafe, DEFERRED_FINISH_TIMEOUT_MS);
+            }
+            return;
+        }
+        super.finish();
+        overridePendingTransition(0, 0);
+    }
+
+    @Override
+    protected void onRestart() {
+        // Returning from Chrome without onStop (Chrome closed before it covered us): the base
+        // activity calls finish() from onRestart; let that finish instead of deferring again.
+        mAllowFinish = true;
+        super.onRestart();
+        mAllowFinish = false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Chrome closed before it covered us (e.g. a quick back during its launch): we resume
+        // without an onStop, so finish now instead of holding the splash for the failsafe delay.
+        if (mFinishDeferred && !isFinishing()) {
+            mFinishDeferred = false;
+            mHandler.removeCallbacks(mDeferredFinishFailsafe);
+            mAllowFinish = true;
+            finish();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (mFinishDeferred && !isFinishing()) {
+            mFinishDeferred = false;
+            mHandler.removeCallbacks(mDeferredFinishFailsafe);
+            mChromeCovered = true;
+            super.finish();
+            overridePendingTransition(0, 0);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        mAllowFinish = true;
+        super.onBackPressed();
+    }
     @Override
     protected void onDestroy() {
         mHandler.removeCallbacksAndMessages(null);
