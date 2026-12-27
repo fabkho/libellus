@@ -112,12 +112,12 @@ function act() {
     class="relative flex gap-md overflow-hidden rounded-lg bg-surface-raised p-inset shadow-raised edge-faint"
     :data-testid="`${scope}.readingCard`"
   >
-    <UiAmbient :colors="entry.book.coverColors" shape="card" />
+    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" />
     <!-- The cover is centred in the card's height, not pinned to its top: the owner's requirement is the same space
          above and below it. The prototype pinned it (`align-self: flex-start`, card.css `.coverwrap`) because there its
          text column is shorter than the cover, so the two looked the same; here the column is usually taller (the
          since line, the bar, the percent, the action), and a pinned cover left all the slack at the bottom. -->
-    <div class="relative shrink-0 self-center" :data-testid="`${scope}.readingCardCover`">
+    <div class="card-cover relative shrink-0 self-center" :data-testid="`${scope}.readingCardCover`">
       <UiPressLink :to="`/book/${entry.book.id}`" v-on="flightOf(`/book/${entry.book.id}`)" class="relative block" tabindex="-1" aria-hidden="true" @press="books.prefetch(entry.book.id)">
         <UiCover
           :title="entry.book.title"
@@ -140,12 +140,12 @@ function act() {
         class="absolute bottom-xs left-1/2 z-10 flex -translate-x-1/2 [--friends-ring:var(--color-surface-raised)]"
       />
     </div>
-    <div class="relative flex min-w-0 flex-1 flex-col pt-xxs">
+    <div class="card-details relative flex min-w-0 flex-1 flex-col pt-xxs">
       <!-- Buddy reads: the card's small menu (Read together). At the corner, a button of its own, beside the title's link, never inside it. -->
       <button
         v-if="together"
         type="button"
-        class="absolute -top-xs -right-xs z-10 flex size-(--size-touch) items-center justify-center text-ink-faint hover:text-ink"
+        class="card-menu absolute -top-xs -right-xs z-10 flex size-(--size-touch) items-center justify-center text-ink-faint hover:text-ink"
         aria-haspopup="dialog"
         :aria-label="t('together.entry.moreLabel', { title: entry.book.title })"
         :data-testid="`${scope}.together.more`"
@@ -153,22 +153,22 @@ function act() {
       >
         <UiIcon name="more" :size="20" />
       </button>
-      <UiPressLink :to="`/book/${entry.book.id}`" v-on="flightOf(`/book/${entry.book.id}`)" class="flex flex-col gap-xs" :class="together && 'pr-ml'" :data-testid="`${scope}.entry`" @press="books.prefetch(entry.book.id)">
+      <UiPressLink :to="`/book/${entry.book.id}`" v-on="flightOf(`/book/${entry.book.id}`)" class="card-link flex flex-col gap-xs" :class="together && 'pr-ml'" :data-testid="`${scope}.entry`" @press="books.prefetch(entry.book.id)">
         <!-- One line, cut with an ellipsis, so every card is the same height (the owner's requirement): a wrapped title
              grew the card, and the cover then sat centred in the taller one. `title-wrap` rather than `truncate` because
              it keeps the accessibility rule for large text — at 22rem or less (200 % text on a phone) a title may take a
              second line so it is not lost to "The Left Hand of …" (docs/ACCESSIBILITY.md, Text size: the Home card's
              lines wrap there). That growth belongs to the text setting, not to the usual case. The prototype allowed two
              lines unconditionally (card.css `.title`, `-webkit-line-clamp: 2`). -->
-        <span class="book-title title-wrap text-book-title" :data-testid="`${scope}.entryTitle`">{{ entry.book.title }}</span>
-        <span class="flex min-w-0 items-center gap-xs">
+        <span class="card-title book-title title-wrap text-book-title" :data-testid="`${scope}.entryTitle`">{{ entry.book.title }}</span>
+        <span class="card-author flex min-w-0 items-center gap-xs">
           <span class="truncate text-body text-ink-muted">{{ authorLine }}</span>
           <EbooksMark :entry="entry" :testid="`${scope}.ebookMark`" />
         </span>
       </UiPressLink>
       <!-- The Library's own line, in the slot the pace line held until V2 retired it (`null` on Home, which has none). -->
       <span v-if="since" class="figures mt-sm text-meta text-ink-faint wrap-anywhere" :data-testid="`${scope}.entrySince`">{{ since }}</span>
-      <div class="mt-auto pt-md">
+      <div class="card-bar mt-auto pt-md">
         <!-- The bar's own numbers (V2, docs/prototypes/home-card/v2-hierarchy.html): the page reached pinned over the tip
              of the fill, the book's total flush with the bar's right end, and a hairline tick joining the first to the bar.
              Bare numerals in mono, so every language says them the same and no phrase has a row to itself. -->
@@ -187,7 +187,7 @@ function act() {
           :data-testid="`${scope}.progressBar`"
         />
       </div>
-      <div class="flex items-center justify-between gap-ms pt-xs">
+      <div class="card-footer flex items-center justify-between gap-ms pt-xs">
         <p class="prog text-meta wrap-anywhere" :data-testid="`${scope}.progress`">
           <span v-if="atEnd" class="text-body text-ink" :data-testid="`${scope}.theEnd`">{{ t('book.progress.theEnd') }}</span>
           <template v-else>
@@ -209,6 +209,7 @@ function act() {
              turns: the sheet gives focus back to Update when it closes, and the same element, now
              Undo, keeps it instead of focus falling to the page. -->
         <UiButton
+          class="card-action"
           :tone="action === 'finish' ? 'primary' : action === 'undo' ? 'plain' : 'quiet'"
           size="sm"
           :class="action === 'undo' && '-mr-sm'"

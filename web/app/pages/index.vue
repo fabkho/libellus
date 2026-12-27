@@ -10,6 +10,7 @@ import { useLibraryStore } from '~/stores/library'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { useSessionStore } from '~/stores/session'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
+import { useReadingLayoutStore } from '~/stores/readingLayout'
 import type { LibraryEntry } from '~/data/library'
 import { isoDay } from '~/utils/dates'
 
@@ -39,6 +40,7 @@ function togetherFor(entry: LibraryEntry) {
 // (a Finish's card stays while the sheet falls away, then collapses) and while
 // Home is in the background (a Start on the book page arrives when she is back).
 const reading = useSettled(() => library.reading)
+const cards = useReadingLayoutStore()
 const wantToRead = useSettled(() => library.wantToRead)
 const readInYear = useSettled(() => library.readInYear)
 // Followed members who read, or want, the same Books (circle_reading / circle_want), by her Book's id.
@@ -100,7 +102,14 @@ watch(
         <!-- Nothing being read: the count would only say 0 above the line that says so. -->
         <span v-if="reading.length" class="eyebrow text-ink-faint" data-testid="home.readingCount">{{ reading.length }}</span>
       </div>
-      <UiListMotion class="flex flex-col gap-ms">
+      <LazyHomeReadingGallery
+        v-if="cards.enabled && reading.length > 1"
+        :entries="reading"
+        :layout="cards.layout"
+        :friends="friendsReading"
+        @together="togetherFor"
+      />
+      <UiListMotion v-else class="flex flex-col gap-ms">
         <ReadingCard
           v-for="(entry, index) in reading"
           :key="entry.id"

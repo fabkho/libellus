@@ -32,10 +32,12 @@ its own sake. Every duration and curve is a token in `design/tokens.json` (`dura
 | `caret` | 1100 | steps | One blink of a drawn caret (the code input) |
 | `wave` | 1600 | `wave` | One swell of the Profile's loading wave, repeating while the record loads |
 | `gentle` | 450 | `standard` | The way in's mark: the pages of the open book arriving (below, The lamp rising) |
+| `unfold` | 600 | `unfold` | A tap on a Currently reading spine |
 
 | Easing | Curve | Character |
 |---|---|---|
 | `standard` | `cubic-bezier(0.2, 0, 0, 1)` | Fast out of the gate, long soft landing |
+| `unfold` | `cubic-bezier(0.3, 0, 0.53, 1)` | The jacket opens and closes softly, sharing its width with the next |
 | `exit` | `cubic-bezier(0.4, 0, 1, 1)` | Accelerates away |
 | `sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | The iOS sheet curve |
 | `keyboard` | `cubic-bezier(0.1, 0.76, 0.55, 0.9)` | Close to the iOS keyboard's own spring (curve 7, nominally 0.25 s) |
@@ -50,6 +52,11 @@ was a quarter of a millisecond, and every such motion jumped to its end in the b
 dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/android/flight.ts`).
 
 ## Named motions
+
+- **Home reading gallery (owner).** A tap hands Accordion's one open width to the chosen spine over `unfold`.
+  Interruptions take the widths on screen. Depth moves the jackets on a critically damped spring. A horizontal drag
+  takes over either motion; release projects the flick one book at most and settles from the finger's speed. A
+  cancellation returns to the selected book. Reduce Motion: no travel, immediate selection on tap or release.
 
 - **Press.** Buttons scale to 0.97 over `instant`; no colour flash. Rows darken to `fillStrong`
   while pressed. Safari on iOS applies `:active` only under a touch listener: one passive no-op

@@ -275,6 +275,11 @@
     "account": {
       "title": "Account",
       "theme": "Dark mode",
+      "readingLayout": "Reading cards",
+      "layout": {
+        "accordion": "Accordion",
+        "depth": "Depth"
+      },
       "glass": "Glass",
       "friendsTab": "Friends tab",
       "glassLevel": {
@@ -392,6 +397,7 @@
       "weekly": "{number} page left this week | {number} pages left this week"
     },
     "reading": "Currently reading",
+    "readingPosition": "{title}, {position} of {count}",
     "readingEmpty": "Nothing in progress. Start something from Want to read, or search for a book.",
     "upNext": "Want to read",
     "seeAll": "See all {count}",

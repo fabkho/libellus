@@ -4053,6 +4053,11 @@
           "de"
         ]
       },
+      "home.readingPosition": {
+        "d0335c2dece11765": [
+          "de"
+        ]
+      },
       "home.retry": {
         "d8b8392e2c542950": [
           "de"
@@ -6455,6 +6460,21 @@
       },
       "profile.account.install": {
         "ac5837f30e8de829": [
+          "de"
+        ]
+      },
+      "profile.account.layout.accordion": {
+        "68344d566701b2c9": [
+          "de"
+        ]
+      },
+      "profile.account.layout.depth": {
+        "f1dbc33978a95b95": [
+          "de"
+        ]
+      },
+      "profile.account.readingLayout": {
+        "105ffeed8d0f3690": [
           "de"
         ]
       },
