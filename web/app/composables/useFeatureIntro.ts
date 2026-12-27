@@ -6,7 +6,7 @@ import { LOCAL_DATA_PREFIX } from '~/data/localData'
  * and member in localStorage under the app's `libellus.` prefix, beside a module-level record so a dismissal hides
  * the intro at once across navigation without a reload. Because the key is under `libellus.`, signing out, a dead
  * session and deleting the account forget it with the rest of the member's local state (data/localData.ts). A new
- * release is a new intro id: it has not been seen and appears once again, independent of What's New's seen state.
+ * release is a new intro id: it has not been seen and appears once again, independent of What's New.
  */
 export const featureIntroSeenKey = (introId: string, memberId: string) =>
   `${LOCAL_DATA_PREFIX}featureIntro.${introId}.${memberId}`

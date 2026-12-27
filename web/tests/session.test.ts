@@ -39,7 +39,9 @@ describe('the session on the device', () => {
     // A cold start: a new client over the same storage, nothing else carried over.
     const restarted = newClient(storage)
     const auth = createAuth(restarted)
-    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email })
+    const restored = await auth.currentMember()
+    expect(restored).toEqual({ id: member.id, email: member.email, createdAt: expect.any(String) })
+    expect(Date.parse(restored!.createdAt!)).not.toBeNaN()
 
     // And the restored token is usable, not just present.
     const { data } = await restarted.auth.getUser()

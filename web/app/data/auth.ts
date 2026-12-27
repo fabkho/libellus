@@ -57,7 +57,7 @@ export type CodeRequest =
  * Who is signed in. Only what the app shows; the token never leaves the client.
  * `name`: the first name she gave for the greeting (and the avatar), if any.
  */
-export type Member = { id: string; email: string; name?: string }
+export type Member = { id: string; email: string; name?: string; createdAt?: string }
 
 /** The languages a mail is written in (the app's own: utils/locale.ts). */
 export type MailLocale = 'en' | 'de'
@@ -77,11 +77,19 @@ export function cleanName(raw: string | null | undefined): string | null {
 /**
  * The member a Supabase user is. The name lives in the account's own metadata
  * (`user_metadata.name`, set by `setName`): one optional field needs no table.
+ * `createdAt` is the auth account's server-side `created_at`, kept so the
+ * feature intro can wait until the account is a day old; absent when unknown.
  */
 export function memberOf(user: User | null | undefined): Member | null {
   if (!user?.email) return null
   const name = cleanName(typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : null)
-  return name ? { id: user.id, email: user.email, name } : { id: user.id, email: user.email }
+  const createdAt = typeof user.created_at === 'string' && user.created_at.trim() ? user.created_at : undefined
+  return {
+    id: user.id,
+    email: user.email,
+    ...(name ? { name } : {}),
+    ...(createdAt ? { createdAt } : {}),
+  }
 }
 
 type AuthFailure = { message: string; code?: string }

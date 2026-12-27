@@ -681,7 +681,12 @@ export const useLibraryStore = defineStore('library', () => {
     const member = session.member
     if (!import.meta.client || !member || !loaded.value) return
     saveLibrary(window.localStorage, {
-      member: member.name ? { id: member.id, email: member.email, name: member.name } : { id: member.id, email: member.email },
+      member: {
+        id: member.id,
+        email: member.email,
+        ...(member.name ? { name: member.name } : {}),
+        ...(member.createdAt ? { createdAt: member.createdAt } : {}),
+      },
       lists: { want_to_read: lists.want_to_read, reading: lists.reading, finished: lists.finished },
       readInYear: readInYear.value === null ? null : { year: readInYearOf.value, count: readInYear.value },
     })

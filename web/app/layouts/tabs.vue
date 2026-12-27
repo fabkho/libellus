@@ -31,6 +31,7 @@ import { currentFeatureIntroId, featureIntroActionTarget, featureIntroCopy } fro
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
+import { featureIntroEligible } from '~/utils/featureIntro'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 
 const { t, locale } = useI18n()
@@ -42,19 +43,22 @@ const search = useSearchStore()
 useLaunch()
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
 useShelfPreload()
-// What's new after an update, once per device (composables/useWhatsNew.ts). Not over a shortcut or a
-// share the app was opened with (`/?search=1`, …): those asked for something else first.
+// What's new sheet state (composables/useWhatsNew.ts): manual only from Settings · What's new. Its open state
+// stays a safety guard so the feature intro never shares the screen with it.
 const whatsNew = useWhatsNew()
 const screen = computed(() => String(route.meta.screen ?? 'home'))
 const pushed = computed(() => Boolean(route.meta.pushed))
 // The one-time feature intro (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once for this member and
-// device on Home, once the session and Home's Library are ready, not over a launch shortcut (route query) and never
-// while What's New or any other sheet is on screen. A new intro id is seen independently of What's New's marker.
+// device on Home, once the session and Home's Library are ready, only for a fully set up member (at least one Book
+// in her Library) whose account is at least a day old, not over a launch shortcut (route query) and never while
+// What's new (manual only, from Settings) or any other sheet is on screen. A new intro id is unseen once even where
+// an older intro id is already set. A missing or invalid account date fails closed.
 const featureIntro = useFeatureIntro()
 const modalShown = useModalShown()
 const introOpen = ref(false)
 const introChecked = ref(false)
 const memberId = computed(() => session.member?.id ?? null)
+const hasBooks = computed(() => library.wantToRead.length + library.reading.length + library.finished.length > 0)
 const featureIntroDef = computed(() => featureIntroCopy(t))
 const onHome = computed(() => screen.value === 'home' && !pushed.value)
 const launchQuiet = computed(() => Object.keys(route.query).length === 0)
@@ -71,14 +75,26 @@ watch(onHome, (home) => {
   if (!home) launchShortcut.value = false
 })
 onMounted(async () => {
-  if (launchQuiet.value) whatsNew.check()
   await nextTick()
   introChecked.value = true
 })
 watch(
-  [memberId, onHome, launchQuiet, launchShortcut, () => search.isOpen, () => library.loaded, () => whatsNew.open.value, () => modalShown.value, introChecked, introOpen],
-  ([id, home, quiet, shortcut, searchOpen, loaded, whatsNewOpen, modal, checked, alreadyOpen]) => {
-    if (alreadyOpen || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || whatsNewOpen || modal) return
+  [
+    memberId,
+    onHome,
+    launchQuiet,
+    launchShortcut,
+    () => search.isOpen,
+    () => library.loaded,
+    hasBooks,
+    () => whatsNew.open.value,
+    () => modalShown.value,
+    introChecked,
+    introOpen,
+    () => featureIntroEligible({ createdAt: session.member?.createdAt, hasBooks: hasBooks.value }),
+  ],
+  ([id, home, quiet, shortcut, searchOpen, loaded, anyBooks, whatsNewOpen, modal, checked, alreadyOpen, eligible]) => {
+    if (alreadyOpen || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || !anyBooks || !eligible || whatsNewOpen || modal) return
     if (!featureIntro.beenSeen(currentFeatureIntroId, id)) introOpen.value = true
   },
   { immediate: true },

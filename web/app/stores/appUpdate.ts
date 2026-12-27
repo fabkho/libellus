@@ -22,8 +22,8 @@ export type UpdateResult = 'idle' | 'checking' | 'current' | 'available' | 'fail
 /**
  * A new release of the installed app (utils/appUpdate.ts has the logic, docs/parity.md "App update" the
  * rules). **There is no sheet any more** (the owner, 2026-11-18, docs/proposals/app-update-2026-11-18.md):
- * an update installs itself in the background and the member is told only afterwards, by "What's new", which
- * is about the version actually running. What is left here is what the app knows (`waiting` worker,
+ * an update installs itself in the background and the member can read what changed in Settings → Version ·
+ * What's new, which is about the version actually running. What is left here is what the app knows (`waiting` worker,
  * `outdated` build) and the one place a member can ask on purpose, the Profile's Account row.
  *
  * `waiting` and `outdated` are deliberately different, because only one of them can be acted on with

@@ -3,6 +3,12 @@ import { cleanName, createAuth, MEMBER_NAME_MAX } from '@/data/auth'
 import { signUpMember } from './support/member'
 import { newClient } from './support/stack'
 
+/** The account's server-side creation time, as Supabase Auth reports it. */
+async function createdAtOf(client: Parameters<typeof createAuth>[0]) {
+  const { data } = await client.auth.getUser()
+  return data.user!.created_at
+}
+
 /**
  * The first name Home greets her with (issue #49, audit item 10): optional,
  * kept with the account in Supabase Auth's user metadata, so no table and no
@@ -30,11 +36,12 @@ describe('the member name', () => {
   it('starts unset, is saved with the account and comes back on another device', async () => {
     const member = await signUpMember()
     const auth = createAuth(member.client)
+    const createdAt = await createdAtOf(member.client)
     expect((await auth.currentMember())?.name).toBeUndefined()
 
     const saved = await auth.setName('  Ida ')
-    expect(saved).toEqual({ member: { id: member.id, email: member.email, name: 'Ida' }, error: null })
-    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email, name: 'Ida' })
+    expect(saved).toEqual({ member: { id: member.id, email: member.email, name: 'Ida', createdAt }, error: null })
+    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email, name: 'Ida', createdAt })
 
     // Another sign-in reads it from the server, not from this device.
     const { data } = await member.client.auth.getUser()
@@ -44,12 +51,13 @@ describe('the member name', () => {
   it('is cleared by an empty name', async () => {
     const member = await signUpMember()
     const auth = createAuth(member.client)
+    const createdAt = await createdAtOf(member.client)
     await auth.setName('Ida')
 
     const cleared = await auth.setName('   ')
     expect(cleared.error).toBeNull()
-    expect(cleared.member).toEqual({ id: member.id, email: member.email })
-    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email })
+    expect(cleared.member).toEqual({ id: member.id, email: member.email, createdAt })
+    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email, createdAt })
   })
 
   it('is refused offline before anything is sent', async () => {
