@@ -10,7 +10,7 @@ import ComicPage from './ComicPage.vue'
 import { createComicReader, type ComicReaderOptions } from './reader'
 import type { ComicFit, ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
 import { errorWords, formatComicWords, resolveComicWords, type ComicReaderWords } from './words'
-import { TAP_SLOP_PX, initialSurfaceReady } from './surface'
+import { TAP_SLOP_PX, initialSurfaceReady, resolveTap } from './surface'
 
 const props = withDefaults(
   defineProps<{
@@ -28,8 +28,12 @@ const props = withDefaults(
     pairing?: 'cover' | 'offset' | null
     controlsOpen?: boolean
     words?: Partial<ComicReaderWords>
+    /** The reader's room (Reader.vue's settings.theme); sepia by default. */
+    theme?: 'light' | 'dark' | 'sepia'
+    /** Reader.vue's settings.style: printed (the capsule) or classic (bars). */
+    chromeStyle?: 'printed' | 'classic'
   }>(),
-  { open: true },
+  { open: true, theme: 'sepia', chromeStyle: 'printed' },
 )
 
 const emit = defineEmits<{
@@ -43,9 +47,16 @@ const root = ref<HTMLElement | null>(null)
 const viewportEl = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
-const jumpButton = ref<HTMLButtonElement | null>(null)
-const jumpInput = ref<HTMLInputElement | null>(null)
+const capsuleEl = ref<HTMLElement | null>(null)
+const scrubberEl = ref<HTMLElement | null>(null)
+const track = ref<HTMLElement | null>(null)
 const jumpValue = ref('')
+const chrome = ref(false)
+const scrubbing = ref(false)
+const scrubValue = ref(0)
+const scrubDragging = ref(false)
+const classicScrub = ref<number | null>(null)
+const themeNow = computed(() => props.theme ?? 'sepia')
 const announcement = ref('')
 const reducedMotion = ref(false)
 const modalOpen = ref(false)
@@ -66,15 +77,14 @@ const options: ComicReaderOptions = {
   initialPage: props.initialPage,
   initialOffsetFraction: props.initialOffsetFraction,
   rotation: props.initialRotation ?? 0,
-  controlsOpen: props.controlsOpen,
+  controlsOpen: props.controlsOpen ?? false,
   onSettled: (event) => {
     announcement.value = announce(event)
     emit('settled', event)
   },
   onError: (safe) => emit('error', safe),
   onClose: () => {
-    modalOpen.value = false
-    emit('close')
+    finishClose()
   },
 }
 
@@ -128,6 +138,123 @@ const jumpInvalidText = computed(() => formatComicWords(words.value.jumpInvalid,
 const errorText = computed(() => (error.value ? errorWords(words.value, error.value.code) : ''))
 const pairingLabel = computed(() => (settings.value.coverOffset === 0 ? words.value.pairingOffset : words.value.pairingCover))
 const showPairing = computed(() => spreads.value.spreadEnabled && pageCount.value > 1)
+
+// ------------------------------------------------------------------ room, theme and chrome
+
+let themeBefore: string | undefined
+let metaBefore: string[] = []
+/** Take over the document's room and status bar while open, exactly as Reader.vue does. */
+function takeOverTheme() {
+  if (typeof document === 'undefined') return
+  const html = document.documentElement
+  if (!html.dataset.readerOpen) {
+    themeBefore = html.dataset.theme
+    metaBefore = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content)
+    html.style.overscrollBehavior = 'none'
+  }
+  html.dataset.readerOpen = '1'
+  html.dataset.theme = themeNow.value
+  const target = root.value ?? html
+  const surface = getComputedStyle(target).getPropertyValue('--color-surface').trim()
+  if (surface) for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = surface
+}
+function giveBackTheme() {
+  if (typeof document === 'undefined') return
+  const html = document.documentElement
+  if (!html.dataset.readerOpen) return
+  delete html.dataset.readerOpen
+  if (themeBefore) html.dataset.theme = themeBefore
+  else delete html.dataset.theme
+  html.style.overscrollBehavior = ''
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta, i) => (meta.content = metaBefore[i] ?? meta.content))
+}
+
+const controlsSheetOpen = computed({
+  get: () => controlsOpen.value,
+  set: (open: boolean) => {
+    reader.toggleControls(open)
+  },
+})
+
+function toggleChrome() {
+  chrome.value = !chrome.value
+  if (!chrome.value) {
+    scrubbing.value = false
+    return
+  }
+  void nextTick(() => root.value?.querySelector<HTMLElement>('[data-testid="comic.close"]')?.focus({ preventScroll: true }))
+}
+function openControlsSheet() {
+  reader.toggleControls(true)
+}
+
+// The printed style's capsule-grown page scrubber.
+const scrubOrdinal = computed(() => (scrubbing.value ? scrubValue.value : currentOrdinal.value))
+const scrubFraction = computed(() => (pageCount.value > 1 ? scrubOrdinal.value / (pageCount.value - 1) : 0))
+const scrubText = computed(() => formatComicWords(words.value.pageSingle, { page: scrubOrdinal.value + 1, count: pageCount.value }))
+const classicOrdinal = computed(() => classicScrub.value ?? currentOrdinal.value)
+const classicFraction = computed(() => (pageCount.value > 1 ? classicOrdinal.value / (pageCount.value - 1) : 0))
+const classicText = computed(() => formatComicWords(words.value.pageSingle, { page: classicOrdinal.value + 1, count: pageCount.value }))
+
+function openScrubber() {
+  scrubValue.value = currentOrdinal.value
+  scrubDragging.value = false
+  scrubbing.value = true
+  void nextTick(() => track.value?.focus({ preventScroll: true }))
+}
+function closeScrubber() {
+  scrubDragging.value = false
+  scrubbing.value = false
+}
+function ordinalAt(clientX: number): number {
+  const rect = track.value?.getBoundingClientRect()
+  if (!rect || !rect.width || pageCount.value <= 1) return 0
+  const f = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+  return Math.round(f * (pageCount.value - 1))
+}
+function onScrubDown(event: PointerEvent) {
+  try {
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  } catch {
+    // A scripted pointer: the moves still arrive.
+  }
+  scrubDragging.value = true
+  scrubValue.value = ordinalAt(event.clientX)
+}
+function onScrubMove(event: PointerEvent) {
+  if (!scrubDragging.value) return
+  scrubValue.value = ordinalAt(event.clientX)
+}
+function onScrubUp() {
+  if (!scrubDragging.value) return
+  scrubDragging.value = false
+  reader.jumpTo(scrubValue.value)
+}
+function onScrubKey(event: KeyboardEvent) {
+  const step = event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0
+  const big = event.key === 'PageUp' ? 10 : event.key === 'PageDown' ? -10 : 0
+  if (!step && !big) return
+  event.preventDefault()
+  const next = Math.min(pageCount.value - 1, Math.max(0, scrubValue.value + (step || big)))
+  scrubValue.value = next
+  reader.jumpTo(next)
+}
+function onClassicScrubInput(event: Event) {
+  classicScrub.value = Math.min(pageCount.value - 1, Math.max(0, Number((event.target as HTMLInputElement).value) - 1))
+}
+function onClassicScrubChange(event: Event) {
+  const ordinal = Math.min(pageCount.value - 1, Math.max(0, Number((event.target as HTMLInputElement).value) - 1))
+  classicScrub.value = null
+  reader.jumpTo(ordinal)
+}
+
+function finishClose() {
+  modalOpen.value = false
+  chrome.value = false
+  scrubbing.value = false
+  giveBackTheme()
+  emit('close')
+}
 
 // Initial opening: one centered spinner/label until the first visible page/spread surface is
 // actually mounted (not merely until the document resolves). Latched off for later turns.
@@ -308,7 +435,18 @@ function endPointer(event: PointerEvent, cancelled: boolean) {
   if (!active || cancelled) return
   if (!active.moved) {
     const point = localPoint(event.clientX, event.clientY)
-    reader.handleTap(point.x, point.y)
+    const result = resolveTap({
+      x: point.x,
+      y: point.y,
+      width: point.width,
+      height: point.height,
+      direction: direction.value,
+      mode: mode.value,
+      zoomed: zoomed.value,
+    })
+    if (result.action === 'toggleControls') toggleChrome()
+    else if (result.action === 'next') reader.next()
+    else if (result.action === 'prev') reader.prev()
     return
   }
   if (active.zoomedAtStart) {
@@ -333,6 +471,18 @@ function onPointerCancel(event: PointerEvent) {
 function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented) return
   if (event.key === 'Tab') return // focus trap stays with useModalLayer
+  if (event.key === 'Escape' && !controlsOpen.value && !jumpOpen.value) {
+    if (scrubbing.value) {
+      event.preventDefault()
+      closeScrubber()
+      return
+    }
+    if (chrome.value) {
+      event.preventDefault()
+      chrome.value = false
+      return
+    }
+  }
   const action = reader.handleKey(event)
   if (action.type !== 'none') event.preventDefault()
 }
@@ -373,6 +523,9 @@ function retry() {
 }
 function closeReader() {
   modalOpen.value = false
+  chrome.value = false
+  scrubbing.value = false
+  giveBackTheme()
   void reader.close()
 }
 
@@ -386,16 +539,29 @@ watch(controlsOpen, (open) => {
 watch(jumpOpen, async (open) => {
   if (open) {
     await nextTick()
-    jumpInput.value?.focus({ preventScroll: true })
-  } else if (jumpButton.value?.isConnected) {
-    jumpButton.value.focus({ preventScroll: true })
+    document.getElementById('comic-jump-input')?.focus({ preventScroll: true })
+  } else if (controlsOpen.value) {
+    await nextTick()
+    root.value?.querySelector<HTMLElement>('[data-testid="comic.jump"]')?.focus({ preventScroll: true })
   }
 })
+watch(
+  () => props.theme,
+  async () => {
+    await nextTick()
+    if (modalOpen.value) takeOverTheme()
+  },
+)
 watch(
   () => props.open,
   (open) => {
     modalOpen.value = open
-    if (!open) void reader.stop()
+    if (!open) {
+      chrome.value = false
+      scrubbing.value = false
+      giveBackTheme()
+      void reader.stop()
+    }
   },
 )
 watch([scroller, scrollTopTarget], () => {
@@ -418,6 +584,8 @@ onMounted(async () => {
     resizeObserver.observe(viewportEl.value)
   }
   measureViewport()
+  await nextTick()
+  if (modalOpen.value) takeOverTheme()
   await reader.start()
   await nextTick()
   measureViewport()
@@ -429,29 +597,65 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onWindowResize)
   motionQuery?.removeEventListener?.('change', onMotionChange)
   resizeObserver?.disconnect()
+  giveBackTheme()
   void reader.stop()
 })
 
 // The modal layer (which itself registers useBackDismiss) gives the reader the app's inert
 // background, focus trap/restore and system Back; Back and Escape close the topmost control
 // (jump, then controls panel), then the reader.
+useBackDismiss(scrubbing, () => closeScrubber())
+useBackDismiss(chrome, () => {
+  scrubbing.value = false
+  chrome.value = false
+})
 useModalLayer(modalOpen, {
   elements: () => [root.value],
   initialFocus: () => root.value,
   close: () => {
     if (jumpOpen.value) reader.closeJump()
     else if (controlsOpen.value) reader.toggleControls(false)
-    else closeReader()
+    else if (chrome.value) {
+      chrome.value = false
+      scrubbing.value = false
+    } else closeReader()
   },
 })
+
+const modeModel = computed({
+  get: () => mode.value,
+  set: (value: ComicMode) => void reader.setMode(value),
+})
+const fitModel = computed({
+  get: () => fit.value,
+  set: (value: ComicFit) => void reader.setFit(value),
+})
+const directionModel = computed({
+  get: () => direction.value,
+  set: (value: ReadingDirection) => void reader.setDirection(value),
+})
+const modeOptions = computed(() => [
+  { value: 'paged' as ComicMode, label: words.value.modePaged, testid: 'comic.modePaged' },
+  { value: 'vertical' as ComicMode, label: words.value.modeVertical, testid: 'comic.modeVertical' },
+])
+const fitOptions = computed(() => [
+  { value: 'page' as ComicFit, label: words.value.fitPage, testid: 'comic.fitPage' },
+  { value: 'width' as ComicFit, label: words.value.fitWidth, testid: 'comic.fitWidth' },
+])
+const directionOptions = computed(() => [
+  { value: 'ltr' as ReadingDirection, label: words.value.directionLtr, testid: 'comic.directionLtr' },
+  { value: 'rtl' as ReadingDirection, label: words.value.directionRtl, testid: 'comic.directionRtl' },
+])
 </script>
 
 <template>
   <Teleport to="body">
     <div
       ref="root"
-      class="comic-reader"
+      class="comic-reader fixed inset-0 z-35 overflow-hidden bg-surface text-ink outline-none"
       :class="{ 'comic-reduce': reducedMotion }"
+      :data-theme="themeNow"
+      :data-style="chromeStyle"
       role="dialog"
       aria-modal="true"
       :aria-label="dialogLabel"
@@ -467,10 +671,21 @@ useModalLayer(modalOpen, {
       :aria-busy="initialLoading || undefined"
       @keydown="onKeydown"
     >
+      <div role="group" :aria-label="dialogLabel" data-testid="comic.assist">
+        <button type="button" class="assist" :aria-expanded="chrome || undefined" data-testid="comic.assist.controls" @click="toggleChrome">
+          {{ words.controlsShow }}
+        </button>
+        <button type="button" class="assist" data-testid="comic.assist.previous" @click="reader.prev()">{{ words.previous }}</button>
+        <button type="button" class="assist" data-testid="comic.assist.next" @click="reader.next()">{{ words.next }}</button>
+      </div>
+
       <div v-if="initialLoading" class="comic-preparing" role="status" aria-busy="true" data-testid="comic.preparing">
         <UiSpinner :size="24" />
         <span>{{ words.preparing }}</span>
       </div>
+
+      <p class="sr-only" data-testid="comic.pageIndicator" aria-live="off">{{ pageText }}</p>
+
       <div ref="viewportEl" class="comic-viewport">
         <div
           v-if="mode === 'paged'"
@@ -517,105 +732,224 @@ useModalLayer(modalOpen, {
         </div>
       </div>
 
-      <header v-if="!initialLoading" class="comic-top" data-testid="comic.top">
-        <button type="button" class="comic-button" data-testid="comic.close" :aria-label="words.close" @click="closeReader">
-          {{ words.close }}
-        </button>
-        <p class="comic-pages" data-testid="comic.pageIndicator" aria-live="off">{{ pageText }}</p>
-        <button
-          type="button"
-          class="comic-button"
-          data-testid="comic.controls"
-          :aria-expanded="controlsOpen"
-          :aria-label="controlsOpen ? words.controlsHide : words.controlsShow"
-          @click="reader.toggleControls()"
-        >
-          {{ controlsOpen ? words.controlsHide : words.controlsShow }}
-        </button>
-      </header>
+      <p v-if="chromeStyle !== 'classic' && !initialLoading" class="comic-folio" aria-hidden="true" data-testid="comic.folio">{{ currentOrdinal + 1 }}</p>
 
-      <section
-        v-if="controlsOpen && !initialLoading"
-        class="comic-panel"
-        role="region"
-        :aria-label="words.controls"
-        data-testid="comic.controlsPanel"
-      >
-        <div class="comic-group" role="group" :aria-label="words.mode">
-          <button type="button" class="comic-button" :aria-pressed="mode === 'paged'" data-testid="comic.modePaged" @click="setMode('paged')">
-            {{ words.modePaged }}
-          </button>
-          <button type="button" class="comic-button" :aria-pressed="mode === 'vertical'" data-testid="comic.modeVertical" @click="setMode('vertical')">
-            {{ words.modeVertical }}
-          </button>
-        </div>
-        <div class="comic-group" role="group" :aria-label="words.direction">
-          <button type="button" class="comic-button" :aria-pressed="direction === 'ltr'" data-testid="comic.directionLtr" @click="setDirection('ltr')">
-            {{ words.directionLtr }}
-          </button>
-          <button type="button" class="comic-button" :aria-pressed="direction === 'rtl'" data-testid="comic.directionRtl" @click="setDirection('rtl')">
-            {{ words.directionRtl }}
-          </button>
-        </div>
-        <div class="comic-group" role="group" :aria-label="words.fitPage">
-          <button type="button" class="comic-button" :aria-pressed="fit === 'page'" :disabled="mode === 'vertical'" data-testid="comic.fitPage" @click="setFit('page')">
-            {{ words.fitPage }}
-          </button>
-          <button type="button" class="comic-button" :aria-pressed="fit === 'width'" :disabled="mode === 'vertical'" data-testid="comic.fitWidth" @click="setFit('width')">
-            {{ words.fitWidth }}
-          </button>
-          <button type="button" class="comic-button" :disabled="mode === 'vertical'" data-testid="comic.zoomOut" :aria-label="words.zoomOut" @click="zoomOut()">
-            −
-          </button>
-          <span class="comic-zoom" data-testid="comic.zoomLevel" aria-live="off">{{ zoomText }}</span>
-          <button type="button" class="comic-button" :disabled="mode === 'vertical'" data-testid="comic.zoomIn" :aria-label="words.zoomIn" @click="zoomIn()">
-            +
-          </button>
-          <button type="button" class="comic-button" :disabled="mode === 'vertical'" data-testid="comic.zoomReset" @click="resetZoom()">
-            {{ words.zoomReset }}
-          </button>
-        </div>
-        <div class="comic-group">
-          <button type="button" class="comic-button" :disabled="atStart" data-testid="comic.previous" @click="reader.prev()">
-            {{ words.previous }}
-          </button>
-          <button type="button" class="comic-button" :disabled="atEnd" data-testid="comic.next" @click="reader.next()">
-            {{ words.next }}
-          </button>
-          <button type="button" class="comic-button" :disabled="mode === 'vertical'" data-testid="comic.rotate" @click="rotate()">
-            ↻
-          </button>
-          <button v-if="showPairing" type="button" class="comic-button" data-testid="comic.pairing" @click="togglePairing">
-            {{ pairingLabel }}
-          </button>
-        </div>
-        <div class="comic-group" role="group" :aria-label="words.jump">
-          <button ref="jumpButton" type="button" class="comic-button" :aria-expanded="jumpOpen" data-testid="comic.jump" @click="jumpOpen ? reader.closeJump() : openJumpForm()">
-            {{ words.jump }}
-          </button>
-          <form v-if="jumpOpen" class="comic-jump" data-testid="comic.jumpForm" @submit.prevent="submitJump">
-            <label class="comic-jump-label" for="comic-jump-input">{{ words.jumpLabel }}</label>
-            <input
-              id="comic-jump-input"
-              ref="jumpInput"
-              v-model="jumpValue"
-              class="comic-jump-input"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              :placeholder="words.jumpPlaceholder"
-              :aria-invalid="jumpInvalid || undefined"
-              data-testid="comic.jumpInput"
-            />
-            <button type="submit" class="comic-button" data-testid="comic.jumpGo">{{ words.jumpGo }}</button>
-            <span v-if="jumpInvalid" class="comic-jump-error" role="alert" data-testid="comic.jumpError">{{ jumpInvalidText }}</span>
-          </form>
-        </div>
-      </section>
+      <!-- Printed style: the room alone and a folio; a tap in the middle floats the glass capsule. -->
+      <template v-if="chromeStyle !== 'classic'">
+        <Transition name="capsule">
+          <div
+            v-if="chrome && !initialLoading"
+            class="capsule-wrap pointer-events-none fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
+            data-testid="comic.capsule"
+          >
+            <p
+              v-if="scrubbing"
+              class="glass edge figures pointer-events-none flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float"
+              aria-live="polite"
+              data-testid="comic.scrubLabel"
+            >
+              {{ scrubText }}
+            </p>
+            <nav
+              ref="capsuleEl"
+              class="capsule pointer-events-auto glass edge flex h-(--size-tab-bar) items-center gap-xxs rounded-pill px-xs shadow-float"
+              :class="scrubbing && 'invisible'"
+              data-testid="comic.capsuleNav"
+            >
+              <UiRoundButton icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
+              <button
+                type="button"
+                class="comic-where figures min-h-(--size-touch) px-sm text-caption text-ink-muted"
+                :aria-label="`${pageText} · ${words.jump}`"
+                data-testid="comic.where"
+                @click="openScrubber"
+              >
+                {{ pageText }}
+              </button>
+              <UiRoundButton icon="contents" :label="words.jump" data-testid="comic.contents" @click="openJumpForm" />
+              <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
+                <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
+              </UiRoundButton>
+            </nav>
 
-      <div v-if="error" class="comic-error" role="alert" data-testid="comic.error" :data-code="error.code">
-        <span>{{ errorText }}</span>
-        <button type="button" class="comic-button" data-testid="comic.retry" @click="retry">{{ words.retry }}</button>
+            <section
+              v-if="scrubbing"
+              ref="scrubberEl"
+              class="scrubber pointer-events-auto glass edge absolute bottom-0 flex h-(--size-tab-bar) items-center gap-xs rounded-pill px-xs shadow-float"
+              role="group"
+              :aria-label="words.jump"
+              data-testid="comic.scrubber"
+            >
+              <div
+                ref="track"
+                class="track relative h-(--size-touch) min-w-0 flex-1 cursor-pointer"
+                role="slider"
+                tabindex="0"
+                :aria-valuemin="1"
+                :aria-valuemax="pageCount"
+                :aria-valuenow="scrubOrdinal + 1"
+                :aria-valuetext="scrubText"
+                :aria-label="words.jump"
+                data-testid="comic.scrubTrack"
+                :style="{ '--f': scrubFraction }"
+                @pointerdown="onScrubDown"
+                @pointermove="onScrubMove"
+                @pointerup="onScrubUp"
+                @pointercancel="onScrubUp"
+                @keydown="onScrubKey"
+              >
+                <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+                  <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
+                </span>
+                <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="scrubDragging && 'on'" aria-hidden="true" />
+              </div>
+              <UiRoundButton icon="check" :label="words.scrubDone" data-testid="comic.scrubDone" @click="closeScrubber" />
+            </section>
+          </div>
+        </Transition>
+      </template>
+
+      <!-- Classic style: round buttons over a top fade, a glass bottom bar with the page line and Aa. -->
+      <template v-else>
+        <Transition name="top">
+          <header v-if="chrome && !initialLoading" class="pointer-events-none fixed inset-x-0 top-0 z-10" data-testid="comic.top">
+            <div class="top-fade absolute inset-x-0 top-0" aria-hidden="true" />
+            <div class="bar-top safe-x relative mx-auto max-w-(--size-max-content)">
+              <div class="flex h-(--size-touch) items-center gap-xs px-inset">
+                <UiRoundButton class="pointer-events-auto" icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
+                <span class="w-(--size-touch) shrink-0" aria-hidden="true" />
+                <p class="book-title min-w-0 flex-1 truncate text-center text-callout">{{ dialogLabel }}</p>
+                <UiRoundButton class="pointer-events-auto" icon="contents" :label="words.jump" data-testid="comic.contents" @click="openJumpForm" />
+                <UiRoundButton class="pointer-events-auto" icon="gear" :label="words.controls" data-testid="comic.controls" @click="openControlsSheet" />
+              </div>
+            </div>
+          </header>
+        </Transition>
+
+        <Transition name="bottom">
+          <footer
+            v-if="chrome && !initialLoading"
+            class="glass safe-bottom fixed inset-x-0 screen-bottom z-10 border-t-(length:--stroke-hairline) border-hairline"
+            data-testid="comic.bottom"
+          >
+            <div class="mx-auto max-w-(--size-max-content) px-ml pb-xs">
+              <div class="scrub relative h-(--size-touch) w-full" :style="{ '--f': classicFraction }">
+                <span class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+                  <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
+                </span>
+                <span class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent" :class="classicScrub !== null && 'on'" aria-hidden="true" />
+                <input
+                  type="range"
+                  class="absolute inset-0 size-full cursor-pointer opacity-0"
+                  :min="1"
+                  :max="pageCount"
+                  :value="classicOrdinal + 1"
+                  :aria-valuetext="classicText"
+                  :aria-label="words.jump"
+                  data-testid="comic.scrub"
+                  @input="onClassicScrubInput"
+                  @change="onClassicScrubChange"
+                />
+              </div>
+              <div class="flex items-center gap-sm">
+                <div class="min-w-0 flex-1 text-left">
+                  <span class="block truncate text-caption text-ink">{{ dialogLabel }}</span>
+                  <span class="figures block truncate text-meta text-ink-faint">{{ pageText }}</span>
+                </div>
+                <UiRoundButton :label="words.controls" data-testid="comic.type" @click="openControlsSheet">
+                  <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
+                </UiRoundButton>
+              </div>
+            </div>
+          </footer>
+        </Transition>
+      </template>
+
+      <UiSheet v-model:open="controlsSheetOpen" :title="words.controls" testid="comic.controlsPanel">
+        <UiSegmented v-model="modeModel" class="mb-md" :options="modeOptions" :label="words.mode" testid="comic.mode">
+          <template #option="{ option }">
+            <UiIcon :name="option.value === 'paged' ? 'read' : 'ebook'" :size="18" />{{ option.label }}
+          </template>
+        </UiSegmented>
+
+        <UiSegmented v-model="fitModel" class="mt-md" :options="fitOptions" :label="words.fitPage" :disabled="mode === 'vertical'" testid="comic.fit">
+          <template #option="{ option }">{{ option.label }}</template>
+        </UiSegmented>
+
+        <UiSegmented v-model="directionModel" class="mt-md" :options="directionOptions" :label="words.direction" testid="comic.direction" />
+
+        <UiRowGroup class="mt-md">
+          <UiRow :label="words.zoomLabel" data-testid="comic.zoomLevelRow">
+            <div class="flex items-center gap-xs">
+              <UiButton
+                tone="quiet"
+                size="sm"
+                :aria-label="words.zoomOut"
+                :disabled="mode === 'vertical'"
+                data-testid="comic.zoomOut"
+                @click="zoomOut()"
+              >
+                <UiIcon name="minus" :size="16" />
+              </UiButton>
+              <span class="figures min-w-10 text-center text-caption text-ink-muted" data-testid="comic.zoomLevel" aria-live="off">{{ zoomText }}</span>
+              <UiButton
+                tone="quiet"
+                size="sm"
+                :aria-label="words.zoomIn"
+                :disabled="mode === 'vertical'"
+                data-testid="comic.zoomIn"
+                @click="zoomIn()"
+              >
+                <UiIcon name="plus" :size="16" />
+              </UiButton>
+            </div>
+          </UiRow>
+          <UiRow as="button" :label="words.zoomReset" :disabled="mode === 'vertical'" data-testid="comic.zoomReset" @click="resetZoom()" />
+          <UiRow as="button" :label="words.rotate" :disabled="mode === 'vertical'" data-testid="comic.rotate" @click="rotate()">
+            <UiIcon name="repeat" :size="16" class="text-ink-faint" />
+          </UiRow>
+          <UiRow v-if="showPairing" as="button" :label="words.pairing" data-testid="comic.pairing" @click="togglePairing">
+            <span class="truncate text-caption text-ink-muted">{{ pairingLabel }}</span>
+          </UiRow>
+          <UiRow as="button" :label="words.previous" :disabled="atStart" data-testid="comic.previous" @click="reader.prev()">
+            <UiIcon name="back" :size="16" class="text-ink-faint" />
+          </UiRow>
+          <UiRow as="button" :label="words.next" :disabled="atEnd" data-testid="comic.next" @click="reader.next()">
+            <UiIcon name="arrow" :size="16" class="text-ink-faint" />
+          </UiRow>
+        </UiRowGroup>
+
+        <UiRowGroup class="mt-md">
+          <UiRow
+            as="button"
+            :label="words.jump"
+            :aria-expanded="jumpOpen || undefined"
+            data-testid="comic.jump"
+            @click="jumpOpen ? reader.closeJump() : openJumpForm()"
+          >
+            <UiIcon name="contents" :size="16" class="text-ink-faint" />
+          </UiRow>
+        </UiRowGroup>
+        <form v-if="jumpOpen" class="mt-md flex flex-col gap-sm" data-testid="comic.jumpForm" @submit.prevent="submitJump">
+          <UiField
+            id="comic-jump-input"
+            v-model="jumpValue"
+            :label="words.jumpLabel"
+            :placeholder="words.jumpPlaceholder"
+            inputmode="numeric"
+            autocomplete="off"
+            data-autofocus
+            :error="jumpInvalid ? jumpInvalidText : null"
+            error-testid="comic.jumpError"
+            data-testid="comic.jumpInput"
+          />
+          <UiButton type="submit" tone="primary" size="md" block data-testid="comic.jumpGo">{{ words.jumpGo }}</UiButton>
+        </form>
+      </UiSheet>
+
+      <div v-if="error" class="comic-error edge flex items-center gap-sm rounded-md px-md py-sm text-caption text-ink shadow-float" role="alert" data-testid="comic.error" :data-code="error.code">
+        <span class="min-w-0">{{ errorText }}</span>
+        <UiButton tone="secondary" size="sm" data-testid="comic.retry" @click="retry">{{ words.retry }}</UiButton>
       </div>
 
       <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="comic.announce">{{ announcement }}</div>
@@ -630,8 +964,8 @@ useModalLayer(modalOpen, {
   z-index: 35;
   overflow: hidden;
   outline: none;
-  background: #111113;
-  color: #f5f5f5;
+  background: var(--color-surface);
+  color: var(--color-ink);
   touch-action: manipulation;
 }
 .comic-preparing {
@@ -642,20 +976,21 @@ useModalLayer(modalOpen, {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  background: #111113;
-  color: #f5f5f5;
-  font-size: 0.95rem;
+  gap: var(--spacing-ms);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
 .comic-viewport {
   position: absolute;
   inset: 0;
   display: flex;
   box-sizing: border-box;
-  padding-top: max(var(--safe-area-top, env(safe-area-inset-top, 0px)), 0px);
-  padding-bottom: max(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)), 0px);
-  padding-left: max(var(--safe-area-left, env(safe-area-inset-left, 0px)), 0px);
-  padding-right: max(var(--safe-area-right, env(safe-area-inset-right, 0px)), 0px);
+  padding-top: calc(var(--safe-area-top, env(safe-area-inset-top, 0px)) + var(--spacing-ms));
+  padding-bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-xxl));
+  padding-left: calc(var(--safe-area-left, env(safe-area-inset-left, 0px)) + var(--spacing-ms));
+  padding-right: calc(var(--safe-area-right, env(safe-area-inset-right, 0px)) + var(--spacing-ms));
 }
 .comic-stage {
   position: relative;
@@ -677,129 +1012,162 @@ useModalLayer(modalOpen, {
   position: relative;
   width: 100%;
 }
-.comic-top {
+.comic-folio {
   position: absolute;
-  top: 0;
-  left: 0;
   right: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: calc(var(--safe-area-top, env(safe-area-inset-top, 0px)) + 8px);
-  padding-left: calc(var(--safe-area-left, env(safe-area-inset-left, 0px)) + 8px);
-  padding-right: calc(var(--safe-area-right, env(safe-area-inset-right, 0px)) + 8px);
+  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md));
+  left: 0;
+  z-index: 1;
   pointer-events: none;
-}
-.comic-top > * {
-  pointer-events: auto;
-}
-.comic-pages {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: 999px;
-  padding: 6px 12px;
-  background: rgb(17 17 19 / 0.7);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
-}
-.comic-panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 70vh;
-  overflow-y: auto;
-  padding: 12px;
-  padding-bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
-  padding-left: calc(var(--safe-area-left, env(safe-area-inset-left, 0px)) + 12px);
-  padding-right: calc(var(--safe-area-right, env(safe-area-inset-right, 0px)) + 12px);
-  background: rgb(17 17 19 / 0.92);
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-  transition: opacity 160ms ease, transform 160ms ease;
-}
-.comic-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.comic-button {
-  min-width: var(--size-touch, 44px);
-  min-height: var(--size-touch, 44px);
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  background: rgb(255 255 255 / 0.08);
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.comic-button[aria-pressed='true'] {
-  background: rgb(255 255 255 / 0.24);
-  border-color: rgb(255 255 255 / 0.5);
-}
-.comic-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.comic-button:focus-visible,
-.comic-jump-input:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.comic-zoom {
-  min-width: 4ch;
   text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
   font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
+  color: var(--color-ink-faint);
 }
-.comic-jump {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/* The assistive buttons (turn the page, show the chrome): out of sight, a pill while focused. */
+.assist {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.comic-jump-label {
-  font-size: 0.875rem;
-}
-.comic-jump-input {
+.assist:focus-visible {
+  top: calc(var(--bar-top) + var(--spacing-sm));
+  left: 50%;
+  z-index: 40;
+  width: auto;
+  height: auto;
   min-height: var(--size-touch, 44px);
-  width: 6ch;
-  border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.08);
-  color: inherit;
-  font: inherit;
-  padding: 0 8px;
+  padding: 0 var(--spacing-md);
+  overflow: visible;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-float);
+  clip-path: none;
+  color: var(--color-ink);
+  outline: var(--stroke-focus) solid var(--color-accent);
+  transform: translateX(-50%);
 }
-.comic-jump-error {
-  flex-basis: 100%;
-  color: #ffb4b4;
-  font-size: 0.875rem;
+.comic-where {
+  min-height: var(--size-touch, 44px);
+}
+.capsule-wrap {
+  bottom: calc(var(--float-bottom) - var(--viewport-pan, 0px));
+}
+.capsule {
+  touch-action: none;
+}
+.scrubber {
+  left: var(--spacing-ms);
+  right: var(--spacing-ms);
+  max-width: calc(var(--size-max-content) - 2 * var(--spacing-ms));
+  margin-inline: auto;
+}
+.track {
+  touch-action: none;
+}
+.track .rule {
+  height: var(--stroke-focus);
+  transform: translateY(-50%);
+}
+.track .fill {
+  width: calc(var(--f) * 100%);
+}
+.track .thumb {
+  left: calc(var(--f) * 100%);
+  width: var(--spacing-md);
+  height: var(--spacing-md);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 var(--spacing-sm) color-mix(in srgb, var(--color-accent) 45%, transparent);
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+.track .thumb.on {
+  transform: translate(-50%, -50%) scale(1.3);
+}
+.track:focus-visible {
+  outline: none;
+}
+.track:focus-visible .thumb {
+  outline: var(--stroke-focus) solid var(--color-accent);
+  outline-offset: var(--spacing-xxs);
+}
+.scrub .track {
+  height: var(--stroke-focus);
+  transform: translateY(-50%);
+}
+.scrub .fill {
+  width: calc(var(--f) * 100%);
+}
+.scrub .thumb {
+  left: calc(var(--f) * 100%);
+  width: var(--spacing-md);
+  height: var(--spacing-md);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 var(--spacing-sm) color-mix(in srgb, var(--color-accent) 45%, transparent);
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+.scrub .thumb.on {
+  transform: translate(-50%, -50%) scale(1.3);
+}
+.capsule-enter-active {
+  transition:
+    opacity var(--duration-standard) var(--ease-standard),
+    transform var(--duration-standard) var(--ease-standard);
+}
+.capsule-leave-active {
+  transition:
+    opacity var(--duration-exit) var(--ease-exit),
+    transform var(--duration-exit) var(--ease-exit);
+}
+.capsule-enter-from,
+.capsule-leave-to {
+  opacity: 0;
+  transform: translateY(var(--spacing-md));
+}
+.top-fade {
+  height: calc(var(--bar-top) + var(--size-touch) + var(--spacing-lg));
+  background: linear-gradient(
+    to bottom,
+    var(--color-surface) calc(var(--bar-top) + var(--size-touch) / 2),
+    color-mix(in srgb, var(--color-surface) 88%, transparent) calc(var(--bar-top) + var(--size-touch)),
+    transparent
+  );
+}
+.top-enter-active,
+.bottom-enter-active {
+  transition:
+    opacity var(--duration-standard) var(--ease-standard),
+    transform var(--duration-standard) var(--ease-standard);
+}
+.top-leave-active,
+.bottom-leave-active {
+  transition:
+    opacity var(--duration-exit) var(--ease-exit),
+    transform var(--duration-exit) var(--ease-exit);
+}
+.top-enter-from,
+.top-leave-to {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--spacing-sm)));
+}
+.bottom-enter-from,
+.bottom-leave-to {
+  opacity: 0;
+  transform: translateY(var(--spacing-sm));
 }
 .comic-error {
   position: absolute;
+  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md));
   left: 50%;
-  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + 16px - var(--viewport-pan, 0px));
-  transform: translateX(-50%);
   z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 32px);
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #3a1717;
-  color: #fff;
+  max-width: calc(100vw - 2 * var(--spacing-md));
+  background: color-mix(in srgb, var(--color-surface-sheet) 86%, var(--color-error-soft));
+  color: var(--color-ink);
+  transform: translateX(-50%);
 }
 .comic-reduce *,
 .comic-reduce *::before,

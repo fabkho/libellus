@@ -146,13 +146,32 @@ async function openComic(page: Page, pages: number) {
   await expect(page.getByTestId('book.comicOpening')).toHaveCount(0)
 }
 
+async function showChrome(page: Page) {
+  if (await page.getByTestId('comic.controls').isVisible().catch(() => false)) return
+  const stage = page.locator('[data-testid="comic.stage"], [data-testid="comic.scroller"]').first()
+  await expect(stage).toBeVisible()
+  const box = await stage.boundingBox()
+  if (!box) throw new Error('comic stage has no box')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.getByTestId('comic.controls')).toBeVisible()
+}
+
 async function showControls(page: Page) {
   const panel = page.getByTestId('comic.controlsPanel')
-  if (!(await panel.isVisible().catch(() => false))) await page.getByTestId('comic.controls').click()
+  if (!(await panel.isVisible().catch(() => false))) {
+    await showChrome(page)
+    await page.getByTestId('comic.controls').click()
+  }
   await expect(panel).toBeVisible()
 }
 
 async function closeComic(page: Page) {
+  const panel = page.getByTestId('comic.controlsPanel')
+  if (await panel.isVisible().catch(() => false)) {
+    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await expect(panel).toBeHidden()
+  }
+  if (!(await page.getByTestId('comic.close').isVisible().catch(() => false))) await showChrome(page)
   await page.getByTestId('comic.close').click()
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
 }
@@ -438,7 +457,7 @@ test('system Back after a reload closes the reopened comic controls, then the re
   const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
   await openComic(page, 3)
   await showControls(page)
-  await expect.poll(layers).toBe(1)
+  await expect.poll(layers).toBe(3)
 
   // Reload with the reader layer current, then reopen: startup normalization drops the stale marker.
   await page.reload()
@@ -449,11 +468,16 @@ test('system Back after a reload closes the reopened comic controls, then the re
 
   await openComic(page, 3)
   await showControls(page)
-  await expect.poll(layers).toBe(1)
-  // Back closes the controls panel first, keeping the reader and its layer; the next Back closes the reader.
+  await expect.poll(layers).toBe(3)
+  // Back closes the controls sheet, then the chrome (capsule), then the reader, each keeping the one below.
   await page.goBack()
   await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
   await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await expect.poll(layers).toBe(2)
+  await page.goBack()
+  await expect(page.getByTestId('comic.controls')).toBeHidden()
+  await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await expect.poll(layers).toBe(1)
   await page.goBack()
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
   await expect(page.getByTestId('book.read')).toBeVisible()

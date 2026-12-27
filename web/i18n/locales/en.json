@@ -3026,10 +3026,15 @@
       "width": "Fit width"
     },
     "zoom": {
+      "label": "Zoom",
       "in": "Zoom in",
       "out": "Zoom out",
       "reset": "Reset zoom",
       "level": "Zoom {percent}%"
+    },
+    "rotate": "Rotate",
+    "scrub": {
+      "done": "Done"
     },
     "page": {
       "range": "Pages {start}–{end} of {count}",

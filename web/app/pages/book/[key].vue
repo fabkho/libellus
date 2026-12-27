@@ -288,6 +288,12 @@ const ebook = computed(() => {
   return record
 })
 const comicRecord = computed(() => (ebook.value && isComicFile(ebook.value) ? ebook.value : null))
+// The comic reader wears the same room and chrome style as the prose reader (Reader.vue).
+const comicAppTheme: 'light' | 'dark' =
+  (document.documentElement.dataset.theme as 'light' | 'dark' | undefined) ??
+  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const comicTheme = computed(() => reader.settings.theme ?? comicAppTheme)
+const comicStyle = computed(() => reader.settings.style)
 const comicWords = computed(() => ({
   readerLabel: t('comics.reader.label'),
   controls: t('comics.controls.label'),
@@ -305,10 +311,13 @@ const comicWords = computed(() => ({
   directionRtl: t('comics.direction.rtl'),
   fitPage: t('comics.fit.page'),
   fitWidth: t('comics.fit.width'),
+  zoomLabel: t('comics.zoom.label'),
   zoomIn: t('comics.zoom.in'),
   zoomOut: t('comics.zoom.out'),
   zoomReset: t('comics.zoom.reset'),
   zoomLevel: t('comics.zoom.level', { percent: '{percent}' }),
+  rotate: t('comics.rotate'),
+  scrubDone: t('comics.scrub.done'),
   // The surface formats these templates itself (`formatComicWords`): pass the placeholders literally,
   // not through `t()`'s interpolation (which would turn an omitted parameter into empty text).
   pageRange: t('comics.page.range', { start: '{start}', end: '{end}', count: '{count}' }),
@@ -733,7 +742,7 @@ function back() {
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
     <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
     <Teleport to="body">
-      <div v-if="comicOpening" class="comic-opening" role="status" aria-busy="true" data-testid="book.comicOpening">
+      <div v-if="comicOpening" class="comic-opening bg-surface text-ink" :data-theme="comicTheme" role="status" aria-busy="true" data-testid="book.comicOpening">
         <UiSpinner :size="28" />
         <span>{{ t('comics.preparing') }}</span>
       </div>
@@ -754,6 +763,8 @@ function back() {
       :cover-offset="openComicState.layout?.coverOffset ?? null"
       :pairing="openComicState.layout?.pairing ?? null"
       :words="comicWords"
+      :theme="comicTheme"
+      :chrome-style="comicStyle"
       @settled="onComicSettled"
       @close="closeComic('close')"
     />
@@ -798,9 +809,8 @@ function back() {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: #111113;
-  color: #f5f5f5;
-  font-size: 0.95rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 .dot {
   width: var(--spacing-xxs);

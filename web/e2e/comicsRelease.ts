@@ -75,13 +75,33 @@ export async function openComic(page: Page, pages: number) {
   await expect(page.getByTestId('book.comicOpening')).toHaveCount(0)
 }
 
+/** The comic chrome is hidden until a tap in the middle (as the prose reader's capsule). */
+export async function showChrome(page: Page) {
+  if (await page.getByTestId('comic.controls').isVisible().catch(() => false)) return
+  const stage = page.locator('[data-testid="comic.stage"], [data-testid="comic.scroller"]').first()
+  await expect(stage).toBeVisible()
+  const box = await stage.boundingBox()
+  if (!box) throw new Error('comic stage has no box')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.getByTestId('comic.controls')).toBeVisible()
+}
+
 export async function showControls(page: Page) {
   const panel = page.getByTestId('comic.controlsPanel')
-  if (!(await panel.isVisible().catch(() => false))) await page.getByTestId('comic.controls').click()
+  if (!(await panel.isVisible().catch(() => false))) {
+    await showChrome(page)
+    await page.getByTestId('comic.controls').click()
+  }
   await expect(panel).toBeVisible()
 }
 
 export async function closeComic(page: Page) {
+  const panel = page.getByTestId('comic.controlsPanel')
+  if (await panel.isVisible().catch(() => false)) {
+    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await expect(panel).toBeHidden()
+  }
+  if (!(await page.getByTestId('comic.close').isVisible().catch(() => false))) await showChrome(page)
   await page.getByTestId('comic.close').click()
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
 }
