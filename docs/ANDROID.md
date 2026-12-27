@@ -264,6 +264,13 @@ Android 12+ draws a **system splash** when the app starts: the night room, and t
 250 ms on the `wave` curve, everything at rest at 1000 ms. The last frame is the app icon's mark at
 1.5× on the night room, with the lamp's glow.
 
+**The launcher theme must not be translucent.** `LauncherTheme` extends `Theme.Material.NoActionBar` and
+sets `android:windowIsTranslucent=false` in both `res/values/themes.xml` and `res/values-v31/themes.xml`
+(patch-project copies `android/overlay/res/` over the app's). A translucent launcher window (as Bubblewrap's
+bare `Theme.Translucent.NoTitleBar` was) makes Android 12+ **suppress the system splash screen** and its
+animated icon altogether: the launch shows only the transparent window (night room, or blank) and then
+Chrome's own launch icon. Keep the theme opaque so the system draws the splash and calls the exit listener.
+
 What is true, measured on the emulator (Pixel 9 image, Android 17, Chrome 156, software GPU: slower than
 a phone, so only the shape matters):
 
