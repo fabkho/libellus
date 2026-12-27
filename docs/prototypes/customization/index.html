@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Round-1 Customization idea comparison: ?idea=1 / 2 / 3. Dark only, English only, invented data. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customization · Libellus prototypes</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="1.css">
+  <link rel="stylesheet" href="2.css">
+  <link rel="stylesheet" href="3.css">
+  <script defer src="fixture.js"></script>
+  <script defer src="1.js"></script>
+  <script defer src="2.js"></script>
+  <script defer src="3.js"></script>
+  <script defer src="mock.js"></script>
+</head>
+<body>
+  <main class="phone">
+    <div class="status" aria-hidden="true">
+      <span>9:41</span>
+      <svg width="67" height="14" viewBox="0 0 67 14" fill="currentColor" aria-hidden="true">
+        <path d="M0 13V9h3v4zm5 0V7h3v6zm5 0V4h3v9zm5 0V1h3v12zM23 4q8-7 16 0l-2 2q-6-5-12 0zm3 3q5-4 10 0l-2 2q-3-2-6 0zm3 3q2-1 4 0l-2 3z"/>
+        <rect x="44" y="2" width="20" height="10" rx="2" stroke="currentColor" fill="none" opacity=".55"/>
+        <rect x="45.5" y="3.5" width="17" height="7" rx="1"/>
+        <path d="M66 5v4" stroke="currentColor"/>
+      </svg>
+    </div>
+    <div id="app"></div>
+    <div class="tabbar" aria-hidden="true">
+      <span class="tab on"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="tab"><svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16m5-15 5 15"/></svg></span>
+      <span class="tab"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/></svg></span>
+      <span class="tab"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></span>
+    </div>
+  </main>
+  <p class="note" role="status">Tap a control to try the idea.</p>
+  <nav class="switcher" aria-label="Prototype ideas"></nav>
+</body>
+</html>
