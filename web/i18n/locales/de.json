@@ -578,7 +578,7 @@
     "noResultsHint": "Prüfe die Schreibweise oder suche nach der ISBN deiner Ausgabe. Oder füge es manuell hinzu; selbst hinzugefügte Bücher bleiben privat.",
     "failedTitle": "Die Suche klappt gerade nicht",
     "failed": "Prüfe deine Verbindung und versuch es nochmal.",
-    "hint": "Nicht deine Ausgabe? Suche nach der ISBN.",
+    "hint": "Finde deine Ausgabe per ISBN.",
     "addManually": "Manuell hinzufügen",
     "otherEdition": "Andere Ausgabe in deiner Bibliothek",
     "inLibrary": "In deiner Bibliothek",

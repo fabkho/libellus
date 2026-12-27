@@ -260,7 +260,7 @@ watch(
       </li>
       <!--
         Last in a reversed list: at its far end, above the weakest match. The list fades out over its
-        first `xxl` (see .list), so a line here starts below the fade, not under it.
+        first `xl` (see .list), so a line here starts below the fade, not under it.
       -->
       <li v-if="search.fromLibrary" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.offline">
         {{ t('search.offlineNote') }}
@@ -268,8 +268,9 @@ watch(
       <li v-else-if="targetName" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.targetNote">
         {{ t('search.targetNote', { name: targetName }) }}
       </li>
-      <li v-else-if="!isbnQuery" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.hint">
-        {{ t('search.hint') }}
+      <li v-else-if="!isbnQuery" class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint" data-testid="search.hint">
+        <UiIcon name="book" :size="20" />
+        <p>{{ t('search.hint') }}</p>
       </li>
     </ol>
     <p v-if="addError" class="px-md py-xs text-center text-caption text-error" role="alert" data-testid="search.addError">
@@ -299,15 +300,23 @@ watch(
 </template>
 
 <style scoped>
-/* The far end of the list (the top, the weakest matches) fades out, over `xxl`: the note at that end is padded by as much. */
+/* End the fade before the centred ISBN hint's icon, even when the list is scrolled right to the top. */
 .list {
   touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xxl));
-  mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xxl));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xl));
+  mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xl));
 }
 
-/* Her own group stands apart from the results above it by a hairline (in a reversed list, above is the end). */
+/* Optically centre the pair: the caption has more space below its baseline than the icon has above its stroke. */
+.edition-hint {
+  padding-block: calc(var(--spacing-xl) + var(--spacing-xxs)) calc(var(--spacing-xl) - var(--spacing-xxs));
+}
+
+/* Her own group stands apart from the results above it by a hairline (in a reversed list, above is the end).
+   The last result above it keeps `sm` of padding below its row so the hairline clears it; the group's own
+   `pt-ms` label padding sits under the line, leaving the same breathing room on both sides. */
 .own + li[data-near-key] {
+  padding-bottom: var(--spacing-sm);
   border-bottom: var(--stroke-hairline) solid var(--color-hairline);
 }
 
