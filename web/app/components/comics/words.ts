@@ -39,6 +39,7 @@ export interface ComicReaderWords {
   jumpGo: string
   jumpInvalid: string
   retry: string
+  preparing: string
   errorGeneric: string
   errorByCode: Partial<Record<ReaderErrorCode, string>>
   announceSingle: string
@@ -80,6 +81,7 @@ export const COMIC_MESSAGE_KEYS = {
   jumpGo: 'comics.jump.go',
   jumpInvalid: 'comics.jump.invalid',
   retry: 'comics.retry',
+  preparing: 'comics.preparing',
   errorGeneric: 'comics.error.generic',
   announceSingle: 'comics.announce.single',
   announceRange: 'comics.announce.range',
@@ -136,6 +138,7 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   jumpGo: 'Go',
   jumpInvalid: 'Enter a page between 1 and {count}.',
   retry: 'Try again',
+  preparing: 'Preparing PDF…',
   errorGeneric: 'This page could not be shown.',
   errorByCode: {
     unsupported: 'This format is not supported.',

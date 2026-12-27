@@ -6,13 +6,27 @@
  * aborted, and late results for another generation or another visible window are cancelled and
  * released instead of shown. Evicted pages and `close()` release their leases; errors cross this
  * boundary only as stable `ReaderErrorCode` values (never raw parser messages/details).
+ *
+ * A window may include lower-priority prefetch targets (`visible: false`) and may retain the
+ * previously displayed leases (`retain`) until the replacing spread is ready. The decoded-surface
+ * budget evicts those non-visible leases first and never evicts pinned visible pages.
  */
 import type { PageDocument, PageRenderLease, PageRenderRequest } from '@libellus/reader-engine/types'
 import { isCanceledError, safeComicError, type ComicSurfaceError } from './surface'
 
+/** Default decoded-surface budget (~96 MiB) for retained and prefetched page surfaces. */
+export const DEFAULT_MAX_DECODED_BYTES = 96 * 1024 * 1024
+
 export interface ComicRenderTarget {
   readonly ordinal: number
   readonly request: PageRenderRequest
+  /** Visible (pinned) pages are never evicted by the decoded-byte budget; prefetched neighbours are. Defaults true. */
+  readonly visible?: boolean
+}
+
+export interface ComicSetWindowOptions {
+  /** Ordinals whose already-prepared leases stay alive until the next window/commit (no blank flash on turns). */
+  readonly retain?: readonly number[]
 }
 
 export interface ComicRenderState {
@@ -33,10 +47,14 @@ export interface ComicRenderState {
 
 export interface ComicRenderCoordinator {
   readonly generation: number
-  setWindow(targets: readonly ComicRenderTarget[]): void
+  setWindow(targets: readonly ComicRenderTarget[], options?: ComicSetWindowOptions): void
   leaseOf(ordinal: number): PageRenderLease | null
+  /** Whether the wanted request for `ordinal` already has a committed lease (not a retained old one). */
+  isReady(ordinal: number): boolean
   stats(): ComicRenderState
   flush(): Promise<void>
+  /** Resolves once every currently desired visible page has a lease or has failed. */
+  flushVisible(): Promise<void>
   close(): Promise<void>
 }
 
@@ -49,9 +67,26 @@ interface Task {
   generation: number
 }
 
+interface LeaseEntry {
+  lease: PageRenderLease
+  key: string
+  generation: number
+  visible: boolean
+  retained: boolean
+  order: number
+}
+
+interface DesiredEntry {
+  request: PageRenderRequest
+  key: string
+  generation: number
+  visible: boolean
+}
+
 interface InternalOptions {
   document: PageDocument
   maxConcurrent?: number
+  maxDecodedBytes?: number
   onError?: (error: ComicSurfaceError) => void
   onChange?: (state: ComicRenderState) => void
 }
@@ -84,13 +119,17 @@ function surfaceBytes(lease: PageRenderLease): number {
 export function createComicRenderCoordinator(options: InternalOptions): ComicRenderCoordinator {
   const { document: doc } = options
   const maxConcurrent = Math.max(1, Math.trunc(options.maxConcurrent ?? 2))
+  const maxDecodedBytes = options.maxDecodedBytes ?? DEFAULT_MAX_DECODED_BYTES
   const pageCount = Math.max(0, Math.trunc(doc.pageCount()))
-  const desired = new Map<number, { request: PageRenderRequest; key: string; generation: number }>()
-  const leases = new Map<number, { lease: PageRenderLease; key: string; generation: number }>()
+  const desired = new Map<number, DesiredEntry>()
+  const leases = new Map<number, LeaseEntry>()
   const tasks = new Set<Task>()
   const activeTasks = new Map<number, Task>()
   const queue: Task[] = []
   const flushWaiters: Array<() => void> = []
+  const visibleWaiters: Array<() => void> = []
+  /** Failed requests by ordinal, so a first-open wait resolves and a prefetch error only surfaces when it becomes visible. */
+  const failed = new Map<number, { key: string; error: ComicSurfaceError; reported: boolean }>()
   let generation = 0
   let closed = false
   let closePromise: Promise<void> | null = null
@@ -100,6 +139,7 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
   let staleDiscarded = 0
   let errors = 0
   let peakLeases = 0
+  let orderSeq = 0
 
   const state = (): ComicRenderState => {
     let decodedBytes = 0
@@ -120,8 +160,25 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
     }
   }
 
+  const pinnedSettled = () => {
+    for (const [ordinal, wanted] of desired) {
+      if (!wanted.visible) continue
+      const entry = leases.get(ordinal)
+      if (entry && entry.key === wanted.key && !entry.retained) continue
+      if (failed.get(ordinal)?.key === wanted.key) continue
+      return false
+    }
+    return true
+  }
+
+  const resolveVisibleWaiters = () => {
+    if (!pinnedSettled()) return
+    while (visibleWaiters.length) visibleWaiters.shift()?.()
+  }
+
   const notify = () => {
     options.onChange?.(state())
+    resolveVisibleWaiters()
   }
 
   const releaseLease = (entry: { lease: PageRenderLease }) => {
@@ -144,6 +201,25 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
       // late cancellation is best-effort
     }
     releaseLease({ lease })
+  }
+
+  /** Evicts oldest non-visible (retained first, then prefetched) leases over the decoded-byte budget. */
+  const enforceBudget = () => {
+    if (!(maxDecodedBytes > 0)) return
+    let total = 0
+    for (const entry of leases.values()) total += surfaceBytes(entry.lease)
+    if (total <= maxDecodedBytes) return
+    const candidates = [...leases.entries()]
+      .filter(([, entry]) => !entry.visible)
+      .sort((a, b) => Number(b[1].retained) - Number(a[1].retained) || a[1].order - b[1].order)
+    for (const [ordinal, entry] of candidates) {
+      if (total <= maxDecodedBytes) break
+      total -= surfaceBytes(entry.lease)
+      leases.delete(ordinal)
+      releaseLease(entry)
+      const wanted = desired.get(ordinal)
+      if (wanted && wanted.key === entry.key && !wanted.visible) desired.delete(ordinal)
+    }
   }
 
   const isIdle = () => tasks.size === 0 && queue.length === 0
@@ -184,10 +260,22 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
           cancelLateLease(lease, !closed)
         } else {
           const previous = leases.get(task.ordinal)
-          if (previous) releaseLease(previous)
-          leases.set(task.ordinal, { lease, key: task.key, generation: task.generation })
+          if (previous) {
+            leases.delete(task.ordinal)
+            releaseLease(previous)
+          }
+          leases.set(task.ordinal, {
+            lease,
+            key: task.key,
+            generation: task.generation,
+            visible: current.visible,
+            retained: false,
+            order: ++orderSeq,
+          })
+          failed.delete(task.ordinal)
           prepared += 1
           peakLeases = Math.max(peakLeases, leases.size)
+          enforceBudget()
         }
         pump()
         notify()
@@ -200,7 +288,15 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
           canceled += 1
         } else {
           errors += 1
-          options.onError?.(safeComicError(error, task.ordinal))
+          const current = desired.get(task.ordinal)
+          const safe = safeComicError(error, task.ordinal)
+          if (!closed && !task.canceled && current && current.key === task.key) {
+            const reported = current.visible
+            failed.set(task.ordinal, { key: task.key, error: safe, reported })
+            if (reported) options.onError?.(safe)
+          } else {
+            options.onError?.(safe)
+          }
         }
         pump()
         notify()
@@ -224,23 +320,47 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
     if (index !== -1) queue.splice(index, 1)
   }
 
-  const setWindow = (targets: readonly ComicRenderTarget[]) => {
+  const setWindow = (targets: readonly ComicRenderTarget[], setOptions: ComicSetWindowOptions = {}) => {
     if (closed) return
-    const nextDesired = new Map<number, { request: PageRenderRequest; key: string; generation: number }>()
+    const nextDesired = new Map<number, DesiredEntry>()
     for (const target of targets) {
       if (!Number.isInteger(target.ordinal) || target.ordinal < 0 || target.ordinal >= pageCount) continue
       const key = requestSignature(target.request)
       const taskGeneration = target.request.generation ?? generation
-      nextDesired.set(target.ordinal, { request: target.request, key, generation: taskGeneration })
+      nextDesired.set(target.ordinal, {
+        request: target.request,
+        key,
+        generation: taskGeneration,
+        visible: target.visible !== false,
+      })
     }
     generation = Math.max(generation, ...[...nextDesired.values()].map((entry) => entry.generation))
+    const retain = new Set(setOptions.retain ?? [])
 
-    // Evict leases no longer in the window or whose request changed.
+    // Keep wanted leases, keep retained old leases until the replacing spread commits, evict the rest.
     for (const [ordinal, entry] of [...leases.entries()]) {
       const wanted = nextDesired.get(ordinal)
-      if (!wanted || wanted.key !== entry.key) {
-        leases.delete(ordinal)
-        releaseLease(entry)
+      if (wanted && wanted.key === entry.key) {
+        entry.visible = wanted.visible
+        entry.retained = false
+        entry.order = ++orderSeq
+        continue
+      }
+      if (!wanted && retain.has(ordinal)) {
+        entry.visible = true
+        entry.retained = true
+        continue
+      }
+      leases.delete(ordinal)
+      releaseLease(entry)
+    }
+
+    for (const [ordinal, entry] of [...failed.entries()]) {
+      const wanted = nextDesired.get(ordinal)
+      if (!wanted || wanted.key !== entry.key) failed.delete(ordinal)
+      else if (wanted.visible && !entry.reported) {
+        entry.reported = true
+        options.onError?.(entry.error)
       }
     }
 
@@ -258,25 +378,26 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
       if (!wanted || wanted.key !== task.key) cancelQueued(task)
     }
 
-    // Queue missing pages; priority follows the target order (visible before overscan).
+    // Queue missing pages; priority follows the target order (visible before prefetch/retain).
     for (const [ordinal, wanted] of nextDesired) {
       const existing = leases.get(ordinal)
-      if (existing && existing.key === wanted.key) continue
+      if (existing && existing.key === wanted.key && !existing.retained) continue
       const pending = [...tasks, ...queue].find((task) => task.ordinal === ordinal && !task.canceled && task.key === wanted.key)
       if (pending) continue
-      const task: Task = {
+      if (failed.get(ordinal)?.key === wanted.key) continue
+      queue.push({
         ordinal,
         key: wanted.key,
         request: wanted.request,
         controller: new AbortController(),
         canceled: false,
         generation: wanted.generation,
-      }
-      queue.push(task)
+      })
     }
 
     desired.clear()
     for (const [ordinal, wanted] of nextDesired) desired.set(ordinal, wanted)
+    enforceBudget()
     pump()
     notify()
     resolveWaiters()
@@ -284,9 +405,20 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
 
   const leaseOf = (ordinal: number): PageRenderLease | null => leases.get(ordinal)?.lease ?? null
 
+  const isReady = (ordinal: number): boolean => {
+    const wanted = desired.get(ordinal)
+    const entry = leases.get(ordinal)
+    return Boolean(wanted && entry && entry.key === wanted.key && !entry.retained)
+  }
+
   const flush = (): Promise<void> => {
     if (isIdle()) return Promise.resolve()
     return new Promise<void>((resolve) => flushWaiters.push(resolve))
+  }
+
+  const flushVisible = (): Promise<void> => {
+    if (pinnedSettled()) return Promise.resolve()
+    return new Promise<void>((resolve) => visibleWaiters.push(resolve))
   }
 
   const close = (): Promise<void> => {
@@ -302,6 +434,8 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
       releaseLease(entry)
     }
     desired.clear()
+    failed.clear()
+    resolveVisibleWaiters()
     closePromise = (async () => {
       await Promise.allSettled([...tasks].map((task) => flushOne(task)))
       // Any late lease released inside the task handler is already counted; close the document last.
@@ -331,8 +465,10 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
     },
     setWindow,
     leaseOf,
+    isReady,
     stats: state,
     flush,
+    flushVisible,
     close,
   }
 }

@@ -22,11 +22,12 @@ import {
 import type { EbookFiles } from './files'
 
 /**
- * Bounded worker staging (D1/S1): write one source file into a unique
- * immutable job object, count/flush/close, verify size and incremental SHA-256
- * with the pinned `@noble/hashes/sha2.js`, then persist the job descriptor and
- * staged manifest. The main thread never gets a sync access handle and there
- * is no whole-buffer fallback for large files.
+ * Bounded worker staging (D1/S1): copy the source into a unique immutable job
+ * object once, hashing every chunk incrementally with the pinned
+ * `@noble/hashes/sha2.js` while it is written, verify the writer's byte count,
+ * flush/close and stored size (no second full-file read-back), then persist the
+ * job descriptor and staged manifest. The main thread never gets a sync access
+ * handle and there is no whole-buffer fallback for large files.
  */
 
 /** Never a whole-buffer fallback; actual writer is `createOpfsComicWriter`. */
@@ -121,20 +122,6 @@ export async function admitComicStaging({
   return result
 }
 
-async function hashStoredObject(files: EbookFiles, path: string, expectedSize: number, chunkSize: number, signal?: AbortSignal): Promise<string> {
-  const file = await files.read(path)
-  if (!file || file.size !== expectedSize) throw comicError('incomplete_copy')
-  const hash = sha256.create()
-  for (let offset = 0; offset < expectedSize; offset += chunkSize) {
-    if (signal?.aborted) throw comicError('canceled')
-    const end = Math.min(expectedSize, offset + chunkSize)
-    const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer())
-    if (bytes.byteLength !== end - offset) throw comicError('incomplete_copy')
-    hash.update(bytes)
-  }
-  return hex(hash.digest() as Uint8Array)
-}
-
 async function writeJson(files: EbookFiles, path: string, value: unknown): Promise<void> {
   await files.write(path, encoder.encode(JSON.stringify(value)))
 }
@@ -200,9 +187,7 @@ export async function stageComicObject({ request, files, openWriter, checkLease,
     const storedSize = await files.size(partPath)
     if (storedSize !== expectedBytes) throw comicError('incomplete_copy')
     if (signal?.aborted) throw comicError('canceled')
-    const storedHash = await hashStoredObject(files, partPath, expectedBytes, chunkSize, signal)
     const sourceHex = hex(sourceHash.digest() as Uint8Array)
-    if (storedHash !== sourceHex) throw comicError('corrupt')
     await checkLease(request.lease)
 
     if (coverPath && request.cover) {
@@ -212,11 +197,11 @@ export async function stageComicObject({ request, files, openWriter, checkLease,
       if ((await files.size(coverPath)) !== coverBytes.byteLength) throw comicError('incomplete_copy')
     }
 
-    const identity: CopyIdentity = { version: 1, sha256: storedHash, size: expectedBytes, orderVersion: request.manifest.orderVersion }
+    const identity: CopyIdentity = { version: 1, sha256: sourceHex, size: expectedBytes, orderVersion: request.manifest.orderVersion }
     const staged: StagedManifest = { version: 1, identity, manifest: request.manifest, stagedAt: now() }
     const stagedText = JSON.stringify(staged)
     if (encoder.encode(stagedText).byteLength > limits.maxManifestBytes + 1024) throw comicError('too_large')
-    const job: ComicJobFile = { ...baseJob, writtenBytes: expectedBytes, sha256: storedHash, completed: true, lease: { ...baseJob.lease, heartbeatAt: request.lease.heartbeatAt } }
+    const job: ComicJobFile = { ...baseJob, writtenBytes: expectedBytes, sha256: sourceHex, completed: true, lease: { ...baseJob.lease, heartbeatAt: request.lease.heartbeatAt } }
     await writeJson(files, metaPath, job)
     await files.write(manifestPath, encoder.encode(stagedText))
     return { job, identity, staged, path: partPath, coverPath, indexPath: manifestPath, jobPath: metaPath, manifestPath, writtenBytes: expectedBytes }

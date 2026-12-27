@@ -81,8 +81,9 @@ watch(
 </script>
 
 <template>
-  <p v-if="adding" class="mt-ms text-center text-caption text-ink-faint" role="status" data-testid="book.ebookAdding">
-    {{ t('bookEbook.adding') }}
+  <p v-if="adding" class="mt-ms flex items-center justify-center gap-xs text-center text-caption text-ink-faint" role="status" data-testid="book.ebookAdding">
+    <UiSpinner :size="14" />
+    <span>{{ t(ebooks.busy?.format === 'pdf' ? 'comics.preparing' : 'bookEbook.adding') }}</span>
   </p>
   <p v-else-if="failed" class="mt-ms text-center text-caption text-error" role="alert" data-testid="book.ebookError">
     {{ t(failed.key) }}

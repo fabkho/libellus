@@ -10,7 +10,7 @@ import ComicPage from './ComicPage.vue'
 import { createComicReader, type ComicReaderOptions } from './reader'
 import type { ComicFit, ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
 import { errorWords, formatComicWords, resolveComicWords, type ComicReaderWords } from './words'
-import { TAP_SLOP_PX } from './surface'
+import { TAP_SLOP_PX, initialSurfaceReady } from './surface'
 
 const props = withDefaults(
   defineProps<{
@@ -93,6 +93,7 @@ const {
   verticalLayout,
   verticalViews,
   visibleRange,
+  visiblePages,
   atStart,
   atEnd,
   currentOrdinal,
@@ -127,6 +128,26 @@ const jumpInvalidText = computed(() => formatComicWords(words.value.jumpInvalid,
 const errorText = computed(() => (error.value ? errorWords(words.value, error.value.code) : ''))
 const pairingLabel = computed(() => (settings.value.coverOffset === 0 ? words.value.pairingOffset : words.value.pairingCover))
 const showPairing = computed(() => spreads.value.spreadEnabled && pageCount.value > 1)
+
+// Initial opening: one centered spinner/label until the first visible page/spread surface is
+// actually mounted (not merely until the document resolves). Latched off for later turns.
+const paintedOrdinals = ref<number[]>([])
+function onPageReady(ordinal: number) {
+  if (!paintedOrdinals.value.includes(ordinal)) paintedOrdinals.value = [...paintedOrdinals.value, ordinal]
+}
+const visibleSurfaceOrdinals = computed<readonly number[]>(() =>
+  mode.value === 'paged' ? pagedViews.value.map((view) => view.ordinal) : visiblePages.value,
+)
+const firstReady = ref(false)
+watch(
+  [visibleSurfaceOrdinals, paintedOrdinals, error],
+  () => {
+    if (firstReady.value) return
+    if (initialSurfaceReady(visibleSurfaceOrdinals.value, paintedOrdinals.value, Boolean(error.value))) firstReady.value = true
+  },
+  { immediate: true },
+)
+const initialLoading = computed(() => !firstReady.value && !error.value)
 
 function altFor(ordinal: number): string {
   const label = reader.labelOf(ordinal)
@@ -443,8 +464,13 @@ useModalLayer(modalOpen, {
       :data-zoom="zoom.toFixed(2)"
       :data-rotation="rotation"
       :data-reduced-motion="reducedMotion || undefined"
+      :aria-busy="initialLoading || undefined"
       @keydown="onKeydown"
     >
+      <div v-if="initialLoading" class="comic-preparing" role="status" aria-busy="true" data-testid="comic.preparing">
+        <UiSpinner :size="24" />
+        <span>{{ words.preparing }}</span>
+      </div>
       <div ref="viewportEl" class="comic-viewport">
         <div
           v-if="mode === 'paged'"
@@ -463,6 +489,7 @@ useModalLayer(modalOpen, {
             :lease="view.lease"
             :alt="altFor(view.ordinal)"
             :style="{ left: `${view.box.x}px`, top: `${view.box.y}px`, width: `${view.box.width}px`, height: `${view.box.height}px` }"
+            @ready="onPageReady(view.ordinal)"
           />
         </div>
         <div
@@ -483,13 +510,14 @@ useModalLayer(modalOpen, {
               :ordinal="view.ordinal"
               :lease="view.lease"
               :alt="altFor(view.ordinal)"
-                :style="verticalItemStyle(view.top, view.cssWidth, view.cssHeight)"
+              :style="verticalItemStyle(view.top, view.cssWidth, view.cssHeight)"
+              @ready="onPageReady(view.ordinal)"
             />
           </div>
         </div>
       </div>
 
-      <header class="comic-top" data-testid="comic.top">
+      <header v-if="!initialLoading" class="comic-top" data-testid="comic.top">
         <button type="button" class="comic-button" data-testid="comic.close" :aria-label="words.close" @click="closeReader">
           {{ words.close }}
         </button>
@@ -507,7 +535,7 @@ useModalLayer(modalOpen, {
       </header>
 
       <section
-        v-if="controlsOpen"
+        v-if="controlsOpen && !initialLoading"
         class="comic-panel"
         role="region"
         :aria-label="words.controls"
@@ -605,6 +633,19 @@ useModalLayer(modalOpen, {
   background: #111113;
   color: #f5f5f5;
   touch-action: manipulation;
+}
+.comic-preparing {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #111113;
+  color: #f5f5f5;
+  font-size: 0.95rem;
 }
 .comic-viewport {
   position: absolute;

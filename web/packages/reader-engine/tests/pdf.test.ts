@@ -1136,7 +1136,8 @@ describe('in-flight cancellation, close and lease disposal', () => {
     const canvas0 = state.renders[0]!.canvas
     expect(canvas0.width).toBe(0)
     expect(canvas0.height).toBe(0)
-    expect(state.pageCleanups).toBeGreaterThanOrEqual(1)
+    // The page proxy stays warm in the small LRU (no per-lease cleanup) and is cleaned up on close.
+    expect(state.pageCleanups).toBe(0)
 
     // Two concurrent renders are allowed; the third is refused busy
     const first = doc.preparePage(0, request, undefined)
@@ -1158,6 +1159,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
     expect(state.portTerminated).toBe(2)
     expect(state.bindingDestroyed).toBeGreaterThanOrEqual(1)
     expect(state.taskDestroyed).toBe(2)
+    expect(state.pageCleanups).toBeGreaterThanOrEqual(1)
     await doc.close()
     expect(state.portTerminated).toBe(2)
     expect(state.taskDestroyed).toBe(2)
@@ -1275,5 +1277,78 @@ describe('in-flight cancellation, close and lease disposal', () => {
     expect(state.canvases[0]!.width).toBe(0)
     await doc.close()
     expect(state.portTerminated).toBe(2)
+  })
+
+  it('keeps a bounded LRU of page proxies: reuse within the limit, cleanup only on eviction and close', async () => {
+    const getPageCalls: number[] = []
+    const cleanupCount = { value: 0 }
+    const makePage = (pageNumber: number): PdfPageLike => ({
+      view: [0, 0, 600, 900],
+      rotate: 0,
+      userUnit: 1,
+      getViewport({ scale }) {
+        return { width: 600 * scale, height: 900 * scale, transform: [scale, 0, 0, -scale, 0, 900 * scale] }
+      },
+      render() {
+        return { promise: Promise.resolve(), cancel() {} }
+      },
+      cleanup() {
+        cleanupCount.value += 1
+      },
+    })
+    const fakeDoc: PdfDocumentLike = {
+      numPages: 8,
+      async getPage(pageNumber) {
+        getPageCalls.push(pageNumber)
+        return makePage(pageNumber)
+      },
+      async getMetadata() {
+        return { info: {} }
+      },
+    }
+    const runtime: PdfRuntime = {
+      openTimeoutMs: 500,
+      async loadPdfJs() {
+        return {
+          PDFDataRangeTransport: FakeRangeBase,
+          PDFWorker: class {
+            destroy(): void {}
+          },
+          getDocument() {
+            return { promise: Promise.resolve(fakeDoc), destroy: async () => {} }
+          },
+        }
+      },
+      createWorkerPort() {
+        let terminated = false
+        return {
+          raw: {},
+          onFailure: () => () => {},
+          terminate: () => {
+            if (terminated) return
+            terminated = true
+          },
+        }
+      },
+      createPdfWorker: () => ({ worker: {}, destroy() {} }),
+      createCanvas(width, height) {
+        return { canvas: { width, height }, context: {} }
+      },
+    }
+    const adapter = createPdfAdapter(runtime)
+    const bytes = fixture('linearized.pdf')
+    const manifest = await adapter.inspect(memoryLocalBytes(bytes), context())
+    const doc = await adapter.open(memoryLocalBytes(bytes), { ...manifest, pageCount: 8 }, context())
+    for (let ordinal = 0; ordinal < 8; ordinal += 1) await doc.describePage(ordinal)
+    expect(getPageCalls).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    // The two oldest proxies over the six-entry LRU were cleaned up.
+    expect(cleanupCount.value).toBe(2)
+    // A recent page reuses the warm proxy: no new getPage and no extra cleanup.
+    await doc.describePage(7)
+    await doc.describePage(2)
+    expect(getPageCalls).toHaveLength(8)
+    expect(cleanupCount.value).toBe(2)
+    await doc.close()
+    expect(cleanupCount.value).toBe(8)
   })
 })

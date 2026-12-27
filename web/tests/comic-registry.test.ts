@@ -109,6 +109,7 @@ describe('locale surface for the shipped EPUB + PDF product', () => {
         'bookOptions.addEbook',
         'bookOptions.replaceEbook',
         'bookOptions.unlinkEbook',
+        'comics.preparing',
       ]) {
         expect(keys[key], `${locale}: ${key}`).toBeTypeOf('string')
         expect(keys[key]!.length, `${locale}: ${key}`).toBeGreaterThan(0)

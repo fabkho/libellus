@@ -149,6 +149,9 @@ function mapTextError(error: unknown, failure: ReaderError | null): ReaderError 
   return readerError('render_failed', 'text')
 }
 
+/** Bounded LRU of PDF.js page proxies: returning to a page avoids getPage() re-parse and range reads. */
+const MAX_PAGE_PROXY_CACHE = 6
+
 function safeCleanup(page: PdfPageLike | null): void {
   if (!page) return
   try {
@@ -721,6 +724,74 @@ function createPageDocument(
   let closed = false
   let closePromise: Promise<void> | null = null
   const geometryCache = new Map<number, PageGeometry>()
+  interface CachedPage {
+    promise: Promise<PdfPageLike>
+    page: PdfPageLike | null
+    settled: boolean
+    evicted: boolean
+  }
+  const pageCache = new Map<number, CachedPage>()
+  const cleanupCachedPage = (entry: CachedPage) => {
+    if (entry.page) {
+      safeCleanup(entry.page)
+      entry.page = null
+    }
+  }
+  const trimPageCache = () => {
+    while (pageCache.size > MAX_PAGE_PROXY_CACHE) {
+      // Pending proxies are bounded by active work; evict the oldest settled proxy.
+      let victim: [number, CachedPage] | null = null
+      for (const candidate of pageCache) {
+        if (candidate[1].settled) {
+          victim = candidate
+          break
+        }
+      }
+      if (!victim) break
+      const [pageNumber, entry] = victim
+      pageCache.delete(pageNumber)
+      entry.evicted = true
+      cleanupCachedPage(entry)
+    }
+  }
+  const loadCachedPage = (pageNumber: number): Promise<PdfPageLike> => {
+    const existing = pageCache.get(pageNumber)
+    if (existing) {
+      pageCache.delete(pageNumber)
+      pageCache.set(pageNumber, existing)
+      return existing.promise
+    }
+    const entry: CachedPage = {
+      promise: Promise.resolve(null as unknown as PdfPageLike),
+      page: null,
+      settled: false,
+      evicted: false,
+    }
+    const promise = opened.doc.getPage(pageNumber).then(
+      (page) => {
+        entry.settled = true
+        entry.page = page
+        if (closed || entry.evicted) {
+          // Late arrival after close/eviction: never keep or hand out a resource we no longer own.
+          entry.page = null
+          entry.evicted = true
+          safeCleanup(page)
+        }
+        trimPageCache()
+        return page
+      },
+      (error: unknown) => {
+        entry.settled = true
+        if (pageCache.get(pageNumber) === entry) pageCache.delete(pageNumber)
+        throw error
+      },
+    )
+    entry.promise = promise
+    promise.catch(() => {})
+    if (!closed && !entry.evicted) pageCache.set(pageNumber, entry)
+    trimPageCache()
+    return promise
+  }
   const leases = new Set<PageRenderLease>()
   const activeOps = new Set<ActiveOperation>()
   let activeRenders = 0
@@ -765,12 +836,11 @@ function createPageDocument(
     signal: AbortSignal | undefined,
     abortPromise: Promise<never>,
   ): Promise<PdfPageLike> =>
-    raceWith(opened.doc.getPage(pageNumber), {
+    raceWith(loadCachedPage(pageNumber), {
       signal,
       failure: failure.signal,
       abort: abortPromise,
       mapError: mapPageError,
-      onLateValue: (page) => safeCleanup(page),
     })
 
   const pageGeometryOf = (ordinal: number, page: PdfPageLike): PageGeometry => {
@@ -800,7 +870,6 @@ function createPageDocument(
       if (signal?.aborted) throw readerError('canceled', 'aborted')
       return pageGeometryOf(ordinal, page)
     } finally {
-      safeCleanup(page)
       op.end()
     }
   }
@@ -884,8 +953,6 @@ function createPageDocument(
         if (released) return
         released = true
         releaseCanvas(canvas)
-        safeCleanup(page)
-        page = null
         if (leaseRef) leases.delete(leaseRef)
       }
       const cancel = () => {
@@ -922,8 +989,6 @@ function createPageDocument(
           /* already settled */
         }
         releaseCanvas(canvas)
-        safeCleanup(page)
-        page = null
       }
       activeRenders = Math.max(0, activeRenders - 1)
       op.end()
@@ -955,7 +1020,6 @@ function createPageDocument(
         failure: failure.signal,
         abort: op.abortPromise,
         mapError: (error) => mapTextError(error, failure.error),
-        onLateValue: () => safeCleanup(page),
       })
       failure.throwIfFailed()
       if (signal?.aborted) throw readerError('canceled', 'aborted')
@@ -992,7 +1056,6 @@ function createPageDocument(
         },
       }
     } finally {
-      safeCleanup(page)
       op.end()
     }
   }
@@ -1013,6 +1076,11 @@ function createPageDocument(
       }
       leases.clear()
       geometryCache.clear()
+      for (const [, entry] of pageCache) {
+        entry.evicted = true
+        if (entry.settled) cleanupCachedPage(entry)
+      }
+      pageCache.clear()
       await opened.close()
     })()
     return closePromise

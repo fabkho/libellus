@@ -142,6 +142,8 @@ async function openComic(page: Page, pages: number) {
   await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText(`Page 1 of ${pages}`, { timeout: 20_000 })
   await expect(page.locator('[data-testid="comic.pageCanvas"], [data-testid="comic.pageImage"]').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.preparing')).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.getByTestId('book.comicOpening')).toHaveCount(0)
 }
 
 async function showControls(page: Page) {

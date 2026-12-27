@@ -3085,6 +3085,7 @@
       "update_required": "App-Update nötig",
       "corrupt": "Datei beschädigt",
       "unsupported": "Nicht unterstützt"
-    }
+    },
+    "preparing": "PDF wird vorbereitet…"
   }
 }
