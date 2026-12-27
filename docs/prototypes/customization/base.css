@@ -1,4 +1,5 @@
-/* Shared dark phone shell and option tiles for the Customization mocks. */
+/* Shared phone shell and option tiles for the Customization mocks. The phone follows the device
+   colour scheme through tokens; the surrounding prototype chrome stays dark. */
 @import url('../../../web/node_modules/@fontsource/geist/latin-300.css');
 @import url('../../../web/node_modules/@fontsource/geist/latin-400.css');
 @import url('../../../web/node_modules/@fontsource/geist/latin-500.css');
@@ -8,9 +9,8 @@
 @import url('tokens.css');
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { color-scheme: dark; }
 html, body { background: #070606; }
-body { min-height: 100vh; padding: 0; color: var(--color-ink); font: 15px/20px var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; padding: 0; color: #eee7dc; font: 15px/20px var(--font-sans); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
@@ -23,6 +23,22 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 52px; }
 .round { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: var(--color-ink); background: var(--color-glass); box-shadow: inset 0 0 0 .5px var(--color-hairline-strong), var(--shadow-float); }
 .round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--size-touch);
+  padding: 0 13px 0 11px;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 0 0 .5px var(--color-hairline-strong), var(--shadow-float);
+  font: 500 13px/18px var(--font-sans);
+}
+.theme-toggle .theme-icon { display: grid; place-items: center; }
+.theme-toggle .theme-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .large-title { margin-top: 8px; font-size: var(--text-large-title); line-height: var(--text-large-title--line-height); letter-spacing: var(--text-large-title--letter-spacing); font-weight: var(--text-large-title--font-weight); }
 .intro { margin-top: 4px; color: var(--color-ink-muted); font-size: var(--text-subhead); line-height: var(--text-subhead--line-height); }
 .eyebrow { font-family: var(--font-mono); font-size: var(--text-eyebrow); line-height: var(--text-eyebrow--line-height); letter-spacing: var(--text-eyebrow--letter-spacing); font-weight: 500; text-transform: uppercase; color: var(--color-ink-faint); }
@@ -63,11 +79,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   stroke-width: 3;
 }
 .tile :checked ~ .tick { display: block; top: 7px; right: 7px; background: var(--color-accent); }
-.theme .tile { flex-direction: row; gap: 9px; min-height: 48px; font-size: 14px; }
-.theme-icon { display: grid; place-items: center; }
-.theme-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.layout-art { width: 86px; height: 67px; --card: #39332d; --print: #e6dfd4; }
-[data-preview-theme='light'] .layout-art { --card: #f4f0e9; --print: #39332d; }
+.layout-art { width: 86px; height: 67px; --card: var(--color-surface-raised); --print: var(--color-ink); }
 .title-example { font: 500 18px/21px var(--font-sans); }
 .title-example.serif { font: 500 21px/21px var(--font-serif); }
 /* The same warm and cool shapes behind a progressively more opaque floating panel. */
@@ -84,35 +96,40 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   content: '';
   position: absolute;
   inset: 4px 0;
-  border: 1px solid rgb(255 246 230 / .35);
+  border: 1px solid var(--color-hairline-strong);
   border-radius: var(--radius-pill);
-  background: rgb(255 246 230 / .14);
+  background: var(--color-veil);
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
 
 .sample.medium::after {
-  background: rgb(53 48 43 / .56);
+  background: color-mix(in srgb, var(--color-veil) 85%, transparent);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
 
 .sample.off::after {
-  background: #373430;
+  background: var(--color-surface-raised);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* Keep the exact choice in the picker. Lift very dark accents on text and controls. */
+/* Keep the exact choice in the picker. Lift very dark accents on dark, darken light ones on light. */
 #app {
-  --color-accent: oklch(from var(--picked) max(.73, l) c h);
+  --color-accent: oklch(from var(--picked) clamp(.42, l, .56) c h);
   --color-accent-ink: var(--color-accent);
   --color-accent-soft: color-mix(in srgb, var(--color-accent) 13%, transparent);
+}
+:root[data-theme='dark'] #app { --color-accent: oklch(from var(--picked) max(.73, l) c h); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) #app { --color-accent: oklch(from var(--picked) max(.73, l) c h); }
 }
 .palette { display: grid; grid-template-columns: repeat(5, 1fr) 100px; align-items: center; }
 .swatch { position: relative; display: grid; place-items: center; height: var(--size-touch); border-radius: var(--radius-sm); }
 .swatch::before { content: ''; width: 31px; height: 31px; border-radius: inherit; background: var(--swatch); }
 .swatch[aria-pressed='true']::before { outline: 2px solid var(--swatch); outline-offset: 3px; }
 .swatch[aria-pressed='true'] .tick { display: block; width: 19px; height: 19px; }
+.swatch .tick { stroke: #1c1915; }
 .picker { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--size-touch); border-radius: var(--radius-sm); background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-hairline-strong); }
 .hex { font: 400 12px var(--font-mono); }
 .picker svg, .reset svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; fill: none; }
@@ -126,8 +143,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .note { width: 390px; max-width: 100%; min-height: 36px; margin: 0 auto; padding: 8px 12px; border-radius: 10px; background: rgb(0 0 0 / .3); color: rgb(255 255 255 / .88); font: 400 12px/16px var(--font-mono); }
 .note b { font-weight: 500; color: #fff; }
 .switcher { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0 8px 16px; }
-.switcher a { padding: 9px 12px; border-radius: 24px; color: var(--color-ink-muted); font-size: 13px; line-height: 18px; text-decoration: none; }
-.switcher a[aria-current], .switcher a:hover { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.switcher a { padding: 9px 12px; border-radius: 24px; color: rgb(255 255 255 / .58); font-size: 13px; line-height: 18px; text-decoration: none; }
+.switcher a[aria-current], .switcher a:hover { background: rgb(239 183 104 / .14); color: #efb768; }
 
 .tabbar { position: absolute; left: 50%; bottom: 16px; z-index: 30; display: flex; width: 296px; height: 62px; align-items: center; justify-content: space-around; border-radius: var(--radius-pill); color: var(--color-ink-faint); background: var(--color-glass); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); box-shadow: var(--shadow-float), inset 0 0 0 .5px var(--color-hairline-strong); transform: translateX(-50%); }
 .tabbar svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

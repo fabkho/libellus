@@ -1,8 +1,4 @@
 html[data-idea="2"] {
-  .theme { width: 184px; gap: 6px; }
-  .theme .tile { min-height: 44px; gap: 6px; font-size: 13px; border-radius: var(--radius-pill); }
-  .theme .tile .tick { display: none; }
-  .theme-icon svg { width: 17px; height: 17px; }
   .swatch, .picker { border-radius: var(--radius-pill); }
   .swatch::before { width: 28px; height: 28px; }
   .picker { background: var(--color-accent-soft); }

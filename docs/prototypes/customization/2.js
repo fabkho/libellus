@@ -1,7 +1,7 @@
 window.Mocks = window.Mocks || {}
 window.Mocks['2'] = function (root, data, say) {
   const { header, tiles, section, palette, reset, bind } = mockControls(root, data, say)
-  const { state, books } = data
+  const { books } = data
   let active = 0
 
   const preview = `<figure class="shelf">
@@ -9,7 +9,7 @@ window.Mocks['2'] = function (root, data, say) {
     <div class="mini-books"></div>
   </figure>`
   root.innerHTML = `
-    ${header(tiles('theme'))}
+    ${header()}
     ${palette()}
     ${section('glass')}
     ${section('readingLayout', tiles('readingLayout', false) + preview)}
@@ -41,11 +41,11 @@ window.Mocks['2'] = function (root, data, say) {
     drawBooks()
     say(`<b>Preview: ${books[active].title}</b>`)
   }
-  bind(key => {
-    shelf.dataset.theme = state.theme
-    shelf.dataset.layout = state.readingLayout
-    shelf.dataset.titles = state.titles
-    shelf.dataset.glass = state.glass
+  bind((key, theme) => {
+    shelf.dataset.theme = theme
+    shelf.dataset.layout = data.state.readingLayout
+    shelf.dataset.titles = data.state.titles
+    shelf.dataset.glass = data.state.glass
     if (!key || key === 'reset') {
       active = 0
       drawBooks()

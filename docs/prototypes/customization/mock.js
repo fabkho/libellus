@@ -48,10 +48,13 @@ function mockControls(root, data, say) {
       <circle cx="37" cy="65" r="1.6" fill="#706961"/><circle cx="44" cy="65" r="2" fill="var(--color-accent)"/><circle cx="51" cy="65" r="1.6" fill="#706961"/>`,
   }
   const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
-  const header = (trailing = '') => `
+  const header = () => `
     <div class="topbar">
       <button type="button" class="round" aria-label="Back to Settings">${icon('m15 5-7 7 7 7')}</button>
-      ${trailing}
+      <button type="button" class="theme-toggle" data-theme-toggle>
+        <span class="theme-icon" aria-hidden="true"></span>
+        <span class="theme-label" aria-hidden="true"></span>
+      </button>
     </div>
     <h1 class="large-title">Customization</h1>`
   const reset = `<button type="button" class="reset" data-reset>${icon('M3 4v6h6M4 9a8.5 8.5 0 1 1 .5 7')}Reset to defaults</button>`
@@ -61,7 +64,6 @@ function mockControls(root, data, say) {
     light: icon('M12 8a4 4 0 1 1 0 8 4 4 0 1 1 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19'),
   }
   function sample(key, value) {
-    if (key === 'theme') return `<span class="theme-icon ${value}">${themeIcons[value]}</span>`
     if (key === 'readingLayout') return `<svg class="layout-art" viewBox="0 0 88 68" aria-hidden="true">${layouts[value]}</svg>`
     if (key === 'titles') return `<span class="title-example ${value}" aria-hidden="true">${data.books[0].title}</span>`
     return `<span class="sample ${value}" aria-hidden="true"></span>`
@@ -93,8 +95,31 @@ function mockControls(root, data, say) {
   }
   function bind(preview = () => {}) {
     const picker = root.querySelector('[name="accent"]')
+    const toggle = root.querySelector('[data-theme-toggle]')
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+
+    /** No explicit choice follows the device; the CSS tokens do the same via prefers-color-scheme. */
+    function themeNow() {
+      return state.theme ?? (systemDark.matches ? 'dark' : 'light')
+    }
+
+    function applyTheme() {
+      const theme = themeNow()
+      if (state.theme) document.documentElement.dataset.theme = state.theme
+      else document.documentElement.removeAttribute('data-theme')
+      const current = options.theme.find(option => option.value === theme)
+      const other = options.theme.find(option => option.value !== theme)
+      const action = `Switch to ${(other?.label ?? (theme === 'dark' ? 'Light' : 'Dark')).toLowerCase()} mode`
+      toggle.dataset.mode = theme
+      toggle.querySelector('.theme-icon').innerHTML = themeIcons[theme]
+      toggle.querySelector('.theme-label').textContent = current?.label ?? theme
+      toggle.setAttribute('aria-label', action)
+      toggle.setAttribute('title', action)
+      return theme
+    }
+
     function update(key) {
-      root.dataset.previewTheme = state.theme
+      const theme = applyTheme()
       root.querySelectorAll('[type="radio"]').forEach(input => { input.checked = state[input.name] === input.value })
       const name = root.querySelector('.colour-name')
       if (name) name.textContent = options.accent.find(option => option.value === state.accent)?.label ?? 'Custom'
@@ -102,16 +127,26 @@ function mockControls(root, data, say) {
       root.querySelectorAll('.swatch').forEach(button => button.setAttribute('aria-pressed', button.value === state.accent))
       if (picker.value !== state.accent) picker.value = state.accent
       root.querySelector('.hex').textContent = state.accent.toUpperCase()
-      preview(key)
+      preview(key, theme)
     }
+
     function choose(key, value) {
       state[key] = value
       update(key)
       const label = options[key].find(option => option.value === value)?.label ?? value.toUpperCase()
-      say(`<b>${labels[key]}: ${label}</b>${key === 'theme' ? '. The phone stays dark.' : ''}`)
+      say(`<b>${labels[key]}: ${label}</b>`)
     }
+
     root.oninput = ({ target }) => choose(target.name, target.value)
     root.querySelectorAll('.swatch').forEach(button => { button.onclick = () => choose('accent', button.value) })
+    toggle.onclick = () => {
+      state.theme = themeNow() === 'dark' ? 'light' : 'dark'
+      update('theme')
+      say(`<b>Theme: ${state.theme === 'dark' ? 'Dark' : 'Light'}</b> — chosen for this mock.`)
+    }
+    systemDark.addEventListener('change', () => {
+      if (!state.theme) update('system')
+    })
     root.querySelector('.round').onclick = () => say('Back returns to Settings in the app.')
     root.querySelector('[data-reset]').onclick = () => {
       Object.assign(state, defaults)

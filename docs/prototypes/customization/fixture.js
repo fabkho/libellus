@@ -5,8 +5,8 @@ window.MOCK = {
     { title: 'Soundings', author: 'Theo Hart', page: 218, total: 328, tint: '#6aaed1' },
     { title: 'Paper Moon', author: 'Ray Arden', page: 52, total: 288, tint: '#8382aa' },
   ],
-  defaults: { theme: 'dark', glass: 'strong', readingLayout: 'accordion', accent: '#efb768', titles: 'serif' },
-  labels: { theme: 'Theme', glass: 'Glass', readingLayout: 'Reading cards', accent: 'Accent colour', titles: 'Book titles' },
+  defaults: { theme: null, glass: 'strong', readingLayout: 'accordion', accent: '#efb768', titles: 'serif' },
+  labels: { glass: 'Glass', readingLayout: 'Reading cards', accent: 'Accent colour', titles: 'Book titles' },
   options: {
     theme: [
       { value: 'light', label: 'Light' },

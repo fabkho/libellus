@@ -29,7 +29,7 @@ All three preferences stay in localStorage on the device (no server writes, no o
 
 The page renders Glass and Reading cards from exported registries rather than hard-coded loops: `GLASS_LEVELS` (`utils/glass.ts`) and `READING_LAYOUTS` (`stores/readingLayout.ts`). Labels are localized per value (`customization.glassOption.*`, `customization.readingLayoutOption.*`). Dark mode uses the existing two-state switch and copy key `customization.theme` ("Dark mode" / "Dunkelmodus").
 
-The [round-1 mocks](../prototypes/customization/README.md) compare three versions of the option tiles: Illustrated tiles, Live shelf and Colour focus. Light and Dark tiles replace the switch in the mocks only. Glass and Reading cards keep their shipped choices, with no List option. The proposed controls are Accent colour (five presets and a custom picker) and Book titles (Serif or Sans). There is no global progress format: page figures depend on each Book's page count and how the member recorded progress.
+The [round-1 mocks](../prototypes/customization/README.md) compare three versions of the option tiles: Illustrated tiles, Live shelf and Colour focus. A single Light/Dark control at the top right stands in for the switch in the mocks only: with no explicit choice it follows the device colour scheme (`prefers-color-scheme`), the first tap switches to the other mode and Reset clears the choice back to the device. Glass and Reading cards keep their shipped choices, with no List option. The proposed controls are Accent colour (five presets and a custom picker) and Book titles (Serif or Sans). There is no global progress format: page figures depend on each Book's page count and how the member recorded progress.
 
 ## Tests and docs
 

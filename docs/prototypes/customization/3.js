@@ -4,7 +4,6 @@ window.Mocks['3'] = function (root, data, say) {
   root.innerHTML = `
     ${header()}
     ${palette(true)}
-    ${section('theme')}
     ${section('glass')}
     ${section('readingLayout')}
     ${section('titles')}
