@@ -3,8 +3,8 @@ import { CHECK_INTERVAL_MS, hookServiceWorkerLifecycle } from '~/utils/appUpdate
 
 /**
  * Looks for a new release of the installed app (stores/appUpdate.ts; docs/parity.md "App update"). It no
- * longer raises anything: an update installs itself and the member meets it on a later start, through
- * "What's new" (composables/useWhatsNew.ts). The owner's decision, 2026-11-18 — the sheet was a dead end he
+ * longer raises anything: an update installs itself and the member can read what changed on a later start in
+ * Settings → Version · What's new (composables/useWhatsNew.ts). The owner's decision, 2026-11-18 — the sheet was a dead end he
  * had to press fifty times (docs/proposals/app-update-2026-11-18.md).
  *
  * - at the start of the app (once it is ready),

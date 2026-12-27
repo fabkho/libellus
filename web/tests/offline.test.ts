@@ -178,6 +178,17 @@ describe("the device's copy of the Library", () => {
     expect(readSavedMember(storage)).toEqual({ id: 'm', email: 'm@libellus.test' })
   })
 
+  it('keeps the account creation time with the member copy, and an older copy without one has none', () => {
+    const storage = browserStorage()
+    const lists = { want_to_read: [], reading: [], finished: [] }
+    saveLibrary(storage, { member: { id: 'm', email: 'm@libellus.test', createdAt: '2026-01-01T00:00:00Z' }, lists, readInYear: null })
+    expect(readSavedMember(storage)).toEqual({ id: 'm', email: 'm@libellus.test', createdAt: '2026-01-01T00:00:00Z' })
+
+    // A copy from before the field is still readable, with no account date (the intro fails closed).
+    saveLibrary(storage, { member: { id: 'm', email: 'm@libellus.test' }, lists, readInYear: null })
+    expect(readSavedMember(storage)).toEqual({ id: 'm', email: 'm@libellus.test' })
+  })
+
   it('can be forgotten on its own, leaving a pending sign-in alone', () => {
     const storage = browserStorage()
     storage.setItem(`${LOCAL_DATA_PREFIX}pendingSignIn`, '{"email":"a@libellus.test"}')

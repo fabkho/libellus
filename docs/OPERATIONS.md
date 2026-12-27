@@ -72,9 +72,9 @@ every commit in it passed on its own pull request and on `main`). It is opened w
 `GITHUB_TOKEN`, and pull requests opened that way start no workflows anyway.
 
 **What's new.** Each build embeds its version (`version.txt`) and its section of `CHANGELOG.md`
-(`web/app/utils/changelog.ts`): after an update with something new, the app shows a small "What's new
-in 1.9" sheet once on each device, and Profile → Account → "Version 1.9.0 · What's new" opens it any
-time (docs/parity.md, "What's new"). The lines are the commit subjects without their `type(scope):`,
+(`web/app/utils/changelog.ts`). It is manual only: Profile → Account → "Version 1.9.0 · What's new" opens
+the small "What's new in 1.9" sheet any time, and it never opens by itself after an update
+(docs/parity.md, "What's new"). The lines are the commit subjects without their `type(scope):`,
 so a `feat:` subject is written for members.
 
 ### What it needs (set up once)

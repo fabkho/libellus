@@ -35,9 +35,6 @@ export interface ReleaseNotes {
   sections: ReleaseSection[]
 }
 
-/** Where a device keeps the last release it saw (composables/useWhatsNew.ts). */
-export const WHATS_NEW_KEY = 'libellus:whatsNew'
-
 const SECTION_ORDER: ReleaseSectionKind[] = ['breaking', 'features', 'performance', 'fixes']
 
 /** release-please's section headings (ours, from release-please-config.json, and its defaults). */
@@ -123,16 +120,4 @@ export function releaseNotes(changelog: string, version: string): ReleaseNotes {
 export function minorVersion(version: string): string {
   const [major, minor] = version.split('.')
   return minor === undefined ? version : `${major}.${minor}`
-}
-
-/**
- * Whether this device should show the notes of the build's release by itself,
- * given the version it last saw (null: none yet). A device that never saw one is
- * new, or older than What's new: it starts counting here, quietly. A release
- * with nothing new to try (only fixes, only speed) does not interrupt either;
- * its notes are still on the Profile (Version · What's new).
- */
-export function shouldShowNotes(seen: string | null, notes: ReleaseNotes): boolean {
-  if (!notes.version || seen === null || seen === notes.version) return false
-  return notes.sections.some((s) => s.kind === 'features' || s.kind === 'breaking')
 }

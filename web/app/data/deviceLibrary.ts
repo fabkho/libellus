@@ -34,7 +34,7 @@ export const DEVICE_DESCRIPTIONS_KEY = `${LOCAL_DATA_PREFIX}descriptions`
  * Who the saved Library belongs to: also how the app knows who was signed in
  * when it starts offline (with her name, so the greeting does not lose it).
  */
-export type SavedMember = { id: string; email: string; name?: string }
+export type SavedMember = { id: string; email: string; name?: string; createdAt?: string }
 
 export type SavedLibrary = {
   member: SavedMember
@@ -126,9 +126,13 @@ export function readLibrary(storage: DeviceStorage, memberId: string): SavedLibr
 export function readSavedMember(storage: DeviceStorage): SavedMember | null {
   const member = read<SavedLibrary>(storage, DEVICE_LIBRARY_KEY)?.member
   if (!member?.id || !member.email) return null
-  return typeof member.name === 'string' && member.name
-    ? { id: member.id, email: member.email, name: member.name }
-    : { id: member.id, email: member.email }
+  const createdAt = typeof member.createdAt === 'string' && member.createdAt.trim() ? member.createdAt : undefined
+  return {
+    id: member.id,
+    email: member.email,
+    ...(typeof member.name === 'string' && member.name ? { name: member.name } : {}),
+    ...(createdAt ? { createdAt } : {}),
+  }
 }
 
 /** Writes the member's Collections. Returns whether the storage took it. */
