@@ -106,6 +106,17 @@ export async function closeComic(page: Page) {
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
 }
 
+/** Turn a page from the surface itself: close the controls sheet if open, focus the reader and use its keyboard page turn. */
+export async function turnPage(page: Page, direction: 'next' | 'prev' = 'next') {
+  const panel = page.getByTestId('comic.controlsPanel')
+  if (await panel.isVisible().catch(() => false)) {
+    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await expect(panel).toBeHidden()
+  }
+  await page.getByTestId('comic.reader').focus()
+  await page.keyboard.press(direction === 'next' ? 'PageDown' : 'PageUp')
+}
+
 export const recordShell = (email: string, title: string) =>
   sql<{ outcome: string | null; progress_page: number | null; status: string }>(
     `select s.outcome::text, s.progress_page, e.status::text

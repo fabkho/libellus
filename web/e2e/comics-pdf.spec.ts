@@ -177,6 +177,17 @@ async function closeComic(page: Page) {
   await expect(page.getByTestId('comic.reader')).toHaveCount(0)
 }
 
+/** Turn a page from the surface itself: close the controls sheet if open, focus the reader and use its keyboard page turn. */
+async function turnPage(page: Page, direction: 'next' | 'prev' = 'next') {
+  const panel = page.getByTestId('comic.controlsPanel')
+  if (await panel.isVisible().catch(() => false)) {
+    await page.getByTestId('comic.controlsPanel.cancel').click()
+    await expect(panel).toBeHidden()
+  }
+  await page.getByTestId('comic.reader').focus()
+  await page.keyboard.press(direction === 'next' ? 'PageDown' : 'PageUp')
+}
+
 const recordShell = (email: string, title: string) =>
   sql<{ outcome: string | null; progress_page: number | null; status: string }>(
     `select s.outcome::text, s.progress_page, e.status::text
@@ -249,7 +260,7 @@ test('links a PDF, reads it, resumes the exact place offline, syncs ordinary pro
   // Read online, turn to page 2, close: the exact local place is saved and the pending progress flushes.
   await openComic(page, 3)
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.page ?? null, placeKey(member.id, entry.id))).toBe(1)
   await closeComic(page)
@@ -272,7 +283,7 @@ test('links a PDF, reads it, resumes the exact place offline, syncs ordinary pro
   await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
   await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.page ?? null, placeKey(member.id, entry.id))).toBe(2)
   await closeComic(page)
@@ -369,7 +380,7 @@ test('restore, jump, zoom, rotation and backwards turns write no Library progres
   await showControls(page)
   await page.getByTestId('comic.zoomIn').click()
   await page.getByTestId('comic.rotate').click()
-  await page.getByTestId('comic.previous').click()
+  await turnPage(page, 'prev')
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   await closeComic(page)
 
@@ -383,7 +394,12 @@ test('the one-page path opens, has no next page, and still finishes explicitly',
   await linkPdf(page, entry, 'one-page.pdf', onePagePdf())
   await openComic(page, 1)
   await showControls(page)
-  await expect(page.getByTestId('comic.next')).toBeDisabled()
+  await expect(page.getByTestId('comic.fit')).toHaveCount(0)
+  await expect(page.getByTestId('comic.previous')).toHaveCount(0)
+  await expect(page.getByTestId('comic.next')).toHaveCount(0)
+  await expect(page.getByTestId('comic.zoomReset')).toBeDisabled()
+  await turnPage(page)
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 1 of 1')
   await closeComic(page)
   expect((await recordShell(member.email, 'PDF One Page'))[0]?.progress_page ?? null).toBeNull()
   await page.getByTestId('book.updateProgress').click()
@@ -526,6 +542,14 @@ test('the PDF room defaults to pure black, switches through Aa swatches, persist
   // Aa swatches switch the room live behind the open controls sheet and persist it.
   await showControls(page)
   await expect(page.getByTestId('comic.room')).toBeVisible()
+  await expect(page.getByTestId('comic.fit')).toHaveCount(0)
+  await expect(page.getByTestId('comic.previous')).toHaveCount(0)
+  await expect(page.getByTestId('comic.next')).toHaveCount(0)
+  await expect(page.getByTestId('comic.zoomReset')).toBeDisabled()
+  await page.getByTestId('comic.zoomIn').click()
+  await expect(page.getByTestId('comic.zoomReset')).toBeEnabled()
+  await page.getByTestId('comic.zoomReset').click()
+  await expect(page.getByTestId('comic.zoomReset')).toBeDisabled()
   await page.getByTestId('comic.room.sepia').click()
   await expect(room).toHaveAttribute('data-room', 'sepia')
   await expect(room).toHaveAttribute('data-theme', 'sepia')
@@ -567,6 +591,102 @@ test('the PDF room defaults to pure black, switches through Aa swatches, persist
     stored: localStorage.getItem('libellus-theme'),
   }))).toEqual(appThemeBefore)
   await untilStill(page)
+})
+
+test('the screen stays awake while the PDF is open and the Aa Keep the screen on switch controls it', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Awake', 3)
+  await linkPdf(page, entry, 'awake.pdf', pdfFixture('linearized.pdf'))
+  await page.evaluate(() => {
+    const state = { requested: 0, released: 0 }
+    ;(window as unknown as { __wake: typeof state }).__wake = state
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          state.requested += 1
+          return {
+            release: async () => {
+              state.released += 1
+            },
+          }
+        },
+      },
+    })
+  })
+  const wake = () => page.evaluate(() => (window as unknown as { __wake: { requested: number; released: number } }).__wake)
+  await openComic(page, 3)
+  await expect.poll(async () => (await wake()).requested).toBe(1)
+  await showControls(page)
+  const awake = page.getByTestId('comic.keepAwake')
+  await expect(awake).toHaveAttribute('aria-checked', 'true')
+  await awake.click()
+  await expect(awake).toHaveAttribute('aria-checked', 'false')
+  await expect.poll(async () => (await wake()).released).toBeGreaterThanOrEqual(1)
+  await awake.click()
+  await expect(awake).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(async () => (await wake()).requested).toBe(2)
+  await closeComic(page)
+  await expect.poll(async () => (await wake()).released).toBe(2)
+})
+
+test('a delayed wake-lock request resolving after close is released, and returning visible asks again', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Wake Race', 3)
+  await linkPdf(page, entry, 'wake-race.pdf', pdfFixture('linearized.pdf'))
+  await page.evaluate(() => {
+    type Pending = (sentinel: { release: () => Promise<void> }) => void
+    const state: { requested: number; released: number; resolveNext: Pending | null } = { requested: 0, released: 0, resolveNext: null }
+    ;(window as unknown as { __wakeRace: typeof state }).__wakeRace = state
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: () => {
+          state.requested += 1
+          return new Promise<{ release: () => Promise<void> }>((resolve) => {
+            state.resolveNext = resolve
+          })
+        },
+      },
+    })
+  })
+  const wake = () => page.evaluate(() => (window as unknown as { __wakeRace: { requested: number; released: number } }).__wakeRace)
+  const resolvePending = () =>
+    page.evaluate(() => {
+      const state = (window as unknown as {
+        __wakeRace: { released: number; resolveNext: ((sentinel: { release: () => Promise<void> }) => void) | null }
+      }).__wakeRace
+      const resolve = state.resolveNext
+      state.resolveNext = null
+      resolve?.({
+        release: async () => {
+          state.released += 1
+        },
+      })
+    })
+  // The request resolves only after the reader is closed: the late sentinel is released, never kept.
+  await openComic(page, 3)
+  await expect.poll(async () => (await wake()).requested).toBe(1)
+  await closeComic(page)
+  await resolvePending()
+  await expect.poll(async () => (await wake()).released).toBe(1)
+  // Reopened: the lock is kept while visible, released on hidden, and asked for again on visible.
+  await openComic(page, 3)
+  await expect.poll(async () => (await wake()).requested).toBe(2)
+  await resolvePending()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(async () => (await wake()).released).toBe(2)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(async () => (await wake()).requested).toBe(3)
+  await resolvePending()
+  await closeComic(page)
+  await expect.poll(async () => (await wake()).released).toBe(3)
 })
 
 test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {

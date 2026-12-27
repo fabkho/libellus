@@ -3004,6 +3004,7 @@
     },
     "controls": {
       "label": "Reader controls",
+      "button": "Reader settings",
       "show": "Show controls",
       "hide": "Hide controls"
     },
@@ -3021,10 +3022,9 @@
       "ltr": "Left to right",
       "rtl": "Right to left"
     },
-    "fit": {
-      "page": "Fit page",
-      "width": "Fit width"
-    },
+    "awake": "Keep the screen on",
+    "awakeOn": "While a PDF is open the screen stays on.",
+    "awakeOff": "The screen turns off as usual.",
     "zoom": {
       "label": "Zoom",
       "in": "Zoom in",

@@ -23,6 +23,7 @@ import {
   recordShell,
   shelveReading,
   showControls,
+  turnPage,
   unlinkComic,
 } from './comicsRelease'
 import { openReader, shelve, withEbook } from './readerSupport'
@@ -125,7 +126,7 @@ test('the real worker serves the PDF comic group, exact offline resume and one q
   // Read online once to page 2, close: the exact place and Library progress are saved.
   await openComic(page, 3)
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   const key = placeKey(member.id, entry.id)
   await expect.poll(async () => (await localPlace(page, key))?.page ?? null).toBe(1)
@@ -154,7 +155,7 @@ test('the real worker serves the PDF comic group, exact offline resume and one q
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
   expect(swComicResponses.length, 'comic assets were served by the real service worker offline').toBeGreaterThan(0)
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
   await expect.poll(async () => (await localPlace(page, key))?.page ?? null).toBe(2)
   await closeComic(page)

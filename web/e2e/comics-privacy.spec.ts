@@ -15,6 +15,7 @@ import {
   recordShell,
   shelveReading,
   showControls,
+  turnPage,
   unlinkComic,
 } from './comicsRelease'
 import { goto, recordedApple, signedIn, untilStill } from './support'
@@ -174,7 +175,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     const beforeProgress = requests.length
     await openComic(page, 3)
     await showControls(page)
-    await page.getByTestId('comic.next').click()
+    await turnPage(page)
     await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
     const key = placeKey(member.id, entry.id)
     const exactPlace = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key)

@@ -292,10 +292,10 @@ const comicRecord = computed(() => (ebook.value && isComicFile(ebook.value) ? eb
 const comicLoaderTheme = computed<'dark' | 'sepia' | 'light'>(() =>
   reader.settings.comicTheme === 'black' ? 'dark' : reader.settings.comicTheme,
 )
-const comicStyle = computed(() => reader.settings.style)
 const comicWords = computed(() => ({
   readerLabel: t('comics.reader.label'),
   controls: t('comics.controls.label'),
+  controlsButton: t('comics.controls.button'),
   close: t('comics.close'),
   back: t('comics.back'),
   previous: t('comics.previous'),
@@ -308,8 +308,9 @@ const comicWords = computed(() => ({
   direction: t('comics.direction.label'),
   directionLtr: t('comics.direction.ltr'),
   directionRtl: t('comics.direction.rtl'),
-  fitPage: t('comics.fit.page'),
-  fitWidth: t('comics.fit.width'),
+  keepAwake: t('comics.awake'),
+  keepAwakeOn: t('comics.awakeOn'),
+  keepAwakeOff: t('comics.awakeOff'),
   zoomLabel: t('comics.zoom.label'),
   zoomIn: t('comics.zoom.in'),
   zoomOut: t('comics.zoom.out'),
@@ -777,15 +778,15 @@ function back() {
       :initial-offset-fraction="openComicState.initialOffsetFraction"
       :initial-rotation="openComicState.layout?.rotation ?? 0"
       :mode="openComicState.layout?.mode"
-      :fit="openComicState.layout?.fit"
       :direction="openComicState.layout?.direction ?? null"
       :cover-offset="openComicState.layout?.coverOffset ?? null"
       :pairing="openComicState.layout?.pairing ?? null"
       :words="comicWords"
       :theme="reader.settings.comicTheme"
-      :chrome-style="comicStyle"
+      :keep-awake="reader.settings.keepAwake"
       @settled="onComicSettled"
       @theme-change="reader.settings.comicTheme = $event"
+      @keep-awake-change="reader.settings.keepAwake = $event"
       @close="closeComic('close')"
     />
     <UiSheet v-model:open="approximateOpen" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
