@@ -42,7 +42,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | --- | --- |
 | `android/origin.txt` | **The one place the app's address lives** (`https://betterreads.de`). |
 | `android/scripts/twa-manifest.mjs` | Writes `twa-manifest.json` (Bubblewrap's input) from `origin.txt`: package, names, colours, shortcuts, share target, version. The shell's choices are here. |
-| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.7.4, Bubblewrap's default; committed). |
+| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.8.0, committed). |
 | `android/overlay/` | What the shell adds to it: the animated splash, the themes, the icon's layers (`res/`), the launcher activity (`java/`). Bubblewrap rewrites `res/` and the Java on every update, so these are copied back in. |
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme, adaptive icon, launcher activity, overlay) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
@@ -107,7 +107,7 @@ Tooling used (all current when this was written, 2 Nov 2026, except where noted)
 
 | | |
 | --- | --- |
-| Bubblewrap | The committed shell pins `@bubblewrap/cli` **1.27.0**, Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, and its default `androidbrowserhelper` **2.7.4**. Upstream Bubblewrap **1.28.1** uses helper **2.8.0** via the dependency update in 1.28.0. Treat a generator update separately from splash timing changes. |
+| Bubblewrap | The committed shell pins `@bubblewrap/cli` **1.27.0**, Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, and overrides `androidbrowserhelper` to **2.8.0** (the 17602 splash handover needs it; the pinned Bubblewrap default is **2.7.4**). Upstream Bubblewrap **1.28.1** also uses helper **2.8.0** via the dependency update in 1.28.0. Treat a generator update separately from splash timing changes. |
 | JDK | OpenJDK **17.0.20** (`brew install openjdk@17`; Bubblewrap's own choice, AGP 8.9 supports 17–21). |
 | Android SDK | platform **36**, build-tools **36.1.0**, command-line tools 15641748 (`docs/TESTING.md` sets the SDK up for the emulator). |
 | Node / pnpm | Node 24, pnpm 12. |
@@ -127,14 +127,16 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.75.0`, base versionCode
-  `1·10000 + 75·100 + 0 = 17500`), so a newer web release is always a newer APK, which Android needs to
-  update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName, base versionCode
+  `major·10000 + minor·100 + patch`, for example `1.76.0` → `17600`), so a newer web release is always a
+  newer APK, which Android needs to update over an installed app. After a web release:
+  `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
-  The current shell is `1.75.0` (`17501`), a candidate/test build on top of the real-phone-verified `1.73.0`
-  (`17301`): it returns to `androidbrowserhelper` 2.7.4 (Bubblewrap's default, no override) on top of the
-  17301 flattened splash handover (see the splash notes). The published README link still points at
-  `android-1.73.0-17301`.
+  The current shell is `1.76.0` (`versionCode` 17602), the phone-verified current baseline (owner test, 28 Dec
+  2026) on top of the previous verified stable `1.73.0` (`17301`): `androidbrowserhelper` 2.8.0 with the kept
+  17602 splash handover (see the splash notes). Its `versionCode` 17602 is higher than `17501`, `17500` and
+  `17301`, and it is signed with the same upload key, so it installs in place over them. The published README
+  link points at `android-1.76.0-17602`.
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -196,7 +198,9 @@ The APK is `~/Downloads/BetterReads-<version>.apk` after `build-release.sh` (als
    it has not seen: "Install anyway".
 4. Open BetterReads. **No address bar** = verified. If Chrome shows one, see *Digital Asset Links*.
 - **Updating**: after a web release run `regenerate.sh` and the release build, install it the same way:
-  it has to be signed with the same key. Nothing to do for a web change.
+  it has to be signed with the same key. `17602` (`versionCode` 17602) is signed with the upload key and its
+  `versionCode` is higher than `17501`, `17500` and `17301`, so it installs in place over all of them.
+  Nothing to do for a web change.
 - **Idea, not built**: attach each APK to a GitHub Release and point
   [Obtainium](https://obtainium.imranr.dev) at the repository: the phone then offers new APKs itself
   (the repository is public, no token needed). It would want a release workflow that builds the APK with
@@ -341,36 +345,42 @@ a phone, so only the shape matters):
   window is on top by then. The brand motion's third beat (the wordmark, the app fading in) is the web
   page's own and starts when the page paints.
 
-### Real-phone history and controlled follow-up
+### Real-phone history and kept handover
 
 | APK | Report on the owner's phone |
 | --- | --- |
 | `17300` (helper 2.8.0, no visible local splash) | Home wallpaper for about 0.5 s. Reverted in #779. |
-| `17301` (helper 2.7.4, flattened fade) | Smooth at the time of the test; still the README download. |
-| `17500` (same flattened fade, helper 2.8.0) | Wallpaper, then a Chrome icon pop. |
-| `17501` (back to 2.7.4) | Leftward slide, white flash and about 200–500 ms of black. |
+| `17301` (helper 2.7.4, flattened fade) | Smooth at the time of the test; previous verified stable, now superseded as the baseline. |
+| `17500` (same flattened fade, helper 2.8.0) | Wallpaper, then a Chrome icon pop. Superseded regressed test build. |
+| `17501` (back to 2.7.4) | Leftward slide, white flash and about 200–500 ms of black. Superseded regressed test build. |
+| `17602` (helper 2.8.0, kept handover) | 28 Dec 2026 owner test: "it's very good now I would say it's the new baseline". Current phone-verified baseline. |
 
 `17301` and `17501` have identical executable and resource payloads. Decoded manifests differ only in
 version code and name. The different phone reports are not a controlled comparison: Chrome version and
 state, Android transition, and live web content can change without an APK code change.
 
+`17602` (`1.76.0`, `versionCode` 17602, current baseline) keeps `androidbrowserhelper` 2.8.0 and the 17301
+flattened fade, and keeps the opaque local launcher window until Chrome covers it. The service bind, session
+and splash bitmap transfer run in parallel with the system AVD; the TWA is dispatched with no requested
+window transition (`FLAG_ACTIVITY_NO_ANIMATION`, zero `overrideActivityTransition`); the launcher finishes on
+`onStop()` when Chrome covers it, with a 5 s failsafe and an `onResume()` completion when a paused dispatch
+returns. Browser dispatch still waits for the end of the system AVD animation and a submitted local frame
+only for cold icon launches; existing tasks, deep links, shortcuts and shares route without waiting. The
+glow polish remains a separate follow-up and is not part of 17602.
+
 On an isolated Android 17 / Chrome 159.0.8154.112 emulator, signed APKs gained Android App Links status
 `verified` and opened fullscreen without the Chrome origin-verification bypass. `17301` and `17501`
-logged `Failed to transfer splash image` and started a regular `CustomTabActivity`; `17500` and test
-APK `17602` used `TranslucentCustomTabActivity`. `17602` kept the local launcher until `onStop()` and
+logged `Failed to transfer splash image` and started a regular `CustomTabActivity`; `17500` and
+`17602` used `TranslucentCustomTabActivity`. `17602` kept the local launcher until `onStop()` and
 showed no wallpaper reappearance in a recorded cold launch. It still showed a blank web/Chrome frame
 before sign-in. These runs distinguish the two window paths; they do not establish which surface caused
-the phone's flash or prove a speedup.
+the phone's flash or prove a speedup. The owner's real-phone test on 28 Dec 2026 then confirmed `17602`
+as very good and the new baseline.
 
-For the next native experiment, keep the opaque launcher until the browser covers it, request a
-zero-animation handover, and overlap the service bind, session and bitmap transfer with the system
-animation. Gate browser dispatch on the end of the animation and a submitted local frame for cold icon
-launches only. Preserve fast routing for existing tasks, deep links, shortcuts and shares, and have
-bounded fallbacks for missing callbacks. Validate on a physical phone before changing the README or Play
-build; compare several starts each with both processes cold, Chrome warm, and an existing TWA task.
-Record tap → first usable web UI and inspect the recording separately for wallpaper or a blank frame.
-If the remaining gap starts after Chrome's splash fades, measure the earliest painted HTML and JS
-boot on the web side; `am start -W` reports Activity startup, not web readiness.
+To validate any later shell change, compare several starts each with both processes cold, Chrome warm, and
+an existing TWA task; record tap → first usable web UI and inspect the recording separately for wallpaper or
+a blank frame. If the remaining gap starts after Chrome's splash fades, measure the earliest painted HTML and
+JS boot on the web side; `am start -W` reports Activity startup, not web readiness.
 
 ## Checked on the emulator
 
@@ -405,12 +415,12 @@ approved; the listing images are in `docs/play/`, the texts and answers below.
 | **Closed testing** (Alpha) | Active: `16802` (`1.68.2`), updated 27 Dec 2026. |
 | **Production** | Inactive: production access blocked, 0 testers opted in. Needs the closed-test gate below (at least 12 testers opted in for 14 days). |
 
-The latest committed shell in the repository is `1.75.0` (`versionCode` 17501), a candidate/test build on
-top of `1.73.0` (`17301`, splash handover verified on the owner's phone at the time), back to
-`androidbrowserhelper` 2.7.4 (Bubblewrap's default, no override). The signed test builds `17500`
-and `17501` both showed regressions on that phone; see “The splash” for the distinct reports. The
-published README link still points at `android-1.73.0-17301`. Play still holds `16802`
-(`1.68.2`) on both tracks: the newer AABs, including `17500`, have not been uploaded yet. The public
+The latest committed shell in the repository is `1.76.0` (`versionCode` 17602), the phone-verified current
+baseline (owner test, 28 Dec 2026: very good, new baseline), on top of the previous verified stable
+`1.73.0` (`17301`) with `androidbrowserhelper` 2.8.0 and the kept 17602 splash handover (see “The splash”).
+The signed test builds `17500` and `17501` were regressed builds and are superseded; see “The splash” for
+their distinct reports. The published README link points at `android-1.76.0-17602`. Play still holds `16802`
+(`1.68.2`) on both tracks: the newer AABs, including `17602`, have not been uploaded yet. The public
 deletion page `/delete-account` is live (`docs/legal-checklist.md`).
 
 ### The tracks, and the 12 testers
@@ -460,8 +470,9 @@ No unpublished changes and nothing under review.
 
 Remaining:
 
-1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.75.0`
-   (`17501`), a candidate/test build on top of the verified `1.73.0` (`17301`), neither uploaded yet.
+1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.76.0`
+   (`17602`), the phone-verified current baseline on top of the previous verified `1.73.0` (`17301`);
+   the newer shells are not uploaded yet.
    After a web release run `android/scripts/regenerate.sh`, commit, then
    `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-<version>-<code>.aab`
    (and the APK for sideloading). In Play Console: *Test and release* → *Testing* → *Closed testing* →
