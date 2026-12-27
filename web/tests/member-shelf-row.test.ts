@@ -174,4 +174,11 @@ describe('her shelf page reads her whole history, and the row stays a glance', (
     expect(page).toMatch(/function retryShelf\(\) \{\s*void readWholeShelf\(\)/)
     expect(page).toContain('data-testid="memberShelf.moreRetry"')
   })
+
+  it('keeps the taller 22rem card so the 3D row scales up with it', () => {
+    const card = read(ROW_CARD)
+    // Regal's row scales its books and camera from the card's height: 22rem (was 18rem).
+    expect(card).toMatch(/\.card\s*\{\s*height: 22rem;\s*\}/)
+    expect(card).not.toContain('height: 18rem')
+  })
 })
