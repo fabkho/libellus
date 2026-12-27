@@ -102,7 +102,7 @@ export const shots: Shot[] = [
       await book.press('Enter')
       await page.getByTestId('shelfRow.putBack').waitFor()
       assert.equal(await page.getByTestId('shelfRow.title').innerText(), 'Hyperion')
-      assert.match(await page.getByTestId('shelfRow.detailMeta').innerText(), /480 pages/i)
+      assert.match(await page.getByTestId('shelfRow.detailMeta').innerText(), /512 pages/i)
       assert.match(await page.getByTestId('shelfRow.about').innerText(), /Time Tombs/)
       // A slight turn reveals the spine. Pause before releasing so the book does not coast.
       await page.mouse.move(180, 364)

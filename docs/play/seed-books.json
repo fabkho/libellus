@@ -195,20 +195,7 @@
     "openLibraryWorkKey": "OL1963268W",
     "pageCount": 512,
     "year": 1990,
-    "shelfEdition": {
-      "openLibraryEditionKey": "OL7878868M",
-      "coverUrl": "https://covers.openlibrary.org/b/id/380332-L.jpg",
-      "coverColors": {
-        "dominant": "#080808",
-        "secondary": "#e9b33b"
-      },
-      "year": 2005,
-      "publisher": "Gollancz",
-      "isbn10": "0575076372",
-      "isbn13": "9780575076372",
-      "pageCount": 480,
-      "description": "Seven pilgrims set out for the Time Tombs on Hyperion. Each has a story to tell and a reason to seek the creature known as the Shrike."
-    },
+    "description": "Seven pilgrims set out for the Time Tombs on Hyperion. Each has a story to tell and a reason to seek the creature known as the Shrike.",
     "status": "finished",
     "rating": 20,
     "startedAgo": 90,

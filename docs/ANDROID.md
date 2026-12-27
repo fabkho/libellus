@@ -419,9 +419,8 @@ Every later release: `android/scripts/regenerate.sh` (after a web release), comm
 #### Regenerate the listing images
 
 The images are for **owner review before upload**. The covers are third-party artwork from Open
-Library and Hachette (the red *Hyperion* jacket on Friends). The horizontal shelf uses the
-[2005 Gollancz edition](https://openlibrary.org/books/OL7878868M) of *Hyperion* and a short
-synopsis in the fixture, shown by the app’s book sheet. Check rights before publishing. The scripts
+Library and Hachette (the red *Hyperion* jacket on Friends and the horizontal shelf). The shelf’s
+book sheet shows a short synopsis from the fixture. Check rights before publishing. The scripts
 do not upload anything.
 
 Use a disposable Supabase project (`betterreads-play`, 55960–55969), **not** the shared development
