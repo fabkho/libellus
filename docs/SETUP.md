@@ -283,9 +283,11 @@ URL-encoded; a link whose placeholder a Book cannot fill is left out for that Bo
 be `http(s)`. This value is **public**: like every `NUXT_PUBLIC_*` setting it ends up in the built
 files, readable by anyone who loads the site. Put nothing there you would not publish.
 
-Separately, every new account starts with the default links in its own editable list (two
-Z-Library links, copied into `link_templates` when the account is made by
-`supabase/migrations/20261214010000_default_link_templates.sql`); a member can change, remove or
+Separately, new accounts start with no links in their own editable list:
+`private.default_link_templates()` returns an empty list since
+`supabase/migrations/20261227010000_no_default_link_templates.sql`. Accounts created before that
+migration keep the two Z-Library defaults copied into their own `link_templates` row by
+`supabase/migrations/20261214010000_default_link_templates.sql`; a member can change, remove or
 add links like any of her own.
 
 **Analytics.** Cloudflare Web Analytics (cookieless, no identifiers) is switched on in the Pages

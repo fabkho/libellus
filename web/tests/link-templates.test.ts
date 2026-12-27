@@ -149,13 +149,10 @@ describe('her own links', () => {
     { label: 'City library', url: 'https://catalogue.example.org/search?q={title}%20{author}' },
     { label: 'Open Library', url: 'https://openlibrary.org/isbn/{isbn}' },
   ]
-  // Copied into a new member's own row by admit_user (migration 20261214010000).
-  const defaults = [
-    { label: 'Z-Library', url: 'https://z-library.sk/s/{isbn}' },
-    { label: 'Z-Library (title)', url: 'https://z-library.sk/s/{title}' },
-  ]
+  // New accounts start with an empty row: no default links since migration 20261227010000.
+  const defaults: { label: string; url: string }[] = []
 
-  it('start with the default links, are saved in her order and read back', async () => {
+  it('start with no links, are saved in her order and read back', async () => {
     const member = await signUpMember()
     const links = createLinkTemplates(member.client)
     expect(await links.load()).toEqual({ data: defaults, error: null })
