@@ -518,6 +518,42 @@ path generated on the pre-fix revision (using that revision's lockfile). Run wit
 should instead fail at the no-peer-navigation assertion: the already-loaded legacy client reloads
 on takeover. See the [first rollout note in Hosting](HOSTING.md#deep-links).
 
+### Manga V1 comic release gates
+
+The comic gates reuse the same static build, loopback stack, Playwright configs and Pages-like
+server; no extra workflow job is needed. `pnpm e2e:build` writes `.output-e2e/public`, and the
+build audit in `e2e-assets/comics-release-assets.spec.ts` runs automatically in the existing
+`e2e.yml` shard-1 `e2e-assets` step (it checks entry, the `ebook-reader` closure, the Workbox
+precache and the SW comic manifest against the real emitted output). The two-build file
+`e2e-update/comics-release.spec.ts` runs with the update gate above; its fixture overlays Build A's
+carried `_nuxt` JS/CSS/WASM files on B like Pages asset carry and checks cold PDF/CBZ/image groups
+from an old A page, B waiting with an open comic reader, natural activation, cache pruning and
+surviving OPFS copies.
+
+```sh
+cd web
+pnpm e2e:build
+pnpm exec playwright test -c e2e-assets/playwright.config.ts
+# Point the e2e config at the private local stack (exported `supabase status -o env` variables);
+# LIBELLUS_E2E_PORT/LIBELLUS_UPDATE_FIXTURE_PORT move the loopback server when needed.
+LIBELLUS_E2E_PREBUILT=1 pnpm exec playwright test \
+  e2e/comics-release.spec.ts e2e/comics-release-webkit.spec.ts \
+  e2e/comics-release-sw.spec.ts e2e/comics-privacy.spec.ts --workers=1
+# Two-build update gate (comic file plus the existing two-tab gate):
+rm -rf .output-e2e-update-a && mv .output-e2e .output-e2e-update-a
+pnpm e2e:build
+pnpm exec playwright test -c e2e-update/playwright.config.ts
+```
+
+`e2e/comics-release.spec.ts` (Chromium) and `e2e/comics-release-webkit.spec.ts` (WebKit) cover
+the static EPUB prose regression and PDF/CBZ/loose-image picker, link, read, offline exact resume,
+one queued progress sync, explicit Finish and unlink. `e2e/comics-release-sw.spec.ts` uses the
+real service worker on the generated build for EPUB-only isolation, the PDF group warm/offline/
+progress path and cold/evicted/missing worker/helper readiness and recovery.
+`e2e/comics-privacy.spec.ts` runs two browser contexts with request capture and database checks
+to prove comic bytes, filenames, covers, text, hashes, exact places and local metadata never leave
+the device; its redacted counts are recorded as a `privacy-audit` test annotation.
+
 ## CI: what runs when
 
 `.github/workflows/ci.yml`. The repository is public, so standard runners cost no Actions minutes and have four cores (the
