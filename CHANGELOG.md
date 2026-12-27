@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.71.0](https://github.com/fabkho/libellus/compare/v1.70.2...v1.71.0) (2026-12-27)
+
+
+### Features
+
+* **comics:** match the e-reader room and chrome in the PDF reader ([8fc059f](https://github.com/fabkho/libellus/commit/8fc059f42334eae48a6c17f4b73f8bb2fc8a4877))
+* **links:** new accounts start with no default Book links ([#758](https://github.com/fabkho/libellus/issues/758)) ([5220830](https://github.com/fabkho/libellus/commit/522083016f63ffeb659cfcb86d052b926b744289))
+
+
+### Fixes
+
+* **comics:** no focus ring on showing the comic chrome ([dc0eeec](https://github.com/fabkho/libellus/commit/dc0eeece9debe7479bda34a1f46ac8c4bf5d367d))
+* **comics:** respect viewport pan on comic folio and error toast ([cfb70df](https://github.com/fabkho/libellus/commit/cfb70df32621d2a256cefaaeb2f5e83fa1d1da08))
+
 ## [1.70.2](https://github.com/fabkho/libellus/compare/v1.70.1...v1.70.2) (2026-12-27)
 
 
