@@ -25,6 +25,7 @@ const sharp = require('sharp') as typeof import('sharp')
 type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey' | 'openLibraryWorkKey'> & {
   coverUrl: string
   publisherCoverUrl?: string
+  shelfEdition?: Pick<BookSnapshot, 'openLibraryEditionKey' | 'coverColors' | 'year' | 'publisher' | 'isbn10' | 'isbn13' | 'pageCount' | 'description'> & { coverUrl: string }
   status: AddWith['status']
   genres?: GenreId[]
   startedAgo?: number
@@ -34,7 +35,12 @@ type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount'
 const books: Book[] = JSON.parse(readFileSync(new URL('../../docs/play/seed-books.json', import.meta.url), 'utf8'))
 const covers: Record<string, string> = {}
 mkdirSync(join(work, 'covers'), { recursive: true })
-for (const { coverUrl, publisherCoverUrl, title } of books) {
+const jackets = books.flatMap(({ title, coverUrl, publisherCoverUrl, shelfEdition }) => {
+  const sources = [{ title, coverUrl, publisherCoverUrl }]
+  if (shelfEdition) sources.push({ title, coverUrl: shelfEdition.coverUrl, publisherCoverUrl: undefined })
+  return sources
+})
+for (const { coverUrl, publisherCoverUrl, title } of jackets) {
   assert(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-L\.jpg$/.test(coverUrl), title)
   // The local catalogue accepts Open Library addresses. Serve the publisher's matching jacket
   // from the cache where the Open Library edition has different artwork.
@@ -83,10 +89,12 @@ async function member(name: string) {
 async function shelve(user: TestMember, title: string, override?: AddWith) {
   const book = books.find(b => b.title === title)
   assert(book, `No fixture for ${title}`)
-  const { status, rating, startedAgo, endedAgo, genres, ...edition } = book
+  const { status, rating, startedAgo, endedAgo, genres, shelfEdition, publisherCoverUrl: _source, ...base } = book
+  // The profile shelf and the friends' feed can show different editions of the same work.
+  const edition = { ...base, ...(user === ada ? shelfEdition : undefined) }
   const added = await createLibrary(user.client).addToLibrary({
-    ...edition, source: 'openlibrary', appleId: null, isbn10: null, isbn13: null, description: null,
-    language: title.startsWith('Harry Potter') ? 'de' : 'en', publisher: null, coverThumbhash: null,
+    source: 'openlibrary', appleId: null, isbn10: null, isbn13: null, description: null,
+    language: title.startsWith('Harry Potter') ? 'de' : 'en', publisher: null, coverThumbhash: null, ...edition,
   }, override ?? {
     status, rating,
     startedOn: startedAgo === undefined ? null : ago(startedAgo),
@@ -94,6 +102,14 @@ async function shelve(user: TestMember, title: string, override?: AddWith) {
   })
   assert(added.data, `${title}: ${added.error}`)
   assert.equal(added.data.book.coverUrl, edition.coverUrl)
+  if (edition.description) {
+    // The catalogue discards client blurbs. Supply the local check result instead of contacting enrichment services.
+    await sql('select public.catalogue_check_save($1, $2::jsonb)', [added.data.book.id, JSON.stringify({
+      title, description: edition.description, publisher: edition.publisher, page_count: edition.pageCount,
+    })])
+    const blurbs = await createLibrary(user.client).descriptions([added.data.book.id])
+    assert.equal(blurbs.data?.get(added.data.book.id), edition.description)
+  }
   if (genres && !override) assert.equal((await createBookGenres(user.client).set(added.data.id, genres)).error, null)
   return added.data
 }
@@ -161,4 +177,4 @@ await startRoom(ada, buddyBook, 'Did you notice the ads at the start of each cha
 await startRoom(readerAccount, detail, 'Shall we compare maps on Sunday?', 'Yes! I’m still counting the staircases.')
 const seed: Seed = { covers, detail, reader: reader.book.id, readerEntry: reader.id, viewer: ada.email, readerEmail: readerAccount.email }
 writeFileSync(join(work, 'seed.json'), JSON.stringify(seed))
-console.log(`Play fixture ready: ${books.length} editions, ${Object.keys(covers).length} covers, five invented members.`)
+console.log(`Play fixture ready: ${jackets.length} editions, ${Object.keys(covers).length} covers, five invented members.`)

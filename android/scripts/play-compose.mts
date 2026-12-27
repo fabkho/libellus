@@ -77,7 +77,7 @@ async function phone(name: string) {
   assert(width === 1170 && height === 2532, 'Expected 390 × 844 at DPR 3: ' + name)
   // Pad the bezel aperture instead of stretching or cropping the screen.
   const screen = await raw.resize(692).extend({
-    top: 16, bottom: 16, background: '#0e0c0a', extendWith: name === 'book' ? 'copy' : 'background',
+    top: 16, bottom: 16, background: '#0e0c0a', extendWith: name === 'book' || name === 'pick' ? 'copy' : 'background',
   }).png().toBuffer()
   return `<section><img src="data:image/png;base64,${screen.toString('base64')}"></section>`
 }
