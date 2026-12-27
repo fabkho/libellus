@@ -509,6 +509,13 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   stats arrive. The labels fade in and rise the last `xs` over `standard` on the `standard` curve, each a
   `quick` behind the one before; a header that opens with them already there (a tab switch back to Home)
   shows them at rest. Reduce Motion: no travel and no wait; the labels simply appear.
+- **Yearly goal caption.** Home's tally keeps the yearly-goal caption's one-line height
+  (`text-footnote`'s line height, an invisible `aria-hidden` placeholder while there is no caption —
+  no goal included), so the tally marks and everything below the strip never move when the caption
+  arrives. The caption fades in and rises the last `xs` over `standard` on the `standard` curve; a
+  Home that opens with it already there (a tab switch back) shows it at rest. A long German caption on
+  a narrow phone wraps and grows the strip naturally. Reduce Motion: no travel, the caption simply
+  appears.
 - **Tally mark.** A finish adds a mark to Home's tally: it fades in at full lamp with its glow and
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.
