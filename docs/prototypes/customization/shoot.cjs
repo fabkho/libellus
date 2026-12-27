@@ -6,9 +6,9 @@ const { pathToFileURL } = require('node:url')
 const { chromium } = require(process.env.PLAYWRIGHT || '../../../web/node_modules/@playwright/test')
 const captures = [
   ['?idea=1', '1-illustrated-tiles'],
-  ['?idea=2&reading=1', '2-live-shelf-spine-shelf'],
-  ['?idea=2&reading=2', '2-live-shelf-progress-board'],
-  ['?idea=2&reading=3', '2-live-shelf-page-deck'],
+  ['?idea=2&reading=1', '2-live-shelf-title-tabs'],
+  ['?idea=2&reading=2', '2-live-shelf-book-pager'],
+  ['?idea=2&reading=3', '2-live-shelf-state-picker'],
   ['?idea=3', '3-colour-focus'],
 ]
 

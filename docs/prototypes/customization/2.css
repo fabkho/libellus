@@ -1,5 +1,17 @@
 html[data-idea="2"] {
-  .section { margin-top: 14px; }
+  .section { margin-top: 12px; }
+  .reset { margin-top: 6px; }
+  @media (max-width: 380px) {
+    /* Keep the longest fixture title clear of the tile's checkmark. */
+    .title-example.serif { font-size: 18px; }
+    .title-example.sans { font-size: 17px; }
+  }
+  /* Leave room for a third row of controls without shrinking the Home card. */
+  #app[data-reading="1"] {
+    .section { margin-top: 10px; gap: 6px; }
+    .glass .tile, .titles .tile { min-height: 60px; padding-block: 5px; gap: 4px; }
+    .sechead { height: 32px; }
+  }
   .swatch, .picker { border-radius: var(--radius-pill); }
   .swatch::before {
     width: 34px;
@@ -33,187 +45,169 @@ html[data-idea="2"] {
   .picker svg { color: var(--color-ink-faint); }
   .readingLayout .tile { min-height: var(--size-touch); }
   .readingLayout .tick { top: calc(50% - 7.5px); right: 12px; }
-  .shelf {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px 12px;
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    box-shadow: inset 0 0 0 1px var(--color-hairline);
+
+  /* Glass affects floating controls, not the cover's light. */
+  .phone[data-glass="medium"] :is(.theme-toggle, .round, .tabbar) {
+    background: color-mix(in srgb, var(--color-glass), var(--color-surface-raised));
+    -webkit-backdrop-filter: blur(15px);
+    backdrop-filter: blur(15px);
   }
-  .shelf-heading { padding-left: 2px; font: 500 15px/20px var(--font-sans); letter-spacing: -.02em; }
-  .shelf-hint { padding-right: 2px; color: var(--color-ink-muted); font: 400 11px/16px var(--font-sans); }
-  .mini-books {
-    grid-column: 1 / -1;
+  .phone[data-glass="off"] :is(.theme-toggle, .round, .tabbar) {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Three switches around one unscaled Home row. */
+  .sechead { display: flex; align-items: center; gap: 10px; height: var(--size-touch); }
+  .sechead > :last-child { margin-left: auto; }
+  .book-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 6px;
+    background: var(--color-fill);
+    border-radius: var(--radius-pill);
+  }
+  .book-tabs button {
+    height: var(--size-touch);
+    margin-block: -3px;
+    border-block: 3px solid transparent;
+    border-radius: inherit;
+    font: 500 13px/18px var(--font-sans);
+    color: var(--color-ink-muted);
+  }
+  .book-tabs [aria-pressed="true"] { background: var(--color-accent-soft) padding-box; color: var(--color-accent-ink); }
+  .book-pager { display: flex; align-items: center; font-size: 12px; color: var(--color-ink-muted); }
+  .book-pager button {
+    display: grid;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    color: var(--color-accent-ink);
+    background: radial-gradient(circle, var(--color-fill-strong) 14px, transparent 15px);
+    border-radius: 50%;
+  }
+  .book-pager button:active { color: var(--color-ink); }
+  .book-pager svg, .state-picker svg, .card-action svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .state-picker { position: relative; color: var(--color-accent-ink); }
+  .state-picker select {
+    appearance: none;
+    height: var(--size-touch);
+    border: 0;
+    padding-inline: 13px 30px;
+    color: inherit;
+    font: 500 13px/18px var(--font-sans);
+    cursor: pointer;
+    background: transparent;
+  }
+  .state-picker::before {
+    position: absolute;
+    content: '';
+    inset: 6px 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    pointer-events: none;
+  }
+  .state-picker svg { position: absolute; top: 13px; right: 9px; pointer-events: none; }
+
+  /* ../home-card/card.css and v2-hierarchy.html, with the centred cover, menu and
+     one-line title from web/app/components/reading/Card.vue. */
+  .figures { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .card {
     position: relative;
     display: flex;
-    gap: 6px;
-    height: 118px;
-    --wash: 64%;
-    --blur: 16px;
+    gap: var(--spacing-md);
+    padding: var(--spacing-inset);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-raised);
+    --light: color-mix(in srgb, var(--tint) 20%, transparent);
   }
-  .mini-books[data-glass="medium"] { --wash: 84%; --blur: 5px; }
-  .mini-books[data-glass="off"] { --wash: 100%; --blur: 0px; }
-  .glass-panel {
-    min-width: 0;
-    border-radius: 12px;
-    position: relative;
-    isolation: isolate;
-    background:
-      radial-gradient(ellipse at 12% 0, var(--tint), transparent 68%),
-      radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--tint) 48%, #6aaed1), transparent 62%),
-      var(--color-surface);
-  }
-  .glass-panel::before {
+  .card::after {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--color-hairline);
-    background: color-mix(in srgb, var(--color-surface-raised) var(--wash), transparent);
-    -webkit-backdrop-filter: blur(var(--blur));
-    backdrop-filter: blur(var(--blur));
+    box-shadow: inset 0 0 0 .5px var(--color-hairline);
+    pointer-events: none;
   }
-  .mini-card {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
+  .amb { position: absolute; inset: 0; background: radial-gradient(150px 130px at 56px 74px, var(--light), transparent 72%); }
+  .card-cover { position: relative; flex: none; align-self: center; }
+  .cover.lg {
+    display: block;
+    width: var(--size-cover-lg);
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-cover);
+    box-shadow: var(--shadow-cover), 0 0 20px 3px var(--light);
   }
-  .jacket {
-    flex: none;
-    width: 56px;
-    aspect-ratio: 27 / 40;
-    border-radius: var(--radius-cover-sm);
-    box-shadow: inset 2px 0 1px #0005, inset 0 0 0 .5px #fff3, 0 2px 6px #0004;
-  }
-  .art-0 {
-    background:
-      linear-gradient(155deg, transparent 62%, #462329 63% 73%, #27181e 74%),
-      radial-gradient(circle at 62% 44%, #ffe1a0 0 17%, transparent 18%),
-      linear-gradient(#763741, var(--tint) 54%, #f5bb78);
-  }
-  .art-1 {
-    background:
-      repeating-radial-gradient(ellipse 90% 50% at 90% 98%, transparent 0 13%, #c4eef4aa 14% 16%, transparent 17% 23%),
-      linear-gradient(155deg, #d2e7e8, var(--tint) 34%, #143750 65%);
-  }
-  .art-2 {
-    background:
-      radial-gradient(circle at 61% 29%, #453952 0 22%, transparent 23%),
-      radial-gradient(circle at 48% 34%, #f1dbc4 0 25%, transparent 26%),
-      linear-gradient(23deg, #302a43 28%, var(--tint) 29% 42%, #453952 43%);
-  }
-  .details { flex: 1; min-width: 0; color: var(--color-ink-muted); font: 400 12px/16px var(--font-sans); }
-  .book-title { font: 500 19px/23px var(--font-serif); }
-  [data-titles="sans"] .book-title { font-family: var(--font-sans); font-size: 15px; }
-  .details > span, .details strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .details strong { color: var(--color-ink); }
-  .track { height: 4px; background: var(--color-fill-strong); border-radius: 3px; }
-  .track::before { content: ''; display: block; height: 100%; width: var(--read); background: var(--color-accent); border-radius: inherit; }
-  .details .track { margin: 9px 0 3px; }
-  .figures { color: var(--color-ink-muted); font: 400 11px/16px var(--font-mono); }
-
-  /* Spine shelf: two physical touch targets lead into one open book. */
-  .spine {
-    position: relative;
+  .card-details { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; padding-top: 2px; }
+  .card-menu {
+    position: absolute;
+    right: -4px;
+    top: -4px;
     display: grid;
     place-items: center;
-    flex: 0 0 var(--size-touch);
-    border-radius: 5px;
-    color: var(--color-cloth-ink);
-    background: linear-gradient(90deg, #0003, #fff1 10%, transparent 22%, #0003), color-mix(in srgb, var(--tint) 45%, var(--color-cloth2));
-    box-shadow: inset 0 0 0 .5px var(--color-hairline-strong);
+    width: var(--size-touch);
+    height: var(--size-touch);
+    color: var(--color-ink-faint);
   }
-  .spine .book-title { writing-mode: vertical-rl; font-size: 16px; }
-  [data-titles="sans"] .spine .book-title { font-size: 13px; }
-  [data-reading="1"] [data-layout="depth"] {
-    gap: 0;
-    align-items: center;
-    .mini-card { z-index: 1; height: 100%; box-shadow: var(--shadow-float); }
-    .spine { height: 96px; border-radius: 10px 0 0 10px; }
-    .spine.right { border-radius: 0 10px 10px 0; }
-    .spine::before {
-      content: '';
-      position: absolute;
-      inset: -4px -6px -4px 5px;
-      border-radius: inherit;
-      box-shadow: inset 1px 0 0 #fff2;
-      transform: perspective(350px) rotateY(25deg);
-      pointer-events: none;
-    }
-    .spine.right::before { inset-inline: -6px 5px; transform: perspective(350px) rotateY(-25deg); }
+  .card-link { display: flex; flex-direction: column; gap: var(--spacing-xs); padding-right: 40px; }
+  .card-title { font: 500 21px/24px var(--font-serif); letter-spacing: -.01em; }
+  [data-titles="sans"] .card-title { font-family: var(--font-sans); }
+  .card-author { color: var(--color-ink-muted); font: 400 15px/20px var(--font-sans); letter-spacing: -.005em; }
+  .card-bar { margin-top: auto; padding-top: var(--spacing-md); }
+  .marks { position: relative; height: 13px; font-size: 10px; line-height: 13px; color: var(--color-ink-faint); }
+  .mark { position: absolute; bottom: 0; }
+  .mark.cur {
+    left: clamp(calc(var(--cur-w) / 2), var(--at), calc(100% - var(--total-w) - var(--cur-w) / 2 - var(--spacing-xs)));
+    transform: translateX(-50%);
   }
-
-  /* Progress board: compare all three; the bookmark makes the featured book explicit. */
-  .board-card {
-    flex: 1 1 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    align-content: center;
-    gap: 4px;
-    padding: 6px;
-  }
-  .board-card .jacket { width: 38px; }
-  .board-card .book-title { font-size: 16px; line-height: 18px; white-space: nowrap; }
-  [data-titles="sans"] .board-card .book-title { font-size: 12px; }
-  .board-card .track { width: 100%; max-width: 72px; height: 3px; }
-  .board-card[aria-pressed="true"]::before {
-    box-shadow: inset 0 0 0 1px var(--color-accent);
-  }
-  .board-card[aria-pressed="true"]::after {
-    content: '';
+  .mark.total { right: 0; }
+  .pin {
     position: absolute;
-    top: 0;
-    right: 9px;
-    width: 8px;
-    height: 13px;
-    background: var(--color-accent);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+    bottom: -4px;
+    left: var(--at);
+    width: .5px;
+    height: 4px;
+    background: var(--color-hairline-strong);
+    transform: translateX(-50%);
   }
-  [data-reading="2"] [data-layout="accordion"] .board-card[aria-pressed="true"] { flex-grow: 1.18; }
-  [data-reading="2"] [data-layout="depth"] {
-    .board-card:not([aria-pressed="true"]) { margin-top: 10px; }
-    .board-card[aria-pressed="true"] { margin-bottom: 5px; box-shadow: var(--shadow-float); }
+  .marks + .bar { margin-top: var(--spacing-xs); }
+  .bar { height: var(--stroke-focus); background: var(--color-hairline-strong); border-radius: var(--radius-pill); }
+  .bar i { display: block; height: 100%; width: var(--at); border-radius: inherit; background: var(--color-accent); }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-ms); padding-top: var(--spacing-xs); }
+  .prog { display: flex; align-items: baseline; gap: 6px; }
+  .pct { font-size: 20px; line-height: 24px; letter-spacing: -.02em; }
+  .gain { color: var(--color-accent-ink); font-size: var(--text-meta); }
+  .card-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--size-button-sm);
+    padding: 0 var(--spacing-ms);
+    border-radius: var(--radius-pill);
+    font: 500 13px/18px var(--font-sans);
   }
-
-  /* Page deck: browse from the header and scrub mock progress on the active card. */
-  .shelf[data-reading="3"] { padding-top: 2px; gap: 2px 8px; }
-  .deck-nav { display: flex; align-items: center; }
-  .deck-nav button { display: grid; place-items: center; width: var(--size-touch); height: var(--size-touch); border-radius: 50%; }
-  .deck-nav button:hover, .deck-nav button:focus-visible { background: var(--color-fill-strong); }
-  .deck-nav svg { width: 24px; height: 24px; padding: 3px; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-  .deck-position { min-width: 40px; text-align: center; color: var(--color-ink-muted); font: 400 11px/16px var(--font-mono); }
-  [data-reading="3"] .mini-books { height: 116px; }
-  .deck-edge {
-    flex: 0 0 9px;
-    align-self: stretch;
-    margin-block: 4px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #0003, #fff2, #0003), color-mix(in srgb, var(--tint) 48%, var(--color-cloth2));
+  .card-action::after {
+    position: absolute;
+    inset: 50% 0 auto;
+    height: var(--size-touch);
+    min-width: var(--size-touch);
+    content: '';
+    transform: translateY(-50%);
   }
-  [data-reading="3"] [data-layout="depth"] {
-    padding-inline: 16px;
-    .mini-card { z-index: 1; margin-bottom: 5px; box-shadow: var(--shadow-float); }
-    .deck-edge { position: absolute; width: 65%; inset-block: 9px 0; margin: 0; border-radius: 12px; }
-    .left { left: 2px; transform: perspective(400px) rotateY(-10deg); }
-    .right { right: 2px; transform: perspective(400px) rotateY(10deg); }
-  }
-  .page-control { display: block; position: relative; margin-top: 5px; }
-  .page-label { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-size: 11px; }
-  .page-control input { display: block; width: 100%; height: 32px; accent-color: var(--color-accent); cursor: ew-resize; }
-
-  @media (max-width: 384px) {
-    .mini-card { padding-inline: 8px; gap: 8px; }
-    .mini-card .jacket { width: 46px; }
-    .details .book-title { font-size: 17px; }
-    [data-titles="sans"] .details .book-title { font-size: 14px; }
-    .board-card { padding-inline: 4px; }
-    .board-card .book-title { font-size: 15px; }
-  }
+  .card-action.quiet { background: var(--color-fill-strong); }
+  .card-action.plain { color: var(--color-ink-muted); padding-inline: 0; }
+  .card-action.primary { background: var(--color-ink); color: var(--color-on-ink); box-shadow: var(--shadow-button); }
+  .card-action svg { width: 15px; height: 15px; }
 }

@@ -5,18 +5,22 @@ These three variations on the original Option tiles mock compare ways to preview
 | Open | Screenshot | What to try |
 | --- | --- | --- |
 | [1. Illustrated tiles](index.html?idea=1) | [PNG](../../images/customization/1-illustrated-tiles.png) | Compare square swatches and side-by-side layout illustrations. |
-| [2. Live shelf](index.html?idea=2) | [Spine shelf PNG](../../images/customization/2-live-shelf-spine-shelf.png) | Try the live previews below. All three use round, shaded accent swatches and a quiet hex picker. |
+| [2. Live shelf](index.html?idea=2) | [Title tabs PNG](../../images/customization/2-live-shelf-title-tabs.png) | Try a shaded accent ball or the transparent hex picker. Compare the three Home card switches below. |
 | [3. Colour focus](index.html?idea=3) | [PNG](../../images/customization/3-colour-focus.png) | Pick a wide swatch, then tap the tile with the colour name and hex to fine-tune it. |
 
 ## Currently reading in Live shelf
 
-Open Live shelf and use the **Currently reading** switcher next to the main idea switcher (below the phone on narrow screens), or set `?idea=2&reading=1|2|3`. Live shelf defaults to Spine shelf. Ideas 1 and 3 ignore `reading`.
+Use **Currently reading** beside the main switcher (below the phone on narrow screens) or open `?idea=2&reading=1|2|3`. Live shelf defaults to Title tabs. Ideas 1 and 3 ignore `reading`.
 
-| Proposal | Screenshot | What it tests |
+Each proposal is a simplified static mock of one full-size [Home](../../../web/app/pages/index.vue) [ReadingCard](../../../web/app/components/reading/Card.vue) with invented data: the markup and styles adapt [Home card V2](../home-card/v2-hierarchy.html) and its [CSS](../home-card/card.css), not the live Vue component. Each proposal has its own switch UI outside the card. Accordion and Depth select the layout setting without drawing a gallery or changing the card.
+
+| Proposal | Screenshot | What to try |
 | --- | --- | --- |
-| [1. Spine shelf](index.html?idea=2&reading=1) | [PNG](../../images/customization/2-live-shelf-spine-shelf.png) | Can a compact shelf make all three books easy to find? Tap a spine to open that book in the centre. Depth brings the open card forward. |
-| [2. Progress board](index.html?idea=2&reading=2) | [PNG](../../images/customization/2-live-shelf-progress-board.png) | Is it more useful to compare progress without opening each book? All three cards show page counts and progress. Tap a card to feature it; the bookmark follows. Accordion widens it and Depth lifts it. |
-| [3. Page deck](index.html?idea=2&reading=3) | [PNG](../../images/customization/2-live-shelf-page-deck.png) | Does one full-width card make style and progress easier to judge? Browse with the arrows and drag **Try a page** to see how another position looks. The page edit is preview-only and stays with that book until Reset or reload. Depth stacks the neighbouring cards behind it. |
+| [1. Title tabs](index.html?idea=2&reading=1) | [PNG](../../images/customization/2-live-shelf-title-tabs.png) | Tap a title below *Nightfall* to jump straight to that book. Compare its cover light, page marks and percentage. |
+| [2. Book pager](index.html?idea=2&reading=2) | [PNG](../../images/customization/2-live-shelf-book-pager.png) | Start on *Soundings*. Use the arrows beside Currently reading to step through the three books in either direction. |
+| [3. State picker](index.html?idea=2&reading=3) | [PNG](../../images/customization/2-live-shelf-state-picker.png) | Open In progress above *Paper Moon*. Compare Just started, In progress, After update and Last page. Watch Update change to Undo or Finish. |
+
+Update previews a 24-page gain. Undo restores the previous page. Switching books discards the sample update. The menu and Finish explain their Home actions in the status line instead of opening app sheets. Glass changes the floating controls, not the cover glow.
 
 ## Shipped and proposed controls
 
@@ -33,7 +37,7 @@ The mocks propose two new settings:
 
 We removed the global Percent/Pages control. The app shows page figures only for page-based progress on a Book with a known page count. Otherwise it shows a percentage.
 
-Reset to defaults clears the theme choice back to the device and restores Strong, Accordion, Lamp (`#EFB768`) and Serif. Live shelf returns to *Nightfall* and restores any sample-page edits. These are mock defaults, not device or member defaults. Nothing persists across reloads or proposal switches.
+Reset to defaults clears the theme choice back to the device and restores Strong, Accordion, Lamp (`#EFB768`) and Serif. Live shelf restores the proposal's starting book and progress. These are mock defaults, not device or member defaults. Nothing persists across reloads or proposal switches.
 
 ## Rerun
 
@@ -53,4 +57,4 @@ Open [Illustrated tiles](http://127.0.0.1:41863/?idea=1), then use the switcher 
 
 ## Model note
 
-A single Astra 6.3 sub-agent (`openai/gpt-6.3-astra`) produced the original option-tiles revision; the follow-device single theme control was added directly by the lead. A Sol 6.2 sub-agent (`openai/gpt-6.2-sol`) produced the Currently reading exploration in Live shelf.
+A single Astra 6.3 sub-agent (`openai/gpt-6.3-astra`) produced the original option-tiles revision; the follow-device single theme control was added directly by the lead. Sol 6.2 (`openai/gpt-6.2-sol`) produced the earlier Currently reading exploration. Astra 6.3 (`openai/gpt-6.3-astra`) reworked it around the full-size Home ReadingCard and the three switches above.
