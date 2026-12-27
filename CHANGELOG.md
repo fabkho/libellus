@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.73.0](https://github.com/fabkho/libellus/compare/v1.72.1...v1.73.0) (2026-12-27)
+
+
+### Features
+
+* **comics:** simplify PDF controls and keep screen on ([1ffb94e](https://github.com/fabkho/libellus/commit/1ffb94e637327c64be60831075457d9e67e93d14))
+
+
+### Fixes
+
+* **android:** give the launcher icon more padding ([#771](https://github.com/fabkho/libellus/issues/771)) ([0a7811f](https://github.com/fabkho/libellus/commit/0a7811f7d7745e867e79c39e02fd5c3d0cb3ac0a))
+* **android:** show the animated system splash ([#769](https://github.com/fabkho/libellus/issues/769)) ([42ec60d](https://github.com/fabkho/libellus/commit/42ec60d2f4a890196b5366e363a8e7a85d65482c))
+
 ## [1.72.1](https://github.com/fabkho/libellus/compare/v1.72.0...v1.72.1) (2026-12-27)
 
 
