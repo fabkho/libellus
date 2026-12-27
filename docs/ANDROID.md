@@ -124,11 +124,11 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.72.1`, base versionCode
-  `1·10000 + 72·100 + 1 = 17201`), so a newer web release is always a newer APK, which Android needs to
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.73.0`, base versionCode
+  `1·10000 + 73·100 + 0 = 17300`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
-  The current shell is that second APK of `1.72.1` (`17202`).
+  The current shell is that second APK of `1.73.0` (`17301`).
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -309,6 +309,17 @@ a phone, so only the shape matters):
   the emulator); the page's first paint did not move beyond the noise between runs (4.8 s both
   ways, cold Chrome, slow emulator), because Chrome starts during the splash instead of after it. To trade
   the animation for speed, make `shouldLaunchImmediately` in `overlay/java/LauncherActivity.java` return `true`.
+- **No glow pulse in the cross-fade (17301)**: the Android 12+ animated icon is hosted in a translucent
+  `SurfaceView` (`SplashScreenView.getIconView()`), and `SplashScreenView.setAlpha()` fades that `SurfaceView`
+  separately from the rest of the view. Cross-fading it over the identical translucent glow in `splash.png`
+  (the 17202 shell) double-composited the glow: mid-fade the amber brightened ~10–12% (center ROI 19 → 21).
+  Since 17301, `LauncherActivity` replaces the system icon view just before the 150 ms fade with an ordinary
+  full-screen `ImageView` carrying the opaque `@color/night` background and the centered `@drawable/splash`
+  bitmap — the same image as the launcher's own splash view — so one normal view hierarchy fades
+  pixel-identically over the local view and the center brightness stays flat. Do not go back to holding the
+  system splash until Chrome covers it (the 2.8.0 / 17300 attempt, reverted in #779): that removed the
+  launcher's own visible splash view and relied on Chrome accepting the transferred splash image, which
+  Chrome refused here (`Failed to transfer splash image`).
 - **The window opens over the first ~300 ms of the animation** (the system's launch transition), so
   the animation starts 120 ms late: the first beat would be played to nobody. Tuned by eye on the
   emulator; worth one look on the phone.
@@ -353,7 +364,7 @@ Not checked: a real phone, a verified origin, signed-in screens (voice messages,
 The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
 listing images (`docs/play/`, subject to owner review), the listing texts and
 the App content answers (below), and the public deletion page `/delete-account` the Data safety form
-asks for (`docs/legal-checklist.md`). The shell is at `1.72.1` (`versionCode` 17202).
+asks for (`docs/legal-checklist.md`). The shell is at `1.73.0` (`versionCode` 17301).
 
 ### The tracks, and the 12 testers
 
@@ -402,7 +413,7 @@ earning money: re-declare if the app ever does (affiliate links, #213).
    reset in Play Console → App integrity; a new app is not needed.
 3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
    accept the declarations.
-4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.72.1-17202.aab`
+4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.73.0-17301.aab`
    (and the APK for sideloading).
 5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
    `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →

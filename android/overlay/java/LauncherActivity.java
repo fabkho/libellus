@@ -7,7 +7,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.window.SplashScreenView;
 
 import androidx.browser.customtabs.CustomTabsClient;
@@ -28,7 +31,9 @@ import java.time.Instant;
  * the launcher icon waits for it: the splash is kept up until the animation has played (the exit
  * listener below), warming Chrome up meanwhile, and only then is the Trusted Web Activity started.
  * The system splash stays up until the launcher's own splash view has drawn too, then fades into it,
- * so the handover is invisible instead of showing a blank frame.
+ * so the handover is invisible instead of showing a blank frame. Before the fade its animated icon view
+ * is replaced by a plain ImageView of the same splash bitmap, so one view hierarchy fades and the glow
+ * does not double-composite.
  * A start with a link, a shortcut or a share (the intent carries data or extras) does not wait.
  */
 public class LauncherActivity
@@ -148,7 +153,39 @@ public class LauncherActivity
             return;
         }
         mSplashCleared = true;
+        flattenSplashIcon(view);
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         view.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction(mRemoveSplash).start();
+    }
+
+    /**
+     * Replaces the system splash's icon (the translucent SurfaceView hosting the animated vector on
+     * Android 12+) with an ordinary ImageView drawing the same bitmap as the launcher's own splash view.
+     * SplashScreenView.setAlpha() multiplies a SurfaceView's alpha separately, so cross-fading that
+     * animated glow over the identical static glow double-composites it. One ordinary view hierarchy
+     * (opaque night room + mark/glow) fades over the local bitmap exactly.
+     */
+    private void flattenSplashIcon(SplashScreenView view) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        ImageView flat = new ImageView(this);
+        flat.setLayoutParams(params);
+        flat.setBackgroundColor(getColor(R.color.night));
+        flat.setScaleType(ImageView.ScaleType.CENTER);
+        flat.setImageResource(R.drawable.splash);
+        View oldIcon = view.getIconView();
+        if (oldIcon == null) {
+            view.addView(flat, params);
+            return;
+        }
+        ViewGroup parent = (ViewGroup) oldIcon.getParent();
+        if (parent == null) {
+            view.addView(flat, params);
+            return;
+        }
+        int index = parent.indexOfChild(oldIcon);
+        parent.removeView(oldIcon);
+        parent.addView(flat, Math.min(index, parent.getChildCount()), params);
     }
 
     private void removePreDrawListener() {
