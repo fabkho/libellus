@@ -750,7 +750,7 @@ useModalLayer(modalOpen, {
 .comic-error {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
+  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + 16px - var(--viewport-pan, 0px));
   transform: translateX(-50%);
   z-index: 3;
   display: flex;
