@@ -1,4 +1,4 @@
-# The Android app (Trusted Web Activity, sideloaded APK; Google Play prepared)
+# The Android app (Trusted Web Activity, sideloaded APK; Google Play testing)
 
 BetterReads on Android is a **Trusted Web Activity** (TWA, issue #90): a small Android app,
 `de.betterreads.app`, that opens https://betterreads.de in Chrome full screen, without Chrome's
@@ -6,10 +6,12 @@ address bar. It is the same web app from the same deploy: a change to the websit
 Android app the moment Cloudflare Pages has it, with no app update. Only what the shell itself
 carries (name, icons, colours, splash, shortcuts, share target, package, version) needs a new build.
 
-Today it is installed **by hand** (an APK from the owner's Mac); there is no Play Console yet. The Play
-side (issue #90) is prepared below: the owner's steps, the tracks, the listing texts, the App content
-and Data safety answers, and the images in `docs/play/`. iOS stays a PWA.
-The package id is **not final until a Play release**: an id, once on Play, is for good.
+Today it is installed **by hand** (an APK from the owner's Mac) or from Google Play testing. The Play
+Console is set up (checked 27 Dec 2026): the app *BetterReads* (`de.betterreads.app`) is published to
+internal testing and closed testing (Alpha) with `16802 (1.68.2)`, and the store listing and App content
+are approved. Production is not available yet. The Play side (issue #90) below records the tracks, the
+listing texts, the App content and Data safety answers, and the images in `docs/play/`. iOS stays a PWA.
+The package id is `de.betterreads.app` on Play: an id, once on Play, is for good.
 
 What the shell adds over the PWA installed from Chrome:
 
@@ -24,7 +26,8 @@ What the shell adds over the PWA installed from Chrome:
   shortcuts are on a long press; the app survives clearing Chrome's data.
 
 What it is **not**: not a second codebase (no WebView, no native screens), not offline by itself (the
-service worker and storage are Chrome's, as for the PWA), not on any store, not for iOS. It needs
+service worker and storage are Chrome's, as for the PWA), not on a public store yet (internal and closed
+testing only), not for iOS. It needs
 Chrome (or another TWA-capable browser) on the phone. It does not update itself: a new shell is a new
 APK; the web app updates as ever.
 
@@ -162,8 +165,8 @@ again with `keytool -list -v -keystore ~/.android-keys/betterreads-upload.jks -a
 (JDK 17's `keytool`).
 
 **Lose the key and the sideloaded app can no longer be updated in place**: a new key means uninstalling
-and installing again, and a new fingerprint in `assetlinks.json`. Once the app is enrolled in Google
-Play's App Signing, the same key is the *upload* key; Play signs what people install with its own key,
+and installing again, and a new fingerprint in `assetlinks.json`. The app is enrolled in Google Play's
+App Signing: the same key is the *upload* key; Play signs what people install with its own key,
 whose fingerprint goes into `assetlinks.json` next to this one, and a lost upload key can be reset in
 Play Console (App integrity) without publishing a new app. An APK from this key cannot be updated in
 place by the Play build (and the other way round).
@@ -178,7 +181,7 @@ Nothing of the key is ever committed: `.gitignore` refuses `*.jks`, `*.keystore`
 
 The APK is `~/Downloads/BetterReads-<version>.apk` after `build-release.sh` (also in
 `/tmp/betterreads-android-release/`, next to the AAB). **The full-screen app needs
-`assetlinks.json` live** (next section; the upload-key entry is live today), so install after the web app is deployed.
+`assetlinks.json` live** (next section; the upload-key and Play entries are live today), so install after the web app is deployed.
 
 1. Check the file you carry: `shasum -a 256 BetterReads-1.38.0.apk`
    (`73c90e206becfaa45c08ad889cdec5808602ae464148865bbcd02eb51fb34bb4` for the first build, 1.38.0) and, optional,
@@ -235,10 +238,9 @@ about the app's package and key, not a host, and the app opens `https://betterre
 
 The file has to come back from https://betterreads.de/.well-known/assetlinks.json with status 200,
 `Content-Type: application/json` and **no redirect**. `web/public/_headers` sets the type and an hour's
-cache; `nuxt generate` copies both into `.output/public/`. **The live site serves it today** (checked
-20 Dec 2026: `200 application/json` with the upload key's fingerprint below), so the sideloaded APK is
-verified. After Play App Signing enrollment, step 7 below adds the Play app signing key's fingerprint;
-until that entry is live the Play-installed app opens with Chrome's address bar.
+cache; `nuxt generate` copies both into `.output/public/`. **The live site serves all four fingerprints
+today** (checked 27 Dec 2026: `200 application/json`, no redirect; the list matches Play Console), so the
+sideloaded APK and the Play-installed app are verified.
 
 ### Owner steps
 
@@ -367,12 +369,26 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 
 Not checked: a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB. On a real phone only the splash handover was checked (`1.73.0` / `17301`); the other rows above are emulator-only, and `1.75.0` (`17500`, with 2.8.0) is emulator-verified only so far.
 
-## Google Play (prepared, not yet started)
+## Google Play (internal and closed testing; production not available yet)
 
-The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
-listing images (`docs/play/`, subject to owner review), the listing texts and
-the App content answers (below), and the public deletion page `/delete-account` the Data safety form
-asks for (`docs/legal-checklist.md`). The shell is at `1.75.0` (`versionCode` 17500), a candidate/test build on top of the verified `1.73.0` (`17301`).
+Play Console is set up (checked 27 Dec 2026): developer account `7923374845440766123`, app
+*BetterReads* (`de.betterreads.app`, `4976231062422956795`). Publishing overview: no unpublished
+changes and nothing under review; last published 27 December 2026. Store listing and App content are
+approved; the listing images are in `docs/play/`, the texts and answers below.
+
+| Track | Status on 27 Dec 2026 |
+| --- | --- |
+| **Internal testing** | Active: `16802` (`1.68.2`), available to internal testers, published 26 Dec 21:27. |
+| **Closed testing** (Alpha) | Active: `16802` (`1.68.2`), updated 27 Dec 2026. |
+| **Production** | Inactive: production access blocked, 0 testers opted in. Needs the closed-test gate below (at least 12 testers opted in for 14 days). |
+
+The latest committed shell in the repository is `1.75.0` (`versionCode` 17500), a candidate/test build on
+top of the verified `1.73.0` (`17301`, splash handover verified on the owner's phone, see below), with
+`androidbrowserhelper` 2.8.0 restored. `17500` merged in #784 and the test release `android-1.75.0-17500`
+is published; it is emulator-verified only and needs a real-phone check. The published README link still
+points at `android-1.73.0-17301`. Play still holds `16802` (`1.68.2`) on both tracks: the newer AABs,
+including `17500`, have not been uploaded yet. The public deletion page `/delete-account` is live
+(`docs/legal-checklist.md`).
 
 ### The tracks, and the 12 testers
 
@@ -410,45 +426,46 @@ of the owner is published. A trader on a personal account would have to show a *
 address on the listing** (to everyone from 1 Mar 2027). Google forbids declaring non-trader while
 earning money: re-declare if the app ever does (affiliate links, #213).
 
-### Owner's steps, once
+### Owner's steps
 
-1. **Account**: https://play.google.com/console/signup — personal, the one-off **$25**, identity
-   verification with an ID document, and the Play Console app on an Android phone to confirm it. Allow
-   a few days. Answer the trader question **non-trader**.
-2. **Back up the key** — **done** (19 Dec 2026): item "Libellus – Android upload key (BetterReads)" in
-   Bitwarden, password in the password field, `.jks` as base64 in the notes (docs "Signing" above).
-   The same key is the upload key. After Play App Signing enrollment (step 5) a lost upload key can be
-   reset in Play Console → App integrity; a new app is not needed.
-3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
-   accept the declarations.
-4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.75.0-17500.aab`
-   (and the APK for sideloading).
-5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
-   `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
-   *Review release* → *Start rollout*. (For production: the same into *Closed testing*.)
-6. **The app signing key's fingerprint**: *Mit Google Play geschützt* → *Google Play Store-Schutz* →
-   *Releases mit Play App-Signatur* (the former App-Integrität page moved there, 2026) → copy the **App
-   signing key certificate SHA-256** — **all** keys shown when the app is hybrid-signed (up to three).
-7. **assetlinks.json**: add that fingerprint — or those fingerprints — to
-   `web/public/.well-known/assetlinks.json` next to the upload key's entry, merge, let Pages deploy, check
-   as in *Digital Asset Links*. Until it is live the Play-installed app opens with Chrome's address bar
-   (the sideloaded APK is signed with the upload key and stays verified by the first entry). Done for all
-   three Play keys on 26 Dec 2026 (the page's Digital Asset Links snippet carries the older-device classical
-   one; the *Klassischer Schlüssel* row is the new classical key, the other row the post-quantum one).
-8. **Testers**: *Internal testing* → *Testers* → create the email list (up to 100 Google accounts), save,
-   send the opt-in link. Each opens it on the phone signed in with that account and installs from Play.
-   Give them invite codes (`docs/OWNER.md`, the Waitlist screen) — BetterReads needs one to sign up.
-9. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
+Done (checked 27 Dec 2026): the developer account (personal, $25, identity verification), the app
+*BetterReads* (`4976231062422956795`), the upload key backup in Bitwarden (19 Dec 2026), the store
+listing and App content (approved), Google-generated Play App Signing keys with all three certificates
+in `assetlinks.json` (added 26 Dec 2026; live and matching Play Console), and the first release `16802`
+(`1.68.2`) on internal testing (published 26 Dec 21:27) and closed testing Alpha (updated 27 Dec 2026).
+No unpublished changes and nothing under review.
+
+Remaining:
+
+1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.75.0`
+   (`17500`), a candidate/test build on top of the verified `1.73.0` (`17301`), neither uploaded yet.
+   After a web release run `android/scripts/regenerate.sh`, commit, then
+   `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-<version>-<code>.aab`
+   (and the APK for sideloading). In Play Console: *Test and release* → *Testing* → *Closed testing* →
+   *Alpha* (and *Internal testing* for internal testers) → *Create new release* → upload the `.aab`,
+   release notes, *Save* → *Review release* → *Start rollout*. Wait for Google's review of the release
+   (a first release on a track, or any reviewed release, can take time; later updates are normally
+   instant). Upload manually in Play Console, or through a Play Developer API service account when one
+   is configured: none exists today (`~/.config/betterreads-play/service-account.json` is missing).
+2. **Testers**: *Internal testing* → *Testers* and *Closed testing* → *Testers* → add the email list
+   (up to 100 Google accounts) or Google Group, save, send the opt-in link. Each tester opens it on the
+   phone signed in with that account, taps *Become a tester* and installs from Play. Give them invite
+   codes (`docs/OWNER.md`, the Waitlist screen) — BetterReads needs one to sign up. Closed testing Alpha
+   currently has **0 testers opted in**; for the production path recruit about 15 and have them stay
+   opted in continuously for 14 days.
+3. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
    `https://betterreads.de/book/<id>` link opening in the app, signing in (invite code + mailed code),
-   a voice note (microphone prompt), the import's push notification.
-10. **Production, later**: run the closed test (≈15 testers, 14 days, really using the app), *Apply for
-    production*, answer the form (how hard testers were to find, what they used, a summary of their
-    feedback). Then *Production* → create the release. *App access* for the reviewers: the dedicated
-    reviewer sign-in described under App content below (a mailbox they can open plus an invite code, not
-    an invite code alone).
+   a voice note (microphone prompt), the import's push notification. The splash handover was verified on
+   the owner's phone in `1.73.0` (`17301`); `1.75.0` (`17500`) is emulator-verified only so far, and the
+   other checks above are emulator-only.
+4. **Production, later**: once the closed test has at least 12 testers opted in continuously for the
+   previous 14 days, *Apply for production* on the Dashboard and answer the form (how hard testers were
+   to find, what they used, a summary of their feedback). Then *Production* → create the release.
+   *App access* for the reviewers: the dedicated reviewer sign-in described under App content below
+   (a mailbox they can open plus an invite code, not an invite code alone).
 
 Every later release: `android/scripts/regenerate.sh` (after a web release), commit,
-`build-release.sh`, *Create new release* on the track, upload. Fingerprints do not change.
+`build-release.sh`, *Create new release* on the track, upload (or via a service account when one is configured; none yet). Fingerprints do not change.
 
 ### Store listing
 
