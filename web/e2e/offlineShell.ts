@@ -17,7 +17,7 @@ export async function keepShell(page: Page, baseURL: string) {
   let appPage: Kept | undefined
   let offline = false
   await page.route(
-    (url) => url.origin === origin,
+    (url) => /^https?:$/.test(url.protocol) && url.origin === origin,
     async (route) => {
       const request = route.request()
       if (offline) {
