@@ -23,6 +23,58 @@ async function logPages(page: Page, value: number) {
   await expect(page.getByTestId('progress')).toBeHidden()
 }
 
+test('stats arriving after the greeting hold their line and move nothing below it', async ({ page: initial }) => {
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const statsRequest = '**/rest/v1/rpc/home_reading_stats*'
+  await initial.context().route(statsRequest, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    await held
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, accept-profile',
+      },
+      // What home_reading_stats returns for a member who logged 12 pages today and nothing else.
+      body: JSON.stringify({
+        pages_today: 12,
+        streak_days: 0,
+        finished_today: 0,
+        goal_pages: null,
+        pages_this_week: 12,
+        goal_weekly_pages: null,
+        books_this_year: 0,
+        goal_yearly_books: null,
+      }),
+    }).catch(() => {})
+  })
+  const member = await signedIn(initial)
+  const library = createLibrary(member.client)
+  const today = utcToday()
+  const entry = await library.addToLibrary(dayBook('Reserved for the stats', 300), { status: 'reading', startedOn: today })
+  expect(entry.error).toBeNull()
+
+  try {
+    const page = await reopen(initial)
+    const reading = page.getByTestId('home.reading')
+    await expect(page.getByTestId('home.readingCard')).toHaveCount(1)
+    await expect(page.getByTestId('home.stats')).toHaveCount(0)
+    const before = (await reading.boundingBox())!
+    expect(before).not.toBeNull()
+    release()
+    await expect(page.getByTestId('home.stats')).toHaveText('12 pages logged today')
+    const after = (await reading.boundingBox())!
+    expect(after.y).toBe(before.y)
+  } finally {
+    release()
+    await initial.context().unroute(statsRequest)
+  }
+})
+
 test('an optional goal follows pages logged on Home and can be turned off', async ({ page: initial }) => {
   const member = await signedIn(initial)
   const library = createLibrary(member.client)

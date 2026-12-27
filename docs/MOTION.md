@@ -503,6 +503,12 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   load", "No other editions found") is a `UiReveal`, so it opens and closes its room too. A sheet
   that opens again starts its list afresh, without animating out what it kept while it slid away.
   Reduce Motion: the list simply changes (checked by eye; no flow).
+- **Reading stats.** The quiet line under Home's greeting (`HomeReadingStats`) is there from the first
+  frame in its one-line height (`text-footnote`'s line height, an invisible `aria-hidden` placeholder when
+  there are no stats), so the Currently reading cards and everything below the header never move when the
+  stats arrive. The labels fade in and rise the last `xs` over `standard` on the `standard` curve, each a
+  `quick` behind the one before; a header that opens with them already there (a tab switch back to Home)
+  shows them at rest. Reduce Motion: no travel and no wait; the labels simply appear.
 - **Tally mark.** A finish adds a mark to Home's tally: it fades in at full lamp with its glow and
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.
