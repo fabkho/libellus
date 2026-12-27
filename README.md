@@ -7,6 +7,8 @@ A calm, mobile-first book tracker you install from the home screen: search a boo
 
 **Android app:** [Download the signed APK](https://github.com/fabkho/libellus/releases/tag/android-1.72.1-17202).
 
+**Android gesture bar:** until Chrome enables TWA edge-to-edge by default, the app leaves the gesture bar strip below the content. To let it draw under the bar now, open `chrome://flags/#web-app-short-edges-cutout-mode` in Chrome, choose **Enabled (Standalone and TWA also enabled)**, tap **Relaunch**, then force-stop and reopen BetterReads. This is an experimental Chrome flag; reset it to Default on the same page to undo.
+
 ![BetterReads on a phone: Home in the light theme, a Book and the Profile in the dark theme](docs/images/hero.jpg)
 
 ## What it does
