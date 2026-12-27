@@ -75,6 +75,63 @@ test('stats arriving after the greeting hold their line and move nothing below i
   }
 })
 
+test('the delayed tally goal caption keeps its line and moves nothing below the tally', async ({ page: initial }) => {
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const statsRequest = '**/rest/v1/rpc/home_reading_stats*'
+  await initial.context().route(statsRequest, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    await held
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, accept-profile',
+      },
+      // One book read this year and a yearly goal of two.
+      body: JSON.stringify({
+        pages_today: 0,
+        streak_days: 0,
+        finished_today: 0,
+        goal_pages: null,
+        pages_this_week: 0,
+        goal_weekly_pages: null,
+        books_this_year: 1,
+        goal_yearly_books: 2,
+      }),
+    }).catch(() => {})
+  })
+  const member = await signedIn(initial)
+  const library = createLibrary(member.client)
+  const today = utcToday()
+  const finished = await library.addToLibrary(dayBook('Goal tally book', 200), { status: 'finished', startedOn: today, endedOn: today })
+  expect(finished.error).toBeNull()
+  const want = await library.addToLibrary(dayBook('Under the tally', 180), { status: 'want_to_read' })
+  expect(want.error).toBeNull()
+
+  try {
+    const page = await reopen(initial)
+    await expect(page.getByTestId('home.tallyCount')).toHaveText('1')
+    await expect(page.getByTestId('home.tallyGoal')).toHaveCount(0)
+    const upNext = page.getByTestId('home.upNext')
+    await expect(upNext).toBeVisible()
+    const before = (await upNext.boundingBox())!
+    expect(before).not.toBeNull()
+    release()
+    const tallyGoal = page.getByTestId('home.tallyGoal')
+    await expect(tallyGoal).toHaveText('Goal 2 books · 1 to go')
+    await expect(tallyGoal).toHaveAttribute('data-goal-state', 'progress')
+    const after = (await upNext.boundingBox())!
+    expect(after.y).toBe(before.y)
+  } finally {
+    release()
+    await initial.context().unroute(statsRequest)
+  }
+})
+
 test('an optional goal follows pages logged on Home and can be turned off', async ({ page: initial }) => {
   const member = await signedIn(initial)
   const library = createLibrary(member.client)
