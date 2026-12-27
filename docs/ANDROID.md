@@ -72,6 +72,23 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
   `.epub` is an extension, not a MIME type (the install fails with `MalformedMimeTypeException`);
   `patch-project.mjs` removes it. `application/epub+zip` stays.
 
+### Android gesture bar (edge-to-edge)
+
+- Chrome owns the TWA window: the content is padded away from the navigation bar unless Chrome's
+  `WebAppShortEdgesCutoutMode` feature is enabled.
+- That feature is default-off in Chromium, with both parameters `enable_standalone` and `enable_twa`
+  default-off; a standalone TWA therefore needs both. Chromium issue
+  https://issues.chromium.org/issues/566271943 tracks TWA support.
+- Chrome 156 fixed the navigation-bar colour / 3-button contrast regression (`android-browser-helper`
+  issue #636, closed), but still keeps TWAs and WebAPKs on the padded layout.
+- Opt-in on a phone: Chrome → `chrome://flags/#web-app-short-edges-cutout-mode` → **Enabled (Standalone
+  and TWA also enabled)** → **Relaunch** Chrome → force-stop and reopen BetterReads. The site already
+  declares `viewport-fit=cover` (`web/nuxt.config.ts`) and uses `env(safe-area-inset-*)`
+  (`web/app/assets/css/main.css`), so no web change is needed. Experimental, owner-confirmed on his Android
+  phone; reset the flag to Default to undo.
+- No default rollout date or milestone is claimed. Until Chrome enables the feature by default, the only
+  automatic-for-everyone option would be replacing the TWA with a WebView shell.
+
 ### Changing the address
 
 `android/origin.txt` is the only place: `android/scripts/regenerate.sh` rewrites the host, start URL,
