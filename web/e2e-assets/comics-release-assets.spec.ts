@@ -80,7 +80,7 @@ async function closure(rootPath: string, roots: string[]): Promise<string[]> {
 
 function assertNoComicIn(paths: string[], bodies: Map<string, string>, label: string) {
   for (const path of paths) {
-    expect(path, `${label}: comic asset name in closure`).not.toMatch(/\/(?:comic-[^/]+\.(?:js|css)|comic-[a-z]+-worker-[^/]+\.js|pdfjs\/)/)
+    expect(path, `${label}: comic asset name in closure`).not.toMatch(/\/(?:comic-[^/]+\.(?:js|css)|comic-[a-z]+-worker-[^/]+\.js|comicWorker-[^/]+\.js|pdfjs\/)/)
     const body = bodies.get(path)
     if (!body) continue
     expect(body, `${label}: comic/PDF.js marker in ${path}`).not.toMatch(/PDFDataRangeTransport|pdfjsVersion|__LIBELLUS_COMIC_MANIFEST__|libellus-comic-/)
@@ -95,7 +95,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
 
   const listed = fileList(root)
   expect(listed).toContain('/sw.js')
-  expect(html).not.toMatch(/\/_nuxt\/comic-|\/pdfjs\//)
+  expect(html).not.toMatch(/\/_nuxt\/comic|\/pdfjs\//)
 
   // Entry JS closure: scripts and modulepreload chunks referenced by index.html, followed statically.
   const entryRoots = [...html.matchAll(/(?:src|href)="(\/_nuxt\/[^"]+\.js)"/g)].map((m) => new URL(m[1]!, 'http://build.invalid').pathname)
@@ -103,7 +103,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   const entryClosure = await closure(root, entryRoots)
   const entryBodies = new Map(await Promise.all(entryClosure.map(async (path) => [path, await readFile(join(root, path.slice(1)), 'utf8')] as const)))
   assertNoComicIn(entryClosure, entryBodies, 'entry')
-  expect(entryClosure.some((path) => /comic-|pdfjs\//.test(path))).toBe(false)
+  expect(entryClosure.some((path) => /\/comic|pdfjs\//.test(path))).toBe(false)
 
   // Prose `ebook-reader` closure: no comic shared/format code, worker or helper.
   const prose = listed.filter((path) => /^\/_nuxt\/ebook-reader\.[^/]+\.js$/.test(path))
@@ -111,7 +111,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   const proseClosure = await closure(root, prose)
   const proseBodies = new Map(await Promise.all(proseClosure.map(async (path) => [path, await readFile(join(root, path.slice(1)), 'utf8')] as const)))
   assertNoComicIn(proseClosure, proseBodies, 'prose reader')
-  expect(proseClosure.some((path) => /comic-|pdfjs\//.test(path))).toBe(false)
+  expect(proseClosure.some((path) => /\/comic|pdfjs\//.test(path))).toBe(false)
 
   // Workbox precache: none of the comic groups, workers or the PDF.js helper tree is precached.
   const fileSet = new Set(listed.map((path) => path.slice(1)))
@@ -119,7 +119,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   expect(precache.length).toBeGreaterThan(0)
   const precachedPaths = precache.map((entry) => `/${precacheFile(entry.url, fileSet)}`)
   for (const path of precachedPaths) {
-    expect(isComicAssetName(path) || path.startsWith('/pdfjs/'), `precache holds comic asset ${path}`).toBe(false)
+    expect(isComicAssetName(path) || path.startsWith('/pdfjs/') || /\/comicWorker-[^/]+\.js$/.test(path), `precache holds comic asset ${path}`).toBe(false)
   }
   for (const path of precachedPaths.filter((p) => /\.(?:js|css)$/.test(p))) {
     const body = await readFile(join(root, path.slice(1)), 'utf8')
@@ -186,7 +186,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
     const requests: string[] = []
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname
-      if (path.startsWith('/_nuxt/comic-') || path.startsWith('/pdfjs/')) requests.push(path)
+      if (path.startsWith('/_nuxt/comic') || path.startsWith('/pdfjs/')) requests.push(path)
     })
     const response = await page.goto(`http://127.0.0.1:${port}/sign-in`)
     expect(response?.status()).toBe(200)
@@ -210,7 +210,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
     })
     expect(cached.filter((entry) => entry.path === 'comic-cache-present')).toEqual([])
     for (const entry of cached) {
-      expect(isComicAssetName(entry.path) || entry.path.startsWith('/pdfjs/'), `Workbox cache has ${entry.path}`).toBe(false)
+      expect(isComicAssetName(entry.path) || entry.path.startsWith('/pdfjs/') || /\/comicWorker-[^/]+\.js$/.test(entry.path), `Workbox cache has ${entry.path}`).toBe(false)
       expect(entry.status).toBe(200)
     }
     expect(requests).toEqual([])

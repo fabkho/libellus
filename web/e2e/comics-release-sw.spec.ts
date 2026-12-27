@@ -75,7 +75,7 @@ test('the EPUB-only path requests no comic/PDF.js asset and the Workbox precache
   const comicRequests: string[] = []
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname
-    if (path.startsWith('/_nuxt/comic-') || path.startsWith('/pdfjs/')) comicRequests.push(path)
+    if (path.startsWith('/_nuxt/comic') || path.startsWith('/pdfjs/')) comicRequests.push(path)
   })
   const member = await signedIn(page)
   await activated(page)
