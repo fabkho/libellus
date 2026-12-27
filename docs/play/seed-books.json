@@ -119,18 +119,6 @@
       "Philip K. Dick"
     ],
     "coverUrl": "https://covers.openlibrary.org/b/id/10507192-L.jpg",
-    "buddyEdition": {
-      "isbn10": "0586037160",
-      "isbn13": "9780586037164",
-      "coverUrl": "https://covers.openlibrary.org/b/id/382147-L.jpg",
-      "coverColors": {
-        "dominant": "#586858",
-        "secondary": "#efcd92"
-      },
-      "openLibraryEditionKey": "OL7882699M",
-      "pageCount": 192,
-      "year": 1973
-    },
     "coverColors": {
       "dominant": "#dcd9ab",
       "secondary": "#fcfcfa"

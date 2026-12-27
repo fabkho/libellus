@@ -24,7 +24,6 @@ const require = createRequire(new URL('../../web/package.json', import.meta.url)
 const sharp = require('sharp') as typeof import('sharp')
 type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey' | 'openLibraryWorkKey'> & {
   coverUrl: string
-  buddyEdition?: Pick<BookSnapshot, 'isbn10' | 'isbn13' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey'> & { coverUrl: string }
   publisherCoverUrl?: string
   status: AddWith['status']
   genres?: GenreId[]
@@ -35,8 +34,7 @@ type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount'
 const books: Book[] = JSON.parse(readFileSync(new URL('../../docs/play/seed-books.json', import.meta.url), 'utf8'))
 const covers: Record<string, string> = {}
 mkdirSync(join(work, 'covers'), { recursive: true })
-const editions = books.flatMap(book => book.buddyEdition ? [book, { ...book, ...book.buddyEdition }] : [book])
-for (const { coverUrl, publisherCoverUrl, title } of editions) {
+for (const { coverUrl, publisherCoverUrl, title } of books) {
   assert(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-L\.jpg$/.test(coverUrl), title)
   // The local catalogue accepts Open Library addresses. Serve the publisher's matching jacket
   // from the cache where the Open Library edition has different artwork.
@@ -85,11 +83,9 @@ async function member(name: string) {
 async function shelve(user: TestMember, title: string, override?: AddWith) {
   const book = books.find(b => b.title === title)
   assert(book, `No fixture for ${title}`)
-  const { status, rating, startedAgo, endedAgo, genres, buddyEdition, ...base } = book
-  // Only the Home member uses the selected buddy edition. Friends keep their own editions.
-  const edition = { isbn10: null, isbn13: null, ...base, ...(user === ada ? buddyEdition : {}) }
+  const { status, rating, startedAgo, endedAgo, genres, ...edition } = book
   const added = await createLibrary(user.client).addToLibrary({
-    ...edition, source: 'openlibrary', appleId: null, description: null,
+    ...edition, source: 'openlibrary', appleId: null, isbn10: null, isbn13: null, description: null,
     language: title.startsWith('Harry Potter') ? 'de' : 'en', publisher: null, coverThumbhash: null,
   }, override ?? {
     status, rating,
@@ -165,4 +161,4 @@ await startRoom(ada, buddyBook, 'Did you notice the ads at the start of each cha
 await startRoom(readerAccount, detail, 'Shall we compare maps on Sunday?', 'Yes! I’m still counting the staircases.')
 const seed: Seed = { covers, detail, reader: reader.book.id, readerEntry: reader.id, viewer: ada.email, readerEmail: readerAccount.email }
 writeFileSync(join(work, 'seed.json'), JSON.stringify(seed))
-console.log(`Play fixture ready: ${editions.length} editions, ${Object.keys(covers).length} covers, five invented members.`)
+console.log(`Play fixture ready: ${books.length} editions, ${Object.keys(covers).length} covers, five invented members.`)

@@ -453,8 +453,9 @@ pnpm tsx ../android/scripts/play-compose.mts
 - **Seed** creates invented members, friends, notes and two buddy reads using `docs/play/seed-books.json`.
   The first 26 titles are finished picks in descending star order (ratings in quarter stars), then
   the reader excerpt. The invented shelves reuse these picks for other states, including *Stoner*
-  as Home’s only current read and *Ubik* (ISBN 0586037160) for its buddy read. The *Piranesi* buddy
-  read belongs to the book-detail account. Dates are days before today (UTC). The script caches the covers in
+  as Home’s only current read. Home’s buddy read and Mira’s Friends entry share the same *Ubik*
+  cover. The *Piranesi* buddy read belongs to the book-detail account. Dates are days before
+  today (UTC). The script caches the covers in
   `/tmp/betterreads-play/covers/` and builds a public-domain excerpt of Franz Kafka’s *The Metamorphosis*
   ([Ian Johnston’s translation](https://www.kafka.org/translations/english/the-metamorphosis-transl-ian-johnston/),
   part I). Book details, the reader and Search use a separate fixture account so synced progress never adds

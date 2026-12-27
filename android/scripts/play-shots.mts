@@ -21,7 +21,7 @@ export const shots: Shot[] = [
       const buddy = page.getByTestId('home.togetherRow')
       await buddy.waitFor()
       assert.match(await buddy.innerText(), /Ubik/)
-      assert.match(await buddy.locator('[data-cover] img:not([aria-hidden])').getAttribute('src') ?? '', /\/382147-[SML]\.jpg/)
+      assert.match(await buddy.locator('[data-cover] img:not([aria-hidden])').getAttribute('src') ?? '', /\/10507192-[SML]\.jpg/)
     },
   },
   {
