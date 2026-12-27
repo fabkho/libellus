@@ -107,10 +107,11 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.72.1`, versionCode
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.72.1`, base versionCode
   `1·10000 + 72·100 + 1 = 17201`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
+  The current shell is that second APK of `1.72.1` (`17202`).
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -281,8 +282,13 @@ a phone, so only the shape matters):
   window then covers it. Without more, the splash was on screen about 0.35 s and the 1000 ms animation
   never finished. The shell's `LauncherActivity` therefore **keeps the splash up until the animation has
   played** (the splash screen exit listener), warms Chrome's process up meanwhile, and only then starts
-  the Trusted Web Activity. A start from a link, a shortcut or a share does not wait (its intent carries
-  data or extras). Cost: up to about 0.8 s on top of the launch (the splash window measured 0.8 s on
+  the Trusted Web Activity. The system splash is cross-faded out over 150 ms and removed only once
+  the launcher's own splash view (`drawable/splash.png`) has drawn its first frame, via a pre-draw
+  listener on the decor view with a 250 ms failsafe: removing it right after `launchTwa()` left 1–2
+  blank night-room frames between the animated splash and the static one (~33 ms at 60 fps; frames at
+  1.741–1.759 s, static logo from 1.776 s), which on a phone looked like the logo blinking. A start
+  from a link, a shortcut or a share does not wait (its intent carries data or extras). Cost: up to
+  about 0.8 s on top of the launch (the splash window measured 0.8 s on
   the emulator); the page's first paint did not move beyond the noise between runs (4.8 s both
   ways, cold Chrome, slow emulator), because Chrome starts during the splash instead of after it. To trade
   the animation for speed, make `shouldLaunchImmediately` in `overlay/java/LauncherActivity.java` return `true`.
@@ -330,7 +336,7 @@ Not checked: a real phone, a verified origin, signed-in screens (voice messages,
 The app is on no store. Everything but the owner's account is ready: the AAB (`build-release.sh`), the
 listing images (`docs/play/`, subject to owner review), the listing texts and
 the App content answers (below), and the public deletion page `/delete-account` the Data safety form
-asks for (`docs/legal-checklist.md`). The shell is at `1.72.1` (`versionCode` 17201).
+asks for (`docs/legal-checklist.md`). The shell is at `1.72.1` (`versionCode` 17202).
 
 ### The tracks, and the 12 testers
 
@@ -379,7 +385,7 @@ earning money: re-declare if the app ever does (affiliate links, #213).
    reset in Play Console → App integrity; a new app is not needed.
 3. **Create the app**: *Create app* → name *BetterReads*, default language English, *App*, *Free*,
    accept the declarations.
-4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.72.1-17201.aab`
+4. **Build the AAB**: `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-1.72.1-17202.aab`
    (and the APK for sideloading).
 5. **Upload**: *Test and release* → *Testing* → *Internal testing* → *Create new release* → upload the
    `.aab`, accept **Google-generated Play App Signing key** (the default), release notes, *Save* →
