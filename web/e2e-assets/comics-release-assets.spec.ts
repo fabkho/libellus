@@ -139,7 +139,24 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   }
   const manifestFiles = new Set(comic.files.map((file) => file.path))
   for (const path of precachedPaths) expect(manifestFiles.has(path), `${path} is both comic manifest and precache`).toBe(false)
-  const pdfHelpers = listed.filter((path) => path.startsWith('/pdfjs/'))
+  const pdfNotices = [
+    '/pdfjs/LICENSE',
+    '/pdfjs/cmaps/LICENSE',
+    '/pdfjs/iccs/LICENSE',
+    '/pdfjs/standard_fonts/LICENSE_FOXIT',
+    '/pdfjs/standard_fonts/LICENSE_LIBERATION',
+    '/pdfjs/wasm/LICENSE_JBIG2',
+    '/pdfjs/wasm/LICENSE_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_PDFJS_JBIG2',
+    '/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_QCMS',
+    '/pdfjs/wasm/LICENSE_PDFJS_QCMS',
+  ]
+  const pdfAll = listed.filter((path) => path.startsWith('/pdfjs/'))
+  expect(pdfAll).toEqual(expect.arrayContaining(pdfNotices))
+  expect(pdfAll.some((path) => /QUICKJS/i.test(path))).toBe(false)
+  expect(comic.files.some((file) => pdfNotices.includes(file.path))).toBe(false)
+  const pdfHelpers = pdfAll.filter((path) => !pdfNotices.includes(path))
   expect(pdfHelpers.length).toBeGreaterThan(100)
   expect(comic.files.filter((file) => file.path.startsWith('/pdfjs/')).map((file) => file.path).sort()).toEqual(pdfHelpers.sort())
   for (const file of comic.files) {
