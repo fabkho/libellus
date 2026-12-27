@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.77.0](https://github.com/fabkho/libellus/compare/v1.76.1...v1.77.0) (2026-12-27)
+
+
+### Features
+
+* **layout:** reveal page content on first load ([ba6626d](https://github.com/fabkho/libellus/commit/ba6626d02270657522a54e5c375fdf27e155ff48))
+
 ## [1.76.1](https://github.com/fabkho/libellus/compare/v1.76.0...v1.76.1) (2026-12-27)
 
 
