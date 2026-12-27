@@ -578,7 +578,7 @@
     "noResultsHint": "Check the spelling, or search the ISBN of the edition you hold. Or add it by hand; books you add yourself stay private.",
     "failedTitle": "Search isn't working right now",
     "failed": "Check your connection and try again.",
-    "hint": "Not the edition you hold? Search its ISBN.",
+    "hint": "Find your edition by ISBN.",
     "addManually": "Add manually",
     "otherEdition": "Other edition in your Library",
     "inLibrary": "In your Library",

@@ -268,8 +268,9 @@ watch(
       <li v-else-if="targetName" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.targetNote">
         {{ t('search.targetNote', { name: targetName }) }}
       </li>
-      <li v-else-if="!isbnQuery" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.hint">
-        {{ t('search.hint') }}
+      <li v-else-if="!isbnQuery" class="flex flex-col items-center gap-sm px-lg pt-xxl pb-md text-center text-caption text-ink-faint" data-testid="search.hint">
+        <UiIcon name="book" :size="20" />
+        <p>{{ t('search.hint') }}</p>
       </li>
     </ol>
     <p v-if="addError" class="px-md py-xs text-center text-caption text-error" role="alert" data-testid="search.addError">
@@ -306,8 +307,11 @@ watch(
   mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xxl));
 }
 
-/* Her own group stands apart from the results above it by a hairline (in a reversed list, above is the end). */
+/* Her own group stands apart from the results above it by a hairline (in a reversed list, above is the end).
+   The last result above it keeps `sm` of padding below its row so the hairline clears it; the group's own
+   `pt-ms` label padding sits under the line, leaving the same breathing room on both sides. */
 .own + li[data-near-key] {
+  padding-bottom: var(--spacing-sm);
   border-bottom: var(--stroke-hairline) solid var(--color-hairline);
 }
 
