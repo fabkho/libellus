@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.76.1](https://github.com/fabkho/libellus/compare/v1.76.0...v1.76.1) (2026-12-27)
+
+
+### Fixes
+
+* **android:** revert androidbrowserhelper to 2.7.4 after 17500 splash regression ([#791](https://github.com/fabkho/libellus/issues/791)) ([6a0cc94](https://github.com/fabkho/libellus/commit/6a0cc941460dafd18aec24c3bacb45bc9a3c5cef))
+* **home:** reserve tally goal caption line and animate it in ([d6766f8](https://github.com/fabkho/libellus/commit/d6766f8f852ed8b25ffd6f9d2f3d5783e605b757))
+* **home:** reserve tally goal line and animate it in ([66cdcc8](https://github.com/fabkho/libellus/commit/66cdcc8cfe8269b78f4b09d53ac8d48b0b3a5f70))
+
 ## [1.76.0](https://github.com/fabkho/libellus/compare/v1.75.1...v1.76.0) (2026-12-27)
 
 
