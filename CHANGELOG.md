@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.75.0](https://github.com/fabkho/libellus/compare/v1.74.0...v1.75.0) (2026-12-27)
+
+
+### Features
+
+* **home:** horizontal Accordion/Depth currently-reading gallery ([8b1f5c6](https://github.com/fabkho/libellus/commit/8b1f5c6f42debc2ec22b048f281ae03126d61b2d))
+* **home:** let the owner compare Accordion and Depth reading cards ([a661aee](https://github.com/fabkho/libellus/commit/a661aeedfdf5922f2861a4f059ce4cf3b6977f26))
+
+
+### Fixes
+
+* **android:** flatten the splash icon before the fade to kill the glow pulse ([#780](https://github.com/fabkho/libellus/issues/780)) ([a2a3a0d](https://github.com/fabkho/libellus/commit/a2a3a0d8864c93f02dcad73f9d9c7918193f3d07))
+
 ## [1.74.0](https://github.com/fabkho/libellus/compare/v1.73.0...v1.74.0) (2026-12-27)
 
 
