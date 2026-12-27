@@ -17,6 +17,7 @@ import {
   recordShell,
   shelveReading,
   showControls,
+  turnPage,
   unlinkComic,
   type LocalFileInput,
 } from './comicsRelease'
@@ -84,7 +85,7 @@ export async function releaseJourney(page: Page, baseURL: string, format: Releas
   // Read online, turn to page 2, close: exact local place saved, ordinary Library progress written once.
   await openComic(page, 3)
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   const key = placeKey(member.id, entry.id)
   await expect.poll(async () => (await localPlace(page, key))?.page ?? null).toBe(1)
@@ -98,7 +99,7 @@ export async function releaseJourney(page: Page, baseURL: string, format: Releas
   await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
   await showControls(page)
-  await page.getByTestId('comic.next').click()
+  await turnPage(page)
   await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 3 of 3')
   await expect.poll(async () => (await localPlace(page, key))?.page ?? null).toBe(2)
   await closeComic(page)

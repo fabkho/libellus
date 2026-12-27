@@ -20,8 +20,9 @@ export interface ComicReaderWords {
   direction: string
   directionLtr: string
   directionRtl: string
-  fitPage: string
-  fitWidth: string
+  keepAwake: string
+  keepAwakeOn: string
+  keepAwakeOff: string
   zoomLabel: string
   zoomIn: string
   zoomOut: string
@@ -85,8 +86,9 @@ export const COMIC_MESSAGE_KEYS = {
   direction: 'comics.direction.label',
   directionLtr: 'comics.direction.ltr',
   directionRtl: 'comics.direction.rtl',
-  fitPage: 'comics.fit.page',
-  fitWidth: 'comics.fit.width',
+  keepAwake: 'comics.awake',
+  keepAwakeOn: 'comics.awakeOn',
+  keepAwakeOff: 'comics.awakeOff',
   zoomLabel: 'comics.zoom.label',
   zoomIn: 'comics.zoom.in',
   zoomOut: 'comics.zoom.out',
@@ -165,8 +167,9 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   direction: 'Direction',
   directionLtr: 'Left to right',
   directionRtl: 'Right to left',
-  fitPage: 'Fit page',
-  fitWidth: 'Fit width',
+  keepAwake: 'Keep the screen on',
+  keepAwakeOn: 'While a PDF is open the screen stays on.',
+  keepAwakeOff: 'The screen turns off as usual.',
   zoomLabel: 'Zoom',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

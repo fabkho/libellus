@@ -3021,10 +3021,9 @@
       "ltr": "Links nach rechts",
       "rtl": "Rechts nach links"
     },
-    "fit": {
-      "page": "Ganze Seite",
-      "width": "Seitenbreite"
-    },
+    "awake": "Display anlassen",
+    "awakeOn": "Solange ein PDF offen ist, bleibt das Display an.",
+    "awakeOff": "Das Display schaltet sich wie gewohnt aus.",
     "zoom": {
       "label": "Zoom",
       "in": "Vergrößern",

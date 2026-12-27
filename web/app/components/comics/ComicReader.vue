@@ -10,7 +10,7 @@ import ComicPage from './ComicPage.vue'
 import ComicContents from './ComicContents.vue'
 import ComicSearch from './ComicSearch.vue'
 import { createComicReader, type ComicReaderOptions } from './reader'
-import type { ComicFit, ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
+import type { ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
 import { errorWords, formatComicWords, resolveComicWords, type ComicReaderWords } from './words'
 import { TAP_SLOP_PX, initialSurfaceReady, resolveTap } from './surface'
 
@@ -23,7 +23,6 @@ const props = withDefaults(
     initialOffsetFraction?: number
     initialRotation?: 0 | 90 | 180 | 270
     mode?: ComicMode
-    fit?: ComicFit
     direction?: ReadingDirection | null
     spread?: ComicSpreadMode
     coverOffset?: 0 | 1 | null
@@ -32,10 +31,10 @@ const props = withDefaults(
     words?: Partial<ComicReaderWords>
     /** The PDF reader's own room (pure-black OLED by default), independent of the prose reader's theme. */
     theme?: 'black' | 'sepia' | 'light'
-    /** Reader.vue's settings.style: printed (the capsule) or classic (bars). */
-    chromeStyle?: 'printed' | 'classic'
+    /** Whether the screen stays on while the PDF reader is open (the shared reader setting). */
+    keepAwake?: boolean
   }>(),
-  { open: true, theme: 'black', chromeStyle: 'printed' },
+  { open: true, theme: 'black', keepAwake: true },
 )
 
 const emit = defineEmits<{
@@ -43,6 +42,7 @@ const emit = defineEmits<{
   close: []
   error: [error: ComicSurfaceError]
   themeChange: [theme: 'black' | 'sepia' | 'light']
+  keepAwakeChange: [keepAwake: boolean]
 }>()
 
 const words = computed<ComicReaderWords>(() => resolveComicWords(props.words))
@@ -63,12 +63,51 @@ const chrome = ref(false)
 const scrubbing = ref(false)
 const scrubValue = ref(0)
 const scrubDragging = ref(false)
-const classicScrub = ref<number | null>(null)
 const roomNow = computed<'black' | 'sepia' | 'light'>(() => props.theme ?? 'black')
 const themeNow = computed<'dark' | 'sepia' | 'light'>(() => (roomNow.value === 'black' ? 'dark' : roomNow.value))
 const announcement = ref('')
 const reducedMotion = ref(false)
 const modalOpen = ref(false)
+
+const keepAwakeModel = computed({
+  get: () => props.keepAwake,
+  set: (on: boolean) => emit('keepAwakeChange', on),
+})
+
+// ------------------------------------------------------------------ the screen kept on
+
+type WakeLock = { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
+let wakeSentinel: { release: () => Promise<void> } | null = null
+let wakePending = false
+async function applyWakeLock() {
+  if (!modalOpen.value || !props.keepAwake) return releaseWake()
+  const api = (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock
+  if (!api || wakeSentinel || wakePending) return
+  wakePending = true
+  try {
+    const sentinel = await api.request('screen')
+    if (!modalOpen.value || !props.keepAwake) {
+      await sentinel.release().catch(() => {})
+      return
+    }
+    wakeSentinel = sentinel
+  } catch {
+    // Refused (battery saver, page hidden): the screen turns off as usual.
+  } finally {
+    wakePending = false
+  }
+}
+function releaseWake() {
+  void wakeSentinel?.release().catch(() => {})
+  wakeSentinel = null
+}
+function onWakeVisibility() {
+  if (document.visibilityState === 'visible') void applyWakeLock()
+  else releaseWake()
+}
+watch([modalOpen, () => props.keepAwake], () => {
+  void applyWakeLock()
+})
 
 const initialWidth = typeof window !== 'undefined' && window.innerWidth >= 1 ? window.innerWidth : 390
 const initialHeight = typeof window !== 'undefined' && window.innerHeight >= 1 ? window.innerHeight : 844
@@ -78,7 +117,6 @@ const options: ComicReaderOptions = {
   viewportWidth: initialWidth,
   viewportHeight: initialHeight,
   mode: props.mode,
-  fit: props.fit,
   direction: props.direction ?? null,
   spread: props.spread,
   coverOffset: props.coverOffset ?? null,
@@ -100,7 +138,6 @@ const options: ComicReaderOptions = {
 const reader = createComicReader(options)
 const {
   mode,
-  fit,
   zoom,
   rotation,
   pan,
@@ -113,8 +150,6 @@ const {
   verticalViews,
   visibleRange,
   visiblePages,
-  atStart,
-  atEnd,
   currentOrdinal,
   controlsOpen,
   jumpOpen,
@@ -238,9 +273,6 @@ async function loadOutline() {
 const scrubOrdinal = computed(() => (scrubbing.value ? scrubValue.value : currentOrdinal.value))
 const scrubFraction = computed(() => (pageCount.value > 1 ? scrubOrdinal.value / (pageCount.value - 1) : 0))
 const scrubText = computed(() => formatComicWords(words.value.pageSingle, { page: scrubOrdinal.value + 1, count: pageCount.value }))
-const classicOrdinal = computed(() => classicScrub.value ?? currentOrdinal.value)
-const classicFraction = computed(() => (pageCount.value > 1 ? classicOrdinal.value / (pageCount.value - 1) : 0))
-const classicText = computed(() => formatComicWords(words.value.pageSingle, { page: classicOrdinal.value + 1, count: pageCount.value }))
 
 function openScrubber() {
   scrubValue.value = currentOrdinal.value
@@ -285,19 +317,12 @@ function onScrubKey(event: KeyboardEvent) {
   scrubValue.value = next
   reader.jumpTo(next)
 }
-function onClassicScrubInput(event: Event) {
-  classicScrub.value = Math.min(pageCount.value - 1, Math.max(0, Number((event.target as HTMLInputElement).value) - 1))
-}
-function onClassicScrubChange(event: Event) {
-  const ordinal = Math.min(pageCount.value - 1, Math.max(0, Number((event.target as HTMLInputElement).value) - 1))
-  classicScrub.value = null
-  reader.jumpTo(ordinal)
-}
 
 function finishClose() {
   modalOpen.value = false
   chrome.value = false
   scrubbing.value = false
+  releaseWake()
   giveBackTheme()
   emit('close')
 }
@@ -546,9 +571,6 @@ function setMode(next: ComicMode) {
 function setDirection(next: ReadingDirection) {
   void reader.setDirection(next)
 }
-function setFit(next: ComicFit) {
-  void reader.setFit(next)
-}
 function zoomIn() {
   void reader.zoomIn()
 }
@@ -590,6 +612,7 @@ function closeReader() {
   modalOpen.value = false
   chrome.value = false
   scrubbing.value = false
+  releaseWake()
   searchOpen.value = false
   contentsOpen.value = false
   outlineController?.abort()
@@ -645,6 +668,8 @@ watch([scroller, scrollTopTarget], () => {
 
 onMounted(async () => {
   modalOpen.value = props.open
+  document.addEventListener('visibilitychange', onWakeVisibility)
+  void applyWakeLock()
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     readReducedMotion()
@@ -671,6 +696,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   if (scrollTimer) clearTimeout(scrollTimer)
   outlineController?.abort()
+  document.removeEventListener('visibilitychange', onWakeVisibility)
+  releaseWake()
   window.removeEventListener('resize', onWindowResize)
   motionQuery?.removeEventListener?.('change', onMotionChange)
   resizeObserver?.disconnect()
@@ -705,10 +732,6 @@ const modeModel = computed({
   get: () => mode.value,
   set: (value: ComicMode) => void reader.setMode(value),
 })
-const fitModel = computed({
-  get: () => fit.value,
-  set: (value: ComicFit) => void reader.setFit(value),
-})
 const directionModel = computed({
   get: () => direction.value,
   set: (value: ReadingDirection) => void reader.setDirection(value),
@@ -716,10 +739,6 @@ const directionModel = computed({
 const modeOptions = computed(() => [
   { value: 'paged' as ComicMode, label: words.value.modePaged, testid: 'comic.modePaged' },
   { value: 'vertical' as ComicMode, label: words.value.modeVertical, testid: 'comic.modeVertical' },
-])
-const fitOptions = computed(() => [
-  { value: 'page' as ComicFit, label: words.value.fitPage, testid: 'comic.fitPage' },
-  { value: 'width' as ComicFit, label: words.value.fitWidth, testid: 'comic.fitWidth' },
 ])
 const directionOptions = computed(() => [
   { value: 'ltr' as ReadingDirection, label: words.value.directionLtr, testid: 'comic.directionLtr' },
@@ -740,7 +759,6 @@ const roomOptions = computed(() => [
       :class="{ 'comic-reduce': reducedMotion }"
       :data-room="roomNow"
       :data-theme="themeNow"
-      :data-style="chromeStyle"
       role="dialog"
       aria-modal="true"
       :aria-label="dialogLabel"
@@ -749,7 +767,6 @@ const roomOptions = computed(() => [
       :data-mode="mode"
       :data-direction="direction"
       :data-page="currentOrdinal"
-      :data-fit="fit"
       :data-zoom="zoom.toFixed(2)"
       :data-rotation="rotation"
       :data-reduced-motion="reducedMotion || undefined"
@@ -817,140 +834,81 @@ const roomOptions = computed(() => [
         </div>
       </div>
 
-      <p v-if="chromeStyle !== 'classic' && !initialLoading" class="comic-folio" aria-hidden="true" data-testid="comic.folio">{{ currentOrdinal + 1 }}</p>
+      <p v-if="!initialLoading" class="comic-folio" aria-hidden="true" data-testid="comic.folio">{{ currentOrdinal + 1 }}</p>
 
       <!-- Printed style: the room alone and a folio; a tap in the middle floats the glass capsule. -->
-      <template v-if="chromeStyle !== 'classic'">
-        <Transition name="capsule">
-          <div
-            v-if="chrome && !initialLoading && !searchOpen"
-            class="capsule-wrap pointer-events-none fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
-            data-testid="comic.capsule"
+      <Transition name="capsule">
+        <div
+          v-if="chrome && !initialLoading && !searchOpen"
+          class="capsule-wrap pointer-events-none fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
+          data-testid="comic.capsule"
+        >
+          <p
+            v-if="scrubbing"
+            class="glass edge figures pointer-events-none flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float"
+            aria-live="polite"
+            data-testid="comic.scrubLabel"
           >
-            <p
-              v-if="scrubbing"
-              class="glass edge figures pointer-events-none flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float"
-              aria-live="polite"
-              data-testid="comic.scrubLabel"
-            >
-              {{ scrubText }}
-            </p>
-            <nav
-              ref="capsuleEl"
-              class="capsule pointer-events-auto glass edge flex h-(--size-tab-bar) items-center gap-xxs rounded-pill px-xs shadow-float"
-              :class="scrubbing && 'invisible'"
-              data-testid="comic.capsuleNav"
-            >
-              <UiRoundButton icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
-              <button
-                type="button"
-                class="comic-where figures min-h-(--size-touch) px-sm text-caption text-ink-muted"
-                :aria-label="words.pageSlider"
-                data-testid="comic.where"
-                @click="openScrubber"
-              >
-                {{ pageText }}
-              </button>
-              <UiRoundButton icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
-              <UiRoundButton icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
-              <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
-                <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
-              </UiRoundButton>
-            </nav>
-
-            <section
-              v-if="scrubbing"
-              ref="scrubberEl"
-              class="scrubber pointer-events-auto glass edge absolute bottom-0 flex h-(--size-tab-bar) items-center gap-xs rounded-pill px-xs shadow-float"
-              role="group"
+            {{ scrubText }}
+          </p>
+          <nav
+            ref="capsuleEl"
+            class="capsule pointer-events-auto glass edge flex h-(--size-tab-bar) items-center gap-xxs rounded-pill px-xs shadow-float"
+            :class="scrubbing && 'invisible'"
+            data-testid="comic.capsuleNav"
+          >
+            <UiRoundButton icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
+            <button
+              type="button"
+              class="comic-where figures min-h-(--size-touch) px-sm text-caption text-ink-muted"
               :aria-label="words.pageSlider"
-              data-testid="comic.scrubber"
+              data-testid="comic.where"
+              @click="openScrubber"
             >
-              <div
-                ref="track"
-                class="track relative h-(--size-touch) min-w-0 flex-1 cursor-pointer"
-                role="slider"
-                tabindex="0"
-                :aria-valuemin="1"
-                :aria-valuemax="pageCount"
-                :aria-valuenow="scrubOrdinal + 1"
-                :aria-valuetext="scrubText"
-                :aria-label="words.pageSlider"
-                data-testid="comic.scrubTrack"
-                :style="{ '--f': scrubFraction }"
-                @pointerdown="onScrubDown"
-                @pointermove="onScrubMove"
-                @pointerup="onScrubUp"
-                @pointercancel="onScrubUp"
-                @keydown="onScrubKey"
-              >
-                <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
-                  <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
-                </span>
-                <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="scrubDragging && 'on'" aria-hidden="true" />
-              </div>
-              <UiRoundButton icon="check" :label="words.scrubDone" data-testid="comic.scrubDone" @click="closeScrubber" />
-            </section>
-          </div>
-        </Transition>
-      </template>
+              {{ pageText }}
+            </button>
+            <UiRoundButton icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
+            <UiRoundButton icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
+            <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
+              <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
+            </UiRoundButton>
+          </nav>
 
-      <!-- Classic style: round buttons over a top fade, a glass bottom bar with the page line and Aa. -->
-      <template v-else>
-        <Transition name="top">
-          <header v-if="chrome && !initialLoading" class="pointer-events-none fixed inset-x-0 top-0 z-10" data-testid="comic.top">
-            <div class="top-fade absolute inset-x-0 top-0" aria-hidden="true" />
-            <div class="bar-top safe-x relative mx-auto max-w-(--size-max-content)">
-              <div class="flex h-(--size-touch) items-center gap-xs px-inset">
-                <UiRoundButton class="pointer-events-auto" icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
-                <span class="w-(--size-touch) shrink-0" aria-hidden="true" />
-                <p class="book-title min-w-0 flex-1 truncate text-center text-callout">{{ dialogLabel }}</p>
-                <UiRoundButton class="pointer-events-auto" icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
-                <UiRoundButton class="pointer-events-auto" icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
-              </div>
-            </div>
-          </header>
-        </Transition>
-
-        <Transition name="bottom">
-          <footer
-            v-if="chrome && !initialLoading"
-            class="glass safe-bottom fixed inset-x-0 screen-bottom z-10 border-t-(length:--stroke-hairline) border-hairline"
-            :class="searchOpen && 'invisible'"
-            data-testid="comic.bottom"
+          <section
+            v-if="scrubbing"
+            ref="scrubberEl"
+            class="scrubber pointer-events-auto glass edge absolute bottom-0 flex h-(--size-tab-bar) items-center gap-xs rounded-pill px-xs shadow-float"
+            role="group"
+            :aria-label="words.pageSlider"
+            data-testid="comic.scrubber"
           >
-            <div class="mx-auto max-w-(--size-max-content) px-ml pb-xs">
-              <div class="scrub relative h-(--size-touch) w-full" :style="{ '--f': classicFraction }">
-                <span class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
-                  <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
-                </span>
-                <span class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent" :class="classicScrub !== null && 'on'" aria-hidden="true" />
-                <input
-                  type="range"
-                  class="absolute inset-0 size-full cursor-pointer opacity-0"
-                  :min="1"
-                  :max="pageCount"
-                  :value="classicOrdinal + 1"
-                  :aria-valuetext="classicText"
-                  :aria-label="words.pageSlider"
-                  data-testid="comic.scrub"
-                  @input="onClassicScrubInput"
-                  @change="onClassicScrubChange"
-                />
-              </div>
-              <div class="flex items-center gap-sm">
-                <div class="min-w-0 flex-1 text-left">
-                  <span class="block truncate text-caption text-ink">{{ dialogLabel }}</span>
-                  <span class="figures block truncate text-meta text-ink-faint">{{ pageText }}</span>
-                </div>
-                <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
-                  <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
-                </UiRoundButton>
-              </div>
+            <div
+              ref="track"
+              class="track relative h-(--size-touch) min-w-0 flex-1 cursor-pointer"
+              role="slider"
+              tabindex="0"
+              :aria-valuemin="1"
+              :aria-valuemax="pageCount"
+              :aria-valuenow="scrubOrdinal + 1"
+              :aria-valuetext="scrubText"
+              :aria-label="words.pageSlider"
+              data-testid="comic.scrubTrack"
+              :style="{ '--f': scrubFraction }"
+              @pointerdown="onScrubDown"
+              @pointermove="onScrubMove"
+              @pointerup="onScrubUp"
+              @pointercancel="onScrubUp"
+              @keydown="onScrubKey"
+            >
+              <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+                <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
+              </span>
+              <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="scrubDragging && 'on'" aria-hidden="true" />
             </div>
-          </footer>
-        </Transition>
-      </template>
+            <UiRoundButton icon="check" :label="words.scrubDone" data-testid="comic.scrubDone" @click="closeScrubber" />
+          </section>
+        </div>
+      </Transition>
 
       <UiSheet v-model:open="controlsSheetOpen" :title="words.controls" testid="comic.controlsPanel">
         <UiSegmented v-model="modeModel" class="mb-md" :options="modeOptions" :label="words.mode" testid="comic.mode">
@@ -959,15 +917,44 @@ const roomOptions = computed(() => [
           </template>
         </UiSegmented>
 
-        <UiSegmented v-model="fitModel" class="mt-md" :options="fitOptions" :label="words.fitPage" :disabled="mode === 'vertical'" testid="comic.fit">
-          <template #option="{ option }">{{ option.label }}</template>
-        </UiSegmented>
+        <div class="grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="words.room" data-testid="comic.room">
+          <button
+            v-for="room in roomOptions"
+            :key="room.value"
+            type="button"
+            role="radio"
+            :aria-checked="roomNow === room.value"
+            class="swatch flex h-(--size-query) flex-col items-center justify-center gap-xxs rounded-md bg-surface text-ink edge"
+            :class="roomNow === room.value && 'on'"
+            :data-room="room.value"
+            :data-theme="room.value === 'black' ? 'dark' : room.value"
+            :data-testid="room.testid"
+            @click="emit('themeChange', room.value)"
+          >
+            <span class="book-title text-callout" aria-hidden="true">Aa</span>
+            <span class="text-meta text-ink-muted">{{ room.label }}</span>
+          </button>
+        </div>
 
-        <UiSegmented v-model="directionModel" class="mt-md" :options="directionOptions" :label="words.direction" testid="comic.direction" />
+        <p class="mt-md mb-xs flex items-baseline justify-between px-xs text-caption">
+          <span class="text-ink-muted">{{ words.direction }}</span>
+          <span class="text-ink-faint">{{ directionModel === 'ltr' ? words.directionLtr : words.directionRtl }}</span>
+        </p>
+        <UiSegmented v-model="directionModel" :options="directionOptions" :label="words.direction" testid="comic.direction" />
 
         <UiRowGroup class="mt-md">
           <UiRow :label="words.zoomLabel" data-testid="comic.zoomLevelRow">
             <div class="flex items-center gap-xs">
+              <UiButton
+                tone="quiet"
+                size="sm"
+                :aria-label="words.zoomReset"
+                :disabled="mode === 'vertical' || zoom <= 1"
+                data-testid="comic.zoomReset"
+                @click="resetZoom()"
+              >
+                {{ words.zoomReset }}
+              </UiButton>
               <UiButton
                 tone="quiet"
                 size="sm"
@@ -991,50 +978,26 @@ const roomOptions = computed(() => [
               </UiButton>
             </div>
           </UiRow>
-          <UiRow as="button" :label="words.zoomReset" :disabled="mode === 'vertical'" data-testid="comic.zoomReset" @click="resetZoom()" />
+        </UiRowGroup>
+
+        <UiRowGroup class="mt-md">
           <UiRow as="button" :label="words.rotate" :disabled="mode === 'vertical'" data-testid="comic.rotate" @click="rotate()">
             <UiIcon name="repeat" :size="16" class="text-ink-faint" />
           </UiRow>
           <UiRow v-if="showPairing" as="button" :label="words.pairing" data-testid="comic.pairing" @click="togglePairing">
             <span class="truncate text-caption text-ink-muted">{{ pairingLabel }}</span>
           </UiRow>
-          <UiRow as="button" :label="words.previous" :disabled="atStart" data-testid="comic.previous" @click="reader.prev()">
-            <UiIcon name="back" :size="16" class="text-ink-faint" />
-          </UiRow>
-          <UiRow as="button" :label="words.next" :disabled="atEnd" data-testid="comic.next" @click="reader.next()">
+          <UiRow as="button" :label="words.jump" data-testid="comic.jump" @click="openJumpForm">
             <UiIcon name="arrow" :size="16" class="text-ink-faint" />
           </UiRow>
         </UiRowGroup>
 
         <UiRowGroup class="mt-md">
-          <UiRow
-            as="button"
-            :label="words.jump"
-            data-testid="comic.jump"
-            @click="openJumpForm"
-          >
-            <UiIcon name="arrow" :size="16" class="text-ink-faint" />
-          </UiRow>
+          <UiSwitchRow v-model="keepAwakeModel" :label="words.keepAwake" testid="comic.keepAwake" />
         </UiRowGroup>
-
-        <div class="mt-md grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="words.room" data-testid="comic.room">
-          <button
-            v-for="room in roomOptions"
-            :key="room.value"
-            type="button"
-            role="radio"
-            :aria-checked="roomNow === room.value"
-            class="room-swatch flex h-(--size-query) flex-col items-center justify-center gap-xxs rounded-md bg-surface text-ink edge"
-            :class="roomNow === room.value && 'on'"
-            :data-room="room.value"
-            :data-theme="room.value === 'black' ? 'dark' : room.value"
-            :data-testid="room.testid"
-            @click="emit('themeChange', room.value)"
-          >
-            <span class="book-title text-callout" aria-hidden="true">Aa</span>
-            <span class="text-meta text-ink-muted">{{ room.label }}</span>
-          </button>
-        </div>
+        <p class="mt-sm mb-xs px-xs text-caption text-ink-faint" data-testid="comic.keepAwakeHint">
+          {{ keepAwakeModel ? words.keepAwakeOn : words.keepAwakeOff }}
+        </p>
 
       </UiSheet>
 
@@ -1222,24 +1185,6 @@ const roomOptions = computed(() => [
   outline: var(--stroke-focus) solid var(--color-accent);
   outline-offset: var(--spacing-xxs);
 }
-.scrub .track {
-  height: var(--stroke-focus);
-  transform: translateY(-50%);
-}
-.scrub .fill {
-  width: calc(var(--f) * 100%);
-}
-.scrub .thumb {
-  left: calc(var(--f) * 100%);
-  width: var(--spacing-md);
-  height: var(--spacing-md);
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 var(--spacing-sm) color-mix(in srgb, var(--color-accent) 45%, transparent);
-  transition: transform var(--duration-quick) var(--ease-standard);
-}
-.scrub .thumb.on {
-  transform: translate(-50%, -50%) scale(1.3);
-}
 .capsule-enter-active {
   transition:
     opacity var(--duration-standard) var(--ease-standard),
@@ -1254,37 +1199,6 @@ const roomOptions = computed(() => [
 .capsule-leave-to {
   opacity: 0;
   transform: translateY(var(--spacing-md));
-}
-.top-fade {
-  height: calc(var(--bar-top) + var(--size-touch) + var(--spacing-lg));
-  background: linear-gradient(
-    to bottom,
-    var(--color-surface) calc(var(--bar-top) + var(--size-touch) / 2),
-    color-mix(in srgb, var(--color-surface) 88%, transparent) calc(var(--bar-top) + var(--size-touch)),
-    transparent
-  );
-}
-.top-enter-active,
-.bottom-enter-active {
-  transition:
-    opacity var(--duration-standard) var(--ease-standard),
-    transform var(--duration-standard) var(--ease-standard);
-}
-.top-leave-active,
-.bottom-leave-active {
-  transition:
-    opacity var(--duration-exit) var(--ease-exit),
-    transform var(--duration-exit) var(--ease-exit);
-}
-.top-enter-from,
-.top-leave-to {
-  opacity: 0;
-  transform: translateY(calc(-1 * var(--spacing-sm)));
-}
-.bottom-enter-from,
-.bottom-leave-to {
-  opacity: 0;
-  transform: translateY(var(--spacing-sm));
 }
 .comic-error {
   position: absolute;
@@ -1315,13 +1229,13 @@ const roomOptions = computed(() => [
 .comic-reader[data-room='black'] {
   --color-surface: #000;
 }
-.room-swatch {
+.swatch {
   transition: box-shadow var(--duration-quick) var(--ease-standard);
 }
-.room-swatch.on {
+.swatch.on {
   box-shadow: inset 0 0 0 var(--stroke-focus) var(--color-accent);
 }
-.room-swatch[data-room='black'] {
+.swatch[data-room='black'] {
   --color-surface: #000;
   background: #000;
 }
