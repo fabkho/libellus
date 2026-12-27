@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.70.1](https://github.com/fabkho/libellus/compare/v1.70.0...v1.70.1) (2026-12-27)
+
+
+### Fixes
+
+* **ebooks:** close the comic IndexedDB before device forget ([5d43494](https://github.com/fabkho/libellus/commit/5d43494df26717d32b0876c31806a77a3b558f8e))
+* **ebooks:** close the comic IndexedDB before device forget ([7837bb0](https://github.com/fabkho/libellus/commit/7837bb0426f3bd3afd80920ae4cf39288ae864ea))
+
 ## [1.70.0](https://github.com/fabkho/libellus/compare/v1.69.0...v1.70.0) (2026-12-27)
 
 
