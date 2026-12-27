@@ -260,7 +260,7 @@ watch(
       </li>
       <!--
         Last in a reversed list: at its far end, above the weakest match. The list fades out over its
-        first `xxl` (see .list), so a line here starts below the fade, not under it.
+        first `xl` (see .list), so a line here starts below the fade, not under it.
       -->
       <li v-if="search.fromLibrary" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.offline">
         {{ t('search.offlineNote') }}
@@ -268,7 +268,7 @@ watch(
       <li v-else-if="targetName" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.targetNote">
         {{ t('search.targetNote', { name: targetName }) }}
       </li>
-      <li v-else-if="!isbnQuery" class="flex flex-col items-center gap-sm px-lg pt-xxl pb-md text-center text-caption text-ink-faint" data-testid="search.hint">
+      <li v-else-if="!isbnQuery" class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint" data-testid="search.hint">
         <UiIcon name="book" :size="20" />
         <p>{{ t('search.hint') }}</p>
       </li>
@@ -300,11 +300,16 @@ watch(
 </template>
 
 <style scoped>
-/* The far end of the list (the top, the weakest matches) fades out, over `xxl`: the note at that end is padded by as much. */
+/* End the fade before the centred ISBN hint's icon, even when the list is scrolled right to the top. */
 .list {
   touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xxl));
-  mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xxl));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xl));
+  mask-image: linear-gradient(to bottom, transparent, black var(--spacing-xl));
+}
+
+/* Optically centre the pair: the caption has more space below its baseline than the icon has above its stroke. */
+.edition-hint {
+  padding-block: calc(var(--spacing-xl) + var(--spacing-xxs)) calc(var(--spacing-xl) - var(--spacing-xxs));
 }
 
 /* Her own group stands apart from the results above it by a hairline (in a reversed list, above is the end).
