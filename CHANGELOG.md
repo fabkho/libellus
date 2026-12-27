@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.70.0](https://github.com/fabkho/libellus/compare/v1.69.0...v1.70.0) (2026-12-27)
+
+
+### Features
+
+* **comics:** integrate CBZ and loose image sets into the Book flow ([cb731f5](https://github.com/fabkho/libellus/commit/cb731f57797465ac0bcf9d8f631d794c67366a6c))
+* **reader:** add bounded CBZ and ComicInfo adapter ([690613d](https://github.com/fabkho/libellus/commit/690613d6374a2a4d62b697bc93a3df081394a5eb))
+* **reader:** add bounded raster pipeline for manga pages ([720bf0e](https://github.com/fabkho/libellus/commit/720bf0e3bc4f6f3e02ca0111851372b13f827782))
+* **reader:** add bounded ZIP index and resource adapter ([9ce9af0](https://github.com/fabkho/libellus/commit/9ce9af01b75b66ccfc7a69ac31ef908bf0291aa5))
+* **reader:** add ordered loose image-set adapter and order component ([5a14ef8](https://github.com/fabkho/libellus/commit/5a14ef8cb1285c76c5c9dd2f7a66af83ad9e37b9))
+* **reader:** read local PDF, CBZ and loose image comics on the Book page ([987b64b](https://github.com/fabkho/libellus/commit/987b64b6bba232cb259a092b61a2ef7471b48c85))
+* **reader:** wire PDF Book flow, local place and Library progress ([4c64976](https://github.com/fabkho/libellus/commit/4c64976c8bc2a5a10016612c429131634fe1002f))
+
+
+### Fixes
+
+* **comic:** persist pairing and cover offset in the exact place ([fd61831](https://github.com/fabkho/libellus/commit/fd6183180464e8f0260d6e365f97224312c1ecbd))
+* **comics:** give the manifest chunk a build-specific filename ([252605a](https://github.com/fabkho/libellus/commit/252605aed72873b00079ff794b427343cf4cff85))
+* **comics:** H2 unreadable picker boundary, M2 manifest build guard, M3 publish fence, L2 error whitelist ([ce7431c](https://github.com/fabkho/libellus/commit/ce7431c39b41481ff466bf7ad15fb2218537a74b))
+* **comic:** ship PDF.js licence notices and carry comicWorker assets ([adbb50b](https://github.com/fabkho/libellus/commit/adbb50b032903760c2333f0ac4a8f683b0d2cb0d))
+* **comics:** offset the reader error toast by the stranded viewport pan ([eff315c](https://github.com/fabkho/libellus/commit/eff315c5a7f551f9a39192d3771f22bbe24ad869))
+* **comics:** survive OPFS rejection, stale readiness and evicted cold offline ([c1968c5](https://github.com/fabkho/libellus/commit/c1968c57932fe9fb5cdeebb9956f50d0e3dc99f8))
+* **reader:** clear stale uiLayer history marker at startup ([27249fc](https://github.com/fabkho/libellus/commit/27249fcaf39e9d6ce8d730a9c6209b2398f44c1e))
+
 ## [1.69.0](https://github.com/fabkho/libellus/compare/v1.68.3...v1.69.0) (2026-12-26)
 
 
