@@ -311,6 +311,29 @@ function state(): ComicBuildState {
   return (holder[key] ??= { manifest: null, helpers: null })
 }
 
+/** Minimal rendered-chunk shape Rolldown/Rollup hand to `augmentChunkHash` (tests build one directly). */
+export type ManifestChunkLike = {
+  moduleIds?: readonly string[]
+  facadeModuleId?: string | null
+}
+
+const COMIC_MANIFEST_MODULE = /(?:^|\/)app\/utils\/comicChunks\.ts$/
+
+/** Whether a rendered chunk carries the build-injected comic manifest (`app/utils/comicChunks.ts`). */
+export function chunkCarriesComicManifest(chunk: ManifestChunkLike): boolean {
+  if (typeof chunk.facadeModuleId === 'string' && COMIC_MANIFEST_MODULE.test(chunk.facadeModuleId)) return true
+  return (chunk.moduleIds ?? []).some((id) => COMIC_MANIFEST_MODULE.test(id))
+}
+
+/**
+ * Extra hash input for a chunk: the manifest-bearing chunk's filename must change with the build (buildId),
+ * so an old shell keeps its own carried manifest path while a new deploy gets a new one. Other chunks get
+ * no extra input.
+ */
+export function comicManifestChunkHash(chunk: ManifestChunkLike, buildId: string): string | undefined {
+  return buildId && chunkCarriesComicManifest(chunk) ? `comic-manifest-${buildId}` : undefined
+}
+
 /**
  * `buildSW.define` value for the comic manifest. It is an object with `toJSON`, not a snapshot string:
  * PWA serializes define values when it builds the worker (after the client generateBundle), so the
@@ -399,12 +422,18 @@ export const comicAssetsModule = defineNuxtModule({
     const pwaDefine = (nuxt.options as { pwa?: { buildSW?: { define?: Record<string, unknown> } } }).pwa?.buildSW?.define
     if (pwaDefine) pwaDefine.__LIBELLUS_COMIC_MANIFEST__ = comicSwDefine().__LIBELLUS_COMIC_MANIFEST__
     nuxt.options.vite.plugins ??= []
+    const currentBuildId = () => {
+      const buildId = (nuxt.options as { buildId?: unknown }).buildId
+      return typeof buildId === 'string' ? buildId : ''
+    }
     nuxt.options.vite.plugins.push({
       name: 'libellus-comic-assets',
       applyToEnvironment: (environment: { name: string }) => environment.name === 'client',
+      augmentChunkHash(chunk: ManifestChunkLike) {
+        return comicManifestChunkHash(chunk, currentBuildId())
+      },
       generateBundle(_options: unknown, bundle: Bundle) {
-        const buildId = typeof (nuxt.options as { buildId?: string }).buildId === 'string' ? (nuxt.options as { buildId?: string }).buildId! : ''
-        const { manifest } = collectComicManifest({ bundle, helpers, buildId })
+        const { manifest } = collectComicManifest({ bundle, helpers, buildId: currentBuildId() })
         state().manifest = manifest
       },
     })
