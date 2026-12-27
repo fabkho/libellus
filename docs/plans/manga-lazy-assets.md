@@ -18,25 +18,29 @@ The manifest also carries every file's `path`, `group`, `kind`, raw `bytes` (`0`
 manifest-bearing chunk/worker asset; MIME/body checks still apply) and, for the fixed PDF helper
 tree and text CSS, a SHA-256. `pdf` always contains the pinned same-origin helper map:
 
-- `/pdfjs/cmaps/*.bcmap` (169)
+- `/pdfjs/cmaps/*.bcmap` (168)
 - `/pdfjs/standard_fonts/*.{pfb,ttf}` (14)
 - `/pdfjs/iccs/CGATS001Compat-v2-micro.icc`
-- `/pdfjs/wasm/{jbig2,openjpeg,qcms_bg}.wasm` and `*_nowasm_fallback.js` (QuickJS, licences and
-  unused image decoders excluded)
+- `/pdfjs/wasm/{jbig2,openjpeg,qcms_bg}.wasm` and `*_nowasm_fallback.js` (QuickJS and unused
+  image decoders excluded)
 - `/pdfjs/comic-pdf-text.css` (minimal `.textLayer` subset from `web/comic-pdf-text.css`)
 
 `pdfjs-dist@6.5.438` is emitted from the installed package at build time (not committed); the build
 fails if an emitted manifest asset is missing/empty, a group exceeds the C1 `COMIC_ASSET_CACHE_BYTES`
 budget (32 MiB), a comic chunk/worker has an unprefixed filename, comic code is emitted without the
 loader marker, or Workbox precache contains a manifest file, `/pdfjs/**`, or a precached JS/CSS file
-with `PDFDataRangeTransport`/`pdfjsVersion`.
+with `PDFDataRangeTransport`/`pdfjsVersion`. The licence/notice files emitted beside `/pdfjs/**`
+(`LICENSE`, `cmaps/LICENSE`, `standard_fonts/LICENSE_FOXIT`/`LICENSE_LIBERATION`, `iccs/LICENSE` and the
+non-QuickJS `wasm/LICENSE_*` files) stay out of the runtime manifest/cache closure; `validateComicOutput`
+fails if any is missing or empty.
 
 ## Naming and entry/precache guards
 
 - Package/PDF.js chunks get `_nuxt/comic-<format>.[hash].js` via `chunkFileNames` (S0 approach, no
   global worker filename override). Shared components/loader get `_nuxt/comic-shared.[hash].js`.
 - Format workers keep their natural entry basename: `comic-<format>-worker.ts` emits
-  `comic-pdf-worker-<hash>.js` (P1 contract below). The existing OPFS `worker-<hash>.js` and prose
+  `comic-<format>-worker-<hash>.js` (P1 contract below); Nuxt's staging worker `comicWorker-<hash>.js`
+  is carried by the same allowlist. The existing OPFS `worker-<hash>.js` and prose
   `ebook-reader*` facades/chunk names are untouched.
 - `pwa.globIgnores` includes `comicAssets().globIgnores` (`**/comic-*.js`, `**/comic-*.css`,
   `**/pdfjs/**`). The build validation is the final gate even if a generic filename appears.
@@ -98,8 +102,8 @@ P1 adds (without editing B1 files):
 
 ## Carry policy (two-build gate)
 
-`scripts/carry-assets.mjs` now accepts `_nuxt/comic-<format>-worker-<hash>.js` alongside hashed
-chunks/fonts/WASM. The fixed `/pdfjs/**` tree is always emitted fresh and is deliberately **not**
+`scripts/carry-assets.mjs` accepts `_nuxt/comic-<format>-worker-<hash>.js` and
+`_nuxt/comicWorker-<hash>.js` alongside hashed chunks/fonts/WASM. The fixed `/pdfjs/**` tree is always emitted fresh and is deliberately **not**
 carried; the build-time manifest's byte lengths/hashes detect a changed PDF.js pin in an old shell
 and return `update_required` before import/cache. The service worker/manifest/helper routes are
 unchanged in output naming; offline never relies on Pages/HTTP cache. Run the existing two-build

@@ -1,4 +1,8 @@
 import { readFileSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   COMIC_ASSET_CACHE_LIMIT_BYTES,
@@ -24,7 +28,7 @@ import {
   type ComicAssetsManifest,
   type ComicFormat,
 } from '../comic.assets'
-import { buildComicManifest, collectComicManifest, type ComicHelperSet } from '../comic.build'
+import { buildComicManifest, collectComicManifest, readComicHelpers, validateComicOutput, type ComicHelperSet } from '../comic.build'
 import {
   ComicAssetsError,
   comicAssetMap,
@@ -291,7 +295,7 @@ describe('comic response verification', () => {
 describe('comic build closure', () => {
   const helpers = (): ComicHelperSet => {
     const files = fixtureFiles().filter((file) => file.path.startsWith('/pdfjs/'))
-    return { files, sources: new Map(), pdfHelperRevision: 'helpers-1' }
+    return { files, sources: new Map(), notices: [], pdfHelperRevision: 'helpers-1' }
   }
 
   it('collects shared surface + format chunks/imports + workers + fixed helpers and injects the manifest marker', () => {
@@ -330,6 +334,80 @@ describe('comic build closure', () => {
       '_nuxt/comic-pdf.Cd34_5-f.js': { type: 'chunk' as const, fileName: '_nuxt/comic-pdf.Cd34_5-f.js', facadeModuleId: '/web/packages/reader-engine/src/formats/pdf/index.ts', imports: [], modules: { '/web/packages/reader-engine/src/formats/pdf/index.ts': {} }, code: 'export const x = 1' },
     }
     expect(() => collectComicManifest({ bundle: noMarker, helpers: helpers() })).toThrow(/no chunk carries the comic manifest marker/)
+  })
+})
+
+describe('PDF.js licence notices (B4)', () => {
+  const LICENCE_PATHS = [
+    '/pdfjs/LICENSE',
+    '/pdfjs/cmaps/LICENSE',
+    '/pdfjs/iccs/LICENSE',
+    '/pdfjs/standard_fonts/LICENSE_FOXIT',
+    '/pdfjs/standard_fonts/LICENSE_LIBERATION',
+    '/pdfjs/wasm/LICENSE_JBIG2',
+    '/pdfjs/wasm/LICENSE_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_PDFJS_JBIG2',
+    '/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_PDFJS_QCMS',
+    '/pdfjs/wasm/LICENSE_QCMS',
+  ]
+  const PACKAGE_PATHS: Record<string, string> = {
+    '/pdfjs/LICENSE': 'LICENSE',
+    '/pdfjs/cmaps/LICENSE': 'cmaps/LICENSE',
+    '/pdfjs/iccs/LICENSE': 'iccs/LICENSE',
+    '/pdfjs/standard_fonts/LICENSE_FOXIT': 'standard_fonts/LICENSE_FOXIT',
+    '/pdfjs/standard_fonts/LICENSE_LIBERATION': 'standard_fonts/LICENSE_LIBERATION',
+    '/pdfjs/wasm/LICENSE_JBIG2': 'wasm/LICENSE_JBIG2',
+    '/pdfjs/wasm/LICENSE_OPENJPEG': 'wasm/LICENSE_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_PDFJS_JBIG2': 'wasm/LICENSE_PDFJS_JBIG2',
+    '/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG': 'wasm/LICENSE_PDFJS_OPENJPEG',
+    '/pdfjs/wasm/LICENSE_PDFJS_QCMS': 'wasm/LICENSE_PDFJS_QCMS',
+    '/pdfjs/wasm/LICENSE_QCMS': 'wasm/LICENSE_QCMS',
+  }
+
+  it('readComicHelpers emits the pinned licence files with their exact bytes, outside the runtime manifest closure', async () => {
+    const helpers = await readComicHelpers()
+    expect(helpers.notices).toEqual(LICENCE_PATHS)
+    const require = createRequire(import.meta.url)
+    const root = dirname(require.resolve('pdfjs-dist/package.json'))
+    for (const path of LICENCE_PATHS) {
+      const source = helpers.sources.get(path)
+      expect(source, path).toBeDefined()
+      expect(source!.equals(readFileSync(join(root, PACKAGE_PATHS[path]!))), `${path} matches package bytes`).toBe(true)
+      expect(helpers.files.some((file) => file.path === path), `${path} is not a runtime manifest file`).toBe(false)
+    }
+    expect([...helpers.sources.keys()].some((path) => /QUICKJS/i.test(path))).toBe(false)
+  })
+
+  it('validateComicOutput requires every emitted licence file to be present and non-empty', async () => {
+    const helpers = await readComicHelpers()
+    const publicDir = await mkdtemp(join(tmpdir(), 'libellus-comic-output-'))
+    try {
+      const manifest = buildComicManifest({
+        buildId: 'build-1',
+        pdfHelperRevision: helpers.pdfHelperRevision,
+        files: [fact(COMIC_PDF_TEXT_CSS_PATH, 'pdf', 'style', CSS)],
+      })
+      await mkdir(join(publicDir, 'pdfjs'), { recursive: true })
+      await writeFile(join(publicDir, COMIC_PDF_TEXT_CSS_PATH.slice(1)), CSS)
+      for (const path of helpers.notices) {
+        const dest = join(publicDir, path.slice(1))
+        await mkdir(dirname(dest), { recursive: true })
+        await writeFile(dest, helpers.sources.get(path)!)
+      }
+      await writeFile(join(publicDir, 'sw.js'), `const caches = ['${manifest.groups.pdf.cacheName}']; const precache = [{ url: "index.html", revision: null }]`)
+      await writeFile(join(publicDir, 'index.html'), '<!doctype html><html><body></body></html>')
+      await expect(validateComicOutput({ publicDir, manifest, notices: helpers.notices })).resolves.toBeUndefined()
+
+      await rm(join(publicDir, 'pdfjs', 'cmaps', 'LICENSE'))
+      await expect(validateComicOutput({ publicDir, manifest, notices: helpers.notices }))
+        .rejects.toThrow(/missing PDF\.js licence file \/pdfjs\/cmaps\/LICENSE/)
+      await writeFile(join(publicDir, 'pdfjs', 'cmaps', 'LICENSE'), '')
+      await expect(validateComicOutput({ publicDir, manifest, notices: helpers.notices }))
+        .rejects.toThrow(/PDF\.js licence file \/pdfjs\/cmaps\/LICENSE is empty/)
+    } finally {
+      await rm(publicDir, { recursive: true, force: true })
+    }
   })
 })
 

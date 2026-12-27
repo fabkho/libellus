@@ -41,6 +41,8 @@ const require = createRequire(import.meta.url)
 export interface ComicHelperSet {
   files: ComicAssetFile[]
   sources: Map<string, Buffer>
+  /** Licence/notice files copied into `/pdfjs/**` but kept out of the runtime manifest/cache closure. */
+  notices: readonly string[]
   pdfHelperRevision: string
 }
 
@@ -63,7 +65,21 @@ function sha256(bytes: Buffer | string): string {
   return createHash('sha256').update(bytes).digest('hex')
 }
 
-/** Reads only the pinned PDF.js runtime helper files (CMaps, standard fonts, ICC and non-QuickJS WASM/fallbacks) plus our text CSS subset. */
+const PDFJS_WASM_NOTICES = [
+  'LICENSE_JBIG2',
+  'LICENSE_OPENJPEG',
+  'LICENSE_PDFJS_JBIG2',
+  'LICENSE_PDFJS_OPENJPEG',
+  'LICENSE_QCMS',
+  'LICENSE_PDFJS_QCMS',
+] as const
+
+const PDFJS_FONT_NOTICES = ['LICENSE_FOXIT', 'LICENSE_LIBERATION'] as const
+
+/**
+ * Reads the pinned PDF.js runtime helper files (CMaps, standard fonts, ICC and non-QuickJS WASM/fallbacks),
+ * their licence/notice files, and our text CSS subset.
+ */
 export async function readComicHelpers(): Promise<ComicHelperSet> {
   const root = dirname(require.resolve('pdfjs-dist/package.json'))
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as { version?: string }
@@ -90,11 +106,38 @@ export async function readComicHelpers(): Promise<ComicHelperSet> {
   const textCss = await readFile(join(HERE, 'comic-pdf-text.css'))
   files.push({ path: COMIC_PDF_TEXT_CSS_PATH, group: 'pdf', kind: 'style', bytes: textCss.length, sha256: sha256(textCss) })
   sources.set(COMIC_PDF_TEXT_CSS_PATH, textCss)
+
+  const notices: string[] = []
+  const addNotice = async (relativePath: string, path: string) => {
+    let body: Buffer
+    try {
+      body = await readFile(join(root, relativePath))
+    } catch (error) {
+      throw new Error(`[comic] PDF.js licence file is missing: ${relativePath}`, { cause: error })
+    }
+    if (!body.length) throw new Error(`[comic] PDF.js licence file is empty: ${relativePath}`)
+    sources.set(path, body)
+    notices.push(path)
+  }
+  await addNotice('LICENSE', `${COMIC_PDF_HELPER_ROOT}/LICENSE`)
+  for (const dir of ['cmaps', 'iccs'] as const) {
+    await addNotice(`${dir}/LICENSE`, `${COMIC_PDF_HELPER_ROOT}/${dir}/LICENSE`)
+  }
+  const fontNotices = (await readdir(join(root, 'standard_fonts'), { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && /^LICEN[CS]E(?:[._-][A-Za-z0-9._-]*)?$/i.test(entry.name))
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b))
+  for (const required of PDFJS_FONT_NOTICES) {
+    if (!fontNotices.includes(required)) throw new Error(`[comic] PDF.js licence file is missing: standard_fonts/${required}`)
+  }
+  for (const name of fontNotices) await addNotice(`standard_fonts/${name}`, `${COMIC_PDF_HELPER_ROOT}/standard_fonts/${name}`)
+  for (const name of PDFJS_WASM_NOTICES) await addNotice(`wasm/${name}`, `${COMIC_PDF_HELPER_ROOT}/wasm/${name}`)
+
   const revisionBasis = [
     `pdfjs-dist@${pkg.version ?? 'unknown'}`,
     ...files.toSorted((a, b) => (a.path > b.path) - (a.path < b.path)).map((file) => `${file.path}:${file.bytes}:${file.sha256}`),
   ].join('\n')
-  return { files, sources, pdfHelperRevision: sha256(revisionBasis).slice(0, 12) }
+  return { files, sources, notices: notices.toSorted((a, b) => (a > b) - (a < b)), pdfHelperRevision: sha256(revisionBasis).slice(0, 12) }
 }
 
 function chunkGroup(chunk: BundleChunk): ComicAssetGroupId | null {
@@ -295,8 +338,8 @@ function readdirSyncRecursive(dir: string): string[] {
   return out
 }
 
-/** Final-output validation (build:done): every manifest file exists; Workbox precache holds no comic/PDF.js asset. */
-export async function validateComicOutput({ publicDir, manifest }: { publicDir: string; manifest: ComicAssetsManifest }): Promise<void> {
+/** Final-output validation (build:done): every manifest file and required PDF.js licence file exists; Workbox precache holds no comic/PDF.js asset. */
+export async function validateComicOutput({ publicDir, manifest, notices }: { publicDir: string; manifest: ComicAssetsManifest; notices: readonly string[] }): Promise<void> {
   if (!existsSync(publicDir)) return
   const paths = new Set(listFiles(publicDir))
   const manifestPaths = new Set(manifest.files.map((file) => file.path))
@@ -305,6 +348,11 @@ export async function validateComicOutput({ publicDir, manifest }: { publicDir: 
     const size = (await stat(join(publicDir, file.path))).size
     if (file.bytes > 0 && size !== file.bytes) throw new Error(`[comic] output asset ${file.path} is ${size} bytes, manifest says ${file.bytes}`)
     if (size <= 0) throw new Error(`[comic] output asset ${file.path} is empty`)
+  }
+  for (const path of notices) {
+    if (!paths.has(path)) throw new Error(`[comic] emitted output is missing PDF.js licence file ${path}`)
+    const size = (await stat(join(publicDir, path))).size
+    if (size <= 0) throw new Error(`[comic] output PDF.js licence file ${path} is empty`)
   }
   const swPath = join(publicDir, 'sw.js')
   if (!existsSync(swPath)) throw new Error('[comic] output has no service worker sw.js')
@@ -372,14 +420,17 @@ export const comicAssetsModule = defineNuxtModule({
           '.bcmap': 'application/octet-stream',
           '.pfb': 'application/octet-stream',
           '.icc': 'application/octet-stream',
+          '.txt': 'text/plain; charset=utf-8',
         }
+        const notice = /(?:^|\/)(?:LICEN[CS]E|NOTICE)(?:_[^/]+)?$/i
         server.middlewares.use((req, res, next) => {
           const path = (req.url ?? '').split('?', 1)[0]!
           const body = helpers.sources.get(path)
           if (!body) return next()
           const ext = /\.[a-z0-9]+$/i.exec(path)?.[0]?.toLowerCase() ?? ''
           res.statusCode = 200
-          res.setHeader('content-type', types[ext] ?? 'application/octet-stream')
+          res.setHeader('content-type', notice.test(path) ? 'text/plain; charset=utf-8' : types[ext] ?? 'application/octet-stream')
+          res.setHeader('x-content-type-options', 'nosniff')
           res.end(body)
         })
       },
@@ -398,7 +449,7 @@ export const comicAssetsModule = defineNuxtModule({
         await mkdir(dirname(dest), { recursive: true })
         await writeFile(dest, source)
       }
-      await validateComicOutput({ publicDir, manifest })
+      await validateComicOutput({ publicDir, manifest, notices: helpers.notices })
     })
   },
 })

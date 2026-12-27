@@ -101,12 +101,14 @@ describe('Pages release asset carry-over', () => {
     const css = '/_nuxt/_key_.Aa12_3-d.css'
     const woff = '/_nuxt/geist-latin-400-normal.Aa12_3-d.woff'
     const comicWorker = '/_nuxt/comic-pdf-worker-Ab12_3-d.js'
-    for (const asset of [old, worker, wasm, font, css, woff, comicWorker]) await put(asset)
+    const stagingWorker = '/_nuxt/comicWorker-Ab12_3-d.js'
+    for (const asset of [old, worker, wasm, font, css, woff, comicWorker, stagingWorker]) await put(asset)
     for (const asset of [
       '/_nuxt/404.html', '/_nuxt/entry.Aa12_3-d.js.map', '/_nuxt/builds/meta/Aa12_3-d.js',
       '/_nuxt/_payload.Aa12_3-d.json', '/_nuxt/sw-share.js', '/_nuxt/site.Aa12_3-d.svg', '/_fonts/fixed.woff2',
       '/_nuxt/sw.Aa12_3-d.js', '/_nuxt/service-worker.Aa12_3-d.js',
-      '/_nuxt/feature.js', '/_headers', '/_redirects', '/_worker.js', '/sw-sync.js', '/index.html', '/models/bookcase.glb',
+      '/_nuxt/feature.js', '/_nuxt/comicWorker.js', '/_nuxt/comicWorker-fixed.js',
+      '/_headers', '/_redirects', '/_worker.js', '/sw-sync.js', '/index.html', '/models/bookcase.glb',
       '/pdfjs/cmaps/UniJIS-UTF16-H.bcmap', '/pdfjs/comic-pdf-text.css', '/pdfjs/wasm/jbig2.wasm',
     ]) await put(asset)
     const oversized = '/_nuxt/Oo012345.js'
@@ -115,7 +117,7 @@ describe('Pages release asset carry-over', () => {
     const output = join(dir, 'dist')
     await symlink(root, output, 'dir')
     await run({ output, env: { ...production, LIBELLUS_DISABLE_ASSET_CARRY: '1' } })
-    expect((await manifest()).current.files).toEqual([font, fresh, css, comicWorker, old, woff, worker, wasm].map((path) => entry(path)))
+    expect((await manifest()).current.files).toEqual([font, fresh, css, comicWorker, stagingWorker, old, woff, worker, wasm].map((path) => entry(path)))
   })
 
   it('carries a comic format worker named comic-pdf-worker-<hash>.js and never the fixed /pdfjs helper tree', async () => {
@@ -125,11 +127,19 @@ describe('Pages release asset carry-over', () => {
     expect((await manifest()).retained[0]!.files).toEqual([entry(comicWorker)])
   })
 
+  it('carries the emitted Nuxt comicWorker-<hash>.js staging worker', async () => {
+    const stagingWorker = '/_nuxt/comicWorker-Ab12_3-d.js'
+    const fetchImpl = fixture(released([entry(stagingWorker)]))
+    expect(await run({ fetchImpl })).toMatchObject({ reason: 'ok', copied: 1, missed: 0 })
+    expect((await manifest()).retained[0]!.files).toEqual([entry(stagingWorker)])
+  })
+
   it.each([
     '//example.invalid/_nuxt/Ab12_3-d.js', '/_nuxt/../Ab12_3-d.js', '/_nuxt/./Ab12_3-d.js',
+    'https://u:p@example.invalid/_nuxt/Ab12_3-d.js', '/_nuxt/Ab12_3-d.js\n', '/_nuxt/feature.js',
+    '/_nuxt/comicWorker.js', '/_nuxt/comicWorker-fixed.js',
     '/_nuxt/a%2fAb12_3-d.js', '/_nuxt/a%5cAb12_3-d.js', '/_nuxt/%2e%2e/Ab12_3-d.js',
     '/_nuxt/a\\Ab12_3-d.js', '/_nuxt/Ab12_3-d.js#hash', '/_nuxt/Ab12_3-d.js?v=1',
-    'https://u:p@example.invalid/_nuxt/Ab12_3-d.js', '/_nuxt/Ab12_3-d.js\n', '/_nuxt/feature.js',
   ])('does not request unapproved manifest path %j', async (path) => {
     const fetchImpl = fixture(released([entry(path)]))
     expect(await run({ fetchImpl })).toMatchObject({ reason: 'manifest-schema' })
