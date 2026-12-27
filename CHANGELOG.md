@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.75.1](https://github.com/fabkho/libellus/compare/v1.75.0...v1.75.1) (2026-12-27)
+
+
+### Fixes
+
+* **android:** upgrade androidbrowserhelper to 2.8.0 with the flattened splash ([#784](https://github.com/fabkho/libellus/issues/784)) ([d3e7003](https://github.com/fabkho/libellus/commit/d3e7003d6934b7e52a5d289af40b984117fcc486))
+* **home:** reserve reading stats height and animate labels in ([b7abf2f](https://github.com/fabkho/libellus/commit/b7abf2fc24acca098d107f0fdf8485415960b4ae))
+* **home:** reserve reading stats height and animate labels in ([ef379f0](https://github.com/fabkho/libellus/commit/ef379f0cc1aece3ec7c8814ee6e229c1c4b0a1a3))
+
 ## [1.75.0](https://github.com/fabkho/libellus/compare/v1.74.0...v1.75.0) (2026-12-27)
 
 
