@@ -56,6 +56,8 @@ export interface ComicSettledLike {
   readonly pageCount: number
   readonly furthestVisible: number
   readonly offsetFraction?: number
+  readonly coverOffset?: 0 | 1 | null
+  readonly pairing?: 'cover' | 'offset' | null
   readonly mode?: 'paged' | 'vertical'
   readonly fit?: 'page' | 'width'
   readonly direction?: 'ltr' | 'rtl'
@@ -191,8 +193,10 @@ export function createComicSession(options: ComicSessionOptions): ComicSession {
     if (event.fit === 'page' || event.fit === 'width') layout.fit = event.fit
     if (event.direction === 'ltr' || event.direction === 'rtl') layout.direction = event.direction
     if (event.rotation === 0 || event.rotation === 90 || event.rotation === 180 || event.rotation === 270) layout.rotation = event.rotation
-    if (previous?.coverOffset !== undefined) layout.coverOffset = previous.coverOffset
-    if (previous?.pairing !== undefined) layout.pairing = previous.pairing
+    if (event.coverOffset === 0 || event.coverOffset === 1 || event.coverOffset === null) layout.coverOffset = event.coverOffset
+    else if (previous?.coverOffset !== undefined) layout.coverOffset = previous.coverOffset
+    if (event.pairing === 'cover' || event.pairing === 'offset' || event.pairing === null) layout.pairing = event.pairing
+    else if (previous?.pairing !== undefined) layout.pairing = previous.pairing
     return Object.keys(layout).length ? (layout as ComicPlaceLayout) : previous
   }
 

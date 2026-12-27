@@ -88,6 +88,10 @@ export interface ComicSettled {
   readonly rotation: Rotation
   /** Within-page vertical anchor fraction (0–1) when mode is vertical. */
   readonly offsetFraction: number
+  /** Effective cover-offset setting (0 = cover alone, 1 = pair from first page). */
+  readonly coverOffset?: 0 | 1 | null
+  /** Explicit pairing override, null when none (the effective coverOffset still reflects hints/overrides). */
+  readonly pairing?: 'cover' | 'offset' | null
 }
 
 export interface ComicSurfaceError {
@@ -826,6 +830,8 @@ export function settledEvent(input: {
   zoom: number
   rotation: Rotation
   offsetFraction?: number
+  coverOffset?: 0 | 1 | null
+  pairing?: 'cover' | 'offset' | null
 }): ComicSettled {
   const ordinal = clampOrdinal(input.ordinal, input.pageCount)
   return {
@@ -847,6 +853,8 @@ export function settledEvent(input: {
     zoom: input.zoom,
     rotation: input.rotation,
     offsetFraction: input.offsetFraction ?? 0,
+    ...(input.coverOffset !== undefined ? { coverOffset: input.coverOffset } : {}),
+    ...(input.pairing !== undefined ? { pairing: input.pairing } : {}),
   }
 }
 
@@ -862,6 +870,8 @@ export function settledKey(event: ComicSettled): string {
     event.zoom,
     event.rotation,
     Math.round(event.offsetFraction * 1000),
+    event.coverOffset ?? null,
+    event.pairing ?? null,
   ])
 }
 

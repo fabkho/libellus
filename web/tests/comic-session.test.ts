@@ -392,3 +392,46 @@ describe('lifecycle fences and safe boundary keys', () => {
     expect(save).toHaveBeenCalledWith({ page: 120 })
   })
 })
+
+describe('pairing and cover offset persistence from settled events', () => {
+  it('restores pairing/coverOffset captured from events for the same copy and rejects another copy', () => {
+    const storage = memoryStorage()
+    const first = createComicSession(sessionOptions({ storage }).options)
+    first.settled(settled({ reason: 'pairing', coverOffset: 1, pairing: null }))
+    expect(first.place()?.layout).toMatchObject({ coverOffset: 1, pairing: null })
+    first.settled(settled({ reason: 'pairing', coverOffset: 0, pairing: 'cover' }))
+    expect(first.place()?.layout).toMatchObject({ coverOffset: 0, pairing: 'cover' })
+
+    const restored = createComicSession(sessionOptions({ storage }).options)
+    expect(restored.resume.exact).toBe(true)
+    expect(restored.resume.layout).toMatchObject({ coverOffset: 0, pairing: 'cover' })
+
+    const other = createComicSession(sessionOptions({ storage, record: record({ hash: 'b'.repeat(64) }) }).options)
+    expect(other.resume.exact).toBe(false)
+    expect(other.resume.layout).toBeUndefined()
+    expect(other.place()).toBeNull()
+  })
+
+  it('keeps previous values for omitted fields, lets null clear, and leaves absent defaults out', () => {
+    const fresh = createComicSession(sessionOptions().options)
+    fresh.settled(settled({ reason: 'open' }))
+    expect(fresh.place()?.layout).not.toHaveProperty('coverOffset')
+    expect(fresh.place()?.layout).not.toHaveProperty('pairing')
+
+    const storage = memoryStorage()
+    const session = createComicSession(sessionOptions({ storage }).options)
+    session.settled(settled({ reason: 'pairing', coverOffset: 1, pairing: 'offset' }))
+    session.settled(settled({ reason: 'mode', mode: 'vertical' }))
+    expect(session.place()?.layout).toMatchObject({ coverOffset: 1, pairing: 'offset', mode: 'vertical' })
+    expect(session.place()?.layout).toHaveProperty('coverOffset', 1)
+    expect(session.place()?.layout).toHaveProperty('pairing', 'offset')
+
+    session.settled(settled({ reason: 'pairing', mode: 'vertical', coverOffset: null, pairing: null }))
+    expect(session.place()?.layout).toHaveProperty('coverOffset', null)
+    expect(session.place()?.layout).toHaveProperty('pairing', null)
+
+    const restored = createComicSession(sessionOptions({ storage }).options)
+    expect(restored.resume.exact).toBe(true)
+    expect(restored.resume.layout).toMatchObject({ coverOffset: null, pairing: null, mode: 'vertical' })
+  })
+})

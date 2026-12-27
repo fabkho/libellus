@@ -21,6 +21,7 @@ import {
   resolveTap,
   rotateBy,
   safeComicError,
+  settledKey,
   settledVerticalRange,
   spreadIndexOfOrdinal,
   verticalAnchorAt,
@@ -32,6 +33,7 @@ import {
   pageViewport,
 } from '@/components/comics/surface'
 import { createComicReader } from '@/components/comics/reader'
+import { createComicSession } from '@/composables/useComicSession'
 import { createComicRenderCoordinator } from '@/components/comics/render'
 import { COMIC_MESSAGE_KEYS, DEFAULT_COMIC_WORDS, errorWords, formatComicWords, resolveComicWords } from '@/components/comics/words'
 import { createFakeComicSource, type FakeComicSource, type FakePageSpec } from './support/comicSource'
@@ -363,6 +365,56 @@ describe('settled events and safe error mapping', () => {
     expect(errorWords(resolveComicWords(), 'render_failed')).toBe(DEFAULT_COMIC_WORDS.errorByCode.render_failed)
     expect(errorWords(resolveComicWords({ errorByCode: { protected: 'Geschützt' } }), 'protected')).toBe('Geschützt')
     expect(formatComicWords(DEFAULT_COMIC_WORDS.pageRange, { start: 2, end: 3, count: 10 })).toBe('Pages 2–3 of 10')
+  })
+
+  it('emits effective coverOffset and pairing overrides from settled events and a session restores them per copy', async () => {
+    const source = fake(PORTRAIT)
+    const reader = createComicReader({ document: source.document, viewportWidth: 1024, viewportHeight: 768, controlsOpen: true })
+    await reader.start()
+    expect(reader.lastSettled.value).toMatchObject({ reason: 'open', coverOffset: 0, pairing: null })
+    const open = reader.lastSettled.value!
+    expect(settledKey({ ...open, coverOffset: 0, pairing: null })).not.toBe(settledKey({ ...open, coverOffset: 1, pairing: null }))
+    expect(settledKey({ ...open, coverOffset: 0, pairing: 'cover' })).not.toBe(settledKey({ ...open, coverOffset: 0, pairing: 'offset' }))
+
+    const items = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+      get length() {
+        return items.size
+      },
+      key: (index: number) => [...items.keys()][index] ?? null,
+    }
+    const memberId = 'member-1'
+    const entryId = 'entry-1'
+    const record = { id: 'copy-1', hash: 'a'.repeat(64), size: 2075, orderVersion: 1, pageCount: 8, format: 'pdf' }
+    const progress = { current: () => null, pageCount: () => null, enabled: () => true, save: () => {} }
+    const session = createComicSession({ memberId, entryId, record, storage, progress })
+
+    await reader.setCoverOffset(1)
+    expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 1, pairing: null })
+    session.settled(reader.lastSettled.value!)
+    expect(session.place()?.layout).toMatchObject({ coverOffset: 1, pairing: null })
+
+    await reader.setPairing('cover')
+    expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 0, pairing: 'cover' })
+    session.settled(reader.lastSettled.value!)
+    expect(session.place()?.layout).toMatchObject({ coverOffset: 0, pairing: 'cover' })
+
+    await reader.setPairing('offset')
+    expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 1, pairing: 'offset' })
+    session.settled(reader.lastSettled.value!)
+    expect(session.place()?.layout).toMatchObject({ coverOffset: 1, pairing: 'offset' })
+
+    const restored = createComicSession({ memberId, entryId, record, storage, progress })
+    expect(restored.resume.exact).toBe(true)
+    expect(restored.resume.layout).toMatchObject({ coverOffset: 1, pairing: 'offset' })
+
+    const other = createComicSession({ memberId, entryId, record: { ...record, hash: 'b'.repeat(64) }, storage, progress })
+    expect(other.resume.exact).toBe(false)
+    expect(other.resume.layout).toBeUndefined()
+    await reader.close()
   })
 })
 

@@ -517,6 +517,8 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
       zoom: zoom.value,
       rotation: rotation.value,
       offsetFraction: mode.value === 'vertical' ? offsetFraction.value : 0,
+      coverOffset: settings.value.coverOffset,
+      pairing: pairingOverride.value,
     })
     const key = settledKey(event)
     if (reason === 'scroll' || reason === 'resize') {
