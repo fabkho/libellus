@@ -3004,6 +3004,7 @@
     },
     "controls": {
       "label": "Reader controls",
+      "button": "Reader settings",
       "show": "Show controls",
       "hide": "Hide controls"
     },

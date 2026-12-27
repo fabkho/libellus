@@ -79,31 +79,56 @@ const keepAwakeModel = computed({
 type WakeLock = { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
 let wakeSentinel: { release: () => Promise<void> } | null = null
 let wakePending = false
+let wakeEpoch = 0
+let wakeDisposed = false
+function wakeIsActive() {
+  return !wakeDisposed && modalOpen.value && props.keepAwake && document.visibilityState !== 'hidden'
+}
 async function applyWakeLock() {
-  if (!modalOpen.value || !props.keepAwake) return releaseWake()
+  if (!wakeIsActive()) {
+    releaseWake()
+    return
+  }
   const api = (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock
   if (!api || wakeSentinel || wakePending) return
+  const epoch = ++wakeEpoch
   wakePending = true
   try {
     const sentinel = await api.request('screen')
-    if (!modalOpen.value || !props.keepAwake) {
+    if (
+      wakeDisposed ||
+      !modalOpen.value ||
+      !props.keepAwake ||
+      document.visibilityState === 'hidden' ||
+      epoch !== wakeEpoch
+    ) {
       await sentinel.release().catch(() => {})
+      return
+    }
+    if (wakeSentinel) {
+      const stale = wakeSentinel
+      wakeSentinel = sentinel
+      await stale.release().catch(() => {})
       return
     }
     wakeSentinel = sentinel
   } catch {
     // Refused (battery saver, page hidden): the screen turns off as usual.
   } finally {
-    wakePending = false
+    if (epoch === wakeEpoch) wakePending = false
   }
 }
 function releaseWake() {
-  void wakeSentinel?.release().catch(() => {})
+  wakeEpoch += 1
+  wakePending = false
+  const sentinel = wakeSentinel
   wakeSentinel = null
+  if (sentinel) void sentinel.release().catch(() => {})
 }
 function onWakeVisibility() {
-  if (document.visibilityState === 'visible') void applyWakeLock()
-  else releaseWake()
+  // Hidden releases the lock and invalidates an in-flight request; visible resets and asks again.
+  releaseWake()
+  if (document.visibilityState === 'visible' && !wakeDisposed) void applyWakeLock()
 }
 watch([modalOpen, () => props.keepAwake], () => {
   void applyWakeLock()
@@ -635,6 +660,7 @@ watch(
   (open) => {
     modalOpen.value = open
     if (!open) {
+      releaseWake()
       chrome.value = false
       scrubbing.value = false
       searchOpen.value = false
@@ -697,6 +723,7 @@ onBeforeUnmount(() => {
   if (scrollTimer) clearTimeout(scrollTimer)
   outlineController?.abort()
   document.removeEventListener('visibilitychange', onWakeVisibility)
+  wakeDisposed = true
   releaseWake()
   window.removeEventListener('resize', onWindowResize)
   motionQuery?.removeEventListener?.('change', onMotionChange)
@@ -869,7 +896,7 @@ const roomOptions = computed(() => [
             </button>
             <UiRoundButton icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
             <UiRoundButton icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
-            <UiRoundButton :label="words.controls" data-testid="comic.controls" @click="openControlsSheet">
+            <UiRoundButton :label="words.controlsButton" data-testid="comic.controls" @click="openControlsSheet">
               <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
             </UiRoundButton>
           </nav>
@@ -936,60 +963,60 @@ const roomOptions = computed(() => [
           </button>
         </div>
 
-        <p class="mt-md mb-xs flex items-baseline justify-between px-xs text-caption">
-          <span class="text-ink-muted">{{ words.direction }}</span>
-          <span class="text-ink-faint">{{ directionModel === 'ltr' ? words.directionLtr : words.directionRtl }}</span>
-        </p>
-        <UiSegmented v-model="directionModel" :options="directionOptions" :label="words.direction" testid="comic.direction" />
+        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">{{ words.direction }}</p>
+        <UiSegmented v-model="directionModel" :options="directionOptions" :label="words.direction" testid="comic.direction">
+          <template #option="{ option }">
+            <UiIcon name="arrow" :size="20" :class="option.value === 'rtl' && 'rotate-180'" />
+          </template>
+        </UiSegmented>
+        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">{{ words.zoomLabel }}</p>
+        <div class="flex h-(--size-row) items-center rounded-md bg-fill edge-faint" data-testid="comic.zoomLevelRow">
+          <button
+            type="button"
+            class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
+            :disabled="mode === 'vertical'"
+            :aria-label="words.zoomOut"
+            data-testid="comic.zoomOut"
+            @click="zoomOut()"
+          >
+            <UiIcon name="minus" :size="18" />
+          </button>
+          <span class="figures min-w-0 flex-1 truncate text-center text-caption text-ink-muted" data-testid="comic.zoomLevel" aria-hidden="true">{{ zoomText }}</span>
+          <span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>
+          <button
+            type="button"
+            class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
+            :disabled="mode === 'vertical'"
+            :aria-label="words.zoomIn"
+            data-testid="comic.zoomIn"
+            @click="zoomIn()"
+          >
+            <UiIcon name="plus" :size="18" />
+          </button>
+          <button
+            type="button"
+            class="flex h-full w-(--size-touch) shrink-0 items-center justify-center border-l-(length:--stroke-hairline) border-hairline text-ink disabled:text-ink-ghost"
+            :disabled="mode === 'vertical' || zoom <= 1"
+            :aria-label="words.zoomReset"
+            data-testid="comic.zoomReset"
+            @click="resetZoom()"
+          >
+            <UiIcon name="repeat" :size="16" />
+          </button>
+        </div>
 
         <UiRowGroup class="mt-md">
-          <UiRow :label="words.zoomLabel" data-testid="comic.zoomLevelRow">
-            <div class="flex items-center gap-xs">
-              <UiButton
-                tone="quiet"
-                size="sm"
-                :aria-label="words.zoomReset"
-                :disabled="mode === 'vertical' || zoom <= 1"
-                data-testid="comic.zoomReset"
-                @click="resetZoom()"
-              >
-                {{ words.zoomReset }}
-              </UiButton>
-              <UiButton
-                tone="quiet"
-                size="sm"
-                :aria-label="words.zoomOut"
-                :disabled="mode === 'vertical'"
-                data-testid="comic.zoomOut"
-                @click="zoomOut()"
-              >
-                <UiIcon name="minus" :size="16" />
-              </UiButton>
-              <span class="figures min-w-10 text-center text-caption text-ink-muted" data-testid="comic.zoomLevel" aria-live="off">{{ zoomText }}</span>
-              <UiButton
-                tone="quiet"
-                size="sm"
-                :aria-label="words.zoomIn"
-                :disabled="mode === 'vertical'"
-                data-testid="comic.zoomIn"
-                @click="zoomIn()"
-              >
-                <UiIcon name="plus" :size="16" />
-              </UiButton>
-            </div>
-          </UiRow>
-        </UiRowGroup>
-
-        <UiRowGroup class="mt-md">
-          <UiRow as="button" :label="words.rotate" :disabled="mode === 'vertical'" data-testid="comic.rotate" @click="rotate()">
-            <UiIcon name="repeat" :size="16" class="text-ink-faint" />
-          </UiRow>
-          <UiRow v-if="showPairing" as="button" :label="words.pairing" data-testid="comic.pairing" @click="togglePairing">
-            <span class="truncate text-caption text-ink-muted">{{ pairingLabel }}</span>
-          </UiRow>
-          <UiRow as="button" :label="words.jump" data-testid="comic.jump" @click="openJumpForm">
-            <UiIcon name="arrow" :size="16" class="text-ink-faint" />
-          </UiRow>
+          <UiRow
+            as="button"
+            icon="repeat"
+            :label="words.rotate"
+            :disabled="mode === 'vertical'"
+            class="disabled:text-ink-ghost disabled:[&_svg]:text-ink-ghost disabled:hover:bg-transparent disabled:active:bg-transparent"
+            data-testid="comic.rotate"
+            @click="rotate()"
+          />
+          <UiRow v-if="showPairing" as="button" icon="book" :label="words.pairing" :value="pairingLabel" data-testid="comic.pairing" @click="togglePairing" />
+          <UiRow as="button" :label="words.jump" chevron data-testid="comic.jump" @click="openJumpForm" />
         </UiRowGroup>
 
         <UiRowGroup class="mt-md">

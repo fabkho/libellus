@@ -630,6 +630,65 @@ test('the screen stays awake while the PDF is open and the Aa Keep the screen on
   await expect.poll(async () => (await wake()).released).toBe(2)
 })
 
+test('a delayed wake-lock request resolving after close is released, and returning visible asks again', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Wake Race', 3)
+  await linkPdf(page, entry, 'wake-race.pdf', pdfFixture('linearized.pdf'))
+  await page.evaluate(() => {
+    type Pending = (sentinel: { release: () => Promise<void> }) => void
+    const state: { requested: number; released: number; resolveNext: Pending | null } = { requested: 0, released: 0, resolveNext: null }
+    ;(window as unknown as { __wakeRace: typeof state }).__wakeRace = state
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: () => {
+          state.requested += 1
+          return new Promise<{ release: () => Promise<void> }>((resolve) => {
+            state.resolveNext = resolve
+          })
+        },
+      },
+    })
+  })
+  const wake = () => page.evaluate(() => (window as unknown as { __wakeRace: { requested: number; released: number } }).__wakeRace)
+  const resolvePending = () =>
+    page.evaluate(() => {
+      const state = (window as unknown as {
+        __wakeRace: { released: number; resolveNext: ((sentinel: { release: () => Promise<void> }) => void) | null }
+      }).__wakeRace
+      const resolve = state.resolveNext
+      state.resolveNext = null
+      resolve?.({
+        release: async () => {
+          state.released += 1
+        },
+      })
+    })
+  // The request resolves only after the reader is closed: the late sentinel is released, never kept.
+  await openComic(page, 3)
+  await expect.poll(async () => (await wake()).requested).toBe(1)
+  await closeComic(page)
+  await resolvePending()
+  await expect.poll(async () => (await wake()).released).toBe(1)
+  // Reopened: the lock is kept while visible, released on hidden, and asked for again on visible.
+  await openComic(page, 3)
+  await expect.poll(async () => (await wake()).requested).toBe(2)
+  await resolvePending()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(async () => (await wake()).released).toBe(2)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(async () => (await wake()).requested).toBe(3)
+  await resolvePending()
+  await closeComic(page)
+  await expect.poll(async () => (await wake()).released).toBe(3)
+})
+
 test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {
   const member = await signedIn(page)
   const entry = await shelveReading(member, 'PDF Back', 3)

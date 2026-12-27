@@ -295,6 +295,7 @@ const comicLoaderTheme = computed<'dark' | 'sepia' | 'light'>(() =>
 const comicWords = computed(() => ({
   readerLabel: t('comics.reader.label'),
   controls: t('comics.controls.label'),
+  controlsButton: t('comics.controls.button'),
   close: t('comics.close'),
   back: t('comics.back'),
   previous: t('comics.previous'),

@@ -8,6 +8,7 @@ import type { ReaderErrorCode } from '@libellus/reader-engine/types'
 export interface ComicReaderWords {
   readerLabel: string
   controls: string
+  controlsButton: string
   close: string
   back: string
   previous: string
@@ -74,6 +75,7 @@ export interface ComicReaderWords {
 export const COMIC_MESSAGE_KEYS = {
   readerLabel: 'comics.reader.label',
   controls: 'comics.controls.label',
+  controlsButton: 'comics.controls.button',
   close: 'comics.close',
   back: 'comics.back',
   previous: 'comics.previous',
@@ -155,6 +157,7 @@ export const COMIC_ERROR_KEYS: readonly ReaderErrorCode[] = [
 export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   readerLabel: 'Comic reader',
   controls: 'Reader controls',
+  controlsButton: 'Reader settings',
   close: 'Close',
   back: 'Back',
   previous: 'Previous',

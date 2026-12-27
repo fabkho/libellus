@@ -3004,6 +3004,7 @@
     },
     "controls": {
       "label": "Leser-Steuerung",
+      "button": "Leser-Einstellungen",
       "show": "Steuerung einblenden",
       "hide": "Steuerung ausblenden"
     },
