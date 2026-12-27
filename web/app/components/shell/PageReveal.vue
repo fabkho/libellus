@@ -11,6 +11,8 @@
 // children, or the roots themselves for a fragment page. Fixed/sticky/absolute
 // blocks and known overlays/portals are skipped, as is a page whose own root is
 // a fixed screen (an immersive shelf or thread, whose own arrival is untouched).
+// An open UiReveal wrapper is a normal top-level block (its root is open and
+// not moving on a normal first render); an already arriving widget is skipped.
 //
 // A page whose content waits for its data (Home while the Library loads, the
 // Library on a device that has not seen it) is watched for its first content
@@ -34,9 +36,9 @@ const pending = new Set<HTMLElement>()
 function isRevealable(el: HTMLElement): boolean {
   // Known overlays, portals and skip zones: the fixed top bar's spacer wrapper
   // (its child is fixed), an ambient light, a screen-reader-only line, an
-  // existing UiReveal room (its own opening/closing motion), an already
-  // arriving widget, a dialog or an aria-hidden layer.
-  if (el.matches('.bar-top, .ambient, .sr-only, .reveal, .arrive, [data-top-bar], [role="dialog"], [aria-hidden="true"]')) return false
+  // already arriving widget, a dialog or an aria-hidden layer. An open UiReveal
+  // wrapper is a normal top-level block; a collapsed one is not in the DOM.
+  if (el.matches('.bar-top, .ambient, .sr-only, .arrive, [data-top-bar], [role="dialog"], [aria-hidden="true"]')) return false
   if (el.hasAttribute('data-moving')) return false
   if (el.querySelector('[data-top-bar]')) return false
   const style = getComputedStyle(el)

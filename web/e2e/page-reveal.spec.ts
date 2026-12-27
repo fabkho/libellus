@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test'
+import { createLibrary } from '../app/data/library'
+import { dayBook } from '../tests/support/progressDays'
 import { test } from './fixtures'
 import { signedIn, untilStill } from './support'
 
@@ -13,6 +15,7 @@ type RevealState = {
   seen: number
   cleared: number
   maxBlocks: number
+  maxReveal: number
   bad: number
 }
 
@@ -25,7 +28,7 @@ function revealState(page: Page) {
 
 async function watchReveal(page: Page) {
   await page.addInitScript(() => {
-    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, bad: 0 }
+    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, maxReveal: 0, bad: 0 }
     ;(window as unknown as { __pageReveal: RevealState }).__pageReveal = state
     const check = () => {
       const moving = Boolean(document.querySelector('[data-page-reveal][data-moving]'))
@@ -39,6 +42,7 @@ async function watchReveal(page: Page) {
       if (!moving) return
       const blocks = document.querySelectorAll<HTMLElement>('.page-reveal-block')
       state.maxBlocks = Math.max(state.maxBlocks, blocks.length)
+      state.maxReveal = Math.max(state.maxReveal, document.querySelectorAll('.page-reveal-block.reveal').length)
       for (const el of blocks) {
         const position = getComputedStyle(el).position
         if (position === 'fixed' || position === 'sticky' || position === 'absolute') state.bad++
@@ -99,6 +103,26 @@ test.describe('page entrance', () => {
       expect(state.bad).toBe(0)
       expect(await page.locator('.page-reveal-block').count()).toBe(0)
       expect(await page.locator('[data-page-reveal][data-moving]').count()).toBe(0)
+    })
+
+    test('includes an open UiReveal wrapper as a top-level block on Home', async ({ page }) => {
+      await watchReveal(page)
+      const member = await signedIn(page, { importHint: true })
+      // One Book in the Library brings Home's real template and its open Import offer (UiReveal) wrapper.
+      const added = await createLibrary(member.client).addToLibrary(dayBook('Open reveal on Home', 200), { status: 'want_to_read' })
+      expect(added.error).toBeNull()
+
+      await page.reload()
+      await expect(page.getByTestId('home.importOffer')).toBeVisible()
+      await expect.poll(async () => (await revealState(page)).seen).toBe(1)
+      await expect.poll(async () => (await revealState(page)).cleared).toBe(1)
+      await untilStill(page)
+      const state = await revealState(page)
+      expect(state.moving).toBe(false)
+      expect(state.maxBlocks).toBeGreaterThan(0)
+      expect(state.maxReveal).toBeGreaterThan(0)
+      expect(state.bad).toBe(0)
+      expect(await page.locator('.page-reveal-block').count()).toBe(0)
     })
   })
 

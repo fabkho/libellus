@@ -70,8 +70,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   top-level blocks (the page root wrapper's direct element children, or a fragment page's roots) fade
   in and rise the last `xs` over `standard` on the `standard` curve, each a half `instant` behind the
   one before, capped at six stagger steps (under 550 ms in all). Fixed, sticky and absolute layers,
-  the fixed top bar and known overlays/portals are skipped, as are existing `UiReveal`/`arrive` widgets
-  (async content keeps its own motion), and a page whose root is itself a fixed screen (an immersive
+  the fixed top bar and known overlays/portals are skipped, as are existing `arrive` widgets
+  (an open `UiReveal` wrapper is a normal top-level block and is included; a collapsed one is not in
+  the DOM, so its async content keeps its own motion once it opens), and a page whose root is itself a fixed screen (an immersive
   shelf or thread) is left alone. The wrapper carries `data-moving` while it runs and its classes are
   removed once it lands. A slow Home (or Library) waits once for its first real content (`library.loaded`)
   and never animates sections that come later. It is never replayed by a tab switch, a push, Back, a
