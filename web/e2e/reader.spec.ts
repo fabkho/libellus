@@ -194,3 +194,28 @@ test('the controls and the page turns have buttons; sepia, light and dark have n
     await expectAccessible(page, `the reader, ${room}`)
   }
 })
+
+test('a system Back closes a reopened reader on its first press after a reload (stale layer marker cleared at startup)', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelve(member, 'Metamorphosis', 'reading')
+  await withEbook(page, entry)
+  await openReader(page)
+  const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
+  await expect.poll(layers).toBe(1)
+
+  // Reload while the reader's layer entry is current: the stale marker is dropped before any layer opens.
+  await page.reload()
+  await expect(page.getByTestId('reader')).toHaveCount(0)
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect.poll(layers).toBe(0)
+
+  // Reopening pushes a clean layer entry; the first Back closes the reader rather than landing on an equal-level entry.
+  await openReader(page)
+  await expect.poll(layers).toBe(1)
+  await page.goBack()
+  await expect(page.getByTestId('reader')).toHaveCount(0)
+  await expect(page.getByTestId('book.read')).toBeVisible()
+  await untilStill(page)
+  await expect.poll(layers).toBe(0)
+})

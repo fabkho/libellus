@@ -638,3 +638,33 @@ test('a comic whose file page count differs from the Library count shows approxi
   // Opening + approximate jump writes no Library progress: the saved page stays where it was.
   expect((await recordShell(member.email, 'CBZ Approx'))[0]?.progress_page ?? null).toBe(4)
 })
+
+test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'CBZ Back', 3)
+  await linkCbz(page, entry, 'back.cbz', threePageCbz())
+  const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
+  await openComic(page, 3)
+  await showControls(page)
+  await expect.poll(layers).toBe(1)
+
+  // Reload with the reader layer current, then reopen: startup normalization drops the stale marker.
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.cbzLine, { timeout: 20_000 })
+  await expect.poll(layers).toBe(0)
+
+  await openComic(page, 3)
+  await showControls(page)
+  await expect.poll(layers).toBe(1)
+  // Back closes the controls panel first, keeping the reader and its layer; the next Back closes the reader.
+  await page.goBack()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+  await expect(page.getByTestId('book.read')).toBeVisible()
+  await untilStill(page)
+  await expect.poll(layers).toBe(0)
+})
