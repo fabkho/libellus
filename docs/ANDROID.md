@@ -107,7 +107,7 @@ Tooling used (all current when this was written, 2 Nov 2026, except where noted)
 
 | | |
 | --- | --- |
-| Bubblewrap | `@bubblewrap/cli` **1.27.0** (latest). Pins the rest: Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, `androidbrowserhelper` **2.7.4** (latest, Bubblewrap's default, no override). Gradle 9.8 and AGP 9 exist but are not what Bubblewrap generates for; they were not forced on it. |
+| Bubblewrap | The committed shell pins `@bubblewrap/cli` **1.27.0**, Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, and its default `androidbrowserhelper` **2.7.4**. Upstream Bubblewrap **1.28.1** uses helper **2.8.0** via the dependency update in 1.28.0. Treat a generator update separately from splash timing changes. |
 | JDK | OpenJDK **17.0.20** (`brew install openjdk@17`; Bubblewrap's own choice, AGP 8.9 supports 17–21). |
 | Android SDK | platform **36**, build-tools **36.1.0**, command-line tools 15641748 (`docs/TESTING.md` sets the SDK up for the emulator). |
 | Node / pnpm | Node 24, pnpm 12. |
@@ -321,27 +321,19 @@ a phone, so only the shape matters):
   Since 17301, `LauncherActivity` replaces the system icon view just before the 150 ms fade with an ordinary
   full-screen `ImageView` carrying the opaque `@color/night` background and the centered `@drawable/splash`
   bitmap — the same image as the launcher's own splash view — so one normal view hierarchy fades
-  pixel-identically over the local view and the center brightness stays flat. Do not go back to holding the
-  system splash until Chrome covers it (the 2.8.0 / 17300 attempt, reverted in #779): that removed the
-  launcher's own visible splash view and relied on Chrome accepting the transferred splash image, which
-  Chrome refused here (`Failed to transfer splash image`). **17500 restored the 2.8.0 dependency** and was
-  rejected on the owner's real phone: Chrome accepted the splash transfer and its splash/exit animation
-  showed a logo sliding left, a ~200–500 ms black screen and a white flash before the page. **17501
-  returns to `androidbrowserhelper` 2.7.4** on top of the verified 17301 flatten handover — identical
-  behaviour to 17301 plus the version bump; it is a candidate/test build, emulator-verified only.
+  pixel-identically over the local view and the center brightness stays flat. This fixes the system-to-local fade,
+  not the separate local-to-Chrome transition.
 - **The window opens over the first ~300 ms of the animation** (the system's launch transition), so
   the animation starts 120 ms late: the first beat would be played to nobody. Tuned by eye on the
   emulator; worth one look on the phone.
-- **The animation ends at the icon**: after it, the screen is the night room and the mark at rest, and
-  nothing moves until Chrome's window replaces it. **Chrome's window is not ours**: on the emulator
-  there was a dark gap of about 0.7 s (Chrome's window before it has drawn anything) and then Chrome's own
-  launch frame, the web manifest's icon on `background_color`, until the page paints (the live site's
-  manifest still serves the old plum-tile icons; the next deploy brings the mark alone,
-  `design/icons/app/README.md`). `androidbrowserhelper` is meant to close that gap by handing Chrome our
-  splash image (`drawable/splash.png`, the last frame) to show on the night room at once, but **Chrome
-  refused the transfer** here (`Failed to transfer splash image`; verification skipped by the flag, so
-  it may well accept it for a verified app: owner step 4 above). If it does, the mark stays still on the
-  night room from the splash to the page, which is the best a TWA can do.
+- **Chrome owns the next two stages**: native launcher → Chrome splash/window, then Chrome → first web UI.
+  [Helper 2.8.0](https://github.com/GoogleChrome/android-browser-helper/pull/648) fixes the splash URI grant
+  Chrome 152+ requires. On transfer success Chrome opens a [translucent Custom Tab](https://chromium.googlesource.com/chromium/src/+/main/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/trustedwebactivity/TwaSplashController.java)
+  and paints the supplied bitmap. On transfer failure the helper skips both splash parameters and its
+  zero-transition call. That is a different window path, not evidence that origin verification failed.
+  Chrome [dismisses its splash](https://chromium.googlesource.com/chromium/src/+/main/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/SplashController.java)
+  around compositor paint/load, not when Nuxt's UI is usable. The live manifest's night `background_color`
+  does not guarantee a matching first web frame.
 - **Below Android 12** (API 26–30; not tested, no image) there is no system splash animation: the window
   background is the night room, then the launcher's own splash view (`splash.png`, the last frame,
   static), then Chrome's. The animation cannot be
@@ -349,10 +341,36 @@ a phone, so only the shape matters):
   window is on top by then. The brand motion's third beat (the wordmark, the app fading in) is the web
   page's own and starts when the page paints.
 
-The splash handover was verified on the owner's real phone in `1.73.0` (`17301`): smooth, no
-glow pulse, no wallpaper gap. `1.75.0` (`17500`) regressed on the same phone (as above); `17501` returns
-to `androidbrowserhelper` 2.7.4 on top of the verified 17301 flatten handover, identical behaviour to
-17301 plus the version bump, emulator-verified only until the owner checks it on the phone.
+### Real-phone history and controlled follow-up
+
+| APK | Report on the owner's phone |
+| --- | --- |
+| `17300` (helper 2.8.0, no visible local splash) | Home wallpaper for about 0.5 s. Reverted in #779. |
+| `17301` (helper 2.7.4, flattened fade) | Smooth at the time of the test; still the README download. |
+| `17500` (same flattened fade, helper 2.8.0) | Wallpaper, then a Chrome icon pop. |
+| `17501` (back to 2.7.4) | Leftward slide, white flash and about 200–500 ms of black. |
+
+`17301` and `17501` have identical executable and resource payloads. Decoded manifests differ only in
+version code and name. The different phone reports are not a controlled comparison: Chrome version and
+state, Android transition, and live web content can change without an APK code change.
+
+On an isolated Android 17 / Chrome 159.0.8154.112 emulator, signed APKs gained Android App Links status
+`verified` and opened fullscreen without the Chrome origin-verification bypass. `17301` and `17501`
+logged `Failed to transfer splash image` and started a regular `CustomTabActivity`; `17500` and test
+APK `17602` used `TranslucentCustomTabActivity`. `17602` kept the local launcher until `onStop()` and
+showed no wallpaper reappearance in a recorded cold launch. It still showed a blank web/Chrome frame
+before sign-in. These runs distinguish the two window paths; they do not establish which surface caused
+the phone's flash or prove a speedup.
+
+For the next native experiment, keep the opaque launcher until the browser covers it, request a
+zero-animation handover, and overlap the service bind, session and bitmap transfer with the system
+animation. Gate browser dispatch on the end of the animation and a submitted local frame for cold icon
+launches only. Preserve fast routing for existing tasks, deep links, shortcuts and shares, and have
+bounded fallbacks for missing callbacks. Validate on a physical phone before changing the README or Play
+build; compare several starts each with both processes cold, Chrome warm, and an existing TWA task.
+Record tap → first usable web UI and inspect the recording separately for wallpaper or a blank frame.
+If the remaining gap starts after Chrome's splash fades, measure the earliest painted HTML and JS
+boot on the web side; `am start -W` reports Activity startup, not web readiness.
 
 ## Checked on the emulator
 
@@ -371,7 +389,8 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 | Service worker | Registered and controlling in the TWA (`display-mode: standalone`, referrer `android-app://de.betterreads.app/`); same worker as in Chrome |
 | "New version available" sheet | Not exercised: there is no new version to find without a deploy. Nothing in the shell touches the worker |
 
-Not checked: a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB. On a real phone only the splash handover was checked (`1.73.0` / `17301`), and `17500` (`1.75.0`, with 2.8.0) regressed there; the other rows above are emulator-only, and `17501` (`1.75.0`, back to 2.7.4) is emulator-verified only so far.
+The table above does not cover verified origin, signed-in screens (voice messages, push), Android < 12,
+or `/share` with an EPUB. The separate signed-APK tests and physical phone reports are in “The splash” above.
 
 ## Google Play (internal and closed testing; production not available yet)
 
@@ -387,11 +406,10 @@ approved; the listing images are in `docs/play/`, the texts and answers below.
 | **Production** | Inactive: production access blocked, 0 testers opted in. Needs the closed-test gate below (at least 12 testers opted in for 14 days). |
 
 The latest committed shell in the repository is `1.75.0` (`versionCode` 17501), a candidate/test build on
-top of the verified `1.73.0` (`17301`, splash handover verified on the owner's phone, see below), back to
-`androidbrowserhelper` 2.7.4 (Bubblewrap's default, no override). `17500` merged in #784 and the test
-release `android-1.75.0-17500` is published, but it regressed on the owner's real phone (Chrome accepted
-the 2.8.0 splash transfer); `17501` is the rollback candidate, emulator-verified only until the owner
-checks it. The published README link still points at `android-1.73.0-17301`. Play still holds `16802`
+top of `1.73.0` (`17301`, splash handover verified on the owner's phone at the time), back to
+`androidbrowserhelper` 2.7.4 (Bubblewrap's default, no override). The signed test builds `17500`
+and `17501` both showed regressions on that phone; see “The splash” for the distinct reports. The
+published README link still points at `android-1.73.0-17301`. Play still holds `16802`
 (`1.68.2`) on both tracks: the newer AABs, including `17500`, have not been uploaded yet. The public
 deletion page `/delete-account` is live (`docs/legal-checklist.md`).
 
@@ -460,9 +478,8 @@ Remaining:
    opted in continuously for 14 days.
 3. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
    `https://betterreads.de/book/<id>` link opening in the app, signing in (invite code + mailed code),
-   a voice note (microphone prompt), the import's push notification. The splash handover was verified on
-   the owner's phone in `1.73.0` (`17301`); `1.75.0` (`17500`) regressed there, and `17501` is
-   emulator-verified only so far; the other checks above are emulator-only.
+   a voice note (microphone prompt), the import's push notification. The physical phone splash reports
+   and the separate emulator comparison are in “The splash” above; the other checks are emulator-only.
 4. **Production, later**: once the closed test has at least 12 testers opted in continuously for the
    previous 14 days, *Apply for production* on the Dashboard and answer the form (how hard testers were
    to find, what they used, a summary of their feedback). Then *Production* → create the release.
