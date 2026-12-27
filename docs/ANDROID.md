@@ -42,7 +42,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | --- | --- |
 | `android/origin.txt` | **The one place the app's address lives** (`https://betterreads.de`). |
 | `android/scripts/twa-manifest.mjs` | Writes `twa-manifest.json` (Bubblewrap's input) from `origin.txt`: package, names, colours, shortcuts, share target, version. The shell's choices are here. |
-| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.7.4), committed. |
+| `android/twa-manifest.json`, `android/app/`, `android/*.gradle`, `gradlew` | The generated Android project (Bubblewrap 1.27.0, `androidbrowserhelper` 2.8.0, patched from Bubblewrap's 2.7.4), committed. |
 | `android/overlay/` | What the shell adds to it: the animated splash, the themes, the icon's layers (`res/`), the launcher activity (`java/`). Bubblewrap rewrites `res/` and the Java on every update, so these are copied back in. |
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme, adaptive icon, launcher activity, overlay) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
@@ -67,7 +67,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 - minSdk 26 (Android 8): adaptive icons and vector drawables everywhere, no legacy PNG icons. Target and
   compile SDK 36.
 - Notifications delegation off: the app sends none. "Site settings" on (`enableSiteSettingsShortcut`),
-  which the PWA has no use for, but `androidbrowserhelper` 2.7.4 crashes at launch with
+  which the PWA has no use for, but `androidbrowserhelper` 2.8.0 crashes at launch with
   `Component class …ManageDataLauncherActivity does not exist` when it is off. It gives Android's
   *Storage → Manage space* a way into Chrome's site settings.
 - Fallback when the site does not vouch for the key: a Custom Tab (`fallbackType: customtabs`).
@@ -107,7 +107,7 @@ Tooling used (all current when this was written, 2 Nov 2026, except where noted)
 
 | | |
 | --- | --- |
-| Bubblewrap | `@bubblewrap/cli` **1.27.0** (latest). Pins the rest: Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, `androidbrowserhelper` **2.7.4** (latest). Gradle 9.8 and AGP 9 exist but are not what Bubblewrap generates for; they were not forced on it. |
+| Bubblewrap | `@bubblewrap/cli` **1.27.0** (latest). Pins the rest: Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, `androidbrowserhelper` **2.7.4** (latest; `patch-project.mjs` overrides it to **2.8.0**). Gradle 9.8 and AGP 9 exist but are not what Bubblewrap generates for; they were not forced on it. |
 | JDK | OpenJDK **17.0.20** (`brew install openjdk@17`; Bubblewrap's own choice, AGP 8.9 supports 17–21). |
 | Android SDK | platform **36**, build-tools **36.1.0**, command-line tools 15641748 (`docs/TESTING.md` sets the SDK up for the emulator). |
 | Node / pnpm | Node 24, pnpm 12. |
@@ -127,11 +127,13 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
 - **A change to the shell** (`origin.txt`, `twa-manifest.mjs`, `overlay/`, the design icons):
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
-- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.73.0`, base versionCode
-  `1·10000 + 73·100 + 0 = 17300`), so a newer web release is always a newer APK, which Android needs to
+- **A new APK to install**: its version is the web app's (`version.txt`: versionName `1.75.0`, base versionCode
+  `1·10000 + 75·100 + 0 = 17500`), so a newer web release is always a newer APK, which Android needs to
   update over an installed app. After a web release: `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
-  The current shell is that second APK of `1.73.0` (`17301`).
+  The current shell is `1.75.0` (`17500`), a candidate/test build on top of the real-phone-verified `1.73.0`
+  (`17301`): it restores the `androidbrowserhelper` 2.8.0 override alongside the 17301 flattened splash handover
+  (see the splash notes). The published README link still points at `android-1.73.0-17301`.
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -321,7 +323,9 @@ a phone, so only the shape matters):
   pixel-identically over the local view and the center brightness stays flat. Do not go back to holding the
   system splash until Chrome covers it (the 2.8.0 / 17300 attempt, reverted in #779): that removed the
   launcher's own visible splash view and relied on Chrome accepting the transferred splash image, which
-  Chrome refused here (`Failed to transfer splash image`).
+  Chrome refused here (`Failed to transfer splash image`). **17500 restores the 2.8.0 dependency only**,
+  keeping the 17301 flatten handover (no held system splash, no hidden local splash); it is a candidate/test
+  build, not yet verified on a real phone.
 - **The window opens over the first ~300 ms of the animation** (the system's launch transition), so
   the animation starts 120 ms late: the first beat would be played to nobody. Tuned by eye on the
   emulator; worth one look on the phone.
@@ -343,7 +347,8 @@ a phone, so only the shape matters):
   page's own and starts when the page paints.
 
 The splash handover was verified on the owner's real phone in `1.73.0` (`17301`): smooth, no
-glow pulse, no wallpaper gap.
+glow pulse, no wallpaper gap. `1.75.0` (`17500`) is emulator-verified only; before it supersedes 17301, the
+owner must check on a real phone that the verified origin grants Chrome's splash image transfer with 2.8.0.
 
 ## Checked on the emulator
 
@@ -362,7 +367,7 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 | Service worker | Registered and controlling in the TWA (`display-mode: standalone`, referrer `android-app://de.betterreads.app/`); same worker as in Chrome |
 | "New version available" sheet | Not exercised: there is no new version to find without a deploy. Nothing in the shell touches the worker |
 
-Not checked: a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB. On a real phone only the splash handover was checked (`1.73.0` / `17301`); the other rows above are emulator-only.
+Not checked: a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB. On a real phone only the splash handover was checked (`1.73.0` / `17301`); the other rows above are emulator-only, and `1.75.0` (`17500`, with 2.8.0) is emulator-verified only so far.
 
 ## Google Play (internal and closed testing; production not available yet)
 
@@ -377,10 +382,13 @@ approved; the listing images are in `docs/play/`, the texts and answers below.
 | **Closed testing** (Alpha) | Active: `16802` (`1.68.2`), updated 27 Dec 2026. |
 | **Production** | Inactive: production access blocked, 0 testers opted in. Needs the closed-test gate below (at least 12 testers opted in for 14 days). |
 
-The latest committed shell in the repository is `1.73.0` (`versionCode` 17301, splash handover verified
-on the owner's phone, see below); a `1.75.0` (`17500`) shell with `androidbrowserhelper` 2.8.0 is a
-candidate, not yet on `main`. Play still holds `16802` (`1.68.2`) on both tracks: the newer AABs have
-not been uploaded yet. The public deletion page `/delete-account` is live (`docs/legal-checklist.md`).
+The latest committed shell in the repository is `1.75.0` (`versionCode` 17500), a candidate/test build on
+top of the verified `1.73.0` (`17301`, splash handover verified on the owner's phone, see below), with
+`androidbrowserhelper` 2.8.0 restored. `17500` merged in #784 and the test release `android-1.75.0-17500`
+is published; it is emulator-verified only and needs a real-phone check. The published README link still
+points at `android-1.73.0-17301`. Play still holds `16802` (`1.68.2`) on both tracks: the newer AABs,
+including `17500`, have not been uploaded yet. The public deletion page `/delete-account` is live
+(`docs/legal-checklist.md`).
 
 ### The tracks, and the 12 testers
 
@@ -429,16 +437,16 @@ No unpublished changes and nothing under review.
 
 Remaining:
 
-1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.73.0`
-   (`17301`) and a `1.75.0` (`17500`) candidate, not uploaded yet. After a web release run
-   `android/scripts/regenerate.sh`, commit, then `android/scripts/build-release.sh` →
-   `/tmp/betterreads-android-release/betterreads-<version>-<code>.aab` (and the APK for sideloading).
-   In Play Console: *Test and release* → *Testing* → *Closed testing* → *Alpha* (and *Internal testing*
-   for internal testers) → *Create new release* → upload the `.aab`, release notes, *Save* → *Review
-   release* → *Start rollout*. Wait for Google's review of the release (a first release on a track, or
-   any reviewed release, can take time; later updates are normally instant). Upload manually in Play
-   Console, or through a Play Developer API service account when one is configured: none exists today
-   (`~/.config/betterreads-play/service-account.json` is missing).
+1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.75.0`
+   (`17500`), a candidate/test build on top of the verified `1.73.0` (`17301`), neither uploaded yet.
+   After a web release run `android/scripts/regenerate.sh`, commit, then
+   `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-<version>-<code>.aab`
+   (and the APK for sideloading). In Play Console: *Test and release* → *Testing* → *Closed testing* →
+   *Alpha* (and *Internal testing* for internal testers) → *Create new release* → upload the `.aab`,
+   release notes, *Save* → *Review release* → *Start rollout*. Wait for Google's review of the release
+   (a first release on a track, or any reviewed release, can take time; later updates are normally
+   instant). Upload manually in Play Console, or through a Play Developer API service account when one
+   is configured: none exists today (`~/.config/betterreads-play/service-account.json` is missing).
 2. **Testers**: *Internal testing* → *Testers* and *Closed testing* → *Testers* → add the email list
    (up to 100 Google accounts) or Google Group, save, send the opt-in link. Each tester opens it on the
    phone signed in with that account, taps *Become a tester* and installs from Play. Give them invite
@@ -448,7 +456,8 @@ Remaining:
 3. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
    `https://betterreads.de/book/<id>` link opening in the app, signing in (invite code + mailed code),
    a voice note (microphone prompt), the import's push notification. The splash handover was verified on
-   the owner's phone in `1.73.0` (`17301`); the other checks above are emulator-only so far.
+   the owner's phone in `1.73.0` (`17301`); `1.75.0` (`17500`) is emulator-verified only so far, and the
+   other checks above are emulator-only.
 4. **Production, later**: once the closed test has at least 12 testers opted in continuously for the
    previous 14 days, *Apply for production* on the Dashboard and answer the form (how hard testers were
    to find, what they used, a summary of their feedback). Then *Production* → create the release.
