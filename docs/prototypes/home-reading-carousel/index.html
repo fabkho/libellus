@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Currently reading · Libellus prototypes</title>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" id="variant">
+  <script>
+    const idea = Number(new URLSearchParams(location.search).get('idea'))
+    const current = [1, 2, 3, 4, 5].includes(idea) ? idea : 1
+    document.querySelector('#variant').href = `${current}.css`
+  </script>
+  <script defer src="mock.js"></script>
+</head>
+<body>
+  <main class="phone">
+    <header>
+      <div class="status" aria-hidden="true">9:41
+        <svg width="67" height="14" fill="currentColor"><path d="M0 13V9h3v4zm5 0V7h3v6zm5 0V4h3v9zm5 0V1h3v12zM23 4q8-7 16 0l-2 2q-6-5-12 0zm3 3q5-4 10 0l-2 2q-3-2-6 0zm3 3q2-1 4 0l-2 3z"/><rect x="44" y="2" width="20" height="10" rx="2" stroke="currentColor" fill="none" opacity=".55"/><rect x="45.5" y="3.5" width="17" height="7" rx="1"/><path d="M66 5v4" stroke="currentColor"/></svg>
+      </div>
+      <div class="profile"><span>JL</span></div>
+      <div class="eyebrow">Thursday · 17 December</div>
+      <h1>Good evening, Jules</h1>
+    </header>
+    <section aria-labelledby="reading">
+      <div class="sechead eyebrow"><h2 id="reading">Currently reading</h2><span>3</span></div>
+      <div class="gallery" role="group" aria-roledescription="carousel" aria-label="Current books" tabindex="0">
+        <div class="stage"></div>
+        <div class="picker"></div>
+        <div class="sr-only" role="status"></div>
+      </div>
+    </section>
+    <div class="tally">
+      <div>Read in 2026<div class="ticks" aria-hidden="true"></div></div>
+      <span>12 <svg width="15" height="15" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+    </div>
+    <section>
+      <div class="sechead"><h2 class="eyebrow">Want to read</h2><span class="see">See all 18</span></div>
+      <div class="shelf"></div>
+    </section>
+    <div class="tabbar" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16m5-15 5 15"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    </div>
+  </main>
+  <nav aria-label="Prototype ideas"></nav>
+</body>
+</html>

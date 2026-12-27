@@ -1,0 +1,23 @@
+/* The far card crosses behind the other two, never in front of the text. */
+.stage { perspective: 700px; }
+.slot {
+  position: absolute; inset: 0 22px; z-index: 1;
+  transform: translateX(calc(var(--side) * 91%)) translateZ(-105px) rotateY(calc(var(--side) * -30deg)) scale(.92);
+  filter: blur(.8px) brightness(.88); opacity: .8;
+  transition: transform .62s cubic-bezier(.22,.82,.22,1.08), filter .5s, opacity .5s;
+}
+.slot[data-pos='-1'] { --side: -1; }
+.slot[data-pos='1'] { --side: 1; }
+.slot[data-leaving] { z-index: 2; }
+.slot[data-pos='0'] { z-index: 3; transform: none; filter: none; opacity: 1; }
+.slot .coverwrap { z-index: 1; transition: transform .66s cubic-bezier(.18,.9,.18,1.05); }
+.slot[data-pos='-1'] .coverwrap { transform: translateX(205px); }
+.slot[data-pos='1'] .coverwrap { transform: translateX(-8px); }
+.slot .col { transition: opacity .32s; }
+.slot:not([data-pos='0']) .col { opacity: 0; }
+.slot:not([data-pos='0']) .card { background: color-mix(in srgb, var(--tint) 22%, var(--color-surface-raised)); }
+.picker { display: flex; justify-content: center; margin: 3px 0 -12px; }
+.picker button { width: 30px; height: 38px; display: grid; place-items: center; }
+.picker button > * { display: none; }
+.picker button::before { content: ''; width: 6px; height: 6px; border-radius: 6px; background: var(--color-ink-ghost); transition: width .45s, background .45s; }
+.picker [aria-pressed='true']::before { width: 22px; background: var(--color-accent); }
