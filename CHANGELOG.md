@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.76.0](https://github.com/fabkho/libellus/compare/v1.75.1...v1.76.0) (2026-12-27)
+
+
+### Features
+
+* **settings:** add public Customization page for appearance and reading cards ([0b5e7ce](https://github.com/fabkho/libellus/commit/0b5e7ce671ba7633be95a50b8c9afe7f8ff721ca))
+* **settings:** add public Customization page for appearance and reading cards ([406e966](https://github.com/fabkho/libellus/commit/406e966d57ed92a0d706a42fe8dee04094b5f700))
+
+
+### Fixes
+
+* **prototypes:** avoid dynamic method dispatch in customization mock ([b5d43a8](https://github.com/fabkho/libellus/commit/b5d43a863e7e9d10fdba00dd285960d0cb80bb76))
+
 ## [1.75.1](https://github.com/fabkho/libellus/compare/v1.75.0...v1.75.1) (2026-12-27)
 
 
