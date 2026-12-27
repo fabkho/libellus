@@ -7,7 +7,7 @@ import type {
   ReaderErrorCode,
   ReaderReadiness,
 } from '@libellus/reader-engine/types'
-import type { EbookFiles } from './files'
+import { isStorageUnavailableCause, isStorageUnavailableError, type EbookFiles } from './files'
 
 /**
  * Local comic copies (manga V1, D1): format-neutral record shape, versioned
@@ -150,6 +150,7 @@ export function classifyComicError(error: unknown, fallback: ReaderErrorCode = '
   const name = (error as { name?: string } | null)?.name
   if (name === 'QuotaExceededError' || (error as { code?: number } | null)?.code === 22) return comicError('no_storage')
   if (name === 'AbortError') return comicError('canceled')
+  if (isStorageUnavailableError(error) || isStorageUnavailableCause(error)) return comicError('storage_unavailable')
   if (name === 'NotFoundError' || name === 'InvalidStateError') return comicError('unavailable')
   return comicError(fallback)
 }
@@ -161,9 +162,19 @@ export function comicLocalBytes(files: Pick<EbookFiles, 'read'>, record: Pick<Co
     async slice(start: number, end: number, signal?: AbortSignal): Promise<Uint8Array> {
       if (signal?.aborted) throw comicError('canceled')
       if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > record.size) throw comicError('bad_range')
-      const file = await files.read(record.path)
+      let file: File | null
+      try {
+        file = await files.read(record.path)
+      } catch (failure) {
+        throw classifyComicError(failure, 'unavailable')
+      }
       if (!file || file.size !== record.size) throw comicError('unavailable')
-      const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer())
+      let bytes: Uint8Array
+      try {
+        bytes = new Uint8Array(await file.slice(start, end).arrayBuffer())
+      } catch (failure) {
+        throw classifyComicError(failure, 'unavailable')
+      }
       if (signal?.aborted) throw comicError('canceled')
       if (bytes.byteLength !== end - start) throw comicError('bad_range')
       return bytes

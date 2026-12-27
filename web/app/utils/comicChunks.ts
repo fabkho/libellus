@@ -34,6 +34,7 @@ import {
   type DocumentAssetLocations,
 } from '../../comic.assets'
 import { createReaderPrefetch, type Connection } from '../data/reader/prefetch'
+import { ComicAssetsError } from '../data/reader/offlineReadiness'
 
 export const builtComicManifest: ComicAssetsManifest | null = parseComicManifest(COMIC_MANIFEST_MARKER)
 
@@ -65,16 +66,7 @@ export interface ComicLoadOptions<T = unknown> extends ComicWarmOptions {
   injectCss?: boolean
 }
 
-export class ComicAssetsError extends Error {
-  readonly state: OfflineState
-  readonly missingAssets: readonly string[]
-  constructor(state: OfflineState, missingAssets: readonly string[] = [], message = state) {
-    super(message)
-    this.name = 'ComicAssetsError'
-    this.state = state
-    this.missingAssets = missingAssets
-  }
-}
+export { ComicAssetsError } from '../data/reader/offlineReadiness'
 
 const adapterModules = import.meta.glob('../../packages/reader-engine/src/formats/*/index.ts')
 

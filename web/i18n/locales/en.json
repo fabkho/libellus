@@ -1619,6 +1619,7 @@
     "error": {
       "not_epub": "That file isn't an EPUB.",
       "storage": "The ebook could not be kept on this device. Free some space and try again.",
+      "storage_unavailable": "This browser cannot keep files on this device.",
       "folder": "BetterReads could not read the folder. Tap Scan and allow it, or choose the folder again."
     },
     "pdfName": "PDF",

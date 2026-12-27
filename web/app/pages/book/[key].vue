@@ -459,6 +459,9 @@ async function readComic(record: ComicRecord, target: LibraryEntry): Promise<voi
     }
   } finally {
     comicOpening.value = false
+    // A successful recovery read refills the lazy group; a failed one may have deleted a corrupt entry.
+    // Re-check readiness either way (precached eviction check first; never blocks the open/error path).
+    void ebooks.refreshComicReadinessOf(record)
   }
 }
 

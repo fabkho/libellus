@@ -57,18 +57,82 @@ function split(path: string): { dirs: string[]; name: string } {
 
 const notFound = (error: unknown) => error instanceof DOMException && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
 
+/** Stable local storage failure (the browser advertises OPFS but rejects it or its storage API is unavailable). */
+export class StorageUnavailableError extends Error {
+  constructor() {
+    super('storage unavailable')
+    this.name = 'StorageUnavailableError'
+  }
+}
+
+export function storageUnavailableError(cause?: unknown): StorageUnavailableError {
+  const error = new StorageUnavailableError()
+  if (cause !== undefined) Object.defineProperty(error, 'cause', { value: cause, enumerable: false })
+  return error
+}
+
+/** Whether a browser error means the device storage could not be used (never quota, never a missing file). */
+export function isStorageUnavailableCause(error: unknown): boolean {
+  const name = (error as { name?: string } | null)?.name
+  return name === 'StorageUnavailableError' || name === 'UnknownError' || name === 'SecurityError' || name === 'NotSupportedError' || name === 'NotAllowedError'
+}
+
+export function isStorageUnavailableError(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === 'StorageUnavailableError'
+}
+
+/** Whether the browser exposes the OPFS entry point (function presence only; see `opfsAvailable`). */
+export function hasOpfsApi(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function'
+}
+
+let opfsProbe: Promise<boolean> | null = null
+
+/**
+ * Runtime OPFS availability, probed once and cached per page. WebKit can expose
+ * `getDirectory` yet reject it (Playwright WebKit 27.2 throws UnknownError), so
+ * function presence alone is not enough. Never throws.
+ */
+export function opfsAvailable(): Promise<boolean> {
+  if (!opfsProbe) {
+    opfsProbe = (async () => {
+      if (!hasOpfsApi()) return false
+      try {
+        await navigator.storage.getDirectory()
+        return true
+      } catch {
+        return false
+      }
+    })()
+  }
+  return opfsProbe
+}
+
+/** Test seam: forget the cached probe. */
+export function resetOpfsAvailability(): void {
+  opfsProbe = null
+}
+
 /**
  * The origin private file system. Writes with `createWritable` where it exists
  * (Chrome, also in a worker), else with a sync access handle (Safari, which
  * only writes OPFS files from a worker).
  */
 export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () => navigator.storage.getDirectory()): EbookFiles {
+  async function rootDir(): Promise<FileSystemDirectoryHandle> {
+    try {
+      return await root()
+    } catch (error) {
+      throw storageUnavailableError(error)
+    }
+  }
   async function folder(dirs: string[], create: boolean): Promise<FileSystemDirectoryHandle | null> {
-    let dir = await root()
+    let dir = await rootDir()
     try {
       for (const name of dirs) dir = await dir.getDirectoryHandle(name, { create })
     } catch (error) {
       if (notFound(error)) return null
+      if (isStorageUnavailableCause(error)) throw storageUnavailableError(error)
       throw error
     }
     return dir
@@ -81,6 +145,7 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
       return await dir.getFileHandle(name)
     } catch (error) {
       if (notFound(error)) return null
+      if (isStorageUnavailableCause(error)) throw storageUnavailableError(error)
       throw error
     }
   }

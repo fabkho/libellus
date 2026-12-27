@@ -1,7 +1,7 @@
 import type { LibraryEntry } from '../library'
 import { openLocalDatabase } from '../localData'
 import type { EpubMetadata } from './epub'
-import { EPUB_READER_VERSION, type EbookFiles, type Ingested } from './files'
+import { EPUB_READER_VERSION, isStorageUnavailableError, type EbookFiles, type Ingested } from './files'
 import { matchEbook } from './match'
 
 /**
@@ -89,7 +89,7 @@ export type Ingest = (file: Blob) => Promise<Ingested>
 export type Arrival = { source: EbookSource; name: string; lastModified: number | null; folderPath?: string | null }
 
 /** Why a file was not taken in: not an EPUB, or the device could not keep the copy (storage full, no OPFS). */
-export type EbookErrorCode = 'not_epub' | 'storage'
+export type EbookErrorCode = 'not_epub' | 'storage' | 'storage_unavailable'
 
 export type Added =
   | { ok: true; record: EbookRecord; duplicate: boolean }
@@ -156,6 +156,7 @@ export function createEbooks({
     } catch (error) {
       // `EpubError` (`epub.ts`), by name: it may come from the worker, and this module stays free of fflate.
       if ((error as { name?: string })?.name === 'EpubError') return 'not_epub'
+      if (isStorageUnavailableError(error)) return 'storage_unavailable'
       return 'storage'
     }
   }

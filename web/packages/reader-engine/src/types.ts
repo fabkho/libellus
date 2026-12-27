@@ -55,6 +55,7 @@ export type ReaderErrorCode =
   | 'bad_range'
   | 'timed_out'
   | 'conflict'
+  | 'storage_unavailable'
 
 export interface ReaderError extends Error {
   readonly name: 'ReaderError'
