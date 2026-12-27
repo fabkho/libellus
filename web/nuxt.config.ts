@@ -238,6 +238,9 @@ export default defineNuxtConfig({
         // app's window resizes. Safari ignores it and lays the keyboard over the
         // page, which useKeyboardInset follows instead.
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
+        // Declare both supported colour schemes before rendering, so native controls and the
+        // initial canvas follow the device even before CSS loads (docs/DESIGN.md, Themes).
+        { name: 'color-scheme', content: 'light dark' },
         // One per appearance, so the device decides while no theme is chosen;
         // a chosen theme overwrites both (utils/theme.ts, applyPreference). No
         // `key`: the head manager tells the two apart by `media` and adopts the

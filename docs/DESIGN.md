@@ -30,11 +30,15 @@ Light is D's *Day*, dark is D's *Night*. There is no third ("Dim") theme.
 
 - The stored preference is `null | 'light' | 'dark'` on the device (local storage key
   `libellus-theme`, never in Supabase). `null`, the default, follows the phone's appearance.
-- The switch in the Settings Account group shows two states only, Light and Dark ("Dark mode", on or off).
+- The switch in the Customization Appearance group shows two states only, Light and Dark ("Dark mode", on or off).
   Its **first tap stores the opposite of what is showing**; every later tap flips. There is no
-  "Match the phone" option and no way back to `null` from the interface.
+  "Match the phone" option; **Reset to defaults** on that page clears the stored preference back to
+  `null`, so the phone decides again after a reset.
 - The rule is code in `web/app/utils/theme.ts` (framework-free, `web/tests/theme.test.ts`); the
   store is `stores/theme.ts`.
+- The static `<head>` declares `<meta name="color-scheme" content="light dark">`, and `:root` sets
+  `color-scheme` per theme (`light`, or `dark` through `[data-theme='dark']` / the media query);
+  native controls, scroll bars and the initial canvas follow the room.
 - Applied before the first paint: an inline script at the top of `<head>` (from `themeBootScript`)
   puts a stored theme on `<html data-theme>` before any CSS or JS loads, so the app never flashes
   the other theme. With no preference there is no attribute and `prefers-color-scheme` decides.
@@ -276,7 +280,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   title and a short intro. **Friends** holds Your friends, People, the follow link, Privacy and the
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
   Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
-  **Customization** (every signed-in member) holds Theme, Glass and Reading cards on its own pushed
+  **Customization** (every signed-in member) holds Dark mode, Glass and Reading cards on its own pushed
   page. The owner-only **Owner** group (Errors, Waitlist, Feedback) is omitted for everyone else.
   Sign out and Delete account stand in a separate end group, then Version · What's new. The existing
   rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading sections and

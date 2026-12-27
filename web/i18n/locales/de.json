@@ -182,12 +182,7 @@
     "intro": "Darstellung und Lesekarten, auf diesem Gerät gespeichert.",
     "appearance": "Darstellung",
     "home": "Startseite",
-    "theme": "Design",
-    "themeOption": {
-      "system": "System",
-      "light": "Hell",
-      "dark": "Dunkel"
-    },
+    "theme": "Dunkelmodus",
     "glass": "Glas",
     "glassOption": {
       "strong": "Stark",
@@ -196,7 +191,6 @@
     },
     "readingLayout": "Lesekarten",
     "readingLayoutOption": {
-      "list": "Liste",
       "accordion": "Akkordeon",
       "depth": "Tiefe"
     },

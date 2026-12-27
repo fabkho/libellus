@@ -46,7 +46,7 @@ test('the owner can update and undo the selected read, then switch to Depth and 
   }
 })
 
-test('another member on a device set to Depth gets the Depth gallery and can switch via Customization', async ({ page }) => {
+test('another member on a device set to Depth gets the Depth gallery and can switch or Reset via Customization', async ({ page }) => {
   const { client } = await signedIn(page)
   const library = createLibrary(client)
   for (const title of ['Orchard', 'Moonrise']) {
@@ -60,7 +60,12 @@ test('another member on a device set to Depth gets the Depth gallery and can swi
   await page.goto('/profile/settings')
   await page.getByTestId('profile.customization').click()
   await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
-  await page.getByTestId('customization.readingLayout.list').click()
+  await page.getByTestId('customization.readingLayout.accordion').click()
+  await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
+  await page.goto('/')
+  await expect(gallery).toHaveAttribute('data-layout', 'accordion')
+  await page.goto('/profile/customization')
+  await page.getByTestId('customization.reset').click()
   await page.goto('/')
   await expect(page.getByTestId('home.readingGallery')).toHaveCount(0)
   await expect(page.getByTestId('home.update')).toHaveCount(2)

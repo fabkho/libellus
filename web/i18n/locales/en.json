@@ -182,12 +182,7 @@
     "intro": "Appearance and reading cards, kept on this device.",
     "appearance": "Appearance",
     "home": "Home",
-    "theme": "Theme",
-    "themeOption": {
-      "system": "System",
-      "light": "Light",
-      "dark": "Dark"
-    },
+    "theme": "Dark mode",
     "glass": "Glass",
     "glassOption": {
       "strong": "Strong",
@@ -196,7 +191,6 @@
     },
     "readingLayout": "Reading cards",
     "readingLayoutOption": {
-      "list": "List",
       "accordion": "Accordion",
       "depth": "Depth"
     },

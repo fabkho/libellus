@@ -1,6 +1,6 @@
 # Customization — round-1 idea mocks
 
-Decision being explored: what the **public Customization page** (Settings → Customization, `/profile/customization`, every signed-in member) should feel like, and how future customization categories could extend it. Round 1 only: compare ideas cheaply, dark only, English only, invented data (`fixture.js`), 390 × 844 phone screenshots.
+Decision being explored: what the **public Customization page** (Settings → Customization, `/profile/customization`, every signed-in member) should feel like. These mocks deliberately plan **further out than today's production page**: they explore future customization such as a System · Light · Dark theme choice, a List reading layout and (in idea 3) disabled **Future** slots like Home sections, Motion and Density. Production currently ships only the two-state Dark mode switch, Glass (Strong · Medium · Off) and Reading cards (Accordion · Depth), with List remaining the non-owner fallback rather than a picker option. Round 1 only: compare ideas cheaply, dark only, English only, invented data (`fixture.js`), 390 × 844 phone screenshots.
 
 ## Ideas
 

@@ -6,6 +6,8 @@ import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { openSettings, signedIn, signedInAsOwner } from './support'
 
+test.use({ colorScheme: 'light' })
+
 /** Two reading Books, so Home can draw either the gallery or the ordinary list. */
 async function seedReading(client: ReturnType<typeof createLibrary> extends never ? never : Parameters<typeof createLibrary>[0]) {
   const library = createLibrary(client)
@@ -37,35 +39,32 @@ test('a member sees and changes Customization on this device, and Reset restores
       await expect(page.getByTestId(testid)).toHaveJSProperty('tagName', 'H2')
     }
 
-    // A non-owner starts on System, Strong and the familiar List.
-    await expect(page.getByTestId('customization.theme.system')).toHaveAttribute('aria-checked', 'true')
+    // A non-owner starts with no stored theme (following the light device), Strong and the List default.
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('role', 'switch')
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'false')
     await expect(page.getByTestId('customization.glass.strong')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('customization.readingLayout.list')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.readingLayout.list')).toHaveCount(0)
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'false')
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-theme'))).toBe(false)
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light dark')
 
-    // Theme: Light and Dark store and set data-theme; System removes both the key and the attribute.
-    await page.getByTestId('customization.theme.light').click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBe('light')
-    await page.reload()
-    await expect(page.getByTestId('customization.theme.light')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-
-    await page.getByTestId('customization.theme.dark').click()
+    // Theme: the Dark mode switch has two states only; the first tap stores Dark on a light device, the next Light.
+    await page.getByTestId('customization.theme').click()
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBe('dark')
     await page.reload()
-    await expect(page.getByTestId('customization.theme.dark')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
-    await page.getByTestId('customization.theme.system').click()
-    await expect(page.getByTestId('customization.theme.system')).toHaveAttribute('aria-checked', 'true')
-    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-theme'))).toBe(false)
-    expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBeNull()
+    await page.getByTestId('customization.theme').click()
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBe('light')
     await page.reload()
-    await expect(page.getByTestId('customization.theme.system')).toHaveAttribute('aria-checked', 'true')
-    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-theme'))).toBe(false)
-
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     // Glass: public, stored and put on the page at once.
     await page.getByTestId('customization.glass.medium').click()
     await expect(page.locator('html')).toHaveAttribute('data-glass', 'medium')
@@ -84,19 +83,23 @@ test('a member sees and changes Customization on this device, and Reset restores
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveAttribute('data-layout', 'depth')
 
-    // Reset: System, Strong and the member's List default, at once and after a reload.
+    // Reset: the device's appearance, Strong and the member's List default, at once and after a reload.
     await page.goto('/profile/customization')
-    await page.getByTestId('customization.theme.light').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBe('light')
     await page.getByTestId('customization.glass.off').click()
     await page.getByTestId('customization.reset').click()
-    await expect(page.getByTestId('customization.theme.system')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.theme')).toHaveAttribute('aria-checked', 'false')
     await expect(page.getByTestId('customization.glass.strong')).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('customization.readingLayout.list')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'false')
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-theme'))).toBe(false)
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-glass'))).toBe(false)
+    expect(await page.evaluate(() => localStorage.getItem('libellus-theme'))).toBeNull()
     expect(await page.evaluate(() => localStorage.getItem('libellus-reading-layout'))).toBeNull()
     await page.reload()
-    await expect(page.getByTestId('customization.readingLayout.list')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'false')
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveCount(0)
     await expect(page.getByTestId('home.update')).toHaveCount(2)
@@ -117,6 +120,7 @@ test('the owner keeps Accordion as the default, and Reset returns to it', async 
     await page.goto('/profile/settings')
     await page.getByTestId('profile.customization').click()
     await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('customization.readingLayout.list')).toHaveCount(0)
     await page.getByTestId('customization.readingLayout.depth').click()
     await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
     await page.getByTestId('customization.reset').click()

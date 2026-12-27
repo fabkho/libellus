@@ -25,14 +25,13 @@ export const useThemeStore = defineStore('theme', () => {
     query.addEventListener('change', (event) => (deviceIsDark.value = event.matches))
   }
 
-  /** Store a preference (System is null) and put it on the page at once. */
+  /** Store a preference (`null` is the device's choice) and put it on the page at once. */
   function set(next: ThemePreference) {
     preference.value = next
     if (!import.meta.client) return
     writePreference(window.localStorage, next)
     applyPreference(document, next, colors)
   }
-
   /** The old switch's toggle; kept for callers that still flip the theme. */
   function toggle() {
     set(nextPreference(preference.value, deviceIsDark.value))

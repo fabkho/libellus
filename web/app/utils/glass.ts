@@ -1,10 +1,10 @@
 /**
- * How glassy the floating chrome is (the owner's setting, Profile → Account →
+ * How glassy the floating chrome is (the Glass setting, Customization →
  * Glass): the tab bar and the avatar menu (`glass`), the round buttons over
  * covers (`chrome`), the veil behind the search palette (`veil`). A backdrop
  * blur is recomputed every frame anything moves behind it (a cover's flight, a
  * page's fade, the search morph), which is GPU work a phone feels and a desktop
- * does not; this lets the owner compare on her phone.
+ * does not; this lets a member compare on her phone.
  *
  * - `strong`, the default: the design's glass (design/tokens.json, `blur.*` and
  *   the tints) — heavy blur, the page showing through.

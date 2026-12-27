@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { applyGlass, readGlass, writeGlass, type GlassLevel } from '~/utils/glass'
 
 /**
- * How much the glass blurs, the owner's setting on this device (utils/glass.ts
+ * How much the glass blurs, the public Glass setting on this device (utils/glass.ts
  * has the rule). Read and put on the page once at boot (plugins/theme.client.ts);
  * a change is stored and shown at once.
  */

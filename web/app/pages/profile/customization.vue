@@ -1,18 +1,11 @@
 <script setup lang="ts">
 // Customization: every member's appearance and Home choices, kept on this device and usable
-// offline. Theme (System, Light, Dark), Glass (Strong, Medium, Off) and Reading cards (List,
-// Accordion, Depth) are shown from the stores' own option registries; a future variant is one
-// more entry in its constant and a localized label, not another hard-coded control.
+// offline. Appearance has the two-state Dark mode switch and Glass; Home has Reading cards
+// (Accordion or Depth). Glass and Reading cards are drawn from the stores' option registries.
 import { useGlassStore } from '~/stores/glass'
 import { READING_LAYOUTS, useReadingLayoutStore, type ReadingLayout } from '~/stores/readingLayout'
 import { useThemeStore } from '~/stores/theme'
 import { GLASS_LEVELS, type GlassLevel } from '~/utils/glass'
-import {
-  THEME_PREFERENCES,
-  optionFromPreference,
-  preferenceFromOption,
-  type ThemePreferenceOption,
-} from '~/utils/theme'
 
 definePageMeta({ layout: 'tabs', screen: 'customization', pushed: true })
 
@@ -28,13 +21,10 @@ function back() {
   else void navigateTo('/profile/settings')
 }
 
-const themeChoice = computed<ThemePreferenceOption>({
-  get: () => optionFromPreference(theme.preference),
-  set: (next) => theme.set(preferenceFromOption(next)),
+const isDark = computed({
+  get: () => theme.theme === 'dark',
+  set: (dark: boolean) => dark !== (theme.theme === 'dark') && theme.toggle(),
 })
-const themeOptions = computed(() =>
-  THEME_PREFERENCES.map((value) => ({ value, label: t(`customization.themeOption.${value}`) })),
-)
 
 const glassLevel = computed<GlassLevel>({
   get: () => glass.level,
@@ -46,13 +36,16 @@ const glassOptions = computed(() =>
 
 const layout = computed<ReadingLayout>({
   get: () => cards.layout,
-  set: (next) => cards.set(next),
+  set: (next) => {
+    if (next === 'list') return
+    cards.set(next)
+  },
 })
 const layoutOptions = computed(() =>
   READING_LAYOUTS.map((value) => ({ value, label: t(`customization.readingLayoutOption.${value}`) })),
 )
 
-/** Back to this member's defaults: System, Strong, and List (owner: Accordion). */
+/** Back to this member's defaults: the device's appearance, Strong, and List (owner: Accordion). */
 function reset() {
   theme.set(null)
   glass.set('strong')
@@ -73,18 +66,8 @@ function reset() {
       <section class="flex flex-col gap-sm" data-testid="customization.appearance">
         <h2 class="eyebrow" data-testid="customization.appearanceHeading">{{ t('customization.appearance') }}</h2>
         <UiRowGroup>
-          <UiRow class="flex-wrap gap-y-sm py-sm" icon="sun" :label="t('customization.theme')" data-testid="customization.themeRow">
-            <template #trailing>
-              <UiSegmented
-                v-model="themeChoice"
-                class="ml-auto"
-                compact
-                :options="themeOptions"
-                :label="t('customization.theme')"
-                testid="customization.theme"
-              />
-            </template>
-          </UiRow>
+          <UiSwitchRow v-model="isDark" :icon="isDark ? 'moon' : 'sun'" :label="t('customization.theme')" testid="customization.theme" />
+
           <UiRow class="flex-wrap gap-y-sm py-sm" icon="stack" :label="t('customization.glass')" data-testid="customization.glassRow">
             <template #trailing>
               <UiSegmented
