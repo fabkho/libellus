@@ -51,7 +51,7 @@ export interface ComicTx {
 export interface ComicDb {
   read<T>(fn: (tx: ComicTx) => Promise<T>): Promise<T>
   write<T>(fn: (tx: ComicTx) => Promise<T>): Promise<T>
-  close?(): void
+  close?(): Promise<void>
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
@@ -119,8 +119,11 @@ class IdbComicTx implements ComicTx {
 /** Production repository over the existing local database (no DB version bump). */
 export function createIndexedDbComicDb(factory: IDBFactory, onClose?: () => void): ComicDb {
   let opened: Promise<IDBDatabase> | null = null
-  const open = () =>
-    (opened ??= openLocalDatabase(factory, {
+  let closed = false
+  const pending = new Set<Promise<unknown>>()
+  const open = () => {
+    if (closed) return Promise.reject(new Error('comic database closed'))
+    return (opened ??= openLocalDatabase(factory, {
       onClose: () => {
         opened = null
         onClose?.()
@@ -129,10 +132,13 @@ export function createIndexedDbComicDb(factory: IDBFactory, onClose?: () => void
       opened = null
       throw error
     }))
+  }
 
-  const run = <T>(mode: IDBTransactionMode, fn: (tx: ComicTx) => Promise<T>): Promise<T> =>
-    (async () => {
+  const run = <T>(mode: IDBTransactionMode, fn: (tx: ComicTx) => Promise<T>): Promise<T> => {
+    if (closed) return Promise.reject(new Error('comic database closed'))
+    const task = (async () => {
       const db = await open()
+      if (closed) throw new Error('comic database closed')
       const tx = db.transaction(['ebooks', 'ebookFolders'], mode)
       try {
         const result = await fn(new IdbComicTx(tx))
@@ -147,14 +153,29 @@ export function createIndexedDbComicDb(factory: IDBFactory, onClose?: () => void
         throw error
       }
     })()
+    pending.add(task)
+    const forget = () => {
+      pending.delete(task)
+    }
+    task.then(forget, forget)
+    return task
+  }
 
   return {
     read: (fn) => run('readonly', fn),
     write: (fn) => run('readwrite', fn),
-    close: () => {
+    close: async () => {
+      closed = true
       const current = opened
       opened = null
-      void current?.then((db) => db.close()).catch(() => undefined)
+      if (pending.size) await Promise.allSettled([...pending])
+      if (!current) return
+      try {
+        const db = await current
+        db.close()
+      } catch {
+        // failed open: nothing to close
+      }
     },
   }
 }
