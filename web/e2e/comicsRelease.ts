@@ -264,9 +264,31 @@ export async function localFiles(page: Page): Promise<string[]> {
 }
 
 export async function clearComicCaches(page: Page) {
-  await page.evaluate(async () => {
-    for (const name of await caches.keys()) if (name.startsWith('libellus-comic-')) await caches.delete(name)
-  })
+  // Opening a Book schedules its lazy comic group warm on idle (`onIdle(..., { timeout: 1500 })`),
+  // and linking a format warms it at once. Let the 1.5 s idle callback and any warm it starts settle
+  // before deleting, so a late warm cannot reopen an empty cache after the clear; then require every
+  // `libellus-comic-*` cache to stay gone for a quiet period, clearing again if one appears.
+  await page.waitForTimeout(2_000)
+  const remaining = () =>
+    page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith('libellus-comic-')))
+  const deleteAll = () =>
+    page.evaluate(async () => {
+      for (const name of await caches.keys()) if (name.startsWith('libellus-comic-')) await caches.delete(name)
+    })
+  const deadline = Date.now() + 10_000
+  let quietSince: number | null = null
+  for (;;) {
+    const left = await remaining()
+    if (left.length === 0) {
+      quietSince ??= Date.now()
+      if (Date.now() - quietSince >= 1_000) return
+    } else {
+      quietSince = null
+      await deleteAll()
+    }
+    if (Date.now() > deadline) throw new Error(`comic caches did not stay empty: ${(await remaining()).join(', ')}`)
+    await page.waitForTimeout(100)
+  }
 }
 
 export async function finishExplicitly(page: Page) {
