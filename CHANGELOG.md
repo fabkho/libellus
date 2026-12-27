@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.72.1](https://github.com/fabkho/libellus/compare/v1.72.0...v1.72.1) (2026-12-27)
+
+
+### Fixes
+
+* **comics:** wait for controls sheet to hide in room e2e ([80cd13b](https://github.com/fabkho/libellus/commit/80cd13b2f2c3483ec795e7d245d8eca1a427855c))
+* **comics:** wait for controls sheet to hide in room e2e ([8abf55a](https://github.com/fabkho/libellus/commit/8abf55a5e97aa97af3c20f04335e43c375294fbe))
+
 ## [1.72.0](https://github.com/fabkho/libellus/compare/v1.71.0...v1.72.0) (2026-12-27)
 
 
