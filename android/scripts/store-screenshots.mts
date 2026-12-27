@@ -101,7 +101,13 @@ async function checkImages(page: Page) {
       const img = el
       await img.decode()
       if (!img.complete || !img.naturalWidth) throw Error('Unloaded image')
-      if (img.closest('[data-cover]') && (img.naturalWidth < 150 || !img.currentSrc.includes('covers.openlibrary.org'))) throw Error('Unexpected cover')
+      if (img.closest('[data-cover]') && (img.naturalWidth < 150 || (() => {
+        try {
+          return new URL(img.currentSrc).hostname !== 'covers.openlibrary.org'
+        } catch {
+          return true
+        }
+      })())) throw Error('Unexpected cover')
     }
   })
 }
