@@ -5,6 +5,11 @@ no entries here. Source of truth: `web/comic.assets.ts` (shared pure config), `w
 (build emission/manifest/validation), `web/app/utils/comicChunks.ts` (app loader/cache), `web/sw/`
 (runtime routes).
 
+> Status note (Dec 2026): the shipped surface was narrowed to EPUB + unencrypted PDF; CBZ and loose
+> images are deferred. The design below records the B1 work delivered on `feat/manga-lazy-assets`;
+> the `cbz`/`images` groups and shared raster/ZIP chunking are no longer emitted, and the dormant
+> reader-engine adapters stay in `packages/reader-engine` without being imported into the app.
+
 ## Asset groups and manifest
 
 The build writes one versioned manifest (`version: 1`) into the lazy comic loader chunk

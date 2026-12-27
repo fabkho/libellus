@@ -12,89 +12,8 @@ import { goto, untilStill } from './support'
 export type LocalFileInput = { name: string; mimeType: string; buffer: Buffer }
 
 const PDF_FIXTURES = new URL('../packages/reader-engine/fixtures/pdf/', import.meta.url)
-const RASTER_FIXTURES = new URL('../packages/reader-engine/fixtures/raster/', import.meta.url)
-const IMAGE_FIXTURES = new URL('../packages/reader-engine/fixtures/images/', import.meta.url)
-
 export const pdfFixture = (name: string) => readFileSync(fileURLToPath(new URL(name, PDF_FIXTURES)))
-export const rasterFixture = (name: string) => readFileSync(fileURLToPath(new URL(name, RASTER_FIXTURES)))
-export const imageFixture = (name: string) => readFileSync(fileURLToPath(new URL(name, IMAGE_FIXTURES)))
 export const pdf = (name: string, bytes: Buffer): LocalFileInput => ({ name, mimeType: 'application/pdf', buffer: bytes })
-export const cbz = (name: string, bytes: Buffer): LocalFileInput => ({ name, mimeType: 'application/vnd.comicbook+zip', buffer: bytes })
-export const image = (name: string, bytes: Buffer, mimeType = 'image/png'): LocalFileInput => ({ name, mimeType, buffer: bytes })
-
-export function crc32(bytes: Buffer | Uint8Array): number {
-  let crc = 0xffffffff
-  for (const byte of bytes) {
-    crc ^= byte
-    for (let k = 0; k < 8; k += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1
-  }
-  return (crc ^ 0xffffffff) >>> 0
-}
-
-/** A minimal stored (unencrypted) ZIP archive, like CBZ fixtures in the package tests. */
-export function zipStored(entries: readonly { name: string; data: Buffer }[]): Buffer {
-  const local: Buffer[] = []
-  const central: Buffer[] = []
-  let offset = 0
-  for (const entry of entries) {
-    const name = Buffer.from(entry.name)
-    const crc = crc32(entry.data)
-    const localHeader = Buffer.alloc(30)
-    localHeader.writeUInt32LE(0x04034b50, 0)
-    localHeader.writeUInt16LE(20, 4)
-    localHeader.writeUInt16LE(0, 6)
-    localHeader.writeUInt16LE(0, 8)
-    localHeader.writeUInt16LE(0, 10)
-    localHeader.writeUInt16LE(0, 12)
-    localHeader.writeUInt32LE(crc, 14)
-    localHeader.writeUInt32LE(entry.data.length, 18)
-    localHeader.writeUInt32LE(entry.data.length, 22)
-    localHeader.writeUInt16LE(name.length, 26)
-    localHeader.writeUInt16LE(0, 28)
-    local.push(localHeader, name, entry.data)
-
-    const centralHeader = Buffer.alloc(46)
-    centralHeader.writeUInt32LE(0x02014b50, 0)
-    centralHeader.writeUInt16LE(20, 4)
-    centralHeader.writeUInt16LE(20, 6)
-    centralHeader.writeUInt16LE(0, 8)
-    centralHeader.writeUInt16LE(0, 10)
-    centralHeader.writeUInt16LE(0, 12)
-    centralHeader.writeUInt16LE(0, 14)
-    centralHeader.writeUInt32LE(crc, 16)
-    centralHeader.writeUInt32LE(entry.data.length, 20)
-    centralHeader.writeUInt32LE(entry.data.length, 24)
-    centralHeader.writeUInt16LE(name.length, 28)
-    centralHeader.writeUInt16LE(0, 30)
-    centralHeader.writeUInt16LE(0, 32)
-    centralHeader.writeUInt16LE(0, 34)
-    centralHeader.writeUInt16LE(0, 36)
-    centralHeader.writeUInt32LE(0, 38)
-    centralHeader.writeUInt32LE(offset, 42)
-    central.push(centralHeader, name)
-    offset += localHeader.length + name.length + entry.data.length
-  }
-  const centralBytes = Buffer.concat(central)
-  const eocd = Buffer.alloc(22)
-  eocd.writeUInt32LE(0x06054b50, 0)
-  eocd.writeUInt16LE(0, 4)
-  eocd.writeUInt16LE(0, 6)
-  eocd.writeUInt16LE(entries.length, 8)
-  eocd.writeUInt16LE(entries.length, 10)
-  eocd.writeUInt32LE(centralBytes.length, 12)
-  eocd.writeUInt32LE(offset, 16)
-  eocd.writeUInt16LE(0, 20)
-  return Buffer.concat([...local, centralBytes, eocd])
-}
-
-export function threePageCbz(): Buffer {
-  return zipStored([
-    { name: 'pages/01.png', data: rasterFixture('tiny.png') },
-    { name: 'pages/02.png', data: imageFixture('wide-page.png') },
-    { name: 'pages/03.webp', data: rasterFixture('tiny.webp') },
-    { name: 'notes.txt', data: Buffer.from('ignored sidecar\n') },
-  ])
-}
 
 export function bookSnapshot(title: string, pageCount: number | null): BookSnapshot {
   return {
@@ -145,14 +64,6 @@ export async function pickFile(page: Page, testId: string, file: LocalFileInput)
   await openOptions(page)
   await page.getByTestId(testId).setInputFiles(file)
   await untilStill(page)
-}
-
-export async function openImageSetPicker(page: Page, entry: LibraryEntry, files: LocalFileInput[], replacing = false) {
-  if (!replacing) await openBook(page, entry)
-  await openOptions(page)
-  await page.getByTestId(replacing ? 'bookOptions.replaceImageSet' : 'bookOptions.addImageSet').setInputFiles(files)
-  await expect(page.getByTestId('comicImageSet')).toBeVisible()
-  await expect(page.getByTestId('image-set-order')).toBeVisible()
 }
 
 export async function openComic(page: Page, pages: number) {

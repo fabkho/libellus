@@ -9,26 +9,20 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { appEnv } from '../e2e/appEnv'
 import {
   builtComicManifest,
-  cbz,
   clearComicCaches,
   closeComic,
   comicCacheState,
   comicRecords,
-  image,
-  imageFixture,
   localFiles,
   localPlace,
   openBook,
   openComic,
-  openImageSetPicker,
   pdf,
   pdfFixture,
   pickFile,
   placeKey,
-  rasterFixture,
   shelveReading,
   showControls,
-  threePageCbz,
 } from '../e2e/comicsRelease'
 import { test as flows } from '../e2e/fixtures'
 import { recordedApple, signedIn } from '../e2e/support'
@@ -157,51 +151,31 @@ async function waitForBWaiting(page: Page, a: string) {
   expect(await running(page)).toBe(a)
 }
 
-async function linkFormat(page: Page, entry: LibraryEntry, format: 'pdf' | 'cbz' | 'images') {
+async function linkFormat(page: Page, entry: LibraryEntry) {
   await openBook(page, entry)
   await expect(page.getByTestId('book.ebook')).toHaveCount(0)
-  if (format === 'images') {
-    await openImageSetPicker(page, entry, [
-      image('01-tiny.png', rasterFixture('tiny.png')),
-      image('02-wide.png', imageFixture('wide-page.png')),
-      image('03-tiny.webp', rasterFixture('tiny.webp'), 'image/webp'),
-    ])
-    await page.getByTestId('comicImageSet.confirm').click()
-    await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.imagesLine, { timeout: 25_000 })
-  } else {
-    await pickFile(
-      page,
-      'bookOptions.addEbook',
-      format === 'pdf' ? pdf('update.pdf', pdfFixture('linearized.pdf')) : cbz('update.cbz', threePageCbz()),
-    )
-    await expect(page.getByTestId('book.ebook')).toContainText(format === 'pdf' ? en.bookEbook.pdfLine : en.bookEbook.cbzLine, { timeout: 20_000 })
-  }
+  await pickFile(page, 'bookOptions.addEbook', pdf('update.pdf', pdfFixture('linearized.pdf')))
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
   await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
 }
 
-test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B activates after the last A client closes and keeps the copies', async ({ page: seed, context, deploy }) => {
+test('old A pages load cold PDF after B deploy while B waits; B activates after the last A client closes and keeps the copy', async ({ page: seed, context, deploy }) => {
   const [a, b] = deploy.ids
   await recordedApple(seed)
   const member = await signedIn(seed)
   const titlePdf = 'Update PDF'
-  const titleCbz = 'Update CBZ'
-  const titleImages = 'Update Images'
   const pdfEntry = await shelveReading(member, titlePdf, 3)
-  const cbzEntry = await shelveReading(member, titleCbz, 3)
-  const imageEntry = await shelveReading(member, titleImages, 3)
 
   // Seed page is Build A; one live A page with an open PDF reader, and one cold A page.
   const pageA = await openUnderA(seed, a)
   const cold = await openUnderA(seed, a)
   await seed.close()
 
-  // Link all three formats under A (each warms its group), then read PDF to page 2 so the reader is open.
-  await linkFormat(pageA, pdfEntry, 'pdf')
-  await linkFormat(pageA, cbzEntry, 'cbz')
-  await linkFormat(pageA, imageEntry, 'images')
+  // Link the PDF under A (warms the shared + pdf groups), then read to page 2 so the reader is open.
+  await linkFormat(pageA, pdfEntry)
   const manifestA = builtComicManifest(new URL('../.output-e2e-update-a/public/sw.js', import.meta.url))
   const before = await comicCacheState(pageA)
-  expect(Object.keys(before).sort()).toEqual(['cbz', 'images', 'pdf', 'shared'].map((group) => manifestA.groups[group]!.cacheName).sort())
+  expect(Object.keys(before).sort()).toEqual(['shared', 'pdf'].map((group) => manifestA.groups[group]!.cacheName).sort())
   await openBook(pageA, pdfEntry)
   await openComic(pageA, 3)
   await showControls(pageA)
@@ -212,7 +186,7 @@ test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B
   // Open the controls sheet again so the A reader is visibly active while B waits.
   await expect(pageA.getByTestId('comic.controlsPanel')).toBeVisible()
 
-  // Make every comic group cold for the cold A page (the shell and device copies stay).
+  // Make every comic group cold for the cold A page (the shell and device copy stay).
   for (const page of [pageA, cold]) await clearComicCaches(page)
   expect(await comicCacheState(pageA)).toEqual({})
 
@@ -224,7 +198,7 @@ test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B
   await expect(pageA.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   await expect(pageA.getByTestId('comic.controlsPanel')).toBeVisible()
 
-  // The cold A page (its document still A, caches empty) opens each cold format from the network/carry far side of deploy.
+  // The cold A page (its document still A, caches empty) opens the cold PDF group from the network/carry far side of deploy.
   const coldRequests: string[] = []
   cold.on('request', (request) => {
     const path = new URL(request.url()).pathname
@@ -236,17 +210,8 @@ test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B
   await expect(cold.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await expect(cold.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
   await closeComic(cold)
-  await openBook(cold, cbzEntry)
-  await expect(cold.getByTestId('book.ebook')).toContainText(en.bookEbook.cbzLine, { timeout: 20_000 })
-  await openComic(cold, 3)
-  await closeComic(cold)
-  await openBook(cold, imageEntry)
-  await expect(cold.getByTestId('book.ebook')).toContainText(en.bookEbook.imagesLine, { timeout: 20_000 })
-  await openComic(cold, 3)
-  await closeComic(cold)
   expect(coldRequests.some((path) => path.includes('/_nuxt/comic-pdf') || path.startsWith('/pdfjs/'))).toBe(true)
-  expect(coldRequests.some((path) => path.includes('/_nuxt/comic-cbz'))).toBe(true)
-  expect(coldRequests.some((path) => path.includes('/_nuxt/comic-images'))).toBe(true)
+  expect(coldRequests.some((path) => path.includes('/_nuxt/comic-cbz') || path.includes('/_nuxt/comic-images'))).toBe(false)
 
   // Close the cold page; the active reader still keeps B waiting.
   await cold.close()
@@ -258,7 +223,7 @@ test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B
   await expect(pageA.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
   await closeComic(pageA)
 
-  // The last A client closes: B activates naturally; the linked copies and exact place survive.
+  // The last A client closes: B activates naturally; the linked copy and exact place survive.
   await pageA.close()
   const workerB = await incoming
   await expect.poll(() => workerB.evaluate(() => {
@@ -284,16 +249,6 @@ test('old A pages load cold PDF/CBZ/image groups after B deploy while B waits; B
   await expect(fresh.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await expect(fresh.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
   await closeComic(fresh)
-
-  // CBZ and image copies survived the deploy in OPFS and still open under B.
-  await openBook(fresh, cbzEntry)
-  await expect(fresh.getByTestId('book.ebook')).toContainText(en.bookEbook.cbzLine, { timeout: 20_000 })
-  await openComic(fresh, 3)
-  await closeComic(fresh)
-  await openBook(fresh, imageEntry)
-  await expect(fresh.getByTestId('book.ebook')).toContainText(en.bookEbook.imagesLine, { timeout: 20_000 })
-  await openComic(fresh, 3)
-  await closeComic(fresh)
-  expect((await comicRecords(fresh)).filter((record) => record.state === 'linked')).toHaveLength(3)
+  expect((await comicRecords(fresh)).filter((record) => record.state === 'linked')).toHaveLength(1)
   expect((await localFiles(fresh)).some((path) => path.includes('/comics/objects/'))).toBe(true)
 })

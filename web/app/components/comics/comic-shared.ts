@@ -4,7 +4,6 @@
  * PDF.js or the surface into the app shell.
  */
 import ComicReader from './ComicReader.vue'
-import ImageSetSheet from '../book/ImageSetSheet.vue'
 
-export { ComicReader, ImageSetSheet }
+export { ComicReader }
 export default ComicReader

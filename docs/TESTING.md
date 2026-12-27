@@ -526,9 +526,9 @@ build audit in `e2e-assets/comics-release-assets.spec.ts` runs automatically in 
 `e2e.yml` shard-1 `e2e-assets` step (it checks entry, the `ebook-reader` closure, the Workbox
 precache and the SW comic manifest against the real emitted output). The two-build file
 `e2e-update/comics-release.spec.ts` runs with the update gate above; its fixture overlays Build A's
-carried `_nuxt` JS/CSS/WASM files on B like Pages asset carry and checks cold PDF/CBZ/image groups
+carried `_nuxt` JS/CSS/WASM files on B like Pages asset carry and checks the cold PDF group
 from an old A page, B waiting with an open comic reader, natural activation, cache pruning and
-surviving OPFS copies.
+the surviving OPFS copy.
 
 ```sh
 cd web
@@ -546,8 +546,8 @@ pnpm exec playwright test -c e2e-update/playwright.config.ts
 ```
 
 `e2e/comics-release.spec.ts` (Chromium) and `e2e/comics-release-webkit.spec.ts` (WebKit) cover
-the static EPUB prose regression and PDF/CBZ/loose-image picker, link, read, offline exact resume,
-one queued progress sync, explicit Finish and unlink. `e2e/comics-release-sw.spec.ts` uses the
+the static EPUB prose regression and PDF picker, link, read, offline exact resume, one queued
+progress sync, explicit Finish and unlink. `e2e/comics-release-sw.spec.ts` uses the
 real service worker on the generated build for EPUB-only isolation, the PDF group warm/offline/
 progress path and cold/evicted/missing worker/helper readiness and recovery.
 `e2e/comics-privacy.spec.ts` runs two browser contexts with request capture and database checks

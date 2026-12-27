@@ -71,7 +71,7 @@ artwork or exploit material) and are not served. Do not build on them and do not
 | --- | --- | --- |
 | [foliate-js](https://github.com/johnfactotum/foliate-js) (the ebook reader's engine, vendored) | MIT | `web/app/reader/foliate-js/`, [VENDORED.md](../web/app/reader/foliate-js/VENDORED.md) |
 | [zip.js](https://github.com/gildas-lormeau/zip.js) (inside the vendored reader) | BSD-3-Clause | `web/app/reader/foliate-js/vendor/zip.js` (the licence comment stays in the build) |
-| [fflate](https://github.com/101arrowz/fflate) (vendored for MOBI fonts; ZIP reads use the existing npm `fflate@^0.8.4` dependency) | MIT | `web/app/reader/foliate-js/vendor/fflate.js`, `web/package.json` (`web/packages/reader-engine/src/formats/zip/resource.ts`) |
+| [fflate](https://github.com/101arrowz/fflate) (vendored for MOBI fonts; the npm `fflate@^0.8.4` dependency remains, and the dormant reader-engine ZIP resource is not bundled while CBZ/loose images are deferred) | MIT | `web/app/reader/foliate-js/vendor/fflate.js`, `web/package.json` (`web/packages/reader-engine/src/formats/zip/resource.ts`, dormant) |
 | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (barcode scanner) | MIT (wraps ZXing C++, Apache-2.0) | `web/package.json` |
 | Geist, Geist Mono, Newsreader (`@fontsource/*`) | SIL Open Font License 1.1 | `web/package.json` |
 | `pdfjs-dist@6.5.438` (PDF renderer, pinned exactly) | Apache-2.0; bundles JBIG2/PDFium BSD-3-Clause, OpenJPEG BSD-2-Clause, qcms MIT; lazy CMaps (Adobe BSD-3-Clause-style), standard fonts (Foxit/PDFium BSD-3-Clause; Liberation GPLv2 with font-embedding exception), ICC (CC0), WASM helpers; their matching licence/notice files are served beside the tree at `/pdfjs/LICENSE`, `/pdfjs/cmaps/LICENSE`, `/pdfjs/iccs/LICENSE`, `/pdfjs/standard_fonts/LICENSE_FOXIT`, `/pdfjs/standard_fonts/LICENSE_LIBERATION`, `/pdfjs/wasm/LICENSE_{JBIG2,OPENJPEG,QCMS}` and `/pdfjs/wasm/LICENSE_PDFJS_{JBIG2,OPENJPEG,QCMS}` (not in the runtime cache closure); a minimal `.textLayer` CSS subset (`/pdfjs/comic-pdf-text.css`) | `web/package.json`, `web/packages/reader-engine/NOTICES.md` |
@@ -82,11 +82,11 @@ The `pdfjs-dist` licence/notice files travel with the served static tree under `
 `web/packages/reader-engine/NOTICES.md`); they are not runtime-required PDF bytes and are not in the comic manifest/offline
 cache closure. Owner legal approval remains a release-owner checkbox; this table records the licences, not a legal approval.
 
-Local comic files (PDF, CBZ and loose image sets): read entirely on the device through the Book/ebooks flow, with no
-upload and no third-party service. PDF.js and `@noble/hashes` are the pinned rows above; CBZ decompression uses the
-platform's built-in `DecompressionStream` and loose images use the browser's own image decoding, while the bounded ZIP
-index and raster pipeline are BetterReads's own code in `web/packages/reader-engine/`. No file, page, cover, filename,
-hash or exact place is sent to any service.
+Local comic files (shipped V1: unencrypted PDF only; CBZ and loose image sets are deferred): read entirely on the
+device through the Book/ebooks flow, with no upload and no third-party service. PDF.js and `@noble/hashes` are the
+pinned rows above; the dormant CBZ/image adapters and the bounded ZIP index/raster pipeline stay in
+`web/packages/reader-engine/` but are not bundled into the shipped app. No file, page, cover, filename, hash or exact
+place is sent to any service.
 
 BetterReads's own code is licensed as the [LICENSE](../LICENSE) file says. The 3D shelf (Regal) is a separate layer in
 its own repository and not part of that licence.

@@ -4,14 +4,15 @@
  * the service worker (sw/runtime-caching.ts). Pure and framework-free: the service worker bundles
  * this file, so it must not import node modules, nuxt/kit or app code.
  *
- * V1 scope is PDF + CBZ + loose images; FXL/CBR/CB7/CBT have no entries here.
+ * Shipped V1 scope is PDF only (EPUB keeps its own reader); CBZ and loose images are deferred.
  */
 import { COMIC_ASSET_CACHE_BYTES } from './packages/reader-engine/src/limits'
-import type { ComicFormat, DocumentAssetLocations, PdfAssetLocations } from './packages/reader-engine/src/types'
+import type { DocumentAssetLocations, PdfAssetLocations } from './packages/reader-engine/src/types'
 
-export type { ComicFormat, DocumentAssetLocations, PdfAssetLocations }
+export type { DocumentAssetLocations, PdfAssetLocations }
+export type ComicFormat = 'pdf'
 
-export const COMIC_FORMATS = ['pdf', 'cbz', 'images'] as const
+export const COMIC_FORMATS = ['pdf'] as const
 export type ComicAssetGroupId = 'shared' | ComicFormat
 export const COMIC_GROUPS = ['shared', ...COMIC_FORMATS] as const
 
@@ -175,15 +176,9 @@ export function comicAssetLocations(format: ComicFormat, origin: string, current
 export function comicGroupForModule(id: string | null | undefined): ComicAssetGroupId | null {
   if (!id) return null
   const clean = id.split('?', 1)[0]!.replaceAll('\\', '/')
-  const format = /\/packages\/reader-engine\/src\/formats\/(pdf|cbz|images)(?:\/|$)/.exec(clean)?.[1]
-  if (format) return format as ComicFormat
-  // Shared bounded container/raster code (R1/R2) used by CBZ and/or loose images: part of the
-  // shared comic group so any format's closure carries it, never the app entry or prose reader.
-  if (/\/packages\/reader-engine\/src\/formats\/(?:zip|raster)(?:\/|$)/.test(clean)) return 'shared'
+  if (/\/packages\/reader-engine\/src\/formats\/pdf(?:\/|$)/.test(clean)) return 'pdf'
   if (/\/(?:node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?)?pdfjs-dist\//.test(clean)) return 'pdf'
   if (/\/app\/(?:components\/)?comics\//.test(clean)) return 'shared'
-  // The loose-image order sheet lives outside components/comics so U1's isolated surface stays store-free.
-  if (/\/app\/components\/book\/ImageSetSheet\.vue$/.test(clean)) return 'shared'
   // The lazy comic loader/manifest chunk is part of the shared group when dynamically imported; a
   // static import into a route/entry chunk would merge app code with comic assets and fails naming validation.
   if (/\/app\/utils\/comicChunks\.ts$/.test(clean)) return 'shared'
@@ -209,15 +204,13 @@ export function comicChunkFileName(facadeModuleId: string | null | undefined): s
 /** Emitted comic chunk/worker/helper names that must stay out of precache and static entry closures. */
 export function isComicAssetName(fileName: string): boolean {
   const clean = fileName.replaceAll('\\', '/').replace(/^\/+/, '')
-  return /(^|\/)comic-(?:shared|pdf|cbz|images)(?:[.-][^/]*)?\.(?:js|css)$/.test(clean) ||
+  return /(^|\/)comic-(?:shared|pdf)(?:[.-][^/]*)?\.(?:js|css)$/.test(clean) ||
     /(^|\/)pdfjs\//.test(clean)
 }
 
 /** Directory of a comic asset's group from its URL path (for emitted-file validation). */
 export function comicAssetPathGroup(path: string): ComicAssetGroupId | null {
   if (/^\/_nuxt\/comic-pdf(?:[.-]|$)/.test(path)) return 'pdf'
-  if (/^\/_nuxt\/comic-cbz(?:[.-]|$)/.test(path)) return 'cbz'
-  if (/^\/_nuxt\/comic-images(?:[.-]|$)/.test(path)) return 'images'
   if (/^\/_nuxt\/comic-shared(?:[.-]|$)/.test(path)) return 'shared'
   if (path.startsWith(`${COMIC_PDF_HELPER_ROOT}/`)) return 'pdf'
   return null

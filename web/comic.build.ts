@@ -149,7 +149,7 @@ function chunkGroup(chunk: BundleChunk): ComicAssetGroupId | null {
     if (group) groups.add(group)
   }
   if (groups.size === 1) return [...groups][0]!
-  if (groups.size > 1) return groups.has('pdf') ? 'pdf' : groups.has('cbz') ? 'cbz' : groups.has('images') ? 'images' : 'shared'
+  if (groups.size > 1) return groups.has('pdf') ? 'pdf' : 'shared'
   return null
 }
 
@@ -240,7 +240,7 @@ export function collectComicManifest({
     if (item.type === 'chunk') chunks.set(item.fileName ?? key, item)
     else if (item.type === 'asset') {
       const fileName = item.fileName ?? key
-      const worker = /(?:^|\/)comic-(pdf|cbz|images)-worker-[^/]+\.js$/.exec(fileName)?.[1] as ComicAssetGroupId | undefined
+      const worker = /(?:^|\/)comic-(pdf)-worker-[^/]+\.js$/.exec(fileName)?.[1] as ComicAssetGroupId | undefined
       if (worker) add({ path: `/${fileName.replace(/^\/+/, '')}`, group: worker, kind: 'worker', bytes: assetBytes(item) })
     }
   }
@@ -261,7 +261,7 @@ export function collectComicManifest({
     for (const imported of chunk.imports ?? []) {
       const next = chunks.get(imported)
       if (!next) continue
-      if (chunkHasComicModule(next) || /(?:^|\/)comic-(?:shared|pdf|cbz|images)(?:[.-]|$)/.test(next.fileName)) addChunk(next, chunkGroup(next) ?? group)
+      if (chunkHasComicModule(next) || /(?:^|\/)comic-(?:shared|pdf)(?:[.-]|$)/.test(next.fileName)) addChunk(next, chunkGroup(next) ?? group)
     }
   }
 
@@ -290,7 +290,7 @@ export function collectComicManifest({
   // (or the fixed /pdfjs tree), so precache globs and stale recovery stay reliable.
   for (const file of manifest.files) {
     if (file.path.startsWith(`${COMIC_PDF_HELPER_ROOT}/`)) continue
-    if (!/(?:^|\/)comic-(?:shared|pdf|cbz|images)(?:[.-][^/]*)?\.(?:js|css)$/.test(file.path)) {
+    if (!/(?:^|\/)comic-(?:shared|pdf)(?:[.-][^/]*)?\.(?:js|css)$/.test(file.path)) {
       throw new Error(`[comic] emitted comic asset has an unprefixed name: ${file.path}. Name comic chunks via comicChunkFileName and workers comic-<format>-worker.ts.`)
     }
   }
@@ -407,7 +407,7 @@ export async function validateComicOutput({ publicDir, manifest, notices }: { pu
       throw new Error(`[comic] service worker is missing the ${id} comic cache route (${group.cacheName})`)
     }
   }
-  if (/(?:^|\/)comic-(?:shared|pdf|cbz|images)/.test(readFileSync(join(publicDir, 'index.html'), 'utf8'))) {
+  if (/(?:^|\/)comic-(?:shared|pdf)/.test(readFileSync(join(publicDir, 'index.html'), 'utf8'))) {
     throw new Error('[comic] entry HTML references a comic asset')
   }
 }

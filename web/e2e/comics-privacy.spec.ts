@@ -6,15 +6,11 @@ import { test } from './fixtures'
 import {
   closeComic,
   comicRecords,
-  image,
-  imageFixture,
   localFiles,
   openBook,
   openComic,
-  openImageSetPicker,
   pdf,
   pickFile,
-  rasterFixture,
   placeKey,
   recordShell,
   shelveReading,
@@ -203,32 +199,6 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     await unlinkComic(page)
     expect((await localFiles(page)).some((path) => path.includes('/comics/'))).toBe(false)
 
-    // Loose images carry a local cover: it exists only in OPFS and leaves no request mention either.
-    const imageEntry = await shelveReading(member, 'Privacy Images', 3)
-    const imageNames = [`local-${tag}-a.png`, `local-${tag}-b.png`, `local-${tag}-c.webp`]
-    await openImageSetPicker(page, imageEntry, [
-      image(imageNames[0]!, rasterFixture('tiny.png')),
-      image(imageNames[1]!, imageFixture('wide-page.png')),
-      image(imageNames[2]!, rasterFixture('tiny.webp'), 'image/webp'),
-    ])
-    await page.getByTestId('comicImageSet.confirm').click()
-    await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.imagesLine, { timeout: 25_000 })
-    await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
-    const imageRecord = (await comicRecords(page)).find((record) => record.state === 'linked' && record.entryId === imageEntry.id)!
-    expect(imageRecord.coverPath).toBeTruthy()
-    const imageCoverPath = String(imageRecord.coverPath)
-    const imageObjectPath = String(imageRecord.path)
-    const imageJobId = /\/comics\/objects\/([^/]+)\//.exec(imageObjectPath)?.[1] ?? ''
-    expect(imageJobId).not.toBe('')
-    expect(await localFiles(page)).toContain(imageCoverPath)
-    coverPaths.push(imageCoverPath)
-    coverPrefixes.push(await readCoverPrefix(imageCoverPath))
-    await openComic(page, 3)
-    await closeComic(page)
-    await unlinkComic(page)
-    await expect(page.getByTestId('book.ebook')).toHaveCount(0)
-    expect((await localFiles(page)).some((path) => path.includes('/comics/'))).toBe(false)
-
     // Second member's live page never saw the first member's Book or copy.
     await expect(otherPage.getByTestId('library.entryTitle')).toHaveText(runTitle('Someone Else'))
     await expect(otherPage.getByText(runTitle('Privacy Volume'))).toHaveCount(0)
@@ -241,10 +211,6 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
       fileName,
       badName,
       marker,
-      ...imageNames,
-      imageObjectPath,
-      imageJobId,
-      imageCoverPath,
       ...coverPrefixes,
       hash,
       hash.slice(0, 32),

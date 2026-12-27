@@ -99,12 +99,16 @@ function bookSnapshot(title: string, pageCount: number | null): BookSnapshot {
   }
 }
 
-async function shelveReading(member: TestMember, title: string, pageCount: number): Promise<LibraryEntry> {
+async function shelveReading(member: TestMember, title: string, pageCount: number, progressPage: number | null = null): Promise<LibraryEntry> {
   const added = await createLibrary(member.client).addToLibrary(bookSnapshot(title, pageCount), {
     status: 'reading',
     startedOn: addDays(isoDay(), -1),
   })
-  return added.data!
+  const entry = added.data!
+  if (progressPage !== null) {
+    await sql('update public.reading_sessions set progress_page = $2, progress_updated_at = now() where entry_id = $1 and outcome is null', [entry.id, progressPage])
+  }
+  return entry
 }
 
 async function openBook(page: Page, entry: LibraryEntry) {
@@ -131,13 +135,6 @@ async function linkPdf(page: Page, entry: LibraryEntry, name: string, bytes: Buf
   await pickFile(page, 'bookOptions.addEbook', pdf(name, bytes))
   await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
   await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 20_000 })
-  // Explicit Prepare offline warms only the PDF group and returns to the idle row.
-  await openOptions(page)
-  await expect(page.getByTestId('bookOptions.prepareOffline')).toBeVisible()
-  await page.getByTestId('bookOptions.prepareOffline').click()
-  await expect(page.getByTestId('bookOptions.prepareOffline')).toContainText(en.bookOptions.prepareOffline)
-  await page.getByTestId('bookOptions.cancel').click()
-  await expect(page.getByTestId('bookOptions')).toBeHidden()
 }
 
 async function openComic(page: Page, pages: number) {
@@ -400,6 +397,66 @@ test('stale build code and cold code say so safely, then recover without a reloa
   await page.context().setOffline(false)
   await openComic(page, 3)
   await closeComic(page)
+})
+
+test('a comic whose file page count differs from the Library count shows approximate progress and offers an explicit jump', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Approx', 6, 4)
+  // The entry was added through the API and its progress was written by SQL after that: reload so the
+  // app reads the Library lists with that progress (the initial Home load may hold the entry without it).
+  await page.reload()
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page.getByTestId('home.entryTitle')).toContainText(entry.book.title)
+  await openBook(page, entry)
+  await expect(page.getByTestId('book.progressText')).toContainText('p. 4 of 6')
+  await pickFile(page, 'bookOptions.addEbook', pdf('approx.pdf', pdfFixture('linearized.pdf')))
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
+  await expect(page.getByTestId('book.ebookApprox')).toBeVisible()
+  await expect(page.getByTestId('book.ebookApprox')).toContainText('3')
+  await expect(page.getByTestId('book.ebookApprox')).toContainText('6')
+
+  await page.getByTestId('book.read').click()
+  await expect(page.getByTestId('book.approxResume')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('book.approxText')).toContainText('page 2 of 3')
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+  // Start from page 1 is the other explicit choice; here jump to the clearly marked approximate page.
+  await page.getByTestId('book.approxJump').click()
+  await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3', { timeout: 20_000 })
+  await closeComic(page)
+  await page.waitForTimeout(500)
+  // Opening + approximate jump writes no Library progress: the saved page stays where it was.
+  expect((await recordShell(member.email, 'PDF Approx'))[0]?.progress_page ?? null).toBe(4)
+})
+
+test('system Back after a reload closes the reopened comic controls, then the reader (no stale layer marker)', async ({ page }) => {
+  const member = await signedIn(page)
+  const entry = await shelveReading(member, 'PDF Back', 3)
+  await linkPdf(page, entry, 'back.pdf', pdfFixture('linearized.pdf'))
+  const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
+  await openComic(page, 3)
+  await showControls(page)
+  await expect.poll(layers).toBe(1)
+
+  // Reload with the reader layer current, then reopen: startup normalization drops the stale marker.
+  await page.reload()
+  await expect(page.getByTestId('book.title')).toContainText(entry.book.title)
+  await untilStill(page)
+  await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
+  await expect.poll(layers).toBe(0)
+
+  await openComic(page, 3)
+  await showControls(page)
+  await expect.poll(layers).toBe(1)
+  // Back closes the controls panel first, keeping the reader and its layer; the next Back closes the reader.
+  await page.goBack()
+  await expect(page.getByTestId('comic.controlsPanel')).toBeHidden()
+  await expect(page.getByTestId('comic.reader')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('comic.reader')).toHaveCount(0)
+  await expect(page.getByTestId('book.read')).toBeVisible()
+  await untilStill(page)
+  await expect.poll(layers).toBe(0)
 })
 
 test('an EPUB still links and opens in the prose reader without comic assets', async ({ page }) => {

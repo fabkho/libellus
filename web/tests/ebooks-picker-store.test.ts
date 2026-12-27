@@ -6,8 +6,8 @@ import type { LibraryEntry } from '@/data/library'
 /**
  * H2: the Book picker's header read (`addForBook`) must never reject unhandled on an unreadable
  * File (`NotReadableError`/`NotFoundError`, raw CDP path, revoked permission, cloud placeholder).
- * It resolves false with a safe stable `error` value, no dispatch to EPUB/PDF/CBZ/images, and no
- * stuck busy/pending state. The store's other Pinia/Nuxt auto-import dependencies are stood in.
+ * It resolves false with a safe stable `error` value, no dispatch to EPUB/PDF, and no stuck
+ * busy state. The store's other Pinia/Nuxt auto-import dependencies are stood in.
  */
 
 const session = reactive<{ member: { id: string; email?: string; name?: string } | null }>({ member: null })
@@ -93,7 +93,6 @@ describe('Book picker header read boundary (H2)', () => {
       // The safe error stays attached to the Book entry (Ebook.vue shows it only when pickedFor matches).
       expect(ebooks.pickedFor).toBe(ENTRY.id)
       expect(ebooks.question).toBeNull()
-      expect(ebooks.pendingImageSet).toBeNull()
       expect(String(ebooks.error)).not.toContain('raw browser detail')
     }
     await new Promise((resolve) => setTimeout(resolve, 0))

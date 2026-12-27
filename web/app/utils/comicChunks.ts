@@ -7,7 +7,7 @@
  * I1/I2 consume this module:
  *  - `comicAssetLocations(format)` -> C1 `DocumentAssetLocations` (fixed same-origin `/pdfjs/.../` PDF map)
  *  - `loadComicFormat(format)` -> preflights/warms the complete group, injects the PDF text CSS, then
- *    dynamically imports the format adapter root (`packages/reader-engine/src/formats/<format>/index.ts`)
+ *    dynamically imports the PDF format adapter root (`packages/reader-engine/src/formats/pdf/index.ts`)
  *  - `prefetchComic(format)` -> warm on idle only when online and not Save-Data (call only for a linked/prepared comic)
  *  - `warmComicAssets(format)` -> explicit Prepare offline (or read); retries are always allowed
  *  - `readComicReadiness(format, { copyPresent })` -> C1 `ReaderReadiness` distinguishing copy/code/offline/storage
@@ -15,7 +15,7 @@
  * Nothing here is imported by entry or the prose reader, and no top-level call fetches anything: an
  * EPUB-only member never requests a comic file.
  */
-import type { LocalBytes, OfflineState, ReaderReadiness } from '@libellus/reader-engine/types'
+import type { OfflineState, ReaderReadiness } from '@libellus/reader-engine/types'
 import {
   COMIC_ASSET_CACHE_LIMIT_BYTES,
   COMIC_MANIFEST_MARKER,
@@ -70,7 +70,7 @@ export interface ComicLoadOptions<T = unknown> extends ComicWarmOptions {
 
 export { ComicAssetsError } from '../data/reader/offlineReadiness'
 
-const adapterModules = import.meta.glob('../../packages/reader-engine/src/formats/*/index.ts')
+const adapterModules = import.meta.glob('../../packages/reader-engine/src/formats/pdf/index.ts')
 
 function resolveManifest(env: ComicRuntimeEnv): ComicAssetsManifest | null {
   if (env.manifest !== undefined) return env.manifest
@@ -409,20 +409,9 @@ export function prefetchComic(format: ComicFormat): void {
   prefetcherFor(format).prefetch()
 }
 
-/** Read now / Prepare offline: joins a warm on its way and rejects with `ComicAssetsError` when not ready. */
+/** Read now / retry: joins a warm on its way and rejects with `ComicAssetsError` when not ready. */
 export function ensureComicAssets(format: ComicFormat): Promise<{ files: string[]; bytes: number }> {
   return prefetcherFor(format).ensure().then(() => warmComicAssets(format))
-}
-
-/**
- * Structural ZIP container classification for the picker (EPUB vs CBZ by package markers,
- * never by filename). Loads only the shared bounded ZIP module, lazily; never called for an
- * EPUB-marked file, so the EPUB flow requests no comic assets.
- */
-export async function classifyComicZip(input: LocalBytes, options: { signal?: AbortSignal } = {}): Promise<'epub' | 'cbz' | 'unknown'> {
-  const { classifyZipInput } = await import('@libellus/reader-engine/zip')
-  const result = await classifyZipInput(input, { signal: options.signal })
-  return result.kind
 }
 
 export { emptyComicManifest, parseComicManifest }
