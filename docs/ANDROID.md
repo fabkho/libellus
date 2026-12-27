@@ -340,6 +340,9 @@ a phone, so only the shape matters):
   window is on top by then. The brand motion's third beat (the wordmark, the app fading in) is the web
   page's own and starts when the page paints.
 
+The splash handover was verified on the owner's real phone in `1.73.0` (`17301`): smooth, no
+glow pulse, no wallpaper gap.
+
 ## Checked on the emulator
 
 Emulator: `libellus-pixel` (Pixel 9, Android 17 / API 37, Google Play image, Chrome 156), release APK,
@@ -357,7 +360,7 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 | Service worker | Registered and controlling in the TWA (`display-mode: standalone`, referrer `android-app://de.betterreads.app/`); same worker as in Chrome |
 | "New version available" sheet | Not exercised: there is no new version to find without a deploy. Nothing in the shell touches the worker |
 
-Not checked: a real phone, a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB.
+Not checked: a verified origin, signed-in screens (voice messages, push), Android < 12, `/share` with an EPUB. On a real phone only the splash handover was checked (`1.73.0` / `17301`); the other rows above are emulator-only.
 
 ## Google Play (prepared, not yet started)
 
