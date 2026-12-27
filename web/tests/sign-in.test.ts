@@ -44,7 +44,9 @@ describe('signing in with a mailed code', () => {
       error: null,
     })
 
-    expect(await auth.currentMember()).toEqual({ id: member.id, email: member.email })
+    const signedIn = await auth.currentMember()
+    expect(signedIn).toEqual({ id: member.id, email: member.email, createdAt: expect.any(String) })
+    expect(Date.parse(signedIn!.createdAt!)).not.toBeNaN()
   })
 
   it('refuses a mistyped code and leaves the phone signed out', async () => {
