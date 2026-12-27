@@ -1011,7 +1011,7 @@ const directionOptions = computed(() => [
 .comic-folio {
   position: absolute;
   right: 0;
-  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md));
+  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md) - var(--viewport-pan, 0px));
   left: 0;
   z-index: 1;
   pointer-events: none;
@@ -1157,7 +1157,7 @@ const directionOptions = computed(() => [
 }
 .comic-error {
   position: absolute;
-  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md));
+  bottom: calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--spacing-md) - var(--viewport-pan, 0px));
   left: 50%;
   z-index: 3;
   max-width: calc(100vw - 2 * var(--spacing-md));
