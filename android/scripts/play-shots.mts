@@ -18,6 +18,10 @@ export const shots: Shot[] = [
       await page.getByTestId('home.tallyGoal').waitFor()
       assert.match(await page.getByTestId('home.stats').innerText(), /streak/i)
       assert.match(await page.getByTestId('home.readingCard').innerText(), /Stoner/)
+      const buddy = page.getByTestId('home.togetherRow')
+      await buddy.waitFor()
+      assert.match(await buddy.innerText(), /Ubik/)
+      assert.match(await buddy.locator('[data-cover] img:not([aria-hidden])').getAttribute('src') ?? '', /\/382147-[SML]\.jpg/)
     },
   },
   {
@@ -80,6 +84,27 @@ export const shots: Shot[] = [
       // The list grows upward from the query. Bring the edition hint clear of the top fade.
       await page.getByTestId('search.hint').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
       await page.getByTestId('search.ownLabel').waitFor()
+    },
+  },
+  {
+    name: 'stack', headline: 'Pull a book from the stack', route: () => '/profile/shelf',
+    async ready(page) {
+      const stage = page.getByTestId('shelf.stage')
+      await stage.locator('canvas').first().waitFor({ timeout: 30_000 })
+      await page.getByTestId('shelf.loading').waitFor({ state: 'hidden' })
+      await page.waitForLoadState('networkidle')
+      // Capture the same full-screen stack before and after pulling Hyperion out of the pile.
+      await page.screenshot({ path: work + '/raw/stack-rest.png', animations: 'disabled', caret: 'hide' })
+      await page.touchscreen.tap(195, 524)
+      await page.getByTestId('shelf.putBack').waitFor()
+      await page.getByText('Hyperion', { exact: true }).waitFor()
+      // A slight turn reveals the spine. Pause before releasing so the book does not coast.
+      await page.mouse.move(180, 364)
+      await page.mouse.down()
+      await page.mouse.move(242, 364, { steps: 20 })
+      await page.waitForTimeout(350)
+      await page.mouse.up()
+      await page.waitForTimeout(750)
     },
   },
 ]

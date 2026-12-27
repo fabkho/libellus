@@ -43,7 +43,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
 | `android/scripts/build-release.sh` | The signed APK (sideload) and AAB (Play). |
 | `android/scripts/play-*.mts`, `android/scripts/store-screenshots.mts` | Seed the private Play stack, capture the app, then frame the listing images. See [Store listing](#store-listing). |
-| `docs/play/` | The store icon, feature graphic, six phone images and the book fixture. |
+| `docs/play/` | The store icon, feature graphic, seven phone images and the book fixture. |
 | `web/public/.well-known/assetlinks.json` | Digital Asset Links. |
 | `web/public/_headers` | Serves it as `application/json`, no redirect, cached an hour. |
 | `web/app/pages/delete-account.vue`, `web/app/legal/deletion.ts` | `/delete-account`: the public deletion page Google Play's account-deletion requirement asks for (docs/legal-checklist.md). |
@@ -410,7 +410,7 @@ Every later release: `android/scripts/regenerate.sh` (after a web release), comm
 | Full description (≤ 4000) | BetterReads keeps your reading quietly: the books you want to read, the one on your nightstand and everything you have finished, with the dates, your progress, your stars and your reviews. Find any book by title, author or ISBN (or scan its barcode), keep collections, see your year in reading. Light and dark, works offline, no ads, no tracking. BetterReads is invite-only: you need a code from someone who uses it. |
 | App icon | `docs/play/icon-512.png` (512 × 512; Play rounds it) |
 | Feature graphic | `docs/play/feature-graphic.png` (1024 × 500) |
-| Phone screenshots | `docs/play/phone-1-home.png` through `phone-6-search.png` (1080 × 1920 each): Home, the 3D shelf, book details, EPUB reader, Friends and Search. |
+| Phone screenshots | `docs/play/phone-1-home.png` through `phone-7-stack.png` (1080 × 1920 each): Home, the 3D shelf, book details, EPUB reader, Friends, Search and the full-screen stack before and after selecting a book. |
 | Category | Books & Reference |
 | Contact email | fabian@fabkho.dev |
 | Website | https://betterreads.de |
@@ -450,13 +450,14 @@ pnpm tsx ../android/scripts/store-screenshots.mts --base http://localhost:3110
 pnpm tsx ../android/scripts/play-compose.mts
 ```
 
-- **Seed** creates invented members, friends, notes and a buddy read using `docs/play/seed-books.json`.
+- **Seed** creates invented members, friends, notes and two buddy reads using `docs/play/seed-books.json`.
   The first 26 titles are finished picks in descending star order (ratings in quarter stars), then
   the reader excerpt. The invented shelves reuse these picks for other states, including *Stoner*
-  as Home’s only current read. Dates are days before today (UTC). The script caches the covers in
+  as Home’s only current read and *Ubik* (ISBN 0586037160) for its buddy read. The *Piranesi* buddy
+  read belongs to the book-detail account. Dates are days before today (UTC). The script caches the covers in
   `/tmp/betterreads-play/covers/` and builds a public-domain excerpt of Franz Kafka’s *The Metamorphosis*
   ([Ian Johnston’s translation](https://www.kafka.org/translations/english/the-metamorphosis-transl-ian-johnston/),
-  part I). The reader and Search use a separate fixture account so synced progress never adds
+  part I). Book details, the reader and Search use a separate fixture account so synced progress never adds
   a second book to Home.
 - **Capture** uses `android/scripts/play-shots.mts` for routes, actions and copy. Chromium captures
   the dark app at 390 × 844, DPR 3, with service workers blocked, local search and cached covers.

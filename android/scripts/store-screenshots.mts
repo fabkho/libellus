@@ -75,8 +75,8 @@ async function signIn(email: string) {
 }
 
 // Read the composited pixels, not WebGL's already-cleared drawing buffer. Exclude the card's edges.
-async function shelfReady(page: Page) {
-  const canvas = page.getByTestId('profile.shelfRow').locator('canvas').first()
+async function shelfReady(page: Page, name: string) {
+  const canvas = page.getByTestId(name === 'stack' ? 'shelf.stage' : 'profile.shelfRow').locator('canvas').first()
   await expect.poll(async () => {
     const image = sharp(await canvas.screenshot({ scale: 'css' }))
     const { width, height } = await image.metadata()
@@ -110,7 +110,7 @@ try {
   for (const shot of shots) {
     if (only && !only.includes(shot.name)) continue
     console.log('Capturing', shot.name)
-    const email = ['reader', 'search'].includes(shot.name) ? seed.readerEmail : seed.viewer
+    const email = ['book', 'reader', 'search'].includes(shot.name) ? seed.readerEmail : seed.viewer
     if (!pages.has(email)) pages.set(email, await signIn(email))
     const { page, loaded, missing } = pages.get(email)!
     loaded.clear()
@@ -119,7 +119,7 @@ try {
     try {
       await shot.ready(page)
       await page.waitForLoadState('networkidle')
-      if (shot.name === 'shelf') await shelfReady(page)
+      if (shot.name === 'shelf' || shot.name === 'stack') await shelfReady(page, shot.name)
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await expect(page.locator('[data-testid="featureIntro.close"]:visible, [data-testid="whatsNew.action"]:visible')).toHaveCount(0)
       await checkImages(page)

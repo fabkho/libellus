@@ -34,6 +34,8 @@ const style = `<!doctype html><meta charset="utf-8"><style>
     box-shadow: 0 28px 80px #000b, 0 0 100px #efb7680d, 0 0 0 1px #f1e3c81a; }
   section img, section::after { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 82px; }
   section::after { content: ''; box-shadow: inset 0 0 0 1px rgba(241,227,200,.10); }
+  .pair section { left: 36px; top: 344px; transform-origin: top left; transform: scale(.68); }
+  .pair section + section { left: 554px; top: 696px; }
   main { display: flex; gap: 56px; align-items: center; font: italic 108px/1 Newsreader; }
   main img { width: 200px; height: 200px; border-radius: 44px; }
 </style>`
@@ -48,11 +50,14 @@ async function render(file: string, width: number, height: number, html: string)
     await document.fonts.ready
     await Promise.all([...document.images].map(image => image.decode()))
     if ([...document.fonts].some(font => font.status === 'error')) throw Error('Missing composition font')
-    const phone = document.querySelector('section')?.getBoundingClientRect()
     const headline = document.querySelector('header')
-    if (phone && headline) {
+    const phones = document.querySelectorAll('section')
+    const margin = phones.length > 1 ? 32 : 90
+    for (const section of phones) {
+      if (!headline) throw Error('Missing headline')
+      const phone = section.getBoundingClientRect()
       const copy = headline.getBoundingClientRect()
-      if (phone.left < 90 || phone.right > innerWidth - 90 || phone.top < 0 || phone.bottom > innerHeight - 32 ||
+      if (phone.left < margin || phone.right > innerWidth - margin || phone.top < 0 || phone.bottom > innerHeight - 32 ||
           copy.bottom >= phone.top || copy.height > 194 || headline.scrollWidth > copy.width) throw Error('Invalid phone or headline bounds')
     }
     const lockup = document.querySelector('main')?.getBoundingClientRect()
@@ -66,26 +71,30 @@ async function render(file: string, width: number, height: number, html: string)
   return image
 }
 
+async function phone(name: string) {
+  const raw = sharp(join(work, 'raw', name + '.png'))
+  const { width, height } = await raw.metadata()
+  assert(width === 1170 && height === 2532, 'Expected 390 × 844 at DPR 3: ' + name)
+  // Pad the bezel aperture instead of stretching or cropping the screen.
+  const screen = await raw.resize(692).extend({
+    top: 16, bottom: 16, background: '#0e0c0a', extendWith: name === 'book' ? 'copy' : 'background',
+  }).png().toBuffer()
+  return `<section><img src="data:image/png;base64,${screen.toString('base64')}"></section>`
+}
+
 try {
   for (const [i, shot] of shots.entries()) {
-    const raw = sharp(join(work, 'raw', shot.name + '.png'))
-    const { width, height } = await raw.metadata()
-    assert(width === 1170 && height === 2532, 'Expected 390 × 844 at DPR 3: ' + shot.name)
-    // Keep every pixel of the viewport at the same scale. The bezel leaves a slightly taller aperture:
-    // pad the surface, extending the book's glow instead of stretching or cropping the screen.
-    const screen = await raw.resize(692).extend({
-      top: 16, bottom: 16, background: '#0e0c0a', extendWith: shot.name === 'book' ? 'copy' : 'background',
-    }).png().toBuffer()
+    const screen = await phone(shot.name)
     const image = await render(`phone-${i + 1}-${shot.name}.png`, 1080, 1920, `
       <header><small>BETTERREADS</small><h1>${shot.headline}</h1></header>
-      <section><img src="data:image/png;base64,${screen.toString('base64')}"></section>`)
+      ${shot.name === 'stack' ? `<div class="pair">${await phone('stack-rest')}${screen}</div>` : screen}`)
     tiles.push({ input: await sharp(image).resize(360).toBuffer(), left: (i % 3) * 368, top: Math.floor(i / 3) * 648 })
   }
   const icon = readFileSync(new URL('../../design/icons/app/icon.svg', import.meta.url)).toString('base64')
   const feature = await render('feature-graphic.png', 1024, 500, `
     <main>BetterReads<img src="data:image/svg+xml;base64,${icon}"></main>`)
-  tiles.push({ input: await sharp(feature).resize(640).toBuffer(), left: 228, top: 1296 })
-  await sharp({ create: { width: 1096, height: 1609, channels: 3, background: '#28221b' } })
+  tiles.push({ input: await sharp(feature).resize(640).toBuffer(), left: 412, top: 1460 })
+  await sharp({ create: { width: 1096, height: 1936, channels: 3, background: '#28221b' } })
     .composite(tiles).png().toFile(join(review, 'contact-sheet.png'))
   checkIcon()
 } finally {

@@ -24,6 +24,7 @@ const require = createRequire(new URL('../../web/package.json', import.meta.url)
 const sharp = require('sharp') as typeof import('sharp')
 type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey' | 'openLibraryWorkKey'> & {
   coverUrl: string
+  buddyEdition?: Pick<BookSnapshot, 'isbn10' | 'isbn13' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey'> & { coverUrl: string }
   publisherCoverUrl?: string
   status: AddWith['status']
   genres?: GenreId[]
@@ -34,7 +35,8 @@ type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount'
 const books: Book[] = JSON.parse(readFileSync(new URL('../../docs/play/seed-books.json', import.meta.url), 'utf8'))
 const covers: Record<string, string> = {}
 mkdirSync(join(work, 'covers'), { recursive: true })
-for (const { coverUrl, publisherCoverUrl, title } of books) {
+const editions = books.flatMap(book => book.buddyEdition ? [book, { ...book, ...book.buddyEdition }] : [book])
+for (const { coverUrl, publisherCoverUrl, title } of editions) {
   assert(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-L\.jpg$/.test(coverUrl), title)
   // The local catalogue accepts Open Library addresses. Serve the publisher's matching jacket
   // from the cache where the Open Library edition has different artwork.
@@ -83,9 +85,11 @@ async function member(name: string) {
 async function shelve(user: TestMember, title: string, override?: AddWith) {
   const book = books.find(b => b.title === title)
   assert(book, `No fixture for ${title}`)
-  const { status, rating, startedAgo, endedAgo, genres, ...edition } = book
+  const { status, rating, startedAgo, endedAgo, genres, buddyEdition, ...base } = book
+  // Only the Home member uses the selected buddy edition. Friends keep their own editions.
+  const edition = { isbn10: null, isbn13: null, ...base, ...(user === ada ? buddyEdition : {}) }
   const added = await createLibrary(user.client).addToLibrary({
-    ...edition, source: 'openlibrary', appleId: null, isbn10: null, isbn13: null, description: null,
+    ...edition, source: 'openlibrary', appleId: null, description: null,
     language: title.startsWith('Harry Potter') ? 'de' : 'en', publisher: null, coverThumbhash: null,
   }, override ?? {
     status, rating,
@@ -93,7 +97,7 @@ async function shelve(user: TestMember, title: string, override?: AddWith) {
     endedOn: endedAgo === undefined ? null : ago(endedAgo),
   })
   assert(added.data, `${title}: ${added.error}`)
-  assert.equal(added.data.book.coverUrl, book.coverUrl)
+  assert.equal(added.data.book.coverUrl, edition.coverUrl)
   if (genres && !override) assert.equal((await createBookGenres(user.client).set(added.data.id, genres)).error, null)
   return added.data
 }
@@ -105,24 +109,28 @@ const jonas = await member('Jonas')
 const lea = await member('Lea')
 for (const friend of [mira, jonas, lea]) await befriend(ada, friend)
 const library = createLibrary(ada.client)
-let detail: string | undefined
+let buddyBook: string | undefined
 for (const { title } of books) {
   // Use only the ranked picks for the invented shelves, including three future reads and a catalogue hit.
   if (title === kafka.title || title === 'Disquiet Gods') continue
   const want = ['Demon in White', 'The Things We Never Say', 'Engine Summer'].includes(title)
   const reading = title === 'Stoner'
   const entry = await shelve(ada, title, reading ? { status: 'reading', startedOn: ago(8) } : want ? { status: 'want_to_read' } : undefined)
-  if (title === 'Piranesi') detail = entry.book.id
+  if (title === 'Ubik') buddyBook = entry.book.id
   if (reading) {
     const session = (await library.sessions(entry.id)).data![0]!
     await bookDays(session.id, Array.from({ length: 7 }, (_, i) => [6 - i, i * 32, (i + 1) * 32]), 224)
   }
 }
-assert(detail)
+assert(buddyBook)
 assert(await createHomeReadingStats(ada.client, { online: () => true }).saveGoal(ada.id, { yearlyBooks: 30, dailyPages: null, weeklyPages: null }))
 // Import in isolation: the EPUB affects neither Home nor the friends' feed.
 const readerAccount = await member('Robin')
 const reader = await shelve(readerAccount, kafka.title)
+// Keep Piranesi's book-detail room separate so Home shows one buddy read: Ubik.
+await befriend(readerAccount, mira)
+assert.equal((await readerAccount.client.rpc('set_link_templates', { p_templates: [] })).error, null)
+const detail = (await shelve(readerAccount, 'Piranesi')).book.id
 // A few shared titles next to the query, with other catalogue matches above them.
 await shelve(readerAccount, 'The Dregs of Empire')
 await shelve(readerAccount, 'The Fall of Hyperion', { status: 'want_to_read' })
@@ -144,13 +152,17 @@ await sql(`update public.activity set visible_at = least(now(),
 const room = (await notesOf(mira).page(detail)).data?.room ?? await makeChapters(mira, detail, 7)
 await writeNote(mira, room, room.chapters[0]!.id, 'I started drawing a map of the halls here.')
 await writeNote(mira, room, room.chapters[2]!.id, 'Listen for the tides when you read this one.')
-const read = await buddyOf(ada).create({ bookId: detail, clientId: randomUUID(), sections: sectionsOf(7), link: true })
-assert(read.data?.linkToken, read.error ?? 'No buddy link')
-await joinRead(mira, read.data.linkToken)
-for (const [author, body] of [[mira, 'Shall we compare maps on Sunday?'], [ada, 'Yes! I’m still counting the staircases.']] as const) {
-  const post = await buddyOf(author).post({ readId: read.data.id, sectionId: null, clientId: randomUUID(), body })
-  assert.equal(post.error, null)
+async function startRoom(host: TestMember, bookId: string, question: string, reply: string) {
+  const read = await buddyOf(host).create({ bookId, clientId: randomUUID(), sections: sectionsOf(7), link: true })
+  assert(read.data?.linkToken, read.error ?? 'No buddy link')
+  await joinRead(mira, read.data.linkToken)
+  for (const [author, body] of [[mira, question], [host, reply]] as const) {
+    const post = await buddyOf(author).post({ readId: read.data.id, sectionId: null, clientId: randomUUID(), body })
+    assert.equal(post.error, null)
+  }
 }
+await startRoom(ada, buddyBook, 'Did you notice the ads at the start of each chapter?', 'Yes! I’m keeping a list.')
+await startRoom(readerAccount, detail, 'Shall we compare maps on Sunday?', 'Yes! I’m still counting the staircases.')
 const seed: Seed = { covers, detail, reader: reader.book.id, readerEntry: reader.id, viewer: ada.email, readerEmail: readerAccount.email }
 writeFileSync(join(work, 'seed.json'), JSON.stringify(seed))
-console.log(`Play fixture ready: ${books.length} editions, ${Object.keys(covers).length} covers, five invented members.`)
+console.log(`Play fixture ready: ${editions.length} editions, ${Object.keys(covers).length} covers, five invented members.`)
