@@ -15,7 +15,9 @@ What the shell adds over the PWA installed from Chrome:
 
 - **A real icon.** An adaptive icon (the night room, the mark) with a **monochrome layer**, so
   Android 13+'s themed icons work (Chrome's WebAPK ignores the manifest's `monochrome`, Chromium
-  40277264), and no Chrome badge in the corner.
+  40277264), and no Chrome badge in the corner. The mark is sized to the launcher's 72 dp visible
+  tile (the central part of the 108 dp layers), not the full canvas: about two-thirds of the tile
+  wide, with 12 dp of padding each side.
 - **A native splash**: the mark's animation on the night room, drawn by the system (Android 12+).
   A web page cannot do that. What it can and cannot do is below.
 - Links to `betterreads.de` open in the app; BetterReads is in Android's share sheet; the three
