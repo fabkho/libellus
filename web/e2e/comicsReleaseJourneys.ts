@@ -1,29 +1,22 @@
 import { expect, type Page } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import {
-  cbz,
   closeComic,
   comicRecords,
   finishExplicitly,
-  image,
-  imageFixture,
   localFiles,
   localPlace,
   openBook,
   openComic,
-  openImageSetPicker,
-  openOptions,
   outboxFor,
   pdf,
   pdfFixture,
   pickFile,
   placeKey,
   progressReceipts,
-  rasterFixture,
   recordShell,
   shelveReading,
   showControls,
-  threePageCbz,
   unlinkComic,
   type LocalFileInput,
 } from './comicsRelease'
@@ -31,12 +24,10 @@ import { keepShell } from './offlineShell'
 import { openReader, shelve, withEbook } from './readerSupport'
 import { recordedApple, signedIn } from './support'
 
-export type ReleaseFormat = 'pdf' | 'cbz' | 'images'
+export type ReleaseFormat = 'pdf'
 
 const FORMAT_LINE = {
   pdf: en.bookEbook.pdfLine,
-  cbz: en.bookEbook.cbzLine,
-  images: en.bookEbook.imagesLine,
 } as const
 
 /** The EPUB prose regression for the release journey files: no comic/PDF.js requests at all. */
@@ -58,12 +49,7 @@ export async function epubProseRegression(page: Page) {
 
 function fixtureFor(format: ReleaseFormat) {
   if (format === 'pdf') return pdf('release.pdf', pdfFixture('linearized.pdf'))
-  if (format === 'cbz') return cbz('release.cbz', threePageCbz())
-  return [
-    image('01-tiny.png', rasterFixture('tiny.png')),
-    image('02-wide.png', imageFixture('wide-page.png')),
-    image('03-tiny.webp', rasterFixture('tiny.webp'), 'image/webp'),
-  ]
+  throw new Error(`unsupported release format: ${String(format)}`)
 }
 
 /** Picker -> link -> warm -> read -> offline exact resume -> one progress sync -> explicit Finish -> unlink. */
@@ -83,37 +69,17 @@ export async function releaseJourney(page: Page, baseURL: string, format: Releas
   // An unlinked Book requests no comic assets.
   expect(requests).toEqual([])
 
-  const file = fixtureFor(format)
-  if (format === 'images') {
-    await openImageSetPicker(page, entry, file as LocalFileInput[])
-    await page.getByTestId('comicImageSet.confirm').click()
-    await expect(page.getByTestId('book.ebook')).toContainText(FORMAT_LINE.images, { timeout: 25_000 })
-  } else {
-    await pickFile(page, 'bookOptions.addEbook', file as LocalFileInput)
-    await expect(page.getByTestId('book.ebook')).toContainText(FORMAT_LINE[format], { timeout: 20_000 })
-  }
+  const file = fixtureFor(format) as LocalFileInput
+  await pickFile(page, 'bookOptions.addEbook', file)
+  await expect(page.getByTestId('book.ebook')).toContainText(FORMAT_LINE[format], { timeout: 20_000 })
   await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
 
-  // Only the shared surface and the picked format's lazy group were requested.
+  // Only the shared surface and the PDF lazy group were requested.
   expect(requests.some((path) => path.includes('/_nuxt/comic-shared'))).toBe(true)
-  if (format === 'pdf') {
-    expect(requests.some((path) => path.includes('/_nuxt/comic-pdf') || path.startsWith('/pdfjs/'))).toBe(true)
-    expect(requests.some((path) => path.includes('/_nuxt/comic-cbz') || path.includes('/_nuxt/comic-images'))).toBe(false)
-  } else {
-    expect(requests.some((path) => path.includes(`/_nuxt/comic-${format}`))).toBe(true)
-    expect(requests.some((path) => path.startsWith('/pdfjs/') || path.includes('/_nuxt/comic-pdf'))).toBe(false)
-    expect(requests.some((path) => path.includes(format === 'cbz' ? '/_nuxt/comic-images' : '/_nuxt/comic-cbz'))).toBe(false)
-  }
+  expect(requests.some((path) => path.includes('/_nuxt/comic-pdf') || path.startsWith('/pdfjs/'))).toBe(true)
+  expect(requests.some((path) => path.includes('/_nuxt/comic-cbz') || path.includes('/_nuxt/comic-images'))).toBe(false)
   expect((await comicRecords(page)).filter((record) => record.state === 'linked')).toHaveLength(1)
   expect((await localFiles(page)).some((path) => path.includes('/comics/objects/'))).toBe(true)
-
-  // Explicit Prepare offline warms the linked group and returns to the idle row.
-  await openOptions(page)
-  await expect(page.getByTestId('bookOptions.prepareOffline')).toBeVisible()
-  await page.getByTestId('bookOptions.prepareOffline').click()
-  await expect(page.getByTestId('bookOptions.prepareOffline')).toContainText(en.bookOptions.prepareOffline)
-  await page.getByTestId('bookOptions.cancel').click()
-  await expect(page.getByTestId('bookOptions')).toBeHidden()
 
   // Read online, turn to page 2, close: exact local place saved, ordinary Library progress written once.
   await openComic(page, 3)

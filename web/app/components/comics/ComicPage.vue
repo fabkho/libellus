@@ -9,7 +9,6 @@ const props = defineProps<{
   ordinal: number
   lease: PageRenderLease | null
   alt: string
-  loadingLabel: string
 }>()
 
 const imageUrl = ref<string | null>(null)
@@ -62,7 +61,6 @@ onBeforeUnmount(revoke)
   <div class="comic-page" role="img" :aria-label="alt" :data-page="ordinal" :data-has-lease="lease ? 'true' : undefined">
     <img v-if="imageUrl" class="comic-surface" :src="imageUrl" :alt="alt" draggable="false" data-testid="comic.pageImage" />
     <canvas v-else-if="lease && lease.surface.kind !== 'blob'" ref="canvas" class="comic-surface" data-testid="comic.pageCanvas" />
-    <span v-else class="comic-loading" aria-hidden="true">{{ loadingLabel }}</span>
   </div>
 </template>
 
@@ -85,12 +83,4 @@ onBeforeUnmount(revoke)
   /* Never invert or recolour the artwork. */
   filter: none;
   background: transparent;
-}
-.comic-loading {
-  color: #d5d5d8;
-  font-size: 0.8125rem;
-  background: rgb(255 255 255 / 0.06);
-  border-radius: 4px;
-  padding: 4px 8px;
-}
-</style>
+}</style>

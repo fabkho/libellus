@@ -130,14 +130,16 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   const comic = readSwManifest(sw)
   expect(comic.version).toBe(1)
   expect(comic.buildId).toBeTruthy()
-  expect(Object.keys(comic.groups).sort()).toEqual(['cbz', 'images', 'pdf', 'shared'])
-  for (const group of ['shared', 'pdf', 'cbz', 'images']) {
+  expect(Object.keys(comic.groups).sort()).toEqual(['pdf', 'shared'])
+  for (const group of ['shared', 'pdf']) {
     expect(comic.groups[group]!.files.length, `${group} group is empty`).toBeGreaterThan(0)
     expect(comic.groups[group]!.bytes).toBeLessThanOrEqual(32 * 1024 * 1024)
     expect(sw).toContain(comic.groups[group]!.cacheName)
     for (const path of comic.groups[group]!.files) expect(listed, `manifest file missing ${path}`).toContain(path)
   }
   const manifestFiles = new Set(comic.files.map((file) => file.path))
+  expect(listed.filter((path) => /\/comic-(?:cbz|images)(?:[.-]|$)/.test(path))).toEqual([])
+  expect(comic.files.filter((file) => /\/comic-(?:cbz|images)(?:[.-]|$)/.test(file.path))).toEqual([])
   for (const path of precachedPaths) expect(manifestFiles.has(path), `${path} is both comic manifest and precache`).toBe(false)
   const pdfNotices = [
     '/pdfjs/LICENSE',

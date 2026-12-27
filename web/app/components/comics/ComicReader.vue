@@ -462,7 +462,6 @@ useModalLayer(modalOpen, {
             :ordinal="view.ordinal"
             :lease="view.lease"
             :alt="altFor(view.ordinal)"
-            :loading-label="words.loading"
             :style="{ left: `${view.box.x}px`, top: `${view.box.y}px`, width: `${view.box.width}px`, height: `${view.box.height}px` }"
           />
         </div>
@@ -484,8 +483,7 @@ useModalLayer(modalOpen, {
               :ordinal="view.ordinal"
               :lease="view.lease"
               :alt="altFor(view.ordinal)"
-              :loading-label="words.loading"
-              :style="verticalItemStyle(view.top, view.cssWidth, view.cssHeight)"
+                :style="verticalItemStyle(view.top, view.cssWidth, view.cssHeight)"
             />
           </div>
         </div>

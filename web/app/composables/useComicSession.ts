@@ -137,8 +137,6 @@ export {
   comicLibraryFraction,
   comicFormatKeys,
   isComicLocalFormat,
-  imageSetNoticeKey,
-  IMAGE_SET_NOTICE_KEYS,
   type ComicReadinessState,
   type ComicLocalFormat,
   type LocalFormat,

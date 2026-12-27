@@ -46,7 +46,7 @@ const ASSET_TYPES = {
 // old shell's manifest bytes/hash and recovers as update_required). No other child
 // directories, encoding, fixed-name scripts, metadata, or unobserved extensions.
 // comicWorker-<hash>.js is Nuxt's comic staging worker name.
-const NUXT_ASSET = /^\/_nuxt\/(?:(?:[\w-]+\.)+[\w-]{8}\.(?:js|css|woff2?|wasm)|(?:(?:worker-|comicWorker-|comic-(?:pdf|cbz|images)-worker-)?[\w-]{8}\.js))$/
+const NUXT_ASSET = /^\/_nuxt\/(?:(?:[\w-]+\.)+[\w-]{8}\.(?:js|css|woff2?|wasm)|(?:(?:worker-|comicWorker-|comic-pdf-worker-)?[\w-]{8}\.js))$/
 const NUXT_FONT = /^\/_fonts\/[\w-]{87}\.woff2?$/
 const SW_FEATURE = /^\/_nuxt\/(?:sw(?:-sync|-share|-push)?|service-worker)\./
 const assetPath = (path) => typeof path === 'string' && path.length <= 200 && path.trim() === path

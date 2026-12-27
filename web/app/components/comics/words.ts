@@ -38,7 +38,6 @@ export interface ComicReaderWords {
   jumpPlaceholder: string
   jumpGo: string
   jumpInvalid: string
-  loading: string
   retry: string
   errorGeneric: string
   errorByCode: Partial<Record<ReaderErrorCode, string>>
@@ -80,7 +79,6 @@ export const COMIC_MESSAGE_KEYS = {
   jumpPlaceholder: 'comics.jump.placeholder',
   jumpGo: 'comics.jump.go',
   jumpInvalid: 'comics.jump.invalid',
-  loading: 'comics.loading',
   retry: 'comics.retry',
   errorGeneric: 'comics.error.generic',
   announceSingle: 'comics.announce.single',
@@ -137,7 +135,6 @@ export const DEFAULT_COMIC_WORDS: ComicReaderWords = {
   jumpPlaceholder: 'Page',
   jumpGo: 'Go',
   jumpInvalid: 'Enter a page between 1 and {count}.',
-  loading: 'Loading page…',
   retry: 'Try again',
   errorGeneric: 'This page could not be shown.',
   errorByCode: {

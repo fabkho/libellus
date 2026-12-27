@@ -280,7 +280,6 @@ const ebooks = useEbooksStore()
 const reader = useReaderStore()
 const sessionStore = useSessionStore()
 const ComicReader = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.default))
-const ImageSetSheet = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.ImageSetSheet))
 const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue').then((module) => module.default))
 const comicSession = useComicSession()
 const ebook = computed(() => {
@@ -324,7 +323,6 @@ const comicWords = computed(() => ({
   jumpPlaceholder: t('comics.jump.placeholder'),
   jumpGo: t('comics.jump.go'),
   jumpInvalid: t('comics.jump.invalid', { count: '{count}' }),
-  loading: t('comics.loading'),
   retry: t('comics.retry'),
   errorGeneric: t('comics.error.generic'),
   errorByCode: {
@@ -729,7 +727,6 @@ function back() {
     <BookHistory v-if="entry" :entry="entry" />
     <BookEditSessionSheet />
     <BookOptionsSheet v-if="book" v-model:open="optionsOpen" :entry="entry" :shown="book" :page="routeKey" @removed="back" />
-    <component :is="ImageSetSheet" v-if="ebooks.pendingImageSet" />
     <component :is="CopySheet" v-if="ebooks.copyQuestion" />
     <BookEditionSheet @changed="editionChanged" />
     <!-- The reader, loaded on its first opening (the engine is its own chunk). -->

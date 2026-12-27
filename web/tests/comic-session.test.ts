@@ -371,6 +371,10 @@ describe('lifecycle fences and safe boundary keys', () => {
     expect(detectLocalFormat({ header: encode('%PDF-1.7\n') })).toBe('pdf')
     expect(detectLocalFormat({ header: encode('PK\x03\x04'), name: 'book.bin' })).toBe('epub')
     expect(detectLocalFormat({ header: encode('hello, not a pdf') })).toBeNull()
+    // A ZIP container keeps the EPUB attempt (the EPUB reader refuses CBZ with not_epub).
+    expect(detectLocalFormat({ header: encode('PK\x03\x04'), name: 'book.cbz' })).toBe('epub')
+    expect(detectLocalFormat({ name: 'book.cbz', mime: 'application/vnd.comicbook+zip' })).toBeNull()
+    expect(detectLocalFormat({ name: 'cover.jpg', mime: 'image/jpeg' })).toBeNull()
     expect(detectLocalFormat({ name: 'volume.pdf', mime: '' })).toBe('pdf')
     expect(detectLocalFormat({ name: 'book.epub', mime: 'application/epub+zip' })).toBe('epub')
     // An EPUB-looking extension never beats the PDF structure.

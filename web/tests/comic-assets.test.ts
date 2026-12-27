@@ -69,7 +69,6 @@ function fixtureFiles(): ComicAssetFile[] {
     fact('/pdfjs/iccs/CGATS001Compat-v2-micro.icc', 'pdf', 'icc', bytes([0x00, 0x00, 0x21, 0x10, 0x41, 0x44, 0x42, 0x45])),
     fact('/pdfjs/wasm/jbig2.wasm', 'pdf', 'wasm', WASM),
     fact('/pdfjs/standard_fonts/LiberationSans-Regular.ttf', 'pdf', 'font', TTF),
-    fact('/_nuxt/comic-cbz.Gh78_9-i.js', 'cbz', 'code', JS),
   ]
 }
 
@@ -129,7 +128,6 @@ const responses = new Map<string, () => Response>([
   ['/pdfjs/iccs/CGATS001Compat-v2-micro.icc', () => fakeResponse(bytes([0x00, 0x00, 0x21, 0x10, 0x41, 0x44, 0x42, 0x45]), 'application/octet-stream')],
   ['/pdfjs/wasm/jbig2.wasm', () => fakeResponse(WASM, 'application/wasm')],
   ['/pdfjs/standard_fonts/LiberationSans-Regular.ttf', () => fakeResponse(TTF, 'font/ttf')],
-  ['/_nuxt/comic-cbz.Gh78_9-i.js', () => fakeResponse(JS, 'text/javascript')],
 ])
 
 function mockFetch(overrides: Record<string, () => Response> = {}) {
@@ -156,7 +154,10 @@ describe('comic assets configuration and naming', () => {
 
   it('names package/PDF.js chunks comic-<format>, shared components comic-shared, and leaves workers naturally named', () => {
     expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/pdf/index.ts')).toBe('pdf')
-    expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/cbz/index.ts')).toBe('cbz')
+    expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/cbz/index.ts')).toBeNull()
+    expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/images/index.ts')).toBeNull()
+    expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/zip/index.ts')).toBeNull()
+    expect(comicGroupForModule('/repo/web/packages/reader-engine/src/formats/raster/index.ts')).toBeNull()
     expect(comicGroupForModule('/repo/web/node_modules/.pnpm/pdfjs-dist@6.5.438/node_modules/pdfjs-dist/build/pdf.mjs')).toBe('pdf')
     expect(comicGroupForModule('/repo/web/app/components/comics/ComicReader.vue')).toBe('shared')
     expect(comicGroupForModule('/repo/web/packages/reader-engine/src/geometry.ts')).toBeNull()
@@ -170,7 +171,8 @@ describe('comic assets configuration and naming', () => {
 
   it('maps emitted paths to groups', () => {
     expect(comicAssetPathGroup('/_nuxt/comic-pdf-worker-Ef56_7-g.js')).toBe('pdf')
-    expect(comicAssetPathGroup('/_nuxt/comic-cbz.Gh78_9-i.js')).toBe('cbz')
+    expect(comicAssetPathGroup('/_nuxt/comic-cbz.Gh78_9-i.js')).toBeNull()
+    expect(comicAssetPathGroup('/_nuxt/comic-images.Gh78_9-i.js')).toBeNull()
     expect(comicAssetPathGroup('/_nuxt/comic-shared.Ab12_3-d.js')).toBe('shared')
     expect(comicAssetPathGroup(COMIC_PDF_TEXT_CSS_PATH)).toBe('pdf')
     expect(comicAssetPathGroup('/_nuxt/worker-Ab12_3-d.js')).toBeNull()
@@ -225,7 +227,8 @@ describe('comic manifest parsing and cache routes', () => {
         wasmUrl: 'https://app.test/pdfjs/wasm/',
       },
     })
-    expect(comicAssetLocations('cbz', 'https://app.test', 'https://app.test')).toEqual({})
+    expect(isComicAssetName('/_nuxt/comic-cbz.B.js')).toBe(false)
+    expect(isComicAssetName('/_nuxt/comic-images.C.js')).toBe(false)
     expect(() => comicAssetLocations('pdf', 'https://evil.test', 'https://app.test')).toThrow(/same-origin/)
     const previous = (globalThis as { location?: unknown }).location
     ;(globalThis as { location?: unknown }).location = { origin: 'https://app.test' }
@@ -244,7 +247,6 @@ describe('comic manifest parsing and cache routes', () => {
     expect(routes.map((route) => route.options.cacheName)).toEqual([
       comicGroupCacheName('shared', manifest.groups.shared.revision),
       comicGroupCacheName('pdf', manifest.groups.pdf.revision),
-      comicGroupCacheName('cbz', manifest.groups.cbz.revision),
     ])
     expect(routes.every((route) => route.handler === 'CacheFirst' && route.options.comic === true)).toBe(true)
     const pdf = routes.find((route) => route.options.cacheName === manifest.groups.pdf.cacheName)!
@@ -253,7 +255,7 @@ describe('comic manifest parsing and cache routes', () => {
     expect(pdf.urlPattern({ url: new URL('https://app.test/_nuxt/comic-pdf.Cd34_5-f.js') })).toBe(true)
     expect(pdf.urlPattern({ url: new URL('https://app.test/_nuxt/other.js') })).toBe(false)
     expect(comicAssetRuntimeCaching(null)).toEqual([])
-    expect(comicAssetRuntimeCaching(parseComicManifest(JSON.stringify({ ...manifest, groups: { ...manifest.groups, pdf: { ...manifest.groups.pdf, files: [] } } })))).not.toHaveLength(3)
+    expect(comicAssetRuntimeCaching(parseComicManifest(JSON.stringify({ ...manifest, groups: { ...manifest.groups, pdf: { ...manifest.groups.pdf, files: [] } } })))).toHaveLength(1)
   })
 
   it('lists only stale libellus-comic caches for cleanup', () => {
