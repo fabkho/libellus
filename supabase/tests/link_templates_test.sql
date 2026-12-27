@@ -1,7 +1,8 @@
 -- A member's own Book links (issue #116):
 --   supabase test db
 --
--- A new account starts with the default Book links in her own row, hers to
+-- A new account starts with an empty Book links row (no defaults since
+-- migration 20261227010000), hers to
 -- change, remove or extend. `set_link_templates(list)` stores the calling member's whole list in her order,
 -- trimmed, and replaces what was there; an empty list clears it. Only she reads
 -- her row: another member sees nothing of it, and nobody writes the table
@@ -55,9 +56,8 @@ insert into ids values
 
 select is(
   tests.templates_of((select id from ids where name = 'ada')),
-  '[{"label":"Z-Library","url":"https://z-library.sk/s/{isbn}"},
-    {"label":"Z-Library (title)","url":"https://z-library.sk/s/{title}"}]'::jsonb,
-  'a new account starts with the default Book links, hers to change');
+  '[]'::jsonb,
+  'a new account starts with no Book links');
 
 -- ------------------------------------------------------------- her own list
 
@@ -93,9 +93,8 @@ select tests.act_as((select id from ids where name = 'ben'));
 
 select is(
   (select templates from public.link_templates),
-  '[{"label":"Z-Library","url":"https://z-library.sk/s/{isbn}"},
-    {"label":"Z-Library (title)","url":"https://z-library.sk/s/{title}"}]'::jsonb,
-  'another member sees his own default links, none of hers');
+  '[]'::jsonb,
+  'another member sees his own (empty) links, none of hers');
 
 select lives_ok(
   $$select public.set_link_templates('[{"label":"Bookshop","url":"http://shop.example.com/isbn/{isbn10}"}]'::jsonb)$$,

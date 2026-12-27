@@ -4,9 +4,6 @@ CREATE OR REPLACE FUNCTION private.default_link_templates()
  IMMUTABLE
  SET search_path TO 'pg_catalog'
 AS $function$
-  select '[
-    {"label": "Z-Library", "url": "https://z-library.sk/s/{isbn}"},
-    {"label": "Z-Library (title)", "url": "https://z-library.sk/s/{title}"}
-  ]'::jsonb
+  select '[]'::jsonb
 $function$
 ;
