@@ -14,7 +14,7 @@ import { createHomeReadingStats } from '../../web/app/data/homeReadingStats'
 import { createLibrary, type AddWith } from '../../web/app/data/library'
 import { addDays } from '../../web/app/utils/dates'
 import { buddyOf, joinRead, sectionsOf } from '../../web/tests/support/buddy'
-import { buildEpub, MOBY_DICK_GUTENBERG } from '../../web/tests/support/epub'
+import { buildEpub } from '../../web/tests/support/epub'
 import { signUpMember, type TestMember } from '../../web/tests/support/member'
 import { befriend, makeChapters, notesOf, writeNote } from '../../web/tests/support/notes'
 import { bookDays, utcToday } from '../../web/tests/support/progressDays'
@@ -24,6 +24,7 @@ const require = createRequire(new URL('../../web/package.json', import.meta.url)
 const sharp = require('sharp') as typeof import('sharp')
 type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount' | 'year' | 'openLibraryEditionKey' | 'openLibraryWorkKey'> & {
   coverUrl: string
+  publisherCoverUrl?: string
   status: AddWith['status']
   genres?: GenreId[]
   startedAgo?: number
@@ -33,14 +34,18 @@ type Book = Pick<BookSnapshot, 'title' | 'authors' | 'coverColors' | 'pageCount'
 const books: Book[] = JSON.parse(readFileSync(new URL('../../docs/play/seed-books.json', import.meta.url), 'utf8'))
 const covers: Record<string, string> = {}
 mkdirSync(join(work, 'covers'), { recursive: true })
-for (const { coverUrl, title } of books) {
+for (const { coverUrl, publisherCoverUrl, title } of books) {
   assert(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-L\.jpg$/.test(coverUrl), title)
-  const file = createHash('sha256').update(coverUrl).digest('hex') + '.jpg'
+  // The local catalogue accepts Open Library addresses. Serve the publisher's matching jacket
+  // from the cache where the Open Library edition has different artwork.
+  if (publisherCoverUrl) assert.equal(new URL(publisherCoverUrl).origin, 'https://www.hachette.co.uk')
+  const source = publisherCoverUrl ?? coverUrl
+  const file = createHash('sha256').update(source).digest('hex') + '.jpg'
   const path = join(work, 'covers', file)
   let bytes: Buffer
   if (existsSync(path)) bytes = readFileSync(path)
   else {
-    const response = await fetch(coverUrl, { signal: AbortSignal.timeout(30_000) })
+    const response = await fetch(source, { signal: AbortSignal.timeout(30_000) })
     assert(response.ok, `${title}: cover HTTP ${response.status}`)
     bytes = Buffer.from(await response.arrayBuffer())
   }
@@ -51,16 +56,22 @@ for (const { coverUrl, title } of books) {
   covers[coverUrl] = file
 }
 
-// Public domain. Opening of chapter 1, Herman Melville, Moby-Dick (1851), Project Gutenberg #2701.
-const whale = books.find(b => b.title === 'Moby Dick')!
-writeFileSync(join(work, 'whale.epub'), buildEpub({
-  ...MOBY_DICK_GUTENBERG, version: 3, title: whale.title,
-  coverImage: readFileSync(join(work, 'covers', covers[whale.coverUrl]!)),
-  chapters: [{ title: 'Loomings', paragraphs: [
-    'Call me Ishmael. Some years ago—never mind how long precisely—having little or no money in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see the watery part of the world. It is a way I have of driving off the spleen and regulating the circulation. Whenever I find myself growing grim about the mouth; whenever it is a damp, drizzly November in my soul; whenever I find myself involuntarily pausing before coffin warehouses, and bringing up the rear of every funeral I meet; and especially whenever my hypos get such an upper hand of me, that it requires a strong moral principle to prevent me from deliberately stepping into the street, and methodically knocking people’s hats off—then, I account it high time to get to sea as soon as I can. This is my substitute for pistol and ball. With a philosophical flourish Cato throws himself upon his sword; I quietly take to the ship. There is nothing surprising in this. If they but knew it, almost all men in their degree, some time or other, cherish very nearly the same feelings towards the ocean with me.',
-    'There now is your insular city of the Manhattoes, belted round by wharves as Indian isles by coral reefs—commerce surrounds it with her surf. Right and left, the streets take you waterward. Its extreme downtown is the battery, where that noble mole is washed by waves, and cooled by breezes, which a few hours previous were out of sight of land. Look at the crowds of water-gazers there.',
-    'Circumambulate the city of a dreamy Sabbath afternoon. Go from Corlears Hook to Coenties Slip, and from thence, by Whitehall, northward. What do you see?—Posted like silent sentinels all around the town, stand thousands upon thousands of mortal men fixed in ocean reveries. Some leaning against the spiles; some seated upon the pier-heads; some looking over the bulwarks of ships from China; some high aloft in the rigging, as if striving to get a still better seaward peep. But these are all landsmen; of week days pent up in lath and plaster—tied to counters, nailed to benches, clinched to desks. How then is this? Are the green fields gone? What do they here?',
-  ] }],
+// Ian Johnston's public-domain translation (October 2003), part I. Gutenberg #5200 is copyrighted.
+// https://www.kafka.org/translations/english/the-metamorphosis-transl-ian-johnston/
+const kafka = books.find(b => b.title === 'The Metamorphosis')!
+writeFileSync(join(work, 'metamorphosis.epub'), buildEpub({
+  version: 3, title: kafka.title, language: 'en',
+  creators: [{ name: 'Franz Kafka', role: 'aut' }, { name: 'Ian Johnston', role: 'trl' }],
+  coverImage: readFileSync(join(work, 'covers', covers[kafka.coverUrl]!)),
+  chapters: [{
+    title: kafka.title,
+    paragraphs: [],
+    markup: `<p>Franz Kafka<br/><em>Translated by Ian Johnston</em></p>
+      <h3>I</h3>
+      <p>One morning, as Gregor Samsa was waking up from anxious dreams, he discovered that in bed he had been changed into a monstrous verminous bug. He lay on his armour-hard back and saw, as he lifted his head up a little, his brown, arched abdomen divided up into rigid bow-like sections. From this height the blanket, just about ready to slide off completely, could hardly stay in place. His numerous legs, pitifully thin in comparison to the rest of his circumference, flickered helplessly before his eyes.</p>
+      <p>“What’s happened to me,” he thought. It was no dream. His room, a proper room for a human being, only somewhat too small, lay quietly between the four well-known walls. Above the table, on which an unpacked collection of sample cloth goods was spread out—Samsa was a travelling salesman—hung the picture which he had cut out of an illustrated magazine a little while ago and set in a pretty gilt frame. It was a picture of a woman with a fur hat and a fur boa. She sat erect there, lifting up in the direction of the viewer a solid fur muff into which her entire forearm had disappeared.</p>
+      <p>Gregor’s glance then turned to the window. The dreary weather—the rain drops were falling audibly down on the metal window ledge—made him quite melancholy. “Why don’t I keep sleeping for a little while longer and forget all this foolishness,” he thought. But this was entirely impractical, for he was used to sleeping on his right side, and in his present state he couldn’t get himself into this position. No matter how hard he threw himself onto his right side, he always rolled again onto his back. He must have tried it a hundred times, closing his eyes so that he would not have to see the wriggling legs, and gave up only when he began to feel a light, dull pain in his side which he had never felt before.</p>`,
+  }],
 }))
 
 const ago = (days: number) => addDays(utcToday(), -days)
@@ -95,13 +106,14 @@ const lea = await member('Lea')
 for (const friend of [mira, jonas, lea]) await befriend(ada, friend)
 const library = createLibrary(ada.client)
 let detail: string | undefined
-for (const { title, status } of books) {
+for (const { title } of books) {
   // Use only the ranked picks for the invented shelves, including three future reads and a catalogue hit.
-  if (title === whale.title || title === 'Disquiet Gods') continue
+  if (title === kafka.title || title === 'Disquiet Gods') continue
   const want = ['Demon in White', 'The Things We Never Say', 'Engine Summer'].includes(title)
-  const entry = await shelve(ada, title, want ? { status: 'want_to_read' } : undefined)
+  const reading = title === 'Stoner'
+  const entry = await shelve(ada, title, reading ? { status: 'reading', startedOn: ago(8) } : want ? { status: 'want_to_read' } : undefined)
   if (title === 'Piranesi') detail = entry.book.id
-  if (status === 'reading') {
+  if (reading) {
     const session = (await library.sessions(entry.id)).data![0]!
     await bookDays(session.id, Array.from({ length: 7 }, (_, i) => [6 - i, i * 32, (i + 1) * 32]), 224)
   }
@@ -110,7 +122,10 @@ assert(detail)
 assert(await createHomeReadingStats(ada.client, { online: () => true }).saveGoal(ada.id, { yearlyBooks: 30, dailyPages: null, weeklyPages: null }))
 // Import in isolation: the EPUB affects neither Home nor the friends' feed.
 const readerAccount = await member('Robin')
-const reader = await shelve(readerAccount, whale.title)
+const reader = await shelve(readerAccount, kafka.title)
+// A few shared titles next to the query, with other catalogue matches above them.
+await shelve(readerAccount, 'The Dregs of Empire')
+await shelve(readerAccount, 'The Fall of Hyperion', { status: 'want_to_read' })
 await shelve(lea, 'Disquiet Gods', { status: 'want_to_read' })
 await shelve(mira, 'Piranesi', { status: 'reading', startedOn: ago(4) })
 await shelve(lea, 'Red Rising', { status: 'reading', startedOn: ago(2) })

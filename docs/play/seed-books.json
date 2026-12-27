@@ -51,12 +51,12 @@
     "authors": [
       "John Williams"
     ],
-    "coverUrl": "https://covers.openlibrary.org/b/id/15175631-L.jpg",
+    "coverUrl": "https://covers.openlibrary.org/b/id/8068833-L.jpg",
     "coverColors": {
       "dominant": "#242529",
       "secondary": "#01457c"
     },
-    "openLibraryEditionKey": "OL20190435M",
+    "openLibraryEditionKey": "OL26378290M",
     "openLibraryWorkKey": "OL3511459W",
     "pageCount": 278,
     "year": 2006,
@@ -185,7 +185,8 @@
     "authors": [
       "Dan Simmons"
     ],
-    "coverUrl": "https://covers.openlibrary.org/b/id/10338503-L.jpg",
+    "coverUrl": "https://covers.openlibrary.org/b/id/369091-L.jpg",
+    "publisherCoverUrl": "https://www.hachette.co.uk/wp-content/uploads/2018/07/hbg-title-hyperion-4-55.jpg",
     "coverColors": {
       "dominant": "#030101",
       "secondary": "#f8032a"
@@ -270,7 +271,7 @@
     "endedAgo": 179
   },
   {
-    "title": "The Sandman, Vol. 1: Preludes & Nocturnes",
+    "title": "Preludes & Nocturnes",
     "genres": [
       "graphic"
     ],
@@ -580,36 +581,19 @@
     "endedAgo": 278
   },
   {
-    "title": "Berserk Deluxe Volume 1",
+    "title": "The Metamorphosis",
     "authors": [
-      "Kentaro Miura"
+      "Franz Kafka"
     ],
-    "coverUrl": "https://covers.openlibrary.org/b/id/8746964-L.jpg",
+    "coverUrl": "https://covers.openlibrary.org/b/id/12820199-L.jpg",
     "coverColors": {
-      "dominant": "#151719",
-      "secondary": "#45464a"
+      "dominant": "#35281d",
+      "secondary": "#bba28a"
     },
-    "openLibraryEditionKey": "OL27246922M",
-    "openLibraryWorkKey": "OL20066940W",
-    "pageCount": 696,
-    "year": 2019,
-    "status": "reading",
-    "startedAgo": 8
-  },
-  {
-    "title": "Moby Dick",
-    "authors": [
-      "Herman Melville"
-    ],
-    "coverUrl": "https://covers.openlibrary.org/b/id/15339710-L.jpg",
-    "coverColors": {
-      "dominant": "#121e26",
-      "secondary": "#c4b897"
-    },
-    "openLibraryEditionKey": "OL3704476M",
-    "openLibraryWorkKey": "OL102749W",
+    "openLibraryEditionKey": "OL7820493M",
+    "openLibraryWorkKey": "OL498556W",
     "pageCount": null,
-    "year": 2003,
+    "year": 1972,
     "status": "reading",
     "startedAgo": 3
   }

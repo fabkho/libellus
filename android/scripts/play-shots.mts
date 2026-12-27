@@ -17,7 +17,7 @@ export const shots: Shot[] = [
     async ready(page) {
       await page.getByTestId('home.tallyGoal').waitFor()
       assert.match(await page.getByTestId('home.stats').innerText(), /streak/i)
-      assert.match(await page.getByTestId('home.readingCard').innerText(), /Berserk Deluxe Volume 1/)
+      assert.match(await page.getByTestId('home.readingCard').innerText(), /Stoner/)
     },
   },
   {
@@ -40,7 +40,7 @@ export const shots: Shot[] = [
     name: 'reader', headline: 'Bring your own EPUB and read it here', route: seed => '/book/' + seed.reader,
     async ready(page) {
       await page.getByTestId('book.options').click()
-      await page.getByTestId('bookOptions.addEbook').setInputFiles(work + '/whale.epub')
+      await page.getByTestId('bookOptions.addEbook').setInputFiles(work + '/metamorphosis.epub')
       await page.getByTestId('book.read').click()
       const reader = page.locator('[data-testid="reader"][data-ready="true"]')
       await reader.waitFor()
@@ -53,11 +53,13 @@ export const shots: Shot[] = [
           (document.querySelector('[data-testid="reader"]')?.getAttribute('data-fraction') === first) === (direction === 'previous'), { first, direction })
       }
       await page.touchscreen.tap(195, 422)
-      await page.waitForFunction(() => ['reader.top', 'reader.bottom'].every(id => {
-        const bar = document.querySelector(`[data-testid="${id}"]`)
-        return bar && getComputedStyle(bar).opacity === '1' && !bar.className.includes('enter')
-      }))
-      await page.getByTestId('reader.bottom').getByText(/\d+\s*%/).first().waitFor()
+      await page.getByTestId('reader.where').waitFor()
+      await page.waitForFunction(() => {
+        const pill = document.querySelector('[data-testid="reader.capsule"]')
+        return pill && getComputedStyle(pill).opacity === '1' && !pill.classList.contains('capsule-enter-active')
+      })
+      assert.match(await page.getByTestId('reader.where').innerText(), /\d+\s*%/)
+      assert.equal(await page.getByTestId('reader.scrubber').count(), 0)
     },
   },
   {
@@ -70,11 +72,14 @@ export const shots: Shot[] = [
     name: 'search', headline: 'Find any book, add it in a tap', route: () => '/?search=1',
     async ready(page) {
       const query = page.getByTestId('search.query')
-      await query.fill('Ruocchio')
-      await page.getByTestId('search.resultTitle').nth(3).waitFor()
+      await query.fill('The')
+      await page.getByTestId('search.resultTitle').nth(7).waitFor()
       await page.getByTestId('search.resultStatus').first().waitFor()
       await page.getByTestId('search.add').first().waitFor()
       await query.blur()
+      // The list grows upward from the query. Bring the edition hint clear of the top fade.
+      await page.getByTestId('search.hint').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+      await page.getByTestId('search.ownLabel').waitFor()
     },
   },
 ]

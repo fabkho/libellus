@@ -12,9 +12,9 @@ import { mailCount, readMailedCode, sql } from '../../web/tests/support/stack'
 const require = createRequire(new URL('../../web/package.json', import.meta.url))
 const { chromium, expect } = require('@playwright/test') as typeof import('@playwright/test')
 const sharp = require('sharp') as typeof import('sharp')
-const { values: { base, only } } = parseArgs({ options: { base: { type: 'string' }, only: { type: 'string' } } })
+const { values: { base, only } } = parseArgs({ options: { base: { type: 'string' }, only: { type: 'string', multiple: true } } })
 assert(base && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base), 'Pass --base http://localhost:<port>')
-assert(!only || shots.some(shot => shot.name === only), 'Unknown --only shot')
+for (const name of only ?? []) assert(shots.some(shot => shot.name === name), `Unknown --only shot: ${name}`)
 const seed: Seed = JSON.parse(readFileSync(join(work, 'seed.json'), 'utf8'))
 const raw = join(work, 'raw')
 mkdirSync(raw, { recursive: true })
@@ -24,7 +24,7 @@ async function signIn(email: string) {
   const page = await browser.newPage({
     baseURL: base, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
     colorScheme: 'dark', reducedMotion: 'reduce', isMobile: true, hasTouch: true,
-    serviceWorkers: 'block', locale: 'en-US', timezoneId: 'UTC',
+    serviceWorkers: 'block', locale: 'en-US', timezoneId: process.env.TZ ?? 'UTC',
   })
   page.setDefaultTimeout(15_000)
   const missing = new Set<string>()
@@ -54,7 +54,7 @@ async function signIn(email: string) {
   })
   await page.addInitScript(() => {
     localStorage.setItem('libellus-theme', 'dark')
-    localStorage.setItem('libellus-reader', JSON.stringify({ theme: 'dark', style: 'classic' }))
+    localStorage.setItem('libellus-reader', JSON.stringify({ theme: 'dark' }))
   })
   const response = await page.goto('/sign-in')
   assert((await response?.text())?.includes(api), 'Serve the Play stack build with play-stack.mts')
@@ -108,9 +108,9 @@ async function checkImages(page: Page) {
 try {
   const pages = new Map<string, Awaited<ReturnType<typeof signIn>>>()
   for (const shot of shots) {
-    if (only && only !== shot.name) continue
+    if (only && !only.includes(shot.name)) continue
     console.log('Capturing', shot.name)
-    const email = shot.name === 'reader' ? seed.readerEmail : seed.viewer
+    const email = ['reader', 'search'].includes(shot.name) ? seed.readerEmail : seed.viewer
     if (!pages.has(email)) pages.set(email, await signIn(email))
     const { page, loaded, missing } = pages.get(email)!
     loaded.clear()

@@ -419,7 +419,8 @@ Every later release: `android/scripts/regenerate.sh` (after a web release), comm
 #### Regenerate the listing images
 
 The images are for **owner review before upload**. The covers are third-party artwork from Open
-Library, not Apple artwork. Check rights before publishing. The scripts do not upload anything.
+Library and Hachette (the red *Hyperion* jacket). Check rights before publishing. The scripts
+do not upload anything.
 
 Use a disposable Supabase project (`betterreads-play`, 55960–55969), **not** the shared development
 stack or a linked project. Start in the repository root with Docker, the repo's Supabase CLI, `web/`
@@ -451,15 +452,18 @@ pnpm tsx ../android/scripts/play-compose.mts
 
 - **Seed** creates invented members, friends, notes and a buddy read using `docs/play/seed-books.json`.
   The first 26 titles are finished picks in descending star order (ratings in quarter stars), then
-  the current read and the reader excerpt. The invented shelves reuse these picks for other states
-  too. Dates are days before today (UTC). The script caches the public covers in
-  `/tmp/betterreads-play/covers/` and builds a public-domain excerpt of *Moby Dick* (chapter 1,
-  [Project Gutenberg #2701](https://www.gutenberg.org/ebooks/2701)). The reader uses a separate
-  fixture account so its synced progress never adds a second book to Home.
+  the reader excerpt. The invented shelves reuse these picks for other states, including *Stoner*
+  as Home’s only current read. Dates are days before today (UTC). The script caches the covers in
+  `/tmp/betterreads-play/covers/` and builds a public-domain excerpt of Franz Kafka’s *The Metamorphosis*
+  ([Ian Johnston’s translation](https://www.kafka.org/translations/english/the-metamorphosis-transl-ian-johnston/),
+  part I). The reader and Search use a separate fixture account so synced progress never adds
+  a second book to Home.
 - **Capture** uses `android/scripts/play-shots.mts` for routes, actions and copy. Chromium captures
   the dark app at 390 × 844, DPR 3, with service workers blocked, local search and cached covers.
   Raw screens go to `/tmp/betterreads-play/raw/`. For a UI update rebuild, restart the server and
-  recapture; add `--only shelf` for one screen. Allow 20 seconds between sign-ins to the same
+  recapture; repeat `--only` for a subset, e.g. `--only home --only search`. The browser uses
+  UTC unless `TZ` is set; keep the same calendar day as the seed to show today's streak.
+  Allow 20 seconds between sign-ins to the same
   account (including signup). Reseed for fresh relative dates.
 - **Compose** needs only the raw screens and local assets. Rerun it alone for framing or headline
   changes. Review `/tmp/betterreads-play/review/contact-sheet.png` and the full-size PNGs in
