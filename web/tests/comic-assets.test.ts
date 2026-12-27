@@ -28,7 +28,7 @@ import {
   type ComicAssetsManifest,
   type ComicFormat,
 } from '../comic.assets'
-import { buildComicManifest, collectComicManifest, readComicHelpers, validateComicOutput, type ComicHelperSet } from '../comic.build'
+import { buildComicManifest, chunkCarriesComicManifest, collectComicManifest, comicManifestChunkHash, readComicHelpers, validateComicOutput, type ComicHelperSet } from '../comic.build'
 import {
   ComicAssetsError,
   comicAssetMap,
@@ -324,6 +324,19 @@ describe('comic build closure', () => {
     expect(manifest.groups.shared.files).toEqual(['/_nuxt/comic-shared.Sh12_3-d.js'])
     expect(manifest.groups.pdf.files).not.toContain('/_nuxt/Common.Ab12_3-d.js')
     expect(manifest.files.find((file) => file.path === '/_nuxt/comic-pdf-worker-Ef56_7-g.js')?.kind).toBe('worker')
+  })
+
+  it('gives only the comic manifest chunk a build-specific hash input', () => {
+    const manifestChunk = { moduleIds: ['/web/app/utils/comicChunks.ts'] }
+    const facadeChunk = { moduleIds: [], facadeModuleId: '/web/app/utils/comicChunks.ts' }
+    const other = { moduleIds: ['/web/app/utils/comicChunks.helper.ts', '/web/packages/reader-engine/src/formats/pdf/index.ts'] }
+    expect(chunkCarriesComicManifest(manifestChunk)).toBe(true)
+    expect(chunkCarriesComicManifest(facadeChunk)).toBe(true)
+    expect(chunkCarriesComicManifest(other)).toBe(false)
+    expect(comicManifestChunkHash(manifestChunk, 'build-1')).toBe('comic-manifest-build-1')
+    expect(comicManifestChunkHash(manifestChunk, 'build-1')).not.toBe(comicManifestChunkHash(manifestChunk, 'build-2'))
+    expect(comicManifestChunkHash(manifestChunk, '')).toBeUndefined()
+    expect(comicManifestChunkHash(other, 'build-1')).toBeUndefined()
   })
 
   it('fails on an unprefixed comic chunk name or missing comic manifest marker', () => {
