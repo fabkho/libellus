@@ -1,8 +1,23 @@
-# Currently reading: round 1
+# Currently reading: touch comparison
 
-Which horizontal motion makes switching books easy without stacking three cards? These are throwaway English, dark-room mocks. Each starts on the same book. The jackets and data are fictional. Only the carousel and idea links work, not Update or the rest of Home.
+Use [Accordion](index.html?idea=1) and [Depth](index.html?idea=2) on a phone. The switch at the top keeps the selected book and its page. Only the sample library changes, and reloading resets it.
 
-Open [index.html](index.html) directly, no server needed. The idea links sit beside the phone on desktop and below it on narrow screens. Swipe or drag horizontally, scroll sideways on a trackpad, or use the left and right arrow keys. The system's reduced-motion preference skips the transitions.
+From the repository root, `node docs/prototypes/home-reading-carousel/serve.cjs` serves the demo at `http://127.0.0.1:41863/`. For a phone on the same trusted Wi-Fi, pass the computer's Wi-Fi IPv4 address as the only argument, then open the printed URL on the phone. On a Mac with Wi-Fi on en0:
+
+```sh
+node docs/prototypes/home-reading-carousel/serve.cjs "$(ipconfig getifaddr en0)"
+```
+
+This is an unauthenticated HTTP preview. It serves only the mock files, shared styles and fonts. Stop it with Ctrl+C when finished.
+
+- Drag slowly, reverse before lifting, or flick. Vertical movement scrolls Home. Accordion stops at the ends. Depth wraps with at least three books.
+- Tap Update, change the page and save. Try Last page, then Finish. Tap a Want to read cover to start it. Undo reverses the most recent change.
+- The sliders icon opens sample counts, half speed and reset. Six books includes a long title and a book on its last page.
+- Tune Accordion tap duration under the live cards (200–1200 ms, default 600). The −/+ buttons adjust by 10 ms. The URL remembers your base duration, e.g. `?idea=1&ms=540`. Half speed doubles the displayed time. Swipes still track the finger directly. Reduced motion skips animation.
+
+## Reference shots
+
+Ideas 3–5 remain first-round sketches. Their library actions are inert.
 
 | Local file | Try it | 390 × 844 |
 | --- | --- | --- |

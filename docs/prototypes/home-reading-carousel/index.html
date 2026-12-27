@@ -8,10 +8,13 @@
   <link rel="stylesheet" id="variant">
   <script>
     const idea = Number(new URLSearchParams(location.search).get('idea'))
-    const current = [1, 2, 3, 4, 5].includes(idea) ? idea : 1
-    document.querySelector('#variant').href = `${current}.css`
+    let current = [1, 2, 3, 4, 5].includes(idea) ? idea : 1
+    document.documentElement.dataset.idea = current
+    if (current > 2) document.querySelector('#variant').href = `${current}.css`
   </script>
   <script defer src="mock.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="session.js"></script>
 </head>
 <body>
   <main class="phone">
@@ -19,7 +22,19 @@
       <div class="status" aria-hidden="true">9:41
         <svg width="67" height="14" fill="currentColor"><path d="M0 13V9h3v4zm5 0V7h3v6zm5 0V4h3v9zm5 0V1h3v12zM23 4q8-7 16 0l-2 2q-6-5-12 0zm3 3q5-4 10 0l-2 2q-3-2-6 0zm3 3q2-1 4 0l-2 3z"/><rect x="44" y="2" width="20" height="10" rx="2" stroke="currentColor" fill="none" opacity=".55"/><rect x="45.5" y="3.5" width="17" height="7" rx="1"/><path d="M66 5v4" stroke="currentColor"/></svg>
       </div>
-      <div class="profile"><span>JL</span></div>
+      <div class="profile">
+        <div class="tools" hidden>
+          <div class="switch" role="group" aria-label="Compare layouts">
+            <button data-idea="1">Accordion</button><button data-idea="2">Depth</button>
+          </div>
+          <button popovertarget="settings" aria-label="Prototype settings" class="settings">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+            </svg>
+          </button>
+        </div>
+        <span>JL</span>
+      </div>
       <div class="eyebrow">Thursday · 17 December</div>
       <h1>Good evening, Jules</h1>
     </header>
@@ -30,6 +45,13 @@
         <div class="picker"></div>
         <div class="sr-only" role="status"></div>
       </div>
+      <div class="timing">
+        <label for="duration">Tap duration<output for="duration" class="figures">600 ms</output></label>
+        <button type="button" data-adjust="-10" aria-label="10 milliseconds faster">−</button>
+        <input id="duration" type="range" min="200" max="1200" step="10" value="600">
+        <button type="button" data-adjust="10" aria-label="10 milliseconds slower">+</button>
+      </div>
+      <p class="empty" hidden>Nothing in progress. Start a book below.</p>
     </section>
     <div class="tally">
       <div>Read in 2026<div class="ticks" aria-hidden="true"></div></div>
@@ -47,5 +69,24 @@
     </div>
   </main>
   <nav aria-label="Prototype ideas"></nav>
+  <div id="settings" popover>
+    <h2 class="eyebrow">Try the carousel</h2>
+    <label>Sample books <select id="count"><option>1</option><option>2</option><option selected>3</option><option>6</option></select></label>
+    <label>Half speed <input type="checkbox" id="slow"></label>
+    <button id="reset">Reset sample data</button>
+  </div>
+  <dialog aria-labelledby="book-name">
+    <form>
+      <div class="eyebrow" id="action"></div>
+      <h2 id="book-name" tabindex="-1" autofocus></h2>
+      <div class="progress-inputs">
+        <label>Page <input id="page" type="number" min="0" required inputmode="numeric"> of <span id="total"></span></label>
+        <input id="slider" type="range" min="0" aria-label="Page slider">
+        <div class="quick"><button type="button" data-step="-1">−1</button><button type="button" data-step="1">+1</button><button type="button" data-step="10">+10</button><button type="button" data-step="end">Last page</button></div>
+      </div>
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+  <div class="toast" hidden><span role="status"></span><button>Undo</button></div>
 </body>
 </html>
