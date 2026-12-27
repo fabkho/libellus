@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import type { DocumentManifest } from '@libellus/reader-engine/types'
 import {
   IMAGE_SET_NOTICE_KEYS,
+  comicErrorKey,
+  comicFailureCode,
   comicFormatKeys,
   comicLibraryFraction,
   detectLocalFormat,
@@ -259,6 +261,48 @@ describe('image-set error notice keys (F2 mapping + locale lock)', () => {
         expect(keys[key], `${locale}: ${key}`).toBeTypeOf('string')
       }
     }
+  })
+})
+
+describe('safe comic failure codes (L2)', () => {
+  it('whitelists stable ReaderError/ComicAssetsError codes and defaults unknown/raw values to unavailable', () => {
+    const code = (value: string) => Object.assign(new Error('raw parser detail /private/path'), { name: 'ReaderError', code: value })
+    const state = (value: string) => Object.assign(new Error('raw asset detail'), { name: 'ComicAssetsError', state: value })
+    const allowed = [
+      'unsupported',
+      'protected',
+      'corrupt',
+      'too_large',
+      'no_storage',
+      'canceled',
+      'unavailable',
+      'busy',
+      'lease_lost',
+      'incomplete_copy',
+      'render_failed',
+      'bad_range',
+      'timed_out',
+      'conflict',
+      'storage_unavailable',
+      'cold_offline',
+      'missing_assets',
+      'missing_copy',
+      'update_required',
+    ]
+    const en = JSON.parse(readFileSync(new URL('../i18n/locales/en.json', import.meta.url), 'utf8')) as { comics: { error: Record<string, string> } }
+    for (const value of allowed) {
+      expect(comicFailureCode(code(value)), value).toBe(value)
+      expect(comicFailureCode(state(value)), value).toBe(value)
+      expect(en.comics.error[value], value).toBeTypeOf('string')
+    }
+    // Readiness-only `ready` and raw/unknown names/codes never reach the locale key.
+    expect(comicFailureCode(state('ready'))).toBe('unavailable')
+    expect(comicFailureCode({ name: 'ComicAssetsError', state: 'raw-key' })).toBe('unavailable')
+    expect(comicFailureCode({ code: 'ENOENT', message: 'secret /private/path' })).toBe('unavailable')
+    expect(comicFailureCode(new Error('raw parser detail'))).toBe('unavailable')
+    expect(comicFailureCode({ code: '<script>' })).toBe('unavailable')
+    expect(comicFailureCode(null)).toBe('unavailable')
+    expect(comicErrorKey(comicFailureCode({ code: 'raw-key' }))).toBe('comics.error.unavailable')
   })
 })
 

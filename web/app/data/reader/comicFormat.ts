@@ -4,7 +4,7 @@
  * message keys, image-set notice keys and the approximate-progress helpers.
  * Framework-free; never carries parser messages, file names, hashes or bytes.
  */
-import type { ReaderReadiness } from '@libellus/reader-engine/types'
+import type { OfflineState, ReaderErrorCode, ReaderReadiness } from '@libellus/reader-engine/types'
 import type { ProgressValue } from '~/data/progress'
 
 export type ComicReadinessState = ReaderReadiness['state']
@@ -27,6 +27,45 @@ export function comicFormatKeys(format: ComicLocalFormat): { name: string; untit
 /** Safe message key for a comic boundary error/refusal (never a raw parser string). */
 export function comicErrorKey(code: string): string {
   return `comics.error.${code}`
+}
+
+/** Stable error codes that may be shown for a failed comic open/read (locale `comics.error.*` keys). */
+const COMIC_FAILURE_CODES = new Set<string>([
+  'unsupported',
+  'protected',
+  'corrupt',
+  'too_large',
+  'no_storage',
+  'canceled',
+  'unavailable',
+  'busy',
+  'lease_lost',
+  'incomplete_copy',
+  'render_failed',
+  'bad_range',
+  'timed_out',
+  'conflict',
+  'storage_unavailable',
+  'cold_offline',
+  'missing_assets',
+  'missing_copy',
+  'update_required',
+] satisfies readonly (ReaderErrorCode | Exclude<OfflineState, 'ready'>)[])
+
+/**
+ * Safe failure code for the Book page: only a whitelisted `ReaderError`/`ComicAssetsError` code or
+ * readiness state ever reaches `comicErrorKey`; anything else (raw browser/parser error names, `ready`)
+ * falls back to `unavailable`.
+ */
+export function comicFailureCode(failure: unknown): Exclude<OfflineState, 'ready'> {
+  const candidate = failure as { name?: string; state?: string; code?: string } | null
+  if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string' && COMIC_FAILURE_CODES.has(candidate.state)) {
+    return candidate.state as Exclude<OfflineState, 'ready'>
+  }
+  if (typeof candidate?.code === 'string' && COMIC_FAILURE_CODES.has(candidate.code)) {
+    return candidate.code as Exclude<OfflineState, 'ready'>
+  }
+  return 'unavailable'
 }
 
 /** Safe message key for a comic readiness state. */

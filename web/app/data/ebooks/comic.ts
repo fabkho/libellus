@@ -151,7 +151,9 @@ export function classifyComicError(error: unknown, fallback: ReaderErrorCode = '
   if (name === 'QuotaExceededError' || (error as { code?: number } | null)?.code === 22) return comicError('no_storage')
   if (name === 'AbortError') return comicError('canceled')
   if (isStorageUnavailableError(error) || isStorageUnavailableCause(error)) return comicError('storage_unavailable')
-  if (name === 'NotFoundError' || name === 'InvalidStateError') return comicError('unavailable')
+  // A picked/stored File whose bytes cannot be read (revoked permission, deleted content URI, cloud placeholder):
+  // a safe missing-copy classification, never a raw browser message.
+  if (name === 'NotFoundError' || name === 'InvalidStateError' || name === 'NotReadableError') return comicError('unavailable')
   return comicError(fallback)
 }
 

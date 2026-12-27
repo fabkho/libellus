@@ -37,7 +37,7 @@ import { afterMotion } from '#layers/ui/app/utils/motion'
 import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
-import { comicErrorKey, isComicLocalFormat } from '~/data/reader/comicFormat'
+import { comicErrorKey, comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
 import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
 import type { PageDocument } from '@libellus/reader-engine/types'
@@ -408,12 +408,6 @@ function approximateJump(): void {
   if (!state || !offer) return
   openComicState.value = { ...state, initialPage: offer.page, initialOffsetFraction: 0 }
   approximateOffer.value = null
-}
-
-function comicFailureCode(failure: unknown): string {
-  const candidate = failure as { name?: string; state?: string; code?: string } | null
-  if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string') return candidate.state
-  return typeof candidate?.code === 'string' ? candidate.code : 'unavailable'
 }
 
 async function readComic(record: ComicRecord, target: LibraryEntry): Promise<void> {

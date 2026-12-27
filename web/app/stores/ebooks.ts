@@ -51,7 +51,7 @@ import {
 import { createComicWorkerBridge, type ComicWorkerBridge } from '~/utils/comicIngestWorker'
 import { resolveReaderLimits } from '@libellus/reader-engine/limits'
 import type { DocumentManifest, FormatAdapter, LocalBytes, LocalImageSet, PageDocument, ReaderErrorCode, ReaderReadiness } from '@libellus/reader-engine/types'
-import { detectLocalFormat, isComicLocalFormat, imageSetNoticeKey } from '~/data/reader/comicFormat'
+import { comicFailureCode, detectLocalFormat, isComicLocalFormat, imageSetNoticeKey } from '~/data/reader/comicFormat'
 import type { LocalFormat } from '~/data/reader/comicFormat'
 import { imageSetHandlesForSizes, imageSetOpenInput, imageSetNameOf, isIgnoredImageSetPath } from '~/data/reader/comicImageSet'
 import { ComicAssetsError, cachedComicReadiness, comicLoaderFailureState } from '~/data/reader/offlineReadiness'
@@ -732,39 +732,47 @@ export const useEbooksStore = defineStore('ebooks', () => {
    * member is asked (`question`) and `confirmPick` links it anyway.
    */
   async function addForBook(file: File, entry: LibraryEntry, { checked = false } = {}): Promise<boolean> {
-    // Format dispatch happens before any replacement of the Book's linked file: PDF and CBZ go the lazy
-    // comic path, loose images open the explicit order sheet, EPUB keeps the existing repository/ingest path.
-    // Structural header first (cheap, no whole-file read); ZIP containers are classified by package markers.
-    const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
-    let format: LocalFormat | null = detectLocalFormat({ header, name: file.name, mime: file.type })
-    const looksZip = header.length >= 2 && header[0] === 0x50 && header[1] === 0x4b
-    const mime = (file.type ?? '').toLowerCase()
-    const lowerName = file.name.toLowerCase()
-    if (format === 'epub' && looksZip) {
-      const likelyEpub = mime === 'application/epub+zip' || lowerName.endsWith('.epub')
-      if (!likelyEpub) {
-        let zipKind: 'epub' | 'cbz' | 'unknown' | null = null
-        try {
-          const { classifyComicZip } = await import('~/utils/comicChunks')
-          zipKind = await classifyComicZip(fileBytes(file, null))
-        } catch {
-          zipKind = null
-        }
-        if (zipKind) format = detectLocalFormat({ header, name: file.name, mime: file.type, zipKind })
-        else if (mime === 'application/vnd.comicbook+zip' || mime === 'application/x-cbz' || lowerName.endsWith('.cbz') || lowerName.endsWith('.zip')) format = 'cbz'
-      }
-    }
-    if (format === 'pdf' || format === 'cbz') return addComicForBook(file, entry, format)
-    if (format === 'images') {
-      pickImageSet([file], entry)
-      return false
-    }
-    const ebooks = await repo()
-    if (!ebooks) return false
+    // State first, then the whole header/detection/dispatch prologue inside try/catch: an unreadable
+    // File (revoked permission, deleted content URI, cloud placeholder: `NotReadableError`, `NotFoundError`)
+    // must resolve false with a safe error code, never reject or leave the picker spinner stuck.
     error.value = null
     pickedFor.value = entry.id
     busy.value = { source: 'picker', done: 0, total: 1 }
     try {
+      // Format dispatch happens before any replacement of the Book's linked file: PDF and CBZ go the lazy
+      // comic path, loose images open the explicit order sheet, EPUB keeps the existing repository/ingest path.
+      // Structural header first (cheap, no whole-file read); ZIP containers are classified by package markers.
+      let header: Uint8Array
+      try {
+        header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
+      } catch (failure) {
+        throw classifyComicError(failure, 'unavailable')
+      }
+      let format: LocalFormat | null = detectLocalFormat({ header, name: file.name, mime: file.type })
+      const looksZip = header.length >= 2 && header[0] === 0x50 && header[1] === 0x4b
+      const mime = (file.type ?? '').toLowerCase()
+      const lowerName = file.name.toLowerCase()
+      if (format === 'epub' && looksZip) {
+        const likelyEpub = mime === 'application/epub+zip' || lowerName.endsWith('.epub')
+        if (!likelyEpub) {
+          let zipKind: 'epub' | 'cbz' | 'unknown' | null = null
+          try {
+            const { classifyComicZip } = await import('~/utils/comicChunks')
+            zipKind = await classifyComicZip(fileBytes(file, null))
+          } catch {
+            zipKind = null
+          }
+          if (zipKind) format = detectLocalFormat({ header, name: file.name, mime: file.type, zipKind })
+          else if (mime === 'application/vnd.comicbook+zip' || mime === 'application/x-cbz' || lowerName.endsWith('.cbz') || lowerName.endsWith('.zip')) format = 'cbz'
+        }
+      }
+      if (format === 'pdf' || format === 'cbz') return await addComicForBook(file, entry, format)
+      if (format === 'images') {
+        pickImageSet([file], entry)
+        return false
+      }
+      const ebooks = await repo()
+      if (!ebooks) return false
       if (!checked) {
         const metadata = await peek(file)
         if (metadata === 'not_epub') {
@@ -783,6 +791,9 @@ export const useEbooksStore = defineStore('ebooks', () => {
       }
       await refresh()
       return true
+    } catch (failure) {
+      error.value = comicErrorState(failure)
+      return false
     } finally {
       busy.value = null
     }
@@ -796,9 +807,10 @@ export const useEbooksStore = defineStore('ebooks', () => {
 
   function comicErrorState(failure: unknown): EbooksError {
     const candidate = failure as { name?: string; state?: string; code?: string } | null
-    if (candidate?.name === 'ComicAssetsError' && typeof candidate.state === 'string') return candidate.state as EbooksError
+    if (candidate?.name === 'ComicAssetsError') return comicFailureCode(failure)
     const typed = classifyComicError(failure)
-    return typed.code
+    // Whitelisted stable code only (unknown/raw codes never reach a locale key).
+    return comicFailureCode({ name: 'ReaderError', code: typed.code })
   }
 
   function fileBytes(file: Blob, record: ComicRecord | null): LocalBytes {
@@ -808,7 +820,12 @@ export const useEbooksStore = defineStore('ebooks', () => {
       async slice(start: number, end: number, signal?: AbortSignal): Promise<Uint8Array> {
         if (signal?.aborted) throw comicError('canceled')
         if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end > file.size) throw comicError('bad_range')
-        const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer())
+        let bytes: Uint8Array
+        try {
+          bytes = new Uint8Array(await file.slice(start, end).arrayBuffer())
+        } catch (failure) {
+          throw classifyComicError(failure, 'unavailable')
+        }
         if (signal?.aborted) throw comicError('canceled')
         if (bytes.byteLength !== end - start) throw comicError('bad_range')
         return bytes
@@ -916,6 +933,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       }
       const published = await repo.library.publish(draft, {
         lease: activeLease,
+        fenceToken: token,
         target: { bookId: entry.book.id, entryId: entry.id },
         policy: 'ask',
       })
@@ -1086,6 +1104,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       }
       const published = await repo.library.publish(draft, {
         lease: activeLease,
+        fenceToken: token,
         target: { bookId: entry.book.id, entryId: entry.id },
         policy: 'ask',
       })
@@ -1160,7 +1179,15 @@ export const useEbooksStore = defineStore('ebooks', () => {
     const asked = question.value
     if (!asked) return false
     question.value = null
-    return addForBook(asked.file, asked.entry, { checked: true })
+    try {
+      return await addForBook(asked.file, asked.entry, { checked: true })
+    } catch {
+      // addForBook already contains its own safe boundary; this is the last-resort call-site guard.
+      pickedFor.value = asked.entry.id
+      error.value = 'unavailable'
+      busy.value = null
+      return false
+    }
   }
 
   function cancelPick() {

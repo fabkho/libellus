@@ -355,6 +355,11 @@ export type PublishComicInput = {
   readonly hooks?: ComicDisposeHooks
   /** false simulates/needed for crash-before-GC testing; default true. */
   readonly drain?: boolean
+  /** Session fence re-checked inside the publish readwrite tx (marker/owner/generation). */
+  readonly fence?: Pick<ComicSessionFence, 'check'>
+  readonly fenceToken?: ComicFenceToken
+  /** Test seam / custom fence check called inside the tx before the lease re-check and writes. */
+  readonly assertFence?: () => void
 }
 
 /**
@@ -377,6 +382,9 @@ export async function publishComicCopy({
   limits = resolveReaderLimits(),
   hooks,
   drain = true,
+  fence,
+  fenceToken,
+  assertFence,
 }: PublishComicInput): Promise<ComicPublishResult> {
   const orderVersion = validateDraft(memberId, draft)
   const identity = draft.identity
@@ -405,6 +413,15 @@ export async function publishComicCopy({
   }
 
   const result = await db.write(async (tx): Promise<PublishTxResult> => {
+    // Session fence/marker/owner/generation re-check first, synchronously, still inside the tx:
+    // a marker removed or an owner switched between the caller's check and this tx aborts before
+    // any record/link/GC write commits. `fence.check` only reads localStorage and schedules any
+    // listener notification with `void`, so it never awaits inside the IDB transaction.
+    if (assertFence) assertFence()
+    else if (fenceToken) {
+      if (!fence) throw comicError('canceled')
+      fence.check(fenceToken)
+    }
     await assertLeaseInTx(tx, memberId, lease, draft.jobId)
     const epubs = await tx.listEbooks(memberId)
     const comics = await tx.listComics(memberId)
@@ -1148,8 +1165,33 @@ export function createComicLibrary({
     heartbeatLease: (lease: Pick<StagingLease, 'ownerId' | 'epoch'>) => heartbeatComicLease({ db, memberId, lease, now: clock().getTime() }),
     releaseLease: (lease: Pick<StagingLease, 'ownerId' | 'epoch'>) => releaseComicLease({ db, memberId, lease }),
     checkLease: (lease: Pick<StagingLease, 'ownerId' | 'epoch'>, jobId?: string) => checkComicLease({ db, memberId, lease, jobId }),
-    publish: (draft: ComicDraft, options: { lease: StagingLease; target?: ComicTarget | null; policy?: ComicPublishPolicy; drain?: boolean }) =>
-      publishComicCopy({ db, files, memberId, draft, lease: options.lease, target: options.target ?? null, policy: options.policy, now: clock, limits, hooks, drain: options.drain }),
+    publish: (
+      draft: ComicDraft,
+      options: {
+        lease: StagingLease
+        target?: ComicTarget | null
+        policy?: ComicPublishPolicy
+        drain?: boolean
+        fenceToken?: ComicFenceToken
+        assertFence?: () => void
+      },
+    ) =>
+      publishComicCopy({
+        db,
+        files,
+        memberId,
+        draft,
+        lease: options.lease,
+        target: options.target ?? null,
+        policy: options.policy,
+        now: clock,
+        limits,
+        hooks,
+        drain: options.drain,
+        fence,
+        fenceToken: options.fenceToken,
+        assertFence: options.assertFence,
+      }),
     link: (recordId: string, target: ComicTarget, policy: ComicPublishPolicy = 'ask', drain = true) =>
       linkComicToEntry({ db, files, memberId, recordId, target, policy, now: clock, limits, hooks, drain }),
     unlink: (recordId: string, drain = true) => unlinkComic({ db, files, memberId, recordId, hooks, drain }),

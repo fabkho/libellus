@@ -133,8 +133,14 @@ function picked(event: Event) {
   // Emptied at once, so choosing the same file again is a change too.
   field.value = ''
   if (!file || !props.entry) return
+  const entry = props.entry
   open.value = false
-  void ebooks.addForBook(file, props.entry)
+  void ebooks.addForBook(file, entry).catch(() => {
+    // Store boundary already maps failures; this guards the caller if the store itself ever rejects.
+    ebooks.pickedFor = entry.id
+    ebooks.error = 'unavailable'
+    ebooks.busy = null
+  })
 }
 
 function pickedImages(event: Event) {
