@@ -1,42 +1,38 @@
-# Customization — round-1 idea mocks
+# Customization, round 1
 
-Decision being explored: what the **public Customization page** (Settings → Customization, `/profile/customization`, every signed-in member) should feel like. These mocks deliberately plan **further out than today's production page**: they explore future customization such as a System · Light · Dark theme choice, a List reading layout and (in idea 3) disabled **Future** slots like Home sections, Motion and Density. Production currently ships only the two-state Dark mode switch, Glass (Strong · Medium · Off) and Reading cards (Accordion · Depth), with List remaining the non-owner fallback rather than a picker option. Round 1 only: compare ideas cheaply, dark only, English only, invented data (`fixture.js`), 390 × 844 phone screenshots.
+How should Settings → Customization (`/profile/customization`) show more choices on a phone? These three static mocks use the same invented books, local fonts and dark, English-only phone shell. The idea switcher and status line sit outside the 390 × 844 captures.
 
-## Ideas
+| Open | Screenshot | What to try |
+| --- | --- | --- |
+| [1. Quiet rows](index.html?idea=1) | [PNG](../../images/customization/1-quiet-rows.png) | Appearance and Home follow the app's settings groups. Change Progress or Book titles to see an example under the row label. |
+| [2. Live preview](index.html?idea=2) | [PNG](../../images/customization/2-live-preview.png) | Tap a book spine to bring it forward. Switch between Accordion and Depth, change the title type and progress display, or compare Glass levels on the miniature tab bar. |
+| [3. Option tiles](index.html?idea=3) | [PNG](../../images/customization/3-option-tiles.png) | Dark mode sits in the top bar. Compare the glass samples, card layouts, progress formats and typefaces side by side before selecting one. |
 
-| Idea | Open | 390 × 844 shot | Difference |
-| --- | --- | --- | --- |
-| **1. Quiet rows** | [index.html?idea=1](index.html?idea=1) | [1-quiet-rows.png](../../images/customization/1-quiet-rows.png) | The production-closest concept: **Appearance** (Theme, Glass) and **Home** (Reading cards) as calm `UiRowGroup` rows with compact segmented controls, a quiet Reset, and nothing else. Lowest exploration cost, easiest to ship. |
-| **2. Live preview** | [index.html?idea=2](index.html?idea=2) | [2-live-preview.png](../../images/customization/2-live-preview.png) | A miniature **Currently reading** Home at the top that updates live for List / Accordion / Depth, a glass tab strip that shows Strong / Medium / Off, and a small Theme chip, with the same controls below. Makes the effect obvious but costs vertical space. |
-| **3. Option tiles** | [index.html?idea=3](index.html?idea=3) | [3-option-tiles.png](../../images/customization/3-option-tiles.png) | Visual selectable tiles with miniature illustrations for List / Accordion / Depth, Theme tiles, Glass swatches, plus a dimmed **Coming later** row (Home sections, Motion, Density, marked **Future**) to judge extensibility. More visual, less compact; future slots are inert mock annotations, not production controls. |
+## Shipped and proposed controls
 
-All three share the same phone shell, tokens (`tokens.css` copied from the app's generated tokens), local fonts, invented fixture and the visible switcher (`?idea=1|2|3`). The switcher and interaction note sit outside the phone; each PNG is the 390 × 844 screen only.
+Every signed-in member can already choose Dark mode, Glass (Strong, Medium or Off) and Reading cards (Accordion or Depth). List is the non-owner fallback, not a picker option. Dark mode is always a two-state switch: on for Dark, off for Light. The mock phone stays dark. The switch changes its icon, and idea 2 also changes the small sample beside Currently reading.
 
-## Key interactions in each mock
+All three mocks add the same proposed controls:
 
-- **Idea 1**: tap any segmented option; Reset returns System · Strong · List.
-- **Idea 2**: tap Theme / Glass / Reading cards; the Home preview and Glass strip redraw; Reset returns defaults. The phone stays dark; Theme Light/Dark only changes the small preview chip, not the whole screen.
-- **Idea 3**: tap the Reading cards / Theme / Glass tiles; Reset returns defaults. The Future row is disabled and illustrative only.
+- **Accent colour.** Tap a swatch to apply one of five presets. Tap the hex value beside the eyedropper to open the native colour picker. Selections update immediately. The hex value preserves the exact colour. Very dark choices appear lighter on controls for legibility.
+- **Home cards.** Show progress as a percentage or page count. Set book titles in serif or sans-serif type.
+
+Reset to defaults restores the shared fixture: Dark, Strong, Accordion, Lamp (`#EFB768`), Percent and Serif. The live preview returns to *Nightfall*. These are comparison defaults, not the app's device and member defaults. Nothing persists across reloads or idea changes.
 
 ## Rerun
 
-From the repository root:
+From the repository root with the web workspace dependencies and Playwright Chromium installed:
 
 ```sh
+# Regenerate all three PNGs in docs/images/customization/.
 node docs/prototypes/customization/shoot.cjs
-```
 
-This regenerates the three PNGs in `docs/images/customization/` with the web workspace's Playwright Chromium and local fonts.
-
-To try it in a browser (loopback only, mock files and fonts only):
-
-```sh
+# Optional loopback preview. Stop with Ctrl+C.
 node docs/prototypes/customization/serve.cjs
-# http://127.0.0.1:41863/?idea=1
 ```
 
-Optional second argument for a trusted Wi-Fi address was not used in round 1: no QR/Wi-Fi preview was started.
+Open [Quiet rows](http://127.0.0.1:41863/?idea=1), then use the switcher or set `?idea=2` or `?idea=3`. Each idea registers `window.Mocks[id](root, data, say)` and uses `window.MOCK` from `fixture.js`. Shared controls live in `mock.js` and `base.css`.
 
 ## Model note
 
-These round-1 ideas were generated by **Astra 6.3** (`openai/gpt-6.3-astra`) in three sub-agents (one per idea, general-purpose type so the explicit model override applied), each owning only its variant's JS and CSS against the shared shell/fixture contract. The lead integrated the files, captured the three PNGs above, inspected them, and verified the interactions and console are clean. No production app code depends on this prototype folder.
+Astra 6.3 (`openai/gpt-6.3-astra`) produced the original mocks in three sub-agents, one per idea. One Astra 6.3 sub-agent revised all three together for this comparison.

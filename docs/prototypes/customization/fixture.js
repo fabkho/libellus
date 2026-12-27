@@ -6,11 +6,10 @@ window.MOCK = {
     { title: 'Soundings', author: 'Theo Hart', page: 218, total: 328, tint: '#6aaed1', design: 1 },
     { title: 'Paper Moon', author: 'Ray Arden', page: 52, total: 288, tint: '#8382aa', design: 3 },
   ],
-  state: { theme: 'system', glass: 'strong', readingLayout: 'list' },
-  defaults: { theme: 'system', glass: 'strong', readingLayout: 'list' },
+  defaults: { theme: 'dark', glass: 'strong', readingLayout: 'accordion', accent: '#efb768', progress: 'percent', titles: 'serif' },
+  labels: { theme: 'Dark mode', glass: 'Glass', readingLayout: 'Reading cards', accent: 'Accent colour', progress: 'Progress', titles: 'Book titles' },
   options: {
     theme: [
-      { value: 'system', label: 'System' },
       { value: 'light', label: 'Light' },
       { value: 'dark', label: 'Dark' },
     ],
@@ -20,9 +19,24 @@ window.MOCK = {
       { value: 'off', label: 'Off' },
     ],
     readingLayout: [
-      { value: 'list', label: 'List' },
       { value: 'accordion', label: 'Accordion' },
       { value: 'depth', label: 'Depth' },
     ],
+    accent: [
+      { value: '#efb768', label: 'Lamp' },
+      { value: '#9cc58a', label: 'Sage' },
+      { value: '#8fb8e8', label: 'Sky' },
+      { value: '#bc9dea', label: 'Iris' },
+      { value: '#ef9fae', label: 'Rose' },
+    ],
+    progress: [
+      { value: 'percent', label: 'Percent' },
+      { value: 'pages', label: 'Pages' },
+    ],
+    titles: [
+      { value: 'serif', label: 'Serif' },
+      { value: 'sans', label: 'Sans' },
+    ],
   },
 }
+window.MOCK.state = { ...window.MOCK.defaults }

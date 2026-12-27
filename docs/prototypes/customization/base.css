@@ -38,12 +38,38 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .ui-row .grow { flex: 1; }
 .wrap-row { flex-wrap: wrap; gap: 8px 0; padding-top: 8px; padding-bottom: 8px; }
 
-.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; min-height: 32px; padding: 2px; border-radius: var(--radius-sm); background: var(--color-fill); box-shadow: inset 0 0 0 .5px var(--color-hairline-strong); }
-.seg-opt { position: relative; z-index: 1; display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0 10px 0; font-size: var(--text-footnote); color: var(--color-ink-muted); white-space: nowrap; }
-.seg-opt::after { position: absolute; inset: 6px 0; height: 32px; content: ''; }
-.seg-opt[aria-checked='true'] { color: var(--color-ink); }
+.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-template-rows: 30px; grid-auto-columns: minmax(0, 1fr); align-items: center; min-width: 0; padding: 2px; border-radius: var(--radius-sm); background: var(--color-fill); box-shadow: inset 0 0 0 .5px var(--color-hairline-strong); }
+.seg-opt { position: relative; z-index: 1; display: grid; min-height: 44px; place-items: center; font-size: var(--text-footnote); color: var(--color-ink-muted); white-space: nowrap; cursor: pointer; }
+.seg-opt:has(:checked) { color: var(--color-accent-ink); font-weight: 500; }
+.seg-opt:has([value='serif']) { font: 500 15px var(--font-serif); padding-top: 3px; }
+.seg-opt:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: -5px; border-radius: var(--radius-md); }
 .seg .seg-ind { position: absolute; top: 2px; bottom: 2px; left: 2px; z-index: 0; width: calc((100% - 4px) / var(--n, 3)); border-radius: 6px; background: var(--color-surface-raised); box-shadow: 0 0 0 .5px var(--color-hairline-strong), 0 4px 10px rgb(0 0 0 / .22); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .2s var(--ease-standard); }
-.seg.no-anim .seg-ind { transition: none; }
+
+/* Keep the exact choice in the picker. Lift very dark accents on text and controls. */
+#app {
+  --color-accent: oklch(from var(--picked) max(.73, l) c h);
+  --color-accent-ink: var(--color-accent);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 13%, transparent);
+}
+.dark-mode { cursor: pointer; }
+.dark-mode:has(:checked) .lead svg:last-child, .dark-mode:not(:has(:checked)) .lead svg:first-child { display: none; }
+.dark-mode input { appearance: none; cursor: pointer; margin-left: auto; width: 42px; padding: 3px; border-radius: var(--radius-pill); background: var(--color-ink-ghost); }
+.dark-mode input::before { content: ''; display: block; width: 20px; height: 20px; background: var(--color-ink); border-radius: 50%; }
+.dark-mode input:checked { background: var(--color-accent); }
+.dark-mode input:checked::before { transform: translateX(16px); background: var(--color-on-ink); }
+.palette { display: flex; align-items: center; justify-content: space-between; }
+.swatch { display: grid; place-items: center; height: 44px; width: 44px; border-radius: 50%; }
+.swatch::before { content: ''; width: 26px; height: 26px; border-radius: inherit; background: var(--swatch); }
+.swatch[aria-pressed='true']::before { outline: 2px solid var(--swatch); outline-offset: 3px; }
+.picker { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; min-width: 94px; border-radius: var(--radius-sm); background: var(--color-fill); box-shadow: inset 0 0 0 1px var(--color-hairline-strong); font: 400 12px var(--font-mono); }
+.picker:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.picker svg, .reset svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.picker svg { color: var(--color-accent); }
+.palette:not(:has([aria-pressed='true'])) .picker { box-shadow: inset 0 0 0 1px var(--color-accent), inset 0 -4px 0 var(--picked); }
+.picker input, .seg-opt input, .tile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.picker input { height: 44px; top: -5px; }
+.reset { display: flex; align-items: center; gap: 7px; min-height: var(--size-touch); padding-inline: 12px; margin: 10px auto 0; border-radius: var(--radius-sm); color: var(--color-ink-muted); font-size: 14px; }
+.reset:active { background: var(--color-fill); color: var(--color-ink); }
 
 .note { width: 390px; max-width: 100%; min-height: 36px; margin: 0 auto; padding: 8px 12px; border-radius: 10px; background: rgb(0 0 0 / .3); color: rgb(255 255 255 / .88); font: 400 12px/16px var(--font-mono); }
 .note b { font-weight: 500; color: #fff; }

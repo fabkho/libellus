@@ -1,8 +1,8 @@
 html[data-idea="2"] {
-  .home-preview { margin: 20px 0 16px; }
   .room {
+    margin: 12px 0;
     overflow: hidden;
-    padding: 14px 14px 13px;
+    padding: 12px;
     border-radius: var(--radius-lg);
     background:
       radial-gradient(ellipse 32% 21% at 33% 94%, #ce754c59, transparent),
@@ -29,25 +29,24 @@ html[data-idea="2"] {
     height: 10px;
     border-radius: 50%;
     border: 1px solid currentColor;
-    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
   }
   .theme-sample[data-theme="dark"]::before { background: transparent; box-shadow: inset 4px -2px currentColor; }
   .theme-sample[data-theme="light"]::before { background: var(--color-accent); border-color: var(--color-accent); }
-  .mini-books { display: flex; gap: 6px; height: 168px; align-items: stretch; }
-  .mini-books[data-layout="list"] { flex-direction: column; justify-content: center; }
+  .mini-books { display: flex; gap: 6px; height: 110px; }
   .mini-card {
+    flex: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px 6px 8px;
+    gap: 12px;
+    padding: 12px;
     min-width: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: inset 0 0 0 .5px var(--color-hairline);
-    background: linear-gradient(100deg, color-mix(in srgb, var(--tint) 14%, transparent), transparent 62%), var(--color-surface);
+    background: linear-gradient(140deg, color-mix(in srgb, var(--tint) 23%, transparent), transparent 80%), var(--color-surface);
   }
   .jacket {
     flex: none;
-    width: 27px;
+    width: 56px;
     aspect-ratio: 27 / 40;
     border-radius: var(--radius-cover-sm);
     box-shadow: inset 2px 0 1px #0005, inset 0 0 0 .5px #fff3, 0 2px 6px #0004;
@@ -69,28 +68,13 @@ html[data-idea="2"] {
       radial-gradient(circle at 48% 34%, #f1dbc4 0 25%, transparent 26%),
       linear-gradient(23deg, #302a43 28%, var(--tint) 29% 42%, #453952 43%);
   }
-  .details { flex: 1; min-width: 0; color: var(--color-ink-muted); font: 400 11px/14px var(--font-sans); }
+  .details { flex: 1; min-width: 0; color: var(--color-ink-muted); font: 400 12px/16px var(--font-sans); }
   .details strong, .details span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .details strong { color: var(--color-ink); font: 500 15px/17px var(--font-serif); }
-  .track { height: 3px; margin-top: 5px; background: var(--color-fill-strong); border-radius: 3px; }
-  .track::before { content: ''; display: block; height: 100%; width: var(--progress); background: var(--tint); border-radius: inherit; }
-  .progress { color: var(--color-ink-muted); font: 400 11px/16px var(--font-mono); }
-
-  /* The same cover and progress become the expanded face in either gallery. */
-  .mini-books:not([data-layout="list"]) .mini-card {
-    position: relative;
-    flex: 1;
-    padding: 14px;
-    border-radius: var(--radius-md);
-    background: linear-gradient(140deg, color-mix(in srgb, var(--tint) 23%, transparent), transparent 80%), var(--color-surface);
-  }
-  .mini-books:not([data-layout="list"]) {
-    .jacket { width: 32%; }
-    .details strong { font-size: 19px; line-height: 24px; }
-    .details span { font-size: 12px; line-height: 16px; }
-    .track { margin: 14px 0 22px; height: 4px; }
-    .progress { position: absolute; bottom: 40px; right: 14px; }
-  }
+  .details strong { color: var(--color-ink); font: 500 19px/23px var(--font-serif); }
+  .mini-books[data-titles="sans"] :is(strong, .spine span) { font: 500 15px/23px var(--font-sans); }
+  .track { height: 4px; margin: 9px 0 3px; background: var(--color-fill-strong); border-radius: 3px; }
+  .track::before { content: ''; display: block; height: 100%; width: var(--progress); background: var(--color-accent); border-radius: inherit; }
+  .progress { color: var(--color-accent); font: 400 11px/16px var(--font-mono); }
   .spine {
     display: grid;
     place-items: center;
@@ -105,9 +89,8 @@ html[data-idea="2"] {
     position: relative;
     align-items: center;
     padding-inline: 38px;
-    .mini-card { z-index: 1; height: 152px; box-shadow: var(--shadow-float), inset 0 0 0 1px var(--color-hairline-strong); }
-    .progress { bottom: 32px; }
-    .spine { position: absolute; width: 60px; height: 124px; border-radius: 12px; }
+    .mini-card { z-index: 1; height: 110px; box-shadow: var(--shadow-float), inset 0 0 0 1px var(--color-hairline-strong); }
+    .spine { position: absolute; width: 60px; height: 96px; border-radius: 12px; }
     .left { left: 0; justify-items: start; padding-left: 9px; transform: perspective(350px) rotateY(15deg); }
     .right { right: 0; justify-items: end; padding-right: 9px; transform: perspective(350px) rotateY(-15deg); }
   }
@@ -115,8 +98,8 @@ html[data-idea="2"] {
   .mini-dock {
     display: flex;
     width: 184px;
-    height: 36px;
-    margin: 12px auto 0;
+    height: 32px;
+    margin: 10px auto 0;
     align-items: center;
     justify-content: space-around;
     border-radius: var(--radius-pill);
@@ -132,20 +115,24 @@ html[data-idea="2"] {
     box-shadow: var(--shadow-float), inset 0 0 0 .5px #fff3;
   }
   .mini-dock[data-glass="off"] { background: var(--color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-  .mini-dock svg, .reset svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-  .mini-dock svg:not(:first-child) { color: var(--color-ink-muted); }
-  .home-preview figcaption { margin-top: 7px; color: var(--color-ink-faint); font-size: var(--text-footnote); line-height: 18px; text-align: center; }
-
-  .ui-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; min-height: 60px; padding: 0 12px; }
+  .mini-dock svg { width: 17px; height: 17px; color: var(--color-ink-muted); fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .mini-dock svg:first-child { color: var(--color-accent); }
+  .reset { margin-top: 6px; }
+  .rowgroup + .rowgroup { margin-top: 12px; }
+  .ui-row { min-height: 50px; padding: 0 12px; gap: 8px; }
   .ui-row .label { font-size: 14px; }
-  .seg { height: 36px; grid-auto-columns: minmax(0, 1fr); }
-  .seg-opt { min-height: 32px; padding: 0 2px; }
-  .seg-opt::after { inset: -6px 0; height: auto; }
+  .seg { margin-left: auto; flex: 0 1 220px; }
   .seg .seg-ind { background: #39342e; }
-  .reset { display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 10px auto 0; color: var(--color-ink-muted); font-size: 14px; }
-  @media (max-width: 375px) {
-    .ui-row { grid-template-columns: 1fr; gap: 6px; padding-block: 10px; }
-    .mini-books:not([data-layout="list"]) .mini-card { padding-inline: 8px; }
-    .mini-books:not([data-layout="list"]) .details strong { font-size: 16px; }
+  .palette { margin-left: auto; }
+  .swatch { width: 34px; }
+  .swatch::before { width: 20px; height: 20px; }
+  .picker { margin-left: 4px; }
+  @media (max-width: 384px) {
+    .accent-row { flex-wrap: wrap; gap: 0; padding-block: 8px; }
+    .palette { width: 100%; }
+    .mini-card { padding-inline: 8px; gap: 6px; }
+    .jacket { width: 28%; }
+    .details strong { font-size: 16px; }
+    .spine { flex-basis: 34px; }
   }
 }

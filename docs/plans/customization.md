@@ -29,7 +29,7 @@ All three preferences stay in localStorage on the device (no server writes, no o
 
 The page renders Glass and Reading cards from exported registries rather than hard-coded loops: `GLASS_LEVELS` (`utils/glass.ts`) and `READING_LAYOUTS` (`stores/readingLayout.ts`). Labels are localized per value (`customization.glassOption.*`, `customization.readingLayoutOption.*`). Dark mode uses the existing two-state switch and copy key `customization.theme` ("Dark mode" / "Dunkelmodus").
 
-Round-1 idea mocks (`docs/prototypes/customization/`) deliberately look further than today's production settings: they include future exploration such as System/Light/Dark theme choices and a List reading option (plus disabled Future rows in idea 3), while production ships only the two-state Dark mode switch, Glass and Accordion/Depth. No unimplemented future control ships in the app.
+The [round-1 mocks](../prototypes/customization/README.md) keep the two-state Dark mode switch, Glass and Accordion/Depth. List stays out of the picker. They compare grouped rows, a live Home preview and illustrated tiles for future options: an accent colour picker with presets, progress in pages or percent, and serif or sans-serif book titles. Those controls exist only in the mocks.
 
 ## Tests and docs
 

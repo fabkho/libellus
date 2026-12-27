@@ -1,66 +1,29 @@
-html[data-idea="1"] .intro {
-  text-wrap: pretty;
-}
-
-html[data-idea="1"] .ui-row {
-  min-height: 60px;
-  padding-block: var(--spacing-sm);
-  gap: var(--spacing-sm);
-}
-
-html[data-idea="1"] .ui-row + .ui-row::before {
-  left: calc(var(--spacing-inset) + 18px + var(--spacing-sm));
-}
-
-html[data-idea="1"] .ui-row .label {
-  flex: 1 0 min-content;
-  line-height: var(--text-body--line-height);
-  letter-spacing: var(--text-body--letter-spacing);
-}
-
-/* The track is compact; its buttons extend equally above and below it. */
-html[data-idea="1"] .seg {
-  flex: 0 1 204px;
-  min-width: 0;
-  grid-template-rows: 30px;
-  grid-auto-columns: minmax(0, 1fr);
-}
-
-/* Let the longer Home choices breathe without breaking the row label. */
-html[data-idea="1"] .ui-row:has([data-key="readingLayout"]) {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  padding-block: var(--spacing-inset) var(--spacing-md);
-  row-gap: var(--spacing-ms);
-}
-
-html[data-idea="1"] [data-key="readingLayout"] {
-  grid-column: 2;
-}
-
-html[data-idea="1"] .seg-opt {
-  padding: 0;
-  line-height: var(--text-footnote--line-height);
-  border-radius: var(--radius-sm);
-  outline-offset: -2px;
-}
-
-html[data-idea="1"] .seg-opt[aria-checked="true"] {
-  color: var(--color-accent-ink);
-  font-weight: var(--font-weight-medium);
-}
-
-html[data-idea="1"] .reset {
-  display: block;
-  margin: var(--spacing-lg) auto 0;
-  min-height: var(--size-touch);
-  padding-inline: var(--spacing-md);
-  color: var(--color-ink-muted);
-  font-size: var(--text-subhead);
-  border-radius: var(--radius-sm);
-}
-
-html[data-idea="1"] .reset:active {
-  background: var(--color-fill);
-  color: var(--color-ink);
+html[data-idea="1"] {
+  .ui-row { min-height: 64px; gap: 8px; }
+  .ui-row + .ui-row::before { left: 40px; }
+  .seg { margin-left: auto; flex: 0 1 184px; }
+  [data-key="glass"] { flex-basis: 210px; }
+  .accent-row { display: block; padding-block: 14px 10px; }
+  .accent-row .label { margin-left: 26px; }
+  .accent-row .palette { margin-top: 8px; }
+  .accent-row .label::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 16px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-accent) 50%, var(--color-accent-soft) 50%);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  .example { display: block; margin-top: 2px; color: var(--color-ink-faint); font-size: var(--text-caption); line-height: 16px; }
+  #app[data-titles="serif"] .ui-row:has([data-key="titles"]) .example { font: 500 15px/16px var(--font-serif); }
+  .reset { margin-top: 18px; }
+  @media (max-width: 364px) {
+    .ui-row .lead, .accent-row .label::before { display: none; }
+    .ui-row + .ui-row::before { left: 14px; }
+    .accent-row .label { margin: 0; }
+    .swatch::before { width: 21px; height: 21px; }
+  }
 }
