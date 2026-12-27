@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.70.2](https://github.com/fabkho/libellus/compare/v1.70.1...v1.70.2) (2026-12-27)
+
+
+### Performance
+
+* **comics:** single-pass PDF staging, instant page turns, initial spinner ([c318c9c](https://github.com/fabkho/libellus/commit/c318c9c3fe63c5c62420e07144f1966d2e12a692))
+* **comics:** single-pass staging, turn prefetch, initial loading spinner ([636f34a](https://github.com/fabkho/libellus/commit/636f34a21d4f14b56331a65f981e1a8083b72e9b))
+
 ## [1.70.1](https://github.com/fabkho/libellus/compare/v1.70.0...v1.70.1) (2026-12-27)
 
 
