@@ -33,8 +33,8 @@ const PAGES = 'M48.4 70C42 58 26 56 10 62V78C26 72 42 74 48.4 86ZM51.6 70C58 58 
 const SUN = 'M50 36.5A18.5 18.5 0 1 1 50 73.5A18.5 18.5 0 1 1 50 36.5Z'
 const SKY = 'M0 0H100V58H90C74 52 58 54 50 66C42 54 26 52 10 58H0Z'
 const splash = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 288" width="288" height="288">
-<defs><radialGradient id="g" cx="144" cy="134.6" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#efb768" stop-opacity="0.4"/><stop offset="0.4" stop-color="#efb768" stop-opacity="0.14"/><stop offset="1" stop-color="#efb768" stop-opacity="0"/></radialGradient><clipPath id="s"><path d="${SKY}"/></clipPath></defs>
-<rect width="288" height="288" fill="url(#g)"/>
+<defs><radialGradient id="gv" cx="144" cy="134.6" r="86" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#efb768" stop-opacity="0.239216"/><stop offset="0.2" stop-color="#efb768" stop-opacity="0.188235"/><stop offset="0.45" stop-color="#efb768" stop-opacity="0.109804"/><stop offset="0.7" stop-color="#efb768" stop-opacity="0.039216"/><stop offset="0.88" stop-color="#efb768" stop-opacity="0.011765"/><stop offset="1" stop-color="#efb768" stop-opacity="0"/></radialGradient><radialGradient id="gc" cx="144" cy="134.6" r="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#efb768" stop-opacity="0.4"/><stop offset="0.25" stop-color="#efb768" stop-opacity="0.258824"/><stop offset="0.55" stop-color="#efb768" stop-opacity="0.101961"/><stop offset="0.8" stop-color="#efb768" stop-opacity="0.019608"/><stop offset="1" stop-color="#efb768" stop-opacity="0"/></radialGradient><clipPath id="s"><path d="${SKY}"/></clipPath></defs>
+<rect width="288" height="288" fill="url(#gv)"/><rect width="288" height="288" fill="url(#gc)"/>
 <g transform="translate(69 52.125) scale(1.5)"><g clip-path="url(#s)"><path fill="#efb768" d="${SUN}"/></g><path fill="#f1e3c8" d="${PAGES}"/></g>
 </svg>`
 
