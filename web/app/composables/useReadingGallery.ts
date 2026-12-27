@@ -1,6 +1,6 @@
 import { addMover, durationToken, easingToken, prefersReducedMotion, progressAt } from '#layers/ui/app/utils/motion'
 import type { LibraryEntry } from '~/data/library'
-import type { ReadingLayout } from '~/stores/readingLayout'
+import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import { galleryOffset, releaseStep, unfold } from '~/utils/readingGallery'
 
 interface Drag {
@@ -19,7 +19,7 @@ interface Drag {
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 
 /** One motion clock for taps, interrupted taps and direct manipulation of the live cards. */
-export function useReadingGallery(props: { entries: readonly LibraryEntry[]; layout: ReadingLayout }) {
+export function useReadingGallery(props: { entries: readonly LibraryEntry[]; layout: ReadingGalleryLayout }) {
   const count = computed(() => props.entries.length)
   const accordion = computed(() => props.layout === 'accordion')
   const loop = computed(() => !accordion.value && count.value > 2)

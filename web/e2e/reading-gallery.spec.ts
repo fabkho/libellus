@@ -33,7 +33,8 @@ test('the owner can update and undo the selected read, then switch to Depth and 
     await expect(card.getByTestId('home.progressValue')).toHaveText('90')
 
     await page.goto('/profile/settings')
-    await page.getByTestId('profile.readingLayout.depth').click()
+    await page.getByTestId('profile.customization').click()
+    await page.getByTestId('customization.readingLayout.depth').click()
     await page.goto('/')
     await expect(gallery).toHaveAttribute('data-layout', 'depth')
     await gallery.getByTestId('home.readingPick').first().press('ArrowLeft')
@@ -45,7 +46,7 @@ test('the owner can update and undo the selected read, then switch to Depth and 
   }
 })
 
-test('another member on a device set to Depth still has the ordinary reading list', async ({ page }) => {
+test('another member on a device set to Depth gets the Depth gallery and can switch via Customization', async ({ page }) => {
   const { client } = await signedIn(page)
   const library = createLibrary(client)
   for (const title of ['Orchard', 'Moonrise']) {
@@ -54,6 +55,13 @@ test('another member on a device set to Depth still has the ordinary reading lis
   }
   await page.evaluate(() => localStorage.setItem('libellus-reading-layout', 'depth'))
   await page.reload()
-  await expect(page.getByTestId('home.update')).toHaveCount(2)
+  const gallery = page.getByTestId('home.readingGallery')
+  await expect(gallery).toHaveAttribute('data-layout', 'depth')
+  await page.goto('/profile/settings')
+  await page.getByTestId('profile.customization').click()
+  await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
+  await page.getByTestId('customization.readingLayout.list').click()
+  await page.goto('/')
   await expect(page.getByTestId('home.readingGallery')).toHaveCount(0)
+  await expect(page.getByTestId('home.update')).toHaveCount(2)
 })

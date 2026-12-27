@@ -113,7 +113,7 @@ palette, radii, shadows, type scale and easings are switched off, so only tokens
 | surfaceRaised | `bg-surface-raised` | `#fbf9f5` | `#171512` | Cards, the search palette, the Profile's hero ring |
 | surfaceSheet | `bg-surface-sheet` | `#fbf9f5` | `#1b1815` | Bottom sheets |
 | surfaceStage | `bg-surface-stage` | `#1a1714` | `#000` | Behind a page that steps back |
-| glass | `glass` utility | paper 62 % | room 58 % | Floating chrome, blurred (the owner's Glass setting: Strong is this; Medium thins the blur and firms the tint; Off is solid `surfaceSheet`) |
+| glass | `glass` utility | paper 62 % | room 58 % | Floating chrome, blurred (the public Glass setting in Customization: Strong is this; Medium thins the blur and firms the tint; Off is solid `surfaceSheet`) |
 | fill / fillStrong | `bg-fill`, `bg-fill-strong` | ink 5 % / 8.5 % | cream 5.5 % / 10 % | Grouped rows, the avatar, code cells / quiet buttons, pressed rows |
 | hairline / hairlineStrong | `border-hairline`, `edge-faint` / `edge` | ink 10 % / 17 % | cream 8.5 % / 16 % | Dividers, card edges / chrome edges, outlines |
 | ink | `text-ink`, `bg-ink` | `#1c1915` | `#eee7dc` | Text, icons, the primary button |
@@ -275,11 +275,12 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
 - **Settings** (`pages/profile/settings.vue`): one pushed page from the Profile's gear, with a large
   title and a short intro. **Friends** holds Your friends, People, the follow link, Privacy and the
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
-  Photo, Name, Dark mode, Language, Ebooks, Import books, Install app, Check for new version and
-  Contact. The owner-only **Owner** group (Errors, Waitlist, Feedback, Glass) is omitted for everyone
-  else. Sign out and Delete account stand in a separate end group, then Version · What's new. The
-  existing rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading
-  sections and legal line.
+  Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
+  **Customization** (every signed-in member) holds Theme, Glass and Reading cards on its own pushed
+  page. The owner-only **Owner** group (Errors, Waitlist, Feedback) is omitted for everyone else.
+  Sign out and Delete account stand in a separate end group, then Version · What's new. The existing
+  rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading sections and
+  legal line.
 - **Ebooks on this device** (`pages/ebooks.vue`, #131): pushed from the Settings Account group and
   opened by a share of EPUB files. The large title and one muted sentence (the files never leave the
   device), then, after a share or a scan, a raised card like the Profile's: the eyebrow (*Shared*,

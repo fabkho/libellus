@@ -2,9 +2,12 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   THEME_KEY,
+  THEME_PREFERENCES,
   applyPreference,
   nextPreference,
+  optionFromPreference,
   parsePreference,
+  preferenceFromOption,
   readPreference,
   resolveTheme,
   themeBootScript,
@@ -14,8 +17,9 @@ import {
 } from '@/utils/theme'
 
 /**
- * The theme rule (issue #1 story 70, docs/DESIGN.md Themes): follow the device
- * until the first tap, which stores the opposite of what is showing; flip after.
+ * The theme rule (issue #1 story 70, docs/DESIGN.md Themes): System follows the
+ * device (no stored preference), Light and Dark store the choice. The old
+ * switch's first tap flipped to the opposite, and nextPreference stays.
  */
 const COLORS = { light: '#f4f0e9', dark: '#0e0c0a' }
 
@@ -25,6 +29,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
     items,
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
   }
 }
 
@@ -89,12 +94,27 @@ describe('the switch', () => {
     expect(seen).toEqual(['light', 'dark', 'light', 'dark'])
   })
 
-  it('persists the choice on the device and reads it back', () => {
+  it('persists the choice on the device, clears it for System, and reads it back', () => {
     const storage = memoryStorage()
     expect(readPreference(storage)).toBeNull()
     writePreference(storage, 'dark')
     expect(storage.items.get(THEME_KEY)).toBe('dark')
     expect(readPreference(storage)).toBe('dark')
+    writePreference(storage, 'light')
+    expect(readPreference(storage)).toBe('light')
+    writePreference(storage, null)
+    expect(storage.items.has(THEME_KEY)).toBe(false)
+    expect(readPreference(storage)).toBeNull()
+  })
+
+  it('offers System, Light and Dark and maps System to no preference', () => {
+    expect(THEME_PREFERENCES).toEqual(['system', 'light', 'dark'])
+    expect(preferenceFromOption('system')).toBeNull()
+    expect(preferenceFromOption('light')).toBe('light')
+    expect(preferenceFromOption('dark')).toBe('dark')
+    expect(optionFromPreference(null)).toBe('system')
+    expect(optionFromPreference('light')).toBe('light')
+    expect(optionFromPreference('dark')).toBe('dark')
   })
 
   it('keeps working when storage refuses', () => {
@@ -105,9 +125,13 @@ describe('the switch', () => {
       setItem: () => {
         throw new Error('blocked')
       },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
     }
     expect(readPreference(broken)).toBeNull()
     expect(() => writePreference(broken, 'light')).not.toThrow()
+    expect(() => writePreference(broken, null)).not.toThrow()
   })
 
   it('is kept when signing out clears the libellus. keys', () => {

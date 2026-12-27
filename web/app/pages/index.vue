@@ -10,7 +10,7 @@ import { useLibraryStore } from '~/stores/library'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { useSessionStore } from '~/stores/session'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
-import { useReadingLayoutStore } from '~/stores/readingLayout'
+import { useReadingLayoutStore, type ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { LibraryEntry } from '~/data/library'
 import { isoDay } from '~/utils/dates'
 
@@ -41,6 +41,8 @@ function togetherFor(entry: LibraryEntry) {
 // Home is in the background (a Start on the book page arrives when she is back).
 const reading = useSettled(() => library.reading)
 const cards = useReadingLayoutStore()
+// The gallery only draws Accordion and Depth; `list` keeps the ordinary ReadingCard rows below.
+const galleryLayout = computed<ReadingGalleryLayout>(() => (cards.layout === 'list' ? 'accordion' : cards.layout))
 const wantToRead = useSettled(() => library.wantToRead)
 const readInYear = useSettled(() => library.readInYear)
 // Followed members who read, or want, the same Books (circle_reading / circle_want), by her Book's id.
@@ -103,9 +105,9 @@ watch(
         <span v-if="reading.length" class="eyebrow text-ink-faint" data-testid="home.readingCount">{{ reading.length }}</span>
       </div>
       <LazyHomeReadingGallery
-        v-if="cards.enabled && reading.length > 1"
+        v-if="cards.layout !== 'list' && reading.length > 1"
         :entries="reading"
-        :layout="cards.layout"
+        :layout="galleryLayout"
         :friends="friendsReading"
         @together="togetherFor"
       />

@@ -173,7 +173,34 @@
     "title": "Einstellungen",
     "back": "Zurück",
     "intro": "Deine Freunde, was du teilst, und dein Konto.",
-    "owner": "Inhaber"
+    "owner": "Inhaber",
+    "customizationHeading": "Anpassung"
+  },
+  "customization": {
+    "title": "Anpassung",
+    "back": "Zurück",
+    "intro": "Darstellung und Lesekarten, auf diesem Gerät gespeichert.",
+    "appearance": "Darstellung",
+    "home": "Startseite",
+    "theme": "Design",
+    "themeOption": {
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "glass": "Glas",
+    "glassOption": {
+      "strong": "Stark",
+      "medium": "Mittel",
+      "off": "Aus"
+    },
+    "readingLayout": "Lesekarten",
+    "readingLayoutOption": {
+      "list": "Liste",
+      "accordion": "Akkordeon",
+      "depth": "Tiefe"
+    },
+    "reset": "Auf Standard zurücksetzen"
   },
   "readingGoal": {
     "title": "Leseziele",
@@ -274,19 +301,7 @@
     },
     "account": {
       "title": "Konto",
-      "theme": "Dunkelmodus",
-      "readingLayout": "Lesekarten",
-      "layout": {
-        "accordion": "Akkordeon",
-        "depth": "Tiefe"
-      },
-      "glass": "Glas",
       "friendsTab": "Freunde-Tab",
-      "glassLevel": {
-        "strong": "Stark",
-        "medium": "Mittel",
-        "off": "Aus"
-      },
       "install": "App installieren",
       "signOut": "Abmelden",
       "delete": "Konto löschen",

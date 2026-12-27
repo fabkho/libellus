@@ -173,7 +173,34 @@
     "title": "Settings",
     "back": "Back",
     "intro": "Your friends, what you share, and your account.",
-    "owner": "Owner"
+    "owner": "Owner",
+    "customizationHeading": "Customization"
+  },
+  "customization": {
+    "title": "Customization",
+    "back": "Back",
+    "intro": "Appearance and reading cards, kept on this device.",
+    "appearance": "Appearance",
+    "home": "Home",
+    "theme": "Theme",
+    "themeOption": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "glass": "Glass",
+    "glassOption": {
+      "strong": "Strong",
+      "medium": "Medium",
+      "off": "Off"
+    },
+    "readingLayout": "Reading cards",
+    "readingLayoutOption": {
+      "list": "List",
+      "accordion": "Accordion",
+      "depth": "Depth"
+    },
+    "reset": "Reset to defaults"
   },
   "readingGoal": {
     "title": "Reading goals",
@@ -274,19 +301,7 @@
     },
     "account": {
       "title": "Account",
-      "theme": "Dark mode",
-      "readingLayout": "Reading cards",
-      "layout": {
-        "accordion": "Accordion",
-        "depth": "Depth"
-      },
-      "glass": "Glass",
       "friendsTab": "Friends tab",
-      "glassLevel": {
-        "strong": "Strong",
-        "medium": "Medium",
-        "off": "Off"
-      },
       "install": "Install app",
       "signOut": "Sign out",
       "delete": "Delete account",
