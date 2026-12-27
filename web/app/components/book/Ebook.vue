@@ -60,7 +60,7 @@ const adding = computed(() => mine.value && ebooks.busy?.source === 'picker')
 const failed = computed(() => {
   const code = ebooks.error
   if (!mine.value || !code) return null
-  if (code === 'not_epub' || code === 'storage') return { key: `ebooks.error.${code}` }
+  if (code === 'not_epub' || code === 'storage' || code === 'storage_unavailable') return { key: `ebooks.error.${code}` }
   return { key: comicErrorKey(code) }
 })
 

@@ -1619,6 +1619,7 @@
     "error": {
       "not_epub": "Diese Datei ist kein EPUB.",
       "storage": "Das E-Book konnte auf diesem Gerät nicht gespeichert werden. Gib etwas Speicherplatz frei und versuch es nochmal.",
+      "storage_unavailable": "Dieser Browser kann keine Dateien auf diesem Gerät speichern.",
       "folder": "BetterReads konnte den Ordner nicht lesen. Tippe auf „Scannen“ und erlaube den Zugriff, oder wähle den Ordner nochmal."
     },
     "pdfName": "PDF",

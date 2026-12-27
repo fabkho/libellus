@@ -1,4 +1,5 @@
 import { comicError } from './comic'
+import { storageUnavailableError } from './files'
 import type { ComicObjectWriter, OpenComicObjectWriter } from './comicStage'
 
 /**
@@ -30,7 +31,12 @@ export function createOpfsComicWriter(root: () => Promise<FileSystemDirectoryHan
   return async (path, { chunkSize }) => {
     if (!isWorkerContext()) throw comicError('unavailable', 'comic staging writer is worker-only')
     const { dirs, name } = split(path)
-    let dir = await root()
+    let dir: FileSystemDirectoryHandle
+    try {
+      dir = await root()
+    } catch (error) {
+      throw storageUnavailableError(error)
+    }
     for (const part of dirs) dir = await dir.getDirectoryHandle(part, { create: true })
     const file = await dir.getFileHandle(name, { create: true })
     const syncCapable = 'createSyncAccessHandle' in file && typeof (file as unknown as { createSyncAccessHandle?: unknown }).createSyncAccessHandle === 'function'

@@ -11,7 +11,7 @@ import {
   type EbookSource,
   type Ebooks,
 } from '~/data/ebooks/ebooks'
-import { memberDir, memoryFiles, opfsFiles, type EbookFiles } from '~/data/ebooks/files'
+import { memberDir, memoryFiles, opfsAvailable, opfsFiles, type EbookFiles } from '~/data/ebooks/files'
 import { firstEbookLinked, hasOpenableEbook } from '~/data/reader/prefetch'
 import { discardShared, pendingShare, readShared, type PendingShare } from '~/data/ebooks/shared'
 import {
@@ -54,6 +54,7 @@ import type { DocumentManifest, FormatAdapter, LocalBytes, LocalImageSet, PageDo
 import { detectLocalFormat, isComicLocalFormat, imageSetNoticeKey } from '~/data/reader/comicFormat'
 import type { LocalFormat } from '~/data/reader/comicFormat'
 import { imageSetHandlesForSizes, imageSetOpenInput, imageSetNameOf, isIgnoredImageSetPath } from '~/data/reader/comicImageSet'
+import { ComicAssetsError, cachedComicReadiness, comicLoaderFailureState } from '~/data/reader/offlineReadiness'
 
 /** Where a report came from: a share, a scan of the folder. */
 export type ReportSource = Extract<EbookSource, 'share' | 'folder'>
@@ -91,6 +92,7 @@ export type EbooksError =
   | ReaderErrorCode
   | 'cold_offline'
   | 'missing_assets'
+  | 'missing_copy'
   | 'update_required'
   | 'storage_unavailable'
 
@@ -254,20 +256,26 @@ export const useEbooksStore = defineStore('ebooks', () => {
   }
 
   let repository: { memberId: string; ebooks: Ebooks } | null = null
-  function repo(): Ebooks | null {
+  async function repo(): Promise<Ebooks | null> {
     const memberId = session.member?.id
     if (!supported || !memberId) return null
-    if (repository?.memberId !== memberId) {
-      const files = typeof navigator.storage?.getDirectory === 'function' ? opfsFiles() : memoryFiles()
-      repository = {
+    if (repository?.memberId === memberId) return repository.ebooks
+    const useOpfs = await opfsAvailable()
+    if (session.member?.id !== memberId) return null
+    if (repository?.memberId === memberId) return repository.ebooks
+    const dir = memberDir(memberId)
+    const files = useOpfs ? opfsFiles() : memoryFiles()
+    const ingest = useOpfs
+      ? workerIngest(dir)
+      : (file: Blob) => import('~/data/ebooks/ingest').then(({ ingestEbook }) => ingestEbook(file, { dir, files }))
+    repository = {
+      memberId,
+      ebooks: createEbooks({
         memberId,
-        ebooks: createEbooks({
-          memberId,
-          records: typeof indexedDB === 'undefined' ? memoryEbookRecords() : indexedDbEbookRecords(indexedDB),
-          files,
-          ingest: workerIngest(memberDir(memberId)),
-        }),
-      }
+        records: typeof indexedDB === 'undefined' ? memoryEbookRecords() : indexedDbEbookRecords(indexedDB),
+        files,
+        ingest,
+      }),
     }
     return repository.ebooks
   }
@@ -368,6 +376,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
     if (!supported) return null
     const memberId = session.member?.id
     if (!memberId) return null
+    if (!(await opfsAvailable())) return null
+    if (session.member?.id !== memberId) return null
     if (comicRepository?.memberId === memberId) return comicRepository.promise
     if (comicRepository) await teardownComicRepository(session.member ? 'owner_switch' : 'signed_out')
     const promise = buildComicRepository(memberId)
@@ -388,13 +398,27 @@ export const useEbooksStore = defineStore('ebooks', () => {
       comicReadinessState.set(record.id, { state: 'unsupported', copyPresent: present, offlineReady: false })
       return
     }
+    const online = isOnline()
+    const update = (readiness: ReaderReadiness) => {
+      if (session.member?.id && comicRecords.value.some((item) => item.id === record.id)) comicReadinessState.set(record.id, readiness)
+    }
+    if (!(await opfsAvailable())) {
+      update({ state: 'storage_unavailable', copyPresent: present, offlineReady: false })
+      return
+    }
+    // Always-precached eviction check first: the lazy manifest/loader chunk may be gone offline.
+    const fast = await cachedComicReadiness(record.format, { copyPresent: present, online })
+    if (fast.definitive) {
+      update(fast.readiness)
+      return
+    }
     try {
       const { readComicReadiness } = await import('~/utils/comicChunks')
-      const readiness = await readComicReadiness(record.format, { copyPresent: present, online: isOnline() })
-      if (session.member?.id && comicRecords.value.some((item) => item.id === record.id)) comicReadinessState.set(record.id, readiness)
+      const readiness = await readComicReadiness(record.format, { copyPresent: present, online })
+      update(readiness)
     } catch {
-      const readiness: ReaderReadiness = present ? { state: 'missing_assets', copyPresent: true, offlineReady: false } : { state: 'missing_copy', copyPresent: false, offlineReady: false }
-      comicReadinessState.set(record.id, readiness)
+      const state = await comicLoaderFailureState(record.format, { copyPresent: present, online })
+      update({ state, copyPresent: present, offlineReady: false })
     }
   }
 
@@ -407,7 +431,15 @@ export const useEbooksStore = defineStore('ebooks', () => {
     } catch {
       return
     }
-    if (!repo || memberId !== session.member?.id) return
+    if (!repo || memberId !== session.member?.id) {
+      if (!repo && memberId === session.member?.id && comicRecords.value.length) {
+        for (const record of comicRecords.value) {
+          if (record.state === 'ignored') continue
+          comicReadinessState.set(record.id, { state: 'storage_unavailable', copyPresent: !comicMissing.value.has(record.id), offlineReady: false })
+        }
+      }
+      return
+    }
     const [list, gone] = await Promise.all([repo.library.list(), repo.library.missing()])
     if (memberId !== session.member?.id) return
     comicRecords.value = list
@@ -426,7 +458,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
    */
   function load(): Promise<void> {
     const read = async () => {
-      const ebooks = repo()
+      const ebooks = await repo()
       const memberId = session.member?.id
       const [list, picked] = ebooks ? await Promise.all([ebooks.list(), ebooks.folder()]) : [[], null] as const
       const gone = ebooks ? await ebooks.missing(list) : new Set<string>()
@@ -484,9 +516,14 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** Reads the D1 stored manifest for a comic copy (bounded, validated against the record identity). */
   async function comicManifestOf(record: ComicRecord): Promise<DocumentManifest> {
     const repo = await comicRepo()
-    if (!repo) throw comicError('unavailable')
+    if (!repo) throw comicError('storage_unavailable')
     if (!record.indexPath) throw comicError('corrupt')
-    const file = await repo.files.read(record.indexPath)
+    let file: File | null
+    try {
+      file = await repo.files.read(record.indexPath)
+    } catch (failure) {
+      throw classifyComicError(failure, 'unavailable')
+    }
     if (!file) throw comicError('missing_assets')
     let parsed: { version?: number; identity?: { sha256?: string; size?: number; orderVersion?: number }; manifest?: DocumentManifest } | null = null
     try {
@@ -506,16 +543,34 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** Opens the bounded page document for a linked copy through B1's lazy format loader and the format adapter (PDF, CBZ, images). */
   async function openComicDocument(record: ComicRecord): Promise<PageDocument> {
     const repo = await comicRepo()
-    if (!repo) throw comicError('unavailable')
+    if (!repo) throw comicError('storage_unavailable')
     const token = repo.fence.capture()
     if (!token) throw comicError('canceled')
     const format = record.format
     if (!isComicLocalFormat(format)) throw comicError('unsupported')
     const manifest = await comicManifestOf(record)
     const bytes = repo.library.localBytes(record)
-    const { loadComicFormat, comicAssetMap } = await import('~/utils/comicChunks')
-    const module = await loadComicFormat<ComicAdapterModule>(format, { signal: token.signal })
-    const context = { limits: resolveReaderLimits(), signal: token.signal, assets: comicAssetMap(format) }
+    const online = isOnline()
+    const fast = await cachedComicReadiness(format, { copyPresent: true, online })
+    if (fast.definitive && (fast.readiness.state === 'cold_offline' || fast.readiness.state === 'storage_unavailable' || fast.readiness.state === 'missing_copy')) {
+      throw new ComicAssetsError(fast.readiness.state)
+    }
+    let chunks: typeof import('~/utils/comicChunks')
+    try {
+      chunks = await import('~/utils/comicChunks')
+    } catch {
+      const state = await comicLoaderFailureState(format, { copyPresent: true, online })
+      throw new ComicAssetsError(state)
+    }
+    let module: ComicAdapterModule
+    try {
+      module = await chunks.loadComicFormat<ComicAdapterModule>(format, { signal: token.signal })
+    } catch (failure) {
+      if (failure instanceof ComicAssetsError || (failure as { name?: string } | null)?.name === 'ReaderError') throw failure
+      const state = await comicLoaderFailureState(format, { copyPresent: true, online })
+      throw new ComicAssetsError(state)
+    }
+    const context = { limits: resolveReaderLimits(), signal: token.signal, assets: chunks.comicAssetMap(format) }
     if (format === 'images') {
       if (!module.imageSetAdapter || !module.imageSetOrderFrame) throw comicError('unsupported')
       let input: LocalImageSet
@@ -542,7 +597,20 @@ export const useEbooksStore = defineStore('ebooks', () => {
     comicPrepareBusy.value = record.id
     comicPrepareError.value = null
     try {
-      const { ensureComicAssets } = await import('~/utils/comicChunks')
+      if (!(await opfsAvailable())) {
+        comicPrepareError.value = 'storage_unavailable'
+        await refreshComicReadiness(record)
+        return false
+      }
+      let ensureComicAssets: typeof import('~/utils/comicChunks')['ensureComicAssets']
+      try {
+        ;({ ensureComicAssets } = await import('~/utils/comicChunks'))
+      } catch {
+        const state = await comicLoaderFailureState(record.format, { copyPresent: !comicMissing.value.has(record.id), online: isOnline() })
+        comicPrepareError.value = state
+        await refreshComicReadiness(record)
+        return false
+      }
       await ensureComicAssets(record.format)
       await refreshComicReadiness(record)
       return true
@@ -598,7 +666,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   }
 
   async function takeIn(files: readonly File[], source: ReportSource): Promise<EbookReport | null> {
-    const ebooks = repo()
+    const ebooks = await repo()
     if (!ebooks || !files.length) return null
     busy.value = { source, done: 0, total: files.length }
     try {
@@ -643,7 +711,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
    */
   async function takeShared(id: string): Promise<EbookReport | null> {
     const cache = await sharedCache()
-    if (!cache || !repo()) return null
+    if (!cache || !(await repo())) return null
     const files = await readShared(cache, id)
     const done = files.length ? await addFiles(files, 'share') : null
     if (done || !files.length) await discardShared(cache, { only: id })
@@ -691,7 +759,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       pickImageSet([file], entry)
       return false
     }
-    const ebooks = repo()
+    const ebooks = await repo()
     if (!ebooks) return false
     error.value = null
     pickedFor.value = entry.id
@@ -748,9 +816,24 @@ export const useEbooksStore = defineStore('ebooks', () => {
     }
   }
 
+  async function comicChunksFor(format: ComicImportFormat): Promise<typeof import('~/utils/comicChunks')> {
+    try {
+      return await import('~/utils/comicChunks')
+    } catch {
+      const state = await comicLoaderFailureState(format, { copyPresent: true, online: isOnline() })
+      throw new ComicAssetsError(state)
+    }
+  }
+
   async function comicModuleFor(format: ComicImportFormat, signal: AbortSignal): Promise<ComicAdapterModule> {
-    const { loadComicFormat } = await import('~/utils/comicChunks')
-    return loadComicFormat<ComicAdapterModule>(format, { signal })
+    const chunks = await comicChunksFor(format)
+    try {
+      return await chunks.loadComicFormat<ComicAdapterModule>(format, { signal })
+    } catch (failure) {
+      if (failure instanceof ComicAssetsError || (failure as { name?: string } | null)?.name === 'ReaderError') throw failure
+      const state = await comicLoaderFailureState(format, { copyPresent: true, online: isOnline() })
+      throw new ComicAssetsError(state)
+    }
   }
 
   /**
@@ -770,7 +853,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     try {
       repo = await comicRepo()
       if (!repo) {
-        error.value = 'unavailable'
+        error.value = 'storage_unavailable'
         return false
       }
       const token = repo.fence.capture()
@@ -779,12 +862,12 @@ export const useEbooksStore = defineStore('ebooks', () => {
         return false
       }
       const limits = resolveReaderLimits()
-      const { comicAssetMap } = await import('~/utils/comicChunks')
+      const chunks = await comicChunksFor(format)
       const module = await comicModuleFor(format, token.signal)
       const adapter = (format === 'cbz' ? (module.cbzAdapter ?? module.default) : (module.pdfAdapter ?? module.default)) as FormatAdapter<LocalBytes> | undefined
       if (!adapter) throw comicError('unsupported')
       const bytes = fileBytes(file, null)
-      const context = { limits, signal: token.signal, assets: comicAssetMap(format) }
+      const context = { limits, signal: token.signal, assets: chunks.comicAssetMap(format) }
       // PDF keeps the structural detect (and its refusal); CBZ classification/inspect refuses EPUB and unsupported containers.
       if (format === 'pdf' && adapter.detect && !(await adapter.detect(bytes, context))) throw comicError('corrupt')
       const manifest = await adapter.inspect(bytes, context)
@@ -904,11 +987,11 @@ export const useEbooksStore = defineStore('ebooks', () => {
     try {
       if (!count) throw comicError('unsupported')
       repo = await comicRepo()
-      if (!repo) return { ok: false, noticeKey: comicErrorKeyFor('unavailable') }
+      if (!repo) return { ok: false, noticeKey: comicErrorKeyFor('storage_unavailable') }
       const token = repo.fence.capture()
       if (!token) return { ok: false, noticeKey: comicErrorKeyFor('canceled') }
       const limits = resolveReaderLimits()
-      const { comicAssetMap } = await import('~/utils/comicChunks')
+      const chunks = await comicChunksFor('images')
       const module = await comicModuleFor('images', token.signal)
       maxImages = module.IMAGE_SET_MAX_IMAGES
       maxTotalBytes = Math.min(module.IMAGE_SET_MAX_TOTAL_BYTES ?? limits.maxFileBytes, limits.maxFileBytes)
@@ -928,7 +1011,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
           nameHint: item.name,
         })),
       }
-      const context = { limits, signal: token.signal, assets: comicAssetMap('images') }
+      const context = { limits, signal: token.signal, assets: chunks.comicAssetMap('images') }
       const manifest = await adapter.inspect(input, context)
       if (
         manifest.format !== 'images' ||
@@ -1099,7 +1182,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       await refresh()
       return
     }
-    const ebooks = repo()
+    const ebooks = await repo()
     if (!ebooks) return
     await ebooks.link(record, entry)
     choosing.value = null
@@ -1121,7 +1204,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       await load()
       return
     }
-    const ebooks = repo()
+    const ebooks = await repo()
     if (!ebooks) return
     await ebooks.unlink(record)
     revoke(record.id)
@@ -1143,7 +1226,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       await load()
       return
     }
-    const ebooks = repo()
+    const ebooks = await repo()
     if (!ebooks) return
     await ebooks.ignore(record)
     await load()
@@ -1177,7 +1260,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   async function sought(): Promise<EbookRecord | null> {
     const record = finding.value
     if (!record || isComicFile(record)) return null
-    return (await repo()?.list())?.find((r) => r.id === record.id && r.state === 'unlinked') ?? null
+    return (await (await repo())?.list() ?? []).find((r) => r.id === record.id && r.state === 'unlinked') ?? null
   }
 
   /**
@@ -1279,7 +1362,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   /** Undo: the file waits again as it did before the link. */
   async function undoLink() {
     const undo = linkUndo.value
-    const ebooks = repo()
+    const ebooks = await repo()
     clearTimeout(undoTimer)
     linkUndo.value = null
     if (!undo?.before || !ebooks) return
@@ -1297,10 +1380,10 @@ export const useEbooksStore = defineStore('ebooks', () => {
         const sought = Date.now() - findingSince < FIND_WINDOW_MS ? finding.value : null
         finding.value = null
         // As it is now: ignored or linked meanwhile, it is not hers to link any more.
-        const record = sought ? (await repo()?.list())?.find((r) => r.id === sought.id && r.state === 'unlinked') : null
+        const record = sought ? ((await (await repo())?.list() ?? []).find((r) => r.id === sought.id && r.state === 'unlinked') ?? null) : null
         if (record) await link(record, entry as LibraryEntry)
         else if (waiting.value.length) {
-          await repo()?.rematch(await entries())
+          await (await repo())?.rematch(await entries())
           await refresh()
         }
       })
@@ -1308,7 +1391,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     if (name === 'editionChanged') {
       const entry = args[0] as LibraryEntry
       after(async () => {
-        await repo()?.followEdition(entry)
+        await (await repo())?.followEdition(entry)
         await load()
       })
     }
@@ -1318,7 +1401,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
 
   /** The linked file itself, for the reader (#131 phase 2); null when the copy is gone. */
   async function fileOf(record: EbookRecord): Promise<File | null> {
-    return (await repo()?.read(record)) ?? null
+    return (await (await repo())?.read(record)) ?? null
   }
 
   /** Object URLs of the files' own cover images, made once per file (EPUB covers, local comic previews). */
@@ -1340,8 +1423,11 @@ export const useEbooksStore = defineStore('ebooks', () => {
       return null
     }
     void repo()
-      ?.cover(record as EbookRecord)
-      .then((blob) => blob && coverUrls.set(record.id, URL.createObjectURL(blob)))
+      .then(async (ebooks) => {
+        const blob = ebooks ? await ebooks.cover(record as EbookRecord) : null
+        if (blob) coverUrls.set(record.id, URL.createObjectURL(blob))
+      })
+      .catch(() => undefined)
     return null
   }
   function revoke(id: string) {
@@ -1354,7 +1440,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
 
   /** Picks the ebook folder (the platform's folder picker, then its permission dialog). Null when she cancelled. */
   async function pickFolder(): Promise<EbookFolder | null> {
-    const ebooks = repo()
+    const ebooks = await repo()
     const picker = (window as { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker
     if (!ebooks || !picker) return null
     error.value = null
@@ -1381,7 +1467,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
    * Where the handle cannot be stored (a stand-in), `handle` is the folder itself.
    */
   async function scan(handle?: FileSystemDirectoryHandle): Promise<EbookReport | null> {
-    const ebooks = repo()
+    const ebooks = await repo()
     const root = (handle ?? folder.value?.handle) as PermissionHandle | undefined
     if (!ebooks || !root || busy.value) return null
     error.value = null
@@ -1490,7 +1576,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     () => sync.pending,
     async (now, before) => {
       if (now !== 0 || !before || !waiting.value.length) return
-      await repo()?.rematch(await entries())
+      await (await repo())?.rematch(await entries())
       await refresh()
     },
   )
