@@ -227,6 +227,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
     readonly detachFence: () => void
   }
   let comicRepository: { memberId: string; promise: Promise<ComicRepository> } | null = null
+  let comicTeardown: Promise<void> | null = null
+  let deviceForgetting = false
 
   const linked = computed<LocalFile[]>(() => [...records.value.filter((record) => record.state === 'linked'), ...comicRecords.value.filter((record) => record.state === 'linked')])
   const waiting = computed<LocalFile[]>(() => [...records.value.filter((record) => record.state === 'unlinked'), ...comicRecords.value.filter((record) => record.state === 'unlinked')])
@@ -324,70 +326,123 @@ export const useEbooksStore = defineStore('ebooks', () => {
     pendingImageSet.value = null
   }
 
-  async function teardownComicRepository(reason: 'owner_switch' | 'signed_out') {
+  function teardownComicRepository(reason: 'owner_switch' | 'signed_out'): Promise<void> {
     const existing = comicRepository
     comicRepository = null
     resetComicState()
-    if (!existing) return
-    try {
-      const repo = await existing.promise
-      repo.detachFence()
-      await repo.hooks.disposeAll().catch(() => undefined)
-      const storage = comicStorage()
-      const marker = readComicSessionMarker(storage)
-      if (marker?.memberId === existing.memberId) await repo.fence.forget(reason)
-      else await repo.fence.handleStorageEvent(null)
-      await repo.library.cleanup().catch(() => undefined)
-      repo.db.close?.()
-    } catch {
-      // failed startup or already closed
+    const previous = comicTeardown
+    const run = (async () => {
+      if (previous) await previous.catch(() => undefined)
+      if (!existing) return
+      let repo: ComicRepository | null = null
+      try {
+        repo = await existing.promise
+        repo.detachFence()
+        await repo.hooks.disposeAll().catch(() => undefined)
+        const storage = comicStorage()
+        const marker = readComicSessionMarker(storage)
+        if (marker?.memberId === existing.memberId) await repo.fence.forget(reason)
+        else await repo.fence.handleStorageEvent(null)
+        await repo.library.cleanup().catch(() => undefined)
+      } catch {
+        // failed startup or already closed
+      } finally {
+        if (repo) {
+          try {
+            await repo.db.close?.()
+          } catch {
+            // already closed
+          }
+        }
+      }
+    })()
+    comicTeardown = run
+    void run
+      .finally(() => {
+        if (comicTeardown === run) comicTeardown = null
+      })
+      .catch(() => undefined)
+    return run
+  }
+
+  /** Stops any comic repository work and closes its database before the device forgets the member. */
+  async function prepareDeviceForget(): Promise<void> {
+    deviceForgetting = true
+    await teardownComicRepository('signed_out')
+    while (comicTeardown) {
+      const current = comicTeardown
+      await current.catch(() => undefined)
+      if (comicTeardown === current) break
     }
   }
 
   async function buildComicRepository(memberId: string): Promise<ComicRepository> {
     const files = comicFiles()
     const db = typeof indexedDB === 'undefined' ? memoryComicDb().db : createIndexedDbComicDb(indexedDB)
-    const storage = comicStorage()
-    const limits = resolveReaderLimits()
-    // Startup recovery runs before adopting a fresh marker: absent/other-member comic data is cleaned, EPUB data never.
-    await reconcileComicStartup({ db, files, storage, limits })
-    const ownerId = newComicOwnerId()
-    const hooks = createComicDisposeHooks()
-    const fence = createComicSessionFence({ storage, memberId, ownerId })
-    const library = createComicLibrary({ memberId, db, files, storage, ownerId, fence, hooks })
-    const bridge = createComicWorkerBridge()
-    const detachFence = fence.attach(typeof window !== 'undefined' ? (window as unknown as { addEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void; removeEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void }) : undefined)
-    fence.onLost(async () => {
-      await hooks.disposeAll().catch(() => undefined)
-      comicEpoch.value += 1
-      if (comicRepository?.memberId === memberId) {
-        comicRepository = null
-        resetComicState()
-        await library.cleanup().catch(() => undefined)
-        db.close?.()
+    try {
+      const storage = comicStorage()
+      const limits = resolveReaderLimits()
+      // Startup recovery runs before adopting a fresh marker: absent/other-member comic data is cleaned, EPUB data never.
+      await reconcileComicStartup({ db, files, storage, limits })
+      const ownerId = newComicOwnerId()
+      const hooks = createComicDisposeHooks()
+      const fence = createComicSessionFence({ storage, memberId, ownerId })
+      const library = createComicLibrary({ memberId, db, files, storage, ownerId, fence, hooks })
+      const bridge = createComicWorkerBridge()
+      const detachFence = fence.attach(typeof window !== 'undefined' ? (window as unknown as { addEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void; removeEventListener?: (type: string, fn: (event: { key: string | null }) => void) => void }) : undefined)
+      fence.onLost(async () => {
+        await hooks.disposeAll().catch(() => undefined)
+        comicEpoch.value += 1
+        if (comicRepository?.memberId === memberId) {
+          comicRepository = null
+          resetComicState()
+          await library.cleanup().catch(() => undefined)
+          try {
+            await db.close?.()
+          } catch {
+            // already closed
+          }
+        }
+      })
+      await library.reconcile()
+      await library.drainGc().catch(() => undefined)
+      return { memberId, db, files, storage, hooks, fence, bridge, library, detachFence }
+    } catch (failure) {
+      try {
+        await db.close?.()
+      } catch {
+        // failed open or already closed
       }
-    })
-    await library.reconcile()
-    await library.drainGc().catch(() => undefined)
-    return { memberId, db, files, storage, hooks, fence, bridge, library, detachFence }
+      throw failure
+    }
   }
 
   async function comicRepo(): Promise<ComicRepository | null> {
-    if (!supported) return null
+    if (!supported || deviceForgetting || session.isDeviceForgetPending?.()) return null
     const memberId = session.member?.id
     if (!memberId) return null
     if (!(await opfsAvailable())) return null
-    if (session.member?.id !== memberId) return null
-    if (comicRepository?.memberId === memberId) return comicRepository.promise
-    if (comicRepository) await teardownComicRepository(session.member ? 'owner_switch' : 'signed_out')
-    const promise = buildComicRepository(memberId)
-    const entry = { memberId, promise }
-    comicRepository = entry
-    try {
-      return await promise
-    } catch (failure) {
-      if (comicRepository === entry) comicRepository = null
-      throw failure
+    for (;;) {
+      if (deviceForgetting || session.isDeviceForgetPending?.() || session.member?.id !== memberId) return null
+      if (comicRepository?.memberId === memberId) return comicRepository.promise
+      if (comicRepository) {
+        await teardownComicRepository(session.member ? 'owner_switch' : 'signed_out')
+        continue
+      }
+      const activeTeardown = comicTeardown
+      if (activeTeardown) {
+        await activeTeardown.catch(() => undefined)
+        continue
+      }
+      const promise = buildComicRepository(memberId)
+      const entry = { memberId, promise }
+      comicRepository = entry
+      try {
+        return await promise
+      } catch (failure) {
+        if (comicRepository === entry) comicRepository = null
+        throw failure
+      }
     }
   }
 
@@ -424,15 +479,15 @@ export const useEbooksStore = defineStore('ebooks', () => {
 
   async function loadComics(): Promise<void> {
     const memberId = session.member?.id
-    if (!memberId) return
+    if (!memberId || deviceForgetting || session.isDeviceForgetPending?.()) return
     let repo: ComicRepository | null = null
     try {
       repo = await comicRepo()
     } catch {
       return
     }
-    if (!repo || memberId !== session.member?.id) {
-      if (!repo && memberId === session.member?.id && comicRecords.value.length) {
+    if (!repo || deviceForgetting || session.isDeviceForgetPending?.() || memberId !== session.member?.id) {
+      if (!repo && !deviceForgetting && !session.isDeviceForgetPending?.() && memberId === session.member?.id && comicRecords.value.length) {
         for (const record of comicRecords.value) {
           if (record.state === 'ignored') continue
           comicReadinessState.set(record.id, { state: 'storage_unavailable', copyPresent: !comicMissing.value.has(record.id), offlineReady: false })
@@ -441,7 +496,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
       return
     }
     const [list, gone] = await Promise.all([repo.library.list(), repo.library.missing()])
-    if (memberId !== session.member?.id) return
+    if (deviceForgetting || session.isDeviceForgetPending?.() || memberId !== session.member?.id) return
     comicRecords.value = list
     comicMissing.value = new Set(gone)
     comicLoadedRef.value = true
@@ -1624,6 +1679,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     () => session.member?.id,
     (now, before) => {
       if (now === before) return
+      if (now) deviceForgetting = false
       void teardownComicRepository(before ? (now ? 'owner_switch' : 'signed_out') : 'signed_out')
       reset()
       // Never a scan unasked (owner, #131): the page hints at Scan again instead.
@@ -1712,6 +1768,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
     openedAt,
     clearReport,
     stopFinding,
+    prepareDeviceForget,
     reset,
   }
 })

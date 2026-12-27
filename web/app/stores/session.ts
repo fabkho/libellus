@@ -10,6 +10,9 @@ import { keepCodeSent, recentCode, stepFor, whoIs, type CodeSent } from '~/utils
 import { PENDING_LINK_KEY, PENDING_LINK_KEYS } from '~/utils/pendingLink'
 import { PENDING_SIGN_IN_KEY } from '~/utils/signedOutRoute'
 
+/** Set before the first await of a device forget, so a queued ebook/comic read cannot reopen the database. */
+let deviceForgetRequested = false
+
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn'
 
 /** An address a code has been mailed to, and which screen asked for it. */
@@ -154,7 +157,10 @@ export const useSessionStore = defineStore('session', () => {
   function adopt(next: Member | null) {
     member.value = next
     status.value = next ? 'signedIn' : 'signedOut'
-    if (next) clearPending()
+    if (next) {
+      deviceForgetRequested = false
+      clearPending()
+    }
   }
 
   /** Run by the session plugin before the first route resolves. */
@@ -213,6 +219,7 @@ export const useSessionStore = defineStore('session', () => {
   async function sessionEnded() {
     // Her own sign-out or account deletion clears the device itself, after the session is over.
     if (signingOut) {
+      await prepareEbooksForget()
       adopt(null)
       return
     }
@@ -404,6 +411,14 @@ export const useSessionStore = defineStore('session', () => {
     await Promise.race([disablePush(client, port), new Promise<void>((done) => setTimeout(done, 3000))])
   }
 
+  /** Readies the ebooks/comics stores for a device forget: sets the gate synchronously, then closes and cleans the comic database. */
+  async function prepareEbooksForget(): Promise<void> {
+    if (!import.meta.client) return
+    deviceForgetRequested = true
+    const { useEbooksStore } = await import('~/stores/ebooks')
+    await useEbooksStore().prepareDeviceForget()
+  }
+
   /**
    * The device forgets the member: the Library's copy and every other cache of hers under `libellus.`
    * (descriptions, genres, ebook metadata, the feed, her places and highlights, the views she
@@ -415,6 +430,7 @@ export const useSessionStore = defineStore('session', () => {
    */
   async function forgetDevice({ sessionEnded = false, accountDeleted = false, keepForNext = [] }: { sessionEnded?: boolean; accountDeleted?: boolean; keepForNext?: readonly string[] } = {}) {
     if (import.meta.client) {
+      await prepareEbooksForget()
       const memberId = member.value?.id ?? readSavedMember(window.localStorage)?.id ?? null
       useSyncStore().close()
       await forgetMemberData(
@@ -475,6 +491,10 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
+
+  function isDeviceForgetPending(): boolean {
+    return deviceForgetRequested
+  }
   function clearAccountDeleted() {
     accountDeleted.value = false
   }
@@ -507,5 +527,6 @@ export const useSessionStore = defineStore('session', () => {
     accountDeleted,
     deleteAccount,
     clearAccountDeleted,
+    isDeviceForgetPending,
   }
 })
