@@ -435,30 +435,35 @@ function listen(on: boolean) {
   window[method]('keydown', onKeydown)
 }
 
-watch(
-  () => search.isOpen,
-  async (open) => {
-    if (!import.meta.client) return
-    listen(open)
-    if (open) {
-      closing.value = false
-      rendered.value = true
-      await nextTick()
-      if (!search.isOpen) return
-      // Opened from a tap, so the keyboard comes up with it: focus first, in
-      // the same task as the tap, and start the morph from the row as it will
-      // be (Cancel instead of the tabs) — all before the next frame is drawn.
-      input.value?.focus({ preventScroll: true })
-      await nextTick()
-      if (search.isOpen) play('open')
-    } else if (rendered.value) {
-      closing.value = true
-      input.value?.blur()
-      await nextTick()
-      if (!search.isOpen) play('close')
-    }
-  },
-)
+async function sync(open: boolean) {
+  if (!import.meta.client) return
+  listen(open)
+  if (open) {
+    closing.value = false
+    rendered.value = true
+    await nextTick()
+    if (!search.isOpen) return
+    // Opened from a tap, so the keyboard comes up with it: focus first, in
+    // the same task as the tap, and start the morph from the row as it will
+    // be (Cancel instead of the tabs) — all before the next frame is drawn.
+    input.value?.focus({ preventScroll: true })
+    await nextTick()
+    if (search.isOpen) play('open')
+  } else if (rendered.value) {
+    closing.value = true
+    input.value?.blur()
+    await nextTick()
+    if (!search.isOpen) play('close')
+  }
+}
+
+watch(() => search.isOpen, sync)
+// Mounted lazily on its first open (components/shell/SearchSurface.vue): the store
+// was already open when it mounted, so its opening runs as a fresh open from the
+// mounted closed state (rendered false → true) once the DOM is there.
+onMounted(() => {
+  if (search.isOpen) void sync(true)
+})
 // The keyboard (`interactive-widget=resizes-content` on Chrome Android: the
 // *page* shrinks, `useKeyboardInset` reads 0) or its leaving moves every fixed
 // box, including the capsule the morph was measured against. Re-measure once:

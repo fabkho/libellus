@@ -171,7 +171,7 @@ The bare-Nuxt baseline: `/tmp` throwaway project (`npx nuxi@latest init`, minima
 
 Measured on this branch with `pnpm perf:bundle` and `pnpm perf:signin` (`web/perf/signin.ts`: a first launch of
 the sign-in screen, no session, empty cache, Chromium at `slow4g-4x`, brotli over the wire, median of 3), against
-`origin/main` at `3d8e9440`. Owner's decision: F3 and F7 are not done, on purpose.
+`origin/main` at `3d8e9440`. Owner's decision: F3 is not done, on purpose; F7 shipped in a follow-up (below).
 
 | # | Status | Result |
 | --- | --- | --- |
@@ -179,7 +179,8 @@ the sign-in screen, no session, empty cache, Chromium at `slow4g-4x`, brotli ove
 | F2 | **done in this PR** | After the idle work (9 s): 86 → 81 files, 334.4 → 304.0 KB (−30.4 KB). |
 | F4 | **done in this PR** | Entry 176.7 → 175.5 KB (−1.2 KB; the report measured −1.6 on a slightly different base). |
 | F6 | **done in this PR** (reader out of the precache, fetched ahead) | Precache 766.9 → 683.5 KB download (−83.4 KB, −9 entries); the reader is ~83 KB brotli, not the ~200 the report guessed. Read now with the chunks fetched ahead: room on screen 80 ms after the tap, as before. |
-| F3, F7 | not done (owner). | |
+| F3 | not done (owner). | |
+| F7 | **done in follow-up (`fabkho/web-first-load-perf`, v1.79.1)** | `preload.config.ts` (a `build:manifest` hook after @nuxtjs/i18n) adds the default-locale messages chunk (en only; de stays `preload: false`) to the entry's manifest imports and marks it preload, so `index.html` has `<link rel="modulepreload" href="/_nuxt/Ddg6h3-q.js">`. Measured `pnpm perf:bundle`: entry HTML closure 810.3 → 975.0 KB raw / 236.7 → 262.2 KB br (34 → 35 files): the same messages chunk (173.1 KB raw / 28.1 KB br) moved from a dynamic import to a preload. |
 | F5 | **done** in #263 (`dropMessageCompiler`; `runtimeOnly` alone changed nothing): entry 176.7 → 172.7 KB br. | |
 | F5b | **skipped, on purpose** (`bundle.fullInstall: false`): the app uses `<i18n-t>` (`home/CircleFriend.vue`, `book/Goodreads.vue`), which `fullInstall: false` stops registering globally; 1.2 KB br would need those components imported by hand. Left as it is. | |
 

@@ -16,12 +16,10 @@ const manual = useManualStore()
 const online = useOnline()
 const router = useRouter()
 
-const open = computed({
-  get: () => manual.isOpen,
-  set: (value) => {
-    if (!value) manual.close()
-  },
-})
+const open = useOpenOnMount(
+  () => manual.isOpen,
+  () => manual.close(),
+)
 
 const FIELDS = [
   { key: 'title', group: 0, required: true, attrs: { autocapitalize: 'words', autocomplete: 'off', enterkeyhint: 'next' } },
