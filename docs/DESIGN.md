@@ -288,8 +288,8 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
   Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
   **Customization** (every signed-in member, no intro) holds the moon/sun theme pill at the top right,
-  Accent colour, Glass, Reading cards as a section label above one framed card with its `UiIconSegments` row and a slightly
-  scaled-down live read-only gallery preview matching Home's effective layout (no preview heading, count, caption or divider), and Book titles on its own
+  Accent colour, Glass, Reading cards as a section label above one framed card with its `UiIconSegments` row and a live
+  read-only gallery preview aligned to the switch edges, matching Home's effective layout (no preview heading, count, caption or divider), and Book titles on its own
   pushed page from Settings; Reset to defaults removes all device keys.
   Sign out and Delete account stand in a separate end group, then Version · What's new. The existing
   rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading sections and

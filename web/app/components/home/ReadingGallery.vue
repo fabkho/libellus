@@ -82,7 +82,7 @@ watch(active, index => {
 
 <template>
   <div
-    class="gallery" :class="layout" :data-many="dots || undefined" :data-moving="moving || undefined"
+    class="gallery" :class="[layout, { preview }]" :data-many="dots || undefined" :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
     :data-layout="layout" :data-testid="`${scope}.readingGallery`" @keydown="keydown"
   >
@@ -129,6 +129,7 @@ watch(active, index => {
   container-type: inline-size;
   margin-inline: calc(-1 * var(--spacing-bar));
 }
+.gallery.preview { margin-inline: 0; }
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -25,7 +25,7 @@ const layoutOptions = computed(() =>
         testid="customization.readingLayout"
         @choose="cards.set"
       />
-      <div v-if="entries.length" class="mt-sm [zoom:0.9]">
+      <div v-if="entries.length" class="mt-sm">
         <template v-if="entries.length > 1">
           <HomeReadingGallery v-if="cards.layout !== 'list'" :entries="entries" :layout="layout" :friends="{}" preview />
           <div v-else class="flex flex-col gap-sm" data-testid="customization.previewList">
