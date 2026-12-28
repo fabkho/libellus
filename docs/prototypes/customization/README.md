@@ -28,7 +28,7 @@ The mock's own rules: Update previews a 24-page gain, Undo restores the previous
 
 ## Shipped controls
 
-Production ships what the mocks explored, with no intro on the page itself (a one-time "Good to know" intro on Home introduces Customization):
+Production ships what the mocks explored, with no intro on the page itself (a one-time "New features" intro on Home introduces Customization):
 
 - **Theme** — the top-right moon/sun pill shows the resolved **Dark** or **Light** and switches to the opposite; with no choice stored it follows `prefers-color-scheme` live. There is no System option; Reset removes the choice and follows the device again.
 - **Accent colour** — five shaded preset swatches matching the fixture (Lamp `#efb768`, Sage `#9cc58a`, Sky `#8fb8e8`, Iris `#bc9dea`, Rose `#ef9fae`) and a custom native colour picker whose readout is uppercase hex; the value is validated and stored lowercase as `#rrggbb` in `libellus-accent`. Controls use `accent`/`accentInk`/`accentSoft`, adjusted per theme for WCAG AA; never `star` or another palette.

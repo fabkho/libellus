@@ -133,21 +133,18 @@ test('an eligible member sees the reading-stats intro first; closing it marks it
   await expect(page.getByTestId('featureIntro.eyebrow')).toHaveText(en.featureIntro.customization.eyebrow)
   await expect(page.getByTestId('featureIntro.title')).toHaveText(en.featureIntro.customization.title)
   await expect(page.getByTestId('featureIntro.close')).toHaveAttribute('aria-label', en.featureIntro.customization.close)
-  await expect(page.getByTestId('featureIntro.tip')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.tip')).toHaveCount(2)
   await expect(page.getByTestId('featureIntro.tipTitle')).toHaveText([
     en.featureIntro.customization.tips.look.title,
     en.featureIntro.customization.tips.reading.title,
-    en.featureIntro.customization.tips.device.title,
   ])
   await expect(page.getByTestId('featureIntro.tipText')).toHaveText([
     en.featureIntro.customization.tips.look.text,
     en.featureIntro.customization.tips.reading.text,
-    en.featureIntro.customization.tips.device.text,
   ])
   await expect(page.getByTestId('featureIntro.tip').nth(0).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'accent-glass')
   await expect(page.getByTestId('featureIntro.tip').nth(1).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'reading-cards-titles')
-  await expect(page.getByTestId('featureIntro.tip').nth(2).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'device-reset')
-  await expect(page.getByTestId('featureIntro.artDrawing')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.artDrawing')).toHaveCount(2)
   await expect(page.getByTestId('featureIntro.action')).toHaveText(en.featureIntro.customization.action)
 
   await page.getByTestId('featureIntro.close').click()
@@ -236,7 +233,7 @@ test('the Customization intro appears when the reading-stats intro is already se
   await expect(sheet).toBeVisible()
   await expect(page.getByTestId('featureIntro.eyebrow')).toHaveText(en.featureIntro.customization.eyebrow)
   await expect(page.getByTestId('featureIntro.title')).toBeFocused()
-  await expect(page.getByTestId('featureIntro.tips').getByTestId('featureIntro.tip')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.tips').getByTestId('featureIntro.tip')).toHaveCount(2)
   await expect(page.getByTestId('featureIntro.action')).toBeVisible()
   await expect(page.getByTestId('featureIntro.action')).toHaveText(en.featureIntro.customization.action)
 
@@ -261,7 +258,7 @@ test.describe('the Customization intro on a 390 × 844 dark phone', () => {
     await freshMember(page, { seenIntros: ['homeReadingStatsGoal'] })
     const sheet = page.getByTestId('featureIntro')
     await expect(sheet).toBeVisible()
-    await expect(page.getByTestId('featureIntro.tip')).toHaveCount(3)
+    await expect(page.getByTestId('featureIntro.tip')).toHaveCount(2)
     await untilStill(page)
 
     const sheetBox = await sheet.boundingBox()

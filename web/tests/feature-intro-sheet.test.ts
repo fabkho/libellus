@@ -97,24 +97,24 @@ describe('feature intro copy and art', () => {
       expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
     })
 
-    it(`builds the ${locale} Customization intro with three tips, art names and action from the message file`, () => {
+    it(`builds the ${locale} Customization intro with two tips, art names and action from the message file`, () => {
       const t = translatorFor(locale)
       const intro = featureIntroCopy(t, featureIntroIds.homeCustomization)
       expect(intro.id).toBe(featureIntroIds.homeCustomization)
-      expect(intro.eyebrow).toBe(locale === 'en' ? 'Three tips' : 'Drei Tipps')
-      expect(intro.title).toBe(locale === 'en' ? 'Good to know' : 'Gut zu wissen')
+      expect(intro.eyebrow).toBe(locale === 'en' ? 'Customization' : 'Anpassung')
+      expect(intro.title).toBe(locale === 'en' ? 'New features' : 'Neue Funktionen')
       expect(intro.dismissLabel).toBe(locale === 'en' ? 'Get me there' : 'Bring mich hin')
       expect(intro.closeLabel).toBe(locale === 'en' ? 'Close tips' : 'Tipps schließen')
-      expect(intro.tips).toHaveLength(3)
-      expect(intro.tips.map((tip) => tip.art)).toEqual(['accent-glass', 'reading-cards-titles', 'device-reset'])
-      expect(intro.tips.map((tip) => tip.id)).toEqual(['look', 'reading', 'device'])
+      expect(intro.tips).toHaveLength(2)
+      expect(intro.tips.map((tip) => tip.art)).toEqual(['accent-glass', 'reading-cards-titles'])
+      expect(intro.tips.map((tip) => tip.id)).toEqual(['look', 'reading'])
       for (const tip of intro.tips) {
         expect(tip.title).not.toMatch(/^MISSING/)
         expect(tip.text).not.toMatch(/^MISSING/)
         expect(tip.title).not.toBe('')
         expect(tip.text).not.toBe('')
       }
-      expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(3)
+      expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
     })
   }
 
@@ -130,7 +130,6 @@ describe('feature intro copy and art', () => {
       ['reading-goal', 'FeatureIntroArtReadingGoal'],
       ['accent-glass', 'FeatureIntroArtAccentGlass'],
       ['reading-cards-titles', 'FeatureIntroArtReadingCards'],
-      ['device-reset', 'FeatureIntroArtDevice'],
     ] as const) {
       expect(art).toContain(`'${name}': ${component}`)
     }
@@ -147,7 +146,6 @@ describe('feature intro copy and art', () => {
       'FeatureIntroArtReadingGoal.vue',
       'FeatureIntroArtAccentGlass.vue',
       'FeatureIntroArtReadingCards.vue',
-      'FeatureIntroArtDevice.vue',
     ]) {
       const drawing = read(`components/shell/${name}`)
       expect(drawing).toContain('viewBox="0 0 76 72"')

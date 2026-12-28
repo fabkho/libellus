@@ -3030,8 +3030,8 @@
       }
     },
     "customization": {
-      "eyebrow": "Drei Tipps",
-      "title": "Gut zu wissen",
+      "eyebrow": "Anpassung",
+      "title": "Neue Funktionen",
       "close": "Tipps schließen",
       "action": "Bring mich hin",
       "tips": {
@@ -3042,10 +3042,6 @@
         "reading": {
           "title": "Lesekarten und Buchtitel",
           "text": "Wähle für deine aktuellen Bücher Akkordeon oder Tiefe und Buchtitel mit oder ohne Serifen."
-        },
-        "device": {
-          "title": "Nur auf diesem Gerät",
-          "text": "Alle Änderungen bleiben auf diesem Gerät. Du kannst sie jederzeit auf Standard zurücksetzen."
         }
       }
     }

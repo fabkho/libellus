@@ -78,12 +78,6 @@ export function featureIntroCopy(
           text: t(`${key}.tips.reading.text`),
           art: 'reading-cards-titles',
         },
-        {
-          id: 'device',
-          title: t(`${key}.tips.device.title`),
-          text: t(`${key}.tips.device.text`),
-          art: 'device-reset',
-        },
       ],
       dismissLabel: t(`${key}.action`),
       closeLabel: t(`${key}.close`),

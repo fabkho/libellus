@@ -1,6 +1,5 @@
 import type { Component } from 'vue'
 import FeatureIntroArtAccentGlass from './FeatureIntroArtAccentGlass.vue'
-import FeatureIntroArtDevice from './FeatureIntroArtDevice.vue'
 import FeatureIntroArtReadingCards from './FeatureIntroArtReadingCards.vue'
 import FeatureIntroArtReadingGoal from './FeatureIntroArtReadingGoal.vue'
 import FeatureIntroArtReadingStats from './FeatureIntroArtReadingStats.vue'
@@ -14,7 +13,6 @@ export const featureIntroArt: Record<string, Component> = {
   'reading-goal': FeatureIntroArtReadingGoal,
   'accent-glass': FeatureIntroArtAccentGlass,
   'reading-cards-titles': FeatureIntroArtReadingCards,
-  'device-reset': FeatureIntroArtDevice,
 }
 
 /** The drawing for `name`, or null when this build does not know it (falls back to the icon). */

@@ -3030,8 +3030,8 @@
       }
     },
     "customization": {
-      "eyebrow": "Three tips",
-      "title": "Good to know",
+      "eyebrow": "Customization",
+      "title": "New features",
       "close": "Close tips",
       "action": "Get me there",
       "tips": {
@@ -3042,10 +3042,6 @@
         "reading": {
           "title": "Reading cards and Book titles",
           "text": "Choose Accordion or Depth for your current reads, and set Book titles in serif or sans."
-        },
-        "device": {
-          "title": "Only on this device",
-          "text": "Every change stays on this device. Reset to defaults whenever you like."
         }
       }
     }
