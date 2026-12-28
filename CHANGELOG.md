@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.79.3](https://github.com/fabkho/libellus/compare/v1.79.2...v1.79.3) (2026-12-28)
+
+
+### Fixes
+
+* **web:** keep offline lazy chunks available and only preload the active locale ([#822](https://github.com/fabkho/libellus/issues/822)) ([29a4764](https://github.com/fabkho/libellus/commit/29a47644b1f38eda51a202e3d882e5597ce6a05d))
+
 ## [1.79.2](https://github.com/fabkho/libellus/compare/v1.79.1...v1.79.2) (2026-12-28)
 
 
