@@ -192,7 +192,7 @@
       "rose": "Rosa",
       "custom": "Eigene Akzentfarbe"
     },
-    "single": "Füge eine weitere aktuelle Lektüre hinzu, um Akkordeon und Tiefe zu sehen.",
+    "single": "Füge eine weitere aktuelle Lektüre hinzu, um Akkordeon und Galerie zu sehen.",
     "empty": "Beginne ein Buch, um hier deine Lesekarten zu sehen.",
     "titles": "Buchtitel",
     "titlesOption": {
@@ -209,7 +209,7 @@
     "readingLayout": "Lesekarten",
     "readingLayoutOption": {
       "accordion": "Akkordeon",
-      "depth": "Tiefe"
+      "depth": "Galerie"
     },
     "reset": "Auf Standard zurücksetzen"
   },
@@ -3041,7 +3041,7 @@
         },
         "reading": {
           "title": "Lesekarten und Buchtitel",
-          "text": "Wähle für deine aktuellen Bücher Akkordeon oder Tiefe und Buchtitel mit oder ohne Serifen."
+          "text": "Wähle für deine aktuellen Bücher Akkordeon oder Galerie und Buchtitel mit oder ohne Serifen."
         }
       }
     }

@@ -192,7 +192,7 @@
       "rose": "Rose",
       "custom": "Custom accent colour"
     },
-    "single": "Add another current read to preview Accordion and Depth.",
+    "single": "Add another current read to preview Accordion and Gallery.",
     "empty": "Start a book to preview your reading cards here.",
     "titles": "Book titles",
     "titlesOption": {
@@ -209,7 +209,7 @@
     "readingLayout": "Reading cards",
     "readingLayoutOption": {
       "accordion": "Accordion",
-      "depth": "Depth"
+      "depth": "Gallery"
     },
     "reset": "Reset to defaults"
   },
@@ -3041,7 +3041,7 @@
         },
         "reading": {
           "title": "Reading cards and Book titles",
-          "text": "Choose Accordion or Depth for your current reads, and set Book titles in serif or sans."
+          "text": "Choose Accordion or Gallery for your current reads, and set Book titles in serif or sans."
         }
       }
     }

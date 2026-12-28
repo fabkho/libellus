@@ -498,12 +498,13 @@ test('the Live shelf preview shows the three newest current reads read-only, mir
     await expect(preview.getByTestId('customization.readingPick').nth(2)).toHaveAttribute('aria-pressed', 'true')
     await expect(activeCard().locator('a, button, input, select')).toHaveCount(0)
 
-    // Depth switches immediately too, and its picker navigates the gallery.
+    // Gallery switches immediately too, with no motion under Reduce Motion, and its picker navigates the gallery.
     await depth.click()
     await expect(page).toHaveURL(/\/profile\/customization\/?$/)
     await expect(depth).toBeChecked()
     await expect(accordion).not.toBeChecked()
     await expect(gallery).toHaveAttribute('data-layout', 'depth')
+    await expect(gallery).not.toHaveAttribute('data-switch')
     await expect(activeCard()).toHaveCSS('box-shadow', /12px 28px/)
     const picks = preview.getByTestId('customization.readingPick')
     await expect(picks).toHaveCount(3)
@@ -529,6 +530,38 @@ test('the Live shelf preview shows the three newest current reads read-only, mir
   } finally {
     for (const id of ids) await library.removeFromLibrary(id)
   }
+})
+
+test.describe('the Accordion / Gallery switch with full motion', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  test('fans the cards between Accordion and Gallery, then settles cleanly', async ({ page }) => {
+    const { client } = await signedIn(page)
+    const { library, ids } = await seedReading(client)
+    try {
+      await page.goto('/profile/customization')
+      const accordion = page.getByTestId('customization.readingLayout.accordion')
+      const galleryButton = page.getByTestId('customization.readingLayout.depth')
+      await accordion.click()
+      const gallery = page.getByTestId('customization.readingGallery')
+      await expect(gallery).toHaveAttribute('data-layout', 'accordion')
+      await expect(gallery).not.toHaveAttribute('data-switch')
+
+      await galleryButton.click()
+      await expect(gallery).toHaveAttribute('data-layout', 'depth')
+      await expect(gallery).toHaveAttribute('data-switch', 'to-gallery')
+      await expect(gallery).not.toHaveAttribute('data-switch', { timeout: 2000 })
+      await expect(gallery.getByTestId('customization.readingCard')).toHaveCount(2)
+
+      await accordion.click()
+      await expect(gallery).toHaveAttribute('data-layout', 'accordion')
+      await expect(gallery).toHaveAttribute('data-switch', 'to-accordion')
+      await expect(gallery).not.toHaveAttribute('data-switch', { timeout: 2000 })
+      await expect(gallery.getByTestId('customization.readingNeighbour')).toHaveCount(1)
+    } finally {
+      for (const id of ids) await library.removeFromLibrary(id)
+    }
+  })
 })
 
 test('with one current read, the preview shows that single card and the single hint in every layout', async ({ page }) => {

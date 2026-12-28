@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { clothOf, glowOf } from '#layers/ui/app/utils/cloth'
 import type { LibraryEntry } from '~/data/library'
+import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { pageCountOf, progressOf, progressPercentOf } from '~/data/progress'
 import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { FriendsGroup } from '~/utils/friendsNames'
@@ -51,12 +52,30 @@ const visible = computed(() => {
       ? !open && ((i <= shift - 1 && prefix === 0) || (i >= shift + 3 && prefix >= 0.99999))
       : away >= 1.4
     if (i !== active.value && outside) return []
-    const style = accordion
-      ? { '--open': open, '--index': i - shift, '--before': prefix, '--tint': book.tint }
-      : { '--offset': d, '--away': Math.min(1, away), '--x': 0.91 * d + 0.058 * Math.sin(Math.PI * d), zIndex: Math.round(100 - away * 50) }
+    const style = {
+      '--open': open,
+      '--index': i - shift,
+      '--before': prefix,
+      '--tint': book.tint,
+      '--offset': d,
+      '--away': Math.min(1, away),
+      '--x': 0.91 * d + 0.058 * Math.sin(Math.PI * d),
+      ...(accordion ? {} : { zIndex: Math.round(100 - away * 50) }),
+    }
     return [{ ...book, style }]
   })
 })
+
+/** The short fan between Accordion's book spines and Gallery's receding covers. */
+const layoutSwitch = ref<'to-gallery' | 'to-accordion' | null>(null)
+let switchTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.layout, (next, previous) => {
+  if (!previous || next === previous || prefersReducedMotion()) return
+  layoutSwitch.value = next === 'depth' ? 'to-gallery' : 'to-accordion'
+  clearTimeout(switchTimer)
+  switchTimer = setTimeout(() => { layoutSwitch.value = null }, 900)
+})
+onBeforeUnmount(() => clearTimeout(switchTimer))
 
 function choose(index: number) {
   // The spine button is about to disappear. Keep keyboard focus in the gallery.
@@ -87,7 +106,7 @@ watch(active, index => {
   <div
     class="gallery" :class="[layout, { preview }]" :data-many="dots || undefined" :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
-    :data-layout="layout" :data-testid="`${scope}.readingGallery`" @keydown="keydown"
+    :data-layout="layout" :data-switch="layoutSwitch || undefined" :data-testid="`${scope}.readingGallery`" @keydown="keydown"
   >
     <div
       ref="stage" class="stage" role="group" :aria-label="t('home.reading')" tabindex="-1"
@@ -182,15 +201,17 @@ watch(active, index => {
 }
 
 /* The binding and jacket share one clip. The content keeps its open width throughout. */
-.accordion .book {
+.book {
   --step: var(--size-touch);
   --spine: calc(var(--step) - var(--spacing-grabber));
   --full: calc(100cqw - var(--neighbours) * var(--step));
   --extra: calc(var(--full) - var(--spine));
+  --start: calc(var(--spacing-inset) + var(--size-cover-lg) + var(--spacing-md));
+}
+.accordion .book {
   --closed: calc(1 - var(--open));
   --turn: calc(var(--closed) * var(--closed) * (3 - 2 * var(--closed)));
   --lift: calc(var(--spacing-lg) * var(--open) * var(--closed));
-  --start: calc(var(--spacing-inset) + var(--size-cover-lg) + var(--spacing-md));
   --cloth: color-mix(in srgb, var(--tint) 38%, var(--color-cloth2));
   --foil: color-mix(in srgb, var(--color-cloth-ink) 70%, transparent);
   --rule: var(--stroke-hairline);
@@ -317,6 +338,50 @@ watch(active, index => {
     rotateY(calc(var(--offset) * -30deg)) scale(calc(1 - 0.08 * var(--away)));
   opacity: calc(1 - var(--away) * 0.22);
 }
+/* The layout switch: cards fan out of the spines into the receding Gallery,
+   and gather back into the Accordion binding without a page jump. */
+.gallery[data-switch='to-gallery'] .book {
+  animation: layout-to-gallery var(--duration-unfold) var(--ease-sheet) both;
+  animation-delay: calc(var(--away, 0) * var(--duration-instant));
+}
+.gallery[data-switch='to-accordion'] .book {
+  animation: layout-to-accordion var(--duration-unfold) var(--ease-sheet) both;
+  animation-delay: calc(var(--away, 0) * var(--duration-instant));
+}
+@keyframes layout-to-gallery {
+  0% {
+    opacity: 0.2;
+    filter: blur(1px);
+    transform: translate3d(calc(var(--offset, 0) * 16cqw), 0, -40cqw)
+      rotateY(calc(var(--offset, 0) * -56deg))
+      scale(calc((0.55 + 0.35 * var(--open, 0)) * 0.9));
+  }
+  100% {
+    opacity: calc(1 - var(--away, 0) * 0.22);
+    filter: blur(0);
+    transform: translate3d(calc(var(--x, 0) * 100%), 0, calc(-30cqw * var(--away, 0)))
+      rotateY(calc(var(--offset, 0) * -30deg)) scale(calc(1 - 0.08 * var(--away, 0)));
+  }
+}
+@keyframes layout-to-accordion {
+  0% {
+    width: calc(100cqw - 2 * var(--spacing-xl));
+    margin-inline: var(--spacing-xl);
+    border-radius: var(--radius-lg);
+    opacity: calc(1 - var(--away, 0) * 0.22);
+    filter: blur(0.5px);
+    transform: translate3d(calc(var(--x, 0) * 100%), 0, calc(-30cqw * var(--away, 0)))
+      rotateY(calc(var(--offset, 0) * -30deg)) scale(calc(1 - 0.08 * var(--away, 0)));
+  }
+  100% {
+    width: calc(var(--spine) + var(--extra) * var(--open, 0));
+    margin-inline: 0;
+    border-radius: calc(var(--radius-tail) + (var(--radius-lg) - var(--radius-tail)) * var(--open, 0));
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra)));
+  }
+}
 .depth :deep(.card-details) { opacity: clamp(0, 1.3 - var(--away) * 1.75, 1); }
 .depth :deep(.card-cover) {
   /* On the left the jacket peeks out at the right edge instead. */
@@ -345,5 +410,8 @@ watch(active, index => {
     margin: 0;
     transform: none;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery[data-switch] .book { animation: none; }
 }
 </style>

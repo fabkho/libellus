@@ -54,7 +54,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 ## Named motions
 
 - **Home reading gallery (owner).** A tap hands Accordion's one open width to the chosen spine over `unfold`.
-  Interruptions take the widths on screen. Depth moves the jackets on a critically damped spring. A horizontal drag
+  Interruptions take the widths on screen. Gallery moves the jackets on a critically damped spring. Switching between Accordion and Gallery runs a 3D fan of the jackets over `unfold` (spines fold out into receding Gallery covers and gather back); Reduce Motion swaps at once. A horizontal drag
   takes over either motion; release projects the flick one book at most and settles from the finger's speed. A
   cancellation returns to the selected book. Reduce Motion: no travel, immediate selection on tap or release.
 

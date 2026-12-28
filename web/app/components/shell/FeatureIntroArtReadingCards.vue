@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The drawing for `art: reading-cards-titles`: two overlapping Reading cards (the
-// Accordion / Depth stack) with a serif Book-title A on the front one.
+// Accordion / Gallery stack) with a serif Book-title A on the front one.
 </script>
 
 <template>
