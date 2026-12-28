@@ -10333,6 +10333,51 @@
           "de"
         ]
       },
+      "uiText.chat.gifPicker.close": {
+        "7d9eb7acb13e2462": [
+          "de"
+        ]
+      },
+      "uiText.chat.gifPicker.hint": {
+        "9748fee2bb823bfc": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.gif": {
+        "76c664ef152e0659": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.gifLabel": {
+        "69967656859c908c": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.label": {
+        "648d687b98fcb077": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.photo": {
+        "d84eebada93efee1": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.photoLabel": {
+        "c3342da7c9f646b6": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.spoiler": {
+        "8e500998ea39ba9c": [
+          "de"
+        ]
+      },
+      "uiText.composerRail.spoilerLabel": {
+        "77e96e9b4b6b5941": [
+          "de"
+        ]
+      },
       "update.action": {
         "63bf045213cebbaf": [
           "de"

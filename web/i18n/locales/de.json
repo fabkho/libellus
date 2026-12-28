@@ -2875,6 +2875,15 @@
   "uiText": {
     "more": "mehr",
     "less": "weniger",
+    "composerRail": {
+      "label": "Eingabe-Werkzeuge",
+      "photo": "Foto",
+      "photoLabel": "Foto hinzufügen",
+      "gif": "GIF",
+      "gifLabel": "Ein GIF suchen und senden",
+      "spoiler": "Spoiler",
+      "spoilerLabel": "Als Spoiler markieren"
+    },
     "checkList": {
       "filter": "Filtern",
       "count": "{count} ausgewählt",
@@ -2988,6 +2997,8 @@
         "none": "Kein GIF für „{q}“.",
         "more": "Mehr laden",
         "loading": "GIFs werden geladen",
+        "hint": "Tippe auf ein GIF, um es zu senden",
+        "close": "Schließen",
         "pick": "GIF {n} senden",
         "pickTitled": "GIF senden: {title}",
         "retry": "Erneut versuchen"
