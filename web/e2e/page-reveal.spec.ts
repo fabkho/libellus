@@ -11,7 +11,7 @@ import { goto, reopen, signedIn, untilStill } from './support'
 /**
  * The first-load page entrance (docs/MOTION.md, Page entrance; docs/parity.md,
  * Tab shell). Only the hooks and computed animation style are checked — the
- * one-shot wrapper's `data-moving`, the units that get `.page-reveal-block`
+ * one-shot wrapper's `data-moving`, the units that get `[data-page-reveal-block]`
  * with their delay/duration/curve and travel, that each was hidden when tagged
  * (no pop, including parts that arrive after the first content), and Reduce
  * Motion skipping it — never pixels. The suite's default is Reduce Motion on;
@@ -46,6 +46,7 @@ type RevealState = {
   seen: number
   cleared: number
   maxBlocks: number
+  markerLost: number
   bad: number
   entries: RevealEntry[]
 }
@@ -59,7 +60,7 @@ function revealState(page: Page) {
 
 async function watchReveal(page: Page) {
   await page.context().addInitScript(() => {
-    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, bad: 0, entries: [] }
+    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, markerLost: 0, bad: 0, entries: [] }
     ;(window as unknown as { __pageReveal: RevealState }).__pageReveal = state
     const recorded = new WeakMap<Element, RevealEntry>()
     const live = new Map<RevealEntry, Element>()
@@ -124,13 +125,16 @@ async function watchReveal(page: Page) {
         state.moving = false
         state.cleared++
       }
-      for (const [entry, el] of live) if (!el.isConnected) entry.detached = true
-      const blocks = document.querySelectorAll('.page-reveal-block')
+      for (const [entry, el] of live) {
+        if (!el.isConnected) entry.detached = true
+        else if (entry.endedAt === null && !el.hasAttribute('data-page-reveal-block')) state.markerLost++
+      }
+      const blocks = document.querySelectorAll('[data-page-reveal-block]')
       state.maxBlocks = Math.max(state.maxBlocks, blocks.length)
       if (!moving) return
       for (const el of blocks) record(el)
     }
-    new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-moving', 'class'] })
+    new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-moving', 'class', 'data-page-reveal-block'] })
     check()
   })
 }
@@ -139,7 +143,7 @@ async function watchReveal(page: Page) {
 async function settled(page: Page) {
   await untilStill(page)
   await expect.poll(async () => (await revealState(page)).entries.every((entry) => entry.endedAt !== null || entry.detached)).toBe(true)
-  await expect(page.locator('.page-reveal-block')).toHaveCount(0)
+  await expect(page.locator('[data-page-reveal-block]')).toHaveCount(0)
   await expect(page.locator('[data-page-reveal][data-moving]')).toHaveCount(0)
 }
 
@@ -164,6 +168,7 @@ function sharedMotion(state: RevealState) {
     if (entry.detached) expect(hiddenAtTag, `${entry.testid ?? entry.tag}: hidden when it left`).toBe(true)
   }
   expect(state.bad).toBe(0)
+  expect(state.markerLost).toBe(0)
 }
 
 test.describe('page entrance', () => {
@@ -231,8 +236,13 @@ test.describe('page entrance', () => {
       expect(state.entries.filter((entry) => entry.section === 'home.stats' && entry.tag === 'li')).toHaveLength(2)
       expect(hasEntry(state, (entry) => entry.testid === 'home.installHint')).toBe(true)
       expect(hasEntry(state, (entry) => entry.testid === 'home.importOffer')).toBe(true)
-      expect(hasEntry(state, (entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')).toBe(true)
-      expect(hasEntry(state, (entry) => entry.testid === 'home.readingCard')).toBe(true)
+      const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
+      expect(readingHeading).toBeTruthy()
+      expect(readingHeading!.endedAt).not.toBeNull()
+      const readingCard = state.entries.find((entry) => entry.testid === 'home.readingCard')
+      expect(readingCard).toBeTruthy()
+      expect(readingCard!.marker).toBe(true)
+      expect(readingCard!.endedAt).not.toBeNull()
       expect(hasEntry(state, (entry) => entry.testid === 'home.together')).toBe(true)
       expect(hasEntry(state, (entry) => entry.testid === 'home.friends')).toBe(true)
       expect(hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.tally')).toBe(true)
@@ -265,7 +275,7 @@ test.describe('page entrance', () => {
       await untilStill(page)
       let after = await revealState(page)
       expect(after.seen).toBe(before.seen)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
+      expect(await page.locator('[data-page-reveal-block]').count()).toBe(0)
       expect(await page.locator('[data-page-reveal][data-moving]').count()).toBe(0)
 
       // A fresh document deep link to another tab (Library) gets the generic entrance: header pieces and its
@@ -316,7 +326,10 @@ test.describe('page entrance', () => {
       const gallery = state.entries.find((entry) => entry.testid === 'home.readingGallery')
       expect(gallery).toBeTruthy()
       expect(gallery!.marker).toBe(true)
-      expect(hasEntry(state, (entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')).toBe(true)
+      expect(gallery!.endedAt).not.toBeNull()
+      const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
+      expect(readingHeading).toBeTruthy()
+      expect(readingHeading!.endedAt).not.toBeNull()
       sharedMotion(state)
     })
 
@@ -409,7 +422,7 @@ test.describe('page entrance', () => {
       expect(state.seen).toBe(0)
       expect(state.moving).toBe(false)
       expect(state.entries).toHaveLength(0)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
+      expect(await page.locator('[data-page-reveal-block]').count()).toBe(0)
       expect(await page.locator('[data-page-reveal][data-moving]').count()).toBe(0)
     })
   })

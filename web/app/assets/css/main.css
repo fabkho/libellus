@@ -329,9 +329,10 @@ html[data-glass='off'] *::after {
    docs/MOTION.md, Page entrance): a page's marked units and top-level blocks
    fade in and rise the last `xs` over `standard` on the `standard` curve. The
    component sets `--page-reveal-delay` per item from the motion tokens (a 60 ms
-   step, capped at ten), carries `data-moving` on the wrapper while any run and
-   removes the class when it lands; Reduce Motion never tags the items. */
-.page-reveal-block {
+   step, capped at ten), marks each running unit with `data-page-reveal-block`,
+   carries `data-moving` on the wrapper while any run and removes the marker
+   when it lands; Reduce Motion never tags the items. */
+[data-page-reveal-block] {
   animation: page-reveal var(--duration-standard) var(--ease-standard) both;
   animation-delay: var(--page-reveal-delay, 0ms);
 }
@@ -342,7 +343,7 @@ html[data-glass='off'] *::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-reveal-block {
+  [data-page-reveal-block] {
     animation-delay: 0ms !important;
   }
 }
