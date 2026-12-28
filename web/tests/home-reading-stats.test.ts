@@ -117,7 +117,9 @@ it('reports pages this calendar week and finished books this year alongside the 
   expect((await library.setProgressDay(readId, monday, { page: 10 })).error).toBeNull()
   if (today !== monday) expect((await library.setProgressDay(readId, today, { page: 25 })).error).toBeNull()
   const expectedDaily = today === monday ? 10 : 15
-  expect(await stats.today(today)).toMatchObject({ pagesToday: expectedDaily, pagesThisWeek: 25, goalWeeklyPages: 120 })
+  // On Monday the week has only today's pages; otherwise it has both days.
+  const expectedWeek = today === monday ? 10 : 25
+  expect(await stats.today(today)).toMatchObject({ pagesToday: expectedDaily, pagesThisWeek: expectedWeek, goalWeeklyPages: 120 })
 
   const finished = await library.addToLibrary(dayBook('Finished this year', 120), { status: 'reading', startedOn: today })
   expect(finished.error).toBeNull()
