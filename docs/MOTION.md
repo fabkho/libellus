@@ -82,7 +82,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   stats and tally goal from their RPC, the social sections — are observed and join the entrance: while
   its wave runs they take the next step of its timeline, and once it has landed a new batch staggers from
   zero with the same curve and travel, so late content never pops. The wrapper carries `data-moving`
-  while any unit is animating and its classes and inline styles are removed once it lands. The observer
+  while any unit is animating and its marker attribute and inline styles are removed once it lands. The observer
   stops at the member's first interaction (then Reading Stats and the tally goal play their own quiet
   arrivals for later content); a route change or unmount clears everything, and the entrance is never
   replayed by a tab switch, a push, Back, a kept-alive page or a layout mounted again in the same

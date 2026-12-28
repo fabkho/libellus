@@ -26,6 +26,8 @@ import { PAGE_REVEAL_MAX_STEPS, pageRevealActive, revealStep, takePageReveal } f
 
 /** What a screen opts in as one unit of the entrance. */
 const ITEM = '[data-page-reveal-item]'
+/** Animation marker on a tagged unit: a plain attribute, not a class, so a Vue `:class` patch cannot strip it. */
+const BLOCK = 'data-page-reveal-block'
 /** The layout's header, whose marked parts enter with the page (not a page block of its own). */
 const HEADER = '[data-page-reveal-header]'
 
@@ -149,7 +151,7 @@ function land(el: HTMLElement) {
     clearTimeout(timer)
     timers.delete(el)
   }
-  el.classList.remove('page-reveal-block')
+  el.removeAttribute(BLOCK)
   el.style.removeProperty('--page-reveal-delay')
   el.style.removeProperty('--page-reveal-index')
   if (!pending.size) host.value?.removeAttribute('data-moving')
@@ -188,12 +190,13 @@ function tag(items: HTMLElement[]) {
     offset++
     revealed.add(el)
     pending.add(el)
+    // These custom properties live beside a Vue `:style` binding (it patches only its own keys, never the rest of the style attribute).
     el.style.setProperty('--page-reveal-index', String(revealStep(step)))
     el.style.setProperty('--page-reveal-delay', `${Math.round(delay)}ms`)
-    el.classList.add('page-reveal-block')
+    el.setAttribute(BLOCK, '')
     el.addEventListener('animationend', onAnimationEnd)
     coverDescendants(el)
-    // A safety net: an animation that never ends (a hidden tab, a cut class)
+    // A safety net: an animation that never ends (a hidden tab, a cut marker)
     // still lands after its own time; only the cleanup timer, not a motion value.
     timers.set(el, setTimeout(() => land(el), delay + durationMs + 100))
   }
@@ -237,7 +240,7 @@ function close() {
   stopRoute = undefined
   for (const el of Array.from(pending)) {
     el.removeEventListener('animationend', onAnimationEnd)
-    el.classList.remove('page-reveal-block')
+    el.removeAttribute(BLOCK)
     el.style.removeProperty('--page-reveal-delay')
     el.style.removeProperty('--page-reveal-index')
   }
