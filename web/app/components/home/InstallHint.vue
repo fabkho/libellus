@@ -18,6 +18,7 @@ onActivated(hint.refresh)
     class="flex items-start gap-ms rounded-md bg-fill py-ms pr-xs pl-inset edge-faint"
     :aria-label="t('home.installHint.title')"
     data-testid="home.installHint"
+    data-page-reveal-item
   >
     <div class="flex min-w-0 flex-1 flex-col gap-ms py-xs">
       <div class="flex flex-col gap-xxs">

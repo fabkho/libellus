@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.78.2](https://github.com/fabkho/libellus/compare/v1.78.1...v1.78.2) (2026-12-28)
+
+
+### Fixes
+
+* **home:** give the page entrance safety net a slow-frame grace ([#809](https://github.com/fabkho/libellus/issues/809)) ([fa36f49](https://github.com/fabkho/libellus/commit/fa36f499886bafd2ee731dfed213bb6dd158c53d))
+
+## [1.78.1](https://github.com/fabkho/libellus/compare/v1.78.0...v1.78.1) (2026-12-28)
+
+
+### Fixes
+
+* **home:** keep the page entrance marker across Vue class patches ([#807](https://github.com/fabkho/libellus/issues/807)) ([2686ceb](https://github.com/fabkho/libellus/commit/2686ceb384183aa0e1f889eabbf365b32d54964e))
+
+## [1.78.0](https://github.com/fabkho/libellus/compare/v1.77.1...v1.78.0) (2026-12-28)
+
+
+### Features
+
+* **home:** stage the first-load entrance across Home and tabs ([#802](https://github.com/fabkho/libellus/issues/802)) ([5161928](https://github.com/fabkho/libellus/commit/51619281d53c89cb99e8b7a84402232431e7d9e4))
+
+
+### Fixes
+
+* **android:** widen and soften the splash glow ([#799](https://github.com/fabkho/libellus/issues/799)) ([f9ed060](https://github.com/fabkho/libellus/commit/f9ed060a17ed55f607bc8078d727adf902423f96))
+* **test:** weekly stats expectation on Monday ([#803](https://github.com/fabkho/libellus/issues/803)) ([888e6c6](https://github.com/fabkho/libellus/commit/888e6c6ea0daf22ffdbf151a91670bdc15dd3198))
+
 ## [1.77.1](https://github.com/fabkho/libellus/compare/v1.77.0...v1.77.1) (2026-12-27)
 
 

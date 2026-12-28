@@ -1,35 +1,121 @@
 import { expect, type Page } from '@playwright/test'
+import { createHomeReadingStats } from '../app/data/homeReadingStats'
 import { createLibrary } from '../app/data/library'
+import { addDays, isoDay } from '../app/utils/dates'
+import { buddyOf, sectionsOf } from '../tests/support/buddy'
+import { signUpMember } from '../tests/support/member'
 import { dayBook } from '../tests/support/progressDays'
 import { test } from './fixtures'
-import { signedIn, untilStill } from './support'
+import { goto, reopen, signedIn, untilStill } from './support'
 
 /**
  * The first-load page entrance (docs/MOTION.md, Page entrance; docs/parity.md,
- * Tab shell). Only the hooks are checked — the one-shot wrapper's `data-moving`,
- * the blocks it tagged, and Reduce Motion skipping it — never the motion's
- * pixels. The suite's default is Reduce Motion on; the motion case opts out.
+ * Tab shell). Only the hooks and computed animation style are checked — the
+ * one-shot wrapper's `data-moving`, the units that get `[data-page-reveal-block]`
+ * with their delay/duration/curve and travel, that each was hidden when tagged
+ * (no pop, including parts that arrive after the first content), and Reduce
+ * Motion skipping it — never pixels. The suite's default is Reduce Motion on;
+ * the motion cases opt out.
  */
+test.use({ timezoneId: 'UTC', locale: 'en-US' })
+
+type RevealEntry = {
+  tag: string
+  testid: string | null
+  innerTestid: string | null
+  section: string | null
+  marker: boolean
+  index: number | null
+  delay: number
+  duration: number
+  easing: string
+  fill: string
+  name: string
+  opacityAtTag: number
+  transformAtTag: string
+  opacityAtFrame: number | null
+  transformAtFrame: string | null
+  taggedAt: number
+  endedAt: number | null
+  detached: boolean
+  text: string
+}
+
 type RevealState = {
   moving: boolean
   seen: number
   cleared: number
   maxBlocks: number
-  maxReveal: number
+  markerLost: number
   bad: number
+  entries: RevealEntry[]
 }
 
 function revealState(page: Page) {
   return page.evaluate(() => {
     const state = (window as unknown as { __pageReveal: RevealState }).__pageReveal
-    return { ...state }
+    return { ...state, entries: state.entries.map((entry) => ({ ...entry })) }
   })
 }
 
 async function watchReveal(page: Page) {
-  await page.addInitScript(() => {
-    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, maxReveal: 0, bad: 0 }
+  await page.context().addInitScript(() => {
+    const state: RevealState = { moving: false, seen: 0, cleared: 0, maxBlocks: 0, markerLost: 0, bad: 0, entries: [] }
     ;(window as unknown as { __pageReveal: RevealState }).__pageReveal = state
+    const recorded = new WeakMap<Element, RevealEntry>()
+    const live = new Map<RevealEntry, Element>()
+    const time = (value: string) => {
+      const amount = Number.parseFloat(value)
+      return value.trim().endsWith('ms') ? amount : amount * 1000
+    }
+    const textOf = (el: Element) => (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    const record = (el: Element) => {
+      if (recorded.has(el)) return
+      const html = el as HTMLElement
+      const style = getComputedStyle(el)
+      const self = el.getAttribute('data-testid')
+      const entry: RevealEntry = {
+        tag: el.tagName.toLowerCase(),
+        testid: self,
+        innerTestid: self ? null : (el.querySelector('[data-testid]')?.getAttribute('data-testid') ?? null),
+        section: el.closest('[data-testid]')?.getAttribute('data-testid') ?? null,
+        marker: el.hasAttribute('data-page-reveal-item'),
+        index: html.style.getPropertyValue('--page-reveal-index') ? Number(html.style.getPropertyValue('--page-reveal-index')) : null,
+        delay: time(style.animationDelay),
+        duration: time(style.animationDuration),
+        easing: style.animationTimingFunction,
+        fill: style.animationFillMode,
+        name: style.animationName,
+        opacityAtTag: Number(style.opacity),
+        transformAtTag: style.transform,
+        opacityAtFrame: null,
+        transformAtFrame: null,
+        taggedAt: performance.now(),
+        endedAt: null,
+        detached: false,
+        text: textOf(el),
+      }
+      recorded.set(el, entry)
+      live.set(entry, el)
+      state.entries.push(entry)
+      requestAnimationFrame(() => {
+        if (!el.isConnected) return
+        const frame = getComputedStyle(el)
+        entry.opacityAtFrame = Number(frame.opacity)
+        entry.transformAtFrame = frame.transform
+      })
+      const position = style.position
+      if (position === 'fixed' || position === 'sticky' || position === 'absolute') state.bad++
+      if (el.matches('.bar-top, .ambient, .sr-only, [aria-hidden="true"], [data-top-bar]')) state.bad++
+    }
+    document.addEventListener(
+      'animationend',
+      (event) => {
+        const entry = recorded.get(event.target as Element)
+        if (entry && event.animationName === 'page-reveal') entry.endedAt = performance.now()
+      },
+      true,
+    )
     const check = () => {
       const moving = Boolean(document.querySelector('[data-page-reveal][data-moving]'))
       if (moving && !state.moving) {
@@ -39,90 +125,288 @@ async function watchReveal(page: Page) {
         state.moving = false
         state.cleared++
       }
-      if (!moving) return
-      const blocks = document.querySelectorAll<HTMLElement>('.page-reveal-block')
-      state.maxBlocks = Math.max(state.maxBlocks, blocks.length)
-      state.maxReveal = Math.max(state.maxReveal, document.querySelectorAll('.page-reveal-block.reveal').length)
-      for (const el of blocks) {
-        const position = getComputedStyle(el).position
-        if (position === 'fixed' || position === 'sticky' || position === 'absolute') state.bad++
-        if (el.matches('.bar-top, .ambient, .sr-only, [aria-hidden="true"], [data-top-bar]')) state.bad++
+      for (const [entry, el] of live) {
+        if (!el.isConnected) entry.detached = true
+        else if (entry.endedAt === null && !el.hasAttribute('data-page-reveal-block')) state.markerLost++
       }
+      const blocks = document.querySelectorAll('[data-page-reveal-block]')
+      state.maxBlocks = Math.max(state.maxBlocks, blocks.length)
+      if (!moving) return
+      for (const el of blocks) record(el)
     }
-    new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-moving'] })
+    new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-moving', 'class', 'data-page-reveal-block'] })
     check()
   })
+}
+
+/** Wait for all expected entries to have been tagged and landed, and the page to be still. */
+async function settled(page: Page) {
+  await untilStill(page)
+  await expect.poll(async () => (await revealState(page)).entries.every((entry) => entry.endedAt !== null || entry.detached)).toBe(true)
+  await expect(page.locator('[data-page-reveal-block]')).toHaveCount(0)
+  await expect(page.locator('[data-page-reveal][data-moving]')).toHaveCount(0)
+}
+
+function hasEntry(state: RevealState, match: (entry: RevealEntry) => boolean) {
+  return state.entries.some(match)
+}
+
+function sharedMotion(state: RevealState) {
+  for (const entry of state.entries) {
+    expect(entry.name, `${entry.testid ?? entry.innerTestid ?? entry.section ?? entry.tag}: animation`).toBe('page-reveal')
+    expect(entry.duration, `${entry.testid ?? entry.tag}: duration`).toBeCloseTo(250, 0)
+    expect(entry.easing, `${entry.testid ?? entry.tag}: easing`).toContain('cubic-bezier(0.2, 0, 0, 1)')
+    expect(entry.fill, `${entry.testid ?? entry.tag}: fill`).toBe('both')
+    expect(entry.delay, `${entry.testid ?? entry.tag}: delay`).toBeGreaterThanOrEqual(0)
+    expect(entry.delay, `${entry.testid ?? entry.tag}: delay cap`).toBeLessThanOrEqual(600.5)
+    expect(entry.delay, `${entry.testid ?? entry.tag}: step bound`).toBeLessThanOrEqual((entry.index ?? 0) * 60 + 1)
+    // The tag lands before paint; the first painted frame is not the final state (a part that is gone
+    // before its turn is skipped). Either the tag or the first frame must still show the fade in.
+    const hiddenAtTag = entry.opacityAtTag < 1
+    const hiddenOnFrame = entry.opacityAtFrame !== null && entry.opacityAtFrame < 1
+    expect(hiddenAtTag || hiddenOnFrame, `${entry.testid ?? entry.tag}: hidden at its tag or first frame`).toBe(true)
+    if (entry.detached) expect(hiddenAtTag, `${entry.testid ?? entry.tag}: hidden when it left`).toBe(true)
+  }
+  expect(state.bad).toBe(0)
+  expect(state.markerLost).toBe(0)
 }
 
 test.describe('page entrance', () => {
   test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' })
 
-    test('reveals the first page once, never on tab switches or pushes, and again on a fresh deep link', async ({ page }) => {
+    test('Home hard refresh enters every unit once, in a shared staggered timeline, never replays, and other screens share it', async ({ page }) => {
       await watchReveal(page)
-      await signedIn(page)
+      const member = await signedIn(page, { installHint: true, importHint: true })
+      const today = isoDay()
+      const library = createLibrary(member.client)
+      // Three entries: one reading, one want-to-read, one finished today. That also leaves Home's small import
+      // offer in place; the daily and yearly goals bring the reading-streak stats and the tally's goal caption.
+      const reading = await library.addToLibrary(dayBook('Entrance reading', 300), { status: 'reading', startedOn: today })
+      expect(reading.error).toBeNull()
+      const wanted = await library.addToLibrary(dayBook('Entrance up next', 200), { status: 'want_to_read' })
+      expect(wanted.error).toBeNull()
+      const finished = await library.addToLibrary(dayBook('Entrance tally', 180), { status: 'finished', startedOn: addDays(today, -2), endedOn: today })
+      expect(finished.error).toBeNull()
+      // Reading together: an active buddy read of the reading Book (no extra Library entry, so the import offer stays).
+      const together = await buddyOf(member).create({
+        bookId: reading.data!.book.id,
+        clientId: crypto.randomUUID(),
+        sections: sectionsOf(2),
+        link: true,
+      })
+      expect(together.error).toBeNull()
+      // Your friends: a follow request waiting from another member (no Library entry of its own, no feed settle window).
+      const second = await signUpMember()
+      expect((await member.client.rpc('set_private', { p_private: true })).error).toBeNull()
+      const mine = await member.client.rpc('my_social')
+      expect(mine.error).toBeNull()
+      expect((await second.client.rpc('follow_target', { p_token: mine.data!.link })).error).toBeNull()
+      expect((await second.client.rpc('follow', { p_member: member.id })).error).toBeNull()
+      const stats = createHomeReadingStats(member.client, { online: () => true })
+      expect(await stats.saveGoal(member.id, { dailyPages: 30, weeklyPages: null, yearlyBooks: 2 })).toBe(true)
 
-      // The first tabs-layout page (Home, whose content waits for the Library) enters once and settles.
-      await expect.poll(async () => (await revealState(page)).seen).toBe(1)
-      await expect.poll(async () => (await revealState(page)).cleared).toBe(1)
-      await untilStill(page)
-      let state = await revealState(page)
-      expect(state.moving).toBe(false)
-      expect(state.maxBlocks).toBeGreaterThan(0)
-      expect(state.bad).toBe(0)
+      await page.reload()
+      await expect(page.getByTestId('home.title')).toBeVisible()
+      for (const id of ['home.installHint', 'home.importOffer', 'home.readingCard', 'home.together', 'home.friends', 'home.tallyGoal', 'home.upNextEntry', 'home.stats']) {
+        await expect(page.getByTestId(id)).toBeVisible()
+      }
+      await expect(page.getByTestId('home.stats').locator('li')).toHaveCount(2)
+      await expect.poll(async () => {
+        const state = await revealState(page)
+        return (
+          ['shell.avatar', 'home.date', 'home.title', 'home.installHint', 'home.importOffer', 'home.readingCard', 'home.together', 'home.friends', 'home.tallyGoal'].every((id) =>
+            hasEntry(state, (entry) => entry.testid === id),
+          ) &&
+          hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.tally') &&
+          hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.upNextEntry') &&
+          hasEntry(state, (entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div') &&
+          hasEntry(state, (entry) => entry.marker && entry.section === 'home.upNext' && entry.testid === null && entry.tag === 'div') &&
+          state.entries.filter((entry) => entry.section === 'home.stats' && entry.tag === 'li').length >= 2
+        )
+      }).toBe(true)
+      await settled(page)
 
-      // A tab switch and Back in the same document never replay it.
+      const state = await revealState(page)
+      // Every Home unit: header pieces, the stats items, the install hint, the import offer, the reading heading
+      // and its card, the tally and its goal caption, the up-next heading and its book.
+      expect(hasEntry(state, (entry) => entry.testid === 'shell.avatar')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.date')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.title')).toBe(true)
+      expect(state.entries.filter((entry) => entry.section === 'home.stats' && entry.tag === 'li')).toHaveLength(2)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.installHint')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.importOffer')).toBe(true)
+      const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
+      expect(readingHeading).toBeTruthy()
+      expect(readingHeading!.endedAt).not.toBeNull()
+      const readingCard = state.entries.find((entry) => entry.testid === 'home.readingCard')
+      expect(readingCard).toBeTruthy()
+      expect(readingCard!.marker).toBe(true)
+      expect(readingCard!.endedAt).not.toBeNull()
+      expect(hasEntry(state, (entry) => entry.testid === 'home.together')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.friends')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.tally')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.testid === 'home.tallyGoal')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.marker && entry.section === 'home.upNext' && entry.testid === null && entry.tag === 'div')).toBe(true)
+      expect(hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.upNextEntry')).toBe(true)
+      sharedMotion(state)
+      // One quiet step (60 ms), capped at ten (600 ms delay, under 900 ms with the fade); several distinct steps ran.
+      const indexes = new Set(state.entries.map((entry) => entry.index))
+      expect(indexes.has(0)).toBe(true)
+      expect(Math.max(...state.entries.map((entry) => entry.index ?? 0))).toBe(10)
+      expect(indexes.size).toBeGreaterThanOrEqual(6)
+      expect(Math.max(...state.entries.map((entry) => entry.delay))).toBeGreaterThan(500)
+      expect(Math.max(...state.entries.map((entry) => entry.delay + entry.duration))).toBeLessThanOrEqual(900)
+
+      // One-shot in this document: tab switches, Back, a push and a kept-alive Home never replay it.
+      const before = await revealState(page)
       await page.getByTestId('shell.tab.library').click()
       await expect(page.getByTestId('library.title')).toBeVisible()
       await untilStill(page)
       await page.getByTestId('shell.tab.home').click()
       await expect(page.getByTestId('home.title')).toBeVisible()
       await untilStill(page)
-      state = await revealState(page)
-      expect(state.seen).toBe(1)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
-
-      // A push (the avatar opens the Profile) in the same document is not a fresh load.
       await page.getByTestId('shell.avatar').click()
       await expect(page).toHaveURL(/\/profile\/?$/)
       await expect(page.getByTestId('profile')).toBeVisible()
       await untilStill(page)
-      state = await revealState(page)
-      expect(state.seen).toBe(1)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
-
-      // A deep link in a fresh document (a reload) is a first load again: Settings enters once.
-      await page.goto('/profile/settings')
-      await expect(page.getByTestId('settings.title')).toBeVisible()
-      await expect.poll(async () => (await revealState(page)).seen).toBe(1)
-      await expect.poll(async () => (await revealState(page)).cleared).toBe(1)
+      await page.getByTestId('profile.back').click()
+      await expect(page.getByTestId('home.title')).toBeVisible()
       await untilStill(page)
-      state = await revealState(page)
-      expect(state.moving).toBe(false)
-      expect(state.maxBlocks).toBeGreaterThan(0)
-      expect(state.bad).toBe(0)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
+      let after = await revealState(page)
+      expect(after.seen).toBe(before.seen)
+      expect(await page.locator('[data-page-reveal-block]').count()).toBe(0)
       expect(await page.locator('[data-page-reveal][data-moving]').count()).toBe(0)
+
+      // A fresh document deep link to another tab (Library) gets the generic entrance: header pieces and its
+      // page blocks, same tokens.
+      await goto(page, '/library')
+      await expect(page.getByTestId('library.title')).toBeVisible()
+      await expect(page.getByTestId('library.segment.reading')).toBeVisible()
+      await expect.poll(async () => (await revealState(page)).entries.length).toBeGreaterThan(0)
+      await settled(page)
+      after = await revealState(page)
+      expect(after.seen).toBeGreaterThanOrEqual(1)
+      expect(after.cleared).toBe(after.seen)
+      expect(hasEntry(after, (entry) => entry.testid === 'shell.avatar')).toBe(true)
+      expect(hasEntry(after, (entry) => entry.testid === 'library.title')).toBe(true)
+      expect(hasEntry(after, (entry) => !entry.marker)).toBe(true)
+      sharedMotion(after)
+
+      // A fresh deep link to a pushed screen (Settings) also gets the generic entrance for its blocks.
+      await goto(page, '/profile/settings')
+      await expect(page.getByTestId('settings.title')).toBeVisible()
+      await expect.poll(async () => (await revealState(page)).entries.length).toBeGreaterThan(0)
+      await settled(page)
+      after = await revealState(page)
+      expect(after.seen).toBeGreaterThanOrEqual(1)
+      expect(after.cleared).toBe(after.seen)
+      expect(hasEntry(after, (entry) => entry.name === 'page-reveal')).toBe(true)
+      expect(hasEntry(after, (entry) => !entry.marker)).toBe(true)
+      sharedMotion(after)
     })
 
-    test('includes an open UiReveal wrapper as a top-level block on Home', async ({ page }) => {
+    test('the lazy reading gallery joins the entrance on a hard refresh', async ({ page }) => {
       await watchReveal(page)
-      const member = await signedIn(page, { importHint: true })
-      // One Book in the Library brings Home's real template and its open Import offer (UiReveal) wrapper.
-      const added = await createLibrary(member.client).addToLibrary(dayBook('Open reveal on Home', 200), { status: 'want_to_read' })
-      expect(added.error).toBeNull()
+      const member = await signedIn(page)
+      // A non-owner keeps the list unless the device picked a gallery; seed two reads and the Accordion.
+      await page.addInitScript(() => localStorage.setItem('libellus-reading-layout', 'accordion'))
+      const today = isoDay()
+      const library = createLibrary(member.client)
+      const first = await library.addToLibrary(dayBook('Gallery one', 300), { status: 'reading', startedOn: today })
+      expect(first.error).toBeNull()
+      const second = await library.addToLibrary(dayBook('Gallery two', 280), { status: 'reading', startedOn: today })
+      expect(second.error).toBeNull()
 
       await page.reload()
-      await expect(page.getByTestId('home.importOffer')).toBeVisible()
-      await expect.poll(async () => (await revealState(page)).seen).toBe(1)
-      await expect.poll(async () => (await revealState(page)).cleared).toBe(1)
-      await untilStill(page)
+      await expect(page.getByTestId('home.readingGallery')).toBeVisible()
+      await expect.poll(async () => hasEntry(await revealState(page), (entry) => entry.testid === 'home.readingGallery')).toBe(true)
+      await settled(page)
       const state = await revealState(page)
-      expect(state.moving).toBe(false)
-      expect(state.maxBlocks).toBeGreaterThan(0)
-      expect(state.maxReveal).toBeGreaterThan(0)
-      expect(state.bad).toBe(0)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
+      const gallery = state.entries.find((entry) => entry.testid === 'home.readingGallery')
+      expect(gallery).toBeTruthy()
+      expect(gallery!.marker).toBe(true)
+      expect(gallery!.endedAt).not.toBeNull()
+      const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
+      expect(readingHeading).toBeTruthy()
+      expect(readingHeading!.endedAt).not.toBeNull()
+      sharedMotion(state)
+    })
+
+    test('a delayed stats RPC and the tally goal join the entrance without a pop', async ({ page: initial }) => {
+      await watchReveal(initial)
+      let release!: () => void
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const statsRequest = '**/rest/v1/rpc/home_reading_stats*'
+      await initial.context().route(statsRequest, async (route) => {
+        if (route.request().method() !== 'GET') return route.continue()
+        await held
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, accept-profile',
+          },
+          // One book read this year with a daily goal (30 left today) and a yearly goal of two: two stat items
+          // and the tally's goal caption.
+          body: JSON.stringify({
+            pages_today: 0,
+            streak_days: 2,
+            finished_today: 0,
+            goal_pages: 30,
+            pages_this_week: 0,
+            goal_weekly_pages: null,
+            books_this_year: 1,
+            goal_yearly_books: 2,
+          }),
+        }).catch(() => {})
+      })
+      const member = await signedIn(initial)
+      const today = isoDay()
+      const library = createLibrary(member.client)
+      const finished = await library.addToLibrary(dayBook('Late tally goal', 180), { status: 'finished', startedOn: addDays(today, -2), endedOn: today })
+      expect(finished.error).toBeNull()
+
+      let page: Page
+      try {
+        page = await reopen(initial)
+        await expect(page.getByTestId('home.tallyCount')).toHaveText('1')
+        await expect(page.getByTestId('home.stats')).toHaveCount(0)
+        await expect(page.getByTestId('home.tallyGoal')).toHaveCount(0)
+        await untilStill(page)
+        const before = await revealState(page)
+        expect(before.seen).toBeGreaterThanOrEqual(1)
+        expect(before.entries.every((entry) => entry.endedAt !== null || entry.detached)).toBe(true)
+        expect(hasEntry(before, (entry) => entry.testid === 'home.tallyGoal')).toBe(false)
+
+        release()
+        await expect(page.getByTestId('home.stats').locator('li')).toHaveCount(2)
+        await expect(page.getByTestId('home.tallyGoal')).toBeVisible()
+        await expect.poll(async () => hasEntry(await revealState(page), (entry) => entry.testid === 'home.tallyGoal')).toBe(true)
+        await settled(page)
+        const state = await revealState(page)
+        expect(state.seen).toBeGreaterThan(before.seen)
+        const statsItems = state.entries.filter((entry) => entry.section === 'home.stats' && entry.tag === 'li')
+        expect(statsItems).toHaveLength(2)
+        for (const item of statsItems) {
+          expect(item.name).toBe('page-reveal')
+          expect(item.opacityAtTag < 1 || (item.opacityAtFrame !== null && item.opacityAtFrame < 1)).toBe(true)
+          expect(item.endedAt).not.toBeNull()
+        }
+        const goal = state.entries.find((entry) => entry.testid === 'home.tallyGoal')
+        expect(goal).toBeTruthy()
+        expect(goal!.marker).toBe(true)
+        expect(goal!.name).toBe('page-reveal')
+        expect(goal!.opacityAtTag < 1 || (goal!.opacityAtFrame !== null && goal!.opacityAtFrame < 1)).toBe(true)
+        expect(goal!.endedAt).not.toBeNull()
+        sharedMotion(state)
+      } finally {
+        release()
+        await initial.context().unroute(statsRequest)
+      }
     })
   })
 
@@ -137,7 +421,8 @@ test.describe('page entrance', () => {
       const state = await revealState(page)
       expect(state.seen).toBe(0)
       expect(state.moving).toBe(false)
-      expect(await page.locator('.page-reveal-block').count()).toBe(0)
+      expect(state.entries).toHaveLength(0)
+      expect(await page.locator('[data-page-reveal-block]').count()).toBe(0)
       expect(await page.locator('[data-page-reveal][data-moving]').count()).toBe(0)
     })
   })

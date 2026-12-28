@@ -20,7 +20,7 @@ onActivated(refresh)
 
 <template>
   <UiReveal :show="offer !== 'none'">
-    <section class="flex items-center rounded-md bg-fill edge-faint" :aria-label="t('home.importOffer.title')" data-testid="home.importOffer">
+    <section class="flex items-center rounded-md bg-fill edge-faint" :aria-label="t('home.importOffer.title')" data-testid="home.importOffer" data-page-reveal-item>
       <NuxtLink
         to="/import"
         class="flex min-h-(--size-row) min-w-0 flex-1 items-center gap-ms py-ms pl-inset active:bg-fill-strong"

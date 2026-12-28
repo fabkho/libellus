@@ -43,7 +43,7 @@ const where = (read: BuddyCard) => {
 
 <template>
   <UiReveal :show="show">
-    <section :aria-labelledby="headingId" data-testid="home.together">
+    <section :aria-labelledby="headingId" data-testid="home.together" data-page-reveal-item>
       <div class="flex h-(--size-touch) items-center justify-between">
         <h2 :id="headingId" class="eyebrow">{{ t('together.card.title') }}</h2>
         <span v-if="rows.length" class="eyebrow text-ink-faint" data-testid="home.togetherCount">{{ rows.length }}</span>

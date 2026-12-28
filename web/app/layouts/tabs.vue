@@ -149,15 +149,19 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
          which the browser counted as a layout shift of the whole page (Collections → Back: 0.12). A
          header of its own for each tab, for the same reason: Home's (with its date) is taller. -->
     <main class="clear-tab-bar flex-1" :class="!pushed && 'px-screen'" data-flight="page">
-      <ShellHeader v-if="!pushed" :key="screen" :screen="screen" :title="title" :size="titleSize" :eyebrow="eyebrow" class="-mx-screen pb-lg">
-        <template v-if="headerAction" #actions>
-          <UiRoundButton :icon="headerAction.icon" :label="t(headerAction.label)" :data-testid="headerAction.testid" @click="navigateTo(headerAction.to)" />
-        </template>
-        <template v-if="screen === 'home'" #below-title>
-          <HomeReadingStats :now="now" />
-        </template>
-      </ShellHeader>
       <PageReveal>
+        <!-- The header is in `main`, not above it: `main` stays at the top whichever page shows, so going
+             back from a pushed screen (which has none) to a tab never moves it down by the header's height,
+             which the browser counted as a layout shift of the whole page (Collections → Back: 0.12). A
+             header of its own for each tab, for the same reason: Home's (with its date) is taller. -->
+        <ShellHeader v-if="!pushed" :key="screen" :screen="screen" :title="title" :size="titleSize" :eyebrow="eyebrow" class="-mx-screen pb-lg">
+          <template v-if="headerAction" #actions>
+            <UiRoundButton :icon="headerAction.icon" :label="t(headerAction.label)" :data-testid="headerAction.testid" data-page-reveal-item @click="navigateTo(headerAction.to)" />
+          </template>
+          <template v-if="screen === 'home'" #below-title>
+            <HomeReadingStats :now="now" />
+          </template>
+        </ShellHeader>
         <slot />
       </PageReveal>
     </main>
