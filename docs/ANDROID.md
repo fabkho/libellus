@@ -294,7 +294,12 @@ Android 12+ draws a **system splash** when the app starts: the night room, and t
 120 ms, the lamp rises over 680 ms from 170 ms on the `standard` curve, the glow's broad outer veil
 (`glowVeil`) swells over 780 ms from 220 ms (220–1000 ms) and its warm core (`glowCore`) over 700 ms from
 300 ms (300–1000 ms), both on the `wave` curve; the stagger makes the wider, softer glow bloom and settle
-rather than fade flat, everything at rest at 1000 ms. The last
+rather than fade flat, everything at rest at 1000 ms. The `17802` boot-speed timing candidate
+(1.78.2, built on top of `17701`, not promoted to baseline) keeps the same motion, order, overlap,
+geometry and final frame and scales every start offset and duration by 0.7 to **700 ms**: the pages
+arrive 84–224 ms, the lamp rises 119–595 ms, the glow veil swells 154–700 ms and its core 210–700 ms,
+both at rest at 700 ms; `windowSplashScreenAnimationDuration` is 700 (within the system's 1000 ms
+cap). The owner's real-phone test is the gate before it can replace the `17701` baseline. The last
 frame is the app icon's mark at 1.5× on the night room, with the lamp's glow: two monochrome radial
 layers, a broad low-opacity veil (radius 86, stops 0.24 / 0.19 / 0.11 / 0.04 / 0.01 / 0 at 0, 0.2,
 0.45, 0.7, 0.88, 1) and a warm core (radius 40, 0.40 / 0.26 / 0.10 / 0.02 / 0 at 0, 0.25, 0.55, 0.8,
@@ -383,6 +388,12 @@ two-layer splash glow from #799: the broad low-opacity veil `glowVeil` (radius 8
 0.04 / 0.01 / 0) swells 220–1000 ms and the warm core `glowCore` (radius 40, 0.40 / 0.26 / 0.10 / 0.02 / 0)
 300–1000 ms, both on the `wave` curve, in the animated icon and `splash.png`. The owner's real-phone review on
 28 Dec 2026 called it perfect; the glow polish is no longer a follow-up.
+
+A **boot-speed timing candidate** on top of `17701`: `1.78.2` (`versionCode` 17802) retimes the same
+animated splash from 1000 ms to 700 ms (all start offsets and durations scaled by 0.7, same order,
+overlap, geometry, helper 2.8.0, handover and final frame; see “The splash”). It is built as a
+candidate only, not promoted to baseline, not published and not uploaded to Play; the owner's
+real-phone test after the PR is the gate.
 
 On an isolated Android 17 / Chrome 159.0.8154.112 emulator, signed APKs gained Android App Links status
 `verified` and opened fullscreen without the Chrome origin-verification bypass. `17301` and `17501`
