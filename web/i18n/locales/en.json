@@ -179,10 +179,35 @@
   "customization": {
     "title": "Customization",
     "back": "Back",
-    "intro": "Appearance and reading cards, kept on this device.",
-    "appearance": "Appearance",
-    "home": "Home",
-    "theme": "Dark mode",
+    "dark": "Dark",
+    "light": "Light",
+    "toLight": "Dark. Switch to light mode",
+    "toDark": "Light. Switch to dark mode",
+    "accent": "Accent colour",
+    "accentOption": {
+      "lamp": "Lamp",
+      "sage": "Sage",
+      "sky": "Sky",
+      "iris": "Iris",
+      "rose": "Rose",
+      "custom": "Custom accent colour"
+    },
+    "state": "Preview reading state",
+    "stateOption": {
+      "start": "Just started",
+      "reading": "In progress",
+      "updated": "After update",
+      "end": "Last page"
+    },
+    "empty": "Start a book to preview your reading card here.",
+    "menuHint": "This is a preview. Open the menu on Home for reading options.",
+    "finishHint": "This is a preview. Finish the book on Home.",
+    "titles": "Book titles",
+    "titlesOption": {
+      "serif": "Serif",
+      "sans": "Sans"
+    },
+    "sampleTitle": "Paper Moon",
     "glass": "Glass",
     "glassOption": {
       "strong": "Strong",

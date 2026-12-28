@@ -179,10 +179,35 @@
   "customization": {
     "title": "Anpassung",
     "back": "Zurück",
-    "intro": "Darstellung und Lesekarten, auf diesem Gerät gespeichert.",
-    "appearance": "Darstellung",
-    "home": "Startseite",
-    "theme": "Dunkelmodus",
+    "dark": "Dunkel",
+    "light": "Hell",
+    "toLight": "Dunkel. Zum hellen Modus wechseln",
+    "toDark": "Hell. Zum dunklen Modus wechseln",
+    "accent": "Akzentfarbe",
+    "accentOption": {
+      "lamp": "Lampe",
+      "sage": "Salbei",
+      "sky": "Himmelblau",
+      "iris": "Iris",
+      "rose": "Rosa",
+      "custom": "Eigene Akzentfarbe"
+    },
+    "state": "Lesestand für die Vorschau",
+    "stateOption": {
+      "start": "Gerade begonnen",
+      "reading": "Mittendrin",
+      "updated": "Nach dem Update",
+      "end": "Letzte Seite"
+    },
+    "empty": "Beginne ein Buch, um hier deine Lesekarte zu sehen.",
+    "menuHint": "Das ist eine Vorschau. Die Leseoptionen findest du im Menü auf der Startseite.",
+    "finishHint": "Das ist eine Vorschau. Auf der Startseite kannst du das Buch beenden.",
+    "titles": "Buchtitel",
+    "titlesOption": {
+      "serif": "Mit Serifen",
+      "sans": "Ohne Serifen"
+    },
+    "sampleTitle": "Papiermond",
     "glass": "Glas",
     "glassOption": {
       "strong": "Stark",

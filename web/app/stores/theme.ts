@@ -32,7 +32,7 @@ export const useThemeStore = defineStore('theme', () => {
     writePreference(window.localStorage, next)
     applyPreference(document, next, colors)
   }
-  /** The old switch's toggle; kept for callers that still flip the theme. */
+  /** Flip the resolved mode, including when the device still decides. */
   function toggle() {
     set(nextPreference(preference.value, deviceIsDark.value))
   }

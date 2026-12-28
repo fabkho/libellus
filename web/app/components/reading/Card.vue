@@ -20,6 +20,8 @@
 // on this device (#131, EbooksMark).
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction, progressOf, progressReachedEnd } from '~/data/progress'
+import { UiPressLink } from '#components'
+import type { PreviewAction, ReadingPreview } from '~/utils/readingPreview'
 import { useBookStore } from '~/stores/book'
 import { useReadingStore } from '~/stores/reading'
 import type { FriendsGroup } from '~/utils/friendsNames'
@@ -37,8 +39,9 @@ const props = withDefaults(
     since?: string | null
     /** The cover's width: the Library's design constant is `md`, Home's `lg`. */
     cover?: 'lg' | 'md'
-    /** The test ids' prefix: `home` on Home, `library` in the Library. */
-    scope?: 'home' | 'library'
+    scope?: 'home' | 'library' | 'customization'
+    /** In Customization the links are text and every action goes to the preview, never the reading store. */
+    preview?: ReadingPreview
     /** Whether this screen carries the card's Read together menu (Home's ⋯): the Library has no such menu, and the card
      *  still refuses it on a Manual book (`canReadTogether`), which has no Catalogue work to share. */
     readTogether?: boolean
@@ -46,21 +49,26 @@ const props = withDefaults(
   { friends: null, since: null, cover: 'lg', scope: 'home', readTogether: false },
 )
 
-const emit = defineEmits<{ together: [entry: LibraryEntry] }>()
+const emit = defineEmits<{ together: [entry: LibraryEntry]; previewAction: [action: PreviewAction] }>()
 
 const { t, n } = useI18n()
 // Buddy reads: the "..." (Read together) is on a card of a Catalogue Book, on a screen that has the menu (Home);
 // a Manual book cannot be read together.
-const together = computed(() => props.readTogether && canReadTogether(props.entry.book))
+const together = computed(() => !!props.preview || (props.readTogether && canReadTogether(props.entry.book)))
 const books = useBookStore()
+const bookPath = computed(() => `/book/${props.entry.book.id}`)
+const bookLink = computed(() => props.preview ? {} : {
+  to: bookPath.value,
+  onPress: () => books.prefetch(props.entry.book.id),
+})
 const reading = useReadingStore()
 // Updating and finishing work offline too: they wait to sync (#93).
 const text = useProgressText()
-const progress = computed(() => progressOf(props.entry.latestSession))
+const progress = computed(() => props.preview?.progress ?? progressOf(props.entry.latestSession))
 // The member's own total when she set one (#60), else the edition's.
 const pageCount = computed(() => pageCountOf(props.entry))
 const words = computed(() => text(progress.value, pageCount.value))
-const atEnd = computed(() => progressReachedEnd(progress.value, pageCount.value))
+const atEnd = computed(() => props.preview ? props.preview.action === 'finish' : progressReachedEnd(progress.value, pageCount.value))
 const authorLine = computed(() => formatAuthors(props.entry.book.authors, t('common.etAl')))
 // The bar carries the book's own two numbers while there is a point to pin them to: a page of an edition whose
 // length the card knows. A read kept in percent, or a page of an edition without a page count, has neither a total
@@ -92,15 +100,16 @@ const barValue = computed(() => (percentText.value ? `${percentText.value} · ${
 // This card's last save, while Undo is on offer.
 const undo = computed(() => (reading.progressUndo?.entryId === props.entry.id ? reading.progressUndo : null))
 const gain = computed(() => {
-  const by = undo.value?.gain
-  if (!by) return null
+  const by = props.preview ? props.preview.gain : undo.value?.gain
+  if (!by?.amount) return null
   const key = by.amount > 0 ? (by.unit === 'page' ? 'gainPages' : 'gainPercent') : by.unit === 'page' ? 'lossPages' : 'lossPercent'
   return t(`book.progress.${key}`, { count: n(Math.abs(by.amount)) })
 })
 
 /** What the card's one button does now: Finish at the last page, Undo right after a save, else Update. */
-const action = computed(() => (atEnd.value ? 'finish' : undo.value ? 'undo' : 'update'))
+const action = computed(() => props.preview?.action ?? (atEnd.value ? 'finish' : undo.value ? 'undo' : 'update'))
 function act() {
+  if (props.preview) return emit('previewAction', props.preview.action)
   if (action.value === 'finish') reading.openFinish(props.entry)
   else if (action.value === 'undo') void reading.undoProgress()
   else reading.openProgress(props.entry)
@@ -112,13 +121,20 @@ function act() {
     class="relative flex gap-md overflow-hidden rounded-lg bg-surface-raised p-inset shadow-raised edge-faint"
     :data-testid="`${scope}.readingCard`"
   >
-    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" />
+    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" :strength="preview ? 'calc(var(--opacity-glow) * 0.4)' : null" />
     <!-- The cover is centred in the card's height, not pinned to its top: the owner's requirement is the same space
          above and below it. The prototype pinned it (`align-self: flex-start`, card.css `.coverwrap`) because there its
          text column is shorter than the cover, so the two looked the same; here the column is usually taller (the
          since line, the bar, the percent, the action), and a pinned cover left all the slack at the bottom. -->
     <div class="card-cover relative shrink-0 self-center" :data-testid="`${scope}.readingCardCover`">
-      <UiPressLink :to="`/book/${entry.book.id}`" v-on="flightOf(`/book/${entry.book.id}`)" class="relative block" tabindex="-1" aria-hidden="true" @press="books.prefetch(entry.book.id)">
+      <component
+        :is="preview ? 'div' : UiPressLink"
+        v-on="preview ? {} : flightOf(bookPath)"
+        v-bind="bookLink"
+        class="relative block"
+        :tabindex="preview ? undefined : -1"
+        aria-hidden="true"
+      >
         <UiCover
           :title="entry.book.title"
           :authors="entry.book.authors"
@@ -129,7 +145,7 @@ function act() {
           glow
           :eager="eager"
         />
-      </UiPressLink>
+      </component>
       <!-- Beside the cover's link, not in it: a button inside a link is not a thing. -->
       <FriendsAlsoAvatars
         v-if="friends?.members.length"
@@ -146,14 +162,21 @@ function act() {
         v-if="together"
         type="button"
         class="card-menu absolute -top-xs -right-xs z-10 flex size-(--size-touch) items-center justify-center text-ink-faint hover:text-ink"
-        aria-haspopup="dialog"
+        :aria-haspopup="preview ? undefined : 'dialog'"
         :aria-label="t('together.entry.moreLabel', { title: entry.book.title })"
         :data-testid="`${scope}.together.more`"
-        @click="emit('together', entry)"
+        @click="preview ? emit('previewAction', 'menu') : emit('together', entry)"
       >
         <UiIcon name="more" :size="20" />
       </button>
-      <UiPressLink :to="`/book/${entry.book.id}`" v-on="flightOf(`/book/${entry.book.id}`)" class="card-link flex flex-col gap-xs" :class="together && 'pr-ml'" :data-testid="`${scope}.entry`" @press="books.prefetch(entry.book.id)">
+      <component
+        :is="preview ? 'div' : UiPressLink"
+        v-on="preview ? {} : flightOf(bookPath)"
+        v-bind="bookLink"
+        class="card-link flex flex-col gap-xs"
+        :class="together && 'pr-ml'"
+        :data-testid="`${scope}.entry`"
+      >
         <!-- One line, cut with an ellipsis, so every card is the same height (the owner's requirement): a wrapped title
              grew the card, and the cover then sat centred in the taller one. `title-wrap` rather than `truncate` because
              it keeps the accessibility rule for large text — at 22rem or less (200 % text on a phone) a title may take a
@@ -165,7 +188,7 @@ function act() {
           <span class="truncate text-body text-ink-muted">{{ authorLine }}</span>
           <EbooksMark :entry="entry" :testid="`${scope}.ebookMark`" />
         </span>
-      </UiPressLink>
+      </component>
       <!-- The Library's own line, in the slot the pace line held until V2 retired it (`null` on Home, which has none). -->
       <span v-if="since" class="figures mt-sm text-meta text-ink-faint wrap-anywhere" :data-testid="`${scope}.entrySince`">{{ since }}</span>
       <div class="card-bar mt-auto pt-md">
@@ -213,7 +236,7 @@ function act() {
           :tone="action === 'finish' ? 'primary' : action === 'undo' ? 'plain' : 'quiet'"
           size="sm"
           :class="action === 'undo' && '-mr-sm'"
-          :disabled="action === 'undo' && reading.undoBusy"
+          :disabled="!preview && action === 'undo' && reading.undoBusy"
           :aria-label="action === 'undo' && gain ? t('book.progress.undoLabel', { change: gain }) : undefined"
           :data-testid="`${scope}.${action}`"
           @click="act"
@@ -223,7 +246,7 @@ function act() {
         </UiButton>
       </div>
       <!-- Said once a save lands, as a toast would show it: what changed, and that Undo is there. -->
-      <span class="sr-only" role="status">{{ gain ? t('book.progress.saved', { change: gain }) : '' }}</span>
+      <span v-if="!preview" class="sr-only" role="status">{{ gain ? t('book.progress.saved', { change: gain }) : '' }}</span>
     </div>
   </article>
 </template>

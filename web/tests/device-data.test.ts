@@ -133,6 +133,9 @@ function memberAUsedTheDevice() {
   local.setItem(`libellus.reader.highlights.${A.id}.e1`, '[{"text":"PRIVATE HIGHLIGHT OF ADA"}]')
   // What is not hers: the device's settings and the intents that wait for a sign-in.
   local.setItem('libellus-theme', 'dark')
+  local.setItem('libellus-accent', '#9cc58a')
+  local.setItem('libellus-book-titles', 'sans')
+  local.setItem('libellus-reading-layout', 'depth')
   local.setItem('libellus-glass', '2')
   local.setItem('libellus-install-hint', '1')
   local.setItem('libellus-reader', '{"size":3}')
@@ -156,7 +159,10 @@ function memberAUsedTheDevice() {
   return { local, databases, caches, env, removed: () => removed, stores }
 }
 
-const DEVICE_SETTINGS = ['libellus-glass', 'libellus-install-hint', 'libellus-reader', 'libellus-theme']
+const DEVICE_SETTINGS = [
+  'libellus-accent', 'libellus-book-titles', 'libellus-glass', 'libellus-install-hint',
+  'libellus-reader', 'libellus-reading-layout', 'libellus-theme',
+]
 const WAITING = [PENDING_LINK_KEY.buddyRead, PENDING_LINK_KEY.follow, PENDING_LINK_KEY.share, PENDING_SIGN_IN_KEY]
 /** What a dead session leaves of her buddy reads: the line of unsent messages, never the peeks. */
 const LINE = `${buddyQueueKey(A.id)}.tab1`
@@ -198,6 +204,9 @@ describe('signing out (F10)', () => {
     expect(device.local.getItem(IMPORT_HINT_KEY)).toBeNull()
     expect(device.local.getItem(LIBRARY_VIEW_KEY)).toBeNull()
     expect(device.local.getItem('libellus-theme')).toBe('dark')
+    expect(device.local.getItem('libellus-accent')).toBe('#9cc58a')
+    expect(device.local.getItem('libellus-book-titles')).toBe('sans')
+    expect(device.local.getItem('libellus-reading-layout')).toBe('depth')
   })
 
   it('also empties the browsed covers on their own (clearLocalFiles)', async () => {

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import { themeBootScript, type ThemeColors } from './app/utils/theme'
+import { accentBootScript } from './app/utils/accent'
+import { bookTitlesBootScript } from './app/utils/bookTitles'
 import { releaseNotes } from './app/utils/changelog'
 import { uiLayer, uiLayerHolds } from './ui.config'
 import { chatLayer } from './chat.config'
@@ -254,7 +256,12 @@ export default defineNuxtConfig({
       ],
       // Before anything else in <head>: puts a stored theme on <html> before the
       // first paint, so the app never flashes the other theme while it boots.
-      script: [{ key: 'theme-boot', innerHTML: themeBootScript(surface), tagPosition: 'head', tagPriority: 'critical' }],
+      script: [{
+        key: 'theme-boot',
+        innerHTML: [themeBootScript(surface), accentBootScript(), bookTitlesBootScript()].join(';'),
+        tagPosition: 'head',
+        tagPriority: 'critical',
+      }],
       link: [
         // In the static HTML rather than through <NuxtPwaManifest />: with ssr off
         // that component only adds the link once the app has booted.

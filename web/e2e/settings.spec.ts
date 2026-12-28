@@ -91,6 +91,33 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   await expect(page.getByTestId('legal.links')).toBeVisible()
 })
 
+test('the Settings launcher opens the device controls; native arrow keys and Reset also work offline', async ({ page, context }) => {
+  await signedIn(page)
+  await page.goto('/profile/settings')
+  const launcher = page.getByTestId('profile.customization')
+  await expect(launcher).toHaveAccessibleName(en.customization.title)
+  await launcher.click()
+  const screen = page.getByTestId('customization')
+  await expect(screen.getByRole('heading', { level: 1 })).toHaveText(en.customization.title)
+  const glass = screen.getByRole('radiogroup', { name: en.customization.glass })
+  await expect(glass.getByRole('radio')).toHaveCount(3)
+  await expect(screen.getByTestId('customization.empty')).toBeVisible()
+  await context.setOffline(true)
+  try {
+    await glass.getByRole('radio', { name: en.customization.glassOption.strong }).press('ArrowRight')
+    await expect(screen.getByTestId('customization.glass.medium')).toBeChecked()
+    await screen.getByTestId('customization.titles.sans').click()
+    await expect(page.locator('html')).toHaveAttribute('data-book-titles', 'sans')
+    await screen.getByTestId('customization.reset').click()
+    await expect(screen.getByTestId('customization.glass.strong')).toBeChecked()
+    await expect(screen.getByTestId('customization.titles.serif')).toBeChecked()
+  } finally {
+    await context.setOffline(false)
+  }
+  await screen.getByTestId('customization.back').click()
+  await expect(launcher).toBeVisible()
+})
+
 test('direct Ebooks, Import and Customization entries fall back to Settings', async ({ page }) => {
   await signedIn(page)
   for (const [path, title, back] of [

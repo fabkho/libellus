@@ -170,6 +170,14 @@ describe('the boot script, before the first paint', () => {
     }
   })
 
+  it('restores a light override on a dark device, then leaves both tags to the device on reset', () => {
+    const doc = boot({ [THEME_KEY]: 'light' })
+    expect(doc.html.get('data-theme')).toBe('light')
+    expect(doc.contents()).toEqual([COLORS.light, COLORS.light])
+    applyPreference(doc, null, COLORS)
+    expect(doc.html.has('data-theme')).toBe(false)
+    expect(doc.contents()).toEqual([COLORS.light, COLORS.dark])
+  })
   it('never throws, even without storage', () => {
     expect(() => runInNewContext(themeBootScript(COLORS), { document: fakeDocument() })).not.toThrow()
   })

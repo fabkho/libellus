@@ -130,7 +130,29 @@
   background-color: color-mix(in srgb, var(--color-surface) var(--veil-solid, 0%), var(--color-veil));
 }
 
-/* The owner's Glass setting (Profile → Account, utils/glass.ts). Strong (no attribute) is the
+/* Paired by utils/accent.ts before paint. Nested reader rooms keep their own
+   generated tokens, as do stars and the lamp's light. */
+html[data-accent] {
+  --color-accent: var(--libellus-accent-light);
+  --color-accent-ink: var(--libellus-accent-ink-light);
+  --color-accent-soft: var(--libellus-accent-soft-light);
+}
+
+html[data-accent][data-theme='dark'] {
+  --color-accent: var(--libellus-accent-dark);
+  --color-accent-ink: var(--libellus-accent-ink-dark);
+  --color-accent-soft: var(--libellus-accent-soft-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-accent]:not([data-theme]) {
+    --color-accent: var(--libellus-accent-dark);
+    --color-accent-ink: var(--libellus-accent-ink-dark);
+    --color-accent-soft: var(--libellus-accent-soft-dark);
+  }
+}
+
+/* Customization → Glass (utils/glass.ts). Strong (no attribute) is the
    design: its blur radii and tints. Medium halves every blur radius and takes the tints more than
    halfway to solid. Off takes the tints all the way to solid in the room's colour and removes every
    backdrop blur, so nothing shows through. A backdrop blur is redrawn every frame something moves
@@ -254,9 +276,13 @@ html[data-glass='off'] *::after {
   }
 }
 
-/* Book titles: serif, optical sizes on. */
+/* Only book titles change, not the serif wordmark, reviews or reader typography. */
+html[data-book-titles='sans'] {
+  --book-title-font: var(--font-sans);
+}
+
 @utility book-title {
-  font-family: var(--font-serif);
+  font-family: var(--book-title-font, var(--font-serif));
   font-weight: var(--font-weight-medium);
   font-optical-sizing: auto;
 }

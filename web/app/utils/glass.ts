@@ -32,6 +32,7 @@ export const GLASS_KEY = 'libellus-glass'
 export type GlassStorage = {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
+  removeItem: (key: string) => void
 }
 
 /** What a stored string means (`full` and `light` are the first version's names); anything unknown is the design's glass. */
@@ -52,7 +53,8 @@ export function readGlass(storage: GlassStorage): GlassLevel {
 
 export function writeGlass(storage: GlassStorage, level: GlassLevel): void {
   try {
-    storage.setItem(GLASS_KEY, level)
+    if (level === 'strong') storage.removeItem(GLASS_KEY)
+    else storage.setItem(GLASS_KEY, level)
   } catch {
     // Not persisted, but the setting still holds for this visit.
   }

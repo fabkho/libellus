@@ -15,7 +15,7 @@ the components and when to use them. Motion has its own file, [MOTION.md](MOTION
    thing that is lit right now (the current tab's dot, the focused field, the sheet's action, a
    caret, the stars), never for decoration.
 3. **Small, precise type.** Geist for the interface, tabular Geist Mono for figures, dates and the
-   small uppercase eyebrows, Newsreader for book titles and the wordmark. Titles are serif, always.
+   small uppercase eyebrows, Newsreader for book titles and the wordmark. Titles are serif by default; the member may choose Sans in Customization.
 4. **Hairlines, not boxes.** Edges are half-pixel rings and dividers inset under the text; cards
    are a slightly raised surface, not an outline.
 5. **Floating chrome over the content.** The tab bar is a small glass capsule with nothing behind it (no fade, no scroll edge); search
@@ -30,9 +30,9 @@ Light is D's *Day*, dark is D's *Night*. There is no third ("Dim") theme.
 
 - The stored preference is `null | 'light' | 'dark'` on the device (local storage key
   `libellus-theme`, never in Supabase). `null`, the default, follows the phone's appearance.
-- The switch in the Customization Appearance group shows two states only, Light and Dark ("Dark mode", on or off).
-  Its **first tap stores the opposite of what is showing**; every later tap flips. There is no
-  "Match the phone" option; **Reset to defaults** on that page clears the stored preference back to
+- Customization's top-right moon/sun pill shows the resolved theme, Light or Dark; a tap stores
+  the opposite of what is showing and later taps flip. With nothing stored it follows the phone
+  live. There is no "System" option; **Reset to defaults** clears the stored preference back to
   `null`, so the phone decides again after a reset.
 - The rule is code in `web/app/utils/theme.ts` (framework-free, `web/tests/theme.test.ts`); the
   store is `stores/theme.ts`.
@@ -42,6 +42,9 @@ Light is D's *Day*, dark is D's *Night*. There is no third ("Dim") theme.
 - Applied before the first paint: an inline script at the top of `<head>` (from `themeBootScript`)
   puts a stored theme on `<html data-theme>` before any CSS or JS loads, so the app never flashes
   the other theme. With no preference there is no attribute and `prefers-color-scheme` decides.
+- Accent and Book titles are restored before first paint too (`accent` tokens, `data-book-titles="sans"`);
+  glass and reading cards apply on boot. All five are device-local (`libellus-theme`, `libellus-glass`,
+  `libellus-reading-layout`, `libellus-accent`, `libellus-book-titles`) and survive sign-out.
 - The browser chrome and the installed app's status bar follow it: the static HTML has one
   `<meta name="theme-color">` per `prefers-color-scheme` (the theme's `surface`), a chosen theme
   overwrites both, and `apple-mobile-web-app-status-bar-style` is `default` so iOS tints the status
@@ -137,6 +140,8 @@ palette, radii, shadows, type scale and easings are switched off, so only tokens
 | cloth1–6, clothInk | (Cover) | same in both | | Placeholder covers: a cover is an object, not chrome |
 | highlightLamp / Sage / Sky / Rose | `var(--color-highlight-*)` | soft washes | | The reader's four highlight colours (multiplied over the words) |
 
+Customization → **Accent colour** can replace the accent family: five shaded presets — Lamp `#efb768`, Sage `#9cc58a`, Sky `#8fb8e8`, Iris `#bc9dea`, Rose `#ef9fae` — or a custom `#rrggbb` chosen in the native colour picker (uppercase hex readout, stored lowercase in `libellus-accent`). The chosen colour drives `accent`, `accentInk` and `accentSoft`, adjusted per theme so controls keep WCAG AA; rating stars (`star`) and other palettes are not changed. Reset removes the key.
+
 ### Type
 
 Families: `font-sans` (Geist 300/400/500/600), `font-mono` (Geist Mono 400/500), `font-serif`
@@ -161,8 +166,10 @@ in the precache). Each `text-*` utility sets size, line height, tracking and (wh
 | `text-meta` | 11 / 14 | 0 | — | Mono meta lines, avatar initials, a rating value |
 | `text-eyebrow` | 10.5 / 12 | 0.12em | 500 | Use the `eyebrow` utility: mono, uppercase, faint |
 
-Helpers in `main.css`: `book-title` (serif, medium, optical sizes) for every book title,
-`figures` (mono, tabular) for dates, counts and ratings, `eyebrow` for section labels.
+Helpers in `main.css`: `book-title` (serif by default, medium, optical sizes) for every book title,
+`figures` (mono, tabular) for dates, counts and ratings, `eyebrow` for section labels. **Book titles**
+in Customization switches every `book-title` to Sans when chosen: `data-book-titles="sans"` on `<html>`,
+stored in `libellus-book-titles`; Serif is the default and removes the key and attribute.
 
 A member's name: `text-body` regular in lists of members (People, Requests, Blocked); `text-subhead`
 medium only inside a feed sentence (a feed row, Home's friends rows and its request row).
@@ -280,8 +287,9 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   title and a short intro. **Friends** holds Your friends, People, the follow link, Privacy and the
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
   Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
-  **Customization** (every signed-in member) holds Dark mode, Glass and Reading cards on its own pushed
-  page. The owner-only **Owner** group (Errors, Waitlist, Feedback) is omitted for everyone else.
+  **Customization** (every signed-in member, no intro) holds the moon/sun theme pill at the top right,
+  Accent colour, Glass, Reading cards, a live Currently reading preview with its state select, and
+  Book titles on its own pushed page from Settings; Reset to defaults removes all device keys.
   Sign out and Delete account stand in a separate end group, then Version · What's new. The existing
   rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading sections and
   legal line.
@@ -468,7 +476,7 @@ in `web/i18n/locales/en.json`.
 - Contrast: every text token reaches WCAG AA (4.5:1) on every surface and on a fill over it, in
   both themes: `ink`, `inkMuted`, `inkFaint` (the faintest text, also placeholders), `accentInk` (the
   lamp as small text), `error`. `inkGhost` (1.5:1) is never for text that must be read; `accent`
-  as text only at figure size. The ratios and the rest: [ACCESSIBILITY.md](ACCESSIBILITY.md).
+  as text only at figure size. The chosen Accent colour adjusts its `accent`/`accentInk` controls per theme to keep the same AA ratios; the rest: [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - Focus is visible (`:focus-visible` draws a 2 px `accentInk` outline).
 - Reduce Motion is honoured (MOTION.md).
 
@@ -476,7 +484,7 @@ in `web/i18n/locales/en.json`.
 
 - No hex values, raw colours or one-off pixel values in components; no Tailwind default palette.
 - No colour for decoration: the accent marks what is lit, the covers bring the rest.
-- No sans-serif book titles, no round ✕ on sheets, no search page, no text summaries of the reading.
+- Serif is the default for book titles (Sans only through the member's Book titles setting), no round ✕ on sheets, no search page, no text summaries of the reading.
 - No theme-specific components or `dark:` variants: a role has a value per theme.
 - No prototype code: nothing in production imports `components/proto/` (it does not exist on
   `main`).
