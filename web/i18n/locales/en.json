@@ -3028,6 +3028,26 @@
         "title": "Reading goals for the day, week and year",
         "text": "Set optional pages-per-day, pages-per-week and books-per-year targets in Settings → Account. Home then shows how far you have to go."
       }
+    },
+    "customization": {
+      "eyebrow": "Three tips",
+      "title": "Good to know",
+      "close": "Close tips",
+      "action": "Get me there",
+      "tips": {
+        "look": {
+          "title": "Accent colour and Glass",
+          "text": "Pick an accent colour or a custom one, and choose how much glass the floating bars show: Strong, Medium or Off."
+        },
+        "reading": {
+          "title": "Reading cards and Book titles",
+          "text": "Choose Accordion or Depth for your current reads, and set Book titles in serif or sans."
+        },
+        "device": {
+          "title": "Only on this device",
+          "text": "Every change stays on this device. Reset to defaults whenever you like."
+        }
+      }
     }
   },
   "comics": {

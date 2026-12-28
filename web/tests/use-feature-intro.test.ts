@@ -65,10 +65,12 @@ describe('useFeatureIntro', () => {
     expect(beenSeen('intro-one', 'member-b')).toBe(false)
     expect(beenSeen('intro-two', 'member-a')).toBe(false)
 
-    // The current intro is unseen even where an older intro id was already seen (independent of What's New).
-    const { currentFeatureIntroId } = await import('~/copy/featureIntro')
-    expect(currentFeatureIntroId).toBe('home-reading-stats-goal-2026-12')
-    expect(beenSeen(currentFeatureIntroId, 'member-a')).toBe(false)
+    // Each current intro has its own id: unseen even where another intro id was already seen (independent of What's New).
+    const { featureIntroIds } = await import('~/copy/featureIntro')
+    expect(featureIntroIds.homeReadingStatsGoal).toBe('home-reading-stats-goal-2026-12')
+    expect(featureIntroIds.homeCustomization).toBe('home-customization-2026-12')
+    expect(beenSeen(featureIntroIds.homeReadingStatsGoal, 'member-a')).toBe(false)
+    expect(beenSeen(featureIntroIds.homeCustomization, 'member-a')).toBe(false)
 
     // A future intro appears once and then leaves its own record; the older one stays untouched.
     reloaded.useFeatureIntro().markSeen('intro-two', 'member-a')

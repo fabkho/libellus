@@ -1,6 +1,6 @@
 /**
- * Whether the one-time feature introduction may be shown to a member
- * (docs/parity.md, "Feature intro on Home"): only a fully set up member (at
+ * Whether the one-time feature introductions may be shown to a member
+ * (docs/parity.md, "Feature intros on Home"): only a fully set up member (at
  * least one Book in her Library, in any Status) whose account is at least a day
  * old. A missing or unreadable account date fails closed, so a new or unknown
  * account never sees the tips.
@@ -23,4 +23,21 @@ export function featureIntroEligible({ createdAt, now = Date.now(), hasBooks }: 
   const created = Date.parse(createdAt)
   if (!Number.isFinite(created)) return false
   return now - created >= FEATURE_INTRO_MIN_ACCOUNT_AGE_MS
+}
+
+export type FeatureIntroCandidate<T extends string = string> = {
+  id: T
+  eligible: boolean
+}
+
+/**
+ * The first intro in queue order that applies and has not yet been seen on
+ * this device for this member, or null when none is left. Kept framework-free
+ * so Vitest pins the ordering without a Vue renderer.
+ */
+export function nextFeatureIntro<T extends string>(
+  candidates: readonly FeatureIntroCandidate<T>[],
+  beenSeen: (id: T) => boolean,
+): T | null {
+  return candidates.find((candidate) => candidate.eligible && !beenSeen(candidate.id))?.id ?? null
 }
