@@ -1,126 +1,155 @@
 window.Mocks = window.Mocks || {}
-window.Mocks['2'] = function (root, data, say) {
-  if (!root) return
-  const settings = [
-    ['theme', 'Theme', ['system', 'light', 'dark']],
-    ['glass', 'Glass', ['strong', 'medium', 'off']],
-    ['readingLayout', 'Reading cards', ['list', 'accordion', 'depth']],
+window.ReadingIdeas = { 1: 'Title tabs', 2: 'Book pager', 3: 'State picker' }
+window.Mocks['2'] = function (root, data, say, reading) {
+  const { header, tiles, section, palette, reset, bind } = mockControls(root, data, say)
+  const { books } = data
+  const first = Number(reading) - 1 // Open on a different fixture in each comparison shot.
+  let active = first
+  let state = 'reading'
+  let beforeUpdate = 'reading'
+
+  // Original fixture jackets from ../home-reading-carousel/mock.js, at Home's lg size.
+  const art = [
+    '<circle cx="53" cy="63" r="24" fill="#ffdc93"/><path fill="#763729" d="M0 80 37 61l45 25v37H0Z"/><path fill="#2a1e22" d="M0 94 82 66v57H0Z"/>',
+    '<circle cx="41" cy="71" r="29" fill="#214363"/><path d="M42 35 18 76h24zm3 14v27h14Z" fill="#ffeed2"/><path fill="#123144" d="M0 79Q20 70 40 81T82 79v44H0Z"/>',
+    '<circle cx="34" cy="61" r="22" fill="#fbe3be"/><circle cx="45" cy="55" r="21" fill="#45415f"/><path fill="#302a43" d="M0 76 25 86 82 68v55H0Z"/>',
   ]
-  const defaults = {}
-  const state = {}
-  const options = {}
-  for (const [key, , values] of settings) {
-    options[key] = data?.options?.[key]?.length ? data.options[key] : values.map(value => ({
-      value, label: value[0].toUpperCase() + value.slice(1),
-    }))
-    defaults[key] = data?.defaults?.[key] ?? values[0]
-    state[key] = data?.state?.[key] ?? defaults[key]
-  }
-  const books = data?.books?.filter(Boolean).slice(0, 3) ?? []
-  let active = 0
-
-  function row([key, label]) {
-    return `<div class="ui-row">
-      <span class="label">${label}</span>
-      <div class="seg" data-key="${key}" role="radiogroup" aria-label="${label}"
-           style="--n:${options[key].length};--i:0">
-        <span class="seg-ind"></span>
-        ${options[key].map(({ value, label }) => `
-          <button type="button" class="seg-opt" role="radio" value="${value}">${label}</button>`).join('')}
-      </div>
-    </div>`
+  function cover({ title, author, tint }) {
+    return `<svg class="cover lg glow" aria-hidden="true" viewBox="0 0 82 123">
+      <rect width="82" height="123" fill="${tint}"/><rect width="82" height="123" opacity=".17"/>${art[active]}
+      <g fill="none" stroke="#ffe2ad" opacity=".35" stroke-width=".45">
+        ${Array.from({ length: 8 }, (_, j) => `<path d="M0 ${82 + j * 2}q23 -6 41 1t41 -2"/>`).join('')}
+      </g>
+      <g text-anchor="middle" fill="#fff7de">
+        <text x="41" y="23" font-family="Newsreader, Georgia, serif" font-size="13" font-weight="500">${title}</text>
+        <text x="41" y="113" font-family="Geist, sans-serif" font-size="5" letter-spacing="1">${author.toUpperCase()}</text>
+      </g>
+    </svg>`
   }
 
-  root.innerHTML = `
-    <div class="topbar">
-      <button class="round" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+  const pager = `<div class="book-pager" role="group" aria-label="Browse preview books">
+    <button type="button" data-step="-1" aria-label="Previous book">${icon('m15 6-6 6 6 6')}</button>
+    <span class="figures"><span class="position"></span> / ${books.length}</span>
+    <button type="button" data-step="1" aria-label="Next book">${icon('m9 6 6 6-6 6')}</button>
+  </div>`
+  const picker = `<label class="state-picker">
+    <select aria-label="Preview reading state">
+      <option value="start">Just started</option>
+      <option value="reading" selected>In progress</option>
+      <option value="updated">After update</option>
+      <option value="end">Last page</option>
+    </select>${icon('m7 10 5 5 5-5')}
+  </label>`
+  const tabs = `<div class="book-tabs" role="group" aria-label="Preview book">
+    ${books.map((book, i) => `<button type="button" data-book="${i}">${book.title}</button>`).join('')}
+  </div>`
+  const preview = `<section class="home-reading" aria-labelledby="reading-heading">
+    <div class="sechead">
+      <h2 class="eyebrow" id="reading-heading">Currently reading</h2>
+      ${reading === '2' ? pager : `<span class="eyebrow">${reading === '3' ? 1 : books.length}</span>`}
+      ${reading === '3' ? picker : ''}
     </div>
-    <h1 class="large-title">Customization</h1>
-    <p class="intro">Appearance and reading cards, kept on this device.</p>
-    <figure class="home-preview" aria-label="Home preview">
-      <div class="room">
-        <header><h2>Currently reading</h2><span class="theme-sample"></span></header>
-        <div class="mini-books"></div>
-        <div class="mini-dock" aria-hidden="true"></div>
-      </div>
-      <figcaption aria-live="polite"></figcaption>
-    </figure>
-    <div class="rowgroup">${settings.map(row).join('')}</div>
-    <button class="reset" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 .5 7"/></svg>
-      Reset to defaults
-    </button>`
+    <div class="reading-preview" aria-live="polite" aria-atomic="true"></div>
+    ${reading === '1' ? tabs : ''}
+  </section>`
+  root.dataset.reading = reading
+  root.innerHTML = `
+    ${header()}
+    ${palette()}
+    ${section('glass')}
+    ${section('readingLayout', tiles('readingLayout', false))}
+    ${preview}
+    ${section('titles')}
+    ${reset}`
 
-  const dock = root.querySelector('.mini-dock')
-  document.querySelectorAll('.tabbar .tab svg').forEach(icon => dock.append(icon.cloneNode(true)))
-  const shelf = root.querySelector('.mini-books')
-  const sample = root.querySelector('.theme-sample')
-  const selected = key => options[key].find(option => option.value === state[key]) ?? options[key][0]
-
-  function drawBooks() {
-    shelf.dataset.layout = state.readingLayout
-    shelf.innerHTML = books.map(({ title, author, page, total, tint }, index) => {
-      const percent = total ? Math.min(100, Math.max(0, Math.round(100 * (page || 0) / total))) : 0
-      const style = `--tint:${tint || 'var(--color-accent)'};--progress:${percent}%`
-      if (state.readingLayout !== 'list' && index !== active) {
-        const side = index === (active + 1) % books.length ? 'right' : 'left'
-        return `<button type="button" class="spine ${side}" data-book="${index}" style="${style}"
-          aria-label="Preview ${title}"><span>${title}</span></button>`
-      }
-      return `<div class="mini-card" style="${style}">
-        <span class="jacket art-${index}" aria-hidden="true"></span>
-        <div class="details">
-          <strong>${title ?? ''}</strong><span>${author ?? ''}</span>
-          <div class="track"></div>
+  // Home's list row, adapted from ../home-card/v2-hierarchy.html and reading/Card.vue.
+  // The switch lives outside the article. Neither gallery layout changes this component.
+  const home = root.querySelector('.home-reading')
+  const stage = home.querySelector('.reading-preview')
+  const select = home.querySelector('select')
+  function drawCard() {
+    const book = books[active]
+    const { title, author, total, tint } = book
+    const end = state === 'end'
+    const updated = state === 'updated'
+    const previousPage = beforeUpdate === 'start' ? 0 : book.page
+    const page = { start: 0, reading: book.page, updated: previousPage + 24, end: total }[state]
+    const percent = Math.round(page / total * 100)
+    const action = end ? 'Finish' : updated ? 'Undo' : 'Update'
+    stage.innerHTML = `<article class="card" style="--tint:${tint};--at:${percent}%">
+      <div class="amb"></div>
+      <div class="card-cover">${cover(book)}</div>
+      <div class="card-details">
+        <button type="button" class="card-menu" aria-label="More options for ${title}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>
+          </svg>
+        </button>
+        <div class="card-link">
+          <span class="card-title book-title">${title}</span>
+          <span class="card-author">${author}</span>
         </div>
-        <span class="progress">${percent}%</span>
-      </div>`
-    }).join('') || '<p>No books in progress</p>'
+        <div class="card-bar">
+          ${end ? '' : `<div class="marks figures" aria-hidden="true" style="--cur-w:${String(page).length}ch;--total-w:${String(total).length}ch">
+            <span class="mark cur">${page}</span><span class="mark total">${total}</span><span class="pin"></span>
+          </div>`}
+          <div class="bar" role="progressbar" aria-label="Reading progress" aria-valuenow="${percent}"
+            aria-valuetext="${percent}% · page ${page} of ${total}"><i></i></div>
+        </div>
+        <div class="card-footer">
+          <p class="prog">${end ? 'The end.' : `<span class="pct figures">${percent}%</span>`}
+            ${updated ? '<span class="gain figures">+24</span>' : ''}
+          </p>
+          <button type="button" class="card-action ${end ? 'primary' : updated ? 'plain' : 'quiet'}">
+            ${end ? icon('m4 12 5 5L20 6') : ''}${action}
+          </button>
+        </div>
+      </div>
+    </article>`
+    if (select) select.value = state
+    if (reading === '2') home.querySelector('.position').textContent = active + 1
+    home.querySelectorAll('[data-book]').forEach((tab, i) => tab.setAttribute('aria-pressed', i === active))
+    root.querySelectorAll('.title-example').forEach(sample => { sample.textContent = title })
   }
 
-  function update() {
-    root.querySelectorAll('.seg').forEach(group => {
-      const key = group.dataset.key
-      group.style.setProperty('--i', options[key].indexOf(selected(key)))
-      group.querySelectorAll('button').forEach(button => {
-        button.setAttribute('aria-checked', String(button.value === selected(key).value))
-      })
-    })
-    sample.dataset.theme = state.theme
-    sample.textContent = selected('theme').label
-    dock.dataset.glass = state.glass
-    drawBooks()
-    root.querySelector('figcaption').textContent = settings.map(([key]) => selected(key).label).join(' · ')
+  if (select) select.onchange = () => {
+    state = select.value
+    beforeUpdate = 'reading'
+    drawCard()
   }
-
-  const notes = {
-    theme: 'The sample changes; the phone stays dark.',
-    glass: 'Compare the floating strip below the books.',
-    readingLayout: 'The same books, rearranged on Home.',
-  }
-  for (const [key, label] of settings) {
-    const group = root.querySelector(`[data-key="${key}"]`)
-    group.onclick = event => {
-      const button = event.target.closest('button')
-      if (!button) return
-      state[key] = button.value
-      update()
-      say?.(`<b>${label}: ${selected(key).label}</b> — ${notes[key]}`)
+  home.onclick = event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    if (button.matches('.card-menu')) return say(`Read together opens for ${books[active].title} on Home.`)
+    const action = button.matches('.card-action')
+    const restoreFocus = action && document.activeElement === button
+    if (action) {
+      if (state === 'end') return say('Finish opens the Finish sheet on Home.')
+      if (state === 'updated') state = beforeUpdate
+      else {
+        beforeUpdate = state
+        state = 'updated'
+      }
+    } else {
+      const { book, step } = button.dataset
+      active = step ? (active + Number(step) + books.length) % books.length : Number(book)
+      state = 'reading'
+      beforeUpdate = 'reading'
     }
+    drawCard()
+    if (restoreFocus) stage.querySelector('.card-action').focus({ preventScroll: true })
+    say(`<b>Preview: ${books[active].title}</b>`)
   }
-  shelf.onclick = event => {
-    const spine = event.target.closest('[data-book]')
-    if (!spine) return
-    active = Number(spine.dataset.book)
-    drawBooks()
-    say?.(`<b>Preview: ${books[active].title}</b> — Now at the front.`)
-  }
-  root.querySelector('.round').onclick = () => say?.('<b>Back</b> — Returns to Settings in the app.')
-  root.querySelector('.reset').onclick = () => {
-    Object.assign(state, defaults)
-    active = 0
-    update()
-    say?.('<b>Reset: Defaults</b> — System · Strong · List.')
-  }
-  update()
+
+  bind(key => {
+    root.closest('.phone').dataset.glass = data.state.glass
+    home.dataset.titles = data.state.titles
+    if (!key || key === 'reset') {
+      active = first
+      state = 'reading'
+      beforeUpdate = 'reading'
+      drawCard()
+    }
+  })
 }

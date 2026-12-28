@@ -2,7 +2,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { currentFeatureIntroId, featureIntroActionTarget, featureIntroCopy } from '@/copy/featureIntro'
+import {
+  featureIntroActionTarget,
+  featureIntroCopy,
+  featureIntroIds,
+  homeFeatureIntroOrder,
+} from '@/copy/featureIntro'
 import { featureIntroKeydown, inertApp } from '@/utils/featureIntroSheet'
 
 /**
@@ -58,17 +63,25 @@ describe('FeatureIntroSheet helpers', () => {
     expect(featureIntroKeydown(enter, close, [])).toBe(false)
     expect(close).toHaveBeenCalledTimes(1)
   })
+
 })
 
 describe('feature intro copy and art', () => {
-  it('names the new intro id', () => {
-    expect(currentFeatureIntroId).toBe('home-reading-stats-goal-2026-12')
+  it('names both intro ids and keeps the reading-stats intro first in the Home queue', () => {
+    expect(featureIntroIds.homeReadingStatsGoal).toBe('home-reading-stats-goal-2026-12')
+    expect(featureIntroIds.homeCustomization).toBe('home-customization-2026-12')
+    expect(homeFeatureIntroOrder).toEqual([
+      'home-reading-stats-goal-2026-12',
+      'home-customization-2026-12',
+    ])
   })
 
+
   for (const locale of ['en', 'de'] as const) {
-    it(`builds the ${locale} eyebrow, title, two illustrated tips and action from the message file`, () => {
+    it(`builds the ${locale} reading-stats eyebrow, title, two illustrated tips and action from the message file`, () => {
       const t = translatorFor(locale)
-      const intro = featureIntroCopy(t)
+      const intro = featureIntroCopy(t, featureIntroIds.homeReadingStatsGoal)
+      expect(intro.id).toBe(featureIntroIds.homeReadingStatsGoal)
       expect(intro.eyebrow).toBe(locale === 'en' ? 'Two tips' : 'Zwei Tipps')
       expect(intro.title).toBe(locale === 'en' ? 'Good to know' : 'Gut zu wissen')
       expect(intro.dismissLabel).toBe(locale === 'en' ? 'Get me there' : 'Bring mich hin')
@@ -83,16 +96,43 @@ describe('feature intro copy and art', () => {
       }
       expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
     })
+
+    it(`builds the ${locale} Customization intro with two tips, art names and action from the message file`, () => {
+      const t = translatorFor(locale)
+      const intro = featureIntroCopy(t, featureIntroIds.homeCustomization)
+      expect(intro.id).toBe(featureIntroIds.homeCustomization)
+      expect(intro.eyebrow).toBe(locale === 'en' ? 'Customization' : 'Anpassung')
+      expect(intro.title).toBe(locale === 'en' ? 'New features' : 'Neue Funktionen')
+      expect(intro.dismissLabel).toBe(locale === 'en' ? 'Get me there' : 'Bring mich hin')
+      expect(intro.closeLabel).toBe(locale === 'en' ? 'Close tips' : 'Tipps schließen')
+      expect(intro.tips).toHaveLength(2)
+      expect(intro.tips.map((tip) => tip.art)).toEqual(['accent-glass', 'reading-cards-titles'])
+      expect(intro.tips.map((tip) => tip.id)).toEqual(['look', 'reading'])
+      for (const tip of intro.tips) {
+        expect(tip.title).not.toMatch(/^MISSING/)
+        expect(tip.text).not.toMatch(/^MISSING/)
+        expect(tip.title).not.toBe('')
+        expect(tip.text).not.toBe('')
+      }
+      expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
+    })
   }
 
-  it('sends the primary action to Settings with the daily goal row highlighted', () => {
+  it('sends the reading-stats action to Settings with the daily goal row highlighted and Customization to its page', () => {
     expect(featureIntroActionTarget()).toEqual({ path: '/profile/settings', query: { highlight: 'profile.readingGoal' } })
+    expect(featureIntroActionTarget(featureIntroIds.homeCustomization)).toEqual({ path: '/profile/customization' })
   })
 
-  it('registers both drawings and falls back to null for an unknown art name', () => {
+  it('registers every drawing and falls back to null for an unknown art name', () => {
     const art = read('components/shell/featureIntroDrawings.ts')
-    expect(art).toContain("'reading-stats': FeatureIntroArtReadingStats")
-    expect(art).toContain("'reading-goal': FeatureIntroArtReadingGoal")
+    for (const [name, component] of [
+      ['reading-stats', 'FeatureIntroArtReadingStats'],
+      ['reading-goal', 'FeatureIntroArtReadingGoal'],
+      ['accent-glass', 'FeatureIntroArtAccentGlass'],
+      ['reading-cards-titles', 'FeatureIntroArtReadingCards'],
+    ] as const) {
+      expect(art).toContain(`'${name}': ${component}`)
+    }
     expect(art).toContain('featureIntroArt[name] ?? null')
     const artComponent = read('components/shell/FeatureIntroArt.vue')
     expect(artComponent).toContain('featureIntro.artDrawing')
@@ -100,8 +140,13 @@ describe('feature intro copy and art', () => {
     expect(artComponent).toContain('data-art')
   })
 
-  it('draws both tips in the 76 × 72 line style with the app’s ink and accent tokens', () => {
-    for (const name of ['FeatureIntroArtReadingStats.vue', 'FeatureIntroArtReadingGoal.vue']) {
+  it('draws every tip in the 76 × 72 line style with the app’s ink and accent tokens', () => {
+    for (const name of [
+      'FeatureIntroArtReadingStats.vue',
+      'FeatureIntroArtReadingGoal.vue',
+      'FeatureIntroArtAccentGlass.vue',
+      'FeatureIntroArtReadingCards.vue',
+    ]) {
       const drawing = read(`components/shell/${name}`)
       expect(drawing).toContain('viewBox="0 0 76 72"')
       expect(drawing).toContain('stroke-ink-muted')

@@ -2,10 +2,11 @@ import { defineStore } from 'pinia'
 import { useSessionStore } from '~/stores/session'
 import { isShelfOwner } from '~/utils/shelfOwner'
 
-export const READING_LAYOUTS = ['list', 'accordion', 'depth'] as const
-export type ReadingLayout = (typeof READING_LAYOUTS)[number]
-/** The gallery layouts (HomeReadingGallery only draws these two). */
-export type ReadingGalleryLayout = Exclude<ReadingLayout, 'list'>
+export const READING_LAYOUTS = ['accordion', 'depth'] as const
+/** The gallery layouts HomeReadingGallery draws and the picker offers. */
+export type ReadingGalleryLayout = (typeof READING_LAYOUTS)[number]
+/** `list` is the ordinary ReadingCard rows: the non-owner fallback, not a picker option. */
+export type ReadingLayout = ReadingGalleryLayout | 'list'
 
 // Like Glass this lives on the device and survives sign-out; with no stored choice the owner keeps
 // the Accordion gallery she has always had, while every other member stays on the familiar list.
@@ -16,11 +17,11 @@ export function defaultReadingLayout(owner: boolean): ReadingLayout {
   return owner ? 'accordion' : 'list'
 }
 
-function readStored(): ReadingLayout | null {
+function readStored(): ReadingGalleryLayout | null {
   try {
     if (!import.meta.client) return null
     const raw = window.localStorage.getItem(KEY)
-    return raw && (READING_LAYOUTS as readonly string[]).includes(raw) ? (raw as ReadingLayout) : null
+    return raw && (READING_LAYOUTS as readonly string[]).includes(raw) ? (raw as ReadingGalleryLayout) : null
   } catch {
     // Storage blocked: the picker still works for this visit.
     return null
@@ -31,10 +32,10 @@ export const useReadingLayoutStore = defineStore('readingLayout', () => {
   const session = useSessionStore()
   const { shelfOwnerId } = useRuntimeConfig().public
   const owner = computed(() => isShelfOwner(session.member?.id, shelfOwnerId))
-  const stored = ref<ReadingLayout | null>(readStored())
+  const stored = ref<ReadingGalleryLayout | null>(readStored())
   const layout = computed<ReadingLayout>(() => stored.value ?? defaultReadingLayout(owner.value))
 
-  function set(next: ReadingLayout) {
+  function set(next: ReadingGalleryLayout) {
     stored.value = next
     try {
       window.localStorage.setItem(KEY, next)

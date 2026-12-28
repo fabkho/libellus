@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import { themeBootScript, type ThemeColors } from './app/utils/theme'
+import { accentBootScript } from './app/utils/accent'
+import { bookTitlesBootScript } from './app/utils/bookTitles'
 import { releaseNotes } from './app/utils/changelog'
 import { uiLayer, uiLayerHolds } from './ui.config'
 import { chatLayer } from './chat.config'
@@ -238,6 +240,9 @@ export default defineNuxtConfig({
         // app's window resizes. Safari ignores it and lays the keyboard over the
         // page, which useKeyboardInset follows instead.
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
+        // Declare both supported colour schemes before rendering, so native controls and the
+        // initial canvas follow the device even before CSS loads (docs/DESIGN.md, Themes).
+        { name: 'color-scheme', content: 'light dark' },
         // One per appearance, so the device decides while no theme is chosen;
         // a chosen theme overwrites both (utils/theme.ts, applyPreference). No
         // `key`: the head manager tells the two apart by `media` and adopts the
@@ -251,7 +256,12 @@ export default defineNuxtConfig({
       ],
       // Before anything else in <head>: puts a stored theme on <html> before the
       // first paint, so the app never flashes the other theme while it boots.
-      script: [{ key: 'theme-boot', innerHTML: themeBootScript(surface), tagPosition: 'head', tagPriority: 'critical' }],
+      script: [{
+        key: 'theme-boot',
+        innerHTML: [themeBootScript(surface), accentBootScript(), bookTitlesBootScript()].join(';'),
+        tagPosition: 'head',
+        tagPriority: 'critical',
+      }],
       link: [
         // In the static HTML rather than through <NuxtPwaManifest />: with ssr off
         // that component only adds the link once the app has booted.

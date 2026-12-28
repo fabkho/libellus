@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { clothOf, glowOf } from '#layers/ui/app/utils/cloth'
 import type { LibraryEntry } from '~/data/library'
-import { pageCountOf, progressOf, progressReachedEnd } from '~/data/progress'
+import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { pageCountOf, progressOf, progressPercentOf } from '~/data/progress'
 import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { FriendsGroup } from '~/utils/friendsNames'
 
 const props = defineProps<{
   entries: readonly LibraryEntry[]
   layout: ReadingGalleryLayout
-  friends: Readonly<Record<string, FriendsGroup>>
+  friends?: Readonly<Record<string, FriendsGroup>>
+  preview?: boolean
 }>()
 const emit = defineEmits<{ together: [entry: LibraryEntry] }>()
+const scope = computed(() => props.preview ? 'customization' : 'home')
 const { t } = useI18n()
 const { active, position, widths, moving, bound, offset, go, down, move, up, click, wheel } = useReadingGallery(props)
 const stage = useTemplateRef<HTMLDivElement>('stage')
@@ -18,9 +21,12 @@ const picker = useTemplateRef<HTMLDivElement>('picker')
 const dots = computed(() => props.layout === 'depth' || props.entries.length > 3)
 const books = computed(() => props.entries.map((entry, index) => {
   const { title, coverColors } = entry.book
+  const progress = progressOf(entry.latestSession)
+  const total = pageCountOf(entry)
+  const percent = progressPercentOf(progress, total)
   return {
     entry, index,
-    finished: progressReachedEnd(progressOf(entry.latestSession), pageCountOf(entry)),
+    percent: percent === null ? null : t('book.progress.percent', { percent }),
     label: t('home.readingPosition', { title, position: index + 1, count: props.entries.length }),
     tint: coverColors ? `rgb(${glowOf(coverColors).a})` : `var(--color-cloth${clothOf(title)})`,
   }
@@ -46,12 +52,31 @@ const visible = computed(() => {
       ? !open && ((i <= shift - 1 && prefix === 0) || (i >= shift + 3 && prefix >= 0.99999))
       : away >= 1.4
     if (i !== active.value && outside) return []
-    const style = accordion
-      ? { '--open': open, '--index': i - shift, '--before': prefix, '--tint': book.tint }
-      : { '--offset': d, '--away': Math.min(1, away), '--x': 0.91 * d + 0.058 * Math.sin(Math.PI * d), zIndex: Math.round(100 - away * 50) }
+    const style = {
+      '--open': open,
+      '--index': i - shift,
+      '--before': prefix,
+      '--tint': book.tint,
+      '--offset': d,
+      '--side': Math.max(-1, Math.min(1, i - active.value)),
+      '--away': Math.min(1, away),
+      '--x': 0.91 * d + 0.058 * Math.sin(Math.PI * d),
+      ...(accordion ? {} : { zIndex: Math.round(100 - away * 50) }),
+    }
     return [{ ...book, style }]
   })
 })
+
+/** The short fan between Accordion's book spines and Gallery's receding covers. */
+const layoutSwitch = ref<'to-gallery' | 'to-accordion' | null>(null)
+let switchTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.layout, (next, previous) => {
+  if (!previous || next === previous || prefersReducedMotion()) return
+  layoutSwitch.value = next === 'depth' ? 'to-gallery' : 'to-accordion'
+  clearTimeout(switchTimer)
+  switchTimer = setTimeout(() => { layoutSwitch.value = null }, 900)
+})
+onBeforeUnmount(() => clearTimeout(switchTimer))
 
 function choose(index: number) {
   // The spine button is about to disappear. Keep keyboard focus in the gallery.
@@ -80,42 +105,43 @@ watch(active, index => {
 
 <template>
   <div
-    class="gallery" :class="layout" :data-many="dots || undefined" :data-moving="moving || undefined"
+    class="gallery" :class="[layout, { preview }]" :data-many="dots || undefined" :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
-    :data-layout="layout" data-testid="home.readingGallery" data-page-reveal-item @keydown="keydown"
+    :data-layout="layout" :data-switch="layoutSwitch || undefined" :data-testid="`${scope}.readingGallery`" data-page-reveal-item @keydown="keydown"
   >
     <div
       ref="stage" class="stage" role="group" :aria-label="t('home.reading')" tabindex="-1"
       :style="{ '--neighbours': Math.min(2, entries.length - 1), '--pull': bound(position) - position }"
-      data-testid="home.readingStage"
+      :data-testid="`${scope}.readingStage`"
       @pointerdown.capture="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
       @click.capture="click" @dragstart.prevent @wheel="wheel"
     >
       <div
-        v-for="{ entry, index, label, finished, style } in visible" :key="entry.id"
+        v-for="{ entry, index, label, percent, style } in visible" :key="entry.id"
         class="book" :style="style" :data-long="entry.book.title.length > 10 || undefined"
       >
         <div class="jacket">
           <ReadingCard
-            class="face" :entry="entry" :friends="friends[entry.book.id]" :inert="index !== active"
-            :eager="index === active" read-together @together="emit('together', $event)"
+            class="face" :entry="entry" :friends="friends?.[entry.book.id]" :inert="index !== active"
+            :scope="scope" :preview="preview" :eager="index === active" read-together @together="emit('together', $event)"
           />
-          <span v-if="layout === 'accordion'" class="rules" aria-hidden="true">
-            <span v-if="finished" class="end figures text-meta">{{ t('book.progress.percent', { percent: 100 }) }}</span>
+          <!-- The cloth stays dark on paper too. Its tertiary figures need the dark room's ink. -->
+          <span v-if="layout === 'accordion'" class="rules" data-theme="dark" aria-hidden="true">
+            <span v-if="percent" class="end figures text-meta" :data-testid="`${scope}.spinePercent`">{{ percent }}</span>
           </span>
         </div>
         <button
           v-if="index !== active" type="button" class="select-book" :aria-label="label"
-          :tabindex="dots ? -1 : 0" data-testid="home.readingNeighbour" @click="choose(index)"
+          :tabindex="dots ? -1 : 0" :data-testid="`${scope}.readingNeighbour`" @click="choose(index)"
         />
       </div>
     </div>
-    <div ref="picker" class="picker scrollbar-none" data-testid="home.readingPicker">
+    <div ref="picker" class="picker scrollbar-none" :data-testid="`${scope}.readingPicker`">
       <button
         v-for="{ entry, index, label } in books" :key="entry.id" type="button"
         :aria-label="label" :aria-pressed="active === index" :tabindex="index === active ? 0 : -1"
         :style="{ '--weight': layout === 'accordion' ? widths[index] : Math.max(0, 1 - Math.abs(offset(index, position))) }"
-        data-testid="home.readingPick" @click="go(index)"
+        :data-testid="`${scope}.readingPick`" @click="go(index)"
       />
     </div>
     <span class="sr-only" role="status">{{ books[active]?.label }}</span>
@@ -127,6 +153,7 @@ watch(active, index => {
   container-type: inline-size;
   margin-inline: calc(-1 * var(--spacing-bar));
 }
+.gallery.preview { margin-inline: 0; }
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -176,15 +203,17 @@ watch(active, index => {
 }
 
 /* The binding and jacket share one clip. The content keeps its open width throughout. */
-.accordion .book {
+.book {
   --step: var(--size-touch);
   --spine: calc(var(--step) - var(--spacing-grabber));
   --full: calc(100cqw - var(--neighbours) * var(--step));
   --extra: calc(var(--full) - var(--spine));
+  --start: calc(var(--spacing-inset) + var(--size-cover-lg) + var(--spacing-md));
+}
+.accordion .book {
   --closed: calc(1 - var(--open));
   --turn: calc(var(--closed) * var(--closed) * (3 - 2 * var(--closed)));
   --lift: calc(var(--spacing-lg) * var(--open) * var(--closed));
-  --start: calc(var(--spacing-inset) + var(--size-cover-lg) + var(--spacing-md));
   --cloth: color-mix(in srgb, var(--tint) 38%, var(--color-cloth2));
   --foil: color-mix(in srgb, var(--color-cloth-ink) 70%, transparent);
   --rule: var(--stroke-hairline);
@@ -227,6 +256,14 @@ watch(active, index => {
   left: calc(-1 * var(--spacing-grabber) / 2);
   width: max(100%, var(--size-touch));
 }
+.rules {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: clamp(0, 1 - var(--open) * 4, 1);
+  /* Dim the cloth's highlights just under the small figures, even on a bright cover. */
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-surface-stage) 60%, transparent) var(--spacing-ml), transparent var(--spacing-xxl));
+}
 .rules::before, .rules::after {
   content: '';
   position: absolute;
@@ -234,15 +271,15 @@ watch(active, index => {
   height: var(--rule);
   background: var(--foil);
   box-shadow: 0 var(--spacing-xs) var(--foil);
-  opacity: clamp(0, 1 - var(--open) * 4, 1);
 }
 .rules::after { top: auto; bottom: var(--spacing-xl); }
 .rules .end {
   position: absolute;
   inset: auto 0 var(--spacing-bar);
-  color: var(--color-cloth-ink);
+  display: block;
+  color: var(--color-ink-faint);
+  line-height: 1;
   text-align: center;
-  opacity: clamp(0, 1 - var(--open) * 4, 1);
 }
 .accordion :deep(.card-light) { opacity: var(--open); }
 .accordion :deep(.card-cover) {
@@ -253,7 +290,6 @@ watch(active, index => {
 /* Leave the menu's whole hit area clear, not just its three dots. */
 .gallery :deep(.card-menu + .card-link) { padding-right: calc(var(--size-touch) - var(--spacing-xs)); }
 .accordion :deep(.card-menu + .card-link) { padding-right: calc((var(--size-touch) - var(--spacing-xs)) * var(--open)); }
-.rules { pointer-events: none; }
 .accordion :deep(.card-title) {
   --line: calc(var(--size-touch) * 2.5);
   --scale: 0.76;
@@ -274,6 +310,7 @@ watch(active, index => {
 }
 .accordion :deep(.pct) {
   color: color-mix(in srgb, var(--color-cloth-ink) calc(100% * var(--closed)), var(--color-ink));
+  opacity: clamp(0, var(--open) * 4 - 1, 1);
   transform: translate(calc((var(--spine) / 2 - var(--start) - 50%) * var(--closed) + var(--lift)))
     scale(calc(1 - 0.46 * var(--closed)));
 }
@@ -292,6 +329,11 @@ watch(active, index => {
   --peek: var(--spacing-xl);
   --edge: var(--peek);
 }
+/* On the raised preview surface, the deep black page shadow reads as a cut-out block;
+   a softer stage-tinted shadow keeps the depth while fitting the card behind it. */
+.gallery.preview.depth :deep(.face) {
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--color-surface-stage) 24%, transparent);
+}
 @container (min-width: 19rem) {
   .depth[data-pair] .stage { --edge: var(--spacing-bar); }
   .depth[data-pair] .book:first-child { margin-left: var(--edge); }
@@ -302,6 +344,46 @@ watch(active, index => {
   transform: translate3d(calc(var(--x) * 100%), 0, calc(-30cqw * var(--away)))
     rotateY(calc(var(--offset) * -30deg)) scale(calc(1 - 0.08 * var(--away)));
   opacity: calc(1 - var(--away) * 0.22);
+}
+/* The layout switch: cards fan out of the spines into the receding Gallery,
+   and gather back into the Accordion binding without a page jump. */
+.gallery[data-switch='to-gallery'] .book {
+  animation: layout-to-gallery var(--duration-unfold) var(--ease-sheet) both;
+  animation-delay: calc(var(--away, 0) * var(--duration-instant));
+}
+.gallery[data-switch='to-accordion'] .book {
+  animation: layout-to-accordion var(--duration-unfold) var(--ease-sheet) both;
+  animation-delay: calc(var(--away, 0) * var(--duration-instant));
+}
+@keyframes layout-to-gallery {
+  0% {
+    opacity: 0.2;
+    filter: blur(1px);
+    transform: translate3d(calc(var(--offset, 0) * 16cqw), 0, -40cqw)
+      rotateY(calc(var(--offset, 0) * -56deg))
+      scale(calc((0.55 + 0.35 * var(--open, 0)) * 0.9));
+  }
+  100% {
+    opacity: calc(1 - var(--away, 0) * 0.22);
+    filter: blur(0);
+    transform: translate3d(calc(var(--x, 0) * 100%), 0, calc(-30cqw * var(--away, 0)))
+      rotateY(calc(var(--offset, 0) * -30deg)) scale(calc(1 - 0.08 * var(--away, 0)));
+  }
+}
+@keyframes layout-to-accordion {
+  0% {
+    opacity: 0.35;
+    filter: blur(0.75px);
+    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra) - var(--side, 0) * 5cqw))
+      perspective(700cqw) translateZ(-40cqw) rotateY(calc(var(--side, 0) * -32deg))
+      scale(calc(0.8 + 0.08 * var(--open, 0)));
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra)))
+      perspective(700cqw) translateZ(0) rotateY(0deg) scale(1);
+  }
 }
 .depth :deep(.card-details) { opacity: clamp(0, 1.3 - var(--away) * 1.75, 1); }
 .depth :deep(.card-cover) {
@@ -331,5 +413,8 @@ watch(active, index => {
     margin: 0;
     transform: none;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery[data-switch] .book { animation: none; }
 }
 </style>

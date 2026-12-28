@@ -2,12 +2,9 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   THEME_KEY,
-  THEME_PREFERENCES,
   applyPreference,
   nextPreference,
-  optionFromPreference,
   parsePreference,
-  preferenceFromOption,
   readPreference,
   resolveTheme,
   themeBootScript,
@@ -17,9 +14,10 @@ import {
 } from '@/utils/theme'
 
 /**
- * The theme rule (issue #1 story 70, docs/DESIGN.md Themes): System follows the
- * device (no stored preference), Light and Dark store the choice. The old
- * switch's first tap flipped to the opposite, and nextPreference stays.
+ * The theme rule (issue #1 story 70, docs/DESIGN.md Themes): the switch has two
+ * states only, Light and Dark; no stored preference follows the device, and
+ * Reset clears it back to that default. Its first tap stores the opposite of
+ * what is showing; nextPreference stays for callers that flip.
  */
 const COLORS = { light: '#f4f0e9', dark: '#0e0c0a' }
 
@@ -94,7 +92,7 @@ describe('the switch', () => {
     expect(seen).toEqual(['light', 'dark', 'light', 'dark'])
   })
 
-  it('persists the choice on the device, clears it for System, and reads it back', () => {
+  it('persists the choice on the device, clears it for the device default, and reads it back', () => {
     const storage = memoryStorage()
     expect(readPreference(storage)).toBeNull()
     writePreference(storage, 'dark')
@@ -107,15 +105,6 @@ describe('the switch', () => {
     expect(readPreference(storage)).toBeNull()
   })
 
-  it('offers System, Light and Dark and maps System to no preference', () => {
-    expect(THEME_PREFERENCES).toEqual(['system', 'light', 'dark'])
-    expect(preferenceFromOption('system')).toBeNull()
-    expect(preferenceFromOption('light')).toBe('light')
-    expect(preferenceFromOption('dark')).toBe('dark')
-    expect(optionFromPreference(null)).toBe('system')
-    expect(optionFromPreference('light')).toBe('light')
-    expect(optionFromPreference('dark')).toBe('dark')
-  })
 
   it('keeps working when storage refuses', () => {
     const broken = {
@@ -181,6 +170,14 @@ describe('the boot script, before the first paint', () => {
     }
   })
 
+  it('restores a light override on a dark device, then leaves both tags to the device on reset', () => {
+    const doc = boot({ [THEME_KEY]: 'light' })
+    expect(doc.html.get('data-theme')).toBe('light')
+    expect(doc.contents()).toEqual([COLORS.light, COLORS.light])
+    applyPreference(doc, null, COLORS)
+    expect(doc.html.has('data-theme')).toBe(false)
+    expect(doc.contents()).toEqual([COLORS.light, COLORS.dark])
+  })
   it('never throws, even without storage', () => {
     expect(() => runInNewContext(themeBootScript(COLORS), { document: fakeDocument() })).not.toThrow()
   })

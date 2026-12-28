@@ -90,7 +90,7 @@ onBeforeUnmount(deactivate)
         aria-modal="true"
         :aria-labelledby="titleId"
         tabindex="-1"
-        class="screen-bottom fixed inset-x-0 z-50 mx-auto flex max-h-[calc(100dvh-var(--spacing-xl))] w-full max-w-(--size-max-content) flex-col overflow-y-auto rounded-t-sheet border-t-(length:--stroke-hairline) border-hairline-strong bg-surface-sheet shadow-sheet outline-none"
+        class="screen-bottom fixed inset-x-0 z-50 mx-auto flex max-h-[calc(100dvh-var(--spacing-xl))] w-full max-w-(--size-max-content) flex-col overflow-y-auto overscroll-contain rounded-t-sheet border-t-(length:--stroke-hairline) border-hairline-strong bg-surface-sheet shadow-sheet outline-none"
         :data-testid="testid"
       >
         <span
@@ -106,7 +106,7 @@ onBeforeUnmount(deactivate)
               :id="titleId"
               ref="title"
               tabindex="-1"
-              class="mt-xxs font-serif text-large-title font-medium text-ink focus:outline-none"
+              class="mt-xxs font-serif text-large-title font-medium text-ink wrap-anywhere focus:outline-none"
               :data-testid="`${testid}.title`"
             >
               {{ intro.title }}
@@ -133,7 +133,7 @@ onBeforeUnmount(deactivate)
             :data-testid="`${testid}.tip`"
           >
             <span
-              class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-pill border border-hairline bg-surface p-xs"
+              class="flex size-xxxl shrink-0 items-center justify-center overflow-hidden rounded-pill border border-hairline bg-surface p-xs"
               aria-hidden="true"
               :data-art="tip.art"
               :data-testid="`${testid}.art`"

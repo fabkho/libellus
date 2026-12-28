@@ -2,11 +2,10 @@
  * The theme rule (docs/DESIGN.md, Themes; issue #1 story 70), framework-free so
  * Vitest pins it in plain Node and a native port copies it line for line.
  *
- * - The stored preference is `null | 'light' | 'dark'`. `null`, the default,
- *   follows the device's appearance.
- * - The interface offers System, Light and Dark. System clears the stored
- *   preference (the device decides again); Light and Dark store the choice.
- *   (The old switch's nextPreference stays for callers that toggle.)
+ * - The switch offers two states only, Light and Dark ("Dark mode"); its first
+ *   tap stores the opposite of what is showing and every later tap flips.
+ *   Reset on the Customization page clears the stored preference (`null`), so
+ *   the device's appearance decides again.
  *
  * The preference is a setting of this device, not of the member: it lives in
  * local storage, never in Supabase, and deliberately outside the `libellus.`
@@ -16,9 +15,6 @@
 
 export type Theme = 'light' | 'dark'
 export type ThemePreference = Theme | null
-/** The segmented control's values; `system` means no stored preference. */
-export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
-export type ThemePreferenceOption = (typeof THEME_PREFERENCES)[number]
 
 /** The local-storage key. Not under `libellus.`: sign-out keeps it. */
 export const THEME_KEY = 'libellus-theme'
@@ -31,16 +27,6 @@ export type ThemeStorage = {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
   removeItem: (key: string) => void
-}
-
-/** What the segmented option means: `system` is no stored preference. */
-export function preferenceFromOption(option: ThemePreferenceOption): ThemePreference {
-  return option === 'system' ? null : option
-}
-
-/** The segmented option that shows a stored preference. */
-export function optionFromPreference(preference: ThemePreference): ThemePreferenceOption {
-  return preference ?? 'system'
 }
 
 /** What a stored string means; anything unknown is no preference. */

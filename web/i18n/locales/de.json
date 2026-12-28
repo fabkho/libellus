@@ -179,15 +179,27 @@
   "customization": {
     "title": "Anpassung",
     "back": "Zurück",
-    "intro": "Darstellung und Lesekarten, auf diesem Gerät gespeichert.",
-    "appearance": "Darstellung",
-    "home": "Startseite",
-    "theme": "Design",
-    "themeOption": {
-      "system": "System",
-      "light": "Hell",
-      "dark": "Dunkel"
+    "dark": "Dunkel",
+    "light": "Hell",
+    "toLight": "Dunkel. Zum hellen Modus wechseln",
+    "toDark": "Hell. Zum dunklen Modus wechseln",
+    "accent": "Akzentfarbe",
+    "accentOption": {
+      "lamp": "Lampe",
+      "sage": "Salbei",
+      "sky": "Himmelblau",
+      "iris": "Iris",
+      "rose": "Rosa",
+      "custom": "Eigene Akzentfarbe"
     },
+    "single": "Füge eine weitere aktuelle Lektüre hinzu, um Akkordeon und Galerie zu sehen.",
+    "empty": "Beginne ein Buch, um hier deine Lesekarten zu sehen.",
+    "titles": "Buchtitel",
+    "titlesOption": {
+      "serif": "Mit Serifen",
+      "sans": "Ohne Serifen"
+    },
+    "sampleTitle": "Papiermond",
     "glass": "Glas",
     "glassOption": {
       "strong": "Stark",
@@ -196,9 +208,8 @@
     },
     "readingLayout": "Lesekarten",
     "readingLayoutOption": {
-      "list": "Liste",
       "accordion": "Akkordeon",
-      "depth": "Tiefe"
+      "depth": "Galerie"
     },
     "reset": "Auf Standard zurücksetzen"
   },
@@ -2864,6 +2875,15 @@
   "uiText": {
     "more": "mehr",
     "less": "weniger",
+    "composerRail": {
+      "label": "Eingabe-Werkzeuge",
+      "photo": "Foto",
+      "photoLabel": "Foto hinzufügen",
+      "gif": "GIF",
+      "gifLabel": "Ein GIF suchen und senden",
+      "spoiler": "Spoiler",
+      "spoilerLabel": "Als Spoiler markieren"
+    },
     "checkList": {
       "filter": "Filtern",
       "count": "{count} ausgewählt",
@@ -2977,6 +2997,8 @@
         "none": "Kein GIF für „{q}“.",
         "more": "Mehr laden",
         "loading": "GIFs werden geladen",
+        "hint": "Tippe auf ein GIF, um es zu senden",
+        "close": "Schließen",
         "pick": "GIF {n} senden",
         "pickTitled": "GIF senden: {title}",
         "retry": "Erneut versuchen"
@@ -3016,6 +3038,22 @@
       "goal": {
         "title": "Leseziele für Tag, Woche und Jahr",
         "text": "Lege unter Einstellungen → Konto optional Seiten pro Tag, Seiten pro Woche und Bücher pro Jahr fest. Die Startseite zeigt dann, wie weit du noch entfernt bist."
+      }
+    },
+    "customization": {
+      "eyebrow": "Anpassung",
+      "title": "Neue Funktionen",
+      "close": "Tipps schließen",
+      "action": "Bring mich hin",
+      "tips": {
+        "look": {
+          "title": "Akzentfarbe und Glas",
+          "text": "Wähle eine Akzentfarbe oder eine eigene und stelle ein, wie viel Glas die schwebenden Leisten durchscheinen lassen: Stark, Mittel oder Aus."
+        },
+        "reading": {
+          "title": "Lesekarten und Buchtitel",
+          "text": "Wähle für deine aktuellen Bücher Akkordeon oder Galerie und Buchtitel mit oder ohne Serifen."
+        }
       }
     }
   },

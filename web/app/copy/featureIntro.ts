@@ -9,10 +9,11 @@ import { READING_GOAL_ROW, rowHighlightLocation } from '~/utils/rowHighlight'
  * own copy.
  *
  * Adding a future release's introduction: give it a new `id` (for example
- * `<screen>-<feature>-<yyyy-mm>`), point the screen's trigger at it, and make
- * sure every `art` is a name in `components/shell/featureIntroDrawings.ts` — an
- * unknown name falls back to the quiet icon. A new id is unseen once per member
- * and device, so it appears even where an older intro was already dismissed.
+ * `<screen>-<feature>-<yyyy-mm>`), add it to the Home queue below, point the
+ * screen's trigger at it, and make sure every `art` is a name in
+ * `components/shell/featureIntroDrawings.ts` — an unknown name falls back to
+ * the quiet icon. A new id is unseen once per member and device, so it appears
+ * even where an older intro was already dismissed.
  */
 export type FeatureIntroTip = {
   id: string
@@ -35,14 +36,56 @@ export type FeatureIntro = {
 
 export const featureIntroIds = {
   homeReadingStatsGoal: 'home-reading-stats-goal-2026-12',
+  homeCustomization: 'home-customization-2026-12',
 } as const
 
+export type FeatureIntroId = (typeof featureIntroIds)[keyof typeof featureIntroIds]
+
+/** The reading-stats intro id, kept for callers that named the release before Home queued two intros. */
 export const currentFeatureIntroId: string = featureIntroIds.homeReadingStatsGoal
 
-/** The current intro's words in the active language. */
-export function featureIntroCopy(t: (key: string) => string): FeatureIntro {
+/**
+ * The order Home's one-time intros queue in: older releases first, the newest
+ * last. The screen shows one at a time and never chains them in one visit, so
+ * the next unseen id waits for the next launch (layouts/tabs.vue).
+ */
+export const homeFeatureIntroOrder: readonly FeatureIntroId[] = [
+  featureIntroIds.homeReadingStatsGoal,
+  featureIntroIds.homeCustomization,
+]
+
+/** An intro's words in the active language. */
+export function featureIntroCopy(
+  t: (key: string) => string,
+  id: FeatureIntroId = featureIntroIds.homeReadingStatsGoal,
+): FeatureIntro {
+  if (id === featureIntroIds.homeCustomization) {
+    const key = 'featureIntro.customization'
+    return {
+      id,
+      eyebrow: t(`${key}.eyebrow`),
+      title: t(`${key}.title`),
+      tips: [
+        {
+          id: 'look',
+          title: t(`${key}.tips.look.title`),
+          text: t(`${key}.tips.look.text`),
+          art: 'accent-glass',
+        },
+        {
+          id: 'reading',
+          title: t(`${key}.tips.reading.title`),
+          text: t(`${key}.tips.reading.text`),
+          art: 'reading-cards-titles',
+        },
+      ],
+      dismissLabel: t(`${key}.action`),
+      closeLabel: t(`${key}.close`),
+    }
+  }
+
   return {
-    id: currentFeatureIntroId,
+    id: featureIntroIds.homeReadingStatsGoal,
     eyebrow: t('featureIntro.eyebrow'),
     title: t('featureIntro.title'),
     tips: [
@@ -54,7 +97,13 @@ export function featureIntroCopy(t: (key: string) => string): FeatureIntro {
   }
 }
 
-/** Where the current intro's primary action lands: Settings, with the daily goal row highlighted. */
-export function featureIntroActionTarget() {
+/**
+ * Where an intro's primary action lands: Settings with the daily goal row
+ * highlighted for the reading-stats intro, Customization for its own intro.
+ */
+export function featureIntroActionTarget(
+  id: FeatureIntroId = featureIntroIds.homeReadingStatsGoal,
+): { path: string; query?: Record<string, string> } {
+  if (id === featureIntroIds.homeCustomization) return { path: '/profile/customization' }
   return rowHighlightLocation('/profile/settings', READING_GOAL_ROW)
 }

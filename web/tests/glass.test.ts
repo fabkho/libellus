@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GLASS_KEY, applyGlass, parseGlass, readGlass, writeGlass } from '@/utils/glass'
 
 /**
- * The owner's Glass setting (utils/glass.ts): the design's glass until she picks
+ * The device's Glass setting (utils/glass.ts): the design's glass until she picks
  * another level, kept on this device, put on the page as `data-glass`.
  */
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -11,6 +11,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
     items,
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
+    removeItem: (key: string) => void items.delete(key),
   }
 }
 
@@ -47,6 +48,9 @@ describe('glass level', () => {
     expect(storage.items.get(GLASS_KEY)).toBe('off')
     expect(readGlass(storage)).toBe('off')
     expect(GLASS_KEY.startsWith('libellus.')).toBe(false)
+    writeGlass(storage, 'strong')
+    expect(storage.items.has(GLASS_KEY)).toBe(false)
+    expect(readGlass(storage)).toBe('strong')
   })
 
   it('survives storage that throws', () => {
@@ -54,12 +58,14 @@ describe('glass level', () => {
       getItem: () => {
         throw new Error('blocked')
       },
+      removeItem: () => { throw new Error('blocked') },
       setItem: () => {
         throw new Error('blocked')
       },
     }
     expect(readGlass(broken)).toBe('strong')
     expect(() => writeGlass(broken, 'medium')).not.toThrow()
+    expect(() => writeGlass(broken, 'strong')).not.toThrow()
   })
 
   it('marks the page only for a level that is not the design’s', () => {

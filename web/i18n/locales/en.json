@@ -179,15 +179,27 @@
   "customization": {
     "title": "Customization",
     "back": "Back",
-    "intro": "Appearance and reading cards, kept on this device.",
-    "appearance": "Appearance",
-    "home": "Home",
-    "theme": "Theme",
-    "themeOption": {
-      "system": "System",
-      "light": "Light",
-      "dark": "Dark"
+    "dark": "Dark",
+    "light": "Light",
+    "toLight": "Dark. Switch to light mode",
+    "toDark": "Light. Switch to dark mode",
+    "accent": "Accent colour",
+    "accentOption": {
+      "lamp": "Lamp",
+      "sage": "Sage",
+      "sky": "Sky",
+      "iris": "Iris",
+      "rose": "Rose",
+      "custom": "Custom accent colour"
     },
+    "single": "Add another current read to preview Accordion and Gallery.",
+    "empty": "Start a book to preview your reading cards here.",
+    "titles": "Book titles",
+    "titlesOption": {
+      "serif": "Serif",
+      "sans": "Sans"
+    },
+    "sampleTitle": "Paper Moon",
     "glass": "Glass",
     "glassOption": {
       "strong": "Strong",
@@ -196,9 +208,8 @@
     },
     "readingLayout": "Reading cards",
     "readingLayoutOption": {
-      "list": "List",
       "accordion": "Accordion",
-      "depth": "Depth"
+      "depth": "Gallery"
     },
     "reset": "Reset to defaults"
   },
@@ -2864,6 +2875,15 @@
   "uiText": {
     "more": "more",
     "less": "less",
+    "composerRail": {
+      "label": "Composer tools",
+      "photo": "Photo",
+      "photoLabel": "Add a photo",
+      "gif": "GIF",
+      "gifLabel": "Find and send a GIF",
+      "spoiler": "Spoiler",
+      "spoilerLabel": "Mark this as a spoiler"
+    },
     "checkList": {
       "filter": "Filter",
       "count": "{count} selected",
@@ -2977,6 +2997,8 @@
         "none": "No GIF for “{q}”.",
         "more": "Load more",
         "loading": "Loading GIFs",
+        "hint": "Tap a GIF to send",
+        "close": "Close",
         "pick": "Send GIF {n}",
         "pickTitled": "Send GIF: {title}",
         "retry": "Try again"
@@ -3016,6 +3038,22 @@
       "goal": {
         "title": "Reading goals for the day, week and year",
         "text": "Set optional pages-per-day, pages-per-week and books-per-year targets in Settings → Account. Home then shows how far you have to go."
+      }
+    },
+    "customization": {
+      "eyebrow": "Customization",
+      "title": "New features",
+      "close": "Close tips",
+      "action": "Get me there",
+      "tips": {
+        "look": {
+          "title": "Accent colour and Glass",
+          "text": "Pick an accent colour or a custom one, and choose how much glass the floating bars show: Strong, Medium or Off."
+        },
+        "reading": {
+          "title": "Reading cards and Book titles",
+          "text": "Choose Accordion or Gallery for your current reads, and set Book titles in serif or sans."
+        }
       }
     }
   },
