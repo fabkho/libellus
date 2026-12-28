@@ -58,7 +58,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refreshReques
 </script>
 
 <template>
-  <header class="bar-top relative z-20 px-screen" data-testid="shell.header">
+  <header class="bar-top relative z-20 px-screen" data-testid="shell.header" data-page-reveal-header>
     <div class="flex h-(--size-touch) items-center justify-between gap-sm">
       <ShellSyncChip />
       <!-- A tab's own button (the Friends tab's People) sits beside the avatar, at the trailing edge. -->
@@ -71,6 +71,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refreshReques
           :aria-label="avatarLabel"
           class="-mr-sm flex shrink-0 size-(--size-touch) items-center justify-center"
           data-testid="shell.avatar"
+          data-page-reveal-item
         >
           <span class="relative flex">
             <UiAvatar :initials="initials" :photo="avatar.small" data-profile-avatar />
@@ -82,8 +83,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refreshReques
       </div>
     </div>
     <div class="flex min-w-0 flex-col gap-sm py-bar">
-      <p v-if="eyebrow" class="eyebrow" :data-testid="`${screen}.date`">{{ eyebrow }}</p>
-      <h1 class="truncate" :class="size === 'title' ? 'text-title' : 'text-large-title'" :data-testid="`${screen}.title`">
+      <p v-if="eyebrow" class="eyebrow" :data-testid="`${screen}.date`" data-page-reveal-item>{{ eyebrow }}</p>
+      <h1 class="truncate" :class="size === 'title' ? 'text-title' : 'text-large-title'" :data-testid="`${screen}.title`" data-page-reveal-item>
         {{ title }}
       </h1>
       <slot name="below-title" />

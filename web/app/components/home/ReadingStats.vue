@@ -3,6 +3,7 @@ import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import { isoDay } from '~/utils/dates'
 import { numberFormat } from '~/utils/intl'
 import { homeStatItems } from '~/utils/readingGoalSurfaces'
+import { pageRevealActive } from '~/utils/pageReveal'
 
 const props = defineProps<{ now: Date }>()
 const { t, locale } = useI18n()
@@ -33,13 +34,13 @@ const animateFirst = !items.value.length
     v-if="items.length"
     tag="ul"
     :appear="animateFirst"
-    name="stat"
+    :name="pageRevealActive ? 'none' : 'stat'"
     class="m-0 flex list-none flex-wrap gap-x-inset gap-y-xxs p-0 text-footnote text-ink-muted"
     role="list"
     :aria-label="t('home.stats.label')"
     data-testid="home.stats"
   >
-    <li v-for="({ kind, count }, index) in items" :key="kind" :data-stat="kind" :style="{ '--stat-index': index }">
+    <li v-for="({ kind, count }, index) in items" :key="kind" :data-stat="kind" :style="{ '--stat-index': index }" data-page-reveal-item>
       <i18n-t :keypath="`home.stats.${kind}`" :plural="count" scope="global">
         <template #number><span class="figures tabular-nums text-ink">{{ numberFormat(locale).format(count) }}</span></template>
       </i18n-t>

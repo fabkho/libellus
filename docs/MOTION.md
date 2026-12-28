@@ -66,18 +66,29 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   place it was left. The tab already showing, tapped again, scrolls smoothly to its top (at once
   with Reduce Motion).
 - **Page entrance** (first load only; `components/shell/PageReveal.vue`, `utils/pageReveal.ts`). On a
-  fresh document load — a hard refresh, a deep link, a fresh PWA start — the first tabs-layout page's
-  top-level blocks (the page root wrapper's direct element children, or a fragment page's roots) fade
-  in and rise the last `xs` over `standard` on the `standard` curve, each a half `instant` behind the
-  one before, capped at six stagger steps (under 550 ms in all). Fixed, sticky and absolute layers,
-  the fixed top bar and known overlays/portals are skipped, as are existing `arrive` widgets
-  (an open `UiReveal` wrapper is a normal top-level block and is included; a collapsed one is not in
-  the DOM, so its async content keeps its own motion once it opens), and a page whose root is itself a fixed screen (an immersive
-  shelf or thread) is left alone. The wrapper carries `data-moving` while it runs and its classes are
-  removed once it lands. A slow Home (or Library) waits once for its first real content (`library.loaded`)
-  and never animates sections that come later. It is never replayed by a tab switch, a push, Back, a
-  kept-alive page or a layout mounted again in the same document (a module one-shot). Reduce Motion
-  skips it entirely: no tags, no stagger, content is there at once.
+  fresh document load — a hard refresh, a deep link, a fresh PWA start — the first tabs-layout page enters
+  once, quietly, as one timeline. A screen stages its own units with `data-page-reveal-item` markers; the
+  layout header marks its parts (avatar, date, greeting, action, reading-streak stats items) too. On Home
+  that is the avatar, date and greeting, the install hint, the import offer, the reading heading and each
+  list card (or the gallery as one unit), reading-together, the tally (on a stable wrapper, so the count
+  arriving from its RPC does not remount it) and its goal caption, the up-next heading and each book,
+  next-in-series and your friends; other screens fall back to the page root's top-level blocks. Each unit
+  fades in and rises the last `xs` over `standard` on the `standard` curve, 60 ms (two fifths of `quick`)
+  after the one before in DOM order, capped at ten steps (600 ms of delay; under 900 ms with the fade),
+  with `animation-fill-mode: both` before its turn (no flash of the final state). Fixed, sticky and
+  absolute layers, the fixed top bar and known overlays/portals are skipped, as are existing `arrive`
+  widgets; a page whose root is itself a fixed screen (an immersive thread or the shelf) is left alone.
+  Parts that arrive after the first content — Home's next-tick lists, the lazy reading gallery, the
+  stats and tally goal from their RPC, the social sections — are observed and join the entrance: while
+  its wave runs they take the next step of its timeline, and once it has landed a new batch staggers from
+  zero with the same curve and travel, so late content never pops. The wrapper carries `data-moving`
+  while any unit is animating and its classes and inline styles are removed once it lands. The observer
+  stops at the member's first interaction (then Reading Stats and the tally goal play their own quiet
+  arrivals for later content); a route change or unmount clears everything, and the entrance is never
+  replayed by a tab switch, a push, Back, a kept-alive page or a layout mounted again in the same
+  document (a module one-shot). Reduce Motion skips it entirely: no tags, no stagger, content is there
+  at once. Flow: `web/e2e/page-reveal.spec.ts` (all Home units including late ones, stagger/delay/travel
+  evidence, one-shot, Reduce Motion and a fresh deep link).
 - **Friends tab on or off** (Profile → Account → Friends tab). The tab's width opens or closes to 0
   under a fade over `standard`, so the capsule (centred on the screen) grows or shrinks about its middle
   and the tabs beside it slide to their new places; the page does not move. With Reduce Motion it is a swap.

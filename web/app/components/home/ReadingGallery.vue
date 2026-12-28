@@ -82,7 +82,7 @@ watch(active, index => {
   <div
     class="gallery" :class="layout" :data-many="dots || undefined" :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
-    :data-layout="layout" data-testid="home.readingGallery" @keydown="keydown"
+    :data-layout="layout" data-testid="home.readingGallery" data-page-reveal-item @keydown="keydown"
   >
     <div
       ref="stage" class="stage" role="group" :aria-label="t('home.reading')" tabindex="-1"

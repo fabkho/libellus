@@ -21,12 +21,12 @@ const shown = computed(() => props.entries.slice(0, SHOWN))
 
 <template>
   <section data-testid="home.upNext">
-    <div class="flex h-(--size-touch) items-center justify-between">
+    <div class="flex h-(--size-touch) items-center justify-between" data-page-reveal-item>
       <h2 class="eyebrow">{{ t('home.upNext') }}</h2>
       <UiSeeAll to="/library" data-testid="home.seeAll">{{ t('home.seeAll', { count: entries.length }) }}</UiSeeAll>
     </div>
     <div class="scrollbar-none -mx-screen -mb-lg flex gap-ms overflow-x-auto px-screen pt-sm pb-xl" data-testid="home.upNextRow">
-      <div v-for="(entry, index) in shown" :key="entry.id" class="relative shrink-0">
+      <div v-for="(entry, index) in shown" :key="entry.id" class="relative shrink-0" data-page-reveal-item>
         <UiPressLink
           :to="`/book/${entry.book.id}`"
           v-on="flightOf(`/book/${entry.book.id}`)"
