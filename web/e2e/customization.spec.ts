@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { catalogueEdition } from '../tests/support/buddy'
+import de from '../i18n/locales/de.json' with { type: 'json' }
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
@@ -244,9 +245,9 @@ test('the owner keeps Accordion as the default, and Reset returns to it', async 
 })
 
 test.describe('Customization at 200% text', () => {
-  test.use({ viewport: { width: 390, height: 844 }, locale: 'de-DE' })
+  test.use({ viewport: { width: 360, height: 844 }, locale: 'de-DE' })
 
-  test('the native picker and the longer German Reset fit without sideways clipping', async ({ page }) => {
+  test('the native picker, option tiles and the longer German Reset fit without sideways clipping', async ({ page }) => {
     await signedIn(page)
     await page.goto('/profile/customization')
     const reset = page.getByTestId('customization.reset')
@@ -258,6 +259,45 @@ test.describe('Customization at 200% text', () => {
     })
     await expectNoSideScroll(page, 'Customization at 200% text')
     await expect(page.getByTestId('customization.accent.custom')).toBeInViewport({ ratio: 1 })
+    const tileGroups = [
+      {
+        id: 'customization.glass',
+        options: [
+          ['customization.glass.strong', de.customization.glassOption.strong],
+          ['customization.glass.medium', de.customization.glassOption.medium],
+          ['customization.glass.off', de.customization.glassOption.off],
+        ],
+      },
+      {
+        id: 'customization.titles',
+        options: [
+          ['customization.titles.serif', de.customization.titlesOption.serif],
+          ['customization.titles.sans', de.customization.titlesOption.sans],
+        ],
+      },
+    ] as const
+    for (const { id, options } of tileGroups) {
+      const group = page.getByTestId(id)
+      for (const [testid, caption] of options) {
+        const input = group.getByTestId(testid)
+        await expect(input).toHaveAccessibleName(caption)
+        const text = input.locator('xpath=following-sibling::span[not(@aria-hidden)][1]')
+        await expect(text).toHaveText(caption)
+        expect(await text.evaluate((el) => {
+          const tile = el.parentElement!
+          const tileBox = tile.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const rects = [...range.getClientRects()].filter(rect => rect.width > 0)
+          return rects.length > 0 &&
+            rects.every(rect => rect.left >= tileBox.left - 0.5 && rect.right <= tileBox.right + 0.5) &&
+            tile.scrollWidth <= tile.clientWidth + 1
+        })).toBe(true)
+        await input.scrollIntoViewIfNeeded()
+        await expect(input).toBeInViewport({ ratio: 1 })
+        await input.click({ trial: true })
+      }
+    }
     await reset.scrollIntoViewIfNeeded()
     await expect(reset).toBeInViewport({ ratio: 1 })
     expect(await reset.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true)
