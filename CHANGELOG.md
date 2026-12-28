@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.2](https://github.com/fabkho/libellus/compare/v1.78.1...v1.78.2) (2026-12-28)
+
+
+### Fixes
+
+* **home:** give the page entrance safety net a slow-frame grace ([#809](https://github.com/fabkho/libellus/issues/809)) ([fa36f49](https://github.com/fabkho/libellus/commit/fa36f499886bafd2ee731dfed213bb6dd158c53d))
+
 ## [1.78.1](https://github.com/fabkho/libellus/compare/v1.78.0...v1.78.1) (2026-12-28)
 
 
