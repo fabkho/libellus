@@ -400,6 +400,20 @@ real-phone test on 28 Dec 2026: "looks good but I don't feel any real difference
 Accepted as the current phone-verified baseline, with no regression. The 700 ms retime moves the emulator
 AVD end about 300 ms earlier; the owner did not feel a dramatic speed difference on the phone.
 
+**Candidate `1.79.1` (`versionCode` 17910, not promoted)**: cold icon launches dispatch the TWA
+`EARLY_DISPATCH_MS` (150 ms) before the system AVD ends, once the local frame is committed, while the
+opaque launcher window stays up and the system splash fade still starts only at AVD end. The finish is held
+until both `onStop()` (Chrome covered) and the system splash removal/fade are done, with the existing 5 s
+failsafe. On `glow-splash-pixel` (Pixel 9, Android 17, Chrome 159.0.8154.112) against `17802` (8 cold runs
+each; plus 4 cold runs on the final `1.79.1`/17910 APK): Chrome `TranslucentCustomTabActivity` `Displayed`
+median 927.5 → 764.5 ms (-163 ms; final APK 4 runs: 747 ms, -180.5 ms; clean-install 4+4: 939 → 820.5 ms,
+-118.5 ms), while AVD end (738.5 → 733 ms), system splash removed (913.5 → 915.5 ms) and launcher finish
+(1441 ms baseline vs 1424.5 ms over all 12 candidate runs; noisy/live site) did not improve consistently;
+the real-phone test is the gate. Frames show no white flash, wallpaper gap or blink; at-rest full-frame MAE
+vs `17802` is 0.029–0.059% (icon crop 0.070–0.080%). Helper 2.8.0 already calls
+`CustomTabsClient.warmup(0)` unless Chrome supports launch-without-warmup (Chrome 159 does); a forced
+explicit warmup was slower (Chrome `Displayed` median ≈999 ms vs ≈733–765 ms), so it is not included.
+
 On an isolated Android 17 / Chrome 159.0.8154.112 emulator, signed APKs gained Android App Links status
 `verified` and opened fullscreen without the Chrome origin-verification bypass. `17301` and `17501`
 logged `Failed to transfer splash image` and started a regular `CustomTabActivity`; `17500` and

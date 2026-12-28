@@ -29,9 +29,11 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Cold icon launch: prepare the local and browser splashes in parallel with the system AVD. Hold
- * only the browser Activity start, not its service bind and bitmap transfer. Keep the opaque local
- * window underneath Chrome while Chrome's translucent activity is coming up.
+ * Cold icon launch: prepare the local and browser splashes in parallel with the system AVD, dispatch
+ * the TWA shortly before the AVD animation ends (EARLY_DISPATCH_MS) and fade the system splash only
+ * when the AVD is over. Hold only the browser Activity start, not its service bind and bitmap
+ * transfer. Keep the opaque local window underneath Chrome and hold finish until both Chrome covers
+ * it and the system splash fade is done.
  */
 public class LauncherActivity
         extends com.google.androidbrowserhelper.trusted.LauncherActivity {
@@ -40,18 +42,28 @@ public class LauncherActivity
     private static final long MAX_LOCAL_DRAW_MS = 250;
     private static final long SPLASH_FADE_MS = 150;
     private static final long FINISH_FAILSAFE_MS = 5000;
+    // Dispatch Chrome this long before the system AVD animation ends so its cold activity start
+    // overlaps the tail of the animation. The opaque launcher window and system splash stay up
+    // (and fade completes) until both Chrome covers it and the system splash is gone.
+    private static final long EARLY_DISPATCH_MS = 150;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mEndAvd = this::endAvd;
     private final Runnable mLocalDrawTimeout = () -> localDrawReady("timeout");
-    private final Runnable mFinishFailsafe = () -> finishHandover("timeout");
+    private final Runnable mFinishFailsafe = () -> finishHandover("timeout", true);
+    private final Runnable mEarlyDispatch = this::advanceHandover;
     private long mCreatedAt;
+    private long mAvdEndAt;
     private boolean mHeld;
     private boolean mAvdDone;
     private boolean mLocalDrawn;
     private boolean mResumed;
     private boolean mPausedAfterDispatch;
     private boolean mDispatchingTwa;
+    private boolean mBrowserDispatched;
+    private boolean mFinishRequested;
+    private boolean mFinishHeldLogged;
+    private String mFinishReason;
     private SplashScreenView mSystemSplash;
     private ViewTreeObserver mDrawObserver;
     private ViewTreeObserver.OnPreDrawListener mPreDraw;
@@ -75,7 +87,9 @@ public class LauncherActivity
 
         event("prepare");
         getSplashScreen().setOnExitAnimationListener(this::onSystemSplashReady);
-        mHandler.postAtTime(mEndAvd, mCreatedAt + MAX_AVD_MS);
+        mAvdEndAt = mCreatedAt + MAX_AVD_MS;
+        mHandler.postAtTime(mEndAvd, mAvdEndAt);
+        scheduleEarlyDispatch();
         // Synchronously installs the helper's local splash before binding/transferring. The
         // delegated strategy holds its onReady callback until the visual handover is ready.
         launchTwa();
@@ -121,6 +135,7 @@ public class LauncherActivity
                         event("browser-start-returned");
                         mCompleteLaunch = completion;
                         mHandler.postDelayed(mFinishFailsafe, FINISH_FAILSAFE_MS);
+                        if (mFinishRequested) tryFinish(false);
                     } else {
                         completion.run();
                     }
@@ -148,6 +163,7 @@ public class LauncherActivity
     private void onSystemSplashReady(SplashScreenView splash) {
         if (isFinishing() || mAvdDone) {
             splash.remove();
+            tryFinish(false);
             return;
         }
         mSystemSplash = splash;
@@ -157,14 +173,16 @@ public class LauncherActivity
                 : Math.max(0, Duration.between(Instant.now(), start.plus(length)).toMillis());
         event("system-exit remaining=" + remaining);
         mHandler.removeCallbacks(mEndAvd);
-        mHandler.postAtTime(mEndAvd,
-                Math.min(mCreatedAt + MAX_AVD_MS, SystemClock.uptimeMillis() + remaining));
+        mAvdEndAt = Math.min(mCreatedAt + MAX_AVD_MS, SystemClock.uptimeMillis() + remaining);
+        mHandler.postAtTime(mEndAvd, mAvdEndAt);
+        scheduleEarlyDispatch();
     }
 
     private void endAvd() {
         event("avd-done");
         mAvdDone = true;
         advanceHandover();
+        tryFinish(false);
     }
 
     private void awaitLocalDraw() {
@@ -195,7 +213,28 @@ public class LauncherActivity
     }
 
     private void advanceHandover() {
-        if (!mAvdDone || !mLocalDrawn || isFinishing() || isDestroyed()) return;
+        if (!mLocalDrawn || isFinishing() || isDestroyed()) return;
+        if (mAvdDone) startSystemSplashFade();
+        if (mBrowserDispatched || !mResumed || mLaunchBrowser == null) return;
+        final long now = SystemClock.uptimeMillis();
+        final boolean early = now >= mAvdEndAt - EARLY_DISPATCH_MS;
+        if (!mAvdDone && !early) return;
+        final Runnable launch = mLaunchBrowser;
+        mLaunchBrowser = null;
+        mBrowserDispatched = true;
+        if (!mAvdDone) {
+            event("dispatch-early remaining=" + Math.max(0, mAvdEndAt - now));
+        }
+        launch.run();
+    }
+
+    private void scheduleEarlyDispatch() {
+        mHandler.removeCallbacks(mEarlyDispatch);
+        if (!mHeld || mAvdDone || mBrowserDispatched) return;
+        mHandler.postAtTime(mEarlyDispatch, mAvdEndAt - EARLY_DISPATCH_MS);
+    }
+
+    private void startSystemSplashFade() {
         SplashScreenView splash = mSystemSplash;
         if (splash != null && !mSystemFadeStarted) {
             mSystemFadeStarted = true;
@@ -203,10 +242,6 @@ public class LauncherActivity
             splash.setLayerType(View.LAYER_TYPE_HARDWARE, null);
             splash.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction(this::removeSystemSplash).start();
         }
-        if (!mResumed || mLaunchBrowser == null) return;
-        final Runnable launch = mLaunchBrowser;
-        mLaunchBrowser = null;
-        launch.run();
     }
 
     private boolean mSystemFadeStarted;
@@ -245,6 +280,7 @@ public class LauncherActivity
             splash.remove();
             event("system-removed");
         }
+        tryFinish(false);
     }
 
     @Override
@@ -274,11 +310,37 @@ public class LauncherActivity
     }
 
     private void finishHandover(String reason) {
+        finishHandover(reason, false);
+    }
+
+    private void finishHandover(String reason, boolean force) {
+        if (!mHeld || isFinishing() || isDestroyed()) return;
+        if (!mFinishRequested) {
+            mFinishRequested = true;
+            mFinishReason = reason;
+            event("finish-requested " + reason);
+        }
+        if (mCompleteLaunch == null) return;
+        tryFinish(force);
+    }
+
+    private void tryFinish(boolean force) {
         final Runnable completion = mCompleteLaunch;
+        if (completion == null || !mFinishRequested || isFinishing() || isDestroyed()) return;
+        // Never tear down the launcher window (and with it the system splash) while the system AVD
+        // or its splash fade is still on screen. The opaque local window stays underneath Chrome
+        // until both Chrome has covered it and the system splash has faded out/been removed.
+        if (!force && (!mAvdDone || mSystemSplash != null)) {
+            if (!mFinishHeldLogged) {
+                mFinishHeldLogged = true;
+                event("finish-held " + (!mAvdDone ? "avd" : "system-splash"));
+            }
+            return;
+        }
         mCompleteLaunch = null;
+        mFinishRequested = false;
         mHandler.removeCallbacks(mFinishFailsafe);
-        if (completion == null || isFinishing() || isDestroyed()) return;
-        event("finish " + reason);
+        event("finish " + mFinishReason);
         completion.run();
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overridePendingTransition(0, 0);
@@ -293,9 +355,10 @@ public class LauncherActivity
     protected void onDestroy() {
         mHandler.removeCallbacksAndMessages(null);
         removePreDraw();
+        mCompleteLaunch = null;
+        mFinishRequested = false;
         removeSystemSplash();
         mLaunchBrowser = null;
-        mCompleteLaunch = null;
         super.onDestroy();
     }
 }
