@@ -192,16 +192,10 @@
       "rose": "Rosa",
       "custom": "Eigene Akzentfarbe"
     },
-    "state": "Lesestand für die Vorschau",
-    "stateOption": {
-      "start": "Gerade begonnen",
-      "reading": "Mittendrin",
-      "updated": "Nach dem Update",
-      "end": "Letzte Seite"
-    },
-    "empty": "Beginne ein Buch, um hier deine Lesekarte zu sehen.",
-    "menuHint": "Das ist eine Vorschau. Die Leseoptionen findest du im Menü auf der Startseite.",
-    "finishHint": "Das ist eine Vorschau. Auf der Startseite kannst du das Buch beenden.",
+    "preview": "Vorschau",
+    "list": "Liste",
+    "single": "Füge eine weitere aktuelle Lektüre hinzu, um Akkordeon und Tiefe zu sehen.",
+    "empty": "Beginne ein Buch, um hier deine Lesekarten zu sehen.",
     "titles": "Buchtitel",
     "titlesOption": {
       "serif": "Mit Serifen",

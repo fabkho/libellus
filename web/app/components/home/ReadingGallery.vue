@@ -8,9 +8,11 @@ import type { FriendsGroup } from '~/utils/friendsNames'
 const props = defineProps<{
   entries: readonly LibraryEntry[]
   layout: ReadingGalleryLayout
-  friends: Readonly<Record<string, FriendsGroup>>
+  friends?: Readonly<Record<string, FriendsGroup>>
+  preview?: boolean
 }>()
 const emit = defineEmits<{ together: [entry: LibraryEntry] }>()
+const scope = computed(() => props.preview ? 'customization' : 'home')
 const { t } = useI18n()
 const { active, position, widths, moving, bound, offset, go, down, move, up, click, wheel } = useReadingGallery(props)
 const stage = useTemplateRef<HTMLDivElement>('stage')
@@ -82,12 +84,12 @@ watch(active, index => {
   <div
     class="gallery" :class="layout" :data-many="dots || undefined" :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
-    :data-layout="layout" data-testid="home.readingGallery" @keydown="keydown"
+    :data-layout="layout" :data-testid="`${scope}.readingGallery`" @keydown="keydown"
   >
     <div
       ref="stage" class="stage" role="group" :aria-label="t('home.reading')" tabindex="-1"
       :style="{ '--neighbours': Math.min(2, entries.length - 1), '--pull': bound(position) - position }"
-      data-testid="home.readingStage"
+      :data-testid="`${scope}.readingStage`"
       @pointerdown.capture="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
       @click.capture="click" @dragstart.prevent @wheel="wheel"
     >
@@ -97,8 +99,8 @@ watch(active, index => {
       >
         <div class="jacket">
           <ReadingCard
-            class="face" :entry="entry" :friends="friends[entry.book.id]" :inert="index !== active"
-            :eager="index === active" read-together @together="emit('together', $event)"
+            class="face" :entry="entry" :friends="friends?.[entry.book.id]" :inert="index !== active"
+            :scope="scope" :preview="preview" :eager="index === active" read-together @together="emit('together', $event)"
           />
           <span v-if="layout === 'accordion'" class="rules" aria-hidden="true">
             <span v-if="finished" class="end figures text-meta">{{ t('book.progress.percent', { percent: 100 }) }}</span>
@@ -106,16 +108,16 @@ watch(active, index => {
         </div>
         <button
           v-if="index !== active" type="button" class="select-book" :aria-label="label"
-          :tabindex="dots ? -1 : 0" data-testid="home.readingNeighbour" @click="choose(index)"
+          :tabindex="dots ? -1 : 0" :data-testid="`${scope}.readingNeighbour`" @click="choose(index)"
         />
       </div>
     </div>
-    <div ref="picker" class="picker scrollbar-none" data-testid="home.readingPicker">
+    <div ref="picker" class="picker scrollbar-none" :data-testid="`${scope}.readingPicker`">
       <button
         v-for="{ entry, index, label } in books" :key="entry.id" type="button"
         :aria-label="label" :aria-pressed="active === index" :tabindex="index === active ? 0 : -1"
         :style="{ '--weight': layout === 'accordion' ? widths[index] : Math.max(0, 1 - Math.abs(offset(index, position))) }"
-        data-testid="home.readingPick" @click="go(index)"
+        :data-testid="`${scope}.readingPick`" @click="go(index)"
       />
     </div>
     <span class="sr-only" role="status">{{ books[active]?.label }}</span>

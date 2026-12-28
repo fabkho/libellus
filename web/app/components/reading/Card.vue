@@ -21,7 +21,6 @@
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction, progressOf, progressReachedEnd } from '~/data/progress'
 import { UiPressLink } from '#components'
-import type { PreviewAction, ReadingPreview } from '~/utils/readingPreview'
 import { useBookStore } from '~/stores/book'
 import { useReadingStore } from '~/stores/reading'
 import type { FriendsGroup } from '~/utils/friendsNames'
@@ -40,8 +39,8 @@ const props = withDefaults(
     /** The cover's width: the Library's design constant is `md`, Home's `lg`. */
     cover?: 'lg' | 'md'
     scope?: 'home' | 'library' | 'customization'
-    /** In Customization the links are text and every action goes to the preview, never the reading store. */
-    preview?: ReadingPreview
+    /** Show the real book and progress without navigation, menus or reading actions. */
+    preview?: boolean
     /** Whether this screen carries the card's Read together menu (Home's ⋯): the Library has no such menu, and the card
      *  still refuses it on a Manual book (`canReadTogether`), which has no Catalogue work to share. */
     readTogether?: boolean
@@ -49,12 +48,12 @@ const props = withDefaults(
   { friends: null, since: null, cover: 'lg', scope: 'home', readTogether: false },
 )
 
-const emit = defineEmits<{ together: [entry: LibraryEntry]; previewAction: [action: PreviewAction] }>()
+const emit = defineEmits<{ together: [entry: LibraryEntry] }>()
 
 const { t, n } = useI18n()
 // Buddy reads: the "..." (Read together) is on a card of a Catalogue Book, on a screen that has the menu (Home);
 // a Manual book cannot be read together.
-const together = computed(() => !!props.preview || (props.readTogether && canReadTogether(props.entry.book)))
+const together = computed(() => !props.preview && props.readTogether && canReadTogether(props.entry.book))
 const books = useBookStore()
 const bookPath = computed(() => `/book/${props.entry.book.id}`)
 const bookLink = computed(() => props.preview ? {} : {
@@ -64,11 +63,11 @@ const bookLink = computed(() => props.preview ? {} : {
 const reading = useReadingStore()
 // Updating and finishing work offline too: they wait to sync (#93).
 const text = useProgressText()
-const progress = computed(() => props.preview?.progress ?? progressOf(props.entry.latestSession))
+const progress = computed(() => progressOf(props.entry.latestSession))
 // The member's own total when she set one (#60), else the edition's.
 const pageCount = computed(() => pageCountOf(props.entry))
 const words = computed(() => text(progress.value, pageCount.value))
-const atEnd = computed(() => props.preview ? props.preview.action === 'finish' : progressReachedEnd(progress.value, pageCount.value))
+const atEnd = computed(() => progressReachedEnd(progress.value, pageCount.value))
 const authorLine = computed(() => formatAuthors(props.entry.book.authors, t('common.etAl')))
 // The bar carries the book's own two numbers while there is a point to pin them to: a page of an edition whose
 // length the card knows. A read kept in percent, or a page of an edition without a page count, has neither a total
@@ -98,18 +97,17 @@ const bigWords = computed(() => !percentText.value && !!progress.value && 'perce
 const barValue = computed(() => (percentText.value ? `${percentText.value} · ${words.value.value}` : words.value.value))
 
 // This card's last save, while Undo is on offer.
-const undo = computed(() => (reading.progressUndo?.entryId === props.entry.id ? reading.progressUndo : null))
+const undo = computed(() => (!props.preview && reading.progressUndo?.entryId === props.entry.id ? reading.progressUndo : null))
 const gain = computed(() => {
-  const by = props.preview ? props.preview.gain : undo.value?.gain
-  if (!by?.amount) return null
+  const by = undo.value?.gain
+  if (!by) return null
   const key = by.amount > 0 ? (by.unit === 'page' ? 'gainPages' : 'gainPercent') : by.unit === 'page' ? 'lossPages' : 'lossPercent'
   return t(`book.progress.${key}`, { count: n(Math.abs(by.amount)) })
 })
 
 /** What the card's one button does now: Finish at the last page, Undo right after a save, else Update. */
-const action = computed(() => props.preview?.action ?? (atEnd.value ? 'finish' : undo.value ? 'undo' : 'update'))
+const action = computed(() => (atEnd.value ? 'finish' : undo.value ? 'undo' : 'update'))
 function act() {
-  if (props.preview) return emit('previewAction', props.preview.action)
   if (action.value === 'finish') reading.openFinish(props.entry)
   else if (action.value === 'undo') void reading.undoProgress()
   else reading.openProgress(props.entry)
@@ -121,7 +119,7 @@ function act() {
     class="relative flex gap-md overflow-hidden rounded-lg bg-surface-raised p-inset shadow-raised edge-faint"
     :data-testid="`${scope}.readingCard`"
   >
-    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" :strength="preview ? 'calc(var(--opacity-glow) * 0.4)' : null" />
+    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" />
     <!-- The cover is centred in the card's height, not pinned to its top: the owner's requirement is the same space
          above and below it. The prototype pinned it (`align-self: flex-start`, card.css `.coverwrap`) because there its
          text column is shorter than the cover, so the two looked the same; here the column is usually taller (the
@@ -162,10 +160,10 @@ function act() {
         v-if="together"
         type="button"
         class="card-menu absolute -top-xs -right-xs z-10 flex size-(--size-touch) items-center justify-center text-ink-faint hover:text-ink"
-        :aria-haspopup="preview ? undefined : 'dialog'"
+        aria-haspopup="dialog"
         :aria-label="t('together.entry.moreLabel', { title: entry.book.title })"
         :data-testid="`${scope}.together.more`"
-        @click="preview ? emit('previewAction', 'menu') : emit('together', entry)"
+        @click="emit('together', entry)"
       >
         <UiIcon name="more" :size="20" />
       </button>
@@ -232,11 +230,12 @@ function act() {
              turns: the sheet gives focus back to Update when it closes, and the same element, now
              Undo, keeps it instead of focus falling to the page. -->
         <UiButton
+          v-if="!preview"
           class="card-action"
           :tone="action === 'finish' ? 'primary' : action === 'undo' ? 'plain' : 'quiet'"
           size="sm"
           :class="action === 'undo' && '-mr-sm'"
-          :disabled="!preview && action === 'undo' && reading.undoBusy"
+          :disabled="action === 'undo' && reading.undoBusy"
           :aria-label="action === 'undo' && gain ? t('book.progress.undoLabel', { change: gain }) : undefined"
           :data-testid="`${scope}.${action}`"
           @click="act"

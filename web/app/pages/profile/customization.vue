@@ -7,6 +7,7 @@ import { READING_LAYOUTS, useReadingLayoutStore } from '~/stores/readingLayout'
 import { useThemeStore } from '~/stores/theme'
 import { BOOK_TITLE_FONTS } from '~/utils/bookTitles'
 import { GLASS_LEVELS } from '~/utils/glass'
+import type { IconName } from '#layers/ui/app/components/ui/Icon.vue'
 
 definePageMeta({ layout: 'tabs', screen: 'customization', pushed: true })
 
@@ -18,7 +19,6 @@ const cards = useReadingLayoutStore()
 const accent = useAccentStore()
 const titles = useBookTitlesStore()
 const library = useLibraryStore()
-const preview = useTemplateRef('preview')
 const entry = computed(() => library.reading[0])
 useHead({ title: () => `${t('customization.title')} · ${t('app.name')}` })
 onMounted(() => library.load({ ifStale: true }))
@@ -32,7 +32,7 @@ function options<T extends string>(kind: string, values: readonly T[]) {
   return computed(() => values.map(value => ({ value, label: t(`customization.${kind}Option.${value}`) })))
 }
 const glassOptions = options('glass', GLASS_LEVELS)
-const layoutOptions = options('readingLayout', READING_LAYOUTS)
+const layoutOptions = computed(() => READING_LAYOUTS.map(value => ({ value, icon: value as IconName, label: t(`customization.readingLayoutOption.${value}`) })))
 const titleOptions = options('titles', BOOK_TITLE_FONTS)
 
 function reset() {
@@ -41,7 +41,6 @@ function reset() {
   glass.set('strong')
   cards.reset()
   titles.reset()
-  preview.value?.reset()
 }
 </script>
 
@@ -72,20 +71,17 @@ function reset() {
         :model-value="glass.level"
         @update:model-value="glass.set"
       />
-      <CustomizationTiles
-        kind="readingLayout"
-        :label="t('customization.readingLayout')"
-        :options="layoutOptions"
-        :model-value="cards.layout"
-        @update:model-value="cards.set"
-      />
-      <CustomizationPreview
-        v-if="entry || library.loaded || library.loadError"
-        :key="entry?.id"
-        ref="preview"
-        :entry="entry"
-        :class="entry && '-mt-ms'"
-      />
+      <section class="flex flex-col gap-sm">
+        <h2 id="customization-reading-cards" class="eyebrow">{{ t('customization.readingLayout') }}</h2>
+        <UiIconSegments
+          :options="layoutOptions"
+          :value="cards.layout === 'list' ? null : cards.layout"
+          labelledby="customization-reading-cards"
+          testid="customization.readingLayout"
+          @choose="cards.set"
+        />
+      </section>
+      <CustomizationLive v-if="library.loaded || library.loadError" class="-mt-xs" />
       <CustomizationTiles
         kind="titles"
         :label="t('customization.titles')"

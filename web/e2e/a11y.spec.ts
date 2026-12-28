@@ -300,9 +300,13 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await expectAccessible(page, 'Settings')
     await page.getByTestId('profile.customization').click()
     await expect(page.getByTestId('customization.title')).toBeVisible()
-    // Seeded: the Live shelf preview is drawn with the actual read and the state select above it.
-    await expect(page.getByTestId('customization.entryTitle')).toBeVisible()
-    await expect(page.getByTestId('customization.state')).toBeVisible()
+    // Seeded: the Live shelf preview is drawn with the actual read (one here), its count and single-read hint; no state select.
+    const preview = page.getByTestId('customization.preview')
+    await expect(preview).toBeVisible()
+    await expect(preview.getByTestId('customization.readingCount')).toHaveText('1')
+    await expect(preview.getByTestId('customization.entryTitle')).toBeVisible()
+    await expect(preview.getByTestId('customization.empty')).toHaveText(en.customization.single)
+    await expect(page.getByTestId('customization.state')).toHaveCount(0)
     await untilStill(page)
     await expectAccessible(page, 'Customization')
     await page.getByTestId('customization.back').click()

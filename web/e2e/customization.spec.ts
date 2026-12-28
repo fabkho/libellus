@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { createLibrary } from '../app/data/library'
-import { isoDay } from '../app/utils/dates'
+import { addDays, isoDay } from '../app/utils/dates'
 import { catalogueEdition } from '../tests/support/buddy'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { expect, test } from './fixtures'
@@ -24,6 +24,10 @@ async function seedReading(client: ReturnType<typeof createLibrary> extends neve
 /** The Live shelf preview fixture: Paper Moon by Ray Arden, 288 pages. */
 function paperMoon() {
   return { ...catalogueEdition('Paper Moon'), title: 'Paper Moon', authors: ['Ray Arden'], pageCount: 288 }
+}
+
+function previewBook(title: string, pageCount: number) {
+  return { ...catalogueEdition(title), title, authors: ['Ray Arden'], pageCount }
 }
 
 function fontOf(locator: Locator) {
@@ -61,7 +65,7 @@ test('a member sees and changes Customization on this device, and Reset restores
     await expect(page.getByTestId('customization.appearanceHeading')).toHaveCount(0)
     await expect(page.getByTestId('customization.homeHeading')).toHaveCount(0)
     const root = page.getByTestId('customization')
-    await expect(root.locator('h2')).toHaveCount(5)
+    await expect(root.locator('h2')).toHaveCount(4)
     for (const copy of [
       en.customization.accent,
       en.customization.glass,
@@ -72,9 +76,22 @@ test('a member sees and changes Customization on this device, and Reset restores
       await expect(heading).toHaveText(copy)
       await expect(heading).toHaveJSProperty('tagName', 'H2')
     }
-    const readingHeading = root.locator('h2', { hasText: en.home.reading })
+    const preview = root.getByTestId('customization.preview')
+    await expect(preview).toBeVisible()
+    const readingHeading = preview.locator('h3', { hasText: en.home.reading })
     await expect(readingHeading).toHaveCount(1)
-    await expect(readingHeading).toHaveJSProperty('tagName', 'H2')
+    await expect(readingHeading).toHaveText(en.home.reading)
+    await expect(readingHeading).toHaveJSProperty('tagName', 'H3')
+    await expect(preview.getByTestId('customization.readingCount')).toHaveText('2')
+    // Two reads on the member's List fallback: real rows, with the static Preview · List caption.
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.preview)
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.list)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    await expect(preview.getByTestId('customization.readingCard')).toHaveCount(2)
+    await expect(preview.getByTestId('customization.readingCard').first().locator('a, button, input, select')).toHaveCount(0)
+    for (const id of ['customization.state', 'customization.notice', 'customization.update', 'customization.undo', 'customization.finish', 'customization.together.more']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
+    }
 
     // The theme pill follows the device while nothing is stored, including live device changes.
     const theme = page.getByTestId('customization.theme')
@@ -131,16 +148,19 @@ test('a member sees and changes Customization on this device, and Reset restores
     await expect(off).toBeChecked()
     await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
 
-    // Reading cards: native radios, the member can choose Accordion and Depth and Home follows immediately.
+    // Reading cards: icon segments, the member can choose Accordion and Depth and Home follows immediately.
     const accordion = page.getByTestId('customization.readingLayout.accordion')
     const depth = page.getByTestId('customization.readingLayout.depth')
-    for (const radio of [accordion, depth]) await expect(radio).toHaveAttribute('type', 'radio')
+    for (const radio of [accordion, depth]) await expect(radio).toHaveAttribute('role', 'radio')
     await expect(accordion).not.toBeChecked()
     await expect(depth).not.toBeChecked()
     await expect(page.getByTestId('customization.readingLayout.list')).toHaveCount(0)
     await accordion.click()
     await expect(accordion).toBeChecked()
     await expect(depth).not.toBeChecked()
+    await expect(page).toHaveURL(/\/profile\/customization\/?$/)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'accordion')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.accordion)
     expect(await persisted(page, 'libellus-reading-layout')).toBe('accordion')
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveAttribute('data-layout', 'accordion')
@@ -148,6 +168,9 @@ test('a member sees and changes Customization on this device, and Reset restores
     await depth.click()
     await expect(depth).toBeChecked()
     await expect(accordion).not.toBeChecked()
+    await expect(page).toHaveURL(/\/profile\/customization\/?$/)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'depth')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.depth)
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveAttribute('data-layout', 'depth')
 
@@ -164,6 +187,9 @@ test('a member sees and changes Customization on this device, and Reset restores
     await expect(off).not.toBeChecked()
     await expect(accordion).not.toBeChecked()
     await expect(depth).not.toBeChecked()
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    await expect(preview.getByTestId('customization.readingCard')).toHaveCount(2)
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.list)
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-theme'))).toBe(false)
     expect(await page.evaluate(() => document.documentElement.hasAttribute('data-glass'))).toBe(false)
     expect(await persisted(page, 'libellus-theme')).toBeNull()
@@ -198,12 +224,20 @@ test('the owner keeps Accordion as the default, and Reset returns to it', async 
     await expect(gallery).toHaveAttribute('data-layout', 'accordion')
     await page.goto('/profile/settings')
     await page.getByTestId('profile.customization').click()
-    await expect(page.getByTestId('customization.readingLayout.accordion')).toBeChecked()
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByTestId('customization.readingLayout.list')).toHaveCount(0)
+    const preview = page.getByTestId('customization.preview')
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'accordion')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.accordion)
     await page.getByTestId('customization.readingLayout.depth').click()
-    await expect(page.getByTestId('customization.readingLayout.depth')).toBeChecked()
+    await expect(page.getByTestId('customization.readingLayout.depth')).toHaveAttribute('aria-checked', 'true')
+    await expect(page).toHaveURL(/\/profile\/customization\/?$/)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'depth')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.depth)
     await page.getByTestId('customization.reset').click()
-    await expect(page.getByTestId('customization.readingLayout.accordion')).toBeChecked()
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'true')
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'accordion')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.accordion)
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveAttribute('data-layout', 'accordion')
   } finally {
@@ -275,7 +309,7 @@ test('accent presets and custom hex, and book titles, persist and style the prev
     await expect(sans).not.toBeChecked()
     expect(await persisted(page, 'libellus-book-titles')).toBeNull()
     expect(await attribute(page, 'data-book-titles')).toBeNull()
-    const previewTitle = page.getByTestId('customization.entryTitle')
+    const previewTitle = page.getByTestId('customization.entryTitle').first()
     await expect(previewTitle).toBeVisible()
     await expect.poll(() => fontOf(previewTitle)).toMatch(/Newsreader/)
     await sans.click()
@@ -341,7 +375,7 @@ test('accent presets and custom hex, and book titles, persist and style the prev
     await expect(theme).toHaveText(en.customization.light)
     await expect(theme).toHaveAccessibleName(en.customization.toDark)
     await expect(page.getByTestId('customization.glass.strong')).toBeChecked()
-    await expect(page.getByTestId('customization.readingLayout.accordion')).not.toBeChecked()
+    await expect(page.getByTestId('customization.readingLayout.accordion')).toHaveAttribute('aria-checked', 'false')
     for (const key of [
       'libellus-theme',
       'libellus-accent',
@@ -356,7 +390,146 @@ test('accent presets and custom hex, and book titles, persist and style the prev
   }
 })
 
-test('the Live shelf previews the actual read, adds 24 pages, restores the previous state and explains Menu and Finish without sheets or writes', async ({ page }) => {
+test('the Live shelf preview shows the three newest current reads read-only, mirrors Accordion/Depth and List immediately, and navigates without writes', async ({ page }) => {
+  const member = await signedIn(page)
+  const library = createLibrary(member.client)
+  const ids: string[] = []
+  const reads = [
+    { title: 'Paper Moon', book: paperMoon(), page: 52, total: 288, percent: 18, daysAgo: 0 },
+    { title: 'Orchard', book: previewBook('Orchard', 300), page: 30, total: 300, percent: 10, daysAgo: 1 },
+    { title: 'Moonrise', book: previewBook('Moonrise', 300), page: 90, total: 300, percent: 30, daysAgo: 2 },
+    { title: 'Hidden Fourth', book: previewBook('Hidden Fourth', 300), page: 120, total: 300, percent: 40, daysAgo: 3 },
+  ]
+  try {
+    for (const read of reads) {
+      const added = await library.addToLibrary(read.book, { status: 'reading', startedOn: addDays(isoDay(), -read.daysAgo) })
+      expect(added.error).toBeNull()
+      const entry = added.data!
+      ids.push(entry.id)
+      expect((await library.updateProgress(entry.id, { page: read.page })).error).toBeNull()
+    }
+    const before = await Promise.all(ids.map(async (id) => {
+      const entry = (await library.entry(id)).data!
+      return {
+        status: entry.status,
+        page: entry.latestSession?.progressPage ?? null,
+        percent: entry.latestSession?.progressPercent ?? null,
+        updatedAt: entry.latestSession?.progressUpdatedAt ?? null,
+        sessions: (await library.sessions(id)).data!.length,
+      }
+    }))
+
+    // Home's current card for the newest read: the preview must agree on title face and progress.
+    await page.reload()
+    const homeCard = page.getByTestId('home.readingCard').first()
+    const homeTitle = homeCard.getByTestId('home.entryTitle')
+    await expect(homeTitle).toHaveText('Paper Moon')
+    await expect.poll(() => fontOf(homeTitle)).toMatch(/Newsreader/)
+    const homeFont = await fontOf(homeTitle)
+    const homeProgress = {
+      value: await homeCard.getByTestId('home.progressValue').textContent(),
+      total: await homeCard.getByTestId('home.progressTotal').textContent(),
+      percent: await homeCard.getByTestId('home.progressPercent').textContent(),
+    }
+
+    await page.goto('/profile/customization')
+    const preview = page.getByTestId('customization.preview')
+    await expect(preview).toBeVisible()
+    await expect(preview.locator('h3', { hasText: en.home.reading })).toHaveText(en.home.reading)
+    await expect(preview.getByTestId('customization.readingCount')).toHaveText('3')
+    const label = preview.getByTestId('customization.previewLabel')
+    await expect(label).toContainText(en.customization.preview)
+    await expect(label).toContainText(en.customization.list)
+
+    // List fallback: real rows, newest first, capped at three.
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    const previewCards = preview.getByTestId('customization.readingCard')
+    await expect(previewCards).toHaveCount(3)
+    await expect(preview.getByTestId('customization.entryTitle')).toHaveText(['Paper Moon', 'Orchard', 'Moonrise'])
+    const percent = (value: number) => en.book.progress.percent.replace('{percent}', String(value))
+    for (const [index, read] of reads.slice(0, 3).entries()) {
+      const card = previewCards.nth(index)
+      await expect(card).toHaveJSProperty('tagName', 'ARTICLE')
+      await expect(card.getByTestId('customization.readingCardCover')).toBeVisible()
+      await expect(card.getByTestId('customization.entry')).toHaveJSProperty('tagName', 'DIV')
+      await expect(card.getByTestId('customization.entryTitle')).toHaveText(read.title)
+      await expect(card).toContainText('Ray Arden')
+      await expect(card.getByTestId('customization.progressValue')).toHaveText(String(read.page))
+      await expect(card.getByTestId('customization.progressTotal')).toHaveText(String(read.total))
+      await expect(card.getByTestId('customization.progressPercent')).toHaveText(percent(read.percent))
+      await expect(card.getByTestId('customization.progressBar')).toHaveAttribute('aria-valuenow', String(read.percent))
+      await expect(card.locator('a, button, input, select')).toHaveCount(0)
+    }
+    await expect.poll(() => fontOf(previewCards.first().getByTestId('customization.entryTitle'))).toBe(homeFont)
+    await expect(previewCards.first().getByTestId('customization.progressValue')).toHaveText(homeProgress.value ?? '')
+    await expect(previewCards.first().getByTestId('customization.progressTotal')).toHaveText(homeProgress.total ?? '')
+    await expect(previewCards.first().getByTestId('customization.progressPercent')).toHaveText(homeProgress.percent ?? '')
+    for (const id of ['customization.state', 'customization.notice', 'customization.update', 'customization.undo', 'customization.finish', 'customization.theEnd', 'customization.together.more', 'customization.progressGain']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
+    }
+    await expect(preview.locator('select')).toHaveCount(0)
+
+    // Accordion switches immediately, with the real gallery and navigation, no page change.
+    const accordion = page.getByTestId('customization.readingLayout.accordion')
+    const depth = page.getByTestId('customization.readingLayout.depth')
+    await expect(accordion).not.toBeChecked()
+    await expect(depth).not.toBeChecked()
+    await accordion.click()
+    await expect(page).toHaveURL(/\/profile\/customization\/?$/)
+    await expect(accordion).toBeChecked()
+    await expect(depth).not.toBeChecked()
+    const gallery = preview.getByTestId('customization.readingGallery')
+    await expect(gallery).toBeVisible()
+    await expect(gallery).toHaveAttribute('data-layout', 'accordion')
+    await expect(label).toContainText(en.customization.preview)
+    await expect(label).toContainText(en.customization.readingLayoutOption.accordion)
+    await expect(preview.getByTestId('customization.readingStage')).toBeVisible()
+    await expect(preview.getByTestId('customization.readingNeighbour')).toHaveCount(2)
+    await expect(preview.getByTestId('customization.readingPick')).toHaveCount(3)
+    const activeCard = () => gallery.locator('article:not([inert])')
+    await expect(activeCard()).toHaveCount(1)
+    await expect(activeCard().getByTestId('customization.entryTitle')).toHaveText('Paper Moon')
+    await preview.getByTestId('customization.readingNeighbour').last().click()
+    await expect(activeCard()).toHaveCount(1)
+    await expect(activeCard().getByTestId('customization.entryTitle')).toHaveText('Moonrise')
+    await expect(preview.getByTestId('customization.readingPick').nth(2)).toHaveAttribute('aria-pressed', 'true')
+    await expect(activeCard().locator('a, button, input, select')).toHaveCount(0)
+
+    // Depth switches immediately too, and its picker navigates the gallery.
+    await depth.click()
+    await expect(page).toHaveURL(/\/profile\/customization\/?$/)
+    await expect(depth).toBeChecked()
+    await expect(accordion).not.toBeChecked()
+    await expect(gallery).toHaveAttribute('data-layout', 'depth')
+    await expect(label).toContainText(en.customization.preview)
+    await expect(label).toContainText(en.customization.readingLayoutOption.depth)
+    const picks = preview.getByTestId('customization.readingPick')
+    await expect(picks).toHaveCount(3)
+    await picks.first().click()
+    await expect(activeCard()).toHaveCount(1)
+    await expect(activeCard().getByTestId('customization.entryTitle')).toHaveText('Paper Moon')
+    await expect(activeCard().locator('a, button, input, select')).toHaveCount(0)
+    for (const id of ['customization.state', 'customization.notice', 'customization.update', 'customization.undo', 'customization.finish', 'customization.together.more']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
+    }
+
+    // Gallery navigation and layout switching never wrote to the repository.
+    for (const [index, id] of ids.entries()) {
+      const entry = (await library.entry(id)).data!
+      expect({
+        status: entry.status,
+        page: entry.latestSession?.progressPage ?? null,
+        percent: entry.latestSession?.progressPercent ?? null,
+        updatedAt: entry.latestSession?.progressUpdatedAt ?? null,
+        sessions: (await library.sessions(id)).data!.length,
+      }).toEqual(before[index])
+    }
+  } finally {
+    for (const id of ids) await library.removeFromLibrary(id)
+  }
+})
+
+test('with one current read, the preview shows that single card and the single hint in every layout', async ({ page }) => {
   const member = await signedIn(page)
   const library = createLibrary(member.client)
   const added = await library.addToLibrary(paperMoon(), { status: 'reading', startedOn: isoDay() })
@@ -364,119 +537,41 @@ test('the Live shelf previews the actual read, adds 24 pages, restores the previ
   const entry = added.data!
   expect((await library.updateProgress(entry.id, { page: 52 })).error).toBeNull()
   try {
-    const actual = (await library.entry(entry.id)).data!
-    expect(actual.latestSession?.progressPage).toBe(52)
-
     await page.goto('/profile/customization')
-    await expect(page.getByTestId('customization.readingCard')).toBeVisible()
-    await expect(page.getByTestId('customization.entryTitle')).toHaveText('Paper Moon')
-    await expect(page.getByTestId('customization.readingCard')).toContainText('Ray Arden')
-    await expect(page.getByTestId('customization.together.more')).toBeVisible()
-
-    const state = page.getByTestId('customization.state')
-    await expect(state).toHaveJSProperty('tagName', 'SELECT')
-    await expect(state).toHaveValue('reading')
-    await expect(state.locator('option')).toHaveText([
-      en.customization.stateOption.start,
-      en.customization.stateOption.reading,
-      en.customization.stateOption.updated,
-      en.customization.stateOption.end,
-    ])
-    for (const value of ['start', 'reading', 'updated', 'end']) {
-      await expect(state.locator(`option[value="${value}"]`)).toHaveCount(1)
+    const preview = page.getByTestId('customization.preview')
+    await expect(preview).toBeVisible()
+    await expect(preview.locator('h3', { hasText: en.home.reading })).toHaveText(en.home.reading)
+    await expect(preview.getByTestId('customization.readingCount')).toHaveText('1')
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.preview)
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.list)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    const card = preview.getByTestId('customization.readingCard')
+    await expect(card).toHaveCount(1)
+    await expect(card.getByTestId('customization.readingCardCover')).toBeVisible()
+    await expect(card.getByTestId('customization.entryTitle')).toHaveText('Paper Moon')
+    await expect(card).toContainText('Ray Arden')
+    const percent = en.book.progress.percent.replace('{percent}', '18')
+    await expect(card.getByTestId('customization.progressValue')).toHaveText('52')
+    await expect(card.getByTestId('customization.progressTotal')).toHaveText('288')
+    await expect(card.getByTestId('customization.progressPercent')).toHaveText(percent)
+    await expect(card.getByTestId('customization.progressBar')).toHaveAttribute('aria-valuenow', '18')
+    await expect(card.locator('a, button, input, select')).toHaveCount(0)
+    await expect(preview.getByTestId('customization.empty')).toHaveText(en.customization.single)
+    for (const id of ['customization.state', 'customization.notice', 'customization.update', 'customization.undo', 'customization.finish', 'customization.together.more']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
     }
 
-    // Default: the actual read, 52 of 288 pages.
-    const percent = (value: number) => en.book.progress.percent.replace('{percent}', String(value))
-    const gain = (value: number) => en.book.progress.gainPages.replace('{count}', String(value))
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('52')
-    await expect(page.getByTestId('customization.progressTotal')).toHaveText('288')
-    await expect(page.getByTestId('customization.progressPercent')).toHaveText(percent(18))
-    await expect(page.getByTestId('customization.progressBar')).toHaveAttribute('aria-valuenow', '18')
-    await expect(page.getByTestId('customization.progressGain')).toHaveCount(0)
-    await expect(page.getByTestId('customization.update')).toHaveText(en.book.progress.updateShort)
-    await expect(page.getByTestId('customization.undo')).toHaveCount(0)
-    await expect(page.getByTestId('customization.theEnd')).toHaveCount(0)
-
-    // Update adds 24 pages and offers Undo; Undo returns to the actual read.
-    await page.getByTestId('customization.update').click()
-    await expect(state).toHaveValue('updated')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('76')
-    await expect(page.getByTestId('customization.progressTotal')).toHaveText('288')
-    await expect(page.getByTestId('customization.progressPercent')).toHaveText(percent(26))
-    await expect(page.getByTestId('customization.progressGain')).toHaveText(gain(24))
-    await expect(page.getByTestId('customization.progressBar')).toHaveAttribute('aria-valuenow', '26')
-    await expect(page.getByTestId('customization.update')).toHaveCount(0)
-    await expect(page.getByTestId('customization.undo')).toHaveText(en.book.progress.undo)
-    await page.getByTestId('customization.undo').click()
-    await expect(state).toHaveValue('reading')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('52')
-    await expect(page.getByTestId('customization.progressGain')).toHaveCount(0)
-    await expect(page.getByTestId('customization.update')).toBeVisible()
-
-    // Just started: Update previews 24 pages from zero, and Undo returns to start, not reading.
-    await state.selectOption('start')
-    await expect(state).toHaveValue('start')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('0')
-    await expect(page.getByTestId('customization.progressPercent')).toHaveText(percent(0))
-    await expect(page.getByTestId('customization.update')).toBeVisible()
-    await page.getByTestId('customization.update').click()
-    await expect(state).toHaveValue('updated')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('24')
-    await expect(page.getByTestId('customization.progressGain')).toHaveText(gain(24))
-    await page.getByTestId('customization.undo').click()
-    await expect(state).toHaveValue('start')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('0')
-    await expect(page.getByTestId('customization.update')).toBeVisible()
-
-    // Picking After update always starts from the actual read, never from a previewed update.
-    await state.selectOption('updated')
-    await expect(state).toHaveValue('updated')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('76')
-    await expect(page.getByTestId('customization.progressGain')).toHaveText(gain(24))
-    await expect(page.getByTestId('customization.undo')).toBeVisible()
-
-    // Last page: The end. and Finish; Finish only explains the Home action and opens no sheet.
-    await state.selectOption('end')
-    await expect(state).toHaveValue('end')
-    await expect(page.getByTestId('customization.theEnd')).toHaveText(en.book.progress.theEnd)
-    await expect(page.getByTestId('customization.progressValue')).toHaveCount(0)
-    await expect(page.getByTestId('customization.progressTotal')).toHaveCount(0)
-    await expect(page.getByTestId('customization.progressBar')).toHaveAttribute('aria-valuenow', '100')
-    await expect(page.getByTestId('customization.finish')).toHaveText(en.book.finish)
-    await expect(page.getByTestId('customization.update')).toHaveCount(0)
-    await expect(page.getByTestId('customization.undo')).toHaveCount(0)
-    await page.getByTestId('customization.finish').click()
-    await expect(page.getByTestId('customization.notice')).toHaveText(en.customization.finishHint)
-    await expect(page.getByTestId('finish')).toBeHidden()
+    await page.getByTestId('customization.readingLayout.accordion').click()
     await expect(page).toHaveURL(/\/profile\/customization\/?$/)
-
-    // The card's menu explains its Home action; it opens no Read together sheet or menu.
-    await state.selectOption('reading')
-    await expect(page.getByTestId('customization.notice')).toHaveCount(0)
-    await page.getByTestId('customization.together.more').click()
-    await expect(page.getByTestId('customization.notice')).toHaveText(en.customization.menuHint)
-    await expect(page.getByTestId('buddySetup')).toBeHidden()
-    await expect(page.getByTestId('customization.readingCard')).toBeVisible()
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.accordion)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    await expect(preview.getByTestId('customization.readingCard')).toHaveCount(1)
+    await expect(preview.getByTestId('customization.empty')).toHaveText(en.customization.single)
+    await page.getByTestId('customization.readingLayout.depth').click()
     await expect(page).toHaveURL(/\/profile\/customization\/?$/)
-
-    // Reset returns the preview to the actual read and clears the notice.
-    await state.selectOption('updated')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('76')
-    await page.getByTestId('customization.reset').click()
-    await expect(state).toHaveValue('reading')
-    await expect(page.getByTestId('customization.progressValue')).toHaveText('52')
-    await expect(page.getByTestId('customization.progressGain')).toHaveCount(0)
-    await expect(page.getByTestId('customization.update')).toBeVisible()
-    await expect(page.getByTestId('customization.notice')).toHaveCount(0)
-
-    // Nothing in the preview touched the repository.
-    const after = (await library.entry(entry.id)).data!
-    expect(after.status).toBe('reading')
-    expect(after.latestSession?.progressPage).toBe(52)
-    expect(after.latestSession?.progressPercent).toBeNull()
-    expect(after.latestSession?.progressUpdatedAt).toBe(actual.latestSession?.progressUpdatedAt)
-    expect((await library.sessions(entry.id)).data).toHaveLength(1)
+    await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.readingLayoutOption.depth)
+    await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+    await expect(preview.getByTestId('customization.readingCard')).toHaveCount(1)
   } finally {
     await library.removeFromLibrary(entry.id)
   }
@@ -485,8 +580,16 @@ test('the Live shelf previews the actual read, adds 24 pages, restores the previ
 test('with nothing being read, the preview shows the quiet empty line', async ({ page }) => {
   await signedIn(page)
   await page.goto('/profile/customization')
-  await expect(page.getByTestId('customization.empty')).toHaveText(en.customization.empty)
-  await expect(page.getByTestId('customization.readingCard')).toHaveCount(0)
-  await expect(page.getByTestId('customization.entryTitle')).toHaveCount(0)
+  const preview = page.getByTestId('customization.preview')
+  await expect(preview).toBeVisible()
+  await expect(preview.locator('h3', { hasText: en.home.reading })).toHaveText(en.home.reading)
+  await expect(preview.getByTestId('customization.readingCount')).toHaveCount(0)
+  await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.preview)
+  await expect(preview.getByTestId('customization.previewLabel')).toContainText(en.customization.list)
+  await expect(preview.getByTestId('customization.empty')).toHaveText(en.customization.empty)
+  await expect(preview.getByTestId('customization.readingGallery')).toHaveCount(0)
+  await expect(preview.getByTestId('customization.readingCard')).toHaveCount(0)
+  await expect(preview.getByTestId('customization.entryTitle')).toHaveCount(0)
   await expect(page.getByTestId('customization.state')).toHaveCount(0)
+  await expect(page.getByTestId('customization.notice')).toHaveCount(0)
 })

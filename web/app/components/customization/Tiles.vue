@@ -1,8 +1,7 @@
 <script setup lang="ts" generic="T extends string">
-// The current layout can be the unlisted member default. Emit only one of the
-// options, without adding a hidden radio for that default.
+// Glass and Book titles option tiles; native radios keep the group keyboard-accessible.
 defineProps<{
-  kind: 'glass' | 'readingLayout' | 'titles'
+  kind: 'glass' | 'titles'
   label: string
   options: readonly { value: T; label: string }[]
   modelValue: string
@@ -21,7 +20,7 @@ const uid = useId()
         :key="value"
         class="tile relative flex min-w-0 items-center justify-center rounded-md text-center text-caption font-medium"
         :class="[
-          kind === 'readingLayout' ? 'layout gap-xs' : 'sample flex-col',
+          'sample flex-col',
           modelValue === value ? 'selected bg-accent-soft text-accent-ink' : 'bg-surface-raised text-ink-muted edge-faint',
         ]"
       >
@@ -43,29 +42,6 @@ const uid = useId()
           :class="value === 'serif' ? 'font-serif text-book-title' : 'font-sans text-callout'"
           aria-hidden="true"
         >{{ sampleTitle }}</span>
-        <svg v-else class="h-lg w-auto shrink-0" viewBox="0 0 88 68" aria-hidden="true" stroke-linecap="round">
-          <template v-if="value === 'accordion'">
-            <rect x="3" y="7" width="54" height="54" rx="6" fill="var(--color-surface)" stroke="var(--color-hairline-strong)" />
-            <rect x="8" y="14" width="19" height="29" rx="2" fill="var(--color-cloth4)" />
-            <circle cx="20" cy="24" r="5" fill="var(--color-cloth-ink)" />
-            <path d="M33 21h17m-17 6h12" stroke="var(--color-ink)" stroke-width="3" />
-            <path d="M9 51h42" stroke="var(--color-ink-faint)" stroke-width="3" />
-            <path d="M9 51h18" stroke="var(--color-accent)" stroke-width="3" />
-            <g v-for="(cloth, i) in ['var(--color-cloth2)', 'var(--color-cloth5)']" :key="cloth" :transform="`translate(${61 + i * 14} 7)`">
-              <rect width="11" height="54" rx="4" :fill="cloth" />
-              <path d="M5.5 8v22m0 13v3" stroke="var(--color-cloth-ink)" stroke-width="2" />
-            </g>
-          </template>
-          <template v-else>
-            <rect x="4" y="13" width="26" height="37" rx="2" fill="var(--color-cloth2)" />
-            <rect x="58" y="13" width="26" height="37" rx="2" fill="var(--color-cloth5)" />
-            <rect x="18" y="3" width="52" height="56" rx="6" fill="var(--color-surface)" stroke="var(--color-hairline-strong)" />
-            <rect x="31" y="8" width="26" height="38" rx="2" fill="var(--color-cloth4)" />
-            <circle cx="46" cy="19" r="5.5" fill="var(--color-cloth-ink)" />
-            <path d="M30 52h28" stroke="var(--color-ink)" stroke-width="3" />
-            <circle cx="44" cy="65" r="2" fill="var(--color-accent)" />
-          </template>
-        </svg>
         <span class="min-w-0 max-w-full wrap-anywhere">{{ caption }}</span>
         <span v-if="modelValue === value" class="tick absolute grid size-md place-items-center rounded-pill bg-accent text-on-ink" aria-hidden="true">
           <UiIcon name="check" :size="13" bold />
@@ -91,11 +67,6 @@ const uid = useId()
 @media (width < 24rem) {
   .sample .font-serif { font-size: var(--text-input); }
 }
-.layout {
-  min-height: var(--size-touch);
-  padding: var(--spacing-xxs) var(--spacing-xl) var(--spacing-xxs) var(--spacing-sm);
-}
-.layout .tick { right: var(--spacing-ms); }
 
 /* Blur a clipped copy of the art, not the backdrop. Even with Glass off the
    other two samples must still show what their lenses do. */

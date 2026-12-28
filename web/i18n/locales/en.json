@@ -192,16 +192,10 @@
       "rose": "Rose",
       "custom": "Custom accent colour"
     },
-    "state": "Preview reading state",
-    "stateOption": {
-      "start": "Just started",
-      "reading": "In progress",
-      "updated": "After update",
-      "end": "Last page"
-    },
-    "empty": "Start a book to preview your reading card here.",
-    "menuHint": "This is a preview. Open the menu on Home for reading options.",
-    "finishHint": "This is a preview. Finish the book on Home.",
+    "preview": "Preview",
+    "list": "List",
+    "single": "Add another current read to preview Accordion and Depth.",
+    "empty": "Start a book to preview your reading cards here.",
     "titles": "Book titles",
     "titlesOption": {
       "serif": "Serif",

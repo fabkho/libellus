@@ -288,8 +288,9 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
   Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
   **Customization** (every signed-in member, no intro) holds the moon/sun theme pill at the top right,
-  Accent colour, Glass, Reading cards, a live Currently reading preview with its state select, and
-  Book titles on its own pushed page from Settings; Reset to defaults removes all device keys.
+  Accent colour, Glass, Reading cards with its `UiIconSegments` row and a live
+  read-only Currently reading preview matching Home's effective layout, and Book titles on its own
+  pushed page from Settings; Reset to defaults removes all device keys.
   Sign out and Delete account stand in a separate end group, then Version · What's new. The existing
   rows, sheets, stores and confirms move unchanged; the Profile keeps only its reading sections and
   legal line.
