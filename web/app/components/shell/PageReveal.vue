@@ -31,6 +31,8 @@ const BLOCK = 'data-page-reveal-block'
 /** The layout's header, whose marked parts enter with the page (not a page block of its own). */
 const HEADER = '[data-page-reveal-header]'
 
+/** Safety-net grace on top of an item's delay + duration before the cleanup timer lands it: a hidden tab or a cut marker, generous so slow frames never beat animationend. */
+const SAFETY_GRACE_MS = 1000
 const route = useRoute()
 const host = ref<HTMLElement | null>(null)
 
@@ -196,9 +198,11 @@ function tag(items: HTMLElement[]) {
     el.setAttribute(BLOCK, '')
     el.addEventListener('animationend', onAnimationEnd)
     coverDescendants(el)
-    // A safety net: an animation that never ends (a hidden tab, a cut marker)
-    // still lands after its own time; only the cleanup timer, not a motion value.
-    timers.set(el, setTimeout(() => land(el), delay + durationMs + 100))
+    // A safety net: an animation that truly never starts or ends (a hidden tab,
+    // a cut marker) still lands after its own time; only the cleanup timer, not
+    // a motion value. The grace is generous so a slow frame never fires it
+    // before animationend (every animation is fill both and will end).
+    timers.set(el, setTimeout(() => land(el), delay + durationMs + SAFETY_GRACE_MS))
   }
   nextIndex = base + offset
   if (pending.size) host.value?.setAttribute('data-moving', '')
