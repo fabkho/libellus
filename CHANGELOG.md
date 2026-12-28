@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.79.2](https://github.com/fabkho/libellus/compare/v1.79.1...v1.79.2) (2026-12-28)
+
+
+### Performance
+
+* **android:** dispatch Chrome before the system AVD ends (boot-speed candidate) ([#819](https://github.com/fabkho/libellus/issues/819)) ([0cc9bcb](https://github.com/fabkho/libellus/commit/0cc9bcb6bac6fc6ee6a8fc53efa722b18e773274))
+* **web:** lazy-mount first-screen sheets and preload messages/fonts ([#820](https://github.com/fabkho/libellus/issues/820)) ([c228e56](https://github.com/fabkho/libellus/commit/c228e563a6b8e3e908b20310b7a744713ab4224b))
+
 ## [1.79.1](https://github.com/fabkho/libellus/compare/v1.79.0...v1.79.1) (2026-12-28)
 
 
