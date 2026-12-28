@@ -255,7 +255,10 @@ test.describe('page entrance', () => {
       expect(indexes.has(0)).toBe(true)
       expect(Math.max(...state.entries.map((entry) => entry.index ?? 0))).toBe(10)
       expect(indexes.size).toBeGreaterThanOrEqual(6)
-      expect(Math.max(...state.entries.map((entry) => entry.delay))).toBeGreaterThan(500)
+      // Later batches join the running wave, so `delay` is the remaining CSS delay after `taggedAt`; measure
+      // the scheduled start from the first observed tag instead (cap 10 * 60 ms = 600 ms).
+      const firstTaggedAt = Math.min(...state.entries.map((entry) => entry.taggedAt))
+      expect(Math.max(...state.entries.map((entry) => entry.taggedAt - firstTaggedAt + entry.delay))).toBeGreaterThan(500)
       expect(Math.max(...state.entries.map((entry) => entry.delay + entry.duration))).toBeLessThanOrEqual(900)
 
       // One-shot in this document: tab switches, Back, a push and a kept-alive Home never replay it.
