@@ -60,7 +60,7 @@ function reset() {
     </UiTopBar>
 
     <div class="flex flex-col gap-ms px-screen pt-ms">
-      <h1 class="text-large-title wrap-anywhere" data-testid="customization.title">{{ t('customization.title') }}</h1>
+      <h1 class="text-large-title hyphens-auto wrap-anywhere" data-testid="customization.title">{{ t('customization.title') }}</h1>
       <CustomizationAccent />
       <CustomizationTiles
         kind="glass"
@@ -78,9 +78,9 @@ function reset() {
         :sample-title="entry?.book.title ?? t('customization.sampleTitle')"
         @update:model-value="titles.set"
       />
-      <UiButton tone="plain" size="md" class="-mt-xs self-center" data-testid="customization.reset" @click="reset">
+      <UiButton tone="plain" size="md" class="-mt-xs min-h-fit max-w-full self-center" data-testid="customization.reset" @click="reset">
         <UiIcon name="history" :size="16" />
-        {{ t('customization.reset') }}
+        <span class="text-balance whitespace-normal">{{ t('customization.reset') }}</span>
       </UiButton>
     </div>
   </div>

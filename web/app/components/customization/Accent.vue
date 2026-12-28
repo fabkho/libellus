@@ -21,7 +21,7 @@ const { t } = useI18n()
         :data-testid="`customization.accent.${name}`"
         @click="accent.set(hex)"
       >
-        <UiIcon v-if="accent.hex === hex" name="check" :size="19" bold class="absolute text-surface-stage" />
+        <UiIcon name="check" :size="19" bold class="check absolute text-surface-stage" />
       </button>
       <label class="picker relative flex min-h-(--size-touch) items-center justify-center gap-sm rounded-pill px-ms text-ink-muted" :style="{ '--picked': accent.hex }">
         <span class="figures text-footnote" data-testid="customization.accent.hex">{{ accent.hex.toUpperCase() }}</span>
@@ -57,13 +57,30 @@ const { t } = useI18n()
   background:
     radial-gradient(circle at 32% 26%, var(--color-cloth-ink), var(--shine) 20%, transparent 43%),
     radial-gradient(circle at 72% 82%, var(--shade), transparent 58%), var(--swatch);
-  box-shadow: var(--shadow);
+  /* Keep the same shadow order so the ring fades without morphing the inset shading. */
+  box-shadow: 0 0 0 transparent, 0 0 0 transparent, var(--shadow);
   content: '';
 }
 
 .swatch[aria-pressed='true']::before {
   box-shadow: 0 0 0 var(--stroke-focus) var(--color-surface),
     0 0 0 calc(var(--stroke-focus) + var(--stroke-icon)) var(--color-accent), var(--shadow);
+}
+.swatch[aria-pressed='false'] .check { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .swatch, .picker {
+    --handoff: var(--duration-instant) var(--ease-standard);
+    transition: transform var(--duration-instant) var(--ease-standard);
+  }
+  .swatch[aria-pressed='true'] { --handoff: var(--duration-quick) var(--ease-standard); }
+  .swatch::before { transition: box-shadow var(--handoff); }
+  .check { transition: opacity var(--handoff), transform var(--handoff); }
+  .swatch[aria-pressed='false'] .check { transform: scale(0.8); }
+  .swatch:active, .picker:active { transform: scale(0.97); }
+}
+@media (hover: hover) {
+  .swatch:hover, .picker:hover { background-color: var(--color-fill); }
 }
 
 .picker { box-shadow: inset 0 0 0 var(--stroke-rule) var(--color-hairline); }

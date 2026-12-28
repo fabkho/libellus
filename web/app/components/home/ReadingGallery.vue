@@ -125,7 +125,8 @@ watch(active, index => {
             class="face" :entry="entry" :friends="friends?.[entry.book.id]" :inert="index !== active"
             :scope="scope" :preview="preview" :eager="index === active" read-together @together="emit('together', $event)"
           />
-          <span v-if="layout === 'accordion'" class="rules" aria-hidden="true">
+          <!-- The cloth stays dark on paper too. Its tertiary figures need the dark room's ink. -->
+          <span v-if="layout === 'accordion'" class="rules" data-theme="dark" aria-hidden="true">
             <span v-if="percent" class="end figures text-meta" :data-testid="`${scope}.spinePercent`">{{ percent }}</span>
           </span>
         </div>
@@ -255,6 +256,14 @@ watch(active, index => {
   left: calc(-1 * var(--spacing-grabber) / 2);
   width: max(100%, var(--size-touch));
 }
+.rules {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: clamp(0, 1 - var(--open) * 4, 1);
+  /* Dim the cloth's highlights just under the small figures, even on a bright cover. */
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-surface-stage) 60%, transparent) var(--spacing-ml), transparent var(--spacing-xxl));
+}
 .rules::before, .rules::after {
   content: '';
   position: absolute;
@@ -262,7 +271,6 @@ watch(active, index => {
   height: var(--rule);
   background: var(--foil);
   box-shadow: 0 var(--spacing-xs) var(--foil);
-  opacity: clamp(0, 1 - var(--open) * 4, 1);
 }
 .rules::after { top: auto; bottom: var(--spacing-xl); }
 .rules .end {
@@ -272,7 +280,6 @@ watch(active, index => {
   color: var(--color-ink-faint);
   line-height: 1;
   text-align: center;
-  opacity: clamp(0, 1 - var(--open) * 4, 1);
 }
 .accordion :deep(.card-light) { opacity: var(--open); }
 .accordion :deep(.card-cover) {
@@ -283,7 +290,6 @@ watch(active, index => {
 /* Leave the menu's whole hit area clear, not just its three dots. */
 .gallery :deep(.card-menu + .card-link) { padding-right: calc(var(--size-touch) - var(--spacing-xs)); }
 .accordion :deep(.card-menu + .card-link) { padding-right: calc((var(--size-touch) - var(--spacing-xs)) * var(--open)); }
-.rules { pointer-events: none; }
 .accordion :deep(.card-title) {
   --line: calc(var(--size-touch) * 2.5);
   --scale: 0.76;

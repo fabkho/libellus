@@ -54,6 +54,18 @@ const uid = useId()
 <style scoped>
 .tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); }
 .tile.selected { box-shadow: inset 0 0 0 var(--stroke-icon) var(--color-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Ease the accent wash and outline, but keep the ink and check immediately legible. */
+  .tile { transition: transform var(--duration-instant) var(--ease-standard); }
+  .tile.selected {
+    transition: transform var(--duration-instant) var(--ease-standard),
+      background-color var(--duration-quick) var(--ease-standard), box-shadow var(--duration-quick) var(--ease-standard);
+  }
+  .tile:active { transform: scale(0.97); }
+}
+@media (hover: hover) {
+  .tile:not(.selected):hover { background-image: linear-gradient(var(--color-fill), var(--color-fill)); }
+}
 .tile:has(:focus-visible) {
   outline: var(--stroke-focus) solid var(--color-accent-ink);
   outline-offset: var(--spacing-xxs);

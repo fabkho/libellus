@@ -5,7 +5,7 @@ import { catalogueEdition } from '../tests/support/buddy'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
-import { openSettings, signedIn, signedInAsOwner } from './support'
+import { expectNoSideScroll, openSettings, signedIn, signedInAsOwner } from './support'
 
 test.use({ colorScheme: 'light' })
 
@@ -243,6 +243,27 @@ test('the owner keeps Accordion as the default, and Reset returns to it', async 
   }
 })
 
+test.describe('Customization at 200% text', () => {
+  test.use({ viewport: { width: 390, height: 844 }, locale: 'de-DE' })
+
+  test('the native picker and the longer German Reset fit without sideways clipping', async ({ page }) => {
+    await signedIn(page)
+    await page.goto('/profile/customization')
+    const reset = page.getByTestId('customization.reset')
+    await expect(reset).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '200%'
+      await document.fonts.ready
+    })
+    await expectNoSideScroll(page, 'Customization at 200% text')
+    await expect(page.getByTestId('customization.accent.custom')).toBeInViewport({ ratio: 1 })
+    await reset.scrollIntoViewIfNeeded()
+    await expect(reset).toBeInViewport({ ratio: 1 })
+    expect(await reset.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true)
+  })
+})
+
 test('accent presets and custom hex, and book titles, persist and style the preview and Home, and Reset clears them', async ({ page }) => {
   const member = await signedIn(page)
   const { library, ids } = await seedReading(member.client)
@@ -287,6 +308,14 @@ test('accent presets and custom hex, and book titles, persist and style the prev
         previousTokens = tokens
       }
     }
+
+    // A keyboard choice under Reduce Motion hands the check over immediately.
+    await swatch('sky').press('Space')
+    await expect(swatch('sky')).toBeFocused()
+    await expect(swatch('sky')).toHaveAttribute('aria-pressed', 'true')
+    await expect(swatch('sky').locator('svg')).toHaveCSS('opacity', '1')
+    await expect(swatch('rose').locator('svg')).toHaveCSS('opacity', '0')
+    expect(await swatch('sky').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
 
     const custom = '#3366cc'
     await picker.fill(custom)
@@ -486,7 +515,11 @@ test('the Live shelf preview shows the three newest current reads read-only, mir
     const spinePercents = collapsedSpines.getByTestId('customization.spinePercent')
     await expect(collapsedSpines).toHaveCount(2)
     await expect(spinePercents).toHaveText([percent(10), percent(30)])
-    await expect(spinePercents.first()).toHaveCSS('color', 'rgba(28, 25, 21, 0.62)')
+    // The spine is dark cloth in both themes, so even on paper it needs dark-room inkFaint.
+    await expect(spinePercents.first()).toHaveCSS('color', 'rgba(238, 231, 220, 0.56)')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(spinePercents.first()).toHaveCSS('color', 'rgba(238, 231, 220, 0.56)')
+    await page.emulateMedia({ colorScheme: 'light' })
     await expect(spinePercents.first()).toHaveCSS('text-align', 'center')
     await expect(spinePercents.first()).toHaveCSS('bottom', '10px')
     const activeCard = () => gallery.locator('article:not([inert])')

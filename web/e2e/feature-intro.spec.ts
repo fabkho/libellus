@@ -269,10 +269,14 @@ test.describe('the Customization intro on a 390 × 844 dark phone', () => {
     await expectAccessible(page, 'the Customization feature intro')
 
     // Large text (200%) reflows inside the sheet and keeps the action reachable by scrolling.
+    const art = page.getByTestId('featureIntro.art').first()
+    const artBox = await art.boundingBox()
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%'
     })
     await expectNoSideScroll(page, 'the Customization feature intro at 200% text')
+    // The illustrations stay at their drawn size so the larger copy gets the extra space.
+    expect((await art.boundingBox())!.width).toBe(artBox!.width)
     await page.getByTestId('featureIntro.action').scrollIntoViewIfNeeded()
     await expect(page.getByTestId('featureIntro.action')).toBeVisible()
   })
