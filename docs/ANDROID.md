@@ -107,7 +107,7 @@ Tooling used (all current when this was written, 2 Nov 2026, except where noted)
 
 | | |
 | --- | --- |
-| Bubblewrap | The committed shell pins `@bubblewrap/cli` **1.27.0**, Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, and overrides `androidbrowserhelper` to **2.8.0** (the 17602 splash handover needs it; the pinned Bubblewrap default is **2.7.4**). Upstream Bubblewrap **1.28.1** also uses helper **2.8.0** via the dependency update in 1.28.0. Treat a generator update separately from splash timing changes. |
+| Bubblewrap | The committed shell pins `@bubblewrap/cli` **1.27.0**, Gradle **8.11.1**, Android Gradle Plugin **8.9.1**, and overrides `androidbrowserhelper` to **2.8.0** (the 17602/17701/17802 splash handover needs it; the pinned Bubblewrap default is **2.7.4**). Upstream Bubblewrap **1.28.1** also uses helper **2.8.0** via the dependency update in 1.28.0. Treat a generator update separately from splash timing changes. |
 | JDK | OpenJDK **17.0.20** (`brew install openjdk@17`; Bubblewrap's own choice, AGP 8.9 supports 17–21). |
 | Android SDK | platform **36**, build-tools **36.1.0**, command-line tools 15641748 (`docs/TESTING.md` sets the SDK up for the emulator). |
 | Node / pnpm | Node 24, pnpm 12. |
@@ -128,17 +128,19 @@ android/scripts/create-upload-key.sh        # the signing key, see Signing
   `android/scripts/regenerate.sh`, review and commit `android/`. It fetches the icons Bubblewrap wants
   from the *live* site, then replaces them with the shell's own.
 - **A new APK to install**: its version is the web app's (`version.txt`: versionName, base versionCode
-  `major·10000 + minor·100 + patch`, for example `1.76.0` → `17600`), so a newer web release is always a
+  `major·10000 + minor·100 + patch`, for example `1.78.2` → `17802`), so a newer web release is always a
   newer APK, which Android needs to update over an installed app. After a web release:
   `android/scripts/regenerate.sh`, commit, release build.
   A second APK of the same web version: `ANDROID_VERSION_CODE_OFFSET=1 android/scripts/regenerate.sh`.
-  The current shell is `1.77.1` (`versionCode` 17701), the phone-verified current baseline (owner test, 28 Dec
-  2026: "Okay, this is now perfect."), on top of the previous verified baseline `1.76.0` (`17602`, handover
-  only; owner: very good, new baseline) and the previous older stable `1.73.0` (`17301`): `androidbrowserhelper`
-  2.8.0 with the kept 17602 splash handover and the wider, softer two-layer splash glow from #799 (see the
-  splash notes). Its `versionCode` 17701 is higher than `17602`, `17501`, `17500` and `17301`, and it is signed
-  with the same upload key, so it installs in place over all of them. The published README link points at
-  `android-1.77.1-17701`.
+  The current shell is `1.78.2` (`versionCode` 17802), the phone-verified current baseline (owner test,
+  28 Dec 2026: "looks good but I don't feel any real difference but should be fine."): the `17701` kept
+  handover and wider, softer two-layer splash glow from #799 with the animated splash retimed from 1000 ms
+  to 700 ms (all start offsets and durations scaled by 0.7; see the splash notes). It builds on the
+  previous verified glow baseline `1.77.1` (`17701`, 1000 ms; owner: "Okay, this is now perfect."), the
+  older verified handover baseline `1.76.0` (`17602`, handover only; owner: very good, new baseline) and
+  the older stable `1.73.0` (`17301`), with `androidbrowserhelper` 2.8.0. Its `versionCode` 17802 is higher
+  than `17701`, `17602`, `17501`, `17500` and `17301`, and it is signed with the same upload key, so it
+  installs in place over all of them. The published README link points at `android-1.78.2-17802`.
   (Play wants a `versionCode` higher than the last upload on the track; the web version always is.)
 - **The release build**: `android/scripts/build-release.sh [out-dir]` builds `betterreads-<version>-<code>.apk`
   and `.aab` into `/tmp/betterreads-android-release/` and copies the APK to `~/Downloads/BetterReads-<version>.apk`, signed with the key below, and warns when its
@@ -200,8 +202,8 @@ The APK is `~/Downloads/BetterReads-<version>.apk` after `build-release.sh` (als
    it has not seen: "Install anyway".
 4. Open BetterReads. **No address bar** = verified. If Chrome shows one, see *Digital Asset Links*.
 - **Updating**: after a web release run `regenerate.sh` and the release build, install it the same way:
-  it has to be signed with the same key. `17701` (`versionCode` 17701) is signed with the upload key and its
-  `versionCode` is higher than `17602`, `17501`, `17500` and `17301`, so it installs in place over all of them.
+  it has to be signed with the same key. `17802` (`versionCode` 17802) is signed with the upload key and its
+  `versionCode` is higher than `17701`, `17602`, `17501`, `17500` and `17301`, so it installs in place over all of them.
   Nothing to do for a web change.
 - **Idea, not built**: attach each APK to a GitHub Release and point
   [Obtainium](https://obtainium.imranr.dev) at the repository: the phone then offers new APKs itself
@@ -290,16 +292,17 @@ Android 12+ draws a **system splash** when the app starts: the night room, and t
 `windowSplashScreenAnimatedIcon`, here `drawable/splash_icon.xml`, an AnimatedVectorDrawable of the mark
 (`android/overlay/res/`). The brand motion (`design/logo-options/6-lamp-over-page/motion/`,
 `docs/MOTION.md`: the pages arrive over `gentle`, the lamp rises behind them and its glow swells over
-`wave`, 1900 ms in all) is cut to what the system allows, **1000 ms**: the pages arrive over 200 ms from
-120 ms, the lamp rises over 680 ms from 170 ms on the `standard` curve, the glow's broad outer veil
-(`glowVeil`) swells over 780 ms from 220 ms (220–1000 ms) and its warm core (`glowCore`) over 700 ms from
-300 ms (300–1000 ms), both on the `wave` curve; the stagger makes the wider, softer glow bloom and settle
-rather than fade flat, everything at rest at 1000 ms. The `17802` boot-speed timing candidate
-(1.78.2, built on top of `17701`, not promoted to baseline) keeps the same motion, order, overlap,
-geometry and final frame and scales every start offset and duration by 0.7 to **700 ms**: the pages
-arrive 84–224 ms, the lamp rises 119–595 ms, the glow veil swells 154–700 ms and its core 210–700 ms,
-both at rest at 700 ms; `windowSplashScreenAnimationDuration` is 700 (within the system's 1000 ms
-cap). The owner's real-phone test is the gate before it can replace the `17701` baseline. The last
+`wave`, 1900 ms in all) is cut to what the system allows. The current shell `17802` plays it in **700 ms**:
+the pages arrive over 140 ms from 84 ms, the lamp rises over 476 ms from 119 ms on the `standard` curve,
+the glow's broad outer veil (`glowVeil`) swells over 546 ms from 154 ms (154–700 ms) and its warm core
+(`glowCore`) over 490 ms from 210 ms (210–700 ms), both on the `wave` curve; the stagger makes the wider,
+softer glow bloom and settle rather than fade flat, everything at rest at 700 ms.
+`windowSplashScreenAnimationDuration` is 700 (within the system's 1000 ms cap). It is the same motion,
+order, overlap, geometry and final frame as the previous `17701` baseline, with every start offset and
+duration scaled by 0.7 (the `17701` 1000 ms predecessor: pages 120–320 ms, lamp 170–850 ms, veil 220–1000 ms,
+core 300–1000 ms). The owner's real-phone test on 28 Dec 2026 accepted it as the current baseline:
+"looks good but I don't feel any real difference but should be fine." The emulator AVD ends about 300 ms
+earlier than `17701`; the phone test showed no regression. The last
 frame is the app icon's mark at 1.5× on the night room, with the lamp's glow: two monochrome radial
 layers, a broad low-opacity veil (radius 86, stops 0.24 / 0.19 / 0.11 / 0.04 / 0.01 / 0 at 0, 0.2,
 0.45, 0.7, 0.88, 1) and a warm core (radius 40, 0.40 / 0.26 / 0.10 / 0.02 / 0 at 0, 0.25, 0.55, 0.8,
@@ -317,21 +320,19 @@ Chrome's own launch icon. Keep the theme opaque so the system draws the splash a
 What is true, measured on the emulator (Pixel 9 image, Android 17, Chrome 156, software GPU: slower than
 a phone, so only the shape matters):
 
-- **The animation is the system's, and the system takes the splash down when the launcher activity has
-  drawn its first frame** (`am start` reported 150–240 ms), not when the animation ends, and Chrome's
-  window then covers it. Without more, the splash was on screen about 0.35 s and the 1000 ms animation
-  never finished. The shell's `LauncherActivity` therefore **keeps the splash up until the animation has
-  played** (the splash screen exit listener), warms Chrome's process up meanwhile, and only then starts
-  the Trusted Web Activity. The system splash is cross-faded out over 150 ms and removed only once
-  the launcher's own splash view (`drawable/splash.png`) has drawn its first frame, via a pre-draw
-  listener on the decor view with a 250 ms failsafe: removing it right after `launchTwa()` left 1–2
-  blank night-room frames between the animated splash and the static one (~33 ms at 60 fps; frames at
-  1.741–1.759 s, static logo from 1.776 s), which on a phone looked like the logo blinking. A start
-  from a link, a shortcut or a share does not wait (its intent carries data or extras). Cost: up to
-  about 0.8 s on top of the launch (the splash window measured 0.8 s on
-  the emulator); the page's first paint did not move beyond the noise between runs (4.8 s both
-  ways, cold Chrome, slow emulator), because Chrome starts during the splash instead of after it. To trade
-  the animation for speed, make `shouldLaunchImmediately` in `overlay/java/LauncherActivity.java` return `true`.
+- **The animation is the system's; the shell prepares its handover in parallel and keeps the opaque local
+  launcher window until Chrome covers it** ([Real-phone history and kept handover](#real-phone-history-and-kept-handover)):
+  `LauncherActivity` starts the local splash (`splash.png`) and the TWA preparation (service bind, session
+  and splash bitmap transfer) during the system AVD instead of waiting for it, and hands over only after
+  both the end of the AVD and a committed local frame (`splash.png`; pre-draw plus frame commit with a
+  250 ms failsafe; the AVD wait has an 1100 ms failsafe). It then flattens and fades the system splash
+  out over 150 ms (next bullet), dispatches Chrome with no requested window transition, and keeps the
+  opaque local launcher window underneath Chrome until `onStop()` confirms Chrome covers it, with a 5 s
+  failsafe and an `onResume()` completion if a paused dispatch returns. Existing tasks, deep links,
+  shortcuts and shares route without waiting. The real-phone test is the gate for any handover change;
+  the emulator only shows the shape. (The old 17301 flow faded and removed the system splash and finished
+  the launcher right after dispatch; with helper 2.8.0's translucent Chrome activity that lost the
+  opaque underlay.)
 - **No glow pulse in the cross-fade (17301)**: the Android 12+ animated icon is hosted in a translucent
   `SurfaceView` (`SplashScreenView.getIconView()`), and `SplashScreenView.setAlpha()` fades that `SurfaceView`
   separately from the rest of the view. Cross-fading it over the identical translucent glow in `splash.png`
@@ -341,9 +342,9 @@ a phone, so only the shape matters):
   bitmap — the same image as the launcher's own splash view — so one normal view hierarchy fades
   pixel-identically over the local view and the center brightness stays flat. This fixes the system-to-local fade,
   not the separate local-to-Chrome transition.
-- **The window opens over the first ~300 ms of the animation** (the system's launch transition), so
-  the animation starts 120 ms late: the first beat would be played to nobody. Tuned by eye on the
-  emulator; worth one look on the phone.
+- **The window opens over the first ~300 ms of the animation** (the system's launch transition), so the
+  first beat is delayed to stay unseen: 120 ms in the 1000 ms `17701` predecessor, 84 ms in `17802` (0.7
+  scale). Tuned by eye on the emulator; worth one look on the phone.
 - **Chrome owns the next two stages**: native launcher → Chrome splash/window, then Chrome → first web UI.
   [Helper 2.8.0](https://github.com/GoogleChrome/android-browser-helper/pull/648) fixes the splash URI grant
   Chrome 152+ requires. On transfer success Chrome opens a [translucent Custom Tab](https://chromium.googlesource.com/chromium/src/+/main/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/trustedwebactivity/TwaSplashController.java)
@@ -367,14 +368,15 @@ a phone, so only the shape matters):
 | `17301` (helper 2.7.4, flattened fade) | Smooth at the time of the test; previous older stable, now superseded as the baseline. |
 | `17500` (same flattened fade, helper 2.8.0) | Wallpaper, then a Chrome icon pop. Superseded regressed test build. |
 | `17501` (back to 2.7.4) | Leftward slide, white flash and about 200–500 ms of black. Superseded regressed test build. |
-| `17602` (helper 2.8.0, kept handover) | 28 Dec 2026 owner test: "it's very good now I would say it's the new baseline". Previous phone-verified baseline (handover only), superseded by 17701. |
-| `17701` (helper 2.8.0, kept handover, wider softer glow) | 28 Dec 2026 owner test: "Okay, this is now perfect." Current phone-verified glow baseline. |
+| `17602` (helper 2.8.0, kept handover) | 28 Dec 2026 owner test: "it's very good now I would say it's the new baseline". Older verified handover baseline (handover only); superseded by 17701. |
+| `17701` (helper 2.8.0, kept handover, wider softer glow, 1000 ms) | 28 Dec 2026 owner test: "Okay, this is now perfect." Previous verified glow baseline; superseded by 17802. |
+| `17802` (helper 2.8.0, kept handover, wider softer glow, 700 ms retime) | 28 Dec 2026 owner test: "looks good but I don't feel any real difference but should be fine." Current phone-verified baseline; no regression. |
 
 `17301` and `17501` have identical executable and resource payloads. Decoded manifests differ only in
 version code and name. The different phone reports are not a controlled comparison: Chrome version and
 state, Android transition, and live web content can change without an APK code change.
 
-`17602` (`1.76.0`, `versionCode` 17602, previous verified baseline, handover only) keeps `androidbrowserhelper`
+`17602` (`1.76.0`, `versionCode` 17602, older verified handover baseline (handover only)) keeps `androidbrowserhelper`
 2.8.0 and the 17301 flattened fade, and keeps the opaque local launcher window until Chrome covers it. The
 service bind, session and splash bitmap transfer run in parallel with the system AVD; the TWA is dispatched
 with no requested window transition (`FLAG_ACTIVITY_NO_ANIMATION`, zero `overrideActivityTransition`); the
@@ -383,17 +385,20 @@ a paused dispatch returns. Browser dispatch still waits for the end of the syste
 submitted local frame only for cold icon launches; existing tasks, deep links, shortcuts and shares route
 without waiting. The glow polish was not part of 17602; it landed in 17701 (#799).
 
-`17701` (`1.77.1`, `versionCode` 17701, current baseline) keeps the 17602 handover and adds the wider, softer
+`17701` (`1.77.1`, `versionCode` 17701, previous verified glow baseline, 1000 ms) keeps the 17602 handover and adds the wider, softer
 two-layer splash glow from #799: the broad low-opacity veil `glowVeil` (radius 86, stops 0.24 / 0.19 / 0.11 /
 0.04 / 0.01 / 0) swells 220–1000 ms and the warm core `glowCore` (radius 40, 0.40 / 0.26 / 0.10 / 0.02 / 0)
 300–1000 ms, both on the `wave` curve, in the animated icon and `splash.png`. The owner's real-phone review on
-28 Dec 2026 called it perfect; the glow polish is no longer a follow-up.
+28 Dec 2026 called it perfect; the glow polish is no longer a follow-up. It was superseded by the `17802` 700 ms retime, which keeps the same glow and handover.
 
-A **boot-speed timing candidate** on top of `17701`: `1.78.2` (`versionCode` 17802) retimes the same
-animated splash from 1000 ms to 700 ms (all start offsets and durations scaled by 0.7, same order,
-overlap, geometry, helper 2.8.0, handover and final frame; see “The splash”). It is built as a
-candidate only, not promoted to baseline, not published and not uploaded to Play; the owner's
-real-phone test after the PR is the gate.
+The current baseline `17802` (`1.78.2`, `versionCode` 17802) keeps the `17701` handover and wider, softer
+two-layer glow and retimes the same animated splash from 1000 ms to 700 ms (all start offsets and
+durations scaled by 0.7, same order, overlap, geometry, helper 2.8.0, handover and final frame; see “The
+splash”). It is built as `android-1.78.2-17802`, attached to its GitHub release, and the README link
+points to it; its AAB is not uploaded to Play, which still holds `16802` (`1.68.2`). The owner's
+real-phone test on 28 Dec 2026: "looks good but I don't feel any real difference but should be fine."
+Accepted as the current phone-verified baseline, with no regression. The 700 ms retime moves the emulator
+AVD end about 300 ms earlier; the owner did not feel a dramatic speed difference on the phone.
 
 On an isolated Android 17 / Chrome 159.0.8154.112 emulator, signed APKs gained Android App Links status
 `verified` and opened fullscreen without the Chrome origin-verification bypass. `17301` and `17501`
@@ -402,7 +407,9 @@ logged `Failed to transfer splash image` and started a regular `CustomTabActivit
 showed no wallpaper reappearance in a recorded cold launch. It still showed a blank web/Chrome frame
 before sign-in. These runs distinguish the two window paths; they do not establish which surface caused
 the phone's flash or prove a speedup. The owner's real-phone test on 28 Dec 2026 then confirmed `17602`
-as very good and the new baseline (handover only), and `17701` with the wider, softer glow as perfect.
+as very good and the new baseline (handover only), `17701` with the wider, softer glow as perfect, and
+`17802` (700 ms retime) as the accepted current baseline ("looks good but I don't feel any real difference
+but should be fine.").
 
 To validate any later shell change, compare several starts each with both processes cold, Chrome warm, and
 an existing TWA task; record tap → first usable web UI and inspect the recording separately for wallpaper or
@@ -442,14 +449,17 @@ approved; the listing images are in `docs/play/`, the texts and answers below.
 | **Closed testing** (Alpha) | Active: `16802` (`1.68.2`), updated 27 Dec 2026. |
 | **Production** | Inactive: production access blocked, 0 testers opted in. Needs the closed-test gate below (at least 12 testers opted in for 14 days). |
 
-The latest committed shell in the repository is `1.77.1` (`versionCode` 17701), the phone-verified current
-baseline (owner test, 28 Dec 2026: "Okay, this is now perfect."), on top of the previous verified baseline
-`1.76.0` (`17602`, handover only; owner: very good, new baseline) and the previous older stable `1.73.0`
-(`17301`) with `androidbrowserhelper` 2.8.0, the kept 17602 splash handover, and the wider, softer two-layer
-glow from #799 (merged; see “The splash”). The signed test builds `17500` and `17501` were regressed builds and
-are superseded; see “The splash” for their distinct reports. The published README link points at
-`android-1.77.1-17701`. Play still holds `16802` (`1.68.2`) on both tracks: the newer AABs, including `17701`,
-have not been uploaded yet. The public deletion page `/delete-account` is live (`docs/legal-checklist.md`).
+The latest committed shell in the repository is `1.78.2` (`versionCode` 17802), the phone-verified current
+baseline (owner test, 28 Dec 2026: "looks good but I don't feel any real difference but should be fine."):
+the `17701` kept handover and wider, softer two-layer glow from #799 with the animated splash retimed
+from 1000 ms to 700 ms, on top of the previous verified glow baseline `1.77.1` (`17701`, 1000 ms; owner:
+"Okay, this is now perfect."), the older verified handover baseline `1.76.0` (`17602`, handover only;
+owner: very good, new baseline) and the older stable `1.73.0` (`17301`), with `androidbrowserhelper` 2.8.0
+(merged; see “The splash”). The signed test builds `17500` and `17501` were regressed builds and are
+superseded; see “The splash” for their distinct reports. The published README link points at
+`android-1.78.2-17802`. Play still holds `16802` (`1.68.2`) on both tracks: the newer AABs, including
+`17701` and `17802`, have not been uploaded yet; `17802`'s AAB is built and attached to its GitHub release.
+The public deletion page `/delete-account` is live (`docs/legal-checklist.md`).
 
 ### The tracks, and the 12 testers
 
@@ -498,10 +508,11 @@ No unpublished changes and nothing under review.
 
 Remaining:
 
-1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.77.1`
-   (`17701`), the phone-verified current baseline (glow, perfect) on top of the previous verified `1.76.0`
-   (`17602`, handover only) and the previous older stable `1.73.0` (`17301`); the newer AABs, including
-   `17701`, are not uploaded yet.
+1. **Upload a newer AAB**: the Play tracks hold `16802` (`1.68.2`); the repository shell is `1.78.2`
+   (`17802`), the phone-verified current baseline (700 ms retime, accepted) on top of the previous verified
+   glow baseline `1.77.1` (`17701`, 1000 ms, perfect), the older verified handover baseline `1.76.0`
+   (`17602`, handover only) and the older stable `1.73.0` (`17301`); the newer AABs, including `17701` and
+   `17802`, are not uploaded yet (`17802`'s AAB is built and attached to its GitHub release).
    After a web release run `android/scripts/regenerate.sh`, commit, then
    `android/scripts/build-release.sh` → `/tmp/betterreads-android-release/betterreads-<version>-<code>.aab`
    (and the APK for sideloading). In Play Console: *Test and release* → *Testing* → *Closed testing* →

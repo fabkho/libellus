@@ -5,7 +5,7 @@
 
 A calm, mobile-first book tracker you install from the home screen: search a book → **Want to read** → **Currently reading** → **Finished**, with the date, a quarter-star rating and a few words. One operator runs it as a private, invite-only instance for a few friends: no ads, no trackers.
 
-**Android app:** [Download the signed APK](https://github.com/fabkho/libellus/releases/tag/android-1.77.1-17701).
+**Android app:** [Download the signed APK](https://github.com/fabkho/libellus/releases/tag/android-1.78.2-17802).
 
 **Android gesture bar:** until Chrome enables TWA edge-to-edge by default, the app leaves the gesture bar strip below the content. To let it draw under the bar now, open `chrome://flags/#web-app-short-edges-cutout-mode` in Chrome, choose **Enabled (Standalone and TWA also enabled)**, tap **Relaunch**, then force-stop and reopen BetterReads. This is an experimental Chrome flag; reset it to Default on the same page to undo.
 
@@ -20,7 +20,7 @@ A calm, mobile-first book tracker you install from the home screen: search a boo
 - **Friends, by choice.** Your switches decide what followers see, your account is private until you let them in (or public, in which case anyone can follow you), and you can hide a single book or block someone.
 - **Buddy reads, by choice.** Read one Book with friends in Sections, with a thread per Section that stays veiled until you have read it, and messages that can be a voice recording only that read's members can hear. The only thing about your reading it shows is which Section you are in. Your own private notes on a chapter can be spoken too: a voice note is only ever for you.
 - **Notes on a chapter.** Page references, prepared photos, KLIPY GIFs and spoilers share one composer rail; photo files stay in private storage, and GIF search goes through the instance's server.
-- **Offline and installed**: the Library stays on the device, changes wait in an outbox, and the PWA runs full screen in light and dark. On Android there is also an installable app, a thin shell around the same site ([docs/ANDROID.md](docs/ANDROID.md), [download the signed APK](https://github.com/fabkho/libellus/releases/tag/android-1.77.1-17701)).
+- **Offline and installed**: the Library stays on the device, changes wait in an outbox, and the PWA runs full screen in light and dark. On Android there is also an installable app, a thin shell around the same site ([docs/ANDROID.md](docs/ANDROID.md), [download the signed APK](https://github.com/fabkho/libellus/releases/tag/android-1.78.2-17802)).
 
 ## Privacy
 
