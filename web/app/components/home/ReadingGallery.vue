@@ -58,6 +58,7 @@ const visible = computed(() => {
       '--before': prefix,
       '--tint': book.tint,
       '--offset': d,
+      '--side': Math.max(-1, Math.min(1, i - active.value)),
       '--away': Math.min(1, away),
       '--x': 0.91 * d + 0.058 * Math.sin(Math.PI * d),
       ...(accordion ? {} : { zIndex: Math.round(100 - away * 50) }),
@@ -365,21 +366,17 @@ watch(active, index => {
 }
 @keyframes layout-to-accordion {
   0% {
-    width: calc(100cqw - 2 * var(--spacing-xl));
-    margin-inline: var(--spacing-xl);
-    border-radius: var(--radius-lg);
-    opacity: calc(1 - var(--away, 0) * 0.22);
-    filter: blur(0.5px);
-    transform: translate3d(calc(var(--x, 0) * 100%), 0, calc(-30cqw * var(--away, 0)))
-      rotateY(calc(var(--offset, 0) * -30deg)) scale(calc(1 - 0.08 * var(--away, 0)));
+    opacity: 0.35;
+    filter: blur(0.75px);
+    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra) - var(--side, 0) * 5cqw))
+      perspective(700cqw) translateZ(-40cqw) rotateY(calc(var(--side, 0) * -32deg))
+      scale(calc(0.8 + 0.08 * var(--open, 0)));
   }
   100% {
-    width: calc(var(--spine) + var(--extra) * var(--open, 0));
-    margin-inline: 0;
-    border-radius: calc(var(--radius-tail) + (var(--radius-lg) - var(--radius-tail)) * var(--open, 0));
     opacity: 1;
     filter: blur(0);
-    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra)));
+    transform: translateX(calc(var(--index, 0) * var(--step) + var(--before, 0) * var(--extra)))
+      perspective(700cqw) translateZ(0) rotateY(0deg) scale(1);
   }
 }
 .depth :deep(.card-details) { opacity: clamp(0, 1.3 - var(--away) * 1.75, 1); }
