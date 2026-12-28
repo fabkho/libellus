@@ -1,18 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The splash's icon at rest, the last frame of splash_icon.xml. Android 12+ draws the animated icon
      in a 288 dp canvas of which the middle 192 dp circle shows; the mark is the app icon's mark at
-     1.5 times the size of its 100-unit space, centred, and the lamp's glow fades out inside the circle.
+     1.5 times the size of its 100-unit space, centred, and the lamp's glow is two soft radial layers (a broad veil r=86 and a warm core r=40) that reach zero before the 192 dp mask edge.
      scripts/render-assets.mjs draws the same frame as drawable-*/splash.png (the launcher's own
      splash view and Chrome's keep it on screen after the system's), so keep the numbers in step. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="288dp" android:height="288dp"
     android:viewportWidth="288" android:viewportHeight="288">
-    <path android:name="glow" android:pathData="M0 0H288V288H0Z">
+    <path android:name="glowVeil" android:pathData="M0 0H288V288H0Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="144" android:centerY="134.6" android:gradientRadius="90">
+            <gradient android:type="radial" android:centerX="144" android:centerY="134.6" android:gradientRadius="86">
+                <item android:offset="0" android:color="#3defb768" />
+                <item android:offset="0.2" android:color="#30efb768" />
+                <item android:offset="0.45" android:color="#1cefb768" />
+                <item android:offset="0.7" android:color="#0aefb768" />
+                <item android:offset="0.88" android:color="#03efb768" />
+                <item android:offset="1" android:color="#00efb768" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:name="glowCore" android:pathData="M0 0H288V288H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="144" android:centerY="134.6" android:gradientRadius="40">
                 <item android:offset="0" android:color="#66efb768" />
-                <item android:offset="0.4" android:color="#24efb768" />
+                <item android:offset="0.25" android:color="#42efb768" />
+                <item android:offset="0.55" android:color="#1aefb768" />
+                <item android:offset="0.8" android:color="#05efb768" />
                 <item android:offset="1" android:color="#00efb768" />
             </gradient>
         </aapt:attr>

@@ -63,7 +63,12 @@ watch(
   >
     <div class="flex min-w-0 flex-col gap-ms">
       <span class="text-body text-ink-muted" data-testid="home.tallyLabel">{{ t('home.readIn', { year }) }}</span>
-      <span v-if="goalCaption" class="text-footnote text-ink-muted" data-testid="home.tallyGoal" :data-goal-state="goal?.state">{{ goalCaption }}</span>
+      <Transition name="goal">
+        <span v-if="goalCaption" class="text-footnote text-ink-muted" data-testid="home.tallyGoal" :data-goal-state="goal?.state">{{ goalCaption }}</span>
+      </Transition>
+      <!-- The caption's line is held even with no goal (the same quiet blank line), so the tally
+           marks and everything below the strip move nothing when the caption arrives. -->
+      <div v-if="!goalCaption" class="h-(--text-footnote--line-height)" aria-hidden="true" />
       <TransitionGroup v-show="count" :name="motion" tag="span" class="ticks" aria-hidden="true" data-testid="home.ticks">
         <span v-for="n in count ?? 0" :key="n" class="tick" :class="{ fifth: n % 5 === 0 }" />
       </TransitionGroup>
@@ -111,6 +116,24 @@ watch(
   to {
     opacity: 0.85;
     box-shadow: 0 0 0 var(--color-accent);
+  }
+}
+
+/* Quiet arrival: fade and rise the last `xs` (docs/MOTION.md). */
+.goal-enter-active {
+  animation: goal-caption-in var(--duration-standard) var(--ease-standard) both;
+}
+@keyframes goal-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-xs));
+  }
+}
+
+/* Reduce Motion: no wait and nothing travels; main.css cuts the animation to its end. */
+@media (prefers-reduced-motion: reduce) {
+  .goal-enter-active {
+    animation-delay: 0s;
   }
 }
 

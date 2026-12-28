@@ -173,6 +173,8 @@ function mockControls(root, data, say) {
 }
 
 const root = document.getElementById('app')
-const render = window.Mocks && window.Mocks[idea]
-if (render) render(root, window.MOCK, say, reading)
+const mocks = window.Mocks
+if (idea === '1' && mocks) mocks['1'](root, window.MOCK, say, reading)
+else if (idea === '2' && mocks) mocks['2'](root, window.MOCK, say, reading)
+else if (idea === '3' && mocks) mocks['3'](root, window.MOCK, say, reading)
 else if (root) root.innerHTML = '<p class="intro" style="padding-top:40px">Mock not loaded.</p>'

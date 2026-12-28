@@ -5,7 +5,7 @@
      same order and overlap at about 0.45 of the time, started 120 ms late: the window opens over the
      first ~300 ms of the animation (measured, docs/ANDROID.md), so the first beat would be played
      to nobody. The pages arrive (opacity, 6 units of rise), the lamp rises behind them from 34 units
-     below the page line, the glow swells; everything is at rest at 1000 ms, the most the system allows. -->
+     below the page line, the glow's veil and warm core bloom staggered; everything is at rest at 1000 ms, the most the system allows. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:drawable="@drawable/splash_icon_static">
@@ -28,10 +28,17 @@
                 android:interpolator="@interpolator/standard" />
         </aapt:attr>
     </target>
-    <target android:name="glow">
+    <target android:name="glowVeil">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="250" android:duration="750"
+                android:valueType="floatType" android:startOffset="220" android:duration="780"
+                android:interpolator="@interpolator/wave" />
+        </aapt:attr>
+    </target>
+    <target android:name="glowCore">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
+                android:valueType="floatType" android:startOffset="300" android:duration="700"
                 android:interpolator="@interpolator/wave" />
         </aapt:attr>
     </target>

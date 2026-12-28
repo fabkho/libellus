@@ -65,6 +65,19 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   recedes. The page itself swaps without a transition (tabs are places, not a sequence), at the
   place it was left. The tab already showing, tapped again, scrolls smoothly to its top (at once
   with Reduce Motion).
+- **Page entrance** (first load only; `components/shell/PageReveal.vue`, `utils/pageReveal.ts`). On a
+  fresh document load — a hard refresh, a deep link, a fresh PWA start — the first tabs-layout page's
+  top-level blocks (the page root wrapper's direct element children, or a fragment page's roots) fade
+  in and rise the last `xs` over `standard` on the `standard` curve, each a half `instant` behind the
+  one before, capped at six stagger steps (under 550 ms in all). Fixed, sticky and absolute layers,
+  the fixed top bar and known overlays/portals are skipped, as are existing `arrive` widgets
+  (an open `UiReveal` wrapper is a normal top-level block and is included; a collapsed one is not in
+  the DOM, so its async content keeps its own motion once it opens), and a page whose root is itself a fixed screen (an immersive
+  shelf or thread) is left alone. The wrapper carries `data-moving` while it runs and its classes are
+  removed once it lands. A slow Home (or Library) waits once for its first real content (`library.loaded`)
+  and never animates sections that come later. It is never replayed by a tab switch, a push, Back, a
+  kept-alive page or a layout mounted again in the same document (a module one-shot). Reduce Motion
+  skips it entirely: no tags, no stagger, content is there at once.
 - **Friends tab on or off** (Profile → Account → Friends tab). The tab's width opens or closes to 0
   under a fade over `standard`, so the capsule (centred on the screen) grows or shrinks about its middle
   and the tabs beside it slide to their new places; the page does not move. With Reduce Motion it is a swap.
@@ -509,6 +522,13 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   stats arrive. The labels fade in and rise the last `xs` over `standard` on the `standard` curve, each a
   `quick` behind the one before; a header that opens with them already there (a tab switch back to Home)
   shows them at rest. Reduce Motion: no travel and no wait; the labels simply appear.
+- **Yearly goal caption.** Home's tally keeps the yearly-goal caption's one-line height
+  (`text-footnote`'s line height, an invisible `aria-hidden` placeholder while there is no caption —
+  no goal included), so the tally marks and everything below the strip never move when the caption
+  arrives. The caption fades in and rises the last `xs` over `standard` on the `standard` curve; a
+  Home that opens with it already there (a tab switch back) shows it at rest. A long German caption on
+  a narrow phone wraps and grows the strip naturally. Reduce Motion: no travel, the caption simply
+  appears.
 - **Tally mark.** A finish adds a mark to Home's tally: it fades in at full lamp with its glow and
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.

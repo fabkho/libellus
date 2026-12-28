@@ -26,6 +26,7 @@
 // `main`, with the header in it, is the page (`data-flight="page"`): what fades when a
 // cover flies into a book page and back (ShellBookFlight, docs/MOTION.md).
 import FeatureIntroSheet from '~/components/shell/FeatureIntroSheet.vue'
+import PageReveal from '~/components/shell/PageReveal.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
 import { currentFeatureIntroId, featureIntroActionTarget, featureIntroCopy } from '~/copy/featureIntro'
 import { useLibraryStore } from '~/stores/library'
@@ -142,7 +143,9 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
           <HomeReadingStats :now="now" />
         </template>
       </ShellHeader>
-      <slot />
+      <PageReveal>
+        <slot />
+      </PageReveal>
     </main>
 
     <div

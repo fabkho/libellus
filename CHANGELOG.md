@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.77.1](https://github.com/fabkho/libellus/compare/v1.77.0...v1.77.1) (2026-12-27)
+
+
+### Fixes
+
+* **android:** overlap splash preparation and keep local window until Chrome covers ([#795](https://github.com/fabkho/libellus/issues/795)) ([e31eb30](https://github.com/fabkho/libellus/commit/e31eb30d1c664aea26259d8caceb7447e2adb448))
+* **layout:** include open UiReveal blocks in first-load reveal ([bb48332](https://github.com/fabkho/libellus/commit/bb483320beadd0e954def814f2754406c777e37d))
+* **layout:** include open UiReveal blocks in first-load reveal ([29949ba](https://github.com/fabkho/libellus/commit/29949ba1355f9f39a1f66f4f0f80aecfaa2de526))
+
+## [1.77.0](https://github.com/fabkho/libellus/compare/v1.76.1...v1.77.0) (2026-12-27)
+
+
+### Features
+
+* **layout:** reveal page content on first load ([ba6626d](https://github.com/fabkho/libellus/commit/ba6626d02270657522a54e5c375fdf27e155ff48))
+
+## [1.76.1](https://github.com/fabkho/libellus/compare/v1.76.0...v1.76.1) (2026-12-27)
+
+
+### Fixes
+
+* **android:** revert androidbrowserhelper to 2.7.4 after 17500 splash regression ([#791](https://github.com/fabkho/libellus/issues/791)) ([6a0cc94](https://github.com/fabkho/libellus/commit/6a0cc941460dafd18aec24c3bacb45bc9a3c5cef))
+* **home:** reserve tally goal caption line and animate it in ([d6766f8](https://github.com/fabkho/libellus/commit/d6766f8f852ed8b25ffd6f9d2f3d5783e605b757))
+* **home:** reserve tally goal line and animate it in ([66cdcc8](https://github.com/fabkho/libellus/commit/66cdcc8cfe8269b78f4b09d53ac8d48b0b3a5f70))
+
+## [1.76.0](https://github.com/fabkho/libellus/compare/v1.75.1...v1.76.0) (2026-12-27)
+
+
+### Features
+
+* **settings:** add public Customization page for appearance and reading cards ([0b5e7ce](https://github.com/fabkho/libellus/commit/0b5e7ce671ba7633be95a50b8c9afe7f8ff721ca))
+* **settings:** add public Customization page for appearance and reading cards ([406e966](https://github.com/fabkho/libellus/commit/406e966d57ed92a0d706a42fe8dee04094b5f700))
+
+
+### Fixes
+
+* **prototypes:** avoid dynamic method dispatch in customization mock ([b5d43a8](https://github.com/fabkho/libellus/commit/b5d43a863e7e9d10fdba00dd285960d0cb80bb76))
+
 ## [1.75.1](https://github.com/fabkho/libellus/compare/v1.75.0...v1.75.1) (2026-12-27)
 
 
