@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.79.1](https://github.com/fabkho/libellus/compare/v1.79.0...v1.79.1) (2026-12-28)
+
+
+### Fixes
+
+* **test:** measure page entrance delay from wave start ([#816](https://github.com/fabkho/libellus/issues/816)) ([4c1bd34](https://github.com/fabkho/libellus/commit/4c1bd34aaf5c1e86234f88792158b7b2894db395))
+
 ## [1.79.0](https://github.com/fabkho/libellus/compare/v1.78.2...v1.79.0) (2026-12-28)
 
 
