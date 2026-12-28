@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.79.0](https://github.com/fabkho/libellus/compare/v1.78.2...v1.79.0) (2026-12-28)
+
+
+### Features
+
+* **customization:** live shelf customization with shared choice tiles ([#813](https://github.com/fabkho/libellus/issues/813)) ([52559ca](https://github.com/fabkho/libellus/commit/52559ca993ee9548ac7915a5305f93853b393d8d))
+
+
+### Performance
+
+* **android:** shorten the splash animation hold to ~700 ms (boot-speed candidate) ([#811](https://github.com/fabkho/libellus/issues/811)) ([08addf3](https://github.com/fabkho/libellus/commit/08addf33a81e2721f3c710120286379be8611600))
+
 ## [1.78.2](https://github.com/fabkho/libellus/compare/v1.78.1...v1.78.2) (2026-12-28)
 
 
