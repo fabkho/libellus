@@ -5,40 +5,43 @@
      same order and overlap at about 0.45 of the time, started 120 ms late: the window opens over the
      first ~300 ms of the animation (measured, docs/ANDROID.md), so the first beat would be played
      to nobody. The pages arrive (opacity, 6 units of rise), the lamp rises behind them from 34 units
-     below the page line, the glow's veil and warm core bloom staggered; everything is at rest at 1000 ms, the most the system allows. -->
+     below the page line, the glow's veil and warm core bloom staggered; everything is at rest at 1000 ms, the most the system allows.
+     Boot-speed timing candidate 17802 on top of the phone-verified 17701 baseline: the same motion is
+     retimed proportionally to 700 ms (start offsets and durations scaled by 0.7) to shorten the splash
+     hold; order, overlap, geometry and the final frame are unchanged. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:drawable="@drawable/splash_icon_static">
     <target android:name="pages">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="translateY" android:valueFrom="6" android:valueTo="0"
-                android:valueType="floatType" android:startOffset="120" android:duration="200" android:interpolator="@interpolator/standard" />
+                android:valueType="floatType" android:startOffset="84" android:duration="140" android:interpolator="@interpolator/standard" />
         </aapt:attr>
     </target>
     <target android:name="pagesFill">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="120" android:duration="200" android:interpolator="@interpolator/standard" />
+                android:valueType="floatType" android:startOffset="84" android:duration="140" android:interpolator="@interpolator/standard" />
         </aapt:attr>
     </target>
     <target android:name="sun">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="translateY" android:valueFrom="34" android:valueTo="0"
-                android:valueType="floatType" android:startOffset="170" android:duration="680"
+                android:valueType="floatType" android:startOffset="119" android:duration="476"
                 android:interpolator="@interpolator/standard" />
         </aapt:attr>
     </target>
     <target android:name="glowVeil">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="220" android:duration="780"
+                android:valueType="floatType" android:startOffset="154" android:duration="546"
                 android:interpolator="@interpolator/wave" />
         </aapt:attr>
     </target>
     <target android:name="glowCore">
         <aapt:attr name="android:animation">
             <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:valueType="floatType" android:startOffset="300" android:duration="700"
+                android:valueType="floatType" android:startOffset="210" android:duration="490"
                 android:interpolator="@interpolator/wave" />
         </aapt:attr>
     </target>
