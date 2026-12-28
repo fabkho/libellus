@@ -3,11 +3,10 @@ import { useAccentStore } from '~/stores/accent'
 import { useBookTitlesStore } from '~/stores/bookTitles'
 import { useGlassStore } from '~/stores/glass'
 import { useLibraryStore } from '~/stores/library'
-import { READING_LAYOUTS, useReadingLayoutStore } from '~/stores/readingLayout'
+import { useReadingLayoutStore } from '~/stores/readingLayout'
 import { useThemeStore } from '~/stores/theme'
 import { BOOK_TITLE_FONTS } from '~/utils/bookTitles'
 import { GLASS_LEVELS } from '~/utils/glass'
-import type { IconName } from '#layers/ui/app/components/ui/Icon.vue'
 
 definePageMeta({ layout: 'tabs', screen: 'customization', pushed: true })
 
@@ -71,17 +70,7 @@ function reset() {
         :model-value="glass.level"
         @update:model-value="glass.set"
       />
-      <section class="flex flex-col gap-sm">
-        <h2 id="customization-reading-cards" class="eyebrow">{{ t('customization.readingLayout') }}</h2>
-        <UiIconSegments
-          :options="layoutOptions"
-          :value="cards.layout === 'list' ? null : cards.layout"
-          labelledby="customization-reading-cards"
-          testid="customization.readingLayout"
-          @choose="cards.set"
-        />
-      </section>
-      <CustomizationLive v-if="library.loaded || library.loadError" class="-mt-xs" />
+      <CustomizationLive v-if="library.loaded || library.loadError" />
       <CustomizationTiles
         kind="titles"
         :label="t('customization.titles')"
