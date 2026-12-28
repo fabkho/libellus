@@ -289,9 +289,15 @@ Android 12+ draws a **system splash** when the app starts: the night room, and t
 (`android/overlay/res/`). The brand motion (`design/logo-options/6-lamp-over-page/motion/`,
 `docs/MOTION.md`: the pages arrive over `gentle`, the lamp rises behind them and its glow swells over
 `wave`, 1900 ms in all) is cut to what the system allows, **1000 ms**: the pages arrive over 200 ms from
-120 ms, the lamp rises over 680 ms from 170 ms on the `standard` curve, the glow swells over 750 ms from
-250 ms on the `wave` curve, everything at rest at 1000 ms. The last frame is the app icon's mark at
-1.5× on the night room, with the lamp's glow.
+120 ms, the lamp rises over 680 ms from 170 ms on the `standard` curve, the glow's broad outer veil
+swells over 780 ms from 220 ms and its warm core over 700 ms from 300 ms (both the `wave` curve; the
+stagger makes the glow bloom and settle rather than fade flat), everything at rest at 1000 ms. The last
+frame is the app icon's mark at 1.5× on the night room, with the lamp's glow: two monochrome radial
+layers, a broad low-opacity veil (radius 86, stops 0.24 / 0.19 / 0.11 / 0.04 / 0.01 / 0 at 0, 0.2,
+0.45, 0.7, 0.88, 1) and a warm core (radius 40, 0.40 / 0.26 / 0.10 / 0.02 / 0 at 0, 0.25, 0.55, 0.8,
+1), both centred on the lamp's sun `(144, 134.6)` in the 288 dp canvas and both reaching zero before
+the 192 dp circle mask's edge (the top edge is 86.6 dp away), so the mask never clips the halo and no
+ring shows; `render-assets.mjs` draws the same layers into `drawable-*/splash.png`.
 
 **The launcher theme must not be translucent.** `LauncherTheme` extends `Theme.Material.NoActionBar` and
 sets `android:windowIsTranslucent=false` in both `res/values/themes.xml` and `res/values-v31/themes.xml`
