@@ -28,11 +28,11 @@
 import FeatureIntroSheet from '~/components/shell/FeatureIntroSheet.vue'
 import PageReveal from '~/components/shell/PageReveal.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
-import { currentFeatureIntroId, featureIntroActionTarget, featureIntroCopy } from '~/copy/featureIntro'
+import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
-import { featureIntroEligible } from '~/utils/featureIntro'
+import { featureIntroEligible, nextFeatureIntro } from '~/utils/featureIntro'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 
 const { t, locale } = useI18n()
@@ -49,18 +49,22 @@ useShelfPreload()
 const whatsNew = useWhatsNew()
 const screen = computed(() => String(route.meta.screen ?? 'home'))
 const pushed = computed(() => Boolean(route.meta.pushed))
-// The one-time feature intro (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once for this member and
-// device on Home, once the session and Home's Library are ready, only for a fully set up member (at least one Book
-// in her Library) whose account is at least a day old, not over a launch shortcut (route query) and never while
-// What's new (manual only, from Settings) or any other sheet is on screen. A new intro id is unseen once even where
-// an older intro id is already set. A missing or invalid account date fails closed.
+// The one-time feature intros (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once per intro id for this
+// member and device on Home, once the session and Home's Library are ready, only for a fully set up member (at least
+// one Book in her Library) whose account is at least a day old, not over a launch shortcut (route query) and never
+// while What's new (manual only, from Settings) or any other sheet is on screen. Home's intros queue in release order
+// (the reading-stats intro first, then Customization): only the first unseen one opens, and a dismissal or action
+// holds the rest until the next launch so two sheets never chain in one visit. A new intro id is unseen once even
+// where an older intro id is already set. A missing or invalid account date fails closed.
 const featureIntro = useFeatureIntro()
 const modalShown = useModalShown()
 const introOpen = ref(false)
 const introChecked = ref(false)
 const memberId = computed(() => session.member?.id ?? null)
 const hasBooks = computed(() => library.wantToRead.length + library.reading.length + library.finished.length > 0)
-const featureIntroDef = computed(() => featureIntroCopy(t))
+const activeIntroId = ref<FeatureIntroId | null>(null)
+const introHandledFor = ref<string | null>(null)
+const featureIntroDef = computed(() => (activeIntroId.value ? featureIntroCopy(t, activeIntroId.value) : null))
 const onHome = computed(() => screen.value === 'home' && !pushed.value)
 const launchQuiet = computed(() => Object.keys(route.query).length === 0)
 // A launch shortcut (`/?search=1`, `/?progress=1`) strips its query at once (useLaunch); remember that it asked for
@@ -96,18 +100,28 @@ watch(
   ],
   ([id, home, quiet, shortcut, searchOpen, loaded, anyBooks, whatsNewOpen, modal, checked, alreadyOpen, eligible]) => {
     if (alreadyOpen || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || !anyBooks || !eligible || whatsNewOpen || modal) return
-    if (!featureIntro.beenSeen(currentFeatureIntroId, id)) introOpen.value = true
+    if (introHandledFor.value === id) return
+    const next = nextFeatureIntro(
+      homeFeatureIntroOrder.map((introId) => ({ id: introId, eligible })),
+      (introId) => featureIntro.beenSeen(introId, id),
+    )
+    if (!next) return
+    activeIntroId.value = next
+    introOpen.value = true
   },
   { immediate: true },
 )
 function dismissFeatureIntro() {
   if (!memberId.value) return
-  featureIntro.markSeen(currentFeatureIntroId, memberId.value)
+  if (activeIntroId.value) featureIntro.markSeen(activeIntroId.value, memberId.value)
+  introHandledFor.value = memberId.value
   introOpen.value = false
 }
-function openReadingGoal() {
+function followFeatureIntro() {
+  if (!activeIntroId.value) return
+  const target = featureIntroActionTarget(activeIntroId.value)
   dismissFeatureIntro()
-  void navigateTo(featureIntroActionTarget())
+  void navigateTo(target)
 }
 // A tab's own button beside the avatar (`headerAction` in its page meta: the Friends tab's People).
 const headerAction = computed(
@@ -165,7 +179,7 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     <BookProgressSheet />
     <BookAbandonSheet />
     <ShellWhatsNewSheet />
-    <FeatureIntroSheet v-if="memberId" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="openReadingGoal" />
+    <FeatureIntroSheet v-if="memberId && featureIntroDef" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="followFeatureIntro" />
   </div>
 </template>
 

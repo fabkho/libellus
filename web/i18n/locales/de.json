@@ -3028,6 +3028,26 @@
         "title": "Leseziele für Tag, Woche und Jahr",
         "text": "Lege unter Einstellungen → Konto optional Seiten pro Tag, Seiten pro Woche und Bücher pro Jahr fest. Die Startseite zeigt dann, wie weit du noch entfernt bist."
       }
+    },
+    "customization": {
+      "eyebrow": "Drei Tipps",
+      "title": "Gut zu wissen",
+      "close": "Tipps schließen",
+      "action": "Bring mich hin",
+      "tips": {
+        "look": {
+          "title": "Akzentfarbe und Glas",
+          "text": "Wähle eine Akzentfarbe oder eine eigene und stelle ein, wie viel Glas die schwebenden Leisten durchscheinen lassen: Stark, Mittel oder Aus."
+        },
+        "reading": {
+          "title": "Lesekarten und Buchtitel",
+          "text": "Wähle für deine aktuellen Bücher Akkordeon oder Tiefe und Buchtitel mit oder ohne Serifen."
+        },
+        "device": {
+          "title": "Nur auf diesem Gerät",
+          "text": "Alle Änderungen bleiben auf diesem Gerät. Du kannst sie jederzeit auf Standard zurücksetzen."
+        }
+      }
     }
   },
   "comics": {

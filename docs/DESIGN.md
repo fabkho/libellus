@@ -287,7 +287,7 @@ medium only inside a feed sentence (a feed row, Home's friends rows and its requ
   title and a short intro. **Friends** holds Your friends, People, the follow link, Privacy and the
   Friends-tab switch; **Share** holds Reading page, Book links and Profile links; **Account** holds
   Photo, Name, Language, Ebooks, Import books, Install app, Check for new version and Contact;
-  **Customization** (every signed-in member, no intro) holds the moon/sun theme pill at the top right,
+  **Customization** (every signed-in member; the page has no intro of its own, and the one-time "Good to know" sheet on Home introduces it) holds the moon/sun theme pill at the top right,
   Accent colour, Glass, Reading cards as a section label above one framed card with its `UiIconSegments` row and a live
   read-only gallery preview aligned to the switch edges, matching Home's effective layout (no preview heading, count, caption or divider), and Book titles on its own
   pushed page from Settings; Reset to defaults removes all device keys.

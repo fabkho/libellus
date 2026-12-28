@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FEATURE_INTRO_MIN_ACCOUNT_AGE_MS, featureIntroEligible } from '@/utils/featureIntro'
+import { FEATURE_INTRO_MIN_ACCOUNT_AGE_MS, featureIntroEligible, nextFeatureIntro } from '@/utils/featureIntro'
 
 /**
- * Feature intro eligibility (docs/parity.md, "Feature intro on Home"): a fully
- * set up member (at least one Book in her Library, in any Status) whose account
- * is at least a day old. Missing or invalid account dates fail closed.
+ * Feature intro eligibility and ordering (docs/parity.md, "Feature intros on Home"): a fully
+ * set up member (at least one Book in her Library, in any Status) whose account is at least a
+ * day old sees Home's intros in release order, one unseen id at a time. Missing or invalid
+ * account dates fail closed.
  */
 
 const NOW = Date.parse('2026-12-27T12:00:00Z')
@@ -35,5 +36,34 @@ describe('feature intro eligibility', () => {
     const old = '2020-01-01T00:00:00Z'
     expect(featureIntroEligible({ createdAt: old, hasBooks: true })).toBe(true)
     expect(featureIntroEligible({ createdAt: ago(23 * HOUR), now: NOW, hasBooks: true })).toBe(false)
+  })
+})
+
+describe('the Home intro queue', () => {
+  const candidates = [
+    { id: 'home-reading-stats-goal-2026-12', eligible: true },
+    { id: 'home-customization-2026-12', eligible: true },
+  ] as const
+
+  it('picks the first eligible unseen intro in release order', () => {
+    const seen = new Set<string>()
+    expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBe('home-reading-stats-goal-2026-12')
+    seen.add('home-reading-stats-goal-2026-12')
+    expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBe('home-customization-2026-12')
+    seen.add('home-customization-2026-12')
+    expect(nextFeatureIntro(candidates, (id) => seen.has(id))).toBeNull()
+  })
+
+  it('keeps an ineligible intro out of the queue without hiding a later eligible one', () => {
+    expect(
+      nextFeatureIntro(
+        [
+          { id: 'old', eligible: false },
+          { id: 'new', eligible: true },
+        ],
+        () => false,
+      ),
+    ).toBe('new')
+    expect(nextFeatureIntro(candidates.map((candidate) => ({ ...candidate, eligible: false })), () => false)).toBeNull()
   })
 })
