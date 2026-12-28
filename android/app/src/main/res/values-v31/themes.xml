@@ -4,8 +4,8 @@
      (windowIsTranslucent=false): a translucent launcher window makes Android 12+ suppress the system
      splash screen and its animated icon altogether. The system allows an icon animation of 1000 ms at
      most; from Android 13 it reads the length from the animation itself and ignores
-     windowSplashScreenAnimationDuration, which is set for 12 and here matches this candidate's 700 ms
-     total (the 17701 baseline used 1000 ms). -->
+     windowSplashScreenAnimationDuration, which is set for 12 and here matches the current baseline's 700 ms
+     total (the 17701 predecessor used 1000 ms). -->
 <resources>
     <style name="LauncherTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
