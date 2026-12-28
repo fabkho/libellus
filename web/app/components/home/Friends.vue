@@ -112,7 +112,7 @@ async function openLikers(item: RecentLike) {
 
 <template>
   <UiReveal :show="friends.length > 0 || !!card || !!request || !!likes.recent?.length">
-    <section data-testid="home.friends">
+    <section data-testid="home.friends" data-page-reveal-item>
       <div class="flex h-(--size-touch) items-center">
         <h2>
           <NuxtLink to="/friends" class="eyebrow flex h-(--size-touch) items-center gap-xs" data-testid="home.friendsTitle">

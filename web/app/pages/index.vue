@@ -99,7 +99,7 @@ watch(
     <HomeImportOffer />
 
     <section data-testid="home.reading">
-      <div class="flex h-(--size-touch) items-center justify-between">
+      <div class="flex h-(--size-touch) items-center justify-between" data-page-reveal-item>
         <h2 class="eyebrow">{{ t('home.reading') }}</h2>
         <!-- Nothing being read: the count would only say 0 above the line that says so. -->
         <span v-if="reading.length" class="eyebrow text-ink-faint" data-testid="home.readingCount">{{ reading.length }}</span>
@@ -119,11 +119,12 @@ watch(
           :eager="index < 3"
           :friends="friendsReading[entry.book.id]"
           read-together
+          data-page-reveal-item
           @together="togetherFor"
         />
       </UiListMotion>
       <Transition name="after-leave">
-        <p v-if="!reading.length" class="text-subhead text-ink-muted" data-testid="home.readingEmpty">{{ t('home.readingEmpty') }}</p>
+        <p v-if="!reading.length" class="text-subhead text-ink-muted" data-testid="home.readingEmpty" data-page-reveal-item>{{ t('home.readingEmpty') }}</p>
       </Transition>
     </section>
 

@@ -326,14 +326,14 @@ html[data-glass='off'] *::after {
 }
 
 /* The first-load page entrance (components/shell/PageReveal.vue,
-   docs/MOTION.md, Page entrance): a page's top-level blocks fade in and rise
-   the last `xs` over `standard` on the `standard` curve, each a half `instant`
-   behind the one before (the component caps the step at six). The component
-   marks the wrapper with `data-moving` while it runs and removes the class
-   when it lands; Reduce Motion never tags the blocks. */
+   docs/MOTION.md, Page entrance): a page's marked units and top-level blocks
+   fade in and rise the last `xs` over `standard` on the `standard` curve. The
+   component sets `--page-reveal-delay` per item from the motion tokens (a 60 ms
+   step, capped at ten), carries `data-moving` on the wrapper while any run and
+   removes the class when it lands; Reduce Motion never tags the items. */
 .page-reveal-block {
   animation: page-reveal var(--duration-standard) var(--ease-standard) both;
-  animation-delay: calc(var(--page-reveal-index, 0) * var(--duration-instant) * 0.5);
+  animation-delay: var(--page-reveal-delay, 0ms);
 }
 @keyframes page-reveal {
   from {
@@ -341,7 +341,11 @@ html[data-glass='off'] *::after {
     transform: translateY(var(--spacing-xs));
   }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .page-reveal-block {
+    animation-delay: 0ms !important;
+  }
+}
 @layer base {
   /* Native parts — scroll bars, the date picker, autofill — in the room's own
      colours: light by day, dark by night, the phone deciding until she does

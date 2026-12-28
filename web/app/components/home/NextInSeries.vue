@@ -60,7 +60,7 @@ watch(
 
 <template>
   <UiReveal :show="shown.length > 0 || hidden > 0">
-    <section data-testid="home.nextInSeries">
+    <section data-testid="home.nextInSeries" data-page-reveal-item>
       <div class="flex h-(--size-touch) items-center justify-between">
         <h2 class="eyebrow">{{ t('series.next') }}</h2>
         <UiSeeAll
