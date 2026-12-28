@@ -2,13 +2,8 @@ import { defineNuxtModule } from 'nuxt/kit'
 
 /**
  * Preload hints for what the first paint needs but the entry's static import
- * graph does not name (docs/perf/bundle.md F7, docs/perf/client-1-startup.md F-14):
+ * graph does not name (docs/perf/client-1-startup.md F-14):
  *
- * - the default locale's messages chunk: @nuxtjs/i18n emits each locale as its
- *   own dynamic-import chunk and marks them `preload: false` (de.json is never
- *   preloaded). Its chunk is added to the entry's imports and marked preload so
- *   the static HTML (and the router's dependency graph) preloads only the
- *   active default locale, saving the dynamic import's first-paint RTT;
  * - the Latin faces the first screen draws (Geist 300/400/500, Geist Mono
  *   400/500, Newsreader 500; Geist 600 and Newsreader 400/italic stay on the
  *   screens that use them): Vite emits hashed woff2 URLs, `pwa.workbox`
@@ -16,8 +11,12 @@ import { defineNuxtModule } from 'nuxt/kit'
  *   is marked preload and added to the entry's imports so the static HTML gets
  *   `<link rel="preload" as="font" type="font/woff2" crossorigin>`.
  *
- * Runs in `modules:done` after @nuxtjs/i18n so its manifest hook (which clears
- * the locale chunks' preload flag) has already run.
+ * The messages chunk is deliberately NOT preloaded: the static HTML is built
+ * before the phone's language is known, so preloading `en` would download
+ * English on a German phone and break the only-active-language rule. The
+ * active locale's messages stay a lazy dynamic import.
+ *
+ * Runs in `modules:done` so all modules' manifest hooks have registered first.
  */
 export const preloadHints = defineNuxtModule({
   meta: { name: 'libellus-preload-hints' },
@@ -27,21 +26,16 @@ export const preloadHints = defineNuxtModule({
         const entry = Object.values(manifest).find((chunk) => chunk.isEntry)
         if (!entry) return
         entry.imports ??= []
-        const add = (key: string, preload: boolean) => {
+        const add = (key: string) => {
           const chunk = manifest[key]
           if (!chunk) return
-          chunk.preload = preload
-          if (preload && !entry.imports!.includes(key)) entry.imports!.push(key)
+          chunk.preload = true
+          if (!entry.imports!.includes(key)) entry.imports!.push(key)
         }
-
-        const i18n = (nuxt.options as { i18n?: { defaultLocale?: string } }).i18n
-        const locale = i18n?.defaultLocale ?? 'en'
-        const messagesKey = Object.keys(manifest).find((key) => new RegExp(`(?:^|/)i18n/locales/${locale}\\.json$`).test(key))
-        if (messagesKey) add(messagesKey, true)
 
         const criticalFont = /^(?:geist-latin-(?:300|400|500)|geist-mono-latin-(?:400|500)|newsreader-latin-500)-normal\.[^.]+\.woff2$/
         for (const key of Object.keys(manifest)) {
-          if (criticalFont.test(key)) add(key, true)
+          if (criticalFont.test(key)) add(key)
         }
       })
     })

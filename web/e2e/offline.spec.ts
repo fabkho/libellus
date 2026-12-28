@@ -62,6 +62,12 @@ test('offline the actions that need the connection say so, search finds her own 
   await expect(page.getByTestId('book.title')).toHaveText(runTitle('Halls of Tide'))
   await page.goBack()
   await expect(page.getByTestId('library.entryTitle')).toHaveText(runTitle('Halls of Tide'))
+  // Search is lazy-mounted on first open; warm its chunks online before the connection goes,
+  // as the installed app's service worker precache would have them.
+  await page.getByTestId('shell.tab.search').click()
+  await expect(page.getByTestId('search.query')).toBeVisible()
+  await page.getByTestId('search.cancel').click()
+  await expect(page.getByTestId('search.overlay')).toBeHidden()
 
   // No connection from here on, and no reload: what the screens say while the device has none.
   await page.context().setOffline(true)
