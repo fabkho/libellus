@@ -338,6 +338,12 @@ test('a read begun today has no Add day, and its row opens Today\'s sheet', asyn
 
 test('offline, Remove waits (the log drops the day at once) and her progress follows after the sync', async ({ page }) => {
   const { session } = await reader(page)
+  // The progress sheet is lazy-mounted; warm its chunks online before the connection goes,
+  // as the installed app's service worker precache would have them.
+  await openRow(page, 1)
+  await page.getByTestId('progress.cancel').click()
+  await expect(page.getByTestId('progress')).toBeHidden()
+
   // The book page is open with its days; the connection goes.
   await page.context().setOffline(true)
   await openRow(page, 1)
