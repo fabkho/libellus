@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.1](https://github.com/fabkho/libellus/compare/v1.78.0...v1.78.1) (2026-12-28)
+
+
+### Fixes
+
+* **home:** keep the page entrance marker across Vue class patches ([#807](https://github.com/fabkho/libellus/issues/807)) ([2686ceb](https://github.com/fabkho/libellus/commit/2686ceb384183aa0e1f889eabbf365b32d54964e))
+
 ## [1.78.0](https://github.com/fabkho/libellus/compare/v1.77.1...v1.78.0) (2026-12-28)
 
 
