@@ -31,7 +31,6 @@ function options<T extends string>(kind: string, values: readonly T[]) {
   return computed(() => values.map(value => ({ value, label: t(`customization.${kind}Option.${value}`) })))
 }
 const glassOptions = options('glass', GLASS_LEVELS)
-const layoutOptions = computed(() => READING_LAYOUTS.map(value => ({ value, icon: value as IconName, label: t(`customization.readingLayoutOption.${value}`) })))
 const titleOptions = options('titles', BOOK_TITLE_FONTS)
 
 function reset() {

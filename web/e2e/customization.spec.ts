@@ -78,6 +78,8 @@ test('a member sees and changes Customization on this device, and Reset restores
     }
     const preview = root.getByTestId('customization.preview')
     await expect(preview).toBeVisible()
+    await expect(preview.getByRole('heading')).toHaveCount(0)
+    await expect(root.getByRole('heading', { level: 2, name: en.customization.readingLayout, exact: true }).locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-testid', 'customization.preview')
     await expect(preview.getByTestId('customization.readingHeading')).toHaveCount(0)
     await expect(preview.getByTestId('customization.readingCount')).toHaveCount(0)
     await expect(preview.getByTestId('customization.previewLabel')).toHaveCount(0)
