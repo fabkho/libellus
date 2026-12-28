@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { clothOf, glowOf } from '#layers/ui/app/utils/cloth'
 import type { LibraryEntry } from '~/data/library'
-import { pageCountOf, progressOf, progressReachedEnd } from '~/data/progress'
+import { pageCountOf, progressOf, progressPercentOf } from '~/data/progress'
 import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { FriendsGroup } from '~/utils/friendsNames'
 
@@ -20,9 +20,12 @@ const picker = useTemplateRef<HTMLDivElement>('picker')
 const dots = computed(() => props.layout === 'depth' || props.entries.length > 3)
 const books = computed(() => props.entries.map((entry, index) => {
   const { title, coverColors } = entry.book
+  const progress = progressOf(entry.latestSession)
+  const total = pageCountOf(entry)
+  const percent = progressPercentOf(progress, total)
   return {
     entry, index,
-    finished: progressReachedEnd(progressOf(entry.latestSession), pageCountOf(entry)),
+    percent: percent === null ? null : t('book.progress.percent', { percent }),
     label: t('home.readingPosition', { title, position: index + 1, count: props.entries.length }),
     tint: coverColors ? `rgb(${glowOf(coverColors).a})` : `var(--color-cloth${clothOf(title)})`,
   }
@@ -94,7 +97,7 @@ watch(active, index => {
       @click.capture="click" @dragstart.prevent @wheel="wheel"
     >
       <div
-        v-for="{ entry, index, label, finished, style } in visible" :key="entry.id"
+        v-for="{ entry, index, label, percent, style } in visible" :key="entry.id"
         class="book" :style="style" :data-long="entry.book.title.length > 10 || undefined"
       >
         <div class="jacket">
@@ -103,7 +106,7 @@ watch(active, index => {
             :scope="scope" :preview="preview" :eager="index === active" read-together @together="emit('together', $event)"
           />
           <span v-if="layout === 'accordion'" class="rules" aria-hidden="true">
-            <span v-if="finished" class="end figures text-meta">{{ t('book.progress.percent', { percent: 100 }) }}</span>
+            <span v-if="percent" class="end figures text-meta" :data-testid="`${scope}.spinePercent`">{{ percent }}</span>
           </span>
         </div>
         <button
@@ -243,7 +246,9 @@ watch(active, index => {
 .rules .end {
   position: absolute;
   inset: auto 0 var(--spacing-bar);
-  color: var(--color-cloth-ink);
+  display: block;
+  color: var(--color-ink-faint);
+  line-height: 1;
   text-align: center;
   opacity: clamp(0, 1 - var(--open) * 4, 1);
 }
@@ -277,6 +282,7 @@ watch(active, index => {
 }
 .accordion :deep(.pct) {
   color: color-mix(in srgb, var(--color-cloth-ink) calc(100% * var(--closed)), var(--color-ink));
+  opacity: clamp(0, var(--open) * 4 - 1, 1);
   transform: translate(calc((var(--spine) / 2 - var(--start) - 50%) * var(--closed) + var(--lift)))
     scale(calc(1 - 0.46 * var(--closed)));
 }
@@ -294,6 +300,11 @@ watch(active, index => {
   perspective: 200cqw;
   --peek: var(--spacing-xl);
   --edge: var(--peek);
+}
+/* On the raised preview surface, the deep black page shadow reads as a cut-out block;
+   a softer stage-tinted shadow keeps the depth while fitting the card behind it. */
+.gallery.preview.depth :deep(.face) {
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--color-surface-stage) 24%, transparent);
 }
 @container (min-width: 19rem) {
   .depth[data-pair] .stage { --edge: var(--spacing-bar); }
