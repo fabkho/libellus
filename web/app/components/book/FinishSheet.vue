@@ -22,12 +22,10 @@ const { relativeDay } = useDays()
 const reading = useReadingStore()
 // Starting, finishing and DNF work offline too: they wait to sync (#93).
 
-const open = computed({
-  get: () => reading.finishing !== null,
-  set: (value) => {
-    if (!value) reading.closeFinish()
-  },
-})
+const open = useOpenOnMount(
+  () => reading.finishing !== null,
+  () => reading.closeFinish(),
+)
 
 // Kept while the sheet slides away, so it does not empty mid-exit.
 const entry = ref(reading.finishing)

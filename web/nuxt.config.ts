@@ -11,6 +11,7 @@ import { REALTIME_CLIENT, REALTIME_STUB } from './realtime.config'
 import { entryGuard } from './entry-guard.config'
 import { comicAssets, comicChunkFileName } from './comic.assets'
 import { comicAssetsModule, comicSwDefine } from './comic.build'
+import { preloadHints } from './preload.config'
 
 // The browser chrome, the installed app's status bar and its splash take their
 // colour from the same token source as the CSS: the room's surface, per theme.
@@ -115,7 +116,7 @@ export default defineNuxtConfig({
       }
     },
   },
-  modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard, comicAssetsModule],
+  modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard, comicAssetsModule, preloadHints],
   // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): `nuxt dev` only, never in a
   // build (both modules also do nothing outside dev, and `$development` keeps them out of the
   // generate run altogether), and not in the Playwright run, where the DevTools are off and an

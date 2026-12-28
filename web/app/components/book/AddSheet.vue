@@ -16,12 +16,10 @@ const library = useLibraryStore()
 // result (its Cover still to resolve) or a Manual book says "Offline" (#15).
 const online = useOnline()
 
-const open = computed({
-  get: () => library.adding !== null,
-  set: (value) => {
-    if (!value) library.closeAdd()
-  },
-})
+const open = useOpenOnMount(
+  () => library.adding !== null,
+  () => library.closeAdd(),
+)
 
 // Kept while the sheet slides away, so it does not empty mid-exit.
 const book = ref(library.adding)

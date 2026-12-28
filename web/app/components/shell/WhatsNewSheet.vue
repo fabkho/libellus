@@ -4,7 +4,13 @@
 // Settings → Version · What's new. Done or any
 // other way out of a sheet closes it; nothing in it writes.
 const { t } = useI18n()
-const { notes, minor, open } = useWhatsNew()
+const { notes, minor, open: openState } = useWhatsNew()
+const open = useOpenOnMount(
+  () => openState.value,
+  () => {
+    openState.value = false
+  },
+)
 </script>
 
 <template>

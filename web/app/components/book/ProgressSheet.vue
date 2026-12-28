@@ -40,12 +40,10 @@ const online = useOnline()
 // Saving works offline too: it waits to sync (#93).
 const text = useProgressText()
 
-const open = computed({
-  get: () => reading.progressing !== null,
-  set: (value) => {
-    if (!value) reading.closeProgress()
-  },
-})
+const open = useOpenOnMount(
+  () => reading.progressing !== null,
+  () => reading.closeProgress(),
+)
 
 // Kept while the sheet slides away, so it does not empty mid-exit.
 const entry = ref(reading.progressing)

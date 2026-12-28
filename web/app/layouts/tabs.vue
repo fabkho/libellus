@@ -25,11 +25,12 @@
 //
 // `main`, with the header in it, is the page (`data-flight="page"`): what fades when a
 // cover flies into a book page and back (ShellBookFlight, docs/MOTION.md).
-import FeatureIntroSheet from '~/components/shell/FeatureIntroSheet.vue'
 import PageReveal from '~/components/shell/PageReveal.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
 import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
 import { useLibraryStore } from '~/stores/library'
+import { useManualStore } from '~/stores/manual'
+import { useReadingStore } from '~/stores/reading'
 import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
 import { featureIntroEligible, nextFeatureIntro } from '~/utils/featureIntro'
@@ -39,6 +40,8 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const session = useSessionStore()
 const library = useLibraryStore()
+const manual = useManualStore()
+const reading = useReadingStore()
 const search = useSearchStore()
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
 useLaunch()
@@ -47,6 +50,16 @@ useShelfPreload()
 // What's new sheet state (composables/useWhatsNew.ts): manual only from Settings · What's new. Its open state
 // stays a safety guard so the feature intro never shares the screen with it.
 const whatsNew = useWhatsNew()
+// The search palette and the sheets are mounted lazily on their first open (Lazy* below), once and for the session: the
+// first render of Home fetches none of them, and once opened a closed sheet stays mounted for its leave and next open.
+const searchMounted = useMountedOnce(() => search.isOpen)
+const addMounted = useMountedOnce(() => library.adding)
+const manualMounted = useMountedOnce(() => manual.isOpen)
+const startMounted = useMountedOnce(() => reading.starting)
+const finishMounted = useMountedOnce(() => reading.finishing)
+const progressMounted = useMountedOnce(() => reading.progressing)
+const abandonMounted = useMountedOnce(() => reading.abandoning)
+const whatsNewMounted = useMountedOnce(() => whatsNew.open.value)
 const screen = computed(() => String(route.meta.screen ?? 'home'))
 const pushed = computed(() => Boolean(route.meta.pushed))
 // The one-time feature intros (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once per intro id for this
@@ -59,6 +72,8 @@ const pushed = computed(() => Boolean(route.meta.pushed))
 const featureIntro = useFeatureIntro()
 const modalShown = useModalShown()
 const introOpen = ref(false)
+const introOpening = ref(false)
+const introMounted = ref(false)
 const introChecked = ref(false)
 const memberId = computed(() => session.member?.id ?? null)
 const hasBooks = computed(() => library.wantToRead.length + library.reading.length + library.finished.length > 0)
@@ -99,7 +114,7 @@ watch(
     () => featureIntroEligible({ createdAt: session.member?.createdAt, hasBooks: hasBooks.value }),
   ],
   ([id, home, quiet, shortcut, searchOpen, loaded, anyBooks, whatsNewOpen, modal, checked, alreadyOpen, eligible]) => {
-    if (alreadyOpen || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || !anyBooks || !eligible || whatsNewOpen || modal) return
+    if (alreadyOpen || introOpening.value || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || !anyBooks || !eligible || whatsNewOpen || modal) return
     if (introHandledFor.value === id) return
     const next = nextFeatureIntro(
       homeFeatureIntroOrder.map((introId) => ({ id: introId, eligible })),
@@ -107,7 +122,12 @@ watch(
     )
     if (!next) return
     activeIntroId.value = next
-    introOpen.value = true
+    introMounted.value = true
+    introOpening.value = true
+    void nextTick(() => {
+      introOpening.value = false
+      if (activeIntroId.value === next) introOpen.value = true
+    })
   },
   { immediate: true },
 )
@@ -175,15 +195,15 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     <ShellBookFlight />
     <ShellTabBar />
     <ShellImportStatus />
-    <ShellSearchOverlay><SearchResults /></ShellSearchOverlay>
-    <BookAddSheet />
-    <BookManualSheet />
-    <BookStartSheet />
-    <BookFinishSheet />
-    <BookProgressSheet />
-    <BookAbandonSheet />
-    <ShellWhatsNewSheet />
-    <FeatureIntroSheet v-if="memberId && featureIntroDef" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="followFeatureIntro" />
+    <LazyShellSearchSurface v-if="searchMounted" />
+    <LazyBookAddSheet v-if="addMounted" />
+    <LazyBookManualSheet v-if="manualMounted" />
+    <LazyBookStartSheet v-if="startMounted" />
+    <LazyBookFinishSheet v-if="finishMounted" />
+    <LazyBookProgressSheet v-if="progressMounted" />
+    <LazyBookAbandonSheet v-if="abandonMounted" />
+    <LazyShellWhatsNewSheet v-if="whatsNewMounted" />
+    <LazyShellFeatureIntroSheet v-if="introMounted && memberId && featureIntroDef" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="followFeatureIntro" />
   </div>
 </template>
 
