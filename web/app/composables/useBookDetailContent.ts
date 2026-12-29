@@ -63,10 +63,6 @@ export interface BookDetailHost {
   openOptions: () => void
   openCollections: () => void
 }
-
-// Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
-const coverHosts = { ...useCoverHosts(), proxy: false }
-
 export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const { t, locale } = useI18n()
   const books = useBookStore()

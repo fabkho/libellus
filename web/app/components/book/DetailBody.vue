@@ -9,6 +9,8 @@
 // coordinate box stay the same.
 import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
+// Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
+const coverHosts = { ...useCoverHosts(), proxy: false }
 
 const props = withDefaults(
   defineProps<{
