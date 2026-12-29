@@ -7,6 +7,8 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
 ## Commands (from `web/`)
 - `pnpm dev` — http://localhost:3020. Needs `.env` (copy `.env.example`) and `supabase start` in the
   repo root (the libellus stack, ports 553xx).
+
+- Phone preview of the real app on the owner's phone (seeded, logged-in dev member, LAN URL): `../docs/DEVELOPMENT.md`, "Phone preview of the real app". QR always in an Orca tab and the reply.
 - `pnpm test` — Vitest data-layer suite against the local stack. No mocks.
 - `pnpm test:unit` — Vitest without the Supabase stack (`vitest.unit.config.ts`), for pure/source-contract
   and jsdom tests: `pnpm test:unit tests/book-status.test.ts` (bare `pnpm test:unit` runs only the non-stack suite). `pnpm test` always needs the stack.

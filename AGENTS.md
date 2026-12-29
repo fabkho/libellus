@@ -2,6 +2,8 @@
 
 Web app rules: `web/AGENTS.md`.
 
+Phone preview of the real app: `docs/DEVELOPMENT.md`, "Phone preview of the real app" (seeded LAN dev server, logged in, QR in Orca tab + reply).
+
 ## Where documentation goes
 
 - **README.md is for people who find the repository**: what Libellus is, what it does with data (one line per service, processor table), how to run it in short. No setup/config/operator notes (env vars, secrets, DSNs, tokens, dashboards, workflow jobs, scrubber/watchdog).
