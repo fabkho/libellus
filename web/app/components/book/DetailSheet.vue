@@ -19,10 +19,11 @@
 // watchers. The body is keyed by the request id: an edition change replaces the
 // address of the same request without remounting the body; a different Book
 // gets a fresh request and body.
-import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
+import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
 import type { BookOpen } from '~/utils/bookSheet'
 import type { BookSheetLight } from '~/utils/bookSheetCompact'
 
@@ -72,12 +73,53 @@ onMounted(async () => {
   if (!everOpened) emit('afterLeave')
 })
 
-const body = useTemplateRef<BookDetailHost>('body')
+interface SheetBodyHost extends BookDetailHost {
+  bookId?: string | null
+  volumeData?: ShelfVolumeData | null
+}
+
+const body = useTemplateRef<SheetBodyHost>('body')
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
 const panelEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
 const depth = useModalDepth()
+
+/**
+ * The measured shelf flight (M2): conditional enter/leave hooks on the base
+ * sheet, the live 3D volume switch in the body hero, and a 2D short fade for
+ * every fallback. Ordinary 2D origins keep the base sheet's own rise/leave.
+ */
+const shelfMotion = computed(() => usesShelfFlightMotion(current.value))
+const {
+  volume: volumeHero,
+  enter: onSheetEnter,
+  leave: onSheetLeave,
+  setFace: onVolumeFace,
+  abort: abortFlight,
+  settle: settleFlight,
+  dispose: disposeFlight,
+} = useShelfBookFlight({
+  request: () => current.value,
+  open: () => sheetOpen.value,
+  bookId: () => body.value?.bookId ?? null,
+  volumeData: () => body.value?.volumeData ?? null,
+  heroAnchor: () => bodyEl.value?.querySelector<HTMLElement>('[data-testid="book.sheet.heroAnchor"]') ?? null,
+  heroCover: () => bodyEl.value?.querySelector<HTMLElement>('[data-testid="book.cover"]') ?? null,
+  liveVolume: () => bodyEl.value?.querySelector<HTMLElement>('[data-testid="book.cover"] [data-testid="book.volume"]') ?? null,
+})
+watch(
+  () => current.value?.key,
+  (key, before) => {
+    if (key && before && key !== before) abortFlight('edition-changed')
+  },
+)
+watch(
+  () => current.value?.id,
+  (id, before) => {
+    if (id && before && id !== before) abortFlight('target-changed')
+  },
+)
 const ownDepth = ref(depth.value + 1)
 /** A layer above this Book host (a child sheet, confirm or reader) still shown: edition change waits only for these. */
 const layersAbove = computed(() => depth.value > ownDepth.value)
@@ -153,12 +195,14 @@ function onReplaceKey(key: string) {
 }
 
 function onAfterLeave() {
+  settleFlight()
   panelEl.value = null
   bodyEl.value = null
   headerEl.value = null
   coverLight.value = null
   emit('afterLeave')
 }
+onBeforeUnmount(() => disposeFlight())
 </script>
 
 <template>
@@ -172,6 +216,8 @@ function onAfterLeave() {
     header-mode="fixed"
     size="full"
     :layer-href="current.href"
+    :enter="shelfMotion ? onSheetEnter : undefined"
+    :leave="shelfMotion ? onSheetLeave : undefined"
     @ready="onReady"
     @after-leave="onAfterLeave"
   >
@@ -207,6 +253,8 @@ function onAfterLeave() {
         frame="sheet"
         :scroll-root="bodyEl"
         :layers-above="layersAbove"
+        :volume="volumeHero"
+        @volume-face="onVolumeFace"
         @replace-key="onReplaceKey"
         @removed="close"
         @title-change="title = $event"
@@ -339,5 +387,137 @@ function onAfterLeave() {
 }
 .book-sheet-surface :deep([data-testid='book.missing']) {
   padding-bottom: calc(var(--spacing-xxl) + var(--safe-area-bottom, 0px));
+}
+</style>
+
+<style>
+/* Unscoped: the measured flight layer and its clone volume are built by
+   useShelfBookFlight outside the transformed sheet; fixed over the panel and
+   under the scanner, marked moving only while the clock runs. */
+.shelf-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  contain: layout paint;
+  pointer-events: none;
+}
+.shelf-flight-layer:empty {
+  display: none;
+}
+.shelf-flight-clone {
+  position: fixed;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.shelf-flight-volume {
+  --volume-thickness: var(--spacing-sm);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 900px;
+}
+.shelf-flight-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+}
+.shelf-flight-book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--volume-tilt, 0deg)) rotateY(var(--volume-turn, 0deg));
+}
+.shelf-flight-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-cover-lg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.shelf-flight-front {
+  transform: translateZ(calc(var(--volume-thickness) / 2));
+  background-color: var(--volume-cloth);
+}
+.shelf-flight-back {
+  transform: rotateY(180deg) translateZ(calc(var(--volume-thickness) / 2));
+  background-color: var(--volume-cloth);
+  color: var(--color-cloth-ink);
+}
+.shelf-flight-spine,
+.shelf-flight-pageEdge {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: var(--volume-thickness);
+  height: 100%;
+  border-radius: var(--radius-cover-sm);
+}
+.shelf-flight-spine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%) rotateY(-90deg) translateZ(calc(var(--volume-width, 160px) / 2));
+  background-color: color-mix(in srgb, var(--volume-cloth) 78%, var(--color-ink));
+  color: var(--color-cloth-ink);
+}
+.shelf-flight-pageEdge {
+  transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--volume-width, 160px) / 2));
+  background-color: var(--color-surface-raised);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-ink-faint) 36%, transparent) 0 var(--stroke-hairline),
+    transparent var(--stroke-hairline) var(--spacing-xxs)
+  );
+}
+.shelf-flight-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shelf-flight-cloth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  width: 100%;
+  height: 100%;
+  padding: var(--spacing-sm);
+  color: var(--color-cloth-ink);
+}
+.shelf-flight-cloth--front {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.shelf-flight-cloth--back {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+}
+.shelf-flight-spine-title {
+  writing-mode: vertical-rl;
+  max-height: 90%;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+}
+.shelf-flight-title {
+  text-wrap: balance;
+}
+.shelf-flight-meta {
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+}
+.shelf-flight-blurb {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-cloth-ink);
+  opacity: 0.86;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  font-size: var(--text-footnote);
 }
 </style>

@@ -3,9 +3,11 @@
  * over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). Real
  * fingers (`adb shell input`) on Regal's row in the Profile's card: a swipe
  * sideways through it, a vertical swipe over it that must scroll the page, a
- * tap that breaks a Book out over the whole screen, a tap that turns it, the
- * system Back and the sheet's Done that put it back without leaving the page,
- * then the same in the year in review's row. Not part of CI.
+ * tap that opens a Book: the Profile's opted-in row opens the shared Book
+ * detail sheet (M2 flight, live DetailVolume in the hero, no clone left after
+ * handoff), a tap turns the live volume, the system Back and the header ✕ put
+ * it back without leaving the page; the year in review's row did not opt in
+ * and keeps Regal's breakout with its Done. Not part of CI.
  *
  *   pnpm tsx e2e/android/shelf.ts --base http://localhost:3121 --email <the owner's address>
  *
@@ -90,6 +92,8 @@ const rowState = (page: Page, testid: string) =>
     const row = document.querySelector(`[data-testid="${testid}"] section.row-card`)
     const tabs = document.querySelector('[data-testid="shell.tabs"]')?.getBoundingClientRect()
     const atTabs = tabs ? document.elementFromPoint(tabs.x + tabs.width / 2, tabs.y + tabs.height / 2) : null
+    const sheet = document.querySelector('[data-testid="book.sheet"]')
+    const volume = sheet?.querySelector('[data-testid="book.volume"]')
     return {
       url: location.pathname + location.search,
       books: Number(row?.getAttribute('data-book-count') ?? 0),
@@ -97,6 +101,11 @@ const rowState = (page: Page, testid: string) =>
       ready: Boolean(document.querySelector(`[data-testid="${testid}"][data-ready]`)),
       brokenOut: Boolean(document.querySelector('body > .row-card__view--out')),
       tabBarOnTop: Boolean(atTabs?.closest('[data-testid="shell.tabs"]')),
+      sheet: Boolean(sheet),
+      volumeFace: volume?.getAttribute('data-face') || null,
+      volumePhase: volume?.getAttribute('data-phase') || null,
+      flightClone: Boolean(document.querySelector('[data-testid="book.sheet.flight"]')),
+      moving: Boolean(document.querySelector('[data-testid="book.sheet"][data-moving], [data-testid="book.sheet.flight"][data-moving]')),
       scrollY: Math.round(scrollY),
       history: history.length,
     }
@@ -141,7 +150,7 @@ async function main() {
     console.log(name, JSON.stringify(report[name]))
   }
 
-  /** One card's row under real fingers: sideways, up and down over it, a Book out and turned, the system Back and Done. */
+  /** One card's row under real fingers: sideways, up and down over it, a Book open and turned, the system Back and close. */
   async function row(prefix: string, testid: string) {
     await page.getByTestId(testid).evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await page.locator(`[data-testid="${testid}"][data-ready]`).waitFor({ timeout: 60_000 })
@@ -168,20 +177,51 @@ async function main() {
     await sleep(1000)
     origin = await calibrate()
     card = await box()
-    // A tap on the Book in the middle breaks it out over the whole screen.
+    // A tap on the Book in the middle opens it: the opted-in Profile row opens the Book sheet, the year row breaks out.
     tapAt(origin, [card.x + card.width / 2, card.y + card.height / 2])
     await sleep(2500)
     await step(`${prefix}-out`, testid)
-    // A tap on it (now in the middle of the screen) turns it.
+    const afterOpen = await rowState(page, testid)
+    if (afterOpen.sheet) {
+      // The handoff released the row and removed the clone; the live hero volume is the only one left.
+      if (afterOpen.volumeFace !== 'front' || afterOpen.flightClone || afterOpen.moving) {
+        throw new Error(`${prefix}: Book sheet did not settle on the live front volume: ${JSON.stringify(afterOpen)}`)
+      }
+      // A tap on the live volume flips it (the face switch stays accessible and settles with no clone).
+      const flip = await page.getByTestId('book.volume.flip').boundingBox()
+      if (!flip) throw new Error(`${prefix}: the live volume has no face-switch target`)
+      tapAt(origin, [flip.x + flip.width / 2, flip.y + flip.height / 2])
+      await sleep(2500)
+      await step(`${prefix}-turned`, testid)
+      if ((await rowState(page, testid)).volumeFace !== 'back') console.warn(`${prefix}: the live volume did not show its back`)
+      // The system Back closes the Book sheet and stays on the page (never exits while the layer remains).
+      shell('input keyevent KEYCODE_BACK')
+      await sleep(2500)
+      await step(`${prefix}-system-back`, testid)
+      if ((await rowState(page, testid)).sheet) throw new Error(`${prefix}: Back left the Book sheet open`)
+      // Open again and close with the sheet's header close; no flight to stale coordinates remains.
+      origin = await calibrate()
+      card = await box()
+      tapAt(origin, [card.x + card.width / 2, card.y + card.height / 2])
+      await sleep(2500)
+      await step(`${prefix}-out-again`, testid)
+      await page.getByTestId('book.sheet.close').waitFor({ state: 'visible', timeout: 10_000 })
+      const close = await page.getByTestId('book.sheet.close').boundingBox()
+      if (!close) throw new Error(`${prefix}: Book sheet header close is missing`)
+      tapAt(origin, [close.x + close.width / 2, close.y + close.height / 2])
+      await sleep(2500)
+      await step(`${prefix}-done`, testid)
+      if ((await rowState(page, testid)).sheet) throw new Error(`${prefix}: header close left the Book sheet open`)
+      return
+    }
+    // Regal's legacy breakout (rows that did not opt in): a tap turns the Book, system Back and Done put it back.
     const viewport = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }))
     tapAt(origin, [viewport.w / 2, viewport.h * 0.4])
     await sleep(2500)
     await step(`${prefix}-turned`, testid)
-    // The system Back (the button, or the gesture's key) puts it back and stays on the page.
     shell('input keyevent KEYCODE_BACK')
     await sleep(2500)
     await step(`${prefix}-system-back`, testid)
-    // Out again, and the sheet's Done (Regal's round Back is off).
     origin = await calibrate()
     card = await box()
     tapAt(origin, [card.x + card.width / 2, card.y + card.height / 2])
