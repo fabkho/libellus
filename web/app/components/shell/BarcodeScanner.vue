@@ -7,7 +7,9 @@
 // The back camera fills the screen behind a framing guide; a book's barcode
 // found inside (utils/barcode.ts: an ISBN-13, or an ISBN-10 converted) ticks the
 // phone, and the scanner looks the ISBN up like a typed one (search store,
-// `findByIsbn`): a Book found opens its page (`/book/<key>`), nothing found
+// `findByIsbn`): a Book found opens its Book (the owner-gated detail sheet
+// over Search for an eligible owner, the page otherwise, after the scanner
+// closes and the camera is released), nothing found
 // (or no connection, or no source answering) opens the search with the ISBN as
 // the query, so the member can add it by hand.
 //
@@ -23,15 +25,17 @@
 // scanner closes, nothing is looked up. It is then a layer of its own over the
 // sheet (the UI base's useModalLayer), and Escape closes only the scanner.
 import { tick } from '#layers/ui/app/utils/haptics'
+import { useBookDetail } from '~/composables/useBookDetail'
 import { useSearchStore } from '~/stores/search'
 
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ pick?: (isbn13: string) => void }>()
+const props = defineProps<{ pick?: (isbn13: string) => void; trigger?: HTMLElement | null }>()
 
 const { t } = useI18n()
 const route = useRoute()
 const search = useSearchStore()
 const online = useOnline()
+const detail = useBookDetail()
 
 const video = useTemplateRef<HTMLVideoElement>('video')
 const looking = ref<string | null>(null)
@@ -53,6 +57,7 @@ async function found(isbn13: string) {
   tick()
   if (props.pick) {
     close()
+    scanner.stop()
     props.pick(isbn13)
     return
   }
@@ -69,9 +74,15 @@ async function found(isbn13: string) {
   }
   if (mine.signal.aborted) return
   lookup = null
+  // Close the scanner and release the camera before the Book opens over Search.
   close()
-  if (hit) await navigateTo(`/book/${hit.key}`)
-  else search.query = isbn13
+  scanner.stop()
+  await nextTick()
+  if (hit) {
+    const to = `/book/${hit.key}`
+    if (detail) await detail.openBook(to, { origin: 'standard', trigger: props.trigger ?? null })
+    else await navigateTo(to)
+  } else search.query = isbn13
 }
 
 const scanner = useBarcodeScanner({
@@ -102,17 +113,17 @@ function onVisibility() {
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !open.value) return
-  // Over a sheet, Escape is the scanner's alone (it listens first, in the capture phase).
-  if (props.pick) event.stopImmediatePropagation()
+  // The scanner is the top owner while it is open (over a sheet or over Search): Escape closes it alone.
+  event.stopImmediatePropagation()
   close()
 }
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
-  window.addEventListener('keydown', onKeydown, Boolean(props.pick))
+  window.addEventListener('keydown', onKeydown, true)
 })
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibility)
-  window.removeEventListener('keydown', onKeydown, Boolean(props.pick))
+  window.removeEventListener('keydown', onKeydown, true)
 })
 
 const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))

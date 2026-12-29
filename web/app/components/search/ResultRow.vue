@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // One search result: cover, title in the serif, author, year. Tapping it opens
-// the book page (and the route change closes the search); the + opens the Add
+// the Book in the shell's owner-gated detail sheet while Search stays mounted
+// with its query and results (the page otherwise, and a route change closes
+// Search); the + opens the Add
 // sheet. A Book already in the Library shows its status instead of the +; one
 // the member has in another edition says so under the author, and keeps its +.
 // The title takes two lines before it is cut, so a long one stays readable next
@@ -29,7 +31,7 @@ const book = useBookStore()
 const { cover, title, author, status } = useShelfRow(() => props.hit.book, () => props.hit.entry, 'sm', coverHosts)
 // Adding writes: offline the + stays, disabled, and says why (#15).
 const online = useOnline()
-const PressLink = resolveComponent('UiPressLink')
+const BookLink = resolveComponent('BookLink')
 /** What a tap on the row does while linking, as its accessible name. */
 const pickLabel = computed(() => {
   const bookTitle = props.hit.book.title
@@ -51,9 +53,8 @@ const addLabel = computed(() => {
 <template>
   <div class="flex min-h-(--size-row) items-center pr-xs hover:bg-fill">
     <component
-      :is="linking ? 'button' : PressLink"
-      v-bind="linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}` }"
-      v-on="flightOf(linking ? null : `/book/${hit.key}`)"
+      :is="linking ? 'button' : BookLink"
+      v-bind="linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}`, origin: 'standard' }"
       class="flex min-w-0 flex-1 items-center gap-ms py-xs pl-md text-left active:bg-fill-strong"
       data-testid="search.result"
       @press="book.prefetch(hit.key)"

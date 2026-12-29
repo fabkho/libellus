@@ -7,7 +7,7 @@
 // button, too: with it focused, the arrow keys move the Book one place up or
 // down (Home / End: to the top or the end), and a live region says where it
 // went. On a phone, holding a row still lifts it as well. Tapping a row opens
-// the book page. `sorted` (the page shows a sort of her order, not her order): the rows are not for
+// the Book (the owner-gated detail sheet in the shell, the page otherwise). `sorted` (the page shows a sort of her order, not her order): the rows are not for
 // moving then, so there is no grip (nothing to focus or drag) and holding a row does nothing.
 //
 // The finger's physics are `composables/useDragReorder.ts`; this screen says what the rows are, what a
@@ -144,9 +144,9 @@ async function onKeydown(event: KeyboardEvent, index: number) {
         @click.capture="clickCapture"
         @contextmenu="contextmenu"
       >
-        <UiPressLink
+        <BookLink
           :to="`/book/${entry.book.id}`"
-          v-on="flightOf(`/book/${entry.book.id}`)"
+          origin="standard"
           class="flex min-w-0 flex-1 items-center gap-ms py-sm"
           data-testid="collection.entryLink"
           @press="books.prefetch(entry.book.id)"
@@ -170,7 +170,7 @@ async function onKeydown(event: KeyboardEvent, index: number) {
               <span class="shrink-0" :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'">{{ t(`status.${entry.status}`) }}</span>
             </span>
           </span>
-        </UiPressLink>
+        </BookLink>
         <button
           v-if="!sorted"
           type="button"

@@ -78,7 +78,6 @@ const {
   book,
   entry,
   readingDays,
-  preview,
   heroBook,
   heroTitle,
   heroIdentity,
@@ -119,6 +118,11 @@ const {
   readerOpen,
   editionChanged,
 } = content
+
+// The shared content hands over the preview value (a Book's one-shot preview
+// for the first frame); the body wraps it in a computed ref so the hero cover
+// slot binding (`preview: preview.value`) and the template both read it.
+const preview = computed(() => content.preview)
 
 const slots = useSlots()
 // The hero cover slot (Shared Book): a custom hero gets the Book/preview, identity,
@@ -190,6 +194,7 @@ onBeforeUnmount(() => {
         <span v-if="frame === 'sheet'" class="pointer-events-none absolute inset-0" aria-hidden="true" data-testid="book.sheet.heroAnchor" />
         <slot name="cover" v-bind="coverSlotProps">
           <UiFlipCover
+            data-testid="book.coverFlip"
             :width="coverWidth"
             :label="coverFlipped ? t('book.coverFront') : t('book.coverBack')"
             :flipped="coverFlipped"
