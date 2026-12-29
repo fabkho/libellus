@@ -104,7 +104,7 @@ describe('extracted Book detail sections', () => {
       '<BookEditSessionSheet',
       '<BookOptionsSheet',
       '<BookEditionSheet',
-      '<LazyReader',
+      '<BookDetailReader',
       '<BookReaders',
       '<BookMoreFromAuthor',
       'data-testid="book.missing"',
