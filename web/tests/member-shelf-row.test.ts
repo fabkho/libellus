@@ -88,9 +88,9 @@ describe('her shelf on her profile', () => {
     expect(section()).toMatch(/<ShelfRowCard\b[^>]*:limit="SHELF_ROW_LIMIT"/)
     // Not the signed-in member's Library (her own shelf's store), and nothing fetched for it.
     expect(source).not.toMatch(/useShelfStore/)
-    // Her row explicitly opts into the R2 Book sheet mapping, built from her visible finished records.
-    expect(section()).toMatch(/<ShelfRowCard\b[^>]*:book-sheet="shelfBookSheet"/)
-    expect(source).toContain('friendMemberShelfBookSheet(shelfRows.value)')
+    // The Book sheet bridge is postponed: the row keeps Regal's native detail view.
+    expect(section()).not.toContain(':book-sheet=')
+    expect(source).not.toContain('friendMemberShelfBookSheet')
   })
 
   it('keeps the whole shelf one tap away, from the section head', () => {
@@ -115,12 +115,13 @@ describe('ShelfRowCard can be handed its document', () => {
     expect(card).toMatch(/if \(props\.published\) return null/)
   })
 
-  it('opts only the two sheet rows into the R2 mapping; year in review, Tally and the reading page stay legacy', () => {
+  it('keeps every profile shelf row on Regal native detail for now; year in review, Tally and reading page stay legacy', () => {
     const own = read('components/profile/Shelf.vue')
-    expect(own).toMatch(/<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t\('shelf\.card\.rowLabel'\)" :book-sheet="bookSheet" data-testid="profile\.shelfRow" \/>/)
+    expect(own).toMatch(/<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t\('shelf\.card\.rowLabel'\)" data-testid="profile\.shelfRow" \/>/)
     expect(own).not.toContain(':library=')
-    expect(own).toContain('ownMemberShelfBookSheet')
-    expect(own).toContain('publishedMemberShelfBookSheet')
+    expect(own).not.toContain(':book-sheet=')
+    expect(own).not.toContain('ownMemberShelfBookSheet')
+    expect(own).not.toContain('publishedMemberShelfBookSheet')
     const year = read('components/shelf/YearRow.vue')
     expect(year).toContain('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" data-testid="yearInReview.shelfRow" />')
     expect(year).not.toContain(':library=')

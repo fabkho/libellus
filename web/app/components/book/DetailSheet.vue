@@ -145,6 +145,28 @@ const {
   active: () => sheetOpen.value,
 })
 
+/** Only one title is on stage at a time: the compact bar's when compact, the hero's at rest. */
+let compactPrimed = false
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void> }
+}
+
+/** Clear mirrors of the two controls around a sheet-centred title, so long titles truncate before either pill. */
+function measureHeaderTitle() {
+  const header = headerEl.value
+  if (!header) return
+  const box = header.getBoundingClientRect()
+  if (!box.width) return
+  const centre = box.left + box.width / 2
+  const close = header.querySelector<HTMLElement>('[data-testid="book.sheet.close"] .round') ?? header.querySelector<HTMLElement>('[data-testid="book.sheet.close"]')
+  const actions = header.querySelector<HTMLElement>('.sheet-actions, .action')
+  const closeBox = close?.getBoundingClientRect()
+  const actionsBox = actions?.getBoundingClientRect()
+  const half = `${box.width / 2}px`
+  header.style.setProperty('--book-title-clear-left', closeBox?.width ? `${Math.max(0, centre - closeBox.right)}px` : half)
+  header.style.setProperty('--book-title-clear-right', actionsBox?.width ? `${Math.max(0, actionsBox.left - centre)}px` : half)
+}
+
 const surfaceStyle = computed(() => {
   const light = coverLight.value
   if (!light) return undefined
@@ -157,24 +179,58 @@ const surfaceStyle = computed(() => {
   }
 })
 
+/** Morph the hero title into the compact bar through the browser's View Transition API, where available. */
+function morphHeaderTitle() {
+  if (!compactPrimed || !props.open || !sheetOpen.value || typeof document === 'undefined') return
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  const doc = document as ViewTransitionDocument
+  if (typeof doc.startViewTransition !== 'function') return
+  measureHeaderTitle()
+  try {
+    const transition = doc.startViewTransition(async () => {
+      await nextTick()
+    })
+    void transition.finished.catch(() => undefined)
+  } catch {}
+}
+watch(compactHeader, morphHeaderTitle, { flush: 'sync' })
+
 function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
   bodyEl.value = elements.body
   headerEl.value = elements.header
   ownDepth.value = depth.value
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+    compactPrimed = true
+  })
 }
 
 function onAnchorsChanged() {
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+  })
 }
 
 watch([bodyEl, title], () => {
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+  })
 }, { flush: 'post' })
+watch(
+  [() => body.value?.hasBook, () => body.value?.collectionsAvailable, headerEl],
+  () => void nextTick(measureHeaderTitle),
+  { flush: 'post' },
+)
 watch(
   () => props.open,
   (value) => {
-    if (value) void nextTick(evaluateCompact)
+    if (value) void nextTick(() => {
+      evaluateCompact()
+      measureHeaderTitle()
+    })
   },
 )
 
@@ -193,10 +249,14 @@ function onAfterLeave() {
   coverLight.value = null
   emit('afterLeave')
 }
+onMounted(() => {
+  window.addEventListener('resize', measureHeaderTitle, { passive: true })
+})
+onBeforeUnmount(() => window.removeEventListener('resize', measureHeaderTitle))
 onBeforeUnmount(() => stopNavigationAbort())
 onBeforeUnmount(() => disposeFlight())
-</script>
 
+</script>
 <template>
   <UiSheet
     v-model:open="sheetOpen"
@@ -353,17 +413,26 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 /* The title stays in the accessibility tree and centred in the available
    space, never behind the wider two-action pill. */
+/* The title is centred in the whole sheet, not in the gap between uneven controls;
+   its max width is measured from both pills' inner edges so it never overlaps. */
 [data-testid='book.sheet.header'] > div {
+  position: static;
   justify-content: space-between;
 }
 [data-testid='book.sheet.header'] h2 {
+  position: absolute;
+  top: calc(var(--spacing-md) + var(--size-touch) / 2);
+  left: 50%;
+  width: max-content;
   max-width: calc(100% - (var(--size-touch) * 3 + var(--spacing-sm) * 2));
+  max-width: calc(2 * min(var(--book-title-clear-left, 50vw), var(--book-title-clear-right, 50vw)) - var(--spacing-sm));
   padding-top: var(--spacing-xs);
   font-family: var(--book-title-font, var(--font-serif));
   font-size: var(--text-callout);
   font-weight: var(--font-weight-medium);
   line-height: var(--text-callout--line-height);
   letter-spacing: var(--text-book-title--letter-spacing);
+  transform: translate(-50%, -50%);
   transition: opacity var(--duration-standard) var(--ease-standard);
 }
 [data-testid='book.sheet.header']:not([data-compact]) h2 {
@@ -371,6 +440,21 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 [data-testid='book.sheet.header'][data-compact] h2 {
   opacity: 1;
+}
+/* The hero title leaves the hero and becomes the compact bar title through
+   the browser's View Transition API; only the title on stage owns the name. */
+[data-testid='book.sheet.header'][data-compact] h2,
+section.sheet[data-testid='book.sheet']:not([data-compact]) .sheet-hero-title {
+  view-transition-name: book-title;
+}
+::view-transition-group(book-title) {
+  animation-duration: var(--duration-standard);
+  animation-timing-function: var(--ease-sheet);
+}
+::view-transition-old(book-title),
+::view-transition-new(book-title) {
+  height: 100%;
+  object-fit: contain;
 }
 .book-sheet-surface {
   --book-card-fill: var(--color-surface-raised);

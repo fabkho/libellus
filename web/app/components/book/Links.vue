@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Book links (issue #116): the instance's links first, then the member's own, each list in its order
 // (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show
-// at once, left-aligned with the block and wrapping onto as many rows as they need (docs/plans/book-hero-metadata.md).
+// at once, left-aligned with the block. In the page frame they wrap onto as many rows as they need
+// (docs/plans/book-hero-metadata.md); in the sheet frame they stay on one horizontally scrollable row
+// with a quiet edge fade (scrollbar hidden), keeping Goodreads, Open Library and every configured link.
 // In the page frame they keep the quiet dotted row of the store's links alone.
 //
 // In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open
@@ -30,7 +32,6 @@ const templates = useLinkTemplatesStore()
 const goodreads = useGoodreadsStore()
 
 // After the page has rendered, so the block never holds the page up; the device's copy shows at once.
-onMounted(() => void templates.load())
 
 /** Goodreads' real search: by ISBN when the Book has one, else by title and first author. */
 function goodreadsSearchHref(book: Book | BookSnapshot): string {
@@ -64,11 +65,49 @@ const links = computed<BookLink[]>(() => {
     ...existing,
   ]
 })
+
+const list = ref<HTMLElement | null>(null)
+const edges = ref({ start: false, end: false })
+let resize: ResizeObserver | null = null
+
+/** Only the overflowing sides get a fade; a short row stays clean and unmasked. */
+function measureEdges() {
+  const element = list.value
+  if (!element || props.frame !== 'sheet') {
+    edges.value = { start: false, end: false }
+    return
+  }
+  const max = element.scrollWidth - element.clientWidth
+  const start = element.scrollLeft > 1
+  const end = max > 1 && element.scrollLeft < max - 1
+  if (edges.value.start !== start || edges.value.end !== end) edges.value = { start, end }
+}
+
+onMounted(() => {
+  void templates.load()
+  void nextTick(measureEdges)
+  if (typeof ResizeObserver !== 'undefined') {
+    resize = new ResizeObserver(measureEdges)
+    if (list.value) resize.observe(list.value)
+  }
+})
+onBeforeUnmount(() => resize?.disconnect())
+watch(links, () => void nextTick(() => {
+  if (resize && list.value) resize.observe(list.value)
+  measureEdges()
+}), { deep: true })
 </script>
 
 <template>
   <nav v-if="links.length" :aria-label="t('book.links.label')" data-testid="book.links">
-    <ul class="flex flex-wrap items-center" :class="frame === 'sheet' ? 'text-caption gap-x-lg gap-y-xs' : 'text-meta text-ink-faint gap-x-sm gap-y-xs'">
+    <ul
+      ref="list"
+      class="flex items-center"
+      :class="frame === 'sheet' ? 'sheet-links gap-x-lg text-caption' : 'flex-wrap gap-x-sm gap-y-xs text-meta text-ink-faint'"
+      :data-fade-start="frame === 'sheet' && edges.start ? '' : undefined"
+      :data-fade-end="frame === 'sheet' && edges.end ? '' : undefined"
+      @scroll.passive="measureEdges"
+    >
       <li v-for="(link, i) in links" :key="`${i}-${link.href}`" class="flex items-center" :class="frame !== 'sheet' && 'gap-x-sm'">
         <span v-if="frame !== 'sheet' && i > 0" class="dot text-ink-ghost" aria-hidden="true" />
         <a
@@ -109,7 +148,7 @@ const links = computed<BookLink[]>(() => {
 }
 
 /* Cover light (sheet frame only): the mock's accent text links with the arrow-up-right mark;
-   each link is a 44 tall target, no underline or dot, wrapping as rows need. */
+   each link is a 44 tall target, no underline or dot; the row scrolls sideways when long. */
 .sheet-link {
   display: inline-flex;
   align-items: center;
@@ -117,5 +156,36 @@ const links = computed<BookLink[]>(() => {
   min-height: var(--size-touch);
   color: var(--color-accent-ink);
   text-decoration: none;
+}
+
+/* One quiet row: the sheet's links never wrap; an overflow scrolls sideways under
+   the finger/trackpad, with the scrollbar out of sight and a soft fade only on an edge
+   that hides more content. */
+.sheet-links {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  --links-fade-start: var(--color-ink);
+  --links-fade-end: var(--color-ink);
+  -webkit-mask-image: linear-gradient(to right, var(--links-fade-start) 0, var(--color-ink) var(--spacing-lg), var(--color-ink) calc(100% - var(--spacing-lg)), var(--links-fade-end) 100%);
+  mask-image: linear-gradient(to right, var(--links-fade-start) 0, var(--color-ink) var(--spacing-lg), var(--color-ink) calc(100% - var(--spacing-lg)), var(--links-fade-end) 100%);
+}
+.sheet-links::-webkit-scrollbar {
+  display: none;
+}
+.sheet-links > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.sheet-links[data-fade-start] {
+  --links-fade-start: transparent;
+}
+.sheet-links[data-fade-end] {
+  --links-fade-end: transparent;
 }
 </style>
