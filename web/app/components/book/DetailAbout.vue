@@ -104,7 +104,7 @@ defineExpose({ about: aboutEl })
 /* Cover light (sheet frame only): About and its facts make one raised card. */
 .sheet-card.sheet-about-card {
   margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: 18px 18px var(--spacing-ms);
+  padding: var(--spacing-sheet-card) var(--spacing-sheet-card) var(--spacing-ms);
   border-radius: var(--radius-lg);
   background: linear-gradient(color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-raised)), var(--color-surface-raised) 75%);
   box-shadow:

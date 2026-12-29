@@ -200,7 +200,7 @@ function updateProgress() {
 /* Cover light (sheet frame only): the reading card is the raised, lit card at the top of the content. */
 .sheet-card.sheet-reading-card {
   margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: 17px 16px 14px;
+  padding: var(--spacing-sheet-card-top) var(--spacing-md) var(--spacing-inset);
   border-radius: var(--radius-xl);
   background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-raised)), var(--color-surface-raised) 68%);
   box-shadow:

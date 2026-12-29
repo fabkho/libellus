@@ -161,8 +161,10 @@ const coverSlotProps = computed(() => ({
   width: coverWidth.value,
 }))
 const customCover = computed(() => Boolean(slots.cover))
+/** The cover colours that light the sheet; the Placeholder cloth does its own, so cover colours are not read then. */
+const sheetColors = computed(() => (coverFallback.value ? null : (heroBook.value?.coverColors ?? null)))
 /** Cover light atmosphere tones: the cover colours, else the Placeholder cloth, else none. */
-const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(heroBook.value?.coverColors ?? null, heroBook.value ? clothColor.value : null))
+const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(sheetColors.value, heroBook.value ? clothColor.value : null))
 watch(coverLight, (light) => emit('coverLight', light), { immediate: true })
 
 /** The live volume and its flight clone share one copy/art/cloth reading of the hero Book. */
@@ -220,7 +222,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <UiAmbient ref="ambient" :colors="heroBook?.coverColors ?? null" :cloth="coverFallback ? clothColor : null" />
+    <UiAmbient v-if="frame === 'page'" ref="ambient" :colors="sheetColors" :cloth="coverFallback ? clothColor : null" />
     <!-- What comes after the first frame is said once, politely: the Book is on its way. -->
     <p class="sr-only" role="status" data-testid="book.loadingStatus">{{ loading ? t('book.loading') : '' }}</p>
     <!-- What the old edition was about, over the new text while a change of edition plays. -->

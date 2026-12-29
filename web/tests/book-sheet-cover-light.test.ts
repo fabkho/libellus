@@ -46,9 +46,24 @@ describe('Cover light compact observer geometry', () => {
   })
 
   it('picks the cover colours, else the Placeholder cloth, else none', () => {
-    expect(sheetLightOf({ dominant: '#6b2f24', secondary: '#d48a5e' }, null)).toEqual({ jacket: '#6b2f24', light: '#d48a5e' })
-    expect(sheetLightOf({ dominant: '#6b2f24', secondary: null }, null)).toEqual({ jacket: '#6b2f24', light: '#6b2f24' })
-    expect(sheetLightOf(null, 'var(--color-cloth2)')).toEqual({ jacket: 'var(--color-cloth2)', light: 'var(--color-cloth2)' })
+    expect(sheetLightOf({ dominant: '#6b2f24', secondary: '#d48a5e' }, null)).toEqual({
+      jacket: '#4d221a',
+      light: '#472613',
+      jacketQuiet: '#efd4cf',
+      lightQuiet: '#f0d5c5',
+    })
+    expect(sheetLightOf({ dominant: '#6b2f24', secondary: null }, null)).toEqual({
+      jacket: '#4d221a',
+      light: '#4d221a',
+      jacketQuiet: '#efd4cf',
+      lightQuiet: '#efd4cf',
+    })
+    expect(sheetLightOf(null, 'var(--color-cloth2)')).toEqual({
+      jacket: 'var(--color-cloth2)',
+      light: 'var(--color-cloth2)',
+      jacketQuiet: 'color-mix(in srgb, var(--color-cloth2) 20%, var(--color-surface-sheet))',
+      lightQuiet: 'color-mix(in srgb, var(--color-cloth2) 20%, var(--color-surface-sheet))',
+    })
     expect(sheetLightOf(null, null)).toBeNull()
   })
 })
@@ -204,10 +219,12 @@ describe('Cover light sheet source contracts', () => {
     expect(sheet).toContain('color-mix(in srgb')
     expect(sheet).toContain('var(--color-surface-sheet)')
     expect(sheet).toContain('var(--color-glass)')
+    expect(sheet).toContain('var(--glass-solid, 0%)')
     expect(sheet).toContain("[data-tone='glass']")
     expect(sheet).toContain('data-cover-light')
     expect(sheet).toMatch(/has-cover-light/)
     expect(sheet).toContain('@media (prefers-color-scheme: light)')
+    expect(sheet).toContain(':root:not([data-theme])')
     expect(sheet).toContain("[data-theme='light']")
     expect(sheet).toContain("[data-theme='sepia']")
     // No motion added, no forced smooth scroll, no horizontal plane/listener in the sheet.
