@@ -52,6 +52,17 @@ watch(
   () => (series.sheet = null),
 )
 
+// This sheet lives inside the Book detail body (SeriesLine in the hero). Closing the Book sheet,
+// replacing it with another Book (new body) or an edition change (new metadata key) unmounts it
+// without a route change; the store-held sheet and edit must not reopen inside the next Book.
+onBeforeUnmount(() => {
+  series.sheet = null
+  if (!series.busy) {
+    series.editing = null
+    series.error = null
+  }
+})
+
 // The Book it was opened from, in view.
 const list = useTemplateRef<HTMLElement>('list')
 watch(open, (now) => {

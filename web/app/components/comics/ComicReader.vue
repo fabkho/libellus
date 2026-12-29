@@ -13,6 +13,7 @@ import { createComicReader, type ComicReaderOptions } from './reader'
 import type { ComicMode, ComicSettled, ComicSpreadMode, ComicSurfaceError } from './surface'
 import { errorWords, formatComicWords, resolveComicWords, type ComicReaderWords } from './words'
 import { TAP_SLOP_PX, initialSurfaceReady, resolveTap } from './surface'
+import { layerSurfaceZ } from '~/utils/readerLayer'
 
 const props = withDefaults(
   defineProps<{
@@ -570,6 +571,9 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     // Search and Contents own Escape first; never fall through to closing the reader.
     if (searchOpen.value || contentsOpen.value) return
+    if (!isTop()) return
+    // The top reader consumes Escape so a Search palette or sheet under it does not close too.
+    event.stopPropagation()
     if (!controlsOpen.value && !jumpOpen.value) {
       if (scrubbing.value) {
         event.preventDefault()
@@ -740,7 +744,7 @@ useBackDismiss(chrome, () => {
   scrubbing.value = false
   chrome.value = false
 })
-useModalLayer(modalOpen, {
+const { level, isTop } = useModalLayer(modalOpen, {
   elements: () => [root.value],
   initialFocus: () => root.value,
   close: () => {
@@ -782,7 +786,8 @@ const roomOptions = computed(() => [
   <Teleport to="body">
     <div
       ref="root"
-      class="comic-reader fixed inset-0 z-35 overflow-hidden bg-surface text-ink outline-none"
+      class="comic-reader fixed inset-0 overflow-hidden bg-surface text-ink outline-none"
+      :style="{ zIndex: layerSurfaceZ(level) }"
       :class="{ 'comic-reduce': reducedMotion }"
       :data-room="roomNow"
       :data-theme="themeNow"
