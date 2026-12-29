@@ -355,12 +355,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .detail-volume {
-  --volume-thickness: var(--spacing-sm);
+  --volume-thickness: calc(var(--volume-width) * .14);
   position: relative;
   display: block;
   flex-shrink: 0;
   width: var(--volume-width, var(--book-sheet-cover, var(--size-cover-xl)));
-  perspective: 900px;
+  perspective: calc(var(--volume-width) * 5.6);
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;

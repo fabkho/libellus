@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// The Book detail sheet (docs/plans/book-detail-sheet-implementation.md, N1
-// host, V1 cover-light): full-height `UiSheet` host for the shared
-// `BookDetailBody`, mounted lazily by the shell controller
-// (composables/useBookDetail.ts, layouts/tabs.vue). V1 adds the 2D Cover light
-// shell: the cover-derived atmosphere behind the hero, the glass header at rest
-// turning opaque and compact once the hero title has cleared the bar (the
-// sentinel observer), the raised reading/About cards and quiet activity cards.
-// No 3D flight/M2, no horizontal pager/listeners, no nested reader extraction
-// (L1) and no rollout change.
+// The Book sheet owns the moving panel, header and Cover light. The shared
+// body owns the untransformed landing box and the content below it. Only a
+// measured shelf activation supplies the live volume and coordinated motion.
 //
 // Props `request: BookOpen` and `open: boolean`; emits `update:open(false)`,
 // `afterLeave` and `replaceKey(key)`. The sheet owns the base `UiSheet`
@@ -26,7 +20,7 @@ import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
-import type { BookSheetLight } from '~/utils/bookSheetCompact'
+import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ } from '~/utils/readerLayer'
 
 const props = defineProps<{
@@ -83,7 +77,6 @@ interface SheetBodyHost extends BookDetailHost {
 const body = useTemplateRef<SheetBodyHost>('body')
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
-const panelEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
 const depth = useModalDepth()
 const ownDepth = ref(depth.value + 1)
@@ -152,27 +145,11 @@ const {
   active: () => sheetOpen.value,
 })
 
-function applyPanelLight() {
-  const panel = panelEl.value
-  if (!panel) return
-  const light = coverLight.value
-  if (light) {
-    panel.style.setProperty('--book-sheet-jacket', light.jacket)
-    panel.style.setProperty('--book-sheet-light', light.light)
-    panel.style.setProperty('--book-sheet-jacket-quiet', light.jacketQuiet)
-    panel.style.setProperty('--book-sheet-light-quiet', light.lightQuiet)
-  } else {
-    panel.style.removeProperty('--book-sheet-jacket')
-    panel.style.removeProperty('--book-sheet-light')
-    panel.style.removeProperty('--book-sheet-jacket-quiet')
-    panel.style.removeProperty('--book-sheet-light-quiet')
-  }
-}
-
 const surfaceStyle = computed(() => {
   const light = coverLight.value
   if (!light) return undefined
   return {
+    ...sheetPoolOf(light),
     '--book-sheet-jacket': light.jacket,
     '--book-sheet-light': light.light,
     '--book-sheet-jacket-quiet': light.jacketQuiet,
@@ -181,11 +158,9 @@ const surfaceStyle = computed(() => {
 })
 
 function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
-  panelEl.value = elements.panel
   bodyEl.value = elements.body
   headerEl.value = elements.header
   ownDepth.value = depth.value
-  applyPanelLight()
   void nextTick(evaluateCompact)
 }
 
@@ -193,7 +168,6 @@ function onAnchorsChanged() {
   void nextTick(evaluateCompact)
 }
 
-watch([panelEl, coverLight], applyPanelLight, { flush: 'post' })
 watch([bodyEl, title], () => {
   void nextTick(evaluateCompact)
 }, { flush: 'post' })
@@ -214,7 +188,6 @@ function onReplaceKey(key: string) {
 
 function onAfterLeave() {
   settleFlight()
-  panelEl.value = null
   bodyEl.value = null
   headerEl.value = null
   coverLight.value = null
@@ -264,181 +237,183 @@ onBeforeUnmount(() => disposeFlight())
       :style="surfaceStyle"
       :data-cover-light="coverLight ? '' : undefined"
     >
-      <BookDetailBody
-        ref="body"
-        :key="current.id"
-        :page-key="current.key"
-        :with-member="current.withMember ?? null"
-        frame="sheet"
-        :scroll-root="bodyEl"
-        :layers-above="layersAbove"
-        :volume="volumeHero"
-        @volume-face="onVolumeFace"
-        @replace-key="onReplaceKey"
-        @removed="close"
-        @title-change="title = $event"
-        @anchors="onAnchorsChanged"
-        @cover-light="coverLight = $event"
-      />
+      <div class="book-sheet-measure relative">
+        <BookDetailBody
+          ref="body"
+          :key="current.id"
+          :page-key="current.key"
+          :with-member="current.withMember ?? null"
+          frame="sheet"
+          :scroll-root="bodyEl"
+          :layers-above="layersAbove"
+          :volume="volumeHero"
+          @volume-face="onVolumeFace"
+          @replace-key="onReplaceKey"
+          @removed="close"
+          @title-change="title = $event"
+          @anchors="onAnchorsChanged"
+          @cover-light="coverLight = $event"
+        />
+      </div>
     </div>
   </UiSheet>
 </template>
 
-<style scoped>
-/* ------------------------------------------------------------------ shell
-   The sheet is edge to edge (no side gutters or peeks); the inner reading column
-   stops at the app's max-content token, and the safe area / visual-viewport pan
-   is padding inside the one scroll container's last item. */
-:global(section.sheet[data-testid='book.sheet']) {
+<style>
+/* UiSheet still owns lift, drag, focus, history and the only scroller. Clip at
+   the moving panel, not the inner measure: the atmosphere runs edge to edge. */
+[data-testid='book.sheet.scrim'] {
+  background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
+}
+section.sheet[data-testid='book.sheet'] {
+  --book-controls: calc(var(--spacing-md) + var(--size-touch) + var(--spacing-bar));
   max-width: none;
   padding-bottom: 0;
-  background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 44%, var(--color-surface-sheet));
+  overflow: clip;
+  border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
+  background: var(--color-surface);
 }
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header']) {
-  padding-left: calc(var(--spacing-ml) + var(--safe-area-left, 0px));
-  padding-right: calc(var(--spacing-ml) + var(--safe-area-right, 0px));
+@media (orientation: portrait) {
+  section.sheet[data-testid='book.sheet'] {
+    /* The base subtracts bar-top + sm, including while following the keyboard. */
+    --bar-top: max(var(--safe-area-top, 0px), var(--spacing-book-sheet-top) - var(--spacing-sm));
+  }
 }
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'][data-tone='glass']) {
-  background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 72%, color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass)));
-}
-/* The title lives in the header for its name from first paint; at rest it is
-   held invisible in the centre column so close stays left and actions right,
-   and only a compact bar shows the one-line title after the hero cleared it. */
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header']:not([data-compact]) h2) {
-  opacity: 0;
-}
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'][data-compact] h2) {
-  opacity: 1;
-}
-/* The compact title is screen-centred in the header row (equal room from
-   either edge, clear of close and the actions) and keeps the book-title serif
-   of the hero, like the mock's mini-title. */
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] > div) {
-  justify-content: space-between;
-}
-:global(section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] h2) {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  max-width: calc(100% - (var(--size-touch) * 3 + var(--spacing-sm) * 2));
-  transform: translate(-50%, -50%);
-  font-family: var(--book-title-font, var(--font-serif));
-  font-weight: var(--font-weight-medium);
-  font-optical-sizing: auto;
-  letter-spacing: var(--text-book-title--letter-spacing);
-}
-:global(section.sheet[data-testid='book.sheet'] [data-sheet-body]) {
-  padding-top: 0;
-  padding-right: var(--safe-area-right, 0px);
-  padding-bottom: 0;
-  padding-left: var(--safe-area-left, 0px);
+section.sheet[data-testid='book.sheet'] [data-sheet-body] {
+  padding: 0;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  scroll-padding-top: calc(var(--size-touch) + var(--spacing-md));
+  scroll-padding-top: calc(var(--book-controls) + var(--spacing-ms));
 }
-
+/* Keep the standard fixed controls in their sibling, but float them above
+   the scrolling artwork. No new hit plane over the hero. */
+[data-testid='book.sheet.header'] {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding: var(--spacing-md) calc(var(--spacing-md) + var(--safe-area-right, 0px)) var(--spacing-bar) calc(var(--spacing-md) + var(--safe-area-left, 0px));
+  transition: background-color var(--duration-standard) var(--ease-standard);
+}
+[data-testid='book.sheet.header'][data-tone='glass'] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-testid='book.sheet.header'] > span:first-child {
+  top: var(--spacing-sm);
+  height: var(--spacing-xs);
+}
+[data-testid='book.sheet.header'] .round {
+  width: var(--size-touch);
+  height: var(--size-touch);
+}
+[data-testid='book.sheet.header'] svg {
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+}
+[data-testid='book.sheet.header'] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
+  --book-sheet-active-jacket: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), color-mix(in srgb, var(--color-glass) 60%, transparent));
+  background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 72%, color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass)));
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
+}
+[data-testid='book.sheet.header'][data-compact] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
+  background-color: var(--color-fill);
+}
+[data-testid='book.sheet.header'] .sheet-actions {
+  padding-inline: var(--spacing-xs);
+}
+/* The title stays in the accessibility tree and centred in the available
+   space, never behind the wider two-action pill. */
+[data-testid='book.sheet.header'] > div {
+  justify-content: space-between;
+}
+[data-testid='book.sheet.header'] h2 {
+  max-width: calc(100% - (var(--size-touch) * 3 + var(--spacing-sm) * 2));
+  padding-top: var(--spacing-xs);
+  font-family: var(--book-title-font, var(--font-serif));
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--text-callout--line-height);
+  letter-spacing: var(--text-book-title--letter-spacing);
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+[data-testid='book.sheet.header']:not([data-compact]) h2 {
+  opacity: 0;
+}
+[data-testid='book.sheet.header'][data-compact] h2 {
+  opacity: 1;
+}
 .book-sheet-surface {
-  width: 100%;
-  max-width: var(--size-max-content);
+  --book-card-fill: var(--color-surface-raised);
+  --book-card-edge: var(--color-hairline);
   min-height: 100%;
+  padding: var(--book-controls) var(--safe-area-right, 0px) calc(var(--spacing-xxl) + var(--safe-area-bottom, 0px) + var(--viewport-pan, 0px)) var(--safe-area-left, 0px);
+}
+.book-sheet-measure {
+  max-width: var(--size-max-content);
   margin-inline: auto;
-  padding-bottom: calc(var(--spacing-xxl) + var(--safe-area-bottom, 0px) + var(--viewport-pan, 0px));
-  background: var(--color-surface-sheet);
 }
+/* The strong reflected light is confined to the jacket. The title, byline
+   and chips sit over its bounded tail. Scroll the whole pool away with the
+   cover, leaving the surface (not a fixed tint) under the lower cards. */
 .book-sheet-surface.has-cover-light {
+  --pool: color-mix(in srgb, var(--book-sheet-reflection) 80%, var(--book-sheet-pigment));
+  --jacket: color-mix(in srgb, var(--book-sheet-pigment) 74%, var(--color-surface-sheet));
+  --tail: color-mix(in srgb, var(--book-sheet-jacket) 86%, var(--color-surface));
+  --wash: color-mix(in srgb, var(--book-sheet-light) 35%, var(--color-surface));
   background:
-    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--book-sheet-active-light, var(--book-sheet-light, transparent)) 56%, transparent), transparent),
-    linear-gradient(
-      color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 72%, var(--color-surface-sheet)),
-      color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 41%, var(--color-surface-sheet)) var(--size-sheet-tint-fade),
-      color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 18%, var(--color-surface-sheet)) var(--size-sheet-tint-clear),
-      var(--color-surface-sheet) var(--size-sheet-tint-end)
-    );
+    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--pool) 61%, transparent), transparent),
+    linear-gradient(var(--jacket), var(--tail) var(--size-sheet-tint-fade), var(--wash) var(--size-sheet-tint-clear), var(--color-surface) var(--size-sheet-tint-end));
 }
-/* The light and sepia rooms keep the cover tint quieter so ink keeps its
-   contrast. Mirror the token cascade exactly: dark is the base, an unthemed
-   OS-light root and explicit light/sepia rooms switch to the quiet cover tones
-   and ratios. */
 @media (prefers-color-scheme: light) {
-  :global(:root:not([data-theme]) section.sheet[data-testid='book.sheet']) {
-    --book-sheet-active-jacket: var(--book-sheet-jacket-quiet, var(--color-surface-sheet));
-    --book-sheet-active-light: var(--book-sheet-light-quiet, transparent);
-  }
-  :global(:root:not([data-theme]) .book-sheet-surface.has-cover-light) {
-    background:
-      radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--book-sheet-active-light, var(--book-sheet-light, transparent)) 26%, transparent), transparent),
-      linear-gradient(
-        color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 26%, var(--color-surface-sheet)),
-        color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 15%, var(--color-surface-sheet)) var(--size-sheet-tint-fade),
-        var(--color-surface-sheet) var(--size-sheet-tint-clear)
-      );
+  :root:not([data-theme]) .book-sheet-surface.has-cover-light {
+    --pool: var(--book-sheet-light-quiet);
+    --jacket: var(--book-sheet-jacket-quiet);
+    --tail: color-mix(in srgb, var(--jacket) 35%, var(--color-surface));
+    --wash: var(--color-surface);
   }
 }
-:global([data-theme='light'] section.sheet[data-testid='book.sheet']),
-:global([data-theme='sepia'] section.sheet[data-testid='book.sheet']) {
-  --book-sheet-active-jacket: var(--book-sheet-jacket-quiet, var(--color-surface-sheet));
-  --book-sheet-active-light: var(--book-sheet-light-quiet, transparent);
-}
-:global([data-theme='light'] .book-sheet-surface.has-cover-light),
-:global([data-theme='sepia'] .book-sheet-surface.has-cover-light) {
-  background:
-    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--book-sheet-active-light, var(--book-sheet-light, transparent)) 26%, transparent), transparent),
-    linear-gradient(
-      color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 26%, var(--color-surface-sheet)),
-      color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, transparent)) 15%, var(--color-surface-sheet)) var(--size-sheet-tint-fade),
-      var(--color-surface-sheet) var(--size-sheet-tint-clear)
-    );
+:is([data-theme='light'], [data-theme='sepia']) .book-sheet-surface.has-cover-light {
+  --pool: var(--book-sheet-light-quiet);
+  --jacket: var(--book-sheet-jacket-quiet);
+  --tail: color-mix(in srgb, var(--jacket) 35%, var(--color-surface));
+  --wash: var(--color-surface);
 }
 
-/* --------------------------------------------------------- reused sections
-   Sections not owned here keep their own markup and ids; in the sheet frame
-   they become tokenized cards. The reading/About cards are styled in their
-   owners. The pair, Collections, activity and discovery rows are quiet, with
-   the activity lowest in the hierarchy (flat fill, hairline, no raised shadow). */
-.book-sheet-surface :deep([data-testid='book.actionPair']) {
+/* The sheet supplies a common card frame; each section owns its contents. */
+.book-sheet-measure [data-testid='book.actionPair'] {
   padding: var(--spacing-md) var(--spacing-ml) 0;
 }
-.book-sheet-surface :deep([data-testid='book.actionPair'] > div) {
-  overflow: hidden;
+.book-sheet-measure [data-testid='book.actionPair'] > div,
+.book-sheet-measure [data-testid='book.collections'],
+.book-sheet-measure [data-testid='book.readers'] section,
+.book-sheet-measure [data-testid='book.authorMore'] {
   border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+  background: var(--book-card-fill);
+  box-shadow: var(--shadow-raised), inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
-.book-sheet-surface :deep([data-testid='book.collections']) {
+.book-sheet-measure [data-testid='book.collections'] {
   margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: var(--spacing-md);
+}
+.book-sheet-measure [data-testid='book.readers'] section,
+.book-sheet-measure [data-testid='book.authorMore'],
+.book-sheet-measure [data-testid='book.readingLog'] section,
+.book-sheet-measure [data-testid='history'] {
+  margin: var(--spacing-md) var(--spacing-ml) 0;
+  padding: var(--spacing-ml) var(--spacing-sheet-card);
+}
+.book-sheet-measure [data-testid='book.readingLog'] section,
+.book-sheet-measure [data-testid='history'] {
   border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
-}
-.book-sheet-surface :deep([data-testid='book.readingLog'] section),
-.book-sheet-surface :deep([data-testid='history']) {
-  margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: var(--spacing-md);
-  border-radius: var(--radius-md);
   background: var(--color-fill);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
-.book-sheet-surface :deep([data-testid='book.readers'] section),
-.book-sheet-surface :deep([data-testid='book.authorMore']) {
-  margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: var(--spacing-md);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+@media (prefers-reduced-motion: reduce) {
+  [data-testid='book.sheet.header'],
+  [data-testid='book.sheet.header'] h2 {
+    transition: none;
+  }
 }
-.book-sheet-surface :deep([data-testid='book.missing']) {
-  padding-bottom: calc(var(--spacing-xxl) + var(--safe-area-bottom, 0px));
-}
-</style>
-
-<style>
 /* Unscoped: the measured flight layer and its clone volume are built by
    useShelfBookFlight outside the transformed sheet; the controller places this
    layer at the host layer's ordered flight rank (above the panel, below the
@@ -457,12 +432,40 @@ onBeforeUnmount(() => disposeFlight())
   transform-origin: 0 0;
   will-change: transform;
 }
+/* Same pose and jacket highlights on both sides of the handoff. The row
+   projection already includes its own rotation, so ease in the resting lean
+   inside the measured stage, never on the landing box or row projection. */
+.detail-volume:not([data-reduced]) .detail-volume__stage,
+.shelf-flight-stage {
+  transform: rotateX(calc(-3deg * var(--volume-arrival, 1))) rotateY(calc(16deg * var(--volume-arrival, 1)));
+}
+.detail-volume__stage::before,
+.shelf-flight-stage::before {
+  content: '';
+  position: absolute;
+  inset: 5% 5% 1%;
+  box-shadow: var(--shadow-cover);
+  opacity: var(--volume-arrival, 1);
+}
+.detail-volume__front::after,
+.detail-volume__back::after,
+.shelf-flight-front::after,
+.shelf-flight-back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-scrim), var(--color-hairline-strong) 2%, transparent 3%, color-mix(in srgb, var(--color-scrim) 50%, transparent) 5%, var(--color-hairline-strong) 6%, transparent 9%);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
+  opacity: var(--volume-arrival, 1);
+}
 .shelf-flight-volume {
-  --volume-thickness: var(--spacing-sm);
+  --volume-thickness: calc(var(--volume-width) * .14);
   position: relative;
   width: 100%;
   height: 100%;
-  perspective: 900px;
+  perspective: calc(var(--volume-width) * 5.6);
 }
 .shelf-flight-stage {
   position: relative;
