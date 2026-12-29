@@ -30,6 +30,7 @@
   --color-ink-ghost: rgb(28 25 21 / 0.2);
   --color-on-ink: #f8f5ef;
   --color-accent: #b8782a;
+  --color-on-accent: #0e0c0a;
   --color-accent-ink: #845418;
   --color-accent-soft: rgb(184 120 42 / 0.12);
   --color-lamp-light: rgb(239 183 104 / 0.16);
@@ -79,6 +80,8 @@
   --spacing-screen: 20px;
   --spacing-tab-bar-drop: 13px;
   --spacing-grabber: 5px;
+  --spacing-book-sheet-top: 46px;
+  --spacing-sheet-title-gap: 30px;
   --spacing-sheet-card: 18px;
   --spacing-sheet-card-top: 17px;
   --spacing-float-above: 16px;
@@ -92,6 +95,7 @@
   --radius-lg: 20px;
   --radius-xl: 24px;
   --radius-sheet: 30px;
+  --radius-book-sheet: 38px;
   --radius-pill: 999px;
   --font-sans: 'Geist', -apple-system, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
@@ -107,6 +111,10 @@
   --text-figure--line-height: 2.75rem;
   --text-figure--letter-spacing: -0.04em;
   --text-figure--font-weight: 300;
+  --text-sheet-title: 2.1875rem;
+  --text-sheet-title--line-height: 2.4375rem;
+  --text-sheet-title--letter-spacing: -0.028em;
+  --text-sheet-title--font-weight: 500;
   --text-large-title: 1.75rem;
   --text-large-title--line-height: 2.125rem;
   --text-large-title--letter-spacing: -0.03em;
@@ -206,6 +214,7 @@
   --size-cover-sm: 40px;
   --size-cover-md: 72px;
   --size-cover-lg: 82px;
+  --size-sheet-cover: 170px;
   --size-sheet-glow-width: 290px;
   --size-sheet-glow-height: 305px;
   --size-sheet-glow-top: 144px;
@@ -251,6 +260,7 @@
   --color-ink-ghost: rgb(238 231 220 / 0.2);
   --color-on-ink: #0e0c0a;
   --color-accent: #efb768;
+  --color-on-accent: #0e0c0a;
   --color-accent-ink: #efb768;
   --color-accent-soft: rgb(239 183 104 / 0.14);
   --color-lamp-light: rgb(239 183 104 / 0.14);
@@ -291,6 +301,7 @@
     --color-ink-ghost: rgb(238 231 220 / 0.2);
     --color-on-ink: #0e0c0a;
     --color-accent: #efb768;
+    --color-on-accent: #0e0c0a;
     --color-accent-ink: #efb768;
     --color-accent-soft: rgb(239 183 104 / 0.14);
     --color-lamp-light: rgb(239 183 104 / 0.14);
@@ -331,6 +342,7 @@
   --color-ink-ghost: rgb(28 25 21 / 0.2);
   --color-on-ink: #f8f5ef;
   --color-accent: #b8782a;
+  --color-on-accent: #0e0c0a;
   --color-accent-ink: #845418;
   --color-accent-soft: rgb(184 120 42 / 0.12);
   --color-lamp-light: rgb(239 183 104 / 0.16);
@@ -370,6 +382,7 @@
   --color-ink-ghost: rgb(59 43 28 / 0.22);
   --color-on-ink: #f8efde;
   --color-accent: #a4651c;
+  --color-on-accent: #fffcf5;
   --color-accent-ink: #7f4d14;
   --color-accent-soft: rgb(164 101 28 / 0.14);
   --color-lamp-light: rgb(222 160 80 / 0.18);

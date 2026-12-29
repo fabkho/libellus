@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The Book detail body's reading card (components/book/DetailBody.vue): the state
-// line (status, since, rating or DNF), the compact reading progress summary and
-// its chart (components/book/Progress.vue over one shared useReadingDays view),
-// the one action the Book asks for — Add to Library, Start reading, Update
-// progress, Read now with the action beneath it, Read again or Start again — and
-// its ebook line. **The action area holds the reading actions and nothing else**
-// (V4, docs/plans/book-actions.md): Notes and Read together are the pair under
-// About (components/book/DetailBody.vue). The loading skeleton keeps the shape
-// of a Book not in her Library.
+// line (status, since, rating or DNF), the compact reading progress meter
+// (components/book/Progress.vue over one shared useReadingDays view, the sheet
+// keeping its figures and chart in the lower log), the one action the Book asks
+// for — Add to Library, Start reading, Update progress, Read now with the action
+// beneath it, Read again or Start again — and its ebook line. **The action area
+// holds the reading actions and nothing else** (V4, docs/plans/book-actions.md):
+// Notes and Read together are the pair under About (components/book/DetailBody.vue).
+// The loading skeleton keeps the shape of a Book not in her Library.
 //
 // Domain stores stay with their domain: the Library for Add, Reading for Start,
 // Update and Read again, Ebooks through the ebook prop and components/book/Ebook.vue.
@@ -72,8 +72,11 @@ const notFinished = computed(() => (props.entry ? isNotFinished(props.entry) : f
 const since = computed(() => {
   const e = props.entry
   if (!e) return ''
-  if (e.status === 'reading' && latest.value?.startedOn)
-    return t('book.since', { date: formatDay(latest.value.startedOn), day: dayOfRead(latest.value.startedOn) })
+  if (e.status === 'reading' && latest.value?.startedOn) {
+    const date = formatDay(latest.value.startedOn)
+    if (props.frame === 'sheet') return t('profile.days.since', { date })
+    return t('book.since', { date, day: dayOfRead(latest.value.startedOn) })
+  }
   if (e.status === 'finished' && latest.value?.endedOn) return formatDay(latest.value.endedOn)
   return t('book.addedOn', { date: t('common.dayMonth', dateParts(new Date(e.addedAt), locale.value)) })
 })
@@ -100,7 +103,8 @@ function updateProgress() {
     <!-- The Book's state (D's status line), then the one action it asks for. -->
     <p
       v-if="entry"
-      class="mt-ms mb-md flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
+      class="flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
+      :class="frame === 'sheet' ? 'sheet-state' : 'mt-ms mb-md'"
       data-testid="book.state"
     >
       <span v-if="entry.status === 'reading'" class="lamp" aria-hidden="true" />
@@ -108,46 +112,50 @@ function updateProgress() {
       <UiIcon v-if="notFinished" name="slash" :size="14" class="text-ink-faint" />
       <span data-testid="book.status">{{ notFinished ? t('status.notFinished') : t(`status.${entry.status}`) }}</span>
       <span class="dot text-ink-ghost" aria-hidden="true" />
-      <span class="figures text-meta text-ink-faint" data-testid="book.since">{{ since }}</span>
+      <span :class="frame === 'sheet' ? 'text-caption text-ink-muted' : 'figures text-meta text-ink-faint'" data-testid="book.since">{{ since }}</span>
     </p>
-    <p v-else class="mt-ms mb-md text-center text-caption text-ink-faint" data-testid="book.notInLibrary">
+    <p v-else class="text-center text-caption text-ink-faint" :class="frame === 'sheet' ? 'sheet-state' : 'mt-ms mb-md'" data-testid="book.notInLibrary">
       {{ t('book.notInLibrary') }}
     </p>
-    <BookProgress v-if="entry?.status === 'reading'" :entry="entry" :view="view" />
+    <template v-if="frame === 'page'">
+      <BookProgress v-if="entry?.status === 'reading'" :entry="entry" :view="view" />
+    </template>
+    <BookProgress v-else-if="entry?.status === 'reading'" :entry="entry" :view="view" :frame="frame" />
 
-    <UiButton v-if="!entry" block :offline="addOffline" data-testid="book.add" @click="add">
+    <UiButton v-if="!entry" block :offline="addOffline" :class="frame === 'sheet' && 'sheet-primary'" data-testid="book.add" @click="add">
       <UiIcon name="plus" :size="18" bold />{{ t('book.add') }}
     </UiButton>
     <!-- With the ebook here, reading it is the action; Start reading or Update progress steps back under it. -->
     <template v-else-if="ebook && (entry.status === 'want_to_read' || entry.status === 'reading')">
-      <UiButton block data-testid="book.read" @click="readNow">
+      <UiButton block :class="frame === 'sheet' && 'sheet-primary'" data-testid="book.read" @click="readNow">
         <UiIcon name="read" :size="18" />{{ t('book.read') }}
       </UiButton>
-      <UiButton v-if="entry.status === 'want_to_read'" class="mt-sm" tone="quiet" block data-testid="book.start" @click="start">
+      <UiButton v-if="entry.status === 'want_to_read'" class="mt-sm" :class="frame === 'sheet' && 'sheet-quiet'" tone="quiet" block data-testid="book.start" @click="start">
         <UiIcon name="arrow" :size="18" />{{ t('book.start') }}
       </UiButton>
-      <UiButton v-else class="mt-sm" tone="quiet" block data-testid="book.updateProgress" @click="updateProgress">
+      <UiButton v-else class="mt-sm" :class="frame === 'sheet' && 'sheet-quiet'" tone="quiet" block data-testid="book.updateProgress" @click="updateProgress">
         <UiIcon name="bookmark" :size="18" />{{ t('book.progress.update') }}
       </UiButton>
     </template>
-    <UiButton v-else-if="entry.status === 'want_to_read'" block data-testid="book.start" @click="start">
+    <UiButton v-else-if="entry.status === 'want_to_read'" block :class="frame === 'sheet' && 'sheet-primary'" data-testid="book.start" @click="start">
       <UiIcon name="arrow" :size="18" bold />{{ t('book.start') }}
     </UiButton>
     <!-- Being read: moving the bookmark is the action. Finish and DNF wait in its sheet. -->
-    <UiButton v-else-if="entry.status === 'reading'" block data-testid="book.updateProgress" @click="updateProgress">
+    <UiButton v-else-if="entry.status === 'reading'" block :class="frame === 'sheet' && 'sheet-primary'" data-testid="book.updateProgress" @click="updateProgress">
       <UiIcon name="bookmark" :size="18" bold />{{ t('book.progress.update') }}
     </UiButton>
     <!-- Closed: the next read starts a new session; the earlier ones stay. Alone in its state (Read now is only on Want to read and Reading), so it is the filled one. -->
     <UiButton
       v-else
       block
+      :class="frame === 'sheet' && 'sheet-primary'"
       :data-testid="notFinished ? 'book.startAgain' : 'book.readAgain'"
       @click="start"
     >
       <UiIcon name="repeat" :size="18" />{{ notFinished ? t('book.startAgain') : t('book.readAgain') }}
     </UiButton>
     <!-- Its ebook on this device, when one is linked (#131); a finished or abandoned Book opens in the reader from here. -->
-    <BookEbook v-if="entry" :entry="entry" :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'" @read="readNow" />
+    <BookEbook v-if="entry" :entry="entry" :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'" :frame="frame" @read="readNow" />
     <!-- The reader's code could not be brought in (docs/perf/bundle.md F6): say so, where a tap used to do nothing. -->
     <p v-if="readFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.readFailed">{{ t('book.readFailed') }}</p>
     <UiButton v-if="readFailed && updateOffered" class="mt-sm" tone="secondary" size="md" :disabled="recovering" data-testid="book.readFailedUpdate" @click="emit('updateAndRetry')">
@@ -202,20 +210,32 @@ function updateProgress() {
   margin: var(--spacing-md) var(--spacing-ml) 0;
   padding: var(--spacing-sheet-card-top) var(--spacing-md) var(--spacing-inset);
   border-radius: var(--radius-xl);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-raised)), var(--color-surface-raised) 68%);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-raised)),
+    color-mix(in srgb, var(--color-accent) 4%, var(--color-surface-raised))
+  );
   box-shadow:
     var(--shadow-raised),
     inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 20%, var(--color-hairline-strong));
 }
-.sheet-reading-card :deep([data-testid='book.state']),
-.sheet-reading-card :deep([data-testid='book.notInLibrary']) {
-  margin-top: 0;
-  margin-bottom: var(--spacing-ms);
+.sheet-reading-card .sheet-state {
+  margin: 0 0 var(--spacing-md);
 }
-.sheet-reading-card :deep([data-testid='book.progress']) {
-  margin-bottom: var(--spacing-ms);
+.sheet-reading-card .sheet-primary,
+.sheet-reading-card .sheet-quiet {
+  min-height: var(--size-row);
+  height: auto;
 }
-.sheet-reading-card :deep([data-testid='book.ebook']) {
-  margin-top: var(--spacing-sm);
+/* Cover light's true amber primary in the sheet (the one lit action); the token keeps its ink legible in every room. */
+.sheet-reading-card .sheet-primary {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-button);
+}
+.sheet-reading-card .sheet-quiet {
+  background-color: var(--color-fill);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
 </style>

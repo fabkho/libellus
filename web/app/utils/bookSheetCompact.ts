@@ -115,11 +115,26 @@ export function sheetLightOf(
 ): BookSheetLight | null {
   const dominant = colors?.dominant?.trim()
   const secondary = colors?.secondary?.trim()
-  if (dominant && secondary) return sheetLightFrom(dominant, secondary)
-  if (dominant) return sheetLightFrom(dominant, dominant)
+  if (dominant && HEX_COLOUR.test(dominant)) {
+    return sheetLightFrom(dominant, secondary && HEX_COLOUR.test(secondary) ? secondary : dominant)
+  }
   const clothTone = cloth?.trim()
-  if (clothTone) return sheetLightFrom(clothTone, clothTone)
+  if (clothTone && /^var\(--color-cloth\d+\)$/.test(clothTone)) return sheetLightFrom(clothTone, clothTone)
   return null
+}
+
+/** Only the top of the jacket, behind the book and glass buttons, can carry
+ * strong colour. By the title this has fallen back to the ink-safe tones.
+ * Lift even a very dark cover, but never let white or neon art light the
+ * entire surface. Cloth already has a guarded token palette. */
+export function sheetPoolOf({ jacket, light }: BookSheetLight) {
+  const lift = (tone: string, target: number) => HEX_COLOUR.test(tone)
+    ? sheetToneOf(tone, target, 1)
+    : `color-mix(in srgb, ${tone} 65%, var(--color-accent))`
+  return {
+    '--book-sheet-pigment': lift(jacket, 0.18),
+    '--book-sheet-reflection': lift(light, 0.36),
+  }
 }
 
 function fromHex(hex: string): Rgb {

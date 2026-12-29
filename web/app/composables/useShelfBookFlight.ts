@@ -1018,6 +1018,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     if (clone && run.source && run.target) {
       const frame = shelfFlightFrame(run.source.measure, run.source.face, run.target, q)
       if (frame) clone.cloneEl.style.transform = q >= 1 || frame.identity ? '' : frame.css
+      clone.volumeEl.style.setProperty('--volume-arrival', `${q}`)
     }
   }
 
@@ -1446,6 +1447,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       if (clone) {
         const frame = shelfFlightFrame(rowMeasure, rowMeasure.face, target, q)
         if (frame) clone.cloneEl.style.transform = q >= 1 || frame.identity ? '' : frame.css
+        clone.volumeEl.style.setProperty('--volume-arrival', `${q}`)
         setClonePose(clone, turnStart + (targetTurn - turnStart) * p, tiltStart * (1 - p))
       }
       if (elements.panel) {
