@@ -85,7 +85,7 @@ async function unfold() {
 
 <template>
   <li class="flex items-start gap-ms py-inset [--row-pad:var(--spacing-inset)]" :data-testid="testid">
-    <UiPressLink v-if="!book.manual && !book.unverified" :to="bookPath" v-on="flightOf(bookPath)" class="shrink-0" tabindex="-1" aria-hidden="true" @press="books.prefetch(book.id, book)">
+    <BookLink v-if="!book.manual && !book.unverified" :to="bookPath" class="shrink-0" tabindex="-1" aria-hidden="true" @press="books.prefetch(book.id, book)">
       <UiCover
         decorative
         :title="book.title"
@@ -96,7 +96,7 @@ async function unfold() {
         size="sm"
         :eager="eager"
       />
-    </UiPressLink>
+    </BookLink>
     <span v-else class="shrink-0">
       <UiCover
         decorative
@@ -123,14 +123,13 @@ async function unfold() {
       </div>
 
       <!-- The title may take two lines (a long one is still the Book); the link's 44 px box is its ::after, so the clamp is on the span inside. -->
-      <UiPressLink
+      <BookLink
         v-if="!book.manual && !book.unverified"
         :to="bookPath"
-        v-on="flightOf(bookPath)"
         class="reach reach-title book-title min-w-(--size-touch) text-callout"
         :data-testid="`${testid}Book`"
         @press="books.prefetch(book.id, book)"
-      ><span class="line-clamp-2">{{ book.title }}</span></UiPressLink>
+      ><span class="line-clamp-2">{{ book.title }}</span></BookLink>
       <span v-else class="book-title line-clamp-2 text-callout" :data-testid="`${testid}Book`">{{ book.title }}</span>
 
       <div v-if="authorLine || entry.rating" class="mt-xxs flex w-full min-w-0 items-center justify-between gap-sm">

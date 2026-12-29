@@ -69,10 +69,9 @@ async function unfold() {
 <template>
   <UiLitCard v-slot="{ onFallback }" :colors="book.coverColors" :title="book.title" class="flex items-start gap-ml p-inset" data-testid="home.friendsFeature">
 
-    <UiPressLink
+    <BookLink
       v-if="!book.manual && !book.unverified"
       :to="bookPath"
-      v-on="flightOf(bookPath)"
       class="relative shrink-0"
       tabindex="-1"
       aria-hidden="true"
@@ -80,7 +79,7 @@ async function unfold() {
       @press="books.prefetch(book.id, book)"
     >
       <UiCover decorative :title="book.title" :authors="book.authors" v-bind="coverImage(book, 'lg', coverHosts)" :thumbhash="book.coverThumbhash" :colors="book.coverColors" size="lg" glow :eager="eager" @fallback="onFallback" />
-    </UiPressLink>
+    </BookLink>
     <span v-else class="relative shrink-0">
       <UiCover decorative :title="book.title" :authors="book.authors" v-bind="coverImage(book, 'lg', coverHosts)" :thumbhash="book.coverThumbhash" :colors="book.coverColors" size="lg" glow :eager="eager" @fallback="onFallback" />
     </span>
@@ -94,14 +93,13 @@ async function unfold() {
         <span class="min-w-0 text-ink-muted">{{ verb }}</span>
       </div>
 
-      <UiPressLink
+      <BookLink
         v-if="!book.manual && !book.unverified"
         :to="bookPath"
-        v-on="flightOf(bookPath)"
         class="reach book-title text-callout"
         data-testid="home.friendsFeature.title"
         @press="books.prefetch(book.id, book)"
-      >{{ book.title }}</UiPressLink>
+      >{{ book.title }}</BookLink>
       <span v-else class="book-title text-callout" data-testid="home.friendsFeature.title">{{ book.title }}</span>
 
       <UiStars v-if="card.rating" :quarters="card.rating" data-testid="home.friendsFeature.stars" />

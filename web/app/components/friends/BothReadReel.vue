@@ -39,6 +39,7 @@ import { Timer } from 'three'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
 import type { BothRead, MemberCard } from '~/data/socialShapes'
 import { bookPathOf } from '~/utils/memberProfile'
+import { useBookDetail } from '~/composables/useBookDetail'
 import { guardTimerVisibility } from '~/utils/threeTimer'
 
 // Three's `Timer`, which TresJS drives the canvas's loop with, leaks its `visibilitychange` listener and then throws
@@ -52,6 +53,7 @@ const emit = defineEmits<{ mounted: []; focus: [index: number]; manual: [] }>()
 onMounted(() => emit('mounted'))
 
 const { t } = useI18n()
+const bookDetail = useBookDetail()
 const byId = computed(() => new Map(props.items.map((item) => [item.book.id, item])))
 
 // Regal's own words (the pause button, "Book {n} of {count}", the keys hint, the details' actions) in the app's language.
@@ -69,11 +71,13 @@ const labels = computed(() => ({
   putBack: t('shelf.detail.putBack'),
 }))
 
-/** Open book: the Book is already back; push its page with the cross-fade. */
+/** Open book: the Book is already back; open the owner-gated 2D Book sheet (fallback page for non-owner/wide). */
 function onOpen(event: { id: string }) {
   const item = byId.value.get(event.id)
   const to = item ? bookPathOf(item.book) : null
-  if (to) void navigateTo(to)
+  if (!to) return
+  if (bookDetail) void bookDetail.openBook(to, { origin: 'standard' })
+  else void navigateTo(to)
 }
 </script>
 
