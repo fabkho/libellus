@@ -107,3 +107,6 @@ export function useReadingDays(entry: () => LibraryEntry | null) {
     amountWords,
   }
 }
+
+/** The view a screen reads for one active read (one per detail body, shared by its progress pieces). */
+export type ReadingDays = ReturnType<typeof useReadingDays>

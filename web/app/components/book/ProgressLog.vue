@@ -13,18 +13,24 @@
 // the sheet to the store (`openProgress(entry, { day })`); focus goes back to the
 // row or to Add day when the sheet closes (the row is gone after a Remove).
 import type { LibraryEntry } from '~/data/library'
+import type { ReadingDays } from '~/composables/useReadingDays'
 import { addDayOf, logRowsOf, type LogRow } from '~/data/progressDayView'
 import { useReadingStore } from '~/stores/reading'
 import { isoDay } from '~/utils/dates'
 
-const props = defineProps<{ entry: LibraryEntry }>()
+const props = defineProps<{
+  /** Her Library entry being read. */
+  entry: LibraryEntry
+  /** The body's one reading-days view of this active read (composables/useBookDetailContent.ts). */
+  view: ReadingDays
+}>()
 
 const { t, n } = useI18n()
 const reading = useReadingStore()
-const { days, log, unit, shown, dayWords } = useReadingDays(() => props.entry)
+const { days, log, unit, shown, dayWords } = props.view
 
 const all = ref(false)
-const view = computed(() => logRowsOf(log.value, all.value))
+const logView = computed(() => logRowsOf(log.value, all.value))
 /** The day Add day opens on; null where the read has no earlier day (it began today). */
 const addDay = computed(() => (days.value ? addDayOf(days.value, props.entry.latestSession?.startedOn, isoDay()) : null))
 
@@ -63,18 +69,18 @@ function openOn(event: Event, day: string, row = false) {
 
 /** The sheet gave focus back to a row that a Remove has taken away: Add day has it (or the first row), not the page. */
 function keepFocus() {
-  if (!from || reading.progressing || view.value.rows.some((row) => row.day === from)) return
+  if (!from || reading.progressing || logView.value.rows.some((row) => row.day === from)) return
   const active = document.activeElement
   if (active && active !== document.body) return
   from = null
   ;(add.value ?? rowEls.value?.[0]?.$el)?.focus({ preventScroll: true })
 }
 // The sheet has closed, or the row it came from has gone (the days change after the close, too).
-watch([() => reading.progressing, () => view.value.rows.map((row) => row.day).join()], () => nextTick(keepFocus))
+watch([() => reading.progressing, () => logView.value.rows.map((row) => row.day).join()], () => nextTick(keepFocus))
 
 /** *See all*: the older days open in place; focus goes to the first of them (the pill is gone). */
 async function seeAll() {
-  const first = view.value.rows.length
+  const first = logView.value.rows.length
   all.value = true
   await nextTick()
   rowEls.value?.[first]?.$el.focus({ preventScroll: true })
@@ -82,7 +88,7 @@ async function seeAll() {
 </script>
 
 <template>
-  <UiReveal :show="shown === 'days' && view.rows.length > 0" data-testid="book.readingLog">
+  <UiReveal :show="shown === 'days' && logView.rows.length > 0" data-testid="book.readingLog">
     <section class="relative px-ml pt-xl">
       <div class="mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
         <h2 class="eyebrow">{{ t('book.progress.logTitle') }}</h2>
@@ -101,7 +107,7 @@ async function seeAll() {
       </div>
       <UiRowGroup>
         <UiRow
-          v-for="row in view.rows"
+          v-for="row in logView.rows"
           :key="row.day"
           ref="rows"
           as="button"
@@ -119,13 +125,13 @@ async function seeAll() {
           <span v-if="row.end !== null" class="text-ink-faint" data-testid="book.logEnd">{{ endText(row.end) }}</span>
         </UiRow>
       </UiRowGroup>
-      <div v-if="view.more > 0" class="mt-sm flex justify-end">
+      <div v-if="logView.more > 0" class="mt-sm flex justify-end">
         <UiSeeAll
-          :aria-label="t('book.progress.logSeeAllLabel', { count: view.rows.length + view.more })"
+          :aria-label="t('book.progress.logSeeAllLabel', { count: logView.rows.length + logView.more })"
           data-testid="book.logAll"
           @click="seeAll"
         >
-          {{ t('book.progress.logSeeAll', { count: view.rows.length + view.more }) }}
+          {{ t('book.progress.logSeeAll', { count: logView.rows.length + logView.more }) }}
         </UiSeeAll>
       </div>
     </section>

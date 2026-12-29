@@ -451,7 +451,7 @@ describe('a lazy chunk gone after a deploy', () => {
       expect(source, path).toContain("t('common.updateAndRetry')")
     }
     // The Book page's recovery lives in the shared detail body and its setup.
-    const bookOwner = `${read('../app/components/book/DetailBody.vue')}\n${read('../app/composables/useBookDetailContent.ts')}`
+    const bookOwner = `${read('../app/components/book/DetailBody.vue')}\n${read('../app/components/book/DetailActions.vue')}\n${read('../app/composables/useBookDetailContent.ts')}`
     expect(bookOwner, 'book detail').toContain('useChunkRecovery()')
     expect(bookOwner, 'book detail').toMatch(/void recover\(/)
     expect(bookOwner, 'book detail').toContain("t('common.updateAndRetry')")
