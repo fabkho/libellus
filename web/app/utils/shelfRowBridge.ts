@@ -24,6 +24,8 @@
  */
 import type { MemberShelfBookSheet } from '~/data/memberShelf'
 import { parseBookTarget } from './bookSheet'
+import { previewFromBook, rememberPreview, type BookPreview } from './bookPreview'
+import type { CoverColors } from '~/data/books'
 
 export type ShelfRowTrigger = 'pointer' | 'keyboard' | 'host'
 export type ShelfRowOrigin = 'canvas' | 'scroller' | 'accessible-list' | 'host'
@@ -90,7 +92,19 @@ export interface ShelfRowSelectionMeasure {
 /** The activation Regal hands its delegate (R1 `RowSelection`, structurally). */
 export interface ShelfRowSelection {
   id: string
-  book: { id: string; title?: string; author?: string | null; additionalAuthors?: readonly string[] }
+  /** The row Book's own visible fields (Regal hands its Library Book through unchanged); never private data. */
+  book: {
+    id: string
+    title?: string
+    author?: string | null
+    additionalAuthors?: readonly string[]
+    coverUrl?: string | null
+    coverKey?: string | null
+    coverWidths?: readonly number[] | null
+    coverThumbhash?: string | null
+    coverColors?: CoverColors | null
+    isbn13?: string | null
+  }
   trigger: ShelfRowTrigger
   origin: ShelfRowOrigin
   /** The original activation event, non-reactive (undefined for host calls). */
@@ -154,6 +168,27 @@ export interface ShelfRowBridge {
   release: () => void
 }
 
+/** The verified row's own first-frame preview (its authorized source, never another list or a title match). */
+function previewOfSelection(selection: ShelfRowSelection): BookPreview | null {
+  const book = selection.book
+  const title = book.title?.trim()
+  if (!title) return null
+  const authors = [book.author ?? null, ...(book.additionalAuthors ?? [])]
+    .filter((name): name is string => Boolean(name?.trim()))
+    .map((name) => name.trim())
+  return previewFromBook({
+    id: selection.id,
+    title,
+    authors,
+    coverUrl: book.coverUrl ?? null,
+    coverKey: book.coverKey ?? null,
+    coverWidths: book.coverWidths ?? null,
+    coverThumbhash: book.coverThumbhash ?? null,
+    coverColors: book.coverColors ?? null,
+    isbn13: book.isbn13 ?? null,
+  })
+}
+
 export function createShelfRowHandle(selection: ShelfRowSelection, sheet: MemberShelfBookSheet): ShelfRowBookHandle {
   return {
     kind: 'shelf-row',
@@ -210,6 +245,10 @@ export function createShelfRowBridge(options: ShelfRowBridgeOptions): ShelfRowBr
       const unsubscribe = candidate.onInvalidate(() => releaseActive(handle))
       active = { handle, unsubscribe }
     }
+    // Seed the sheet's first frame and identity from this verified row before the host mounts its body,
+    // so a cold Book whose read is still pending can still fly from the measured row.
+    const preview = previewOfSelection(candidate)
+    if (preview) rememberPreview(target.key, preview)
     const context: ShelfRowBookHostContext = { origin: sheet.origin, trigger: focusTargetOf(candidate) }
     if (held) context.shelf = handle
     let opening: Promise<unknown>

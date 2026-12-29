@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { friendMemberShelfBookSheet, ownMemberShelfBookSheet, publishedMemberShelfBookSheet, type MemberShelfBookSheet } from '../app/data/memberShelf'
+import { forgetPreviews, previewOf } from '../app/utils/bookPreview'
 import {
   createShelfRowBridge,
   type ShelfRowBookHost,
@@ -175,6 +176,52 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     ownBridge.release()
   })
 
+  it('seeds the verified row\'s own preview/identity for a cold open and never for an ineligible row', async () => {
+    forgetPreviews()
+    const { host, opens } = makeHost()
+    const bridge = createShelfRowBridge({ sheet: () => sheetOf(BOOK_A), controller: () => host })
+    const verified = makeSelection(BOOK_A).selection
+    verified.book = { ...verified.book, title: 'A Cold Book', author: 'A. Writer', additionalAuthors: ['B. Writer'], coverUrl: '/cover/cold.jpg' }
+    expect(bridge.selection(verified)).toBe(true)
+    expect(opens).toHaveLength(1)
+    expect(previewOf(BOOK_A)).toMatchObject({
+      title: 'A Cold Book',
+      authors: ['A. Writer', 'B. Writer'],
+      coverUrl: '/cover/cold.jpg',
+      identity: BOOK_A,
+    })
+    // The preview is seeded from the verified row's own book only, before the host opens the sheet.
+    expect(opens[0]!.context.shelf).toBe(bridge.held())
+    bridge.release()
+    expect(previewOf(BOOK_A)).not.toBeNull()
+
+    forgetPreviews()
+    // Ineligible/inaccessible selection: never seeds or opens anything.
+    const ineligibleSheet = { origin: 'member-row', provenance: 'friend', targets: {} } as MemberShelfBookSheet
+    const blocked = createShelfRowBridge({ sheet: () => ineligibleSheet, controller: () => host })
+    expect(blocked.selection(makeSelection(BOOK_A).selection)).toBe(false)
+    expect(previewOf(BOOK_A)).toBeNull()
+    expect(opens).toHaveLength(1)
+
+    // A controller that would fall back (non-owner / wide / standalone) also never seeds a preview.
+    forgetPreviews()
+    const offHost = makeHost({ canOpen: false })
+    const offBridge = createShelfRowBridge({ sheet: () => sheetOf(BOOK_A), controller: () => offHost.host })
+    expect(offBridge.selection(makeSelection(BOOK_A).selection)).toBe(false)
+    expect(previewOf(BOOK_A)).toBeNull()
+    expect(offHost.opens).toEqual([])
+
+    // A verified row with no title has no verified first-frame copy: no synthetic/fabricated preview.
+    forgetPreviews()
+    const silentBridge = createShelfRowBridge({ sheet: () => sheetOf(BOOK_A), controller: () => host })
+    const untitled = makeSelection(BOOK_A).selection
+    untitled.book = { id: BOOK_A }
+    expect(silentBridge.selection(untitled)).toBe(true)
+    expect(previewOf(BOOK_A)).toBeNull()
+    silentBridge.release()
+    forgetPreviews()
+  })
+
   it('offers a 2D open when hold fails or WebGL is absent: consumes, opens without a shelf handle, no release due', async () => {
     const { host, opens } = makeHost({ result: 'opened' })
     const bridge = createShelfRowBridge({ sheet: () => sheetOf(BOOK_A), controller: () => host })
@@ -256,7 +303,10 @@ describe('R2 row wiring, fallback and no-Three common chunks', () => {
     expect(row).toContain('canOpen: (to) => controller.canOpen(to)')
     expect(row).toContain('openBook: (to, context) => controller.openBook(to, context)')
     expect(row).toContain('sheet: () => props.bookSheet ?? null')
-    expect(row).toMatch(/if \(controller\) watch\(\(\) => controller\.open\.value, \(open\) => \{\s*if \(!open\) bridge\.release\(\)\s*\}\)/)
+    // The bridge release waits for the sheet's full leave (phase idle), after the flight's reverse hold landed.
+    expect(row).toContain('() => controller.open.value, () => controller.phase.value')
+    expect(row).toContain("if (!open && phase === 'idle') bridge.release()")
+    expect(row).not.toMatch(/if \(!open\) bridge\.release\(\)/)
     expect(row).toContain('onBeforeUnmount(() => bridge.release())')
     // Details remain Regal's legacy slot for the rows that did not opt in (and never a second sheet here).
     expect(row).toContain('#detail="{ book, close, flip, face, sheet }"')

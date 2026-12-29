@@ -10,6 +10,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { coverImage } from '~/utils/coverRef'
+import { parseBookKey } from '~/data/books'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
 import type { ShelfVolumeData, ShelfVolumeHero } from '~/composables/useShelfBookFlight'
 import BookDetailVolume from '~/components/book/DetailVolume.vue'
@@ -182,7 +183,14 @@ const volumeData = computed<ShelfVolumeData | null>(() => {
     cloth: clothColor.value,
   }
 })
-const bookId = computed(() => book.value?.id ?? null)
+const bookId = computed(() => {
+  const loaded = book.value?.id
+  if (loaded) return loaded
+  // Until the catalogue read answers, a seeded preview (the verified row that opened it) still names the
+  // Book: its route key is its id and the measured row's handle carries the same id.
+  if (!preview.value) return null
+  return parseBookKey(key.value)?.kind === 'catalogue' ? key.value : null
+})
 
 // Host commands and reactive availability: one shared body, no second store.
 defineExpose({
@@ -234,7 +242,6 @@ onBeforeUnmount(() => {
             :cloth="clothColor"
             :face="volume.face"
             :reduced="volume.reduced"
-            data-testid="book.sheet.volume"
             @update:face="emit('volumeFace', $event)"
           />
           <UiFlipCover
