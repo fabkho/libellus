@@ -34,6 +34,7 @@ import {
   shelfBookHandleOf,
   shelfFaceOfTurn,
   shelfFaceQuad,
+  sameShelfPose,
   shelfFaceTurn,
   shelfFallbackMotion,
   shelfFlightFrame,
@@ -214,6 +215,7 @@ interface FlightRun {
   handle: ShelfRowBookHandle | null
   source: ShelfFlightSource | null
   lease: ReturnType<typeof createShelfFlightLease> | null
+  returnLease: ReturnType<typeof createShelfFlightLease> | null
   bookId: string | null
   face: ShelfVolumeFace
   volumeData: ShelfVolumeData | null
@@ -321,6 +323,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       handle: null,
       source: null,
       lease: null,
+      returnLease: null,
       bookId: null,
       face: 'front',
       volumeData: null,
@@ -569,6 +572,18 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       // release already guarded inside the lease
     }
     run.released = true
+  }
+
+  /** Releases the reverse hold once (landing, abort, teardown); a lease always releases its own hold once. */
+  function releaseReturnLease(run: FlightRun): void {
+    const lease = run.returnLease
+    if (!lease) return
+    run.returnLease = null
+    try {
+      lease.dispose()
+    } catch {
+      // release already guarded inside the lease
+    }
   }
 
   function subscribeOpenInvalidation(run: FlightRun): void {
@@ -851,6 +866,46 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     if (!live) return null
     if (run.bookId && live.bookId !== run.bookId) return null
     return validRowMeasure(run, live)
+  }
+
+  /** The held row is still the same Book generation as the one the open flight measured (not a rebuilt or changed row). */
+  function measureReturnRow(run: FlightRun): ShelfRowSelectionMeasure | null {
+    const live = validRowMeasure(run, safeMeasure(run.handle))
+    if (!live) return null
+    if (!run.source || !sameShelfPose(run.source.measure, live)) return null
+    return live
+  }
+
+  /**
+   * The reverse needs its own Regal hold: the open handoff released the row so the
+   * background lists could unfreeze, and Regal only reports invalidations while a
+   * mesh is held. Reacquire it before measuring, subscribe while held, and verify
+   * the live row is still the same generation; on any failure return null so the
+   * leave fades to the visible 2D sheet/row instead of flying from a stale mesh.
+   */
+  function acquireReturnHold(run: FlightRun): ShelfRowSelectionMeasure | null {
+    const handle = run.handle
+    if (!handle || !run.source) return null
+    let held = false
+    try {
+      held = handle.hold()
+    } catch {
+      held = false
+    }
+    if (!held) return null
+    const lease = createShelfFlightLease(handle, (reason) => {
+      if (run.cleanupDone || run.downgrading) return
+      run.abortReason = reason
+      run.aborted = true
+      void downgradeRun(run, reason)
+    })
+    run.returnLease = lease
+    const live = measureReturnRow(run)
+    if (!live) {
+      releaseReturnLease(run)
+      return null
+    }
+    return live
   }
 
   function prepareElements(run: FlightRun, ctx: SheetMotionContext): SheetMotionElements {
@@ -1214,6 +1269,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     stopClock(run)
     settleTimer(run, false)
     cancelAnimations(run)
+    releaseReturnLease(run)
     releaseLease(run, run.abortReason ?? 'cancel', 'abort')
     removeOpenListeners(run)
     removeClone(run)
@@ -1302,8 +1358,12 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     }
     const held = Boolean(run.lease?.active)
     const midOpen = run.phase === 'interrupted' && Boolean(run.clone)
-    let rowMeasure = held ? measureHeldRow(run) : measureReleasedRow(run)
+    // A handed-off open released its hold so the rows behind the sheet are live again.
+    // Reacquire the row hold for the reverse (same generation, subscribed while held);
+    // if it cannot be reacquired, fade to the visible 2D sheet/row, never a stale mesh.
+    let rowMeasure: ShelfRowSelectionMeasure | null = held ? measureHeldRow(run) : acquireReturnHold(run)
     if (!rowMeasure) {
+      releaseReturnLease(run)
       await downgradeLeave(run, ctx)
       return
     }
@@ -1327,8 +1387,9 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       if (!scrolled || run.cleanupDone || run.disposed || run.signalAborted) return
       if (run.downgrading) return
       if (!midOpen) {
-        rowMeasure = held ? measureHeldRow(run) : measureReleasedRow(run)
+        rowMeasure = held ? measureHeldRow(run) : measureReturnRow(run)
         if (!rowMeasure) {
+          releaseReturnLease(run)
           await downgradeLeave(run, ctx)
           return
         }
@@ -1392,6 +1453,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     })
     if (!completed || run.cleanupDone || run.disposed || run.signalAborted || run.downgrading) return
     removeClone(run)
+    releaseReturnLease(run)
     releaseLease(run, null, 'dispose')
     run.phase = 'closing'
     finishLeave(run)
@@ -1406,6 +1468,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     settleTimer(run, false)
     cancelAnimations(run)
     removeOpenListeners(run)
+    releaseReturnLease(run)
     removeClone(run)
     restoreBodyGuard(run)
     revealHero(run)

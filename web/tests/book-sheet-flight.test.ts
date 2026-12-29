@@ -24,11 +24,14 @@ import {
   type ShelfRowSelectionMeasure,
 } from '../app/utils/shelfBookFlight'
 import {
+  createShelfRowBridge,
   createShelfRowHandle,
   type ShelfRowBookHandle,
   type ShelfRowInvalidation,
   type ShelfRowSelection,
 } from '../app/utils/shelfRowBridge'
+import { forgetPreviews, previewOf } from '../app/utils/bookPreview'
+import { friendMemberShelfBookSheet } from '../app/data/memberShelf'
 import type { BookOpen } from '../app/utils/bookSheet'
 
 /**
@@ -290,6 +293,10 @@ interface HarnessOptions {
   coverSrc?: string | null
   noAnchor?: boolean
   bookId?: string | null
+  /** `hold` for every call, or a predicate by 1-based call number (the open hold is 1; the reverse reacquire is 2+). */
+  hold?: boolean | ((call: number) => boolean)
+  /** Model the catalogue read still pending at enter: bookId/volumeData come from the seeded preview only. */
+  cold?: boolean
   env?: Partial<ShelfFlightEnv>
 }
 
@@ -335,7 +342,7 @@ function makeHarness(options: HarnessOptions = {}) {
   const listeners = new Set<(reason: ShelfRowInvalidation) => void>()
   const selection: ShelfRowSelection = {
     id: BOOK,
-    book: { id: BOOK, title: 'A Book', author: 'A. Writer', additionalAuthors: [] },
+    book: { id: BOOK, title: 'A Book', author: 'A. Writer', additionalAuthors: [], coverUrl: '/cover/cold.jpg' },
     trigger: 'pointer',
     origin: 'canvas',
     measure: () => {
@@ -344,7 +351,8 @@ function makeHarness(options: HarnessOptions = {}) {
     },
     hold: () => {
       calls.push('hold')
-      return true
+      const call = calls.filter((name) => name === 'hold').length
+      return typeof options.hold === 'function' ? options.hold(call) : (options.hold ?? true)
     },
     release: () => {
       calls.push('release')
@@ -375,6 +383,7 @@ function makeHarness(options: HarnessOptions = {}) {
       shelf: options.handle === false ? undefined : handle,
     } as BookOpen,
     open: true,
+    bookLoaded: false,
     bookId: options.bookId === undefined ? BOOK : options.bookId,
     volumeData: { ...VOLUME_DATA, coverSrc: options.coverSrc === undefined ? VOLUME_DATA.coverSrc : options.coverSrc } as ShelfVolumeData,
   }
@@ -382,8 +391,20 @@ function makeHarness(options: HarnessOptions = {}) {
   const controller: ShelfBookFlightController = createShelfBookFlight({
     request: () => state.request,
     open: () => state.open,
-    bookId: () => state.bookId,
-    volumeData: () => state.volumeData,
+    // Cold model of DetailBody: until the Book read answers, a seeded preview holds the hero identity/copy.
+    bookId: () => (options.cold && !state.bookLoaded ? (previewOf(state.request.key) ? state.request.key : null) : state.bookId),
+    volumeData: () => {
+      if (!options.cold || state.bookLoaded) return state.volumeData
+      const preview = previewOf(state.request.key)
+      if (!preview) return null
+      return {
+        title: preview.title,
+        author: preview.authors[0] ?? null,
+        authors: preview.authors,
+        coverSrc: preview.coverUrl,
+        cloth: 'var(--color-cloth2)',
+      } as ShelfVolumeData
+    },
     heroAnchor: () => (options.noAnchor ? null : anchor),
     heroCover: () => heroCover,
     liveVolume: () => liveVolume,
@@ -461,6 +482,7 @@ async function openThreeD(h: ReturnType<typeof makeHarness>) {
 
 afterEach(() => {
   document.body.innerHTML = ''
+  forgetPreviews()
   vi.restoreAllMocks()
 })
 
@@ -627,7 +649,9 @@ describe('return, Back mid-open and downgrades', () => {
     expect(h.win.count('orientationchange')).toBe(0)
     expect(h.win.mediaCount()).toBe(0)
     expect(h.listeners.size).toBe(0)
-    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    // One release per hold: the open handoff, then the reverse hold released on landing.
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
   })
 
   it('skips the scrolled body phase when the sheet body is already at the hero', async () => {
@@ -725,7 +749,9 @@ describe('return, Back mid-open and downgrades', () => {
       await leavePromise
       expect(leave.doneCalls, name).toBe(1)
       expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS), name).toBe(true)
-      expect(h.calls.filter((call) => call === 'release'), name).toHaveLength(1)
+      // Open handoff released once; the reacquired reverse hold was released once before the 2D fade.
+      expect(h.calls.filter((call) => call === 'release'), name).toHaveLength(2)
+      expect(h.calls.filter((call) => call === 'hold'), name).toHaveLength(1)
       expect(h.cloneLayers(), name).toHaveLength(0)
       expect(h.listeners.size, name).toBe(0)
       expect(h.win.count('resize'), name).toBe(0)
@@ -840,7 +866,8 @@ describe('return, Back mid-open and downgrades', () => {
     await flushMicro()
     repeat.clock.step(SHELF_RETURN_MS)
     await leavePromise
-    expect(repeat.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(repeat.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(repeat.calls.filter((call) => call === 'hold')).toHaveLength(1)
     expect(repeat.movers.size).toBe(0)
     expect(repeat.win.count('resize')).toBe(0)
     expect(repeat.win.mediaCount()).toBe(0)
@@ -848,7 +875,7 @@ describe('return, Back mid-open and downgrades', () => {
     expect(repeat.cloneLayers()).toHaveLength(0)
     expect(repeat.controller.dispose).toBeTypeOf('function')
     repeat.controller.dispose()
-    expect(repeat.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(repeat.calls.filter((call) => call === 'release')).toHaveLength(2)
     expect(repeat.moversDisposed).toBe(1)
   })
 
@@ -868,7 +895,192 @@ describe('return, Back mid-open and downgrades', () => {
     expect(h.win.count('resize')).toBe(0)
     expect(h.listeners.size).toBe(0)
     expect(h.movers.size).toBe(0)
+    // Open handoff release plus the reverse hold released on the cancelled leave.
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
+  })
+
+  it('reacquires the Regal hold for the reverse, keeping the row hidden until landing, and releases it once', async () => {
+    const h = makeHarness()
+    await openThreeD(h)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(0)
     expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    h.state.open = false
+    const leave = h.makeCtx('leave')
+    const leavePromise = h.controller.leave(leave.ctx)
+    await flushMicro()
+    // The reverse holds the same row generation before the clone starts; only the open release happened so far.
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(h.cloneLayers()).toHaveLength(1)
+    expect(h.heroCover.style.visibility).toBe('hidden')
+    h.clock.step(SHELF_RETURN_MS / 2)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    h.clock.step(SHELF_RETURN_MS / 2)
+    await leavePromise
+    // Landing releases the reverse hold exactly once; cleanup/dispose never releases it again.
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    h.controller.dispose()
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(h.listeners.size).toBe(0)
+  })
+
+  it('fades to the visible 2D sheet/row when the reverse hold cannot be reacquired', async () => {
+    const h = makeHarness({ hold: false })
+    await openThreeD(h)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(0)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    h.state.open = false
+    const leave = h.makeCtx('leave')
+    const leavePromise = h.controller.leave(leave.ctx)
+    await flushMicro()
+    // Reacquisition failed: no clone ever starts, no release for a hold that does not exist.
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(h.cloneLayers()).toHaveLength(0)
+    h.flushTimers()
+    await leavePromise
+    expect(leave.doneCalls).toBe(1)
+    expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS)).toBe(true)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(h.listeners.size).toBe(0)
+    expect(h.movers.size).toBe(0)
+  })
+
+  it('rejects a stale reacquired source (changed row generation) and fades 2D after releasing the return hold once', async () => {
+    const h = makeHarness()
+    await openThreeD(h)
+    // Same Book id, but the row is no longer the generation measured at open (its world pose changed).
+    h.measureRef.value = measureOf({ pose: { ...measureOf().pose, position: [1.2, 0.1, -0.2] } })
+    h.state.open = false
+    const leave = h.makeCtx('leave')
+    const leavePromise = h.controller.leave(leave.ctx)
+    await flushMicro()
+    expect(h.cloneLayers()).toHaveLength(0)
+    h.flushTimers()
+    await leavePromise
+    expect(leave.doneCalls).toBe(1)
+    expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS)).toBe(true)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(h.listeners.size).toBe(0)
+    expect(h.movers.size).toBe(0)
+  })
+
+  it('aborts an in-flight reverse when its held source invalidates and fades safely', async () => {
+    const h = makeHarness()
+    await openThreeD(h)
+    h.state.open = false
+    const leave = h.makeCtx('leave')
+    const leavePromise = h.controller.leave(leave.ctx)
+    await flushMicro()
+    expect(h.cloneLayers()).toHaveLength(1)
+    // The best-effort open listener plus the return hold's own invalidation subscription.
+    expect(h.listeners.size).toBe(2)
+    h.clock.step(SHELF_RETURN_MS / 2)
+    // Regal reports an invalidation on the reacquired hold during the return: release once and downgrade.
+    h.fireInvalidation('removed')
+    await flushMicro()
+    expect(h.cloneLayers()).toHaveLength(0)
+    h.flushTimers()
+    await leavePromise
+    expect(leave.doneCalls).toBe(1)
+    expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS)).toBe(true)
+    expect(h.calls.filter((call) => call === 'hold')).toHaveLength(1)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(2)
+    expect(h.listeners.size).toBe(0)
+    expect(h.movers.size).toBe(0)
+  })
+})
+
+describe('cold verified row handoff', () => {
+  it('seeds a verified friend row preview/identity through the R2 bridge so a delayed Book read still flies 3D', async () => {
+    const h = makeHarness({ handle: false, cold: true })
+    h.selection.book = { ...h.selection.book, title: 'A Cold Book', author: 'A. Writer', coverUrl: '/cover/cold.jpg' }
+    const sheet = friendMemberShelfBookSheet([
+      {
+        book: { id: BOOK, title: 'A Cold Book', authors: ['A. Writer'], year: 2024, coverUrl: '/cover/cold.jpg', coverThumbhash: null, coverColors: null, coverKey: null, coverWidths: null, manual: false, unverified: false },
+        endedOn: '2026-02-02',
+        rating: null,
+        review: null,
+        spoilers: false,
+        folded: false,
+        sessionId: 's1',
+        likes: 0,
+        liked: false,
+      } as never,
+    ])
+    let resolveOpening: ((result: 'opened') => void) | null = null
+    const opening = new Promise<'opened'>((resolve) => {
+      resolveOpening = resolve
+    })
+    const host = {
+      canOpen: () => true,
+      openBook: (_to: unknown, context: { origin?: BookOpen['origin']; trigger?: HTMLElement | null; shelf?: ShelfRowBookHandle }) => {
+        h.state.request = { ...h.state.request, origin: context.origin ?? 'member-row', shelf: context.shelf, trigger: context.trigger ?? null }
+        return opening
+      },
+    }
+    const bridge = createShelfRowBridge({ sheet: () => sheet, controller: () => host })
+    expect(bridge.selection(h.selection)).toBe(true)
+    expect(bridge.held()).not.toBeNull()
+    expect(h.state.request.shelf).toBe(bridge.held())
+    // The verified row's own fields seeded the sheet's first frame before the Book read answered.
+    expect(previewOf(BOOK)).toMatchObject({ title: 'A Cold Book', authors: ['A. Writer'], coverUrl: '/cover/cold.jpg', identity: BOOK })
+    expect(h.state.bookLoaded).toBe(false)
+    const enter = h.makeCtx('enter')
+    const promise = h.controller.enter(enter.ctx)
+    await flushMicro()
+    // Still cold: the preview's title/cover/identity drive the measured 3D flight.
+    expect(h.state.bookLoaded).toBe(false)
+    expect(h.controller.mode()).toBe('3d')
+    expect(h.cloneLayers()).toHaveLength(1)
+    h.clock.step(SHELF_OPEN_MS)
+    await promise
+    expect(h.controller.phase()).toBe('open')
+    expect(h.heroCover.style.visibility).toBe('')
+    // The delayed read now arrives; the open hero stays and the bridge keeps its handle until close.
+    h.state.bookLoaded = true
+    resolveOpening!('opened')
+    await flushMicro()
+    expect(bridge.held()).not.toBeNull()
+    bridge.release()
+    h.controller.dispose()
+    expect(previewOf(BOOK)).not.toBeNull()
+  })
+
+  it('stays 2D when the verified row has no title to seed even the preview', async () => {
+    const h = makeHarness({ handle: false, cold: true })
+    h.selection.book = { ...h.selection.book, title: undefined, author: undefined }
+    const sheet = friendMemberShelfBookSheet([
+      {
+        book: { id: BOOK, title: '', authors: [], year: null, coverUrl: null, coverThumbhash: null, coverColors: null, coverKey: null, coverWidths: null, manual: false, unverified: false },
+        endedOn: null,
+        rating: null,
+        review: null,
+        spoilers: false,
+        folded: false,
+        sessionId: null,
+        likes: 0,
+        liked: false,
+      } as never,
+    ])
+    const host = {
+      canOpen: () => true,
+      openBook: () => Promise.resolve('opened' as const),
+    }
+    const bridge = createShelfRowBridge({ sheet: () => sheet, controller: () => host })
+    expect(bridge.selection(h.selection)).toBe(true)
+    expect(previewOf(BOOK)).toBeNull()
+    const enter = h.makeCtx('enter')
+    const promise = h.controller.enter(enter.ctx)
+    await flushMicro()
+    h.flushTimers()
+    await promise
+    expect(h.controller.mode()).toBe('2d')
+    expect(h.cloneLayers()).toHaveLength(0)
+    bridge.release()
+    h.controller.dispose()
   })
 })
 
