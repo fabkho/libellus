@@ -35,6 +35,7 @@ import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
 import { featureIntroEligible, nextFeatureIntro } from '~/utils/featureIntro'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
+import { provideBookDetail } from '~/composables/useBookDetail'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -43,6 +44,19 @@ const library = useLibraryStore()
 const manual = useManualStore()
 const reading = useReadingStore()
 const search = useSearchStore()
+// The shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every
+// Book link in the shell; the lazy sheet itself is mounted outside the page slot, alongside the other sheets, only
+// when it opens (the `component` is loaded on its first open/prewarm, never with the shell). The owner rollout gate
+// and layer/history live in the controller and the base UiSheet.
+const bookDetail = provideBookDetail()
+const {
+  component: bookSheetComponent,
+  request: bookSheetRequest,
+  open: bookSheetOpen,
+  updateOpen: onBookSheetOpen,
+  afterLeave: onBookSheetAfterLeave,
+  replaceKey: onBookSheetReplaceKey,
+} = bookDetail
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
 useLaunch()
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
@@ -204,6 +218,15 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     <LazyBookAbandonSheet v-if="abandonMounted" />
     <LazyShellWhatsNewSheet v-if="whatsNewMounted" />
     <LazyShellFeatureIntroSheet v-if="introMounted && memberId && featureIntroDef" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="followFeatureIntro" />
+    <component
+      :is="bookSheetComponent"
+      v-if="bookSheetComponent && bookSheetRequest"
+      :request="bookSheetRequest"
+      :open="bookSheetOpen"
+      @update:open="onBookSheetOpen"
+      @after-leave="onBookSheetAfterLeave"
+      @replace-key="onBookSheetReplaceKey"
+    />
   </div>
 </template>
 
