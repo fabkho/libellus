@@ -12,7 +12,7 @@
 //    blocks, fed from her record. Never her reading days, a progress or an account row, and nothing of her Library but what her switches show.
 // A Book opens its page with the cover flying into it, a Manual book opens nothing (it is not in the
 // Catalogue). Read each time the page shows (stores/memberProfile.ts), online only.
-import { memberShelfFromFinished } from '~/data/memberShelf'
+import { friendMemberShelfBookSheet, memberShelfFromFinished } from '~/data/memberShelf'
 import type { MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
@@ -170,6 +170,10 @@ const shelfLibrary = computed(() => {
   }
   return built
 })
+
+// Her row's explicit opt-in to the owner-gated Book detail sheet (R2): verified targets from her visible finished
+// records only; foreign Manual/unverified Books (bookPathOf) stay plain read-only items, never a private detail.
+const shelfBookSheet = computed(() => friendMemberShelfBookSheet(shelfRows.value))
 
 // ------------------------------------------------------------------ sheets
 // A month's books, a star row's, an author's reads of the period, the reads without a page count or the ones
@@ -437,7 +441,7 @@ function back() {
                 {{ t('shelf.card.all') }}
               </UiSeeAll>
             </div>
-            <ShelfRowCard v-if="shelfLibrary" :limit="SHELF_ROW_LIMIT" :library="shelfLibrary" :label="t('shelf.card.rowLabel')" data-testid="member.shelfRow" />
+            <ShelfRowCard v-if="shelfLibrary" :limit="SHELF_ROW_LIMIT" :library="shelfLibrary" :label="t('shelf.card.rowLabel')" :book-sheet="shelfBookSheet" data-testid="member.shelfRow" />
           </section>
         </UiReveal>
 

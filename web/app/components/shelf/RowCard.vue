@@ -7,7 +7,8 @@
 // member's profile: her finished reads, built there). A card like the
 // Profile's others (`bare`, in a sheet: none of that, it sits on the sheet); the row fills it edge to edge, scrolls sideways under the
 // finger and lets the page scroll on; a Book tapped breaks out to the whole
-// screen (ShelfRow).
+// screen (ShelfRow); the rows that pass `bookSheet` (Profile's own shelf, a
+// friend's profile) open the owner-gated Book detail sheet instead.
 //
 // The card keeps its size (22rem) whatever is in it, so nothing shifts when
 // the row arrives. Regal's row scales the 3D books and camera from the card's
@@ -28,6 +29,7 @@ import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { warmShelfRow } from '~/composables/useShelfPreload'
 import { describeError, isChunkError } from '~/data/errorLog'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
+import type { MemberShelfBookSheet } from '~/data/memberShelf'
 import { useShelfStore } from '~/stores/shelf'
 
 const props = defineProps<{
@@ -47,6 +49,12 @@ const props = defineProps<{
    * row's — a null one draws nothing rather than fall back to the signed-in member's own Library or the published file.
    */
   library?: RegalLibraryFile | null
+  /**
+   * Explicit opt-in to the owner-gated Book detail sheet from this row (`data/memberShelf.ts`):
+   * the Profile's own shelf and a friend's profile only. Absent keeps Regal's old breakout and its
+   * default fallback line; YearRow, Tally and the reading page never pass it.
+   */
+  bookSheet?: MemberShelfBookSheet | null
 }>()
 
 const { t } = useI18n()
@@ -128,7 +136,7 @@ onErrorCaptured((error) => {
         {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
       </UiButton>
     </div>
-    <LazyShelfRow v-else-if="rowReady && inView" :year="year" :limit="limit" :label="label" :library="file" />
+    <LazyShelfRow v-else-if="rowReady && inView" :year="year" :limit="limit" :label="label" :library="file" :book-sheet="bookSheet ?? null" />
   </div>
 </template>
 

@@ -8,14 +8,18 @@
 // published file.
 //
 // The row scrolls sideways under the finger and lets the page scroll up and
-// down. A Book tapped breaks out: it comes to the middle of the whole screen,
+// down. A Book tapped on the two opted-in rows (Profile's own shelf and a friend's profile,
+// `bookSheet` prop; data/memberShelf.ts) goes through R2's selection delegate to the
+// owner-gated Book detail sheet, holding the mesh until it closes; other rows, non-owners and
+// inaccessible items keep Regal's own breakout: it comes to the middle of the whole screen,
 // its details in Regal's sheet (a phone) or card (wider), over the header and
 // the tab bar (`--regal-row-z-index` below), and lands back in the row on
 // BookSheet's Done, Escape, a tap beside it, a drag of the sheet's grabber or
 // the system's Back, which Regal answers with a history entry of its own
 // (useBackDismiss keeps the router out of it). Regal's round Back is off
 // (`:back-button="false"`): Done is the one way the sheet shows. It fills the
-// box it is put in (a positioned one).
+// box it is put in (a positioned one). Without WebGL/with a renderer error the
+// opted-in rows show a labelled 2D list of the same authorized Books instead.
 //
 // It wears the app's theme, light or dark, as the card it stands in does:
 // `regal-themed` maps Regal's `--regal-*` tokens onto D's, and `theme="auto"`
@@ -27,6 +31,9 @@ import '#build/nuxt-fonts-global.css'
 import '~/assets/css/regal-themed.css'
 import { Timer } from 'three'
 import type { RegalLibraryFile } from '~/data/export/regalLibraryFile'
+import type { MemberShelfBookSheet } from '~/data/memberShelf'
+import { useBookDetail } from '~/composables/useBookDetail'
+import { createShelfRowBridge, type ShelfRowBookHost } from '~/utils/shelfRowBridge'
 import { guardTimerVisibility } from '~/utils/threeTimer'
 
 // Three's `Timer`, which TresJS drives the canvas's loop with, leaks its `visibilitychange` listener and then throws
@@ -43,6 +50,11 @@ const props = defineProps<{
   label?: string
   /** A member's own shelf, built on the device (stores/shelf.ts `document`); null: the published file. */
   library?: RegalLibraryFile | null
+  /**
+   * Explicit opt-in to the owner-gated Book detail sheet from this row (`data/memberShelf.ts`:
+   * the Profile's own shelf or a friend's profile only). Absent keeps Regal's old breakout.
+   */
+  bookSheet?: MemberShelfBookSheet | null
 }>()
 
 // A row mounted again after a failed read (the Profile's Try again) reads the file afresh: Regal
@@ -53,13 +65,55 @@ const { error } = useLibrary()
 watch(error, (problem) => {
   if (problem && isOnline()) reportError('shelf', `Regal: ${problem.message}${problem.details[0] ? ` ${problem.details[0]}` : ''}`)
 })
+
+// The R2 bridge: Regal's selection delegate opens the owner-gated Book sheet before its old
+// breakout/history and holds the selected mesh until the sheet closes (or an invalidation releases it).
+const controller = useBookDetail()
+const host: ShelfRowBookHost | null = controller
+  ? {
+      canOpen: (to) => controller.canOpen(to),
+      openBook: (to, context) => controller.openBook(to, context),
+    }
+  : null
+const bridge = createShelfRowBridge({
+  sheet: () => props.bookSheet ?? null,
+  controller: () => host,
+})
+const selection = bridge.selection
+if (controller) watch(() => controller.open.value, (open) => {
+  if (!open) bridge.release()
+})
+onBeforeUnmount(() => bridge.release())
+
+/** The 2D fallback uses the same authorized target map; an inaccessible Book stays plain text. */
+function fallbackHref(id: string): string | null {
+  return props.bookSheet?.targets[id] ?? null
+}
+function fallbackAuthors(book: { author: string | null; additionalAuthors?: readonly string[] }): string {
+  return [book.author, ...(book.additionalAuthors ?? [])].filter((name): name is string => Boolean(name)).join(', ')
+}
 </script>
 
 <template>
-  <RegalBooksRow class="shelf-row regal-themed" theme="auto" inspect="viewport" :year="props.year ?? null" :limit="props.limit ?? null" :label="props.label ?? ''" :library="props.library ?? null" :back-button="false" rotate="turntable">
+  <RegalBooksRow class="shelf-row regal-themed" theme="auto" inspect="viewport" :year="props.year ?? null" :limit="props.limit ?? null" :label="props.label ?? ''" :library="props.library ?? null" :back-button="false" rotate="turntable" :selection="selection">
     <!-- The whole details, BetterReads' own (BookSheet): Regal keeps the container, its fade and the Book's gestures. -->
     <template #detail="{ book, close, flip, face, sheet }">
       <ShelfBookSheet :book="book" :face="face" :sheet="sheet" @close="close" @flip="flip" />
+    </template>
+    <!-- R2's labelled 2D fallback, only for the rows that opted into the owner-gated Book sheet; other rows keep Regal's default status. -->
+    <template v-if="props.bookSheet" #fallback="{ books, reason }">
+      <div class="flex h-full min-h-0 items-stretch gap-sm overflow-x-auto px-md py-md" role="list" :aria-label="props.label || undefined" :data-reason="reason" data-testid="shelfRow.fallback">
+        <div v-for="fallbackBook in books" :key="fallbackBook.id" role="listitem" class="shrink-0">
+          <BookLink v-if="fallbackHref(fallbackBook.id)" :to="fallbackHref(fallbackBook.id)!" :origin="props.bookSheet.origin" :flight="false" class="block rounded-md bg-surface px-md py-sm text-ink" data-testid="shelfRow.fallbackBook">
+            <span class="book-title block">{{ fallbackBook.title }}</span>
+            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+          </BookLink>
+          <span v-else class="block rounded-md px-md py-sm" data-testid="shelfRow.fallbackInaccessible">
+            <span class="book-title block">{{ fallbackBook.title }}</span>
+            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+          </span>
+        </div>
+      </div>
     </template>
   </RegalBooksRow>
 </template>
