@@ -80,9 +80,15 @@ const bridge = createShelfRowBridge({
   controller: () => host,
 })
 const selection = bridge.selection
-if (controller) watch(() => controller.open.value, (open) => {
-  if (!open) bridge.release()
-})
+// The flight releases the open hold at its handoff and reacquires one for the reverse;
+// the bridge's own idempotent release waits until the sheet has fully left (phase idle),
+// so it never drops the reverse hold while the return animation is still running.
+if (controller) watch(
+  [() => controller.open.value, () => controller.phase.value],
+  ([open, phase]) => {
+    if (!open && phase === 'idle') bridge.release()
+  },
+)
 onBeforeUnmount(() => bridge.release())
 
 /** The 2D fallback uses the same authorized target map; an inaccessible Book stays plain text. */
