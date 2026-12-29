@@ -4,8 +4,9 @@
 // (Want to read), or its Rating and the day it was finished (Finished; "Not
 // rated" when there is none; no year, the list is grouped by it). A Book whose
 // latest read was abandoned is dimmed (D's `dnf` row) and says "Not finished"
-// with the day instead of a Rating (#10). Opens the book page from the
-// touch-down (UiPressLink). A Book whose ebook is on this device has a quiet
+// The row's link is the book sheet's first opt-in path (components/book/Link.vue):
+// the Book opens in the shell's sheet for an eligible member, the normal page
+// otherwise (and for every non-opt-in member). A Book whose ebook is on this device has a quiet
 // mark beside its author (#131, EbooksMark). Where the Book has a linked
 // author (#167) the name is underlined like a link and a tap on it (the name
 // itself, not the row's width) opens the author's page (UiPressLink's
@@ -36,9 +37,9 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
 
 <template>
   <div class="relative">
-    <UiPressLink
+    <BookLink
       :to="`/book/${entry.book.id}`"
-      v-on="flightOf(`/book/${entry.book.id}`)"
+      origin="standard"
       class="row flex items-center gap-inset py-sm"
       data-testid="library.entry"
       @press="books.prefetch(entry.book.id)"
@@ -78,7 +79,7 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
         </span>
         <span v-else class="figures mt-xxs text-meta text-ink-faint">{{ t('library.added', { date: added }) }}</span>
       </span>
-    </UiPressLink>
+    </BookLink>
     <!-- Beside the row's link, not in it: a button inside a link is not a thing. Centred on the cover's lower edge (the cover is centred in the row). -->
     <FriendsAlsoAvatars
       v-if="friends?.members.length"

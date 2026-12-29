@@ -245,9 +245,19 @@ export async function openSettings(page: Page) {
 }
 /** The page she is on has come to rest: the app up and nothing moving, no sheet's history entry on top of it, nothing in flight. */
 async function atRest(page: Page) {
+  await atLayer(page, 0)
+}
+
+/**
+ * A depth-aware rest wait: the app up and nothing moving, with exactly `expected` layers' history entries
+ * on top of the page (`history.state.uiLayer`; 0 the bare page, 1 the Book sheet, 2 a sheet above it).
+ * `atRest` is this at 0; a flow that deliberately leaves a Book or Search layer open waits on its own depth
+ * instead of polling for 0, which would never come.
+ */
+export async function atLayer(page: Page, expected = 0) {
   await untilStill(page)
   const layers = () => page.evaluate(() => (history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)
-  await expect.poll(layers).toBe(0)
+  await expect.poll(layers).toBe(expected)
   await page.waitForLoadState('networkidle')
 }
 

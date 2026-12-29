@@ -7,7 +7,7 @@
 // and listening to the same emitted anchors, title and key changes. The component
 // renders as a fragment inside its host root so the DOM and the page's direct-child
 // coordinate box stay the same.
-import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -21,8 +21,10 @@ const props = withDefaults(
     /** Page content scrolls the document; a sheet will pass its own framing and scroll root. */
     frame: 'sheet' | 'page'
     scrollRoot?: HTMLElement | null
+    /** Whether a layer above this host is still shown (a sheet host passes its own above-layer predicate). */
+    layersAbove?: Readonly<Ref<boolean>>
   }>(),
-  { withMember: null, scrollRoot: null },
+  { withMember: null, scrollRoot: null, layersAbove: undefined },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -31,6 +33,8 @@ const emit = defineEmits<{
   anchors: [anchors: BookDetailAnchors]
 }>()
 
+/** Page title is the page h1; in the sheet the dialog heading leads and this is subordinate. */
+const headingTag = computed(() => (props.frame === 'sheet' ? 'h2' : 'h1'))
 // Template refs stay owned here (the body template), passed to the shared setup.
 const titleEl = useTemplateRef<HTMLElement>('titleEl')
 const heroEl = useTemplateRef<HTMLElement>('heroEl')
@@ -53,6 +57,7 @@ const content = useBookDetailContent({
   withMember: () => props.withMember,
   frame: props.frame,
   scrollRoot: () => props.scrollRoot,
+  layersAbove: props.layersAbove,
   replaceKey: (key) => emit('replaceKey', key),
   titleEl,
   heroEl,
@@ -176,7 +181,8 @@ onBeforeUnmount(() => {
           <p v-if="coverFlipped" :id="id" class="sr-only" role="status" data-testid="book.backSummary">{{ backSummary }}</p>
         </template>
       </UiFlipCover>
-      <h1
+      <component
+        :is="headingTag"
         ref="titleEl"
         class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"
         :class="[!titleOpen && 'line-clamp-3', (titleCut || titleOpen) && 'cursor-pointer']"
@@ -185,7 +191,7 @@ onBeforeUnmount(() => {
         v-on="titleCut || titleOpen ? { click: toggleTitle } : {}"
       >
         {{ heroBook.title }}
-      </h1>
+      </component>
       <!-- The author line, each linked author a link to her page, and the series line under it (#167). A preview that did
            not carry the authors (a work of a series) holds the line's place in a placeholder until the Book comes. -->
       <AuthorLine
@@ -214,10 +220,10 @@ onBeforeUnmount(() => {
     <div v-else-if="loading" class="relative flex flex-col items-center px-xl pt-sm text-center" data-testid="book.loading">
       <span class="placeholder relative rounded-cover-lg bg-fill" aria-hidden="true" data-flight-stand-in />
       <!-- The page's one heading while the title is not known: the title's place, read as what is happening. -->
-      <h1 class="line headline-line relative mt-ml w-2/3" data-testid="book.loadingTitle">
+      <component :is="headingTag" class="line headline-line relative mt-ml w-2/3" data-testid="book.loadingTitle">
         <span class="sr-only">{{ t('book.loading') }}</span>
         <span class="skeleton wave w-full" aria-hidden="true" :style="{ '--wave': 0.1 }" />
-      </h1>
+      </component>
       <!-- Two lines split the difference between a short title and the three-line clamp. -->
       <span class="line headline-line w-1/2" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.15 }" /></span>
       <span class="line body-line mt-xs w-1/2" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.2 }" /></span>
