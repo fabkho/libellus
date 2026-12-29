@@ -9,7 +9,10 @@
 // coordinate box stay the same.
 import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
+import { coverImage } from '~/utils/coverRef'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
+import type { ShelfVolumeData, ShelfVolumeHero } from '~/composables/useShelfBookFlight'
+import BookDetailVolume from '~/components/book/DetailVolume.vue'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -24,8 +27,10 @@ const props = withDefaults(
     scrollRoot?: HTMLElement | null
     /** Whether a layer above this host is still shown (a sheet host passes its own above-layer predicate). */
     layersAbove?: Readonly<Ref<boolean>>
+    /** The live 3D hero volume of the Book sheet (M2 flight); null keeps the default 2D flip cover. */
+    volume?: ShelfVolumeHero | null
   }>(),
-  { withMember: null, scrollRoot: null, layersAbove: undefined },
+  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -34,6 +39,8 @@ const emit = defineEmits<{
   anchors: [anchors: BookDetailAnchors]
   /** The cover-derived Cover light tones for the sheet shell (null when no hero is known). */
   coverLight: [light: BookSheetLight | null]
+  /** A controlled 3D hero changed its face (tap, arrow key, drag settle). */
+  volumeFace: [face: 'front' | 'back']
 }>()
 
 /** Page title is the page h1; in the sheet the dialog heading leads and this is subordinate. */
@@ -157,6 +164,26 @@ const customCover = computed(() => Boolean(slots.cover))
 const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(heroBook.value?.coverColors ?? null, heroBook.value ? clothColor.value : null))
 watch(coverLight, (light) => emit('coverLight', light), { immediate: true })
 
+/** The live volume and its flight clone share one copy/art/cloth reading of the hero Book. */
+const volumeData = computed<ShelfVolumeData | null>(() => {
+  const hero = heroBook.value
+  if (!hero) return null
+  const art = coverImage(hero, 'xl', coverHosts)
+  const isbn13 = book.value?.isbn13 ?? null
+  return {
+    title: hero.title,
+    author: hero.authors[0] ?? null,
+    authors: hero.authors,
+    description: description.value ?? null,
+    isbn13,
+    isbnLabel: isbn13 ? t('book.backSummaryIsbn', { isbn: isbn13 }) : null,
+    coverSrc: art.src,
+    coverSrcset: art.srcset,
+    cloth: clothColor.value,
+  }
+})
+const bookId = computed(() => book.value?.id ?? null)
+
 // Host commands and reactive availability: one shared body, no second store.
 defineExpose({
   hasBook: content.hasBook,
@@ -165,6 +192,8 @@ defineExpose({
   collectionsAvailable: content.collectionsAvailable,
   openOptions: content.openOptions,
   openCollections: content.openCollections,
+  bookId,
+  volumeData,
 })
 
 /** The hero anchors a sheet/host measures; nulls once the body is gone. */
@@ -193,7 +222,23 @@ onBeforeUnmount(() => {
       <div class="hero-cover relative" :class="frame === 'sheet' && 'sheet-cover-box'" data-testid="book.cover">
         <span v-if="frame === 'sheet'" class="pointer-events-none absolute inset-0" aria-hidden="true" data-testid="book.sheet.heroAnchor" />
         <slot name="cover" v-bind="coverSlotProps">
+          <BookDetailVolume
+            v-if="volume && frame === 'sheet'"
+            :title="heroBook.title"
+            :author="heroBook.authors[0] ?? null"
+            :authors="heroBook.authors"
+            :description="description"
+            :isbn13="book?.isbn13 ?? null"
+            :cover-src="volumeData?.coverSrc"
+            :cover-srcset="volumeData?.coverSrcset"
+            :cloth="clothColor"
+            :face="volume.face"
+            :reduced="volume.reduced"
+            data-testid="book.sheet.volume"
+            @update:face="emit('volumeFace', $event)"
+          />
           <UiFlipCover
+            v-else
             data-testid="book.coverFlip"
             :width="coverWidth"
             :label="coverFlipped ? t('book.coverFront') : t('book.coverBack')"

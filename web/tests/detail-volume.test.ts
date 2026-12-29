@@ -323,7 +323,7 @@ describe('DetailVolume component contract', () => {
     }
   })
 
-  it('stays unreachable from other entry points in M1 (no DetailSheet/DetailBody/M2 wiring)', () => {
+  it('stays unreachable from R2/row/non-sheet entry points (M2 wires the Book sheet host only)', () => {
     expect(volume).not.toContain('useBookDetail')
     expect(volume).not.toContain('createShelfRowBridge')
     expect(volume).not.toContain('shelfRowBridge')
@@ -331,23 +331,22 @@ describe('DetailVolume component contract', () => {
     expect(volume).not.toContain('useRouter')
     expect(volume).not.toContain('DetailSheet')
     expect(volume).not.toContain('DetailBody')
-    // Neither the component nor the geometry kernel is imported by any other app file yet: M2 owns the wiring.
-    expect(volume.indexOf('DetailVolume')).toBe(-1)
+    // M2 owns the measured flight wiring (composables/useShelfBookFlight.ts, book/DetailSheet, book/DetailBody);
+    // the volume still renders its own faces only and the kernel still imports no component, Three or WebGL.
     expect(flight).not.toMatch(/from ['"][^'"]*DetailVolume/)
     expect(flight).not.toMatch(/from ['"]three['"]/)
     expect(flight).not.toMatch(/@tresjs/)
     expect(flight).not.toMatch(/#layers\/regal/)
     expect(flight).not.toMatch(/WebGLRenderingContext|getContext\(['"]webgl/)
     expect(flight).not.toMatch(/\bnew WebGL/)
-    for (const runner of [
-      'components/book/DetailSheet.vue',
-      'components/book/DetailBody.vue',
-      'composables/useBookDetail.ts',
-      'utils/shelfRowBridge.ts',
-      'components/shelf/Row.vue',
-    ]) {
+    for (const runner of ['composables/useBookDetail.ts', 'utils/shelfRowBridge.ts', 'components/shelf/Row.vue']) {
       expect(read(runner), runner).not.toContain('DetailVolume')
       expect(read(runner), runner).not.toContain('shelfBookFlight')
     }
+    // M2's own wiring imports the frozen kernel and the live volume from these two owned hosts.
+    expect(read('components/book/DetailBody.vue')).toContain('DetailVolume')
+    expect(read('components/book/DetailBody.vue')).toContain('useShelfBookFlight')
+    expect(read('components/book/DetailSheet.vue')).toContain('useShelfBookFlight')
+    expect(read('composables/useShelfBookFlight.ts')).toContain('shelfBookFlight')
   })
 })

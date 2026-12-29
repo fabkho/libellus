@@ -21,6 +21,7 @@
 import { parseBookKey } from '~/data/books'
 import { WITH_PARAM, withParam } from '~/utils/buddyPreselect'
 import { isShelfOwner } from '~/utils/shelfOwner'
+import type { ShelfRowBookHandle } from './shelfRowBridge'
 
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 
@@ -34,14 +35,14 @@ export interface BookOpen {
   origin: BookOpenOrigin
   /** The tapped control, kept shallow/non-reactive; focus returns to it when still connected. */
   trigger?: HTMLElement | null
-  /** The optional shelf handle for the later 3D origin (shallow/non-reactive, unused in N1). */
-  shelf?: unknown
+  /** The optional R2 shelf handle for the measured flight origin (shallow/non-reactive; type-only contract). */
+  shelf?: ShelfRowBookHandle
 }
 
 export interface BookOpenContext {
   origin?: BookOpenOrigin
   trigger?: HTMLElement | null
-  shelf?: unknown
+  shelf?: ShelfRowBookHandle
 }
 
 export type BookOpenResult = 'opened' | 'navigated' | 'ignored'
