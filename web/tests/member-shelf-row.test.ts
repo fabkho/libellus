@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import type { Book } from '../app/data/books'
+import type { LibraryEntry } from '../app/data/library'
+import { friendMemberShelfBookSheet, ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '../app/data/memberShelf'
+import type { MemberFinished, ShelfBook } from '../app/data/socialShapes'
 
 /**
  * Her shelf on her profile (wave E): the same 3D row as the Profile's own Your shelf, drawn in place, not the link card
@@ -84,6 +88,9 @@ describe('her shelf on her profile', () => {
     expect(section()).toMatch(/<ShelfRowCard\b[^>]*:limit="SHELF_ROW_LIMIT"/)
     // Not the signed-in member's Library (her own shelf's store), and nothing fetched for it.
     expect(source).not.toMatch(/useShelfStore/)
+    // Her row explicitly opts into the R2 Book sheet mapping, built from her visible finished records.
+    expect(section()).toMatch(/<ShelfRowCard\b[^>]*:book-sheet="shelfBookSheet"/)
+    expect(source).toContain('friendMemberShelfBookSheet(shelfRows.value)')
   })
 
   it('keeps the whole shelf one tap away, from the section head', () => {
@@ -108,15 +115,21 @@ describe('ShelfRowCard can be handed its document', () => {
     expect(card).toMatch(/if \(props\.published\) return null/)
   })
 
-  it('is unchanged for its two existing callers: own profile and a year in review', () => {
+  it('opts only the two sheet rows into the R2 mapping; year in review, Tally and the reading page stay legacy', () => {
     const own = read('components/profile/Shelf.vue')
-    expect(own).toContain('<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t(\'shelf.card.rowLabel\')" data-testid="profile.shelfRow" />')
+    expect(own).toMatch(/<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t\('shelf\.card\.rowLabel'\)" :book-sheet="bookSheet" data-testid="profile\.shelfRow" \/>/)
     expect(own).not.toContain(':library=')
+    expect(own).toContain('ownMemberShelfBookSheet')
+    expect(own).toContain('publishedMemberShelfBookSheet')
     const year = read('components/shelf/YearRow.vue')
     expect(year).toContain('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" data-testid="yearInReview.shelfRow" />')
     expect(year).not.toContain(':library=')
-    // And the reading page still shows the owner's published file.
-    expect(read('pages/r/[token]/index.vue')).toMatch(/<ShelfRowCard\b[\s\S]{0,200}published/)
+    expect(year).not.toContain(':book-sheet=')
+    expect(read('components/home/TallySheet.vue')).not.toContain(':book-sheet=')
+    // And the reading page still shows the owner's published file, never opted into the private sheet mapping.
+    const reading = read('pages/r/[token]/index.vue')
+    expect(reading).toMatch(/<ShelfRowCard\b[\s\S]{0,200}published/)
+    expect(reading).not.toContain(':book-sheet=')
   })
 })
 
@@ -180,5 +193,96 @@ describe('her shelf page reads her whole history, and the row stays a glance', (
     // Regal's row scales its books and camera from the card's height: 22rem (was 18rem).
     expect(card).toMatch(/\.card\s*\{\s*height: 22rem;\s*\}/)
     expect(card).not.toContain('height: 18rem')
+  })
+})
+
+
+const ID_A = '11111111-1111-4111-8111-111111111111'
+const ID_B = '22222222-2222-4222-8222-222222222222'
+const ID_C = '33333333-3333-4333-8333-333333333333'
+const ID_MANUAL = '44444444-4444-4444-8444-444444444444'
+
+function ownEntry(book: Partial<Book> & { id: string }, status: LibraryEntry['status'] = 'finished'): LibraryEntry {
+  return {
+    id: `entry-${book.id}`,
+    status,
+    addedAt: '2026-01-01',
+    book: { title: 'Book', authors: ['A. Writer'], source: 'import', ...book } as Book,
+    pageCountOverride: null,
+    latestSession: null,
+  }
+}
+
+function friendFinished(book: Partial<ShelfBook> & { id: string }, over: Partial<MemberFinished> = {}): MemberFinished {
+  return {
+    book: {
+      title: 'Shared Title',
+      authors: ['A. Writer'],
+      year: 2020,
+      coverUrl: null,
+      coverThumbhash: null,
+      coverColors: null,
+      coverKey: null,
+      coverWidths: null,
+      manual: false,
+      unverified: false,
+      ...book,
+    },
+    endedOn: '2026-02-02',
+    rating: 16,
+    review: 'private review text that must not be harvested',
+    spoilers: false,
+    folded: false,
+    sessionId: 's1',
+    likes: 0,
+    liked: false,
+    ...over,
+  } as unknown as MemberFinished
+}
+
+describe('R2 safe row mapping: own, friend, published and inaccessible', () => {
+  it('maps own device entries (her own Manual Books included) and never an invalid route key', () => {
+    const sheet = ownMemberShelfBookSheet([
+      ownEntry({ id: ID_A, source: 'import' }, 'reading'),
+      ownEntry({ id: 'apple-1504159680', source: 'apple' }),
+      ownEntry({ id: ID_MANUAL, source: 'manual' }),
+      ownEntry({ id: 'not-a-book-key', source: 'import' }),
+    ])
+    expect(sheet.origin).toBe('profile-row')
+    expect(sheet.provenance).toBe('own')
+    expect(sheet.targets).toEqual({
+      [ID_A]: `/book/${ID_A}`,
+      'apple-1504159680': '/book/apple-1504159680',
+      // Own Manual Book: `linkOf(..., false)` keeps it hers, unlike a friend's Manual Book.
+      [ID_MANUAL]: `/book/${ID_MANUAL}`,
+      // An id that is not a Book route key is not fabricated into a target (`not-a-book-key` omitted).
+    })
+    expect(sheet.targets['not-a-book-key']).toBeUndefined()
+  })
+
+  it('maps a friend only from visible finished records; manual, unverified and unknown ids have no target', () => {
+    const sheet = friendMemberShelfBookSheet([
+      friendFinished({ id: ID_A, title: 'Same Title' }),
+      friendFinished({ id: ID_B, manual: true, title: 'Same Title' }),
+      friendFinished({ id: ID_C, unverified: true, title: 'Same Title' }),
+      friendFinished({ id: 'not-a-book-key', title: 'Same Title' }),
+    ])
+    expect(sheet.origin).toBe('member-row')
+    expect(sheet.provenance).toBe('friend')
+    expect(sheet.targets).toEqual({ [ID_A]: `/book/${ID_A}` })
+    // Same-title records do not stand in for each other; a review never leaves the record.
+    expect(sheet.targets[ID_B]).toBeUndefined()
+    expect(sheet.targets[ID_C]).toBeUndefined()
+    expect(sheet.targets[ID_MANUAL]).toBeUndefined()
+    expect(JSON.stringify(sheet)).not.toContain('private review')
+    expect(JSON.stringify(sheet)).not.toContain('Same Title')
+  })
+
+  it('fails closed for the published file (ids unverified here) and for a missing target', () => {
+    const published = publishedMemberShelfBookSheet()
+    expect(published).toEqual({ origin: 'profile-row', provenance: 'published', targets: {} })
+    // The target map never contains an id that was not in the authorized source.
+    expect(ownMemberShelfBookSheet([]).targets[ID_A]).toBeUndefined()
+    expect(friendMemberShelfBookSheet([]).targets[ID_A]).toBeUndefined()
   })
 })

@@ -1,11 +1,12 @@
-import { formatOf, type BookFormat, type Book } from './books'
+import { formatOf, parseBookKey, type BookFormat, type Book } from './books'
 import { exportRegalLibrary, type RegalExportEntry } from './export/regal'
 import type { KnownReadingStatus, LibraryBook, RegalLibraryFile } from './export/regalLibraryFile'
 import type { LibraryEntry } from './library'
-import type { MemberFinished } from './socialShapes'
+import type { MemberFinished, SocialBook } from './socialShapes'
 import { backFaceFields, backIsbn13 } from '../utils/backFace'
 import { bookColour } from '../utils/bookColour'
 import { coverImage, type CoverHosts } from '../utils/coverRef'
+import { bookPathOf, linkOf } from '../utils/memberProfile'
 
 /**
  * A member's own shelf (Your shelf for everyone): her Library as a Regal
@@ -225,4 +226,58 @@ function dressed(book: LibraryBook, entry: LibraryEntry, options: MemberShelfOpt
       color: bookColour(entry.book).colour,
     },
   }
+}
+
+/**
+ * The Book detail sheet's row bridge (R2) for the two rows that may open it under the owner-gated
+ * rollout: the Profile's own shelf (`profile-row`) and a friend's profile (`member-row`). A target
+ * is only a Book address derived from the row's authorized source itself — the device Library
+ * entries or the visible member-finished records — and never from a title match, an exported
+ * document's shape or a fabricated id. Published-file ids are not verified here (R0: needs the
+ * owner's published data), so no target is handed out for them; the row keeps its legacy
+ * read-only presentation until they are verified separately.
+ */
+export type MemberShelfRowOrigin = 'profile-row' | 'member-row'
+export type MemberShelfRowProvenance = 'own' | 'friend' | 'published'
+
+export interface MemberShelfBookSheet {
+  origin: MemberShelfRowOrigin
+  provenance: MemberShelfRowProvenance
+  /** A verified `/book/<key>` per Regal row Book id; absent ids stay the row's legacy activation. */
+  targets: Readonly<Record<string, string>>
+}
+
+/** A Book address only when it passes both the permission gate (`bookPathOf`) and the Book route key. */
+function verifiedBookPath(book: Pick<SocialBook, 'id' | 'manual'> & { unverified?: boolean }): string | null {
+  const path = bookPathOf(book)
+  return path && parseBookKey(book.id) ? path : null
+}
+
+/** Her own device shelf (reading and finished entries, her own Manual Books included). */
+export function ownMemberShelfBookSheet(entries: readonly LibraryEntry[]): MemberShelfBookSheet {
+  const targets: Record<string, string> = {}
+  for (const entry of entries) {
+    const path = verifiedBookPath(linkOf(entry.book, false))
+    if (path) targets[entry.book.id] = path
+  }
+  return { origin: 'profile-row', provenance: 'own', targets }
+}
+
+/**
+ * A friend's profile row: only the visible finished records she is shown on this page; a foreign
+ * Manual or unverified Book has no page (`bookPathOf`) and stays a plain read-only item. No review,
+ * rating or title takes part in the mapping; the value is the Book's own verified address.
+ */
+export function friendMemberShelfBookSheet(finished: readonly MemberFinished[]): MemberShelfBookSheet {
+  const targets: Record<string, string> = {}
+  for (const item of finished) {
+    const path = verifiedBookPath(item.book)
+    if (path) targets[item.book.id] = path
+  }
+  return { origin: 'member-row', provenance: 'friend', targets }
+}
+
+/** The owner's published file: ids unverified in this repo, fail closed and keep legacy presentation. */
+export function publishedMemberShelfBookSheet(): MemberShelfBookSheet {
+  return { origin: 'profile-row', provenance: 'published', targets: {} }
 }
