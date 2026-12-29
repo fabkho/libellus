@@ -9,6 +9,7 @@
 // failed call stays in the sheet. After the add the search is over and the
 // Book opens (the owner-gated detail sheet inside the shell, the page otherwise).
 import { useBookDetail } from '~/composables/useBookDetail'
+import { openManualBook } from '~/utils/manualSubmit'
 import { useManualStore } from '~/stores/manual'
 
 const { t, te } = useI18n()
@@ -55,11 +56,10 @@ const errorText = computed(() => {
 
 async function submit() {
   // The add consumes the form and closes the search before the Book opens.
-  const entry = await manual.submit()
-  if (!entry) return
-  const to = `/book/${entry.book.id}`
-  if (detail) await detail.openBook(to)
-  else await router.push(to)
+  await openManualBook(() => manual.submit(), {
+    open: detail ? (to) => detail.openBook(to) : undefined,
+    navigate: (to) => router.push(to),
+  })
 }
 </script>
 
