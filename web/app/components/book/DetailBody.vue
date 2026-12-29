@@ -111,7 +111,6 @@ const {
   closeComic,
   readerOpen,
   editionChanged,
-  coverHosts,
 } = content
 
 // Host commands and reactive availability: one shared body, no second store.

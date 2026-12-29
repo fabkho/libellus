@@ -640,6 +640,5 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     readerOpen,
     editionChanged,
     editionChange,
-    coverHosts,
   }
 }
