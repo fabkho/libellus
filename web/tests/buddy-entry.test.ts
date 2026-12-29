@@ -100,27 +100,31 @@ describe('her reads of a Book', () => {
   })
 
   it('keeps the row out of the Book page’s action area, and the four reading actions inside it', () => {
-    const page = readFileSync(join(process.cwd(), 'app/components/book/DetailBody.vue'), 'utf8')
-    const actions = page.slice(page.indexOf('data-testid="book.actions"'), page.indexOf('data-testid="book.actionsLoading"'))
+    const body = readFileSync(join(process.cwd(), 'app/components/book/DetailBody.vue'), 'utf8')
+    const actions = readFileSync(join(process.cwd(), 'app/components/book/DetailActions.vue'), 'utf8')
+    const about = readFileSync(join(process.cwd(), 'app/components/book/DetailAbout.vue'), 'utf8')
     // The cluster is the state line, the progress figures and the reading actions; the two rows are below About.
     for (const id of ['book.add', 'book.start', 'book.updateProgress', 'book.read']) expect(actions).toContain(`data-testid="${id}"`)
+    expect(actions).toContain('data-testid="book.actions"')
+    expect(actions).toContain('data-testid="book.actionsLoading"')
     expect(actions).not.toContain('TogetherBookRow')
     expect(actions).not.toContain('NotesBook')
     // book.notes is the Notes row's id and lives under About, with book.together.start.
     expect(actions).not.toContain('book.notes')
-    const about = page.indexOf('data-testid="book.about"')
-    expect(page.indexOf('<NotesBookSection', about)).toBeGreaterThan(about)
-    expect(page.indexOf('<TogetherBookRow', about)).toBeGreaterThan(page.indexOf('<NotesBookSection', about))
+    expect(about).toContain('data-testid="book.about"')
+    const detailActions = body.indexOf('<BookDetailActions')
+    const detailAbout = body.indexOf('<BookDetailAbout')
+    expect(detailAbout).toBeGreaterThan(detailActions)
     // The two are one box (components/book/ActionPair.vue) directly above the reading log, not at the page's foot: the pair reads as one
     // thing with two ways in, and it comes before everything the log, the Collections row and the history say.
-    const pair = page.indexOf('<BookActionPair')
-    expect(pair).toBeGreaterThan(about)
-    expect(page.indexOf('<NotesBookSection', pair)).toBeGreaterThan(pair)
-    expect(page.indexOf('<TogetherBookRow', pair)).toBeGreaterThan(pair)
-    expect(page.indexOf('</BookActionPair>')).toBeGreaterThan(page.indexOf('<TogetherBookRow'))
-    expect(page.indexOf('<BookProgressLog')).toBeGreaterThan(page.indexOf('</BookActionPair>'))
-    expect(page.indexOf('<CollectionsBookRow')).toBeGreaterThan(page.indexOf('<BookProgressLog'))
-    expect(page.indexOf('<BookHistory')).toBeGreaterThan(page.indexOf('<CollectionsBookRow'))
+    const pair = body.indexOf('<BookActionPair')
+    expect(pair).toBeGreaterThan(detailAbout)
+    expect(body.indexOf('<NotesBookSection', pair)).toBeGreaterThan(pair)
+    expect(body.indexOf('<TogetherBookRow', pair)).toBeGreaterThan(body.indexOf('<NotesBookSection', pair))
+    expect(body.indexOf('</BookActionPair>')).toBeGreaterThan(body.indexOf('<TogetherBookRow'))
+    expect(body.indexOf('<BookProgressLog')).toBeGreaterThan(body.indexOf('</BookActionPair>'))
+    expect(body.indexOf('<CollectionsBookRow')).toBeGreaterThan(body.indexOf('<BookProgressLog'))
+    expect(body.indexOf('<BookHistory')).toBeGreaterThan(body.indexOf('<CollectionsBookRow'))
   })
 })
 
@@ -172,16 +176,22 @@ describe('where the screens put the entry points (read from the sources)', () =>
       .filter((spec): spec is string => Boolean(spec))
 
   it('the Book page puts the action as a row under About, below the Notes rows, out of the action area (V4)', () => {
-    const page = read('components/book/DetailBody.vue')
-    const at = (needle: string) => page.indexOf(needle)
+    const body = read('components/book/DetailBody.vue')
+    const actions = read('components/book/DetailActions.vue')
+    const about = read('components/book/DetailAbout.vue')
+    const at = (needle: string) => body.indexOf(needle)
     const row = '<TogetherBookRow v-if="book" :book="book" :entry="entry" :with-member="withMember" />'
     // The action area keeps the reading actions: the buddy read left it, with the Notes rows, for a section under About.
-    expect(at(row)).toBeGreaterThan(at('data-testid="book.actions"'))
-    expect(at(row)).toBeGreaterThan(at('data-testid="book.about"'))
+    expect(actions).toContain('data-testid="book.actions"')
+    expect(about).toContain('data-testid="book.about"')
+    expect(at('<BookDetailActions')).toBeGreaterThan(-1)
+    expect(at('<BookDetailAbout')).toBeGreaterThan(at('<BookDetailActions'))
+    expect(at(row)).toBeGreaterThan(at('<BookDetailAbout'))
     expect(at(row)).toBeGreaterThan(at('<NotesBookSection'))
-    expect(at(row)).toBeGreaterThan(at('<BookEbook'))
+    expect(actions).toContain('<BookEbook')
+    expect(at('<BookDetailActions')).toBeLessThan(at(row))
     // Not behind a condition of its own, nor a menu: the line carries nothing but the component (and only a known Book draws it).
-    expect(page.split('\n').filter((line) => line.includes('TogetherBookRow')).every((line) => line.trim() === row || line.includes('<!--'))).toBe(true)
+    expect(body.split('\n').filter((line) => line.includes('TogetherBookRow')).every((line) => line.trim() === row || line.includes('<!--'))).toBe(true)
   })
 
   it('Home draws its card without a condition and builds the ⋯ menu (with the setup sheet) only when a ⋯ is pressed', () => {
@@ -198,7 +208,7 @@ describe('where the screens put the entry points (read from the sources)', () =>
   })
 
   it('the page, the card, Home’s parts and the row import no buddy read store but the small one, no data layer and no chat layer', () => {
-    for (const file of ['pages/book/[key].vue', 'components/book/DetailBody.vue', 'composables/useBookDetailContent.ts', 'pages/index.vue', 'components/reading/Card.vue', 'components/home/Together.vue', 'components/together/BookRow.vue']) {
+    for (const file of ['pages/book/[key].vue', 'components/book/DetailBody.vue', 'components/book/DetailActions.vue', 'components/book/DetailAbout.vue', 'composables/useBookDetailContent.ts', 'pages/index.vue', 'components/reading/Card.vue', 'components/home/Together.vue', 'components/together/BookRow.vue']) {
       expect(imports(file).filter((spec) => /stores\/buddyRead(?![A-Za-z])|data\/buddyReads|data\/buddyLive|@fabkho\/chat|#layers\/chat/.test(spec)), file).toEqual([])
     }
   })

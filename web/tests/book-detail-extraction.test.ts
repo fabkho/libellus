@@ -13,6 +13,7 @@ const read = (path: string) => readFileSync(`${web}${path}`, 'utf8')
 const code = (source: string) => source.split('\n').filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n')
 const page = read('app/pages/book/[key].vue')
 const body = read('app/components/book/DetailBody.vue')
+const about = read('app/components/book/DetailAbout.vue')
 const content = read('app/composables/useBookDetailContent.ts')
 const row = read('app/components/together/BookRow.vue')
 
@@ -86,8 +87,8 @@ describe('shared book detail body', () => {
       'data-testid="book.loadingStatus"',
       'data-testid="book.hero"',
       'data-testid="book.loading"',
-      'data-testid="book.actions"',
-      'data-testid="book.about"',
+      '<BookDetailActions',
+      '<BookDetailAbout',
       '<BookActionPair',
       '<BookProgressLog',
       '<CollectionsBookRow',
@@ -143,11 +144,13 @@ describe('shared book detail content setup', () => {
     expect(content).not.toMatch(/router\.replace|followEdition\(/)
     expect(content).toContain('editionChange.capture()')
     expect(content).toContain('void nextTick(editionChange.play)')
-    expect(content).toContain('useEditionChange({ page: coordinateRoot, hero: inputs.heroEl, heroWas: inputs.heroWas, pageWas: inputs.pageWas })')
+    expect(content).toContain('const layersAbove = inputs.layersAbove ?? modalAbove')
+    expect(content).toMatch(/useEditionChange\(\{[\s\S]*?root: coordinateRoot[\s\S]*?ambient: inputs\.ambientEl[\s\S]*?about: inputs\.aboutEl[\s\S]*?hero: inputs\.heroEl[\s\S]*?heroWas: inputs\.heroWas[\s\S]*?pageWas: inputs\.pageWas[\s\S]*?above: layersAbove[\s\S]*?\}\)/)
   })
 
   it('resets expansion and flip on a true key/Book change, and preserves the metadata key', () => {
-    expect(content).toMatch(/const expanded = ref\(false\)\s*watch\(key, \(\) => \(expanded\.value = false\)\)/)
+    expect(about).toMatch(/const expanded = ref\(false\)\s*watch\(\(\) => props\.bookKey, \(\) => \(expanded\.value = false\)\)/)
+    expect(content).not.toContain('const expanded = ref')
     expect(content).toMatch(/const coverFlipped = ref\(false\)\s*watch\(key, \(\) => \(coverFlipped\.value = false\)\)\s*watch\(book, \(now\) => \{\s*if \(!now\) coverFlipped\.value = false\s*\}\)/)
     expect(body).toContain(':key="viewed ? identityOf(viewed) : key"')
   })

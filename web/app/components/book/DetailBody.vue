@@ -7,7 +7,7 @@
 // and listening to the same emitted anchors, title and key changes. The component
 // renders as a fragment inside its host root so the DOM and the page's direct-child
 // coordinate box stay the same.
-import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -37,6 +37,13 @@ const heroEl = useTemplateRef<HTMLElement>('heroEl')
 const heroWas = useTemplateRef<HTMLElement>('heroWas')
 const pageWas = useTemplateRef<HTMLElement>('pageWas')
 
+// The ambient light and the About section are explicit refs for the edition
+// change (composables/useEditionChange.ts): no direct-sibling queries.
+const ambient = useTemplateRef<ComponentPublicInstance>('ambient')
+const ambientEl = computed(() => (ambient.value?.$el as HTMLElement | null | undefined) ?? null)
+const detailAbout = useTemplateRef<{ about: HTMLElement | null }>('detailAbout')
+const aboutEl = computed(() => detailAbout.value?.about ?? null)
+
 // The lazy reader chunks, kept lazy in this component's template.
 const ComicReader = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.default))
 const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue').then((module) => module.default))
@@ -51,19 +58,19 @@ const content = useBookDetailContent({
   heroEl,
   heroWas,
   pageWas,
+  ambientEl,
+  aboutEl,
 })
 const {
   t,
   books,
-  library,
-  reading,
-  online,
   routeKey,
   key,
   page,
   viewed,
   book,
   entry,
+  readingDays,
   preview,
   heroBook,
   heroTitle,
@@ -73,15 +80,10 @@ const {
   coldCatalogue,
   arriving,
   catalogueId,
-  latest,
-  notFinished,
-  since,
   description,
   backSummary,
   aboutLoading,
   aboutArriving,
-  long,
-  expanded,
   titleOpen,
   titleCut,
   toggleTitle,
@@ -138,7 +140,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <UiAmbient :colors="heroBook?.coverColors ?? null" :cloth="coverFallback ? clothColor : null" />
+    <UiAmbient ref="ambient" :colors="heroBook?.coverColors ?? null" :cloth="coverFallback ? clothColor : null" />
     <!-- What comes after the first frame is said once, politely: the Book is on its way. -->
     <p class="sr-only" role="status" data-testid="book.loadingStatus">{{ loading ? t('book.loading') : '' }}</p>
     <!-- What the old edition was about, over the new text while a change of edition plays. -->
@@ -224,104 +226,29 @@ onBeforeUnmount(() => {
       <span class="line meta-line mt-ms w-2/3" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.35 }" /></span>
     </div>
 
-    <div v-if="book" class="relative px-ml" :class="{ 'fade-in': arriving }" data-testid="book.actions">
-      <!-- The Book's state (D's status line), then the one action it asks for. -->
-      <p
-        v-if="entry"
-        class="mt-ms mb-md flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
-        data-testid="book.state"
-      >
-        <span v-if="entry.status === 'reading'" class="lamp" aria-hidden="true" />
-        <UiStars v-if="entry.status === 'finished' && latest?.rating" :quarters="latest.rating" size="md" data-testid="book.rating" />
-        <UiIcon v-if="notFinished" name="slash" :size="14" class="text-ink-faint" />
-        <span data-testid="book.status">{{ notFinished ? t('status.notFinished') : t(`status.${entry.status}`) }}</span>
-        <span class="dot text-ink-ghost" aria-hidden="true" />
-        <span class="figures text-meta text-ink-faint" data-testid="book.since">{{ since }}</span>
-      </p>
-      <p v-else class="mt-ms mb-md text-center text-caption text-ink-faint" data-testid="book.notInLibrary">
-        {{ t('book.notInLibrary') }}
-      </p>
-      <BookProgress v-if="entry?.status === 'reading'" :entry="entry" />
+    <BookDetailActions
+      :book="book"
+      :entry="entry"
+      :loading="loading"
+      :arriving="arriving"
+      :ebook="ebook"
+      :read-failed="readFailed"
+      :update-offered="updateOffered"
+      :recovering="recovering"
+      :view="readingDays"
+      @read="read"
+      @update-and-retry="updateAndRetry"
+    />
 
-      <UiButton v-if="!entry" block :offline="addOffline" data-testid="book.add" @click="library.openAdd(book)">
-        <UiIcon name="plus" :size="18" bold />{{ t('book.add') }}
-      </UiButton>
-      <!-- With the ebook here, reading it is the action; Start reading or Update progress steps back under it. -->
-      <template v-else-if="ebook && (entry.status === 'want_to_read' || entry.status === 'reading')">
-        <UiButton block data-testid="book.read" @click="read(entry)">
-          <UiIcon name="read" :size="18" />{{ t('book.read') }}
-        </UiButton>
-        <UiButton v-if="entry.status === 'want_to_read'" class="mt-sm" tone="quiet" block data-testid="book.start" @click="reading.openStart(entry)">
-          <UiIcon name="arrow" :size="18" />{{ t('book.start') }}
-        </UiButton>
-        <UiButton v-else class="mt-sm" tone="quiet" block data-testid="book.updateProgress" @click="reading.openProgress(entry)">
-          <UiIcon name="bookmark" :size="18" />{{ t('book.progress.update') }}
-        </UiButton>
-      </template>
-      <UiButton v-else-if="entry.status === 'want_to_read'" block data-testid="book.start" @click="reading.openStart(entry)">
-        <UiIcon name="arrow" :size="18" bold />{{ t('book.start') }}
-      </UiButton>
-      <!-- Being read: moving the bookmark is the action. Finish and DNF wait in its sheet. -->
-      <UiButton v-else-if="entry.status === 'reading'" block data-testid="book.updateProgress" @click="reading.openProgress(entry)">
-        <UiIcon name="bookmark" :size="18" bold />{{ t('book.progress.update') }}
-      </UiButton>
-      <!-- Closed: the next read starts a new session; the earlier ones stay. Alone in its state (Read now is only on Want to read and Reading), so it is the filled one. -->
-      <UiButton
-        v-else
-        block
-        :data-testid="notFinished ? 'book.startAgain' : 'book.readAgain'"
-        @click="reading.openStart(entry)"
-      >
-        <UiIcon name="repeat" :size="18" />{{ notFinished ? t('book.startAgain') : t('book.readAgain') }}
-      </UiButton>
-      <!-- Its ebook on this device, when one is linked (#131); a finished or abandoned Book opens in the reader from here. -->
-      <BookEbook v-if="entry" :entry="entry" :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'" @read="read(entry)" />
-      <!-- The reader's code could not be brought in (docs/perf/bundle.md F6): say so, where a tap used to do nothing. -->
-      <p v-if="readFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.readFailed">{{ t('book.readFailed') }}</p>
-      <UiButton v-if="readFailed && updateOffered" class="mt-sm" tone="secondary" size="md" :disabled="recovering" data-testid="book.readFailedUpdate" @click="updateAndRetry">
-        {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
-      </UiButton>
-    </div>
-    <!-- Her state and the one action it asks for come with the Book: in the shape of the commonest (a Book not in her Library:
-         its line and a full-width button), so the page under them does not move when they do. -->
-    <div v-else-if="loading" class="relative px-ml" aria-hidden="true" data-testid="book.actionsLoading">
-      <span class="line caption-line mt-ms mb-md mx-auto w-1/3"><span class="skeleton wave w-full" :style="{ '--wave': 0.4 }" /></span>
-      <span class="skeleton wave block h-(--size-button) w-full rounded-pill" :style="{ '--wave': 0.5 }" />
-    </div>
-
-    <!-- What the Book is about, and — under its text, inside the same section — the metadata block (the year the work was
-         first published, which edition this is, its format, its pages and its links; components/book/Meta.vue, and the settled
-         mock docs/prototypes/book-detail/m5.html). The action, About and the pair after them are three sections with room
-         between them: 48 above About, 32 above the pair. -->
-    <section v-if="description" class="relative px-ml pt-xxl" :class="{ arrive: aboutArriving }" data-testid="book.about">
-      <h2 class="eyebrow mb-ms">{{ t('book.about') }}</h2>
-      <p class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere" :class="long && !expanded && 'clamped'" data-testid="book.description">
-        {{ description }}
-      </p>
-      <button
-        v-if="long && !expanded"
-        type="button"
-        class="-ml-sm min-h-(--size-touch) px-sm text-subhead font-medium text-ink"
-        data-testid="book.more"
-        @click="expanded = true"
-      >
-        {{ t('book.more') }}
-      </button>
-      <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
-    </section>
-    <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" data-testid="book.aboutLoading">
-      <span class="line eyebrow-line mb-ms w-1/4" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
-      <div class="description-space" aria-hidden="true">
-        <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
-      </div>
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
-    </section>
-    <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
-         edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
-         mock's panel C, `.cardmeta.alone`). -->
-    <BookMeta v-else-if="book" class="relative px-ml mt-ms" :book="book" :entry="entry" />
-
+    <BookDetailAbout
+      ref="detailAbout"
+      :book="book"
+      :entry="entry"
+      :description="description"
+      :about-loading="aboutLoading"
+      :about-arriving="aboutArriving"
+      :book-key="key"
+    />
     <!-- V4 (docs/plans/book-actions.md; docs/parity.md, the Book page's layout): *Notes* and *Read together* are the pair directly under the About text and
          above the reading log — one box with two ways in (components/book/ActionPair.vue owns the fill, the radius, the hairline edge and the hairline
          between its rows), in the order the mock draws them: what she and her friends wrote on the Book first (components/notes/BookSection.vue, or the
@@ -333,7 +260,7 @@ onBeforeUnmount(() => {
       <TogetherBookRow v-if="book" :book="book" :entry="entry" :with-member="withMember" />
     </BookActionPair>
 
-    <BookProgressLog v-if="entry?.status === 'reading'" :entry="entry" />
+    <BookProgressLog v-if="entry?.status === 'reading'" :entry="entry" :view="readingDays" />
     <CollectionsBookRow v-if="book" :book="book" :entry="entry" :book-key="key" />
 
     <BookHistory v-if="entry" :entry="entry" />
@@ -418,37 +345,8 @@ onBeforeUnmount(() => {
   --color-surface: #000;
   background: #000;
 }
-.dot {
-  width: var(--spacing-xxs);
-  height: var(--spacing-xxs);
-  border-radius: var(--radius-pill);
-  background: currentColor;
-}
-
-/* D's reading lamp: the lit dot of a Book that is being read. */
-.lamp {
-  width: var(--spacing-sm);
-  height: var(--spacing-sm);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  box-shadow: 0 0 var(--spacing-ms) var(--spacing-xxs) color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-
-.fade-in {
-  animation: page-fade-in var(--duration-standard) var(--ease-standard) both;
-}
 .author-space {
   min-height: var(--text-body--line-height);
-}
-/* Four visible placeholder lines; room for the five-line clamp and More's touch target. */
-.description-space {
-  min-height: calc(5 * var(--text-subhead--line-height) + var(--size-touch));
-}
-.clamped {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
 }
 
 .placeholder {
@@ -470,9 +368,6 @@ onBeforeUnmount(() => {
 .body-line {
   height: var(--text-body--line-height);
 }
-.subhead-line {
-  height: var(--text-subhead--line-height);
-}
 .caption-line {
   height: var(--text-caption--line-height);
 }
@@ -483,8 +378,5 @@ onBeforeUnmount(() => {
   .meta-line:lang(de) {
     height: calc(2 * var(--text-meta--line-height));
   }
-}
-.eyebrow-line {
-  height: var(--text-eyebrow--line-height);
 }
 </style>

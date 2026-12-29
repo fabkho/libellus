@@ -6,7 +6,7 @@
 // page parses its own route, and a sheet will pass its request's key and withMember.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { parseBookKey, sourceKeys } from '~/data/books'
-import { isNotFinished, type LibraryEntry } from '~/data/library'
+import type { LibraryEntry } from '~/data/library'
 import { useBookStore } from '~/stores/book'
 import { useEditionStore } from '~/stores/edition'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
@@ -14,7 +14,6 @@ import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { useReaderStore } from '~/stores/reader'
 import { useSessionStore } from '~/stores/session'
-import { useReadingStore } from '~/stores/reading'
 import { useCollectionsStore } from '~/stores/collections'
 import { backFaceFields } from '~/utils/backFace'
 import { onIdle } from '~/utils/idle'
@@ -23,6 +22,7 @@ import { afterMotion } from '#layers/ui/app/utils/motion'
 import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
+import { useReadingDays } from '~/composables/useReadingDays'
 import { comicErrorKey, comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
 import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
@@ -50,6 +50,14 @@ export interface BookDetailContentInputs {
   heroEl: Readonly<Ref<HTMLElement | null>>
   heroWas: Readonly<Ref<HTMLElement | null>>
   pageWas: Readonly<Ref<HTMLElement | null>>
+  /** The ambient light and About section, owned by the body template, for an edition change. */
+  ambientEl: Readonly<Ref<HTMLElement | null>>
+  aboutEl: Readonly<Ref<HTMLElement | null>>
+  /**
+   * Whether a layer above this host is still shown; omitted for the standalone
+   * page, where any modal is above it (`useModalShown()`).
+   */
+  layersAbove?: Readonly<Ref<boolean>>
 }
 
 /** What a host (page or sheet header) can call or read on the shared body. */
@@ -64,18 +72,16 @@ export interface BookDetailHost {
   openCollections: () => void
 }
 export function useBookDetailContent(inputs: BookDetailContentInputs) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const books = useBookStore()
   const library = useLibraryStore()
   const search = useSearchStore()
-  const reading = useReadingStore()
   const collections = useCollectionsStore()
   // Starting, finishing, DNF and reading again work offline too: they wait to
   // sync (#93). Adding does for a Book from the Catalogue; a search result (its
   // Cover still to resolve) or a Manual book says "Offline" instead (#15).
   const online = useOnline()
   const edition = useEditionStore()
-  const { formatDay, dayOfRead } = useDays()
 
   // Keep the explicit framing inputs for the sections and reader host that use
   // them in the sheet; the page passes 'page' and null (the document).
@@ -95,6 +101,10 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const viewed = computed(() => edition.viewOf(routeKey.value))
   const book = computed(() => viewed.value ?? page.value?.book ?? null)
   const entry = computed(() => page.value?.entry ?? null)
+
+  // The reading days of the active read: one view per detail body, shared by
+  // the progress summary, chart and log (never a second source or recompute).
+  const readingDays = useReadingDays(() => (entry.value?.status === 'reading' ? entry.value : null))
 
   // A book opens at once (docs/MOTION.md, "A book opens at once"): while the Book is still being read (a work of a
   // series, an author's page, a friend's shelf: a Book this device has not got), the hero shows what the link that
@@ -164,10 +174,22 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
 
   // Change edition animates (docs/MOTION.md, Change edition): the old hero is
   // copied before the page draws the new Book, then turns into it.
-  // The hero is a direct child of the page root (the body renders as a fragment),
-  // so its parent is the coordinate root the edition change measures against.
+  // The hero's parent is the coordinate root (the page root or a sheet body);
+  // the ambient light, About and hero refs are explicit (owned by the body).
   const coordinateRoot = computed(() => inputs.heroEl.value?.parentElement ?? null)
-  const editionChange = useEditionChange({ page: coordinateRoot, hero: inputs.heroEl, heroWas: inputs.heroWas, pageWas: inputs.pageWas })
+  // Only layers above this host hold the change back: a standalone page owns
+  // no layer, so any modal; a sheet host passes its own above-layer predicate.
+  const modalAbove = useModalShown()
+  const layersAbove = inputs.layersAbove ?? modalAbove
+  const editionChange = useEditionChange({
+    root: coordinateRoot,
+    ambient: inputs.ambientEl,
+    about: inputs.aboutEl,
+    hero: inputs.heroEl,
+    heroWas: inputs.heroWas,
+    pageWas: inputs.pageWas,
+    above: layersAbove,
+  })
   watch(
     () => edition.moved,
     (move) => {
@@ -193,18 +215,6 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
 
   /** The Book's id in the Catalogue (none yet for a search result): what its authors and series are asked by. */
   const catalogueId = computed(() => (book.value && 'id' in book.value ? book.value.id : null))
-  const latest = computed(() => entry.value?.latestSession ?? null)
-  /** Finished because the read was given up, not because the book was done. */
-  const notFinished = computed(() => (entry.value ? isNotFinished(entry.value) : false))
-  /** When the state began: added, started (and which day of the read today is), finished. */
-  const since = computed(() => {
-    const e = entry.value
-    if (!e) return ''
-    if (e.status === 'reading' && latest.value?.startedOn)
-      return t('book.since', { date: formatDay(latest.value.startedOn), day: dayOfRead(latest.value.startedOn) })
-    if (e.status === 'finished' && latest.value?.endedOn) return formatDay(latest.value.endedOn)
-    return t('book.addedOn', { date: t('common.dayMonth', dateParts(new Date(e.addedAt), locale.value)) })
-  })
   /**
    * What the Book is about. A Book from the Library comes from a list, which carries none: the
    * device's copy has it (stores/library.ts, `descriptionOf`). A Catalogue Book's description is the
@@ -241,10 +251,6 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     !viewed.value && !library.descriptionKnown(entry.value.book.id)
   ))
   const aboutArriving = useArrival(() => !!aboutLoading.value)
-  // Long enough to be cut at five lines: then "More" shows the rest.
-  const long = computed(() => description.value.length > 320 || description.value.split('\n').length > 5)
-  const expanded = ref(false)
-  watch(key, () => (expanded.value = false))
 
   // The title is cut at three lines so the actions stay in view; a tap on it
   // shows all of it (and again folds it). The full title is also its `title`
@@ -574,7 +580,6 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     books,
     library,
     search,
-    reading,
     collections,
     online,
     edition,
@@ -585,6 +590,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     viewed,
     book,
     entry,
+    readingDays,
     preview,
     heroBook,
     heroTitle,
@@ -595,15 +601,10 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     arriving,
     readingBook,
     catalogueId,
-    latest,
-    notFinished,
-    since,
     description,
     backSummary,
     aboutLoading,
     aboutArriving,
-    long,
-    expanded,
     titleOpen,
     titleCut,
     measureTitle,

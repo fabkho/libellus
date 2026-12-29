@@ -80,7 +80,7 @@ describe('the notes store and its repository are not part of the entry', () => {
   })
 
   it('keeps the Book page and its Notes parts free of the big store, the repository and the chat layer: they read the lines through the small store', () => {
-    for (const file of ['pages/book/[key].vue', 'components/book/DetailBody.vue', 'composables/useBookDetailContent.ts', 'components/notes/BookSection.vue', 'components/notes/BookButton.vue', 'stores/notesSummary.ts', 'components/together/BookRow.vue']) {
+    for (const file of ['pages/book/[key].vue', 'components/book/DetailBody.vue', 'components/book/DetailActions.vue', 'components/book/DetailAbout.vue', 'composables/useBookDetailContent.ts', 'components/notes/BookSection.vue', 'components/notes/BookButton.vue', 'stores/notesSummary.ts', 'components/together/BookRow.vue']) {
       const specs = staticImports(readFileSync(join(app, file), 'utf8'))
       expect(specs.filter((spec) => /stores\/notes(?![A-Za-z])|data\/notes(?![A-Za-z])|utils\/notes(?![A-Za-z])|@fabkho\/chat|#layers\/chat/.test(spec)), file).toEqual([])
     }

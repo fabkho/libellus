@@ -4,7 +4,7 @@
 //
 // - It costs nothing until it is near. ONE IntersectionObserver on the root
 //   (a bare anchor, no height of its own) says once that the section is within
-//   `rootMargin` of the viewport (`v-model:near` turns true, then the observer
+//   `rootMargin` of the viewport (the document on a page, the nearest `[data-sheet-body]` in a sheet body) (`v-model:near` turns true, then the observer
 //   is gone). The section starts its data then, never on page load: a Book page
 //   that is only glanced at asks for nothing below its About. Without the API
 //   the section is near at once.
@@ -49,7 +49,10 @@ onMounted(() => {
       near.value = true
       observer.disconnect()
     },
-    { rootMargin: MARGIN },
+    // On a standalone page the nearest sheet body is none: the viewport, as
+    // before. A sheet body scrolls itself, and the nearer root keeps the same
+    // one-screen margin there.
+    { root: root.value.closest<HTMLElement>('[data-sheet-body]'), rootMargin: MARGIN },
   )
   observer.observe(root.value)
   onBeforeUnmount(() => observer.disconnect())
