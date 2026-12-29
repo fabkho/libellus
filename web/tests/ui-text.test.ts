@@ -19,7 +19,7 @@ const lookup = (messages: Record<string, unknown>, key: string) =>
   key.split('.').reduce<unknown>((at, part) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[part] : undefined), messages)
 
 /** The leaves of a nested word object, dotted: `chat.reply.you`. */
-const leavesOf = (words: Record<string, unknown>, prefix = ''): Array<[string, unknown]> =>
+const leavesOf = (words: Record<string, unknown>, prefix = ''): [string, unknown][] =>
   Object.entries(words).flatMap(([key, value]) =>
     typeof value === 'object' && value !== null ? leavesOf(value as Record<string, unknown>, `${prefix}${key}.`) : [[`${prefix}${key}`, value]],
   )

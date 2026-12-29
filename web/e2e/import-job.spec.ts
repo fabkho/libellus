@@ -106,7 +106,9 @@ async function realtimeBetween(page: Page, { holdSystem = false, deaf = true } =
           const frame = JSON.parse(message) as unknown[]
           topic = frame[2]
           event = frame[3]
-        } catch {}
+        } catch {
+          // Not a JSON frame: ignored.
+        }
       }
       if (event === 'postgres_changes' && gate.deaf) return void gate.missed++
       if (event === 'system' && typeof message === 'string') {

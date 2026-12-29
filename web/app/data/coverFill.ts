@@ -349,7 +349,7 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
 
   // ---------------------------------------------------- Open Library, batched
 
-  let batchWaiting: { item: Item; resolve: (url: string | null) => void }[] = []
+  const batchWaiting: { item: Item; resolve: (url: string | null) => void }[] = []
   let batchTimer: ReturnType<typeof setTimeout> | null = null
   let openLibraryFailures = 0
   let openLibraryPausedUntil = 0

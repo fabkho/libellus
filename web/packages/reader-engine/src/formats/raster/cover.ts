@@ -82,7 +82,7 @@ export interface RasterCover {
 function mergeLimits(base: RasterLimits, overrides: Partial<RasterLimits> | undefined): RasterLimits {
   if (!overrides) return base
   const merged: Partial<RasterLimits> = { ...base }
-  for (const key of Object.keys(overrides) as Array<keyof RasterLimits>) {
+  for (const key of Object.keys(overrides) as (keyof RasterLimits)[]) {
     const value = overrides[key]
     if (value !== undefined) merged[key] = value
   }

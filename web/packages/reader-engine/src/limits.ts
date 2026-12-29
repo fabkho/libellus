@@ -112,7 +112,7 @@ export const PROVISIONAL_LIMITS: Readonly<ReaderLimits> = Object.freeze({
 /** Merge partial overrides over the provisional defaults without mutating them. */
 export function resolveReaderLimits(overrides: Partial<ReaderLimits> = {}): ReaderLimits {
   const resolved: ReaderLimits = { ...PROVISIONAL_LIMITS }
-  for (const key of Object.keys(resolved) as Array<keyof ReaderLimits>) {
+  for (const key of Object.keys(resolved) as (keyof ReaderLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0) throw new RangeError(`invalid reader limit: ${key}`)

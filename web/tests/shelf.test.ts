@@ -112,7 +112,7 @@ describe('createShelf', () => {
   const answer = (status: number, body = FIXTURE) => async () => new Response(body, { status })
 
   it('fetches the file without credentials and reads it', async () => {
-    const asked: Array<[string, RequestInit | undefined]> = []
+    const asked: [string, RequestInit | undefined][] = []
     const shelf = createShelf({
       src: SRC,
       online: () => true,

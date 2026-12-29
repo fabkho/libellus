@@ -1,0 +1,7533 @@
+{
+  "app/components/CodeInput.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    }
+  },
+  "app/components/auth/Frame.vue": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/auth/Mark.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    }
+  },
+  "app/components/auth/WallCover.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    }
+  },
+  "app/components/author/Credits.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    }
+  },
+  "app/components/author/Hero.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 29
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/author/Line.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/author/Portrait.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 1
+    }
+  },
+  "app/components/author/WorkRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 33
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/book/AbandonSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/book/ActionPair.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 1
+    }
+  },
+  "app/components/book/AddSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    }
+  },
+  "app/components/book/AddStatusFields.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/book/BackCover.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/components/book/DetailAbout.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/DetailActions.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 67
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/DetailBody.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 173
+    },
+    "vue/max-attributes-per-line": {
+      "count": 87
+    },
+    "vue/no-dupe-keys": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/book/DetailReader.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/DetailSheet.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/DetailVolume.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/book/Ebook.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/book/EditSessionSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 26
+    }
+  },
+  "app/components/book/EditionPicker.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 42
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/book/EditionSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/components/book/FinishSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/FormatChoice.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/GenreSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/book/Genres.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/book/Goodreads.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    }
+  },
+  "app/components/book/HeroMetadata.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/book/History.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 23
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/book/Link.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/book/Links.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/book/ManualSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-closing-bracket-newline": {
+      "count": 2
+    },
+    "vue/html-indent": {
+      "count": 2
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 26
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/Meta.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/book/MoreFromAuthor.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    }
+  },
+  "app/components/book/OptionsSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 23
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/book/OwnEditionSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 90
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 30
+    }
+  },
+  "app/components/book/Progress.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 3
+    }
+  },
+  "app/components/book/ProgressDetail.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/ProgressLog.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/ProgressSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 45
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/book/ProgressSummary.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 14
+    }
+  },
+  "app/components/book/ReaderRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    }
+  },
+  "app/components/book/Readers.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/ReadersSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/Section.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/SpoilerSwitch.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/book/StartSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/collections/BookRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/collections/EntryList.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/collections/LibraryLink.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 20
+    }
+  },
+  "app/components/collections/Mosaic.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/collections/NameSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/collections/PickerSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 28
+    }
+  },
+  "app/components/collections/SortSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/comics/ComicContents.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/comics/ComicPage.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/comics/ComicReader.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 95
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 1
+    },
+    "vue/no-dupe-keys": {
+      "count": 3
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 18
+    }
+  },
+  "app/components/comics/ComicSearch.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 23
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/comics/reader.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 8
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "app/components/comics/render.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 8
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/components/comics/search.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/components/comics/surface.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 23
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/components/comics/words.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/components/customization/Accent.vue": {
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/customization/Live.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 22
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/customization/Tiles.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/ebooks/CandidateSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/ebooks/CopySheet.vue": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 14
+    }
+  },
+  "app/components/ebooks/EditionChoiceSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/ebooks/LinkNote.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/ebooks/Mark.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    }
+  },
+  "app/components/ebooks/WaitingRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/errors/DetailSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-closing-bracket-newline": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/friends/AlsoAvatars.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 22
+    }
+  },
+  "app/components/friends/Avatar.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    }
+  },
+  "app/components/friends/BatchSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/BlockedSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/friends/BothRead.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 37
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/friends/BothReadCaption.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 26
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/friends/BothReadList.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    }
+  },
+  "app/components/friends/BothReadReel.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 26
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/BuddySuggestions.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/FeedBatch.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/friends/FeedRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 24
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/LampArt.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 39
+    }
+  },
+  "app/components/friends/LikeButton.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/friends/LikeError.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 3
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/LikersSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/friends/Likes.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/components/friends/LinkQr.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/LinkSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 21
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/friends/MemberBookLink.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 2
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/MemberCovers.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/friends/MemberFinished.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 9
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/MemberFinishedRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    }
+  },
+  "app/components/friends/MemberFinishedSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/friends/MemberHero.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/friends/MemberReview.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 4
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/MemberSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/friends/MemberWantSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/friends/Note.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/friends/PersonRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/friends/PrivacySheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/friends/RequestRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    }
+  },
+  "app/components/friends/ReviewFold.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/friends/RowActions.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    }
+  },
+  "app/components/friends/RowPlaceholder.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    }
+  },
+  "app/components/friends/WantToReadButton.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/home/Empty.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/home/Friends.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/home/FriendsFeature.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 38
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 5
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/home/FriendsLikes.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/home/FriendsRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    }
+  },
+  "app/components/home/ImportOffer.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/home/InstallHint.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/home/NextInSeries.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/home/NextMenu.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/home/NextRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/home/NextSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/home/ReadingGallery.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 45
+    }
+  },
+  "app/components/home/ReadingStats.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/home/Tally.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    }
+  },
+  "app/components/home/TallySheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 20
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/home/Together.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/home/TogetherMenu.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/home/UpNext.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 6
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/import/HowTo.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/import/Notify.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 28
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/import/Progress.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 2
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/legal/Document.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 19
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/legal/Inline.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 11
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/legal/Links.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/legal/Page.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/library/EntryRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    }
+  },
+  "app/components/library/FilterSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 23
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/library/SortSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/library/ViewBar.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 29
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/notes/AddChaptersSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 5
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/notes/BookButton.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/notes/BookSection.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    }
+  },
+  "app/components/notes/ChapterCount.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 21
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/notes/ChapterCountSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/notes/ChapterSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 20
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/notes/NotesComposerRail.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 30
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/notes/NotesGifFeeds.vue": {
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    }
+  },
+  "app/components/notes/NotesGifPicker.vue": {
+    "vue/html-self-closing": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 49
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/notes/PageRef.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/notes/Quote.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/notes/VisibilitySheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 23
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/components/profile/Account.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 45
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Authors.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 20
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Chart.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 9
+    },
+    "vue/max-attributes-per-line": {
+      "count": 32
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/profile/ChartNav.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    }
+  },
+  "app/components/profile/Columns.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/profile/ContactSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 32
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/profile/Customization.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Days.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 30
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Favourite.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Figures.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/profile/Friends.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 28
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Genres.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Hero.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 29
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/profile/Language.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/profile/LinksSheet.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/profile/MonthBooks.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    }
+  },
+  "app/components/profile/Owner.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 28
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Photo.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 4
+    },
+    "vue/max-attributes-per-line": {
+      "count": 38
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/profile/RateRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 3
+    }
+  },
+  "app/components/profile/Ratings.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/ReadRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 11
+    }
+  },
+  "app/components/profile/ReadingGoal.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/profile/ReadsSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 33
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/profile/Records.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/ReviewCard.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 2
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/ReviewRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    }
+  },
+  "app/components/profile/Reviews.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/ReviewsSheet.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/profile/RowPlaceholder.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    }
+  },
+  "app/components/profile/Session.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/profile/Sharing.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 22
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/Shelf.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 19
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/SocialLinksSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 17
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/profile/SocialMenu.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/YearCards.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/profile/YearPills.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    }
+  },
+  "app/components/progress/DayPills.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    }
+  },
+  "app/components/progress/Spark.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/progress/Wheel.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/reader/ChromeClassic.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/reader/ChromePrinted.vue": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 35
+    }
+  },
+  "app/components/reader/ChromeScroll.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 31
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/reader/ContentsSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 31
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/reader/DefineSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/reader/EndOfBook.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 22
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/components/reader/Reader.vue": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 45
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/reader/Scrub.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 6
+    }
+  },
+  "app/components/reader/Search.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 36
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/reader/SelectionMenu.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/reader/TranslateSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 24
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/reader/TypeSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 37
+    },
+    "vue/no-mutating-props": {
+      "count": 9
+    }
+  },
+  "app/components/reading/Card.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    }
+  },
+  "app/components/reading/CoverRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    }
+  },
+  "app/components/reading/FinishedList.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/attributes-order": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    }
+  },
+  "app/components/reading/Footer.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 1
+    }
+  },
+  "app/components/reading/Waitlist.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 25
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/room/ReportSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 22
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/components/room/ShowAnyway.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/components/search/Loading.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/search/ResultRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/search/Results.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 32
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 18
+    }
+  },
+  "app/components/series/EditSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/series/Line.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/series/Sheet.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/sharing/BookSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 32
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/sharing/Sheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 34
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 20
+    }
+  },
+  "app/components/shelf/BookSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/shelf/Row.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 30
+    }
+  },
+  "app/components/shelf/RowCard.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    }
+  },
+  "app/components/shelf/Stage.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/shelf/YearRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    }
+  },
+  "app/components/shell/BarcodeScanner.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 86
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/components/shell/BookFlight.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/shell/FeatureIntroArt.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/components/shell/FeatureIntroArtAccentGlass.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 45
+    }
+  },
+  "app/components/shell/FeatureIntroArtReadingCards.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 25
+    }
+  },
+  "app/components/shell/FeatureIntroArtReadingGoal.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 24
+    }
+  },
+  "app/components/shell/FeatureIntroArtReadingStats.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 35
+    }
+  },
+  "app/components/shell/FeatureIntroSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/shell/Header.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/shell/ImportStatus.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    }
+  },
+  "app/components/shell/NameSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/shell/PageReveal.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    }
+  },
+  "app/components/shell/SearchOverlay.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 5
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 26
+    }
+  },
+  "app/components/shell/SearchSurface.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/components/shell/SyncChip.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/shell/SyncSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/shell/TabBar.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    }
+  },
+  "app/components/shell/WhatsNewSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 17
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/components/together/BookRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 21
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/together/EntryPicker.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 29
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/components/together/InvitationRow.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    }
+  },
+  "app/components/together/Invitations.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 12
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/together/InviteSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 37
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 16
+    }
+  },
+  "app/components/together/Link.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/together/MarkerSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 20
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/together/MembersSheet.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/together/Picker.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/components/together/RoomMenu.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 9
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/together/SetupSheet.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 70
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 42
+    }
+  },
+  "app/components/together/Track.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 14
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/components/together/UnreadBadge.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 3
+    }
+  },
+  "app/components/ui/BookLine.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 10
+    }
+  },
+  "app/components/ui/FlipCover.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 5
+    }
+  },
+  "app/components/ui/LitCard.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 2
+    }
+  },
+  "app/components/ui/RatingInput.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 15
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/components/ui/SearchPrompt.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 1
+    }
+  },
+  "app/components/ui/SparkBurst.vue": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 3
+    }
+  },
+  "app/components/ui/Spinner.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 2
+    }
+  },
+  "app/components/ui/Stars.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 16
+    }
+  },
+  "app/composables/useBarcodeScanner.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/composables/useBookDetail.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/composables/useBookDetailContent.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    }
+  },
+  "app/composables/useBookFlight.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 7
+    }
+  },
+  "app/composables/useBookSheetCompact.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/composables/useComicSession.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/composables/useEditionChange.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/composables/useNearView.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/composables/useOnline.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/composables/useReaderSession.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/composables/useReadingGallery.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/composables/useShelfBookFlight.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 4
+    }
+  },
+  "app/composables/useVoicePress.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/apple.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/data/auth.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "app/data/avatar.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "app/data/bookCovers.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/bookImport.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 7
+    }
+  },
+  "app/data/books.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "app/data/bothReadDevice.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/bothReadReel.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/buddyLive.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/buddyVoice.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/data/collections.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/coverFill.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/coverRank.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/coverUpgrade.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "app/data/covers.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/deviceLibrary.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/dnb.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/data/dnbRecord.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ebooks/comic.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "app/data/ebooks/comicDb.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/data/ebooks/comicOpfs.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ebooks/comicStage.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ebooks/comicStore.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "app/data/ebooks/ebooks.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/ebooks/epub.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "app/data/ebooks/files.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "app/data/ebooks/match.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "app/data/ebooks/shared.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ebooks/snapshot.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/editions.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "app/data/enrich/device.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "app/data/enrich/genres.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/enrich/series.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/entities.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/errorLog.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/data/export/carryArt.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/data/export/regal.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/export/regalLibraryFile.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/feed.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/data/feedback.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/goodreads.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/goodreadsCover.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/googleBooks.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/data/hardcoverCover.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/import/csv.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "app/data/import/dedupe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/import/detect.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/import/editions.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 24
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/import/fable.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/import/goodreads.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/import/hardcover.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/import/hardcoverZip.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/import/readingTracker.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/import/reado.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 16
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "app/data/import/rows.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/data/importJobFeed.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    }
+  },
+  "app/data/importJobWatch.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/data/klipy.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "app/data/library.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "app/data/linkTemplates.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/data/loaf.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/localData.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/memberShelf.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/merge.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "app/data/mergeBook.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/network.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/noteMedia.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/openLibrary.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/data/openLibraryProxy.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/outbox.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ownEdition.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/ownerErrors.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/photo.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "app/data/profileLinks.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/data/progress.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/data/progressDays.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "app/data/pushSubscription.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "app/data/queuedWrites.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/readAs.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/reader/comicPlace.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    }
+  },
+  "app/data/reader/device.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/reader/files.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/reader/geometry.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/data/reader/lookup.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/data/reader/markup.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "app/data/reader/pageCss.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/data/reader/progress.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/reader/relocation.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/reader/session.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/data/reader/settings.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/data/reader/toc.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/readerHighlights.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/readingPage.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/realtimeStub.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-useless-constructor": {
+      "count": 1
+    }
+  },
+  "app/data/reuseEntries.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/routeTimeline.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/search.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/shelf.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/social.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 4
+    }
+  },
+  "app/data/stats.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/data/statsChart.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/titleMatch.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/vitals.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/vitalsBasics.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/data/waitlist.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/layouts/reading.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/layouts/tabs.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    }
+  },
+  "app/legal/index.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/legal/types.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/pages/author/[key].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 44
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 14
+    }
+  },
+  "app/pages/book/[key].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 8
+    }
+  },
+  "app/pages/collections/[id].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 42
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/pages/collections/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 22
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/pages/ebooks.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 57
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 30
+    }
+  },
+  "app/pages/f/[token].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/pages/friends/[member]/[year].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 66
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/pages/friends/[member]/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 121
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 24
+    }
+  },
+  "app/pages/friends/[member]/shelf.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "vue/max-attributes-per-line": {
+      "count": 53
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 14
+    }
+  },
+  "app/pages/friends/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 53
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/pages/friends/people.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 58
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/pages/import.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 67
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 20
+    }
+  },
+  "app/pages/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 24
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 6
+    }
+  },
+  "app/pages/library.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 1
+    },
+    "vue/html-indent": {
+      "count": 90
+    },
+    "vue/max-attributes-per-line": {
+      "count": 48
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/pages/notes/[book]/[chapter].vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/html-self-closing": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 89
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/pages/notes/[book]/index.vue": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 73
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 22
+    }
+  },
+  "app/pages/profile/[year].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/max-attributes-per-line": {
+      "count": 56
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 14
+    }
+  },
+  "app/pages/profile/book-edit.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 37
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 22
+    }
+  },
+  "app/pages/profile/customization.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 10
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/pages/profile/errors.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 27
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/pages/profile/feedback.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 58
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 20
+    }
+  },
+  "app/pages/profile/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "vue/attributes-order": {
+      "count": 6
+    },
+    "vue/max-attributes-per-line": {
+      "count": 61
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/pages/profile/settings.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 7
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/pages/profile/shelf.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 33
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/pages/profile/waitlist.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 42
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 8
+    }
+  },
+  "app/pages/prototype/books-sheet.vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 4
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 4
+    }
+  },
+  "app/pages/r/[token]/book/[book].vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 31
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 24
+    }
+  },
+  "app/pages/r/[token]/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 53
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 28
+    }
+  },
+  "app/pages/share.vue": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 18
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 12
+    }
+  },
+  "app/pages/sign-in.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 11
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/pages/sign-up.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 13
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/pages/t/[token].vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 50
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 32
+    }
+  },
+  "app/pages/together/[id]/[section].vue": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 53
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 10
+    }
+  },
+  "app/pages/together/[id]/index.vue": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "vue/max-attributes-per-line": {
+      "count": 55
+    },
+    "vue/multiline-html-element-content-newline": {
+      "count": 1
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 20
+    }
+  },
+  "app/pages/verify.vue": {
+    "vue/max-attributes-per-line": {
+      "count": 8
+    },
+    "vue/singleline-html-element-content-newline": {
+      "count": 2
+    }
+  },
+  "app/plugins/author-transition.client.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "app/plugins/error-log.client.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/plugins/profile-transition.client.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "app/plugins/session.client.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/plugins/status-bar-dim.client.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/plugins/vitals.client.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/reader/engine.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 5
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "app/regal/preload.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/regal/reelPreload.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/router.options.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    }
+  },
+  "app/stores/appUpdate.ts": {
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "app/stores/avatar.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "app/stores/book.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/bookReaders.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/buddyRead.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 6
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/collections.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/stores/ebooks.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "app/stores/history.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/library.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/stores/likes.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/manual.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 2
+    }
+  },
+  "app/stores/memberPhotos.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/stores/memberProfile.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/notes.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/ownEdition.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 2
+    }
+  },
+  "app/stores/progressDays.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/stores/reading.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/stores/search.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/stores/session.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "app/stores/shelf.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/stores/social.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/stores/stats.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/stores/sync.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/accent.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/appUpdate.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 11
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    },
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "app/utils/backFace.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "app/utils/backQuotes.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/utils/barcodeReader.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/barcodeWasm.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/bookColour.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/utils/bookPageKey.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/bookPreview.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/bookReader.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/utils/bookSheet.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/bookSheetCompact.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/buddyEntry.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/buddyRead.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "app/utils/buddyRoom.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "app/utils/buddySetup.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "app/utils/buddySuggestions.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/buddyThreadAdapter.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/utils/changelog.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/codeCooldown.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/comicChunks.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/cover.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "app/utils/coverRef.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/utils/coverSize.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "app/utils/coverUpgradeList.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "app/utils/dates.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "app/utils/enrich.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/featureIntroSheet.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/utils/flight.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/utils/friendWarm.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/friendsNames.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/utils/friendsTab.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/friendsView.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/glass.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/initials.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/utils/installHint.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/legalInline.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "app/utils/librarySwipe.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/utils/manifestText.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/notes.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "app/utils/notesThreadAdapter.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "app/utils/ownCoverPath.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/pageRefChips.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/pageRefs.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/utils/profileReviews.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "app/utils/publicPath.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/qr.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/ratingReview.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/utils/readerAnchor.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/readerChrome.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/utils/readerChunks.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/readerPrefetchWarmup.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/readingGoalSurfaces.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/sentryInit.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/sentryScrub.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/shared.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "app/utils/sharedFigures.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/shelfBookFlight.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 11
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 40
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/shelfRowBridge.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "app/utils/snapshot.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/utils/socialLinks.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/sparkBurst.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "app/utils/statusBarDim.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/prefer-for-of": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/tabPlaces.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/theme.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-for-of": {
+      "count": 1
+    }
+  },
+  "app/utils/threadReveal.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/threeTimer.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/uiFrozen.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "app/utils/uiText.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "app/utils/viewTransition.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "app/utils/wheel.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "comic.assets.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "comic.build.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "e2e-assets/comics-release-assets.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "e2e-update/comics-release.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e-update/two-tab.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/a11y.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/back.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/ebooks.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "e2e/android/flight-return.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/flight.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/scan.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/scroll-x.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/shelf.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/android/smoke.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/auth.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "e2e/book-notes.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 45
+    }
+  },
+  "e2e/book-sheet-core.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/book-sheet.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/bookOpenFlows.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
+  "e2e/bookOpenSeed.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "e2e/both-read-reel.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/both-read.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/bothRead.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/buddy-gestures.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/buddy-page-ref.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/buddy-read-rehearsal.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "e2e/buddy-read-review.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/buddy-read.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/buddy-voice-hold.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "e2e/buddy-voice.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 87
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/buddySuggestions.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/buddyVoice.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/comics-pdf.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/comics-privacy.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/comics-release-sw.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/comics-release-webkit.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/comics-release.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/comicsRelease.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/contact.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "e2e/core-loop.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/covers/consistency.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    }
+  },
+  "e2e/customization.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    }
+  },
+  "e2e/delete-account-offline.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/delete-account.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/device-data.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/ebooks.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/edit-total.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/feature-intro.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/first-published-shots.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/first-published.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/fixtures.ts": {
+    "@typescript-eslint/no-invalid-void-type": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    }
+  },
+  "e2e/friends-tab.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/friends.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/global-setup.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/global-teardown.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/google-books.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/home-friends-polish.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "e2e/home-reading-stats.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    }
+  },
+  "e2e/i18n/german-pass.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/import-job.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/import-push.spec.ts": {
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/ios/scan-harness.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/library-swipe.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/notes-chapter-count.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "e2e/notes-media.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    }
+  },
+  "e2e/notes-page-ref.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/notes-voice.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 28
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/offline-sync.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/offline.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/offlineShell.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/page-reveal.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/perf/flight-soak.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/perf/summarize.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "e2e/profile-chart.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/profile-links.spec.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/profile-scroll.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/progress-earlier-day.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/progress.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/rate-from-sheet.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/reader.spec.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/readerSupport.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/reading-card-title.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/reading-gallery.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "e2e/reading-log-edit.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/reading-page.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/refusedRead.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/search-and-add.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/search-morph-remeasure.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "e2e/serve.mjs": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/settings.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "e2e/shard.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/sheet-backdrop.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/sheet-focus.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/shelf-chunks.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "e2e/start-and-finish.spec.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "e2e/support.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/support/feature-intro.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "e2e/support/metadata.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "functions/c/[[path]].js": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "functions/cover.js": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "functions/csp-report.js": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "functions/manifest.webmanifest.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "functions/r/[[path]].js": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "functions/share.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "i18n-kit.config.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "nuxt.config.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 22
+    }
+  },
+  "packages/reader-engine/src/formats/cbz/adapter.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/cbz/comicinfo.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "no-control-regex": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/cbz/limits.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "packages/reader-engine/src/formats/cbz/paths.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/cbz/runtime.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    }
+  },
+  "packages/reader-engine/src/formats/images/adapter.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/images/limits.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/images/order.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/pdf/adapter.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 12
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 26
+    },
+    "no-control-regex": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 4
+    }
+  },
+  "packages/reader-engine/src/formats/pdf/range.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/pdf/runtime.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 11
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "packages/reader-engine/src/formats/raster/cover.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 4
+    }
+  },
+  "packages/reader-engine/src/formats/raster/decode.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/raster/limits.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/raster/probe.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 27
+    }
+  },
+  "packages/reader-engine/src/formats/raster/sort.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/zip/archive.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/zip/classify.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "packages/reader-engine/src/formats/zip/crc.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-for-of": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/zip/limits.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/zip/paths.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-for-of": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/src/formats/zip/resource.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "packages/reader-engine/src/geometry.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "packages/reader-engine/src/limits.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    }
+  },
+  "packages/reader-engine/src/types.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 28
+    }
+  },
+  "packages/reader-engine/tests/comic-cbz.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 18
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 3
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/tests/comic-image-set.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "packages/reader-engine/tests/comic-zip.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "packages/reader-engine/tests/contract.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    }
+  },
+  "packages/reader-engine/tests/pdf.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 32
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 54
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "packages/reader-engine/tests/raster.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "perf/browser.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "perf/bundle.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "perf/env.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "perf/flight-check.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "perf/flows.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "perf/images.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "perf/layers.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "perf/list.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "perf/measure.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "perf/precache.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "perf/probe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "perf/reader.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "perf/report.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "perf/run.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "perf/seed.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "perf/serve.mjs": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "perf/shelf-seed.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "perf/shelf.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "perf/shelfCovers.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "perf/signin.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "perf/wall.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "playwright.config.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 5
+    }
+  },
+  "preload.config.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "public/sw-push.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "public/sw-share.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "public/sw-sync.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "regal.config.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 3
+    }
+  },
+  "scripts/backfill-page-counts.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/carry-assets.mjs": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/cover-diagnosis.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/cover-timing.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "scripts/csp-headers.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/export-regal.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/fable/covers.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "scripts/fable/node.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "scripts/fable/write.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/hero-shots.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "scripts/i18n/run.mjs": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/i18n/verify.d.mts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 2
+    }
+  },
+  "scripts/i18n/verify.mjs": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/import-battle.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/import-cover-audit.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 18
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/import-covers.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "scripts/import-fable.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/import-job-acceptance.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/import-quality.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "scripts/import-reado.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "scripts/preview-email.mjs": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/readme-shots.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "scripts/reado/collections.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "scripts/reado/editions.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    }
+  },
+  "scripts/reado/lookups.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "scripts/render-icons.mjs": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "sw/runtime-caching.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 4
+    }
+  },
+  "sw/sw.js": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/abandon.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 87
+    }
+  },
+  "tests/accent.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/add-with-status.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/app-update.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 2
+    }
+  },
+  "tests/avatar-store.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    }
+  },
+  "tests/avatar.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/back-face.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/barcode-reader.test.ts": {
+    "@typescript-eslint/no-extraneous-class": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/book-back-cover.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/book-colour.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "tests/book-covers.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/book-detail-extraction.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/book-detail-sections.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/book-edition-layers.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/book-notes-rpc.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/book-readers.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
+  "tests/book-row-cover.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    }
+  },
+  "tests/book-sheet-core.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/book-sheet-cover-light.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/book-sheet-discovery.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/book-sheet-flight.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 31
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/book-sheet-host.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "tests/book-sheet-volume-tree.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "vue/one-component-per-file": {
+      "count": 2
+    }
+  },
+  "tests/both-read-device.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    }
+  },
+  "tests/both-read-reel.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 31
+    }
+  },
+  "tests/buddy-entry.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/buddy-live.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/buddy-read-entry.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/buddy-read-store.test.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 26
+    }
+  },
+  "tests/buddy-read-utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/buddy-reads.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 79
+    }
+  },
+  "tests/buddy-report.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "tests/buddy-setup.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
+  "tests/buddy-suggestions.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/buddy-thread-view.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "tests/buddy-voice-db.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 21
+    }
+  },
+  "tests/buddy-voice.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/carry-assets.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/catalogue-check.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    }
+  },
+  "tests/chapter-count-sheet.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/chat-layer.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/collections-edited.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/collections.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 64
+    }
+  },
+  "tests/comic-assets.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/comic-files.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "tests/comic-reader-surface.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 32
+    }
+  },
+  "tests/comic-registry.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/comic-search.test.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/comic-session.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "tests/cover-and-rating.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/cover-fill.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 6
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    }
+  },
+  "tests/cover-function.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/cover-ref.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/cover-showing.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/cover-size.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/cover-upgrade-db.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 16
+    }
+  },
+  "tests/cover-upgrade.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 26
+    }
+  },
+  "tests/covers.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/csp-headers.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/csp-report-function.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/delete-account.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/device-data.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/dnb-record.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/dnb.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/domain-guard.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/ebooks.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "tests/edit-session-total.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 4
+    }
+  },
+  "tests/edition-browse.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/editions.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 31
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/enrich.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 36
+    }
+  },
+  "tests/entities.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/error-log.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/fable-covers.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/fable-import.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 44
+    }
+  },
+  "tests/fable-mapping.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "tests/feed-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/feed-view.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/feed.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    }
+  },
+  "tests/feedback-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/feedback.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    }
+  },
+  "tests/fixtures/hardcover-zip/make.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    }
+  },
+  "tests/flight.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/friend-warm.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/friends-view.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 23
+    }
+  },
+  "tests/genre-figures.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/genres-equivalence.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 5
+    }
+  },
+  "tests/goodreads-cover.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    }
+  },
+  "tests/goodreads-import.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/goodreads-mapping.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/goodreads-real-exports.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/goodreads.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/google-books.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 24
+    }
+  },
+  "tests/hardcover-import.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/hardcover-mapping.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/hide-entry.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/history.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 54
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/home-reading-stats.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/i18n-runtime-only.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-catalogue-first.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/import-dedupe.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 24
+    }
+  },
+  "tests/import-detect.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-dnb.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-edition-choice.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/import-find-edition.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-hardcover-zip.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 64
+    }
+  },
+  "tests/import-isbn-batch.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-job-watch.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/import-job.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 16
+    }
+  },
+  "tests/import-progress.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/import-queries.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-rating-review.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/import-same-work.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/import-write-covers.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 12
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "tests/imported-books.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/klipy-shared-parity.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/legal.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/library-cap.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/library-fresh.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/library-load.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/library-paging-store.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 5
+    }
+  },
+  "tests/library-swipe.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
+  "tests/library.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 35
+    }
+  },
+  "tests/likes-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/loaf.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/mail-language.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/manifest-language.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/manual-books.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "tests/member-finished.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 35
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/member-name.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/member-photos.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/member-profile-store.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/member-shelf.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 30
+    }
+  },
+  "tests/member-stats.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/merge-book.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/no-answer.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/note-visibility.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/notes-chapter-count-db.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/notes-db.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 60
+    }
+  },
+  "tests/notes-entry.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/notes-gif-picker.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/notes-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/notes-thread-view.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/notes-voice-db.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 34
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/notes-voice.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 18
+    }
+  },
+  "tests/offline.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    }
+  },
+  "tests/openlibrary-proxy.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/optimistic-add.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/outbox.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 33
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/own-cover-call-sites.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
+  "tests/own-edition.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/owner-errors.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/page-ref-announce.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/page-ref-chip.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/page-ref-chips.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/paging.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/progress-day-edit.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "tests/progress-day-outbox.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    }
+  },
+  "tests/progress-day-rules.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/progress-day-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 18
+    }
+  },
+  "tests/progress-day-view.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/progress-days.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    }
+  },
+  "tests/progress.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 32
+    }
+  },
+  "tests/push-subscription.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/push-worker.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/rate-from-sheet.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "tests/rating-control-and-days.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/read-as.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 39
+    }
+  },
+  "tests/read-in-year.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/read-total-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reader-anchor.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/reader-highlights.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 34
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reader-layers.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reader-markup.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "tests/reader-places.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reader-prefetch-plugin.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/reader-prefetch.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "tests/reader-relocation.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reader-session.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/reading-goal-surfaces.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "tests/reading-page-function.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reading-page.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 26
+    }
+  },
+  "tests/reading.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 47
+    }
+  },
+  "tests/reado-import.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 23
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/reado-mapping.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "tests/refetch-gating.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/regal-export.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    }
+  },
+  "tests/regal-library-file.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/regal-timer-guard.test.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "tests/room-thread.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/schema-domains.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/search-store.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/search.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 44
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/sentry.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 9
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "tests/series-layer.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/session-code.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/session.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/share-target.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    }
+  },
+  "tests/sheet-spoilers.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/shelf-book-flight.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    }
+  },
+  "tests/shelf-row-bridge.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "tests/shelf-store.test.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    },
+    "@typescript-eslint/no-empty-function": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/shelf.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    }
+  },
+  "tests/sign-in.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/signed-out-route.test.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/social-links.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "tests/social-store.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/social-v2a.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 54
+    }
+  },
+  "tests/social.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 38
+    }
+  },
+  "tests/spark-burst.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/stack-endpoints.test.ts": {
+    "@typescript-eslint/no-dynamic-delete": {
+      "count": 1
+    }
+  },
+  "tests/start-job.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/stats-chart.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    }
+  },
+  "tests/stats-sheet.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/stats.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 28
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/status-bar-dim.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "tests/stop-reading.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    }
+  },
+  "tests/support/comicSource.ts": {
+    "@typescript-eslint/consistent-type-definitions": {
+      "count": 5
+    }
+  },
+  "tests/support/epub.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/support/openLibrary.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/support/progressDays.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/support/stack.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/tab-bar-screen.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/tab-bar-snapshot.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/thread-reveal.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "tests/thread-screen-adapters.test.ts": {
+    "@typescript-eslint/no-invalid-void-type": {
+      "count": 6
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/thread-screen-voice-parity.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "tests/thread-screen.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 3
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 25
+    },
+    "@typescript-eslint/no-unused-expressions": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/ui-layer-overrides.test.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/ui-layer-shadow.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/ui-text.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "tests/use-voice-press.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 2
+    }
+  },
+  "tests/view-transition.test.ts": {
+    "@typescript-eslint/no-empty-function": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "tests/viewport-pan.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  },
+  "tests/vitals.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    }
+  },
+  "tests/waitlist.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    }
+  },
+  "ui.config.ts": {
+    "no-comment-slop/max-comment-lines": {
+      "count": 1
+    }
+  }
+}

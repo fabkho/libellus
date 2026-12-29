@@ -259,7 +259,7 @@ function raceWith<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let done = false
-    const cleanups: Array<() => void> = []
+    const cleanups: (() => void)[] = []
     const finish = (fn: () => void) => {
       if (done) return
       done = true
@@ -688,7 +688,7 @@ function textItemRect(
   const uy = lenX > 1e-9 ? b! / lenX : 0
   const vx = lenY > 1e-9 ? c! / lenY : 0
   const vy = lenY > 1e-9 ? d! / lenY : 1
-  const corners: Array<[number, number]> = [
+  const corners: [number, number][] = [
     [e!, f!],
     [e! + width * ux, f! + width * uy],
     [e! + height * vx, f! + height * vy],

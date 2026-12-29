@@ -49,7 +49,7 @@ describe('the browser animated a Back', () => {
 })
 
 /** A scope holding images whose `decode()` is the given one. */
-function scopeOf(...decodes: Array<() => Promise<void>>) {
+function scopeOf(...decodes: (() => Promise<void>)[]) {
   return { querySelectorAll: () => decodes.map((decode) => ({ decode })) } as unknown as ParentNode
 }
 

@@ -354,7 +354,7 @@ export type LivePage = {
 
 /** The layer's `LiveEnv` over the page: the device's network word, the page going hidden and coming back. */
 export function browserLiveEnv(page: LivePage): LiveEnvWithDispose {
-  const attached: Array<[string, () => void, 'page' | 'document']> = []
+  const attached: [string, () => void, 'page' | 'document'][] = []
   const on = (target: 'page' | 'document', type: string, fn: () => void) => {
     ;(target === 'page' ? page : page.document).addEventListener(type, fn)
     attached.push([type, fn, target])

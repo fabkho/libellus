@@ -451,7 +451,7 @@ export function visibleSourceFor(
   const bottom = Math.min(box.height, stageHeight - box.y)
   if (!(right > left) || !(bottom > top)) return { x: 0, y: 0, width: geometry.sourceWidth, height: geometry.sourceHeight }
   if (left <= 0.5 && top <= 0.5 && right >= box.width - 0.5 && bottom >= box.height - 0.5) return undefined
-  const corners: Array<[number, number]> = [
+  const corners: [number, number][] = [
     applyMatrix(viewport.inverse, left, top),
     applyMatrix(viewport.inverse, right, top),
     applyMatrix(viewport.inverse, right, bottom),
@@ -598,7 +598,7 @@ export function settledVerticalRange(layout: VerticalLayout, scrollTop: number, 
   const bottom = y + height
   const anchor = verticalAnchorAt(layout, y)
   if (!layout.items.length) return { visible: [], range: { start: 0, end: 0 }, furthestVisible: 0, anchor }
-  const scored: Array<{ ordinal: number; overlap: number; quota: number }> = []
+  const scored: { ordinal: number; overlap: number; quota: number }[] = []
   for (const item of layout.items) {
     const overlap = Math.min(item.top + item.height, bottom) - Math.max(item.top, y)
     if (overlap <= 0) continue

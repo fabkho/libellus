@@ -200,7 +200,7 @@ describe('Open Library in batches', () => {
 
   it('stays away from Open Library for the time it names in Retry-After', async () => {
     let calls = 0
-    let time = 0
+    const time = 0
     const refusing: FetchLike = async (url) => (
       url.includes('/api/books') && calls++,
       { ok: false, status: 429, json: async () => ({}), headers: { get: (name: string) => (name.toLowerCase() === 'retry-after' ? '30' : null) } }

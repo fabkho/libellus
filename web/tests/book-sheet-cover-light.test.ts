@@ -60,7 +60,7 @@ describe('Cover light compact observer against the body sentinel', () => {
   })
 
   it('observes the sentinel with the body as root and the measured top rootMargin, re-evaluating on changes', async () => {
-    const instances: Array<{ options: IntersectionObserverInit; observed: Element[]; disconnected: boolean }> = []
+    const instances: { options: IntersectionObserverInit; observed: Element[]; disconnected: boolean }[] = []
     class FakeIntersectionObserver {
       readonly entry: { options: IntersectionObserverInit; observed: Element[]; disconnected: boolean }
       constructor(_callback: IntersectionObserverCallback, options: IntersectionObserverInit = {}) {

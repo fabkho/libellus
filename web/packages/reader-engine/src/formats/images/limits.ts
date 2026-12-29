@@ -28,7 +28,7 @@ export const DEFAULT_IMAGE_SET_LIMITS: Readonly<ImageSetLimits> = Object.freeze(
 /** Merge partial overrides over provisional defaults without mutating `DEFAULT_IMAGE_SET_LIMITS`. */
 export function resolveImageSetLimits(overrides: Partial<ImageSetLimits> = {}): ImageSetLimits {
   const resolved: ImageSetLimits = { ...DEFAULT_IMAGE_SET_LIMITS }
-  for (const key of Object.keys(resolved) as Array<keyof ImageSetLimits>) {
+  for (const key of Object.keys(resolved) as (keyof ImageSetLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0 || !Number.isInteger(value)) {

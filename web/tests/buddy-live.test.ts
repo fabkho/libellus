@@ -171,7 +171,7 @@ describe('the real client, on the stack', () => {
 /** A Realtime client that joins whatever it is told to and says nothing else: `join()` lets the pending channels say SUBSCRIBED. */
 function fakeRealtime() {
   const log = { clients: 0, channels: 0, removed: 0, disconnected: 0 }
-  const joins: Array<(state: string) => void> = []
+  const joins: ((state: string) => void)[] = []
   class FakeClient {
     constructor() {
       log.clients++
@@ -234,7 +234,7 @@ describe('the lazy door', () => {
 describe('a channel that never comes live (the Free plan’s 200 connections say nothing)', () => {
   /** Timers that only run when the test says so. */
   function manualTimers() {
-    const pending: Array<{ at: number; fn: () => void; id: number }> = []
+    const pending: { at: number; fn: () => void; id: number }[] = []
     let now = 0
     let next = 0
     return {

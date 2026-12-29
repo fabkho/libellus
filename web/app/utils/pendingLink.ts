@@ -19,7 +19,7 @@ export type PendingTokenKind = Exclude<PendingKind, 'share'>
 /** What each kind keeps: a share's payload (`/share?title=&text=&url=`, issue #91) or a link's token. */
 export type PendingValue = { share: SharedPayload; follow: string; buddyRead: string }
 
-export const PENDING_LINK_KEY: { readonly [K in PendingKind]: string } = {
+export const PENDING_LINK_KEY: Readonly<Record<PendingKind, string>> = {
   share: `${LOCAL_DATA_PREFIX}pendingShare`,
   follow: `${LOCAL_DATA_PREFIX}pendingFollow`,
   buddyRead: `${LOCAL_DATA_PREFIX}pendingBuddyRead`,
@@ -36,7 +36,7 @@ const TOKEN = /^[A-Za-z0-9_-]{22}$/
 
 /** A link's path: its token, under the one segment that says which link it is. */
 const LINK_PATH = /^\/([ft])\/([^/]+)\/?$/
-const SEGMENT: { readonly [K in PendingTokenKind]: string } = { follow: 'f', buddyRead: 't' }
+const SEGMENT: Readonly<Record<PendingTokenKind, string>> = { follow: 'f', buddyRead: 't' }
 
 /** The one token shape both links share. */
 export function isPendingToken(value: unknown): value is string {

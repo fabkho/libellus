@@ -211,9 +211,9 @@ async function comicRecords(page: Page) {
       request.onerror = () => reject(request.error)
     })
     try {
-      const records = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+      const records = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
         const request = db.transaction('ebooks', 'readonly').objectStore('ebooks').getAll()
-        request.onsuccess = () => resolve(request.result as Array<Record<string, unknown>>)
+        request.onsuccess = () => resolve(request.result as Record<string, unknown>[])
         request.onerror = () => reject(request.error)
       })
       return records.filter((record) => record?.kind === 'comic')

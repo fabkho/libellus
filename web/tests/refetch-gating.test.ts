@@ -202,7 +202,7 @@ describe('the Profile\'s record (stores/stats.ts)', () => {
   it('a change while the read is on its way is not hidden by that read: it asks once more, and shows the newer answer', async () => {
     const stats = await store()
     const finished = { ...emptyRecord(), reading: 0, wantToRead: 0 }
-    let answers: ((value: unknown) => void)[] = []
+    const answers: ((value: unknown) => void)[] = []
     recordAnswer = () => new Promise((resolve) => answers.push(resolve))
     const first = stats.load({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)

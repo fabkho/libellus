@@ -703,7 +703,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
 
   let live: BuddyLive | null = null
   let liveOpening: Promise<BuddyLive | null> | null = null
-  const stops: Array<() => void> = []
+  const stops: (() => void)[] = []
 
   /**
    * The lazy door: the module and the real client load when a screen first retains the channel, not before. A failed import (a start

@@ -120,8 +120,8 @@ describe('the Notes GIF palette, drawn and closed', () => {
   it('makes the leaving panel inert and keeps a second tap in the fade from sending again', () => {
     expect(PICKER).toMatch(/<div v-if="open"[^>]*:inert="!open"/)
     expect(PICKER).toMatch(/<section[\s\S]*?:inert="!open"[\s\S]*?data-testid="notesThread.gif.gifPicker"/)
-    expect(PICKER).toMatch(/\.palette-leave-active \.panel \{\n  pointer-events: none;\n\}/)
-    expect(PICKER).toMatch(/\.palette-leave-active \{\n  transition: opacity var\(--duration-exit\) var\(--ease-exit\);\n  pointer-events: none;\n\}/)
+    expect(PICKER).toMatch(/\.palette-leave-active \.panel \{\n {2}pointer-events: none;\n\}/)
+    expect(PICKER).toMatch(/\.palette-leave-active \{\n {2}transition: opacity var\(--duration-exit\) var\(--ease-exit\);\n {2}pointer-events: none;\n\}/)
     expect(PICKER).toContain('watch(open, active => syncNotesGifLayer(layer.value, active), { flush: \'sync\' })')
   })
 
@@ -157,7 +157,7 @@ describe('the Notes GIF palette, drawn and closed', () => {
   it('renders the attribution with the KLIPY brand in an i18n slot at semibold weight with matching tracking', () => {
     expect(PICKER).toContain('<i18n-t keypath="notes.gif.attribution"')
     expect(PICKER).toContain('<template #brand><strong class="brand">KLIPY</strong></template>')
-    expect(PICKER).toMatch(/\.attribution \.brand \{\n  font-weight: var\(--font-weight-semibold\);\n  letter-spacing: 0\.04em;\n\}/)
+    expect(PICKER).toMatch(/\.attribution \.brand \{\n {2}font-weight: var\(--font-weight-semibold\);\n {2}letter-spacing: 0\.04em;\n\}/)
     for (const locale of ['en', 'de']) {
       const messages = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as {
         notes: { gif: Record<string, string> }

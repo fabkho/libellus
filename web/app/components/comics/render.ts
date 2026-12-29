@@ -126,8 +126,8 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
   const tasks = new Set<Task>()
   const activeTasks = new Map<number, Task>()
   const queue: Task[] = []
-  const flushWaiters: Array<() => void> = []
-  const visibleWaiters: Array<() => void> = []
+  const flushWaiters: (() => void)[] = []
+  const visibleWaiters: (() => void)[] = []
   /** Failed requests by ordinal, so a first-open wait resolves and a prefetch error only surfaces when it becomes visible. */
   const failed = new Map<number, { key: string; error: ComicSurfaceError; reported: boolean }>()
   let generation = 0

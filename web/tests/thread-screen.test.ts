@@ -210,6 +210,7 @@ beforeEach(() => {
   vi.stubGlobal('isOnline', () => online.value)
   // The heading's focus (useFocusHeading) is a page's own: nothing here has an `h1` to move it to.
   vi.stubGlobal('useFocusHeading', () => {})
+  // eslint-disable-next-line vue/no-ref-as-operand -- the ref itself is kept, not its value
   onlineOf = online
 })
 afterEach(() => {

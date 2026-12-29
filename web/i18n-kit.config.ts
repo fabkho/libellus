@@ -15,7 +15,7 @@ const glossary = JSON.parse(read('glossary.json')) as {
   preserve: string[]
   terms: Record<string, { de: string, note?: string }>
 }
-const examples = JSON.parse(read('examples.json')) as Array<{ key: string, de: string, note?: string }>
+const examples = JSON.parse(read('examples.json')) as { key: string, de: string, note?: string }[]
 
 export default defineI18nKitConfig({
   // Not the Nuxt adapter: that one boots the whole app (and its Supabase env) to read one locale folder.

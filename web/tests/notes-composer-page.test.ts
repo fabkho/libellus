@@ -34,7 +34,7 @@ describe('the chapter composer after a send', () => {
 
   it('ignores a second GIF pick during the closing fade', () => {
     const pick = block('pickGif')
-    expect(pick).toMatch(/^function pickGif\(gif: GifItem\) \{\n  if \(!gifOpen\.value\) return\n  gifOpen\.value = false\n/)
+    expect(pick).toMatch(/^function pickGif\(gif: GifItem\) \{\n {2}if \(!gifOpen\.value\) return\n {2}gifOpen\.value = false\n/)
   })
 
   it('keeps the hidden photo input out of the tab order; the visible Photo chip is the control', () => {

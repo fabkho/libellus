@@ -134,7 +134,7 @@ function u32(bytes: Uint8Array, offset: number, value: number): void {
 function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
   const chunks: Uint8Array[] = []
   const built: BuiltEntry[] = []
-  const centralMeta: Array<{
+  const centralMeta: {
     nameBytes: Uint8Array
     flags: number
     method: number
@@ -146,7 +146,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
     externalAttributes: number
     versionMadeBy: number
     diskStart: number
-  }> = []
+  }[] = []
   let offset = 0
   const push = (part: Uint8Array): void => {
     chunks.push(part)
@@ -287,7 +287,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
 // ---------------------------------------------------------------------------
 
 interface MemoryOptions {
-  calls?: Array<[number, number]>
+  calls?: [number, number][]
   onSlice?: (
     start: number,
     end: number,
@@ -354,7 +354,7 @@ interface FakeRuntimeOptions {
 function fakeCbzRuntime(options: FakeRuntimeOptions = {}) {
   const transforms: number[][] = []
   const draws: unknown[][] = []
-  const canvases: Array<{ width: number; height: number }> = []
+  const canvases: { width: number; height: number }[] = []
   const bitmaps: FakeBitmap[] = []
   const createImageBitmap = vi.fn(async (blob: Blob, _options: ImageBitmapOptions) => {
     if (options.bitmapFor) {
@@ -479,7 +479,7 @@ describe('CBZ adapter: public subpath and detection', () => {
       { name: 'cover.jpg', data: losslessWebp, method: 0 },
       { name: '第2.jpg', data: oriented6, method: 0 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const local = memoryLocal(built.bytes, { calls })
     const manifest = await adapter.inspect(local, context())
     expect(manifest.version).toBe(1)
@@ -512,7 +512,7 @@ describe('CBZ adapter: public subpath and detection', () => {
     bigData.set(tinyJpg, 0)
     bigData.fill(0x5a, tinyJpg.length)
     const built = buildZip([{ name: '001.jpg', data: bigData, method: 0 }])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const manifest = await adapter.inspect(memoryLocal(built.bytes, { calls }), context())
     expect(manifest.pageCount).toBe(1)
     expect(manifest.pages?.[0]).toMatchObject({ ordinal: 0, width: 3, height: 2 })
@@ -587,7 +587,7 @@ describe('CBZ adapter: container and story refusals', () => {
       ['001.jpg', avifBytes],
       ['001.png', animatedPng],
       ['001.webp', animatedWebp],
-    ] as Array<[string, Uint8Array]>) {
+    ] as [string, Uint8Array][]) {
       const built = buildZip([{ name, data }])
       expect(await codeOf(adapter.inspect(memoryLocal(built.bytes), context()))).toBe('unsupported')
     }
@@ -754,7 +754,7 @@ describe('bounded ComicInfo.xml', () => {
       { name: '001.jpg', data: tinyJpg },
       { name: 'ComicInfo.xml', data: hugeXml },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const hugeManifest = await adapter.inspect(memoryLocal(huge.bytes, { calls }), context())
     expect(hugeManifest.metadata).toEqual({})
     const xmlEntry = huge.entries.find((entry) => entry.path === 'ComicInfo.xml')!
@@ -805,7 +805,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
 
   it('describePage returns upright R1 geometry and lazy fallback when descriptors are absent', async () => {
     const built = fourPageArchive()
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const local = memoryLocal(built.bytes, { calls })
     const adapter = createCbzAdapter({ runtime: fakeCbzRuntime().runtime })
     const manifest = await adapter.inspect(memoryLocal(built.bytes), context())
@@ -831,7 +831,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
     }
 
     // Minimal manifest without descriptors exercises R1 header probing on describePage.
-    const probeCalls: Array<[number, number]> = []
+    const probeCalls: [number, number][] = []
     const probeLocal = memoryLocal(built.bytes, { calls: probeCalls })
     const doc2 = await adapter.open(probeLocal, minimalManifest(4), context())
     try {
@@ -852,7 +852,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
       { name: '001.jpg', data: bigData, method: 0 },
       { name: '002.png', data: tinyPng, method: 0 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const local = memoryLocal(built.bytes, { calls })
     const adapter = createCbzAdapter({ runtime: fakeCbzRuntime().runtime })
     const doc = await adapter.open(local, minimalManifest(2), context())
@@ -990,7 +990,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
 
   it('preparePage reads only the selected entry (no full archive extraction)', async () => {
     const built = fourPageArchive()
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const local = memoryLocal(built.bytes, { calls })
     const adapter = createCbzAdapter({ runtime: fakeCbzRuntime().runtime })
     const manifest = await adapter.inspect(memoryLocal(built.bytes), context())

@@ -5,10 +5,9 @@ import { defineConfig } from 'vitest/config'
 import { plugins, resolve } from './vitest.shared.ts'
 import { resolvePath } from './vitest.shared.ts'
 
-// Pure/source-contract suite: no Supabase stack, no globalSetup. Same aliases and
-// transform as vitest.config.ts (vitest.shared.ts). Stack-backed tests that import
-// `tests/support/stack` or talk to the stack directly are excluded by scanning the file.
-// Run one file with `pnpm test:unit tests/book-status.test.ts`.
+// Stack-free suite (no globalSetup): shared aliases/transforms from vitest.shared.ts.
+// Stack-backed tests are excluded by scanning their imports; run one file with
+// `pnpm test:unit tests/book-status.test.ts`.
 process.env.LIBELLUS_TEST_RUN ??= randomUUID().slice(0, 8)
 
 const testsDir = resolvePath('./tests')

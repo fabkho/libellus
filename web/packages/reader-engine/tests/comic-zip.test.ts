@@ -106,7 +106,7 @@ function u32(bytes: Uint8Array, offset: number, value: number): void {
 }
 
 // Central metadata is kept outside BuiltEntry to keep the returned layout type small.
-const centralMeta: Array<{
+const centralMeta: {
   nameBytes: Uint8Array
   flags: number
   method: number
@@ -118,7 +118,7 @@ const centralMeta: Array<{
   externalAttributes: number
   versionMadeBy: number
   diskStart: number
-}> = []
+}[] = []
 
 function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
   const chunks: Uint8Array[] = []
@@ -293,7 +293,7 @@ function zip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
 // ---------------------------------------------------------------------------
 
 interface MemoryOptions {
-  calls?: Array<[number, number]>
+  calls?: [number, number][]
   onSlice?: (
     start: number,
     end: number,
@@ -357,7 +357,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
       { name: 'a.jpg', data: payload },
       { name: 'b.png', data: new Uint8Array(16).fill(1), method: 8 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const stats = resource.stats()
     expect(stats.requests).toBe(2)
@@ -391,7 +391,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
       { name: 'stored.jpg', data: stored, method: 0 },
       { name: 'deflate.png', data: deflated, method: 8 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const openStats = resource.stats()
 
@@ -430,7 +430,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     const resource = await createZipResource(memoryLocal(built.bytes), {
       limits: { ...smallLimits, readChunkBytes: 8 },
     })
-    const chunks: Array<[number, number]> = []
+    const chunks: [number, number][] = []
     const stats = await resource.streamEntry('page.jpg', (chunk, offset) => {
       chunks.push([offset, chunk.length])
       expect(chunk.length).toBeLessThanOrEqual(8)
@@ -779,7 +779,7 @@ describe('bounded ZIP probe validation', () => {
   })
 
   it('rejects duplicate, absolute, traversal, backslash, encoded-separator, control and unnormalized-duplicate paths', async () => {
-    const cases: Array<[FixtureEntry[], string]> = [
+    const cases: [FixtureEntry[], string][] = [
       [
         [
           { name: 'a/001.jpg', data: new Uint8Array([1]) },
@@ -988,7 +988,7 @@ describe('bounded ZIP caps and actual-output enforcement', () => {
   it('enforces per-read maxBytes before touching payload bytes', async () => {
     const data = new Uint8Array(20).fill(1)
     const built = zip([{ name: 'a.jpg', data }])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const openCalls = calls.length
     expectCode(await failure(resource.readBytes('a.jpg', { maxBytes: 19 })), 'too_large', 'zip-entry-output')
@@ -1122,7 +1122,7 @@ describe('bounded ZIP local-header validation and range checks', () => {
 describe('bounded ZIP cancellation and lifecycle', () => {
   it('refuses an already-aborted open signal without reading LocalBytes', async () => {
     const built = zip([{ name: 'a.jpg', data: new Uint8Array([1, 2, 3]) }])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const controller = new AbortController()
     controller.abort()
     const err = await failure(

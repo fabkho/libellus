@@ -91,6 +91,7 @@ test('the privacy notice has no link to the imprint, no postal address and no pl
 
 // Nuxt's own error page has a link of its own ("Go back home") that is not a control of BetterReads: these two
 // flows do not ask it for a `data-testid` (e2e/fixtures.ts, everyControlHasATestId).
+// eslint-disable-next-line no-empty-pattern -- Playwright's fixture callback takes the fixtures object; this fixture reads none of it
 const unknownAddress = test.extend({ everyControlHasATestId: [async ({}, use) => use(), { auto: true }] })
 
 unknownAddress('/imprint is an address that does not exist while the imprint is postponed, signed out', async ({ page }) => {
