@@ -27,7 +27,8 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   definition. Write a new migration that corrects it; `ci.yml` fails a pull request that does anything but add
   a file there.
 - `pnpm e2e` — Playwright, iPhone viewport, WebKit, Reduce Motion on, on the static build served
-  like Pages (`e2e/build.ts` + `e2e/serve.mjs`, :4327). `LIBELLUS_E2E_DEV=1` runs it on `nuxt dev`.
+  like Pages (`e2e/build.ts` + `e2e/serve.mjs`, :4327). `LIBELLUS_E2E_DEV=1` runs it on `nuxt dev`. One Playwright
+  run per `LIBELLUS_E2E_PORT` at a time (`reuseExistingServer: false` in `playwright.config.ts`).
 - `pnpm build` / `pnpm generate` — `nuxt generate` to `.output/public`.
 - `pnpm perf` — the client performance harness (production build, throttled Chromium and WebKit, scripted
   journeys, a table): `perf/README.md`; findings in `../docs/perf/`. Needs its own throwaway stack, never the shared one.
