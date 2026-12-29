@@ -24,8 +24,10 @@ import { isDefinable } from '~/data/reader/lookup'
 import { progressAt } from '~/data/reader/progress'
 import { MARGINS, type ReaderTheme } from '~/data/reader/settings'
 import type { Highlight, HighlightColor } from '~/data/reader/device'
-import { REST, fitBox, poseOf, ratioOf, readerCoverCopy, rectOf } from '~/utils/readerFlight'
+import { REST, fitBox, poseOf, ratioOf, readerCoverCopy } from '~/utils/readerFlight'
 import { stillCovers } from '#layers/ui/app/utils/coverTilt'
+import { heroCoverAnchor } from '~/utils/readerAnchor'
+import { layerFlightZ, layerSurfaceZ } from '~/utils/readerLayer'
 import type { ChromeInfo } from '~/utils/readerChrome'
 import type { CoverImage } from '~/utils/coverRef'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
@@ -114,8 +116,10 @@ watch(mode, async (now, before) => {
 // The reader is a modal layer: the app behind it is inert, Back closes it
 // (after its own chrome, end page, slider and menu, which open later and are
 // on top), and focus comes back to Read now.
-const open = ref(true)
-useModalLayer(open, { elements: () => [root.value, flyLayer.value], initialFocus: () => root.value, close: () => void close() })
+// Mounted closed and opened after mount (`useOpenOnMount` pattern, like a sheet) so the base actually
+// registers the layer: its rules run from an open watcher, not for a layer born open.
+const open = ref(false)
+const { level, isTop } = useModalLayer(open, { elements: () => [root.value, flyLayer.value], initialFocus: () => root.value, close: () => void close() })
 useBackDismiss(endShown, () => (endShown.value = false))
 useBackDismiss(chrome, () => (chrome.value = false))
 useBackDismiss(scrubbing, () => (scrubbing.value = false))
@@ -384,6 +388,7 @@ function onScroll(offset: number, size: number, viewSize: number) {
 }
 
 function onKey(event: KeyboardEvent) {
+  if (!isTop()) return
   if (sheetOpen.value || !ready.value) return
   if (['ArrowRight', 'PageDown', ' '].includes(event.key) && mode.value !== 'b') {
     event.preventDefault()
@@ -399,6 +404,8 @@ function onKey(event: KeyboardEvent) {
     else if (chrome.value) chrome.value = false
     else if (endShown.value) endShown.value = false
     else void close()
+    // The top layer consumes Escape: a Search palette or sheet underneath must not close with the reader.
+    event.stopImmediatePropagation()
   }
 }
 
@@ -645,13 +652,11 @@ function coverOnPage(): Box | null {
   return { left: frame.left + rect.left, top: frame.top + rect.top, width: rect.width, height: rect.height }
 }
 
-function heroImage(): { el: HTMLElement; src: string; box: Box } | null {
+function heroImage() {
   // Measured flat: a hero cover still leaning (or coming back from it) is put back at once (utils/coverTilt.ts).
   stillCovers()
-  const sheet = props.hero?.querySelector<HTMLElement>('[data-cover]')
-  const img = sheet?.querySelector('img')
-  if (!sheet || !img?.complete || !img.naturalWidth) return null
-  return { el: sheet, src: img.currentSrc || img.src, box: rectOf(sheet) }
+  // The real hero cover (never a clone); a flipped, hidden, 3D-only or out-of-scrollport cover falls back to the fade.
+  return heroCoverAnchor(props.hero)
 }
 
 /** The hero cover's corners (`radius.coverLg`), read from the token. */
@@ -664,39 +669,53 @@ async function openFlight(engineReady: Promise<ReaderEngine | null>) {
   const pageEl = page.value!
   const hero = reduced.value ? null : heroImage()
   if (!hero) {
-    // Reduce Motion (or no cover image): the reader cross-fades in over the book page.
+    // Reduce Motion (or no usable hero cover): the reader cross-fades in over the book page.
     pageEl.style.opacity = '0'
-    await layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing: easingToken('standard') }).finished
-    await engineReady
-    await pageEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing: easingToken('standard') }).finished
-    pageEl.style.opacity = ''
+    try {
+      await layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing: easingToken('standard') }).finished
+      await engineReady
+      await pageEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing: easingToken('standard') }).finished
+    } catch {
+      // Interrupted (closed or unmounted mid-open): leave the fade path clean.
+    } finally {
+      pageEl.style.opacity = ''
+    }
     return
   }
-  const ratio = await ratioOf(hero.src)
-  let target = fitBox(pageArea(), ratio)
-  const copy = readerCoverCopy(flyLayer.value!, hero.src, target)
-  hero.el.style.visibility = 'hidden'
-  pageEl.style.opacity = '0'
-  const duration = durationToken('sheet')
-  const easing = easingToken('standard')
-  const flight = copy.animate([poseOf(target, hero.box, heroRadius()), REST], { duration, easing, fill: 'both' })
-  layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.8, easing })
-  const [, opened] = await Promise.all([flight.finished, engineReady])
-  // The hand-off: on a cover page the copy settles onto the page's own cover and goes; elsewhere it dissolves into the page.
-  const onPage = opened ? coverOnPage() : null
-  if (onPage && (Math.abs(onPage.left - target.left) > 1 || Math.abs(onPage.top - target.top) > 1 || Math.abs(onPage.width - target.width) > 1)) {
-    await copy.animate([REST, poseOf(target, onPage, 0)], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
-    target = onPage
+  let copy: HTMLElement | null = null
+  let hidden: HTMLElement | null = null
+  try {
+    const ratio = await ratioOf(hero.src)
+    let target = fitBox(pageArea(), ratio)
+    copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+    hero.el.style.visibility = 'hidden'
+    hidden = hero.el
+    pageEl.style.opacity = '0'
+    const duration = durationToken('sheet')
+    const easing = easingToken('standard')
+    const flight = copy.animate([poseOf(target, hero.box, heroRadius()), REST], { duration, easing, fill: 'both' })
+    layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.8, easing })
+    const [, opened] = await Promise.all([flight.finished, engineReady])
+    // The hand-off: on a cover page the copy settles onto the page's own cover and goes; elsewhere it dissolves into the page.
+    const onPage = opened ? coverOnPage() : null
+    if (onPage && (Math.abs(onPage.left - target.left) > 1 || Math.abs(onPage.top - target.top) > 1 || Math.abs(onPage.width - target.width) > 1)) {
+      await copy.animate([REST, poseOf(target, onPage, 0)], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
+      target = onPage
+    }
+    pageEl.style.opacity = ''
+    if (onPage) {
+      await copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
+    } else {
+      pageEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing })
+      await copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('standard'), easing, fill: 'forwards' }).finished
+    }
+  } catch {
+    // Cancelled mid-open (closed, navigated away): restore the real hero and let the reader own its state.
+  } finally {
+    pageEl.style.opacity = ''
+    if (hidden) hidden.style.visibility = ''
+    copy?.remove()
   }
-  pageEl.style.opacity = ''
-  if (onPage) {
-    await copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
-  } else {
-    pageEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('standard'), easing })
-    await copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('standard'), easing, fill: 'forwards' }).finished
-  }
-  copy.remove()
-  hero.el.style.visibility = ''
 }
 
 let closing = false
@@ -722,26 +741,34 @@ async function close() {
   const layer = root.value
   const pageEl = page.value
   giveBackTheme()
-  const hero = layer && pageEl && !reduced.value && ready.value ? heroImage() : null
-  if (layer && pageEl && hero) {
-    const ratio = await ratioOf(hero.src)
-    const target = coverOnPage() ?? fitBox(pageArea(), ratio)
-    const copy = readerCoverCopy(flyLayer.value!, hero.src, target)
-    hero.el.style.visibility = 'hidden'
-    const easing = easingToken('standard')
-    // The page gives way to its cover, which then flies home; the room fades as it goes.
-    copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('quick'), easing, fill: 'both' })
-    await pageEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
-    const duration = durationToken('exit') * 1.4
-    layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing, fill: 'forwards' })
-    await copy.animate([REST, poseOf(target, hero.box, heroRadius())], { duration, easing, fill: 'forwards' }).finished
-    hero.el.style.visibility = ''
-    copy.remove()
-  } else if (layer) {
-    await layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('exit'), easing: easingToken('exit'), fill: 'forwards' }).finished
+  let copy: HTMLElement | null = null
+  let hidden: HTMLElement | null = null
+  try {
+    const hero = layer && pageEl && !reduced.value && ready.value ? heroImage() : null
+    if (layer && pageEl && hero) {
+      const ratio = await ratioOf(hero.src)
+      const target = coverOnPage() ?? fitBox(pageArea(), ratio)
+      copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+      hero.el.style.visibility = 'hidden'
+      hidden = hero.el
+      const easing = easingToken('standard')
+      // The page gives way to its cover, which then flies home; the room fades as it goes.
+      copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('quick'), easing, fill: 'both' })
+      await pageEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('quick'), easing, fill: 'forwards' }).finished
+      const duration = durationToken('exit') * 1.4
+      layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing, fill: 'forwards' })
+      await copy.animate([REST, poseOf(target, hero.box, heroRadius())], { duration, easing, fill: 'forwards' }).finished
+    } else if (layer) {
+      await layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durationToken('exit'), easing: easingToken('exit'), fill: 'forwards' }).finished
+    }
+  } catch {
+    // The close animation can be cancelled (unmount, page hidden): still release the engine and the host once.
+  } finally {
+    if (hidden) hidden.style.visibility = ''
+    copy?.remove()
+    destroyEngine()
+    emit('closed')
   }
-  destroyEngine()
-  emit('closed')
 }
 
 // ------------------------------------------------------------------ the screen kept on
@@ -781,7 +808,9 @@ function finish() {
 }
 
 onMounted(async () => {
-  window.addEventListener('keydown', onKey)
+  // Open after mount (the sheet pattern): a layer born open never enters useModalLayer's stack.
+  open.value = true
+  window.addEventListener('keydown', onKey, true)
   window.addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', onVisibility)
   const engineReady = (async () => {
@@ -828,7 +857,9 @@ onMounted(async () => {
     failed.value = failed.value ?? 'failed'
     return null
   })
-  await openFlight(engineReady)
+  await openFlight(engineReady).catch(() => {
+    // Cancelled mid-open: the reader's own state (closing/gone) decides what happens next.
+  })
   // Back during the opening flight: the room was never taken over, and must not be after close() gave it back.
   if (closing || gone) return
   // The book has opened: from here the place counts, and its highlights keep being read (`useReaderSession`).
@@ -844,7 +875,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   gone = true
-  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onKey, true)
   window.removeEventListener('resize', onResize)
   document.removeEventListener('visibilitychange', onVisibility)
   clearTimeout(toastTimer)
@@ -876,7 +907,8 @@ function nextChapter() {
   <Teleport to="body">
     <div
       ref="root"
-      class="reader fixed inset-0 z-35 overflow-hidden bg-surface text-ink outline-none"
+      class="reader fixed inset-0 overflow-hidden bg-surface text-ink outline-none"
+      :style="{ zIndex: layerSurfaceZ(level) }"
       :class="`reader-${mode}`"
       :data-theme="theme"
       role="dialog"
@@ -1028,7 +1060,7 @@ function nextChapter() {
       />
     </div>
     <!-- Outside the reader's layer, so the cover keeps its opacity while the room fades in and out under it. -->
-    <div ref="flyLayer" class="pointer-events-none fixed inset-0 z-36" aria-hidden="true" />
+    <div ref="flyLayer" class="pointer-events-none fixed inset-0" :style="{ zIndex: layerFlightZ(level) }" aria-hidden="true" />
   </Teleport>
 </template>
 
