@@ -103,6 +103,8 @@ enum Tokens {
         static let screen: CGFloat = 20
         static let tabBarDrop: CGFloat = 13
         static let grabber: CGFloat = 5
+        static let sheetCard: CGFloat = 18
+        static let sheetCardTop: CGFloat = 17
         static let floatAbove: CGFloat = 16
     }
 
@@ -158,6 +160,12 @@ enum Tokens {
         static let coverSm: CGFloat = 40
         static let coverMd: CGFloat = 72
         static let coverLg: CGFloat = 82
+        static let sheetGlowWidth: CGFloat = 290
+        static let sheetGlowHeight: CGFloat = 305
+        static let sheetGlowTop: CGFloat = 144
+        static let sheetTintFade: CGFloat = 355
+        static let sheetTintClear: CGFloat = 627
+        static let sheetTintEnd: CGFloat = 950
         static let coverXl: CGFloat = 140
     }
 

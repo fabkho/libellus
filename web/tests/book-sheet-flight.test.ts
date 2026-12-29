@@ -32,6 +32,7 @@ import {
 } from '../app/utils/shelfRowBridge'
 import { forgetPreviews, previewOf } from '../app/utils/bookPreview'
 import { friendMemberShelfBookSheet } from '../app/data/memberShelf'
+import { LAYER_FLIGHT_OFFSET, LAYER_PANEL_BASE, LAYER_SCRIM_BASE, LAYER_STEP, layerFlightZ, layerSurfaceZ } from '../app/utils/readerLayer'
 import type { BookOpen } from '../app/utils/bookSheet'
 
 /**
@@ -297,6 +298,7 @@ interface HarnessOptions {
   hold?: boolean | ((call: number) => boolean)
   /** Model the catalogue read still pending at enter: bookId/volumeData come from the seeded preview only. */
   cold?: boolean
+  flightZ?: () => number
   env?: Partial<ShelfFlightEnv>
 }
 
@@ -408,6 +410,7 @@ function makeHarness(options: HarnessOptions = {}) {
     heroAnchor: () => (options.noAnchor ? null : anchor),
     heroCover: () => heroCover,
     liveVolume: () => liveVolume,
+    flightZ: options.flightZ,
     onChange: (next) => states.push(next),
     env: envBundle.env,
   })
@@ -1084,6 +1087,114 @@ describe('cold verified row handoff', () => {
   })
 })
 
+describe('Navigation abort and ordered flight layer rank', () => {
+  it('aborts an open flight and an in-progress reverse on navigation, leaving a 2D fade instead of a stale-row flight', async () => {
+    for (const stage of ['open', 'reverse'] as const) {
+      const h = makeHarness()
+      await openThreeD(h)
+      h.body.scrollTop = 420
+      let leave: ReturnType<typeof h.makeCtx> | null = null
+      let leavePromise: Promise<void> | null = null
+      if (stage === 'reverse') {
+        h.state.open = false
+        leave = h.makeCtx('leave')
+        leavePromise = h.controller.leave(leave.ctx)
+        await flushMicro()
+        h.clock.step(SHELF_RETURN_SCROLL_MS)
+        await flushMicro()
+        expect(h.cloneLayers(), stage).toHaveLength(1)
+        h.clock.step(SHELF_RETURN_MS / 2)
+      }
+      h.controller.abort('navigation')
+      await flushMicro()
+      await flushMicro()
+      expect(h.controller.mode(), stage).toBe('2d')
+      h.flushTimers()
+      if (leavePromise) await leavePromise
+      expect(h.cloneLayers(), stage).toHaveLength(0)
+      expect(h.states.at(-1)!.volume, stage).toBeNull()
+      expect(h.calls.filter((call) => call === 'release'), stage).toHaveLength(stage === 'open' ? 1 : 2)
+      expect(h.listeners.size, stage).toBe(0)
+      expect(h.win.count('resize'), stage).toBe(0)
+      expect(h.win.mediaCount(), stage).toBe(0)
+      if (stage === 'open') {
+        h.state.open = false
+        const ctx = h.makeCtx('leave')
+        const promise = h.controller.leave(ctx.ctx)
+        await flushMicro()
+        h.flushTimers()
+        await promise
+        expect(ctx.doneCalls).toBe(1)
+        expect(h.cloneLayers()).toHaveLength(0)
+        expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+      } else {
+        expect(leave!.doneCalls).toBe(1)
+      }
+      expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS), stage).toBe(true)
+      expect(h.movers.size, stage).toBe(0)
+      h.controller.dispose()
+    }
+  })
+
+  it('downgrades a navigation abort while Back has interrupted the opening, discarding the clone before the 2D close', async () => {
+    const h = makeHarness()
+    const enter = h.makeCtx('enter')
+    const enterPromise = h.controller.enter(enter.ctx)
+    await flushMicro()
+    h.clock.step(300)
+    expect(h.cloneLayers()).toHaveLength(1)
+    h.state.open = false
+    enter.abort()
+    await enterPromise
+    expect(h.controller.phase()).toBe('interrupted')
+    h.controller.abort('navigation')
+    await flushMicro()
+    await flushMicro()
+    expect(h.controller.mode()).toBe('2d')
+    expect(h.cloneLayers()).toHaveLength(0)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(h.listeners.size).toBe(0)
+    expect(h.clock.pending()).toBe(0)
+    const leave = h.makeCtx('leave')
+    const promise = h.controller.leave(leave.ctx)
+    await flushMicro()
+    h.flushTimers()
+    await promise
+    expect(leave.doneCalls).toBe(1)
+    expect(h.cloneLayers()).toHaveLength(0)
+    expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
+    expect(h.win.count('resize')).toBe(0)
+    expect(h.win.mediaCount()).toBe(0)
+    expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS)).toBe(true)
+    h.controller.dispose()
+  })
+
+  it('ranks the clone layer from the host level, above the panel and below the next layer scrim', async () => {
+    const h = makeHarness({ flightZ: () => layerFlightZ(2) })
+    const enter = h.makeCtx('enter')
+    const promise = h.controller.enter(enter.ctx)
+    await flushMicro()
+    const layer = h.cloneLayers()[0] as HTMLElement
+    const rank = Number(layer.style.zIndex)
+    expect(rank).toBe(layerFlightZ(2))
+    expect(rank).toBe(layerSurfaceZ(2) + LAYER_FLIGHT_OFFSET)
+    expect(rank).toBe(LAYER_PANEL_BASE + 2 * LAYER_STEP + LAYER_FLIGHT_OFFSET)
+    expect(rank).toBeLessThan(LAYER_SCRIM_BASE + 3 * LAYER_STEP)
+    h.clock.step(SHELF_OPEN_MS)
+    await promise
+    h.controller.dispose()
+
+    const base = makeHarness()
+    const baseEnter = base.makeCtx('enter')
+    const basePromise = base.controller.enter(baseEnter.ctx)
+    await flushMicro()
+    expect((base.cloneLayers()[0] as HTMLElement).style.zIndex).toBe(String(layerFlightZ(0)))
+    base.clock.step(SHELF_OPEN_MS)
+    await basePromise
+    base.controller.dispose()
+  })
+})
+
 describe('M2 wiring source contracts', () => {
   const sheet = read('components/book/DetailSheet.vue')
   const body = read('components/book/DetailBody.vue')
@@ -1103,7 +1214,10 @@ describe('M2 wiring source contracts', () => {
     expect(sheet).toContain('settleFlight()')
     expect(sheet).toContain('onBeforeUnmount(() => disposeFlight())')
     expect(sheet).toContain('.shelf-flight-layer')
-    expect(sheet).toContain('z-index: 55')
+    expect(sheet).toContain('flightZ: () => layerFlightZ(Math.max(0, ownDepth.value - 1))')
+    expect(sheet).not.toContain('z-index: 55')
+    expect(sheet).toContain('abortBookFlightOnNavigation(useRouter(), abortFlight)')
+    expect(sheet).toContain("abortFlight('logout')")
     expect(sheet).not.toMatch(/@keyframes|animation:/)
     expect(sheet).not.toMatch(/touchstart|touchmove|pointermove|wheel|scrollLeft/)
     expect(sheet).not.toMatch(/router\.(push|replace)|pushState|replaceState|useBackDismiss/)

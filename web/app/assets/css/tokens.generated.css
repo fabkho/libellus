@@ -79,6 +79,8 @@
   --spacing-screen: 20px;
   --spacing-tab-bar-drop: 13px;
   --spacing-grabber: 5px;
+  --spacing-sheet-card: 18px;
+  --spacing-sheet-card-top: 17px;
   --spacing-float-above: 16px;
   --radius-cover-sm: 2.5px;
   --radius-cover: 3.5px;
@@ -204,6 +206,12 @@
   --size-cover-sm: 40px;
   --size-cover-md: 72px;
   --size-cover-lg: 82px;
+  --size-sheet-glow-width: 290px;
+  --size-sheet-glow-height: 305px;
+  --size-sheet-glow-top: 144px;
+  --size-sheet-tint-fade: 355px;
+  --size-sheet-tint-clear: 627px;
+  --size-sheet-tint-end: 950px;
   --size-cover-xl: 140px;
   --stroke-hairline: 0.5px;
   --stroke-rule: 1px;
