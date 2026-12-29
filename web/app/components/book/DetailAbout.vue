@@ -13,7 +13,8 @@
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 
-const props = defineProps<{
+const props = withDefaults(
+  defineProps<{
   /** The Book shown, or null while it is still loading or missing. */
   book: Book | BookSnapshot | null
   /** Her Library entry, or null when the Book is not in her Library. */
@@ -26,7 +27,11 @@ const props = defineProps<{
   aboutArriving: boolean
   /** The body's active detail key: a true change resets the expansion. */
   bookKey: string
-}>()
+  /** Page keeps its current framing; sheet draws the Cover light About card. */
+  frame?: 'sheet' | 'page'
+  }>(),
+  { frame: 'page' },
+)
 
 const { t } = useI18n()
 
@@ -40,7 +45,7 @@ defineExpose({ about: aboutEl })
 </script>
 
 <template>
-  <section v-if="description" ref="aboutEl" class="relative px-ml pt-xxl" :class="{ arrive: aboutArriving }" data-testid="book.about">
+  <section v-if="description" ref="aboutEl" class="relative px-ml pt-xxl" :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']" data-testid="book.about">
     <h2 class="eyebrow mb-ms">{{ t('book.about') }}</h2>
     <p class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere" :class="long && !expanded && 'clamped'" data-testid="book.description">
       {{ description }}
@@ -57,7 +62,7 @@ defineExpose({ about: aboutEl })
     <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
     <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
   </section>
-  <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" data-testid="book.aboutLoading">
+  <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" :class="frame === 'sheet' && 'sheet-card sheet-about-card'" data-testid="book.aboutLoading">
     <span class="line eyebrow-line mb-ms w-1/4" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
     <div class="description-space" aria-hidden="true">
       <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
@@ -94,5 +99,24 @@ defineExpose({ about: aboutEl })
 }
 .eyebrow-line {
   height: var(--text-eyebrow--line-height);
+}
+
+/* Cover light (sheet frame only): About and its facts make one raised card. */
+.sheet-card.sheet-about-card {
+  margin: var(--spacing-md) var(--spacing-ml) 0;
+  padding: 18px 18px var(--spacing-ms);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-raised)), var(--color-surface-raised) 75%);
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+}
+.sheet-about-card [data-testid='book.more'] {
+  color: var(--color-accent-ink);
+}
+.sheet-about-card :deep([data-testid='book.thisEdition']) {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: var(--stroke-hairline) solid var(--color-hairline-strong);
 }
 </style>

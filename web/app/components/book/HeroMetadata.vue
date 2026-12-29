@@ -9,12 +9,17 @@ import { useGoodreadsStore } from '~/stores/goodreads'
 import { useSeriesStore } from '~/stores/series'
 import type { BookPreview } from '~/utils/bookPreview'
 
-const props = defineProps<{
-  pageKey: string
-  book: Book | BookSnapshot | null
-  entry: LibraryEntry | null
-  preview: BookPreview | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    pageKey: string
+    book: Book | BookSnapshot | null
+    entry: LibraryEntry | null
+    preview: BookPreview | null
+    /** Page keeps its current metadata; sheet draws the Cover light chips. */
+    frame?: 'sheet' | 'page'
+  }>(),
+  { frame: 'page' },
+)
 
 const catalogueId = computed(() => (props.book && 'id' in props.book ? props.book.id : null))
 // A catalogue address can tell us the shape, but only the Book can enable an action.
@@ -38,7 +43,7 @@ const reserveRating = props.book
 </script>
 
 <template>
-  <div class="metadata w-full" :class="{ 'with-series': reserveSeries }">
+  <div class="metadata w-full" :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }">
     <div :class="{ 'genres-slot': reserveGenres }">
       <div class="series-slot">
         <SeriesLine :book-id="catalogueId" :entry="entry" :preview="preview?.series ?? null" />
@@ -80,5 +85,24 @@ const reserveRating = props.book
 .metadata :deep(.book-detail-enter-from),
 .metadata :deep(.book-detail-leave-to) {
   opacity: 0;
+}
+/* Cover light (sheet frame only): the hero's chips borrow the cover's warm edge. */
+.sheet-metadata {
+  margin-top: var(--spacing-sm);
+}
+.sheet-metadata :deep([data-testid='book.genres']) .chip {
+  padding-inline: var(--spacing-ms);
+  color: var(--color-ink-muted);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
+}
+.sheet-metadata :deep([data-testid='book.goodreads']) p {
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-ms);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
 }
 </style>

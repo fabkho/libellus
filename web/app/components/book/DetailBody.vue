@@ -7,7 +7,8 @@
 // and listening to the same emitted anchors, title and key changes. The component
 // renders as a fragment inside its host root so the DOM and the page's direct-child
 // coordinate box stay the same.
-import { computed, defineAsyncComponent, onBeforeUnmount, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
+import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -31,6 +32,8 @@ const emit = defineEmits<{
   removed: []
   titleChange: [title: string | null]
   anchors: [anchors: BookDetailAnchors]
+  /** The cover-derived Cover light tones for the sheet shell (null when no hero is known). */
+  coverLight: [light: BookSheetLight | null]
 }>()
 
 /** Page title is the page h1; in the sheet the dialog heading leads and this is subordinate. */
@@ -120,6 +123,39 @@ const {
   editionChanged,
 } = content
 
+const slots = useSlots()
+// The hero cover slot (Shared Book): a custom hero gets the Book/preview, identity,
+// flip state and command, labels, width and description id; the default stays the
+// flip cover. The wrapper around it is the body-owned, untransformed measurement
+// box (`book.cover`) even when the slot is filled.
+const coverDescriptionId = useId()
+const coverLabel = computed(() => (coverFlipped.value ? t('book.coverFront') : t('book.coverBack')))
+const coverWidth = computed(() => (props.frame === 'sheet' ? 'var(--book-sheet-cover, var(--size-cover-xl))' : 'var(--size-cover-xl)'))
+function flipCover() {
+  if (book.value) coverFlipped.value = !coverFlipped.value
+}
+function setCoverFallback(value: boolean) {
+  coverFallback.value = value
+}
+const coverSlotProps = computed(() => ({
+  hero: heroBook.value,
+  preview: preview.value,
+  book: book.value,
+  identity: heroIdentity.value,
+  flipped: coverFlipped.value,
+  flippable: Boolean(book.value),
+  label: coverLabel.value,
+  descriptionId: coverDescriptionId,
+  flip: flipCover,
+  fallback: coverFallback.value,
+  setFallback: setCoverFallback,
+  width: coverWidth.value,
+}))
+const customCover = computed(() => Boolean(slots.cover))
+/** Cover light atmosphere tones: the cover colours, else the Placeholder cloth, else none. */
+const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(heroBook.value?.coverColors ?? null, heroBook.value ? clothColor.value : null))
+watch(coverLight, (light) => emit('coverLight', light), { immediate: true })
+
 // Host commands and reactive availability: one shared body, no second store.
 defineExpose({
   hasBook: content.hasBook,
@@ -141,6 +177,7 @@ watch(heroTitle, (title) => emit('titleChange', title), { immediate: true })
 onBeforeUnmount(() => {
   emit('anchors', { hero: null, cover: null, title: null })
   emit('titleChange', null)
+  emit('coverLight', null)
 })
 </script>
 
@@ -151,14 +188,17 @@ onBeforeUnmount(() => {
     <!-- What the old edition was about, over the new text while a change of edition plays. -->
     <div ref="pageWas" class="pointer-events-none absolute inset-0" aria-hidden="true" inert />
 
-    <section v-if="heroBook" ref="heroEl" class="relative flex flex-col items-center px-xl pt-sm text-center" data-flight="hero" data-testid="book.hero">
-      <UiFlipCover
-        data-testid="book.cover"
-        :label="coverFlipped ? t('book.coverFront') : t('book.coverBack')"
-        :flipped="coverFlipped"
-        :flippable="Boolean(book)"
-        @update:flipped="coverFlipped = $event"
-      >
+    <section v-if="heroBook" ref="heroEl" class="relative flex flex-col items-center px-xl pt-sm text-center" :class="frame === 'sheet' && 'sheet-hero'" data-flight="hero" data-testid="book.hero">
+      <div class="hero-cover relative" :class="frame === 'sheet' && 'sheet-cover-box'" data-testid="book.cover">
+        <span v-if="frame === 'sheet'" class="pointer-events-none absolute inset-0" aria-hidden="true" data-testid="book.sheet.heroAnchor" />
+        <slot name="cover" v-bind="coverSlotProps">
+          <UiFlipCover
+            :width="coverWidth"
+            :label="coverFlipped ? t('book.coverFront') : t('book.coverBack')"
+            :flipped="coverFlipped"
+            :flippable="Boolean(book)"
+            @update:flipped="coverFlipped = $event"
+          >
         <UiCover
           decorative
           tilt
@@ -180,18 +220,24 @@ onBeforeUnmount(() => {
         <template v-if="book" #description="{ id }">
           <p v-if="coverFlipped" :id="id" class="sr-only" role="status" data-testid="book.backSummary">{{ backSummary }}</p>
         </template>
-      </UiFlipCover>
+          </UiFlipCover>
+        </slot>
+        <!-- A custom hero still gets the accessible back summary and its id from the body; the default FlipCover draws its own. -->
+        <p v-if="customCover && book && coverFlipped" :id="coverDescriptionId" class="sr-only" role="status" data-testid="book.backSummary">{{ backSummary }}</p>
+      </div>
       <component
         :is="headingTag"
         ref="titleEl"
         class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"
-        :class="[!titleOpen && 'line-clamp-3', (titleCut || titleOpen) && 'cursor-pointer']"
+        :class="[!titleOpen && 'line-clamp-3', (titleCut || titleOpen) && 'cursor-pointer', frame === 'sheet' && 'sheet-hero-title']"
         :title="heroBook.title"
         data-testid="book.title"
         v-on="titleCut || titleOpen ? { click: toggleTitle } : {}"
       >
         {{ heroBook.title }}
       </component>
+      <!-- The end of the hero title: the sheet observes this sentinel against its body to compact the header only once the title cleared the bar. -->
+      <span v-if="frame === 'sheet'" class="sheet-title-sentinel" aria-hidden="true" data-sheet-title-sentinel />
       <!-- The author line, each linked author a link to her page, and the series line under it (#167). A preview that did
            not carry the authors (a work of a series) holds the line's place in a placeholder until the Book comes. -->
       <AuthorLine
@@ -210,6 +256,7 @@ onBeforeUnmount(() => {
         :book="book"
         :entry="entry"
         :preview="viewed ? null : preview"
+        :frame="frame"
       />
       <!-- The old edition, over the new one while a change of edition plays. -->
       <div ref="heroWas" class="pointer-events-none absolute inset-0" data-edition-was aria-hidden="true" inert />
@@ -217,7 +264,7 @@ onBeforeUnmount(() => {
 
     <!-- Nothing known of the Book yet (a link, a reload, a work no list described): the hero's shape in placeholders. The
          box at the cover's place is where a cover flying in lands and waits for the hero (composables/useBookFlight.ts). -->
-    <div v-else-if="loading" class="relative flex flex-col items-center px-xl pt-sm text-center" data-testid="book.loading">
+    <div v-else-if="loading" class="relative flex flex-col items-center px-xl pt-sm text-center" :class="frame === 'sheet' && 'sheet-hero'" data-testid="book.loading">
       <span class="placeholder relative rounded-cover-lg bg-fill" aria-hidden="true" data-flight-stand-in />
       <!-- The page's one heading while the title is not known: the title's place, read as what is happening. -->
       <component :is="headingTag" class="line headline-line relative mt-ml w-2/3" data-testid="book.loadingTitle">
@@ -242,6 +289,7 @@ onBeforeUnmount(() => {
       :update-offered="updateOffered"
       :recovering="recovering"
       :view="readingDays"
+      :frame="frame"
       @read="read"
       @update-and-retry="updateAndRetry"
     />
@@ -254,6 +302,7 @@ onBeforeUnmount(() => {
       :about-loading="aboutLoading"
       :about-arriving="aboutArriving"
       :book-key="key"
+      :frame="frame"
     />
     <!-- V4 (docs/plans/book-actions.md; docs/parity.md, the Book page's layout): *Notes* and *Read together* are the pair directly under the About text and
          above the reading log — one box with two ways in (components/book/ActionPair.vue owns the fill, the radius, the hairline edge and the hairline
@@ -384,5 +433,36 @@ onBeforeUnmount(() => {
   .meta-line:lang(de) {
     height: calc(2 * var(--text-meta--line-height));
   }
+}
+/* Cover light hero, in the sheet frame only: the page keeps its current hero. */
+.sheet-hero {
+  --book-sheet-cover: calc(var(--size-cover-xl) + var(--spacing-xl));
+  padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-xs);
+}
+.sheet-cover-box {
+  width: var(--book-sheet-cover);
+  max-width: 100%;
+}
+.sheet-hero .sheet-hero-title {
+  margin-top: var(--spacing-lg);
+  font-size: var(--text-large-title);
+  line-height: var(--text-large-title--line-height);
+  letter-spacing: var(--text-large-title--letter-spacing);
+  color: var(--color-ink);
+}
+.sheet-hero :deep([data-testid='book.authors']) {
+  font-size: var(--text-body-large);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink);
+}
+.sheet-hero .placeholder {
+  width: var(--book-sheet-cover);
+}
+.sheet-title-sentinel {
+  display: block;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 </style>

@@ -41,8 +41,10 @@ const props = withDefaults(
     recovering: boolean
     /** The one reading-days view of the active read, shared with the log. */
     view: ReadingDays
+    /** Page keeps its current layout; sheet draws the Cover light reading card. */
+    frame?: 'sheet' | 'page'
   }>(),
-  { ebook: null },
+  { ebook: null, frame: 'page' },
 )
 
 const emit = defineEmits<{
@@ -94,7 +96,7 @@ function updateProgress() {
 </script>
 
 <template>
-  <div v-if="book" class="relative px-ml" :class="{ 'fade-in': arriving }" data-testid="book.actions">
+  <div v-if="book" class="relative px-ml" :class="[{ 'fade-in': arriving }, frame === 'sheet' && 'sheet-card sheet-reading-card']" data-testid="book.actions">
     <!-- The Book's state (D's status line), then the one action it asks for. -->
     <p
       v-if="entry"
@@ -154,7 +156,7 @@ function updateProgress() {
   </div>
   <!-- Her state and the one action it asks for come with the Book: in the shape of the commonest (a Book not in her Library:
        its line and a full-width button), so the page under them does not move when they do. -->
-  <div v-else-if="loading" class="relative px-ml" aria-hidden="true" data-testid="book.actionsLoading">
+  <div v-else-if="loading" class="relative px-ml" :class="frame === 'sheet' && 'sheet-card sheet-reading-card'" aria-hidden="true" data-testid="book.actionsLoading">
     <span class="line caption-line mt-ms mb-md mx-auto w-1/3"><span class="skeleton wave w-full" :style="{ '--wave': 0.4 }" /></span>
     <span class="skeleton wave block h-(--size-button) w-full rounded-pill" :style="{ '--wave': 0.5 }" />
   </div>
@@ -193,5 +195,27 @@ function updateProgress() {
 
 .caption-line {
   height: var(--text-caption--line-height);
+}
+
+/* Cover light (sheet frame only): the reading card is the raised, lit card at the top of the content. */
+.sheet-card.sheet-reading-card {
+  margin: var(--spacing-md) var(--spacing-ml) 0;
+  padding: 17px 16px 14px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-raised)), var(--color-surface-raised) 68%);
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 20%, var(--color-hairline-strong));
+}
+.sheet-reading-card :deep([data-testid='book.state']),
+.sheet-reading-card :deep([data-testid='book.notInLibrary']) {
+  margin-top: 0;
+  margin-bottom: var(--spacing-ms);
+}
+.sheet-reading-card :deep([data-testid='book.progress']) {
+  margin-bottom: var(--spacing-ms);
+}
+.sheet-reading-card :deep([data-testid='book.ebook']) {
+  margin-top: var(--spacing-sm);
 }
 </style>
