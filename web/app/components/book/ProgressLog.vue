@@ -183,4 +183,11 @@ async function seeAll() {
   background-color: transparent;
   box-shadow: none;
 }
+/* Already inside the card's 18 px inset: the base row inset would double it. */
+.sheet-log .sheet-log-rows .ui-row {
+  padding-inline: 0;
+}
+.sheet-log .sheet-log-rows .ui-row + .ui-row::before {
+  left: 0;
+}
 </style>

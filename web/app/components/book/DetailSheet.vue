@@ -295,13 +295,33 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
 [data-testid='book.sheet.header'][data-tone='glass'] {
-  background-color: color-mix(in srgb, var(--color-surface-sheet) 42%, transparent);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Compact: a soft iOS scroll-edge veil, never an opaque slab. The tint follows
+   the theme glass and the Glass setting, then the mask fades both the tint and
+   the blur down past the bar into the scrolling content. The header keeps only
+   its own controls' glass faces and the truncated title. */
+[data-testid='book.sheet.header'][data-compact] {
+  --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
+  background: transparent;
+  box-shadow: none;
+}
+[data-testid='book.sheet.header'][data-compact]::before {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--spacing-lg));
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%);
   -webkit-backdrop-filter: blur(var(--blur-chrome));
   backdrop-filter: blur(var(--blur-chrome));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 14%, transparent),
-    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-ink) 22%, transparent),
-    0 var(--spacing-xs) var(--spacing-inset) color-mix(in srgb, var(--color-surface-stage) 10%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
+  content: '';
+  pointer-events: none;
+}
+[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
+  display: none;
 }
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
@@ -316,9 +336,14 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   height: var(--spacing-lg);
 }
 [data-testid='book.sheet.header'] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
-  --book-sheet-active-jacket: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), color-mix(in srgb, var(--color-glass) 60%, transparent));
   background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 72%, color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass)));
-  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
+  background-color: color-mix(in srgb, var(--color-surface-sheet) 42%, transparent);
+  -webkit-backdrop-filter: blur(var(--blur-chrome));
+  backdrop-filter: blur(var(--blur-chrome));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 14%, transparent),
+    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-ink) 22%, transparent),
+    0 var(--spacing-xs) var(--spacing-inset) color-mix(in srgb, var(--color-surface-stage) 10%, transparent);
 }
 [data-testid='book.sheet.header'][data-compact] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
   background-color: var(--color-fill);
@@ -412,6 +437,13 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   border-radius: var(--radius-lg);
   background: var(--color-fill);
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-testid='book.sheet.header'][data-compact]::before {
+    background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-testid='book.sheet.header'],
