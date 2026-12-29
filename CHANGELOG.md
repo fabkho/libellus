@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.80.0](https://github.com/fabkho/libellus/compare/v1.79.3...v1.80.0) (2026-12-29)
+
+
+### Features
+
+* **library:** swipe between status tabs ([cfeb6c8](https://github.com/fabkho/libellus/commit/cfeb6c8ed771bfa64eae538a4d5e85badad6507a))
+* **library:** swipe between Status tabs ([38b4c52](https://github.com/fabkho/libellus/commit/38b4c52ab9d19997f9320cdbff9dc67a6a6028a2))
+
 ## [1.79.3](https://github.com/fabkho/libellus/compare/v1.79.2...v1.79.3) (2026-12-28)
 
 
