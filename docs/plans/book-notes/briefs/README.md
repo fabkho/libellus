@@ -28,21 +28,24 @@ self-contained: a worker reads **its brief and the plan**, nothing else is assum
 ## The PR shape (both briefs)
 
 1. A **new branch off `origin/main`**: `feat/book-notes-db` (N1), `feat/book-notes-page` (N2), in a fresh Orca worktree.
-2. **A private throwaway Supabase stack**, never the shared one. The recipe of `web/perf/README.md`, with a unique id and ports:
+2. **A private throwaway Supabase stack**, never the shared one. The canonical recipe is
+   `docs/DEVELOPMENT.md`, "A throwaway stack"; use a unique project id and port block (N1: `5581`/`libellus-notes-n1`,
+   N2: `5582`/`libellus-notes-n2`):
    ```sh
    STACK=/tmp/libellus-notes-n1          # N2: /tmp/libellus-notes-n2
-   mkdir -p $STACK && cp -R supabase $STACK/supabase && cd $STACK
+   mkdir -p "$STACK" && cp -R supabase "$STACK/supabase" && cd "$STACK"
    perl -pi -e 's/5532(\d)/5581$1/; s/^project_id = "libellus"/project_id = "libellus-notes-n1"/' supabase/config.toml
-   #      N2: 5582$1 and libellus-notes-n2
-   supabase start -x studio,logflare,vector,imgproxy
+   supabase start -x studio,edge-runtime,realtime,logflare,vector,imgproxy
+   cd -
+   source scripts/stack-env.sh "$STACK"   # exports SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY/DB_URL/MAILPIT_URL
    ```
    - After a migration change: copy `supabase/migrations/` (and `supabase/tests/`) over again and `supabase db reset` **in
      `$STACK`**; pgTAP: `supabase test db` in `$STACK`.
    - The snapshot: `SUPABASE_WORKDIR=$STACK pnpm schema:snapshot` (from `web/`; `scripts/schema-snapshot/run.mjs` reads the
      project id there).
-   - Vitest (`pnpm test`) and the flows read the stack from the environment, not from the repo: export `SUPABASE_URL`,
-     `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` and `MAILPIT_URL` from `supabase status -o env` run in
-     `$STACK` (`web/tests/support/stack.ts` falls back to the shared stack's ports otherwise: do not let it). For the flows,
+   - Vitest (`pnpm test`) and the flows read the stack from the environment, not from the repo: `source scripts/stack-env.sh "$STACK"`
+     exports `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` and `MAILPIT_URL` without
+     `eval` (`web/tests/support/stack.ts` falls back to the shared stack's ports otherwise: do not let it). For the flows,
      the same variables plus what `web/e2e/build.ts` and `web/e2e/fixtures.ts` read; `web/.env` points at the same stack.
    - Stop only it: `cd $STACK && supabase stop`. A dev server, if one is needed, listens on the port the coordinator gave the
      worker (3101 unless told otherwise).
@@ -54,4 +57,6 @@ self-contained: a worker reads **its brief and the plan**, nothing else is assum
    blockingly, the coordinator's rule for CI). A red check is fixed in the same PR.
 6. `pnpm schema:snapshot` committed with any migration; `docs/parity.md` entries for what members see; EN and DE strings.
 7. **Squash, merge and the release are the coordinator's.** Report with `orca_report` when the PR is green: the PR URL, what
-   was built, what was not, and anything a reviewer must look at.
+   was built, what was not, and anything a reviewer must look at. If `orca_report` errors `"No Orca dispatch in this session"`,
+   fall back to `orca orchestration send --from <terminal> --subject "<status>" --type worker_done --outcome succeeded|failed
+   --task-id <task> --dispatch-id <ctx> --body "<report>"` (`--subject` and `--outcome` are required).

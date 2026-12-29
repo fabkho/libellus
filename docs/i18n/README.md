@@ -48,7 +48,7 @@ pnpm i18n:status                       # coverage as the kit counts it
 
 ### When the English of an existing key changes
 
-The kit records, in `web/.i18n-kit.lock.json`, a hash of the English each German string was made from. If you reword `en.json`, the next run **reports the key as stale and leaves the German alone** (it may still be right):
+The kit records, in `web/.i18n-kit.lock.json`, a hash of the English each German string was made from: for each key, the entry's hash is the first 16 hex characters of `sha256(English UTF-8 string)`, mapped to the locales translated from it (`["de"]`). If you reword `en.json`, the next run **reports the key as stale and leaves the German alone** (it may still be right):
 
 ```
 model gemini-3.8-flash: 0 translated, 0 failed, 0 skipped, 1 stale

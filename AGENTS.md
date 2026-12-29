@@ -53,3 +53,8 @@ The web app's own rules are in `web/AGENTS.md`.
   `supabase/config.toml`, run `supabase config validate`. Production logs and read-only SQL for an agent:
   `supabase logs --remote --since 24h --output-format json`, `--sql` over the `logs` table
   (`log_attributes['request_id'] = '<sb-request-id>'`) — docs/OPERATIONS.md, "Reading production logs".
+
+## Android signing
+
+Release signing is **owner-only** (`docs/ANDROID.md`, "Signing"): agents stop at the unsigned build and
+hand the signing command to the owner; never work around the safety-net block on the keystore.
