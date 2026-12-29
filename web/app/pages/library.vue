@@ -20,6 +20,7 @@ import { useGenresStore } from '~/stores/genres'
 import { useLibraryViewStore } from '~/stores/libraryView'
 import { useSessionStore } from '~/stores/session'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
+import { downSwipe, moveSwipe, swipeSegment, upSwipe, type SwipeGesture, type SwipeSample } from '~/utils/librarySwipe'
 
 definePageMeta({ layout: 'tabs', screen: 'library', keepalive: true })
 
@@ -76,6 +77,150 @@ function onTabsKeydown(event: KeyboardEvent) {
   segment.value = SEGMENTS[(to + SEGMENTS.length) % SEGMENTS.length]!
   void nextTick(() => tabsEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus())
 }
+
+// ---------------------------------------------------------------------------------------------- swiping
+// The lists answer a horizontal swipe (touch and pen) between the segments: left is next, right
+// previous, clamped at the ends; a vertical drag scrolls the page. The tabs stay the single-tap
+// and keyboard alternative. The surface is the list content below the view bar (rows, cards,
+// year headings and the empty states), never the tabs, view bar, fields, marked elements, modal
+// layers or sideways scrollers.
+const surface = useTemplateRef<HTMLElement>('surface')
+/** Parts a swipe never starts on: fields, marked controls and dialogs.
+ *  (`data-no-swipe` is the app's and the UI base's marker for its own gestures.) */
+const OWN_SWIPE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-no-swipe], [role="dialog"], dialog'
+let gesture: SwipeGesture | null = null
+/** The pointer we captured once the gesture locked horizontal, if any. */
+let captured: number | null = null
+/** A recognised swipe must not also activate the row, link or button it ended on. */
+let swiped = false
+
+const sampleOf = (event: PointerEvent): SwipeSample => ({
+  pointerId: event.pointerId,
+  x: event.clientX,
+  y: event.clientY,
+  time: event.timeStamp,
+})
+
+/** A box that scrolls sideways keeps its own gesture (its content can also be scrolled with no overflow yet). */
+function isHorizontalScroller(el: HTMLElement): boolean {
+  const { overflowX } = getComputedStyle(el)
+  return (overflowX === 'auto' || overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1
+}
+
+/** Whether a pointer down on the element may begin a swipe. */
+function canSwipeFrom(target: Element): boolean {
+  const root = surface.value
+  if (!root || root.closest('[inert]') || target.closest(OWN_SWIPE)) return false
+  for (let el: HTMLElement | null = target instanceof HTMLElement ? target : target.parentElement; el && el !== root; el = el.parentElement) {
+    if (isHorizontalScroller(el)) return false
+  }
+  return true
+}
+
+function releaseCapture() {
+  const id = captured
+  captured = null
+  if (id !== null && surface.value?.hasPointerCapture(id)) surface.value.releasePointerCapture(id)
+}
+
+function cancelSwipe() {
+  releaseCapture()
+  gesture = null
+}
+
+/** A key press on the surface is not the click of a swipe that ended on a row. */
+function clearSwipeClick() {
+  swiped = false
+}
+/**
+ * A pointer down anywhere: a second pointer cancels the gesture in progress (a pinch or
+ * another finger is never hijacked), and only touch/pen primary contacts on the surface that
+ * pass the filters start one. Listening on the window means a throwaway pointer off the
+ * surface cancels a gesture too.
+ */
+function onWindowPointerDown(event: PointerEvent) {
+  if (gesture) {
+    if (event.pointerId !== gesture.pointerId) cancelSwipe()
+    return
+  }
+  swiped = false
+  if (event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0) return
+  const target = event.target
+  if (!(target instanceof Element) || !surface.value?.contains(target) || !canSwipeFrom(target)) return
+  gesture = downSwipe(null, sampleOf(event), window.innerWidth)
+}
+
+function onSwipeMove(event: PointerEvent) {
+  if (!gesture) return
+  if (event.pointerId !== gesture.pointerId) {
+    cancelSwipe()
+    return
+  }
+  const next = moveSwipe(gesture, sampleOf(event))
+  if (!next) {
+    cancelSwipe()
+    return
+  }
+  gesture = next
+  // Hold the pointer once the gesture is clearly horizontal, so its release lands here even off
+  // the surface; taps never capture, so a tap still activates what it was on.
+  if (next.axis === 'horizontal' && captured === null) {
+    captured = event.pointerId
+    try {
+      surface.value?.setPointerCapture(event.pointerId)
+    } catch {
+      // A synthetic pointer, or one already released: the gesture still resolves on its release.
+    }
+  }
+}
+
+function onSwipeUp(event: PointerEvent) {
+  const active = gesture
+  if (!active) return
+  if (event.pointerId !== active.pointerId) {
+    cancelSwipe()
+    return
+  }
+  gesture = null
+  releaseCapture()
+  const direction = upSwipe(active, sampleOf(event), window.innerWidth)
+  if (!direction) return
+  swiped = true
+  const next = swipeSegment(segment.value, direction)
+  if (next) segment.value = next
+}
+
+function onSwipeCancel(event: PointerEvent) {
+  if (!gesture) return
+  if (event.type === 'lostpointercapture' && event.pointerId !== captured) return
+  cancelSwipe()
+}
+
+/** A swipe that switched (or asked to, at the ends) must not also open the row it ended on. */
+function swallowSwipe(event: MouseEvent) {
+  if (!swiped) return
+  swiped = false
+  event.stopPropagation()
+  event.preventDefault()
+}
+
+onMounted(() => {
+  window.addEventListener('pointerdown', onWindowPointerDown, true)
+  window.addEventListener('pointermove', onSwipeMove, true)
+  window.addEventListener('pointerup', onSwipeUp, true)
+  window.addEventListener('pointercancel', onSwipeCancel, true)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', onWindowPointerDown, true)
+  window.removeEventListener('pointermove', onSwipeMove, true)
+  window.removeEventListener('pointerup', onSwipeUp, true)
+  window.removeEventListener('pointercancel', onSwipeCancel, true)
+  cancelSwipe()
+})
+onDeactivated(() => {
+  cancelSwipe()
+  swiped = false
+})
 
 /**
  * Filters and sort (#169): each list's own, as the screen shows them (held while a sheet is on
@@ -168,54 +313,64 @@ watch(
     <!-- Filters and sort of the chosen list (#169), whatever there is to filter. -->
     <LibraryViewBar v-if="base.length" :status="segment" :view="view" :entries="base" :shown="arranged.length" :genres="genres" />
 
-    <UiListMotion v-if="segment === 'want_to_read' && lists.want_to_read.length" class="flex flex-col pt-xs" data-testid="library.wantToRead">
-      <LibraryEntryRow v-for="(entry, index) in arranged" :key="entry.id" :entry="entry" :eager="index < 8" :friends="friendsWant[entry.book.id]" />
-    </UiListMotion>
+    <!-- The swipe surface: everything under the view bar, never the tabs, the pills or a sheet. -->
+    <div
+      ref="surface"
+      class="swipe-surface"
+      data-testid="library.swipeSurface"
+      @lostpointercapture="onSwipeCancel"
+      @click.capture="swallowSwipe"
+      @keydown.capture="clearSwipeClick"
+    >
+      <UiListMotion v-if="segment === 'want_to_read' && lists.want_to_read.length" class="flex flex-col pt-xs" data-testid="library.wantToRead">
+        <LibraryEntryRow v-for="(entry, index) in arranged" :key="entry.id" :entry="entry" :eager="index < 8" :friends="friendsWant[entry.book.id]" />
+      </UiListMotion>
 
-    <UiListMotion v-else-if="segment === 'reading' && lists.reading.length" class="flex flex-col gap-ms pt-md" data-testid="library.reading">
-      <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
-           its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
-      <ReadingCard
-        v-for="(entry, index) in arranged"
-        :key="entry.id"
-        :entry="entry"
-        :eager="index < 4"
-        scope="library"
-        cover="md"
-        :since="sinceOf(entry)"
-      />
-    </UiListMotion>
+      <UiListMotion v-else-if="segment === 'reading' && lists.reading.length" class="flex flex-col gap-ms pt-md" data-testid="library.reading">
+        <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
+             its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
+        <ReadingCard
+          v-for="(entry, index) in arranged"
+          :key="entry.id"
+          :entry="entry"
+          :eager="index < 4"
+          scope="library"
+          cover="md"
+          :since="sinceOf(entry)"
+        />
+      </UiListMotion>
 
-    <div v-else-if="segment === 'finished' && lists.finished.length" class="flex flex-col" data-testid="library.finished">
-      <section v-for="(group, g) in years" :key="group.year ?? 'all'" class="flex flex-col" data-testid="library.year">
-        <!-- Pinned while its year scrolls by, as iOS lists pin their section headers. -->
-        <!-- Named as one phrase: the year and its count side by side read as one number ("202615"). -->
-        <h2
-          v-if="group.year !== null"
-          class="year sticky z-10 -mx-screen flex items-center justify-between bg-surface px-screen pt-md pb-xs"
-          :aria-label="t('library.yearHeading', { year: group.year || t('library.undated'), count: group.entries.length }, group.entries.length)"
-        >
-          <span class="eyebrow" data-testid="library.yearTitle">{{ group.year || t('library.undated') }}</span>
-          <span class="eyebrow text-ink-faint">{{ group.entries.length }}</span>
-        </h2>
-        <UiListMotion class="flex flex-col">
-          <LibraryEntryRow v-for="(entry, index) in group.entries" :key="entry.id" :entry="entry" :eager="g === 0 && index < 8" />
-        </UiListMotion>
-      </section>
-    </div>
+      <div v-else-if="segment === 'finished' && lists.finished.length" class="flex flex-col" data-testid="library.finished">
+        <section v-for="(group, g) in years" :key="group.year ?? 'all'" class="flex flex-col" data-testid="library.year">
+          <!-- Pinned while its year scrolls by, as iOS lists pin their section headers. -->
+          <!-- Named as one phrase: the year and its count side by side read as one number ("202615"). -->
+          <h2
+            v-if="group.year !== null"
+            class="year sticky z-10 -mx-screen flex items-center justify-between bg-surface px-screen pt-md pb-xs"
+            :aria-label="t('library.yearHeading', { year: group.year || t('library.undated'), count: group.entries.length }, group.entries.length)"
+          >
+            <span class="eyebrow" data-testid="library.yearTitle">{{ group.year || t('library.undated') }}</span>
+            <span class="eyebrow text-ink-faint">{{ group.entries.length }}</span>
+          </h2>
+          <UiListMotion class="flex flex-col">
+            <LibraryEntryRow v-for="(entry, index) in group.entries" :key="entry.id" :entry="entry" :eager="g === 0 && index < 8" />
+          </UiListMotion>
+        </section>
+      </div>
 
-    <div v-else class="px-lg pt-xxl text-center" :data-testid="`library.segmentEmpty.${segment}`">
-      <p class="book-title text-callout">{{ t(`library.segmentEmpty.${segment}.title`) }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t(`library.segmentEmpty.${segment}.text`) }}</p>
-    </div>
+      <div v-else class="px-lg pt-xxl text-center" :data-testid="`library.segmentEmpty.${segment}`">
+        <p class="book-title text-callout">{{ t(`library.segmentEmpty.${segment}.title`) }}</p>
+        <p class="mt-xs text-subhead text-ink-muted">{{ t(`library.segmentEmpty.${segment}.text`) }}</p>
+      </div>
 
-    <!-- The filters leave nothing: not an empty list, a way out. -->
-    <div v-if="noMatch" class="px-lg pt-xxl text-center" data-testid="library.viewEmpty">
-      <p class="book-title text-callout">{{ t('library.view.empty.title') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('library.view.empty.text') }}</p>
-      <UiButton tone="secondary" size="md" class="mt-md" data-testid="library.viewEmpty.clear" @click="libraryView.clear(segment)">
-        {{ t('library.view.empty.clear') }}
-      </UiButton>
+      <!-- The filters leave nothing: not an empty list, a way out. -->
+      <div v-if="noMatch" class="px-lg pt-xxl text-center" data-testid="library.viewEmpty">
+        <p class="book-title text-callout">{{ t('library.view.empty.title') }}</p>
+        <p class="mt-xs text-subhead text-ink-muted">{{ t('library.view.empty.text') }}</p>
+        <UiButton tone="secondary" size="md" class="mt-md" data-testid="library.viewEmpty.clear" @click="libraryView.clear(segment)">
+          {{ t('library.view.empty.clear') }}
+        </UiButton>
+      </div>
     </div>
     </div>
   </div>
@@ -233,6 +388,11 @@ watch(
 /* A pinned year sits under the status bar, not behind it. */
 .year {
   top: env(safe-area-inset-top);
+}
+
+/* The list answers a horizontal swipe between the Status tabs; vertical scroll and pinch stay the browser's. */
+.swipe-surface {
+  touch-action: pan-y pinch-zoom;
 }
 
 /* The lit segment: a lamp hairline under it, with a little of its glow. */
