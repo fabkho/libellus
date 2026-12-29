@@ -155,6 +155,10 @@ above, `pnpm install`, the key, then `build-release.sh`); `regenerate.sh` is onl
 
 ## Signing
 
+Release signing is **owner-only**: `~/.android-keys/betterreads-upload.jks` is blocked by the CC
+Safety Net for agents. A worker asked to produce a signed release reports that block and stops; it
+never works around it or copies the key. UI previews use debug/unsigned builds, never the release key.
+
 The APK is signed with a key that lives **outside the repository**:
 
 | | |

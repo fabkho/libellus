@@ -8,6 +8,12 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
 - `pnpm dev` — http://localhost:3020. Needs `.env` (copy `.env.example`) and `supabase start` in the
   repo root (the libellus stack, ports 553xx).
 - `pnpm test` — Vitest data-layer suite against the local stack. No mocks.
+- `pnpm test:unit` — Vitest without the Supabase stack (`vitest.unit.config.ts`), for pure/source-contract
+  and jsdom tests: `pnpm test:unit tests/book-status.test.ts` (bare `pnpm test:unit` runs only the non-stack suite). `pnpm test` always needs the stack.
+- `pnpm check:sfc [files]` — compile given `.vue` files (or all of `app/`) with the Vue SFC compiler
+  (script setup, template, scoped styles). Fast syntax gate; no full typecheck.
+- Throwaway Supabase stack for database/e2e work: `../docs/DEVELOPMENT.md`, "A throwaway stack"
+  (`source ../scripts/stack-env.sh <stack-dir>` exports its env). Never the shared stack.
 - `pnpm schema:snapshot` — regenerates `../supabase/schema-snapshot/`, the current definition of every
   database object, from the local stack (up and migrated; one catalog query, about 1 s). Run it after a
   migration and commit the result with it: CI fails on a stale snapshot. The files there are generated,
@@ -28,7 +34,14 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   component. The app takes from the base everything with the base's name; nothing of the app replaces it
   (`tests/ui-layer-shadow.test.ts`; the allow-list of intended overrides, `tests/ui-layer-overrides.test.ts`, is empty).
   - `UI_LAYER=/path/to/ui-checkout` points the app at a local checkout (`ui.config.ts`; `#layers/ui`, which `main.css`
-    imports its stylesheet by, and the Vitest alias follow it).
+    imports its stylesheet by, and the Vitest alias follow it). The base checkout on this machine is `~/code/fabkho-ui`;
+    inspect another release read-only with `mkdir -p /tmp/ui-vX.Y.Z && git -C ~/code/fabkho-ui archive vX.Y.Z | tar -x -C /tmp/ui-vX.Y.Z`.
+  - Top-layer Escape: a listener that closes on Escape defers to `useModalLayer` / `useModalDepth` (`@fabkho/ui`,
+    `isTop()`, `event.stopImmediatePropagation()`); see `Sheet.vue`'s `onKeydown` in `node_modules/@fabkho/ui/app/components/ui/`.
+    Never close a surface from a window-bubble listener while a layer sits above it.
+  - Scoped CSS over teleported sheet content (`UiSheet`): put the whole ancestor→descendant selector inside one
+    `:global(...)` (`:global([data-theme='light'] .panel)`), not `:global([data-theme='light']) .panel` — the scoped
+    attribute breaks the descendant part.
   - `ui.config.ts` says which of the base's plugins run (`touch-active`, `stranded-viewport`) and why `no-focus-zoom`
     is held.
   - App-set values live in `app/app.config.ts`: `ui.text` (words set from the messages by `plugins/ui-text.ts`; a word
@@ -77,8 +90,9 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   the base by copying the file. A presentational component holds no app state (no `~/stores`, Pinia, Supabase or i18n
   calls: data and copy come in by props, slots or `ui.text`); pure helpers are fine, `~/utils` and `~/composables` that touch app
   state stay in the app; role names, not domain names; tokens only; one component, one file.
-- **Regal** (the owner's shelf, #23; `regal.config.ts`), a Nuxt layer from the private repo
-  fabkho/regal, is opt-in: `LIBELLUS_REGAL=1` plus `REGAL_LAYER=/path/to/regal-checkout` or
+- **Regal** (the owner's shelf, #23; `regal.config.ts`), a Nuxt layer from the public repo
+  `fabkho/regal`, is opt-in: `LIBELLUS_REGAL=1` plus `REGAL_LAYER=/path/to/regal-checkout` (local
+  checkout on this machine: `~/code/regal`) or
   `GIGET_AUTH=<a GitHub token that can read it>` (CI and Cloudflare Pages have the secret) and
   `NUXT_PUBLIC_REGAL_LIBRARY_SRC` (the published library file). Without the flag `dev`, `e2e` and
   `build` run without it: `ShelfStage`/`ShelfRow` resolve to `app/regal/Absent.vue`, nobody is the
@@ -103,8 +117,8 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
     `tests/buddy-entry.test.ts` pins where they sit. Home reads the list on focus (`onMounted` and `onActivated`, no Realtime).
   - The link `/t/<token>` needs the sign-in (`utils/publicPath.ts` is untouched) and is kept through it by `utils/pendingLink.ts` (the one owner of share, follow and buddy read links kept through the sign-in); an open link shows the join card.
 - **Mobile first: VoiceOver, touch and gestures before desktop/keyboard** (every swipe, drag and long press has a single-tap alternative; text at 200 % reflows).
-- No full typechecks (`nuxi typecheck`, `tsc --noEmit`) unless asked. Run the targeted test instead.
-- Never read `.env`. Pass `NUXT_PUBLIC_*` as exported env vars when a command needs them.
+- No full typechecks (`nuxi typecheck`, `tsc --noEmit`) unless asked. Before commit run `pnpm check:sfc` and `pnpm test:unit` (targeted), then the stack test if data changed.
+- Never read `.env` or `.npmrc` (the safety hook blocks the whole command on either). Pass `NUXT_PUBLIC_*` as exported env vars when a command needs them; pnpm settings live in `pnpm-workspace.yaml` (`pnpm config list`).
 
 ## Architecture
 - **Page → Pinia store → repository in `app/data/` → client.** Pages and components render state and
@@ -162,6 +176,10 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
 - Database rules: pgTAP in `../supabase/tests/`, acting as a real signed-in member.
 - Data layer: Vitest in `tests/`, through the repositories against the local stack. Fixtures come from
   `tests/support/stack.ts` and carry the run tag (`uniqueEmail`), so a run only cleans up its own data.
+- Pure/component tests: `pnpm test:unit <files>` — `vitest.unit.config.ts`, no stack. Most source-contract
+  tests are plain Node `readFileSync` + assertions on source (strip comments before matching; do not
+  depend on formatting); set `// @vitest-environment jsdom` per file when a DOM is needed. Compile-check
+  an SFC with `pnpm check:sfc [files]` (`vue/compiler-sfc` needs no separate dependency).
 - Search: recorded responses through the injectable `fetch`; never call live external APIs in tests.
 - User flows: Playwright in `e2e/`, found by `getByTestId`, copy compared against `en.json`.
 - No component snapshots, no tests of internal state shapes.

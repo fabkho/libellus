@@ -435,7 +435,7 @@ jobs:
         env:
           # Any address does for the build: only the service worker's routes name it.
           NUXT_PUBLIC_REGAL_LIBRARY_SRC: ${{ vars.REGAL_LIBRARY_SRC || 'https://regal.example/v2/library.json' }}
-        run: pnpm install --frozen-lockfile && pnpm build
+        run: pnpm install --frozen-lockfile && pnpm check:sfc && pnpm build
 
       - name: Service worker, manifest and Pages headers are emitted
         if: ${{ !cancelled() && needs.changes.outputs.web == 'true' }}
