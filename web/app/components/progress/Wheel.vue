@@ -19,7 +19,7 @@
 // the ends, a digit or Enter starts typing.
 import { stepTick } from '#layers/ui/app/utils/haptics'
 import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
-import { FOLLOW_MS, TAP_MS, TAP_SLOP_PX, decayAt, flingTarget, releaseSpeed, rubberBand, tappedRow, valueAt } from '~/utils/wheel'
+import { FOLLOW_MS, TAP_MS, TAP_SLOP_PX, decayAt, flingTarget, releaseSpeed, wheelRubberBand, tappedRow, valueAt } from '~/utils/wheel'
 
 const props = withDefaults(
   defineProps<{
@@ -146,7 +146,7 @@ function onPointermove(event: PointerEvent) {
   drag.at = drag.from - dy / row.value
   drag.samples.push({ t: event.timeStamp, at: drag.at })
   if (drag.samples.length > 12) drag.samples.shift()
-  show(rubberBand(drag.at, last.value), event.timeStamp)
+  show(wheelRubberBand(drag.at, last.value), event.timeStamp)
 }
 
 function onPointerup(event: PointerEvent) {

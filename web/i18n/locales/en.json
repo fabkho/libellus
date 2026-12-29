@@ -5,6 +5,8 @@
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
+    "sheet": "Sheet",
     "etAl": "et al.",
     "listSeparator": ", ",
     "dayMonth": "{day} {month}",

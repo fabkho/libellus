@@ -6,7 +6,7 @@
  * The wheel is a drum of whole numbers. Its position is a float in rows: 0 is
  * the first number at the centre, 1 the next, and so on. A finger drags it 1:1
  * (a row's height of travel is one number); past either end it gives way less
- * and less (`rubberBand`). Let go fast and it flings on, slowing exponentially,
+ * and less (`wheelRubberBand`). Let go fast and it flings on, slowing exponentially,
  * as iOS and Android lists do, and lands exactly on a number: the landing row
  * is picked first (`flingTarget`) and the decay is aimed at it (`decayAt`), so
  * there is no second snap after the coast.
@@ -29,8 +29,8 @@ export const RUBBER_MAX_ROWS = 1.2
 export const TAP_SLOP_PX = 8
 export const TAP_MS = 350
 
-/** A drag past an end gives way less the further it goes (never more than `RUBBER_MAX_ROWS`). */
-export function rubberBand(position: number, last: number): number {
+/** A drag past an end gives way less the further it goes (never more than `RUBBER_MAX_ROWS`). Named apart from the base's sheet `rubberBand`. */
+export function wheelRubberBand(position: number, last: number): number {
   if (position >= 0 && position <= last) return position
   const over = position < 0 ? -position : position - last
   const shown = RUBBER_MAX_ROWS * (1 - 1 / (1 + over / (RUBBER_MAX_ROWS * 2)))
