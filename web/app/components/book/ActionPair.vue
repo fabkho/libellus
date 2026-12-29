@@ -37,6 +37,9 @@
   color: var(--color-ink-faint);
 }
 .book-sheet-surface .action-pair .sheet-row .row-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin-top: var(--spacing-xs);
   font-size: var(--text-caption);
   line-height: var(--text-caption--line-height);

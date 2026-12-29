@@ -105,10 +105,10 @@ watch(bookId, () => (sheetOpen.value = false))
 .sheet-genres .sheet-chip {
   height: var(--size-button-sm);
   padding-inline: var(--spacing-ms);
-  color: var(--color-ink-muted);
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
   font-size: var(--text-caption);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 34%, transparent);
 }
 .sheet-genres-edit {
   position: relative;
@@ -118,10 +118,10 @@ watch(bookId, () => (sheetOpen.value = false))
   height: var(--size-button-sm);
   padding-inline: var(--spacing-ms);
   border-radius: var(--radius-pill);
-  color: var(--color-ink-muted);
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
   font-size: var(--text-caption);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 34%, transparent);
   text-decoration: none;
 }
 /* The touch target is the size of a fingertip, not of the pill's 32 px. */

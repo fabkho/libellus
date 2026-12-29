@@ -295,9 +295,13 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
 [data-testid='book.sheet.header'][data-tone='glass'] {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-surface-sheet) 42%, transparent);
+  -webkit-backdrop-filter: blur(var(--blur-chrome));
+  backdrop-filter: blur(var(--blur-chrome));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 14%, transparent),
+    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-ink) 22%, transparent),
+    0 var(--spacing-xs) var(--spacing-inset) color-mix(in srgb, var(--color-surface-stage) 10%, transparent);
 }
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
@@ -352,17 +356,18 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 .book-sheet-measure {
   max-width: var(--size-max-content);
   margin-inline: auto;
+  --book-sheet-card-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 24%, var(--color-hairline-strong)), 0 var(--spacing-ms) var(--spacing-ms) color-mix(in srgb, var(--color-surface-stage) 15%, transparent);
 }
 /* The strong reflected light is confined to the jacket. The title, byline
    and chips sit over its bounded tail. Scroll the whole pool away with the
    cover, leaving the surface (not a fixed tint) under the lower cards. */
 .book-sheet-surface.has-cover-light {
-  --pool: color-mix(in srgb, var(--book-sheet-reflection) 80%, var(--book-sheet-pigment));
+  --pool: color-mix(in srgb, var(--book-sheet-reflection) 61%, transparent);
   --jacket: color-mix(in srgb, var(--book-sheet-pigment) 74%, var(--color-surface-sheet));
-  --tail: color-mix(in srgb, var(--book-sheet-jacket) 86%, var(--color-surface));
-  --wash: color-mix(in srgb, var(--book-sheet-light) 35%, var(--color-surface));
+  --tail: color-mix(in srgb, var(--book-sheet-pigment) 41%, var(--color-surface-sheet));
+  --wash: var(--color-surface-sheet);
   background:
-    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--pool) 61%, transparent), transparent),
+    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), var(--pool), transparent),
     linear-gradient(var(--jacket), var(--tail) var(--size-sheet-tint-fade), var(--wash) var(--size-sheet-tint-clear), var(--color-surface) var(--size-sheet-tint-end));
 }
 @media (prefers-color-scheme: light) {

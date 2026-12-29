@@ -37,7 +37,10 @@ const id = computed(() => ('id' in props.book ? props.book.id : null))
       data-testid="book.notes"
     >
       <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="pencil" :size="22" /></span>
-      <span class="min-w-0 flex-1 text-body">{{ t('notes.title') }}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-body">{{ t('notes.title') }}</span>
+        <span class="sheet-only-detail row-detail hidden text-ink-muted">{{ t('notes.write') }}</span>
+      </span>
       <UiIcon name="chevron" :size="15" bold class="row-chevron text-ink-ghost" />
     </NuxtLink>
     <p v-if="manual" id="book-notes-why" class="row-why px-inset pb-sm text-caption text-ink-muted" data-testid="book.notes.unavailable">{{ t('notes.unavailable') }}</p>

@@ -2574,7 +2574,8 @@
       "unavailable": "A book you added yourself can’t be read together.",
       "openRoom": "Open the buddy read",
       "moreLabel": "Buddy read options: {title}",
-      "unread": "{count} new"
+      "unread": "{count} new",
+      "invite": "Invite a friend to join you"
     },
     "card": {
       "title": "Reading together"
@@ -2872,7 +2873,8 @@
       "voice_short": "That recording was too short. Hold on a little longer.",
       "voice_large": "That recording is too large to send. Keep it under two minutes.",
       "voice_type": "This browser records in a format we can’t send."
-    }
+    },
+    "write": "Write your first note"
   },
   "uiText": {
     "more": "more",

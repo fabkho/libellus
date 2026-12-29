@@ -2574,7 +2574,8 @@
       "unavailable": "Ein selbst hinzugefügtes Buch kann nicht gemeinsam gelesen werden.",
       "openRoom": "Buddy-Read öffnen",
       "moreLabel": "Optionen für Buddy-Read: {title}",
-      "unread": "{count} neu"
+      "unread": "{count} neu",
+      "invite": "Lade eine Freund:in ein"
     },
     "card": {
       "title": "Gemeinsam lesen"
@@ -2872,7 +2873,8 @@
       "voice_short": "Diese Aufnahme war zu kurz. Halte sie etwas länger.",
       "voice_large": "Diese Aufnahme ist zu groß zum Senden. Halte sie unter zwei Minuten.",
       "voice_type": "Dieser Browser nimmt in einem Format auf, das wir nicht senden können."
-    }
+    },
+    "write": "Schreib deine erste Notiz"
   },
   "uiText": {
     "more": "mehr",
