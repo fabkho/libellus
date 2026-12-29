@@ -16,11 +16,11 @@
 // (`md`, the Library's design constant — the card's `lg` is Home's) and its own test-id prefix. Nothing else branches
 // on which screen it is on: the Library loses its one-tap Finish with this card, deliberately, since finishing has
 // gone through the read's own action since #68 (the Finish sheet is one press in, in the progress sheet).
-// The cover and the title open the book page from the touch-down. A quiet mark beside the author when its ebook is
+// The cover and the title open the Book (the owner-gated detail sheet inside the shell, the page otherwise) from the touch-down. A quiet mark beside the author when its ebook is
 // on this device (#131, EbooksMark).
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction, progressOf, progressReachedEnd } from '~/data/progress'
-import { UiPressLink } from '#components'
+import { BookLink } from '#components'
 import { useBookStore } from '~/stores/book'
 import { useReadingStore } from '~/stores/reading'
 import type { FriendsGroup } from '~/utils/friendsNames'
@@ -126,8 +126,7 @@ function act() {
          since line, the bar, the percent, the action), and a pinned cover left all the slack at the bottom. -->
     <div class="card-cover relative shrink-0 self-center" :data-testid="`${scope}.readingCardCover`">
       <component
-        :is="preview ? 'div' : UiPressLink"
-        v-on="preview ? {} : flightOf(bookPath)"
+        :is="preview ? 'div' : BookLink"
         v-bind="bookLink"
         class="relative block"
         :tabindex="preview ? undefined : -1"
@@ -168,8 +167,7 @@ function act() {
         <UiIcon name="more" :size="20" />
       </button>
       <component
-        :is="preview ? 'div' : UiPressLink"
-        v-on="preview ? {} : flightOf(bookPath)"
+        :is="preview ? 'div' : BookLink"
         v-bind="bookLink"
         class="card-link flex flex-col gap-xs"
         :class="together && 'pr-ml'"

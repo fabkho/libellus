@@ -7,7 +7,8 @@
 // go with it (AddStatusFields.vue, shared with the Add sheet). A wrong field
 // is marked in the error colour with its reason right under the group; a
 // failed call stays in the sheet. After the add the search is over and the
-// Book's page opens.
+// Book opens (the owner-gated detail sheet inside the shell, the page otherwise).
+import { useBookDetail } from '~/composables/useBookDetail'
 import { useManualStore } from '~/stores/manual'
 
 const { t, te } = useI18n()
@@ -15,6 +16,7 @@ const manual = useManualStore()
 // Adding, starting, finishing writes: offline the action says so instead (#15).
 const online = useOnline()
 const router = useRouter()
+const detail = useBookDetail()
 
 const open = useOpenOnMount(
   () => manual.isOpen,
@@ -52,8 +54,12 @@ const errorText = computed(() => {
 })
 
 async function submit() {
+  // The add consumes the form and closes the search before the Book opens.
   const entry = await manual.submit()
-  if (entry) await router.push(`/book/${entry.book.id}`)
+  if (!entry) return
+  const to = `/book/${entry.book.id}`
+  if (detail) await detail.openBook(to)
+  else await router.push(to)
 }
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Want to read" on Home (D's shelf; the key and test ids keep their first name, "upNext"): a short row of covers from Want to read, newest added
 // first, with See all leading to the Library. The row scrolls sideways past the
-// screen's edge; each cover opens its book page from the touch-down.
+// screen's edge; each cover opens its Book (detail sheet for an eligible owner, page otherwise) from the touch-down.
 import type { LibraryEntry } from '~/data/library'
 import { useBookStore } from '~/stores/book'
 import type { FriendsGroup } from '~/utils/friendsNames'
@@ -27,9 +27,9 @@ const shown = computed(() => props.entries.slice(0, SHOWN))
     </div>
     <div class="scrollbar-none -mx-screen -mb-lg flex gap-ms overflow-x-auto px-screen pt-sm pb-xl" data-testid="home.upNextRow">
       <div v-for="(entry, index) in shown" :key="entry.id" class="relative shrink-0" data-page-reveal-item>
-        <UiPressLink
+        <BookLink
           :to="`/book/${entry.book.id}`"
-          v-on="flightOf(`/book/${entry.book.id}`)"
+          origin="standard"
           :aria-label="[entry.book.title, ...entry.book.authors].join(' ')"
           class="block"
           data-testid="home.upNextEntry"
@@ -44,7 +44,7 @@ const shown = computed(() => props.entries.slice(0, SHOWN))
             size="md"
             :eager="index < 5"
           />
-        </UiPressLink>
+        </BookLink>
         <!-- Who else wants it (social v2a): beside the cover's link, on its lower edge. -->
         <FriendsAlsoAvatars
           v-if="friends?.[entry.book.id]?.members.length"

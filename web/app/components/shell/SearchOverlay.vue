@@ -31,6 +31,7 @@
 import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSearchStore } from '~/stores/search'
 import { paletteLift } from '#layers/ui/app/utils/keyboard'
+import { searchOwnsEscape } from '~/utils/searchEscape'
 import { withoutSlash } from '~/utils/signedOutRoute'
 import { contentTop, PALETTE_ROOM, ROOM_ATTRIBUTE } from '~/composables/usePaletteRoom'
 
@@ -51,6 +52,7 @@ const glyph = useTemplateRef<HTMLElement>('glyph')
 const field = useTemplateRef<HTMLElement>('field')
 const trail = useTemplateRef<HTMLElement>('trail')
 const input = useTemplateRef<HTMLInputElement>('input')
+const scanButton = useTemplateRef<HTMLElement>('scanButton')
 
 // ------------------------------------------------------------ the room
 
@@ -129,7 +131,7 @@ const rendered = ref(false)
 /** Morphing back: taps fall through to the tab bar, so Search can reopen it midway. */
 const closing = ref(false)
 const typing = ref(false)
-
+const modalDepth = useModalDepth()
 // The tab bar's pages (Friends while its setting is on), lit by the one she is on (a slash left on by a reload is the same page).
 const onPage = (to: string) => withoutSlash(route.path) === to
 const PAGES = computed(() => friendsTab.tabs)
@@ -147,6 +149,11 @@ function openScanner() {
   input.value?.blur()
   scanning.value = true
 }
+// A modal layer opened over Search (Book sheet, a child sheet, reader, Add/Manual): blur the query
+// so the keyboard closes while Search stays mounted with its query, results and list place.
+watch(modalDepth, (depth) => {
+  if (depth > 0) input.value?.blur()
+})
 // Back closes it instead of leaving the page. A change of page closes it by
 // its own rule (below), so it is not closed by every one.
 useBackDismiss(() => search.isOpen, close, { keepOnRouteChange: true })
@@ -426,8 +433,8 @@ const paletteStyle = computed(() => ({
 }))
 
 function onKeydown(event: KeyboardEvent) {
-  // With the scanner open, Escape closes only the scanner (its own handler).
-  if (event.key === 'Escape' && !scanning.value) close()
+  if (!searchOwnsEscape(event, { scannerOpen: scanning.value, modalDepth: modalDepth.value })) return
+  close()
 }
 
 function listen(on: boolean) {
@@ -603,6 +610,7 @@ onUnmounted(() => {
               />
               <button
                 v-if="scanSupported && !search.query"
+                ref="scanButton"
                 type="button"
                 :aria-label="t('search.scan.open')"
                 class="relative -mr-sm flex size-(--size-touch) shrink-0 items-center justify-center text-ink-muted"
@@ -641,7 +649,7 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <ShellBarcodeScanner v-if="scanSupported" v-model:open="scanning" />
+      <ShellBarcodeScanner v-if="scanSupported" v-model:open="scanning" :trigger="scanButton" />
     </template>
   </Teleport>
 </template>
