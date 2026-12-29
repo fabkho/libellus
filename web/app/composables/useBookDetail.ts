@@ -30,6 +30,7 @@ import {
   onScopeDispose,
   provide,
   readonly,
+  shallowReadonly,
   ref,
   shallowRef,
   watch,
@@ -81,6 +82,8 @@ export interface BookDetailControllerOptions {
   id?: () => string
   /** Focus return after a leave completes (injectable for tests). */
   restoreFocus?: (request: BookOpen) => void
+  /** Originating route/layer/context of an activation (default: currentFullPath). Any change invalidates a pending open. */
+  originContext?: () => unknown
 }
 
 export interface BookDetailController {
@@ -121,12 +124,24 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   const load = options.load ?? (() => import('~/components/book/DetailSheet.vue').then((module) => module.default))
   const idOf = options.id ?? newBookRequestId
   const wide = options.wide ?? (() => wideViewportForBookSheet())
-  const restoreFocus = options.restoreFocus ?? ((closed: BookOpen) => restoreBookFocus(closed.trigger))
 
   let disposed = false
   let operation = 0
   let sheetLoad: Promise<Component> | null = null
 
+
+  const restoreFocus =
+    options.restoreFocus ??
+    ((closed: BookOpen) => {
+      restoreBookFocus(closed.trigger)
+      // The leaving sheet's panel can still own focus when afterLeave fires; retry once after
+      // Vue removes it, when a still-free focus (body) can go back to the row or page heading.
+      void nextTick(() => {
+        if (disposed || open.value || request.value || phaseRef.value !== 'idle') return
+        restoreBookFocus(closed.trigger)
+      })
+    })
+  const originContext = options.originContext ?? (() => options.currentFullPath())
   /** Invalidate every pending completion (close during load, account change, dispose). */
   function invalidate() {
     operation++
@@ -204,18 +219,27 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     if (open.value && request.value && request.value.href === sheetTarget.href) return 'ignored'
 
     const token = ++operation
+    const origin = originContext()
     const id = idOf()
     phaseRef.value = component.value ? 'opening' : 'loading'
+    /** A close, route/tab change or layer/context change makes this pending activation stale before it opens or navigates. */
+    const stale = () => {
+      if (token !== operation || disposed) return true
+      if (originContext() === origin) return false
+      invalidate()
+      phaseRef.value = open.value && request.value ? 'open' : 'idle'
+      return true
+    }
     let loaded: Component
     try {
       loaded = await loadSheet()
     } catch {
-      if (token !== operation || disposed) return 'ignored'
+      if (stale()) return 'ignored'
       phaseRef.value = 'idle'
       // Release the pending intent/row and show the normal Book page once; no retry loop.
       return fallbackNavigate(to, resolved)
     }
-    if (token !== operation || disposed) return 'ignored'
+    if (stale()) return 'ignored'
     // Conditions may have changed while the chunk loaded (account change invalidated the token above).
     const stillEligible = eligible(resolved, target)
     if (!stillEligible) {
@@ -240,6 +264,15 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     phaseRef.value = 'opening'
     await nextTick()
     if (token !== operation || disposed) return 'ignored'
+    if (originContext() !== origin) {
+      if (request.value?.id === id) {
+        invalidate()
+        request.value = null
+        open.value = false
+        phaseRef.value = 'idle'
+      }
+      return 'ignored'
+    }
     if (open.value && request.value?.id === id) phaseRef.value = 'open'
     return phaseRef.value === 'open' ? 'opened' : 'ignored'
   }
@@ -258,17 +291,21 @@ export function createBookDetailController(options: BookDetailControllerOptions)
 
   function requestClose(_reason?: string): void {
     if (disposed) return
-    if (phaseRef.value === 'loading' || (!open.value && !request.value)) {
-      // Close before the sheet ever mounted (a lazy chunk still loading): cancel the pending open.
-      if (phaseRef.value === 'loading') {
+    if (!open.value) {
+      // Pending before the sheet mounted (lazy chunk still loading or before its next tick): cancel it.
+      if (!request.value && phaseRef.value !== 'idle') {
         invalidate()
         phaseRef.value = 'idle'
       }
       return
     }
-    if (!open.value) return
+    if (!request.value) {
+      open.value = false
+      phaseRef.value = 'idle'
+      return
+    }
     open.value = false
-    phaseRef.value = request.value ? 'closing' : 'idle'
+    phaseRef.value = 'closing'
   }
 
   function updateOpen(value: boolean): void {
@@ -309,7 +346,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
 
   return {
     component: readonly(component),
-    request: readonly(request),
+    request: shallowReadonly(request),
     open: readonly(open),
     phase: readonly(phaseRef),
     canOpen,
@@ -336,7 +373,9 @@ export function provideBookDetail(): BookDetailController {
   const route = useRoute()
   const config = useRuntimeConfig().public as { shelfOwnerId?: unknown; bookSheet?: unknown }
   const session = useSessionStore()
+  const search = useSearchStore()
   const memberId = computed(() => session.member?.id ?? null)
+  const originContext = () => `${route.fullPath}|${search.isOpen ? 'search' : 'page'}`
   const controller = createBookDetailController({
     resolve: (to) => {
       const resolved = router.resolve(to)
@@ -348,7 +387,16 @@ export function provideBookDetail(): BookDetailController {
     memberId,
     ownerId: () => config.shelfOwnerId,
     rollout: () => config.bookSheet,
+    originContext,
   })
+  watch(
+    [() => route.fullPath, () => search.isOpen],
+    () => {
+      // A pending cold activation (lazy chunk still loading) belongs to the route and layer it started on.
+      if (!controller.open.value) controller.requestClose('context')
+    },
+    { flush: 'sync' },
+  )
   provide(BOOK_DETAIL_KEY, controller)
   onScopeDispose(() => controller.dispose())
   return controller
