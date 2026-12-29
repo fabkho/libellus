@@ -9,10 +9,13 @@
  * content below slides from where it was to where it is now (a longer title
  * pushes it down). With Reduce Motion nothing slides.
  *
- * The change waits, holding the old Book on screen, until the Change edition
- * sheet has fallen away (`useModalShown`) and the new cover's image is decoded
- * (so the cover never cross-fades into its thumbhash), at most twice `sheet`;
- * then the new cover is shown whatever it has, and fades its image in itself.
+ * The hero, ambient light and About section are explicit refs into an explicit
+ * coordinate root (a standalone page root or a sheet body); geometry is relative
+ * to that root. The change waits, holding the old Book on screen, until the
+ * layers above this host have fallen away (never the Book/Search/parent layers
+ * beneath it) and the new cover's image is decoded (so the cover never
+ * cross-fades into its thumbhash), the decode at most twice `sheet`; then the
+ * new cover is shown whatever it has, and fades its image in itself.
  * Interruptible: a new change, leaving the page or the page going away ends a
  * running one at once, the new Book in place.
  */
@@ -21,14 +24,29 @@ import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app
 import { stillCovers } from '#layers/ui/app/utils/coverTilt'
 
 interface Parts {
-  /** The page's root: the ambient light is its first child. */
-  page: Readonly<Ref<HTMLElement | null>>
+  /**
+   * The coordinate root the copies are laid out in: the page's root on the
+   * page, the body of the sheet in a sheet. Geometry is measured relative to it.
+   */
+  root: Readonly<Ref<HTMLElement | null>>
+  /** The ambient light within the root (`.ambient`); its colours turn with the cover. */
+  ambient: Readonly<Ref<HTMLElement | null>>
+  /** The Book's About section within the root, when shown: the old text is laid here. */
+  about: Readonly<Ref<HTMLElement | null>>
   /** The hero section (cover, title, author, facts). */
   hero: Readonly<Ref<HTMLElement | null>>
   /** Empty, last in the hero: the old hero is laid here, over the new one. */
   heroWas: Readonly<Ref<HTMLElement | null>>
   /** Empty, right after the ambient light: the old text about the Book is laid here. */
   pageWas: Readonly<Ref<HTMLElement | null>>
+  /**
+   * Whether a layer above this host is still on screen (open, or on its way
+   * out). A standalone page has no layer of its own, so any modal
+   * (`useModalShown()`); a sheet host passes whether the modal stack is above
+   * its own layer (never the Book/Search/parent layers beneath it). The change
+   * waits for these to leave, bounded only on the cover decode.
+   */
+  above: Readonly<Ref<boolean>>
 }
 
 interface Captured {
@@ -42,18 +60,18 @@ interface Captured {
   bottom: number
 }
 
-const AMBIENT = '.ambient'
-/** What the Book is about: the edition's own text, below the actions. */
-const ABOUT = '[data-testid="book.about"]'
 const COVER = '[data-cover]'
 /** The parts of UiCover that fade by themselves (its image, the halo, the pool). */
 const FADING = 'img, .halo, .pool'
+/** IDREF attributes a dead copy must not keep: its ids are gone, and these must never name a live one. */
+const IDREF_ATTRIBUTES = ['aria-activedescendant', 'aria-controls', 'aria-describedby', 'aria-details', 'aria-errormessage', 'aria-flowto', 'aria-labelledby', 'aria-owns', 'for', 'headers', 'list']
 
 /** A dead copy: no ids, test IDs or cover marks (the flight looks for those), nothing to focus. */
 function copyOf(element: Element): HTMLElement {
   const copied = element.cloneNode(true) as HTMLElement
   for (const node of [copied, ...copied.querySelectorAll('*')]) {
     node.removeAttribute('id')
+    for (const attribute of IDREF_ATTRIBUTES) node.removeAttribute(attribute)
     node.removeAttribute('data-testid')
     node.removeAttribute('data-cover')
     node.removeAttribute('data-flight-hidden')
@@ -66,8 +84,14 @@ function copyOf(element: Element): HTMLElement {
   return copied
 }
 
+/** An element's position inside the coordinate root, in its own content coordinates. */
+function positionIn(root: HTMLElement, element: HTMLElement): { left: number; top: number } {
+  const rootRect = root.getBoundingClientRect()
+  const rect = element.getBoundingClientRect()
+  return { left: rect.left - rootRect.left + root.scrollLeft, top: rect.top - rootRect.top + root.scrollTop }
+}
+
 export function useEditionChange(parts: Parts) {
-  const covered = useModalShown()
   let captured: Captured | null = null
   let running: { animations: Animation[]; frame: number; quiet: HTMLElement[]; copies: HTMLElement[] } | null = null
 
@@ -98,24 +122,28 @@ export function useEditionChange(parts: Parts) {
     // The old hero is copied as it stands: never mid-lean (utils/coverTilt.ts).
     stillCovers()
     const hero = parts.hero.value
-    const page = parts.page.value
-    if (!hero || !page) return
+    const root = parts.root.value
+    if (!hero || !root) return
     const was = copyOf(hero)
     // Laid out as the hero was: the section itself, at its width, from its top left.
     was.querySelector(':scope > [data-edition-was]')?.remove()
     Object.assign(was.style, { position: 'absolute', left: '0', top: '0', width: `${hero.offsetWidth}px`, margin: '0' })
     registerLight()
-    const ambient = page.querySelector(`:scope > ${AMBIENT}`)
+    const ambient = parts.ambient.value
     const lit = ambient && getComputedStyle(ambient)
-    const aboutNow = page.querySelector<HTMLElement>(`:scope > ${ABOUT}`)
+    const aboutNow = parts.about.value
     let about: HTMLElement | null = null
     if (aboutNow) {
       about = copyOf(aboutNow)
-      const at = { left: `${aboutNow.offsetLeft}px`, top: `${aboutNow.offsetTop}px`, width: `${aboutNow.offsetWidth}px` }
-      Object.assign(about.style, { position: 'absolute', margin: '0', ...at })
+      const at = positionIn(root, aboutNow)
+      about.style.position = 'absolute'
+      about.style.margin = '0'
+      about.style.left = `${at.left}px`
+      about.style.top = `${at.top}px`
+      about.style.width = `${aboutNow.offsetWidth}px`
     }
     const light = lit ? { a: lit.getPropertyValue('--pool-a').trim(), b: lit.getPropertyValue('--pool-b').trim() } : null
-    captured = { hero: was, light, about, bottom: hero.offsetTop + hero.offsetHeight }
+    captured = { hero: was, light, about, bottom: positionIn(root, hero).top + hero.offsetHeight }
   }
 
   /** The new Book is drawn: lay the old one over it and turn one into the other. */
@@ -125,8 +153,8 @@ export function useEditionChange(parts: Parts) {
     const hero = parts.hero.value
     const heroWas = parts.heroWas.value
     const pageWas = parts.pageWas.value
-    const page = parts.page.value
-    if (!old || !hero || !heroWas || !pageWas || !page) return
+    const root = parts.root.value
+    if (!old || !hero || !heroWas || !pageWas || !root) return
 
     const reduced = prefersReducedMotion()
     const duration = durationToken('standard')
@@ -144,8 +172,8 @@ export function useEditionChange(parts: Parts) {
       pageWas.appendChild(old.about)
       copies.push(old.about)
     }
-    const ambient = page.querySelector<HTMLElement>(`:scope > ${AMBIENT}`)
-    const about = page.querySelector<HTMLElement>(`:scope > ${ABOUT}`)
+    const ambient = parts.ambient.value
+    const about = parts.about.value
     // The old hero fades out, the new one in.
     fade(old.hero, 1, 0)
     for (const element of liveContent(hero)) fade(element, 0, 1)
@@ -162,7 +190,7 @@ export function useEditionChange(parts: Parts) {
     if (about) fade(about, 0, 1)
     // The content below holds where it began, then slides to where it begins now
     // (with Reduce Motion it takes its place at once, as the cross-fade starts).
-    const shift = old.bottom - (hero.offsetTop + hero.offsetHeight)
+    const shift = old.bottom - (positionIn(root, hero).top + hero.offsetHeight)
     const slides: Animation[] = []
     if (shift)
       for (const element of after(hero)) {
@@ -192,7 +220,7 @@ export function useEditionChange(parts: Parts) {
     const wait = () => {
       if (running !== motion) return
       const ready = !cover || coverIn(cover)
-      if (!covered.value && (ready || performance.now() > until)) go()
+      if (!parts.above.value && (ready || performance.now() > until)) go()
       else motion.frame = requestAnimationFrame(wait)
     }
     wait()
