@@ -5,6 +5,8 @@
   },
   "common": {
     "cancel": "Abbrechen",
+    "close": "Schließen",
+    "sheet": "Dialog",
     "etAl": "u. a.",
     "listSeparator": ", ",
     "dayMonth": "{day}. {month}",

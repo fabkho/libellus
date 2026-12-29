@@ -7,7 +7,7 @@ import {
   flingTarget,
   releaseSpeed,
   RUBBER_MAX_ROWS,
-  rubberBand,
+  wheelRubberBand,
   tappedRow,
   valueAt,
 } from '@/utils/wheel'
@@ -20,17 +20,17 @@ import {
  */
 describe('the progress wheel', () => {
   it('follows the finger inside the drum and gives way less and less past an end', () => {
-    expect(rubberBand(12.4, 608)).toBe(12.4)
-    expect(rubberBand(0, 608)).toBe(0)
-    expect(rubberBand(608, 608)).toBe(608)
-    const a = rubberBand(-1, 608)
-    const b = rubberBand(-4, 608)
+    expect(wheelRubberBand(12.4, 608)).toBe(12.4)
+    expect(wheelRubberBand(0, 608)).toBe(0)
+    expect(wheelRubberBand(608, 608)).toBe(608)
+    const a = wheelRubberBand(-1, 608)
+    const b = wheelRubberBand(-4, 608)
     expect(a).toBeLessThan(0)
     expect(a).toBeGreaterThan(-1)
     expect(b).toBeLessThan(a)
-    expect(rubberBand(-1000, 608)).toBeGreaterThan(-RUBBER_MAX_ROWS)
-    expect(rubberBand(610, 608)).toBeGreaterThan(608)
-    expect(rubberBand(610, 608)).toBeLessThan(610)
+    expect(wheelRubberBand(-1000, 608)).toBeGreaterThan(-RUBBER_MAX_ROWS)
+    expect(wheelRubberBand(610, 608)).toBeGreaterThan(608)
+    expect(wheelRubberBand(610, 608)).toBeLessThan(610)
   })
 
   it('lands a release on a whole number: the nearest when slow, further on with a flick, within the drum', () => {

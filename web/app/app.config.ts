@@ -23,5 +23,8 @@ export default defineAppConfig({
       accordion: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="3" width="11" height="18" rx="2"/><path d="M13 8h5m-5 3h5m-5 3h3"/>',
       depth: '<rect x="4" y="6" width="13" height="15" rx="2"/><rect x="10" y="3" width="10" height="15" rx="2"/><path d="M12.5 7h5m-5 3h4"/>',
     },
+    // Every sheet stays on the base's legacy Cancel/Done header until the Book sheet opts in: the base's
+    // `ui.sheet.headerMode` defaults to `legacy`, and existing sheets only change when the app flips it (A3).
+    sheet: { headerMode: 'legacy' as const },
   },
 })

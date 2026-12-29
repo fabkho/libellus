@@ -13,10 +13,10 @@ importers:
     dependencies:
       '@fabkho/chat':
         specifier: github:fabkho/chat#v0.1.0
-        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c(82d11c7e14223eeab31049d8454a0746))(nuxt@4.7.1(d8d3aeed75f009a9f27fd41972ee086b))(vue@3.5.48(typescript@7.1.2))
+        version: https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb(82d11c7e14223eeab31049d8454a0746))(nuxt@4.7.1(d8d3aeed75f009a9f27fd41972ee086b))(vue@3.5.48(typescript@7.1.2))
       '@fabkho/ui':
-        specifier: github:fabkho/ui#v0.16.0
-        version: https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c(82d11c7e14223eeab31049d8454a0746)
+        specifier: github:fabkho/ui#v0.17.0
+        version: https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb(82d11c7e14223eeab31049d8454a0746)
       '@fontsource/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -524,9 +524,9 @@ packages:
       nuxt: ^4.5.2
       vue: ^3.5.43
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c':
-    resolution: {gitHosted: true, integrity: sha512-Ili0NJNoB/1fxL3TdwsJKPGz5F6wKNEpz9zqvJHSEjQqAVMmyy/NA2MU9SIeDhSqaQYp7vL5gsVLl9RxtTgMlg==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c}
-    version: 0.16.0
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb':
+    resolution: {gitHosted: true, integrity: sha512-koQBPWFnhtGbkzKvQiiXUEcAOa2n4+RL2dzf7loIT0NqrFDamu2XfooVFLjbQAa5dvIgvzNSlu/+5ApxXcEmqQ==, tarball: https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb}
+    version: 0.17.0
     peerDependencies:
       nuxt: ^4.5.2
       vue: ^3.5.43
@@ -5592,13 +5592,13 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.1
 
-  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c(82d11c7e14223eeab31049d8454a0746))(nuxt@4.7.1(d8d3aeed75f009a9f27fd41972ee086b))(vue@3.5.48(typescript@7.1.2))':
+  '@fabkho/chat@https://codeload.github.com/fabkho/chat/tar.gz/031736a52393e1f7769486ae511192ef32e2bf88(@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb(82d11c7e14223eeab31049d8454a0746))(nuxt@4.7.1(d8d3aeed75f009a9f27fd41972ee086b))(vue@3.5.48(typescript@7.1.2))':
     dependencies:
-      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c(82d11c7e14223eeab31049d8454a0746)
+      '@fabkho/ui': https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb(82d11c7e14223eeab31049d8454a0746)
       nuxt: 4.7.1(d8d3aeed75f009a9f27fd41972ee086b)
       vue: 3.5.48(typescript@7.1.2)
 
-  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae2b3e26de886605c181cb8aa9c6c194c59c9a0c(82d11c7e14223eeab31049d8454a0746)':
+  '@fabkho/ui@https://codeload.github.com/fabkho/ui/tar.gz/ae70566f4733c31ee9a20ce21c35c2c219e79ccb(82d11c7e14223eeab31049d8454a0746)':
     dependencies:
       '@iconify-json/lucide': 1.2.168
       '@nuxt/icon': 2.6.5(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1(supports-color@10.2.2))(oxc-parser@0.159.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(oxc-parser@0.159.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.70.0)(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.48(typescript@7.1.2))
