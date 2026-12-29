@@ -13,6 +13,7 @@ const read = (path: string) => readFileSync(`${web}${path}`, 'utf8')
 const code = (source: string) => source.split('\n').filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n')
 const page = read('app/pages/book/[key].vue')
 const body = read('app/components/book/DetailBody.vue')
+const host = read('app/components/book/DetailReader.vue')
 const about = read('app/components/book/DetailAbout.vue')
 const content = read('app/composables/useBookDetailContent.ts')
 const row = read('app/components/together/BookRow.vue')
@@ -52,6 +53,7 @@ describe('book page host', () => {
     expect(page).not.toContain('<BookProgressLog')
     expect(page).not.toContain('<BookOptionsSheet')
     expect(page).not.toContain('<LazyReader')
+    expect(body).not.toContain('<LazyReader')
   })
 })
 
@@ -96,7 +98,7 @@ describe('shared book detail body', () => {
       '<BookEditSessionSheet',
       '<BookOptionsSheet',
       '<BookEditionSheet',
-      '<LazyReader',
+      '<BookDetailReader',
       '<BookReaders',
       '<BookMoreFromAuthor',
       'data-testid="book.missing"',
@@ -111,13 +113,35 @@ describe('shared book detail body', () => {
     expect(body).toContain('ref="heroWas"')
     expect(body).toContain('ref="pageWas"')
     expect(body).toContain('ref="titleEl"')
-    expect(body).toContain("defineAsyncComponent(() => import('~/components/comics/comic-shared')")
+    expect(host).toContain("defineAsyncComponent(() => import('~/components/reader/Reader.vue')")
+    expect(host).toContain("defineAsyncComponent(() => import('~/components/comics/comic-shared')")
+    expect(body).not.toContain("defineAsyncComponent(() => import('~/components/comics/comic-shared')")
     expect(body).toContain("defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue')")
     expect(body).not.toMatch(/^import\s+.*comics\/comic-shared/m)
+    expect(host).not.toMatch(/^import\s+.*comics\/comic-shared/m)
     expect(body).not.toMatch(/^import\s+.*ebooks\/CopySheet/m)
     expect(body).toContain('@removed="emit(\'removed\')"')
     expect(body).toContain('<BookEditionSheet @changed="editionChanged" />')
-    expect(body).toContain('@closed="reader.close()"')
+    // The extracted host is wired unconditionally (its approximate sheet needs a closed→open transition).
+    expect(body).not.toMatch(/<BookDetailReader[^>]*\bv-if/)
+    for (const binding of [
+      ':entry="entry"',
+      ':ebook="ebook"',
+      ':reader-open="readerOpen"',
+      ':hero="heroEl"',
+      ':comic-opening="comicOpening"',
+      ':comic-read-failed="comicReadFailed"',
+      ':open-comic-state="openComicState"',
+      ':approximate-offer="approximateOffer"',
+      'v-model:approximate-open="approximateOpen"',
+      '@closed="reader.close()"',
+      '@settled="onComicSettled"',
+      '@close-comic="closeComic"',
+      '@approximate-jump="approximateJump"',
+      '@approximate-start="approximateStart"',
+    ]) {
+      expect(body, binding).toContain(binding)
+    }
   })
 })
 

@@ -36,7 +36,7 @@ describe('edition change wait across nested layers', () => {
     expect(sheet).toContain('const ownDepth = ref(depth.value + 1)')
     expect(sheet).toContain('const layersAbove = computed(() => depth.value > ownDepth.value)')
     expect(sheet).toContain('ownDepth.value = depth.value')
-    expect(sheet).toMatch(/function onReady\(elements: \{ body: HTMLElement \}\) \{[\s\S]*?ownDepth\.value = depth\.value/)
+    expect(sheet).toMatch(/function onReady\(elements: \{ panel: HTMLElement; body: HTMLElement; header: HTMLElement \}\) \{[\s\S]*?ownDepth\.value = depth\.value/)
     expect(sheet).toContain(':layers-above="layersAbove"')
     expect(sheet).toContain(':layer-href="current.href"')
     const content = read('composables/useBookDetailContent.ts')

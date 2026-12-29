@@ -51,8 +51,7 @@ const ambientEl = computed(() => (ambient.value?.$el as HTMLElement | null | und
 const detailAbout = useTemplateRef<{ about: HTMLElement | null }>('detailAbout')
 const aboutEl = computed(() => detailAbout.value?.about ?? null)
 
-// The lazy reader chunks, kept lazy in this component's template.
-const ComicReader = defineAsyncComponent(() => import('~/components/comics/comic-shared').then((module) => module.default))
+// The lazy copy sheet, kept lazy in this component's template.
 const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue').then((module) => module.default))
 
 const content = useBookDetailContent({
@@ -103,8 +102,6 @@ const {
   ebooks,
   reader,
   ebook,
-  comicLoaderTheme,
-  comicWords,
   readFailed,
   updateOffered,
   recovering,
@@ -323,49 +320,23 @@ onBeforeUnmount(() => {
     <BookOptionsSheet v-if="book" v-model:open="optionsOpen" :entry="entry" :shown="book" :page="routeKey" @removed="emit('removed')" />
     <component :is="CopySheet" v-if="ebooks.copyQuestion" />
     <BookEditionSheet @changed="editionChanged" />
-    <!-- The reader, loaded on its first opening (the engine is its own chunk). -->
-    <LazyReader v-if="readerOpen && entry && ebook && !isComicFile(ebook)" :entry="entry" :record="ebook" :hero="heroEl" @closed="reader.close()" />
-    <Teleport to="body">
-      <div v-if="comicOpening" class="comic-opening bg-surface text-ink" :data-room="reader.settings.comicTheme" :data-theme="comicLoaderTheme" role="status" aria-busy="true" data-testid="book.comicOpening">
-        <UiSpinner :size="28" />
-        <span>{{ t('comics.preparing') }}</span>
-      </div>
-    </Teleport>
-    <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
-    <component
-      :is="ComicReader"
-      v-if="openComicState && !approximateOffer"
-      :key="openComicState.record.id"
-      :source="openComicState.document"
-      :title="openComicState.record.metadata.title ?? entry?.book.title"
-      :initial-page="openComicState.initialPage"
-      :initial-offset-fraction="openComicState.initialOffsetFraction"
-      :initial-rotation="openComicState.layout?.rotation ?? 0"
-      :mode="openComicState.layout?.mode"
-      :direction="openComicState.layout?.direction ?? null"
-      :cover-offset="openComicState.layout?.coverOffset ?? null"
-      :pairing="openComicState.layout?.pairing ?? null"
-      :words="comicWords"
-      :theme="reader.settings.comicTheme"
-      :keep-awake="reader.settings.keepAwake"
+    <!-- The reader host stays mounted (its approximate-resume sheet needs a closed→open transition); it loads the reader/comic chunks on first opening. -->
+    <BookDetailReader
+      :entry="entry"
+      :ebook="ebook"
+      :reader-open="readerOpen"
+      :hero="heroEl"
+      :comic-opening="comicOpening"
+      :comic-read-failed="comicReadFailed"
+      :open-comic-state="openComicState"
+      :approximate-offer="approximateOffer"
+      v-model:approximate-open="approximateOpen"
+      @closed="reader.close()"
       @settled="onComicSettled"
-      @theme-change="reader.settings.comicTheme = $event"
-      @keep-awake-change="reader.settings.keepAwake = $event"
-      @close="closeComic('close')"
+      @close-comic="closeComic"
+      @approximate-jump="approximateJump"
+      @approximate-start="approximateStart"
     />
-    <UiSheet v-model:open="approximateOpen" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
-      <div v-if="approximateOffer" class="flex flex-col gap-md px-xs pt-xs pb-lg">
-        <p class="text-subhead text-ink-muted" data-testid="book.approxText">
-          {{ t('bookEbook.approxText', { page: approximateOffer.page + 1, count: approximateOffer.count }) }}
-        </p>
-        <UiButton tone="secondary" block data-testid="book.approxJump" @click="approximateJump">
-          {{ t('bookEbook.approxJump', { page: approximateOffer.page + 1 }) }}
-        </UiButton>
-        <UiButton tone="quiet" block data-testid="book.approxStart" @click="approximateStart">
-          {{ t('bookEbook.approxStart') }}
-        </UiButton>
-      </div>
-    </UiSheet>
 
     <!-- In your friends (social v2a, §1.5): the people she follows who have this Book, under its description and right above More from the author. -->
     <BookReaders v-if="book" :book="book" />
@@ -384,22 +355,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.comic-opening {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-.comic-opening[data-room='black'] {
-  --color-surface: #000;
-  background: #000;
-}
 .author-space {
   min-height: var(--text-body--line-height);
 }
