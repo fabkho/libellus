@@ -11,20 +11,19 @@
 // The setup sheet (and with it the big store and the chat layer) is built when she first presses the row, not with the page; the row has no caption
 // (`together.entry.hint` and `together.entry.adds` are not drawn here).
 //
-// Props: `book` (the page's Book), `entry` (her Library entry of it, or null). Test ids: `book.together` (the section), `book.together.start`,
+// Props: `book` (the page's Book), `entry` (her Library entry of it, or null), `withMember` (the friend a
+// "Potential buddy reads" cover named, `?with=`, passed explicitly by the page/body; nothing read from the route). Test ids: `book.together` (the section), `book.together.start`,
 // `book.together.open`, `book.together.summary`, `book.together.unavailable`, and the sheet's own (`buddySetup`).
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
 import { roomPath } from '~/utils/buddyRoute'
 import { bookEntryAction, bookEntryRow, whereWords } from '~/utils/buddyEntry'
-import { WITH_PARAM } from '~/utils/buddyPreselect'
 
-const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null }>()
+const props = defineProps<{ book: Book | BookSnapshot; entry: LibraryEntry | null; withMember?: unknown }>()
 
 const { t } = useI18n()
 const invites = useBuddyInvitesStore()
-const route = useRoute()
 
 const action = computed(() => bookEntryAction(props.book, !!props.entry, invites.reads))
 /** What the row says and where it goes, for that state (utils/buddyEntry.ts, `bookEntryRow`). */
@@ -37,10 +36,10 @@ const whereText = computed(() => (where.value ? t(where.value.key, where.value.v
 // The sheet is built open when she first presses the row (it initialises itself on mounting), and then kept.
 const open = ref(false)
 const asked = ref(false)
-/** The friend a "Potential buddy reads" cover named (`?with=`), as the page's address says it when she presses the row; the sheet checks it (utils/buddyPreselect.ts) and ticks her. */
+/** The friend a "Potential buddy reads" cover named (`?with=`), passed in by the page/body as `withMember`; the sheet checks it (utils/buddyPreselect.ts) and ticks her. */
 const friend = ref<unknown>(null)
 function start() {
-  friend.value = route.query[WITH_PARAM]
+  friend.value = props.withMember
   asked.value = true
   open.value = true
 }

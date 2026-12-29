@@ -71,13 +71,14 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
 
   it('renders the sr-only summary outside the flip control and describes the button with it while flipped', () => {
     const card = read('app/components/ui/FlipCover.vue')
-    const page = read('app/pages/book/[key].vue')
+    const page = read('app/components/book/DetailBody.vue')
+    const setup = read('app/composables/useBookDetailContent.ts')
     expect(source).not.toMatch(/data-testid="book\.backSummary"/)
     expect(source).not.toMatch(/aria-hidden="true"[^>]*class="back-cover/)
     expect(page).toMatch(/data-testid="book\.backSummary"/)
-    expect(page).toMatch(/t\('book\.backSummary'/)
-    expect(page).toMatch(/t\('book\.backSummaryAuthor'/)
-    expect(page).toMatch(/t\('book\.backSummaryIsbn'/)
+    expect(setup).toMatch(/t\('book\.backSummary'/)
+    expect(setup).toMatch(/t\('book\.backSummaryAuthor'/)
+    expect(setup).toMatch(/t\('book\.backSummaryIsbn'/)
     expect(page).toMatch(/#description="\{ id \}"/)
     expect(page).toMatch(/role="status"/)
     expect(card).toMatch(/<slot name="description" :id="descriptionId" \/>/)
@@ -89,7 +90,8 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
 })
 
 describe('book page hero flip: loading and book-ready gate', () => {
-  const page = read('app/pages/book/[key].vue')
+  const page = read('app/components/book/DetailBody.vue')
+  const setup = read('app/composables/useBookDetailContent.ts')
 
   it('provides the back slot and enables flipping only once the Book is ready', () => {
     expect(page).toMatch(/<UiFlipCover/)
@@ -98,8 +100,8 @@ describe('book page hero flip: loading and book-ready gate', () => {
     expect(page).toMatch(/:label="coverFlipped \? t\('book\.coverFront'\) : t\('book\.coverBack'\)"/)
     expect(page).toMatch(/<BookBackCover[^>]*:book="book"[^>]*:description="description"[^>]*:flipped="coverFlipped"/)
     expect(page).toMatch(/<UiCover[\s\S]*?\btilt\b/)
-    expect(page).toMatch(/watch\(key, \(\) => \(coverFlipped\.value = false\)\)/)
-    expect(page).toMatch(/watch\(book, \(now\) => \{\s*if \(!now\) coverFlipped\.value = false\s*\}\)/)
+    expect(setup).toMatch(/watch\(key, \(\) => \(coverFlipped\.value = false\)\)/)
+    expect(setup).toMatch(/watch\(book, \(now\) => \{\s*if \(!now\) coverFlipped\.value = false\s*\}\)/)
     expect(page).toMatch(/t\('book\.coverBack'\)/)
     expect(page).toMatch(/t\('book\.coverFront'\)/)
     expect(page).not.toMatch(/PROTOTYPE/)
