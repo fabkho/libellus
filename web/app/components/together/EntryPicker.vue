@@ -18,6 +18,7 @@ import { useLibraryStore } from '~/stores/library'
 import { buddyErrorKey } from '~/utils/buddyRead'
 import { entryChoices } from '~/utils/buddySetup'
 import { bookPathOf } from '~/utils/memberProfile'
+import { useBookDetail } from '~/composables/useBookDetail'
 
 const props = defineProps<{ readId: string; book: SocialBook }>()
 const emit = defineEmits<{ done: [] }>()
@@ -26,6 +27,15 @@ const { t } = useI18n()
 const store = useBuddyReadStore()
 const library = useLibraryStore()
 const online = useOnline()
+const bookDetail = useBookDetail()
+/** A real button-styled Book link: the owner-gated sheet, else the normal page (modified clicks stay the browser's). */
+function openBookPage(event: MouseEvent) {
+  const to = bookPath.value
+  if (!to || !bookDetail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
+  const trigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  void bookDetail.openBook(to, { origin: 'standard', trigger })
+}
 
 // The Library is read when she has not opened it yet (she may come straight from a link): the choices wait for it.
 onMounted(() => void library.load({ ifStale: true }))
@@ -110,7 +120,7 @@ function describe(entry: (typeof options.value)[number]): string {
       </label>
     </fieldset>
 
-    <UiButton v-if="!options.length && bookPath" tone="secondary" size="md" :to="bookPath" data-testid="buddyCopy.book">{{ t('together.copy.openBook') }}</UiButton>
+    <UiButton v-if="!options.length && bookPath" tone="secondary" size="md" :to="bookPath" data-testid="buddyCopy.book" @click="openBookPage($event)">{{ t('together.copy.openBook') }}</UiButton>
     <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddyCopy.error">{{ t(buddyErrorKey(error)) }}</p>
     <UiButton block :disabled="busy || !chosen" :offline="!online && chosen !== 'none'" :aria-busy="busy" data-testid="buddyCopy.save" @click="save">{{ t('together.copy.save') }}</UiButton>
     <UiButton v-if="options.length" tone="plain" block :disabled="busy" data-testid="buddyCopy.skip" @click="emit('done')">{{ t('together.copy.skip') }}</UiButton>

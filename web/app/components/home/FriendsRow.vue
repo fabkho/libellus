@@ -37,7 +37,7 @@ const single = computed(() => {
   const book = shown(only.book)
   return !book.manual && !book.unverified ? book : null
 })
-const PressLink = resolveComponent('UiPressLink')
+const BookLink = resolveComponent('BookLink')
 </script>
 
 <template>
@@ -53,9 +53,8 @@ const PressLink = resolveComponent('UiPressLink')
         </div>
         <!-- The row's tap: the sheet of her reads, or the Book of the one read; stretched over the whole row. -->
         <component
-          :is="single ? PressLink : 'button'"
+          :is="single ? BookLink : 'button'"
           v-bind="single ? { to: `/book/${single.id}` } : { type: 'button', 'aria-haspopup': 'dialog' }"
-          v-on="flightOf(single ? `/book/${single.id}` : null)"
           class="stretched flex items-center justify-between gap-sm text-left"
           data-testid="home.friendsRow.open"
           @press="single && books.prefetch(single.id, single)"

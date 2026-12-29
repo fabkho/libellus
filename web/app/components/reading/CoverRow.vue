@@ -33,6 +33,7 @@ const emit = defineEmits<{ press: [id: string] }>()
 
 const { t } = useI18n()
 const PressLink = resolveComponent('UiPressLink')
+const BookLink = resolveComponent('BookLink')
 const shown = (book: RowBook) => shownBook(book, t('book.outsideCatalogue'))
 const target = (book: RowBook) => (props.linkTo ? props.linkTo(book) : book.unverified ? null : bookCardPath(props.token, book.id))
 const size = computed(() => (props.compact ? 'md' : 'lg'))
@@ -46,7 +47,7 @@ const rows = computed(() => props.items.map((item) => ({ item, row: shelfRowOf(s
 <template>
   <ul class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pb-xs" :data-testid="testid">
     <li v-for="{ item, row } in rows" :key="item.book.id" class="shrink-0 snap-start" :class="compact ? 'w-(--size-cover-md)' : 'w-(--size-cover-lg)'">
-      <component :is="target(item.book) ? PressLink : 'span'" :to="target(item.book) ?? undefined" v-on="flightOf(target(item.book))" class="cover-link flex flex-col gap-xs rounded-cover" :data-testid="`${testid}.book`" @press="emit('press', item.book.id)">
+      <component :is="target(item.book) ? (linkTo ? BookLink : PressLink) : 'span'" :to="target(item.book) ?? undefined" v-on="linkTo ? {} : flightOf(target(item.book))" class="cover-link flex flex-col gap-xs rounded-cover" :data-testid="`${testid}.book`" @press="emit('press', item.book.id)">
         <UiCover
           :decorative="!compact"
           :title="row.title"

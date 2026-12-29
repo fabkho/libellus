@@ -124,14 +124,13 @@ const shown = computed(() => rows.value.length > 0)
       <h2 :id="headingId" class="eyebrow">{{ t('member.buddy.title') }}</h2>
       <ul class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl" data-testid="member.buddy.books">
         <li v-for="row in rows" :key="row.book.id" class="w-(--size-cover-md) shrink-0 snap-start">
-          <UiPressLink
+          <BookLink
             :to="row.to"
             class="cover-link block rounded-cover"
             :aria-label="row.label"
             :title="row.label"
             :data-reason="row.reason"
             data-testid="member.buddy.book"
-            v-on="flightOf(row.to)"
             @press="books.prefetch(row.book.id, row.book)"
           >
             <UiCover
@@ -143,7 +142,7 @@ const shown = computed(() => rows.value.length > 0)
               :colors="row.book.coverColors ?? null"
               size="md"
             />
-          </UiPressLink>
+          </BookLink>
         </li>
       </ul>
     </section>

@@ -20,6 +20,7 @@ import { useLibraryStore } from '~/stores/library'
 import { useAvatarStore } from '~/stores/avatar'
 import { useMemberPhotosStore } from '~/stores/memberPhotos'
 import { useNotesStore } from '~/stores/notes'
+import { useBookDetail } from '~/composables/useBookDetail'
 
 definePageMeta({
   layout: 'tabs',
@@ -39,6 +40,15 @@ const library = useLibraryStore()
 const photos = useMemberPhotosStore()
 const avatar = useAvatarStore()
 const online = useOnline()
+const bookDetail = useBookDetail()
+/** The explicit Book CTAs open the owner-gated sheet over Notes; a modified click stays the browser's. */
+function openBookAt(event: MouseEvent) {
+  const to = `/book/${bookId.value}`
+  if (!bookDetail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
+  const trigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  void bookDetail.openBook(to, { origin: 'standard', trigger })
+}
 // Direct, as the other screens that draw a Book from a social answer (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -157,7 +167,7 @@ function back() {
 
     <!-- No Notes for this Book (a Manual book is hers alone), or there is no such Book. -->
     <FriendsNote v-if="missing" heading :title="t('notes.missingTitle')" :text="t('notes.missingText')" data-testid="notes.missing">
-      <UiButton tone="secondary" size="md" :to="`/book/${bookId}`" data-testid="notes.missingBook">{{ t('notes.toBook') }}</UiButton>
+      <UiButton tone="secondary" size="md" :to="`/book/${bookId}`" data-testid="notes.missingBook" @click="openBookAt($event)">{{ t('notes.toBook') }}</UiButton>
     </FriendsNote>
 
     <FriendsNote v-else-if="failed" heading :text="error === 'offline' ? t('notes.offline') : t(noteErrorKey(error!))" data-testid="notes.loadError">
@@ -197,7 +207,7 @@ function back() {
       <template v-if="!room">
         <NotesChapterCount v-if="page.canWrite" :submit="making" />
         <FriendsNote v-else :text="t('notes.page.noChapters')" data-testid="notes.noChapters">
-          <UiButton tone="secondary" size="md" :to="`/book/${bookId}`" data-testid="notes.addToLibrary">{{ t('book.add') }}</UiButton>
+          <UiButton tone="secondary" size="md" :to="`/book/${bookId}`" data-testid="notes.addToLibrary" @click="openBookAt($event)">{{ t('book.add') }}</UiButton>
         </FriendsNote>
       </template>
 

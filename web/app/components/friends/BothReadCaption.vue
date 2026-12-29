@@ -13,7 +13,7 @@ import { bookPathOf } from '~/utils/memberProfile'
 const props = defineProps<{ item: BothRead; card: MemberCard | null; name: string; link?: boolean }>()
 const { t } = useI18n()
 
-const PressLink = resolveComponent('UiPressLink')
+const BookLink = resolveComponent('BookLink')
 /** Where the title leads (`link` only): null for a Manual book or an unverified one, which open nothing. */
 const to = computed(() => (props.link ? bookPathOf(props.item.book) : null))
 const shown = computed(() => shownBook(props.item.book, t('book.outsideCatalogue')))
@@ -45,7 +45,7 @@ onMounted(() => void avatar.load())
         </span>
       </template>
     </div>
-    <component :is="to ? PressLink : 'div'" :to="to ?? undefined" class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen" :class="to && 'pointer-events-auto'">
+    <component :is="to ? BookLink : 'div'" :to="to ?? undefined" :flight="false" class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen" :class="to && 'pointer-events-auto'">
       <p class="book-title line-clamp-2 text-headline text-balance" data-testid="member.bothRead.title">{{ shown.title }}</p>
       <p v-if="shown.authors.length" class="truncate text-subhead text-ink-muted">{{ shown.authors.join(', ') }}</p>
     </component>

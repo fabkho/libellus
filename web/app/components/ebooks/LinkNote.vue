@@ -26,9 +26,9 @@ watch(
         data-testid="ebooks.linkNote"
       >
         <UiIcon name="ebook" :size="15" class="shrink-0 text-ink-faint" />
-        <NuxtLink :to="`/book/${shown.bookId}`" class="min-w-0 truncate text-ink" data-testid="ebooks.linkNoteBook">
+        <BookLink :to="`/book/${shown.bookId}`" :flight="false" class="min-w-0 truncate text-ink" data-testid="ebooks.linkNoteBook">
           {{ t('ebooks.linkedNote', { title: shown.title }) }}
-        </NuxtLink>
+        </BookLink>
         <UiButton v-if="shown.before" tone="plain" size="sm" data-testid="ebooks.linkUndo" @click="ebooks.undoLink()">{{ t('ebooks.undo') }}</UiButton>
       </div>
     </Transition>

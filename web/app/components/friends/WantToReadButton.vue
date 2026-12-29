@@ -76,18 +76,17 @@ async function add() {
     <UiIcon name="bookmarkPlus" :size="18" />
     <span class="sr-only">{{ t('social.wantToRead.label', { title: book.title }) }}<template v-if="offline">. {{ t('common.offline') }}</template></span>
   </button>
-  <UiPressLink
+  <BookLink
     v-else-if="state?.kind === 'have'"
     ref="control"
     :to="`/book/${book.id}`"
-    v-on="flightOf(`/book/${book.id}`)"
     class="icon-action text-ink-faint"
     :data-testid="testid"
     @press="books.prefetch(book.id, book)"
   >
     <UiIcon name="bookmark" :size="18" class="fill-current" />
     <span class="sr-only">{{ t('social.wantToRead.inLabel', { title: book.title, where: t(`social.state.${state.where}`) }) }}</span>
-  </UiPressLink>
+  </BookLink>
   <span v-if="failed && state?.kind === 'add'" class="sr-only" role="alert" :data-testid="`${testid}.error`">{{ t('social.wantToRead.error') }}</span>
   <!-- Mounted from the start, so a screen reader announces what lands in it (a region that arrives with its text is skipped). -->
   <span class="sr-only" role="status" aria-live="polite">{{ said ? t('social.wantToRead.added') : '' }}</span>

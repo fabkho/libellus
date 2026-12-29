@@ -20,6 +20,7 @@ import { numberFormat } from '~/utils/intl'
 import { useBookStore } from '~/stores/book'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
+import { useBookDetail } from '~/composables/useBookDetail'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -51,7 +52,8 @@ const { t, locale } = useI18n()
 const books = useBookStore()
 const library = useLibraryStore()
 const online = useOnline()
-const PressLink = resolveComponent('UiPressLink')
+const bookDetail = useBookDetail()
+const BookLink = resolveComponent('BookLink')
 
 const key = computed(() => workBookKey(props.work))
 /** Her entry as this device knows it now, else as the page was read. */
@@ -112,9 +114,10 @@ function press() {
 
 // "+ Want to read": the edition's Book (the Catalogue's, else what a source says of it), then the Add sheet.
 const opening = ref(false)
-async function want() {
+async function want(event?: MouseEvent) {
   const k = key.value
   if (!k || opening.value) return
+  const trigger = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
   opening.value = true
   try {
     books.seedCover(k, workCover(props.work))
@@ -123,6 +126,7 @@ async function want() {
     const found = books.page(k)
     if (found?.book && !found.entry) library.openAdd(found.book)
     else if (found?.entry) return
+    else if (bookDetail) await bookDetail.openBook(`/book/${k}`, { origin: 'standard', trigger })
     else await navigateTo(`/book/${k}`)
   } finally {
     opening.value = false
@@ -133,9 +137,8 @@ async function want() {
 <template>
   <li class="row flex items-center gap-sm" :data-testid="testid" :data-current="current ? '' : undefined">
     <component
-      :is="key ? PressLink : 'div'"
+      :is="key ? BookLink : 'div'"
       v-bind="key ? { to: `/book/${key}` } : {}"
-      v-on="flightOf(key ? `/book/${key}` : null)"
       class="flex min-w-0 flex-1 items-center gap-inset py-sm"
       :data-testid="key ? `${testid}Link` : undefined"
       :aria-current="current ? 'page' : undefined"
@@ -188,7 +191,7 @@ async function want() {
           :disabled="!online || opening"
           :aria-label="online ? t('author.wantLabel', { title: work.title }) : t('common.offline')"
           :data-testid="`${testid}Want`"
-          @click="want"
+          @click="want($event)"
         >
           <template v-if="online"><UiIcon name="plus" :size="14" bold />{{ t('author.want') }}</template>
           <template v-else><UiIcon name="offline" :size="14" />{{ t('common.offline') }}</template>

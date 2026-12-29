@@ -221,9 +221,8 @@ const empty = computed(
         </div>
         <ul class="flex flex-col">
           <li v-for="{ record, entry, missing } in linkedRows" :key="record.id">
-            <UiPressLink
+            <BookLink
               :to="entry ? `/book/${entry.book.id}` : `/book/${record.bookId}`"
-              v-on="flightOf(entry ? `/book/${entry.book.id}` : `/book/${record.bookId}`)"
               class="flex items-center gap-inset py-sm"
               data-testid="ebooks.linkedRow"
             >
@@ -246,7 +245,7 @@ const empty = computed(
                 </span>
               </span>
               <UiIcon name="chevron" :size="15" bold class="text-ink-ghost" />
-            </UiPressLink>
+            </BookLink>
           </li>
         </ul>
         <p v-if="linkedRows.some((row) => row.missing)" class="mt-xs text-caption text-ink-faint">{{ t('ebooks.missingHint') }}</p>
