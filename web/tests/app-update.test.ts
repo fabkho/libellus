@@ -444,13 +444,17 @@ describe('a lazy chunk gone after a deploy', () => {
       '../app/pages/profile/shelf.vue',
       '../app/pages/friends/[member]/shelf.vue',
       '../app/components/friends/BothRead.vue',
-      '../app/pages/book/[key].vue',
     ]) {
       const source = read(path)
       expect(source, path).toContain('useChunkRecovery()')
       expect(source, path).toMatch(/void recover\(/)
       expect(source, path).toContain("t('common.updateAndRetry')")
     }
+    // The Book page's recovery lives in the shared detail body and its setup.
+    const bookOwner = `${read('../app/components/book/DetailBody.vue')}\n${read('../app/composables/useBookDetailContent.ts')}`
+    expect(bookOwner, 'book detail').toContain('useChunkRecovery()')
+    expect(bookOwner, 'book detail').toMatch(/void recover\(/)
+    expect(bookOwner, 'book detail').toContain("t('common.updateAndRetry')")
     // Sentry's SDK chunk stays non-fatal: its plugin still swallows the import failure, and recovery ignores it.
     expect(read('../app/plugins/sentry.client.ts')).toContain('.catch(() => undefined)')
   })

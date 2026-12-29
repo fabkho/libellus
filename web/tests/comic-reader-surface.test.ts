@@ -1168,7 +1168,7 @@ describe('surface source boundaries and UI invariants', () => {
     expect(ebookVue).toContain("comics.preparing")
     expect(ebookVue).toContain('bookEbook.adding')
     expect(ebookVue).toContain('role="status"')
-    const bookPage = readApp('pages/book/[key].vue')
+    const bookPage = `${readApp('pages/book/[key].vue')}\n${readApp('components/book/DetailBody.vue')}`
     expect(bookPage).toContain('data-testid="book.comicOpening"')
     expect(bookPage).toContain(':data-room="reader.settings.comicTheme"')
     expect(bookPage).toContain(':data-theme="comicLoaderTheme"')
