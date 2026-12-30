@@ -4,21 +4,15 @@ import { ownCopy } from '../utils/ownCoverPath'
 import type { YearFigures } from './stats'
 
 /**
- * Share with friends (issue #171): a member's public reading page and her Book
- * cards. Framework-free, so Vitest drives it in plain Node and a native port
- * copies it 1:1.
+ * Share with friends (issue #171): a member's public reading page and Book cards. Framework-free, so
+ * Vitest drives it in plain Node and a native port copies it 1:1.
  *
- * Her side (signed in): the page is off until she turns it on; on, it has an
- * unguessable address `/r/<token>`; turning it off or a new link kills every
- * address handed out before. She picks its sections and shares single Books as
- * cards (`/r/<token>/book/<book id>`), each with or without her review.
+ * Her side (signed in): page off until turned on; on it has unguessable `/r/<token>`; turning off or a
+ * new link kills older addresses. She picks sections and shares single Book cards, with or without review.
  *
- * The visitor's side (anyone, signed out included): `publicPage` and
- * `publicCard` read what the database publishes for a token
- * (`public_reading_page`, `public_book_card`,
- * supabase/migrations/20261011030000_reading_pages.sql): only the sections she
- * turned on, never her address, notes or highlights. Null is "no such page":
- * a link that was never, or no longer is, the page's.
+ * Visitor side (anyone): `publicPage`/`publicCard` read what database publishes for token
+ * (`public_reading_page`, `public_book_card`, supabase/migrations/20261011030000_reading_pages.sql):
+ * only enabled sections, never her address, notes or highlights. Null = no such page.
  */
 
 /** The page's sections, in the page's order. */

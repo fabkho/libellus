@@ -1,21 +1,7 @@
 <script setup lang="ts">
-// The summary half of the Book's reading progress (components/book/Progress.vue;
-// issues #39, #68; design round #65, direction D): the hairline bar in the lamp
-// colour, the line of words under it ("p. 212 of 480", "45 %", or the not-started
-// line) and the four figures — the page "of 608" (the page count that counts, a
-// tap away from her own total, #60) or, without a page count, the percent read
-// with "Add pages"; how much is done (or left); the pace a day; the days to go.
-// Nothing here edits by itself except the total's own tap, which opens the
-// progress sheet for that total.
-//
-// The bar and the line of words under it are always there, so a read never
-// tracked has the tracked layout's skeleton (issue #81, after #79): its line
-// says "Not started · 224 pages". The figures open in below the line with a
-// fade (UiReveal, the rule is `progressShownOf`), so the first save moves
-// nothing but the fill and the words.
-//
-// The one useReadingDays view is made once by the body (composables/useBookDetailContent.ts)
-// and handed down: this summary and the chart/detail and log never ask a second source.
+// Summary half of Book reading progress (#39, #68, design #65 D; Progress.vue): hairline bar in lamp colour, words line ("p. 212 of 480", "45 %", not-started), four figures (pages "of 608" or percent + "Add pages"; done/left; pace/day; days to go).
+// Only the total's tap edits, opening its progress sheet. Bar/words always present (untracked reads get tracked skeleton #81: "Not started · 224 pages"); figures open below via UiReveal (`progressShownOf`), so first save moves only fill/words.
+// `useReadingDays` view is made once by body (composables/useBookDetailContent.ts) and handed down; summary and chart/detail/log share it.
 import type { LibraryEntry } from '~/data/library'
 import { progressFraction, progressOf } from '~/data/progress'
 import { progressStarted } from '~/data/progressDays'

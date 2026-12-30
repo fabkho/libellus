@@ -6,12 +6,11 @@ import { allPages, PAGE_SIZE, uniqueById } from '@/data/paging'
 import { fakeClient, library, MAX_ROWS, pad } from './support/fakeClient'
 
 /**
- * The 1,000-row cap (perf F4): PostgREST answers at most `max_rows` rows a request and says nothing
- * when it cuts, so a member with more entries than that (a big Goodreads import) silently lost
- * books. Every whole-table read of hers goes through `allPages` (data/paging.ts). Here a client
- * that behaves like the server (it cuts every answer at 1,000 rows, as supabase/config.toml says)
- * holds 2,500 rows and the reads must come back with all of them, in order, from three requests;
- * and a page that fails must not leave a partial list where a whole one was.
+ * The 1,000-row cap (perf F4): PostgREST answers at most `max_rows` and says nothing when it cuts, so
+ * a member with more entries silently lost Books. Every whole-table read of hers goes through
+ * `allPages` (data/paging.ts). A client behaving like the server (cuts answers at 1,000 rows, per
+ * supabase/config.toml) holds 2,500 rows; reads return all in order from three requests, and a failed
+ * page must not leave a partial list where a whole one was.
  */
 
 

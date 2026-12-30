@@ -1,26 +1,19 @@
 /**
- * Cover diagnosis (issue #63): why search results and Change edition rows load
- * their covers slowly and why many show the Placeholder. Not a test — it asks
- * the live APIs. Runs a sample of real queries through the same repositories
- * the app uses (data/search.ts, data/editions.ts), then fetches every cover a
- * row would show, the way the browser would, and records per image:
+ * Cover diagnosis (issue #63): why search results and Change edition rows load covers slowly or show
+ * the Placeholder. Not a test — asks live APIs. Runs real queries through app repositories
+ * (data/search.ts, data/editions.ts), fetches every cover a row would show as the browser would, and
+ * records per image:
  *
- * - which result source the row came from, and which host the cover URL is on;
- * - HTTP status, redirects, bytes, time to headers and to the last byte;
- * - the image's own size, and whether it is a blank stand-in (OpenLibrary's
- *   1 × 1 GIF, a flat colour) or too small to be a cover;
- * - whether an <img> could show it (an image, not an HTML bot page) and whether
- *   it is readable cross-origin (CORS, which the thumbhash probe needs).
+ * - result source and cover host; HTTP status, redirects, bytes, time to headers/last byte;
+ * - image size and whether blank stand-in (OpenLibrary 1×1 GIF, flat colour) or too small;
+ * - whether <img> could show it (image, not HTML bot page) and cross-origin readability (CORS).
  *
- * For OpenLibrary and Apple it also compares the sizes each CDN offers, and for
- * German ISBNs it asks the German National Library (DNB) what a browser gets.
- *
- * The Catalogue is read straight from the local stack's database (the Catalogue
- * rows only, as `search_books` would find them); nothing is written.
+ * For OpenLibrary/Apple also compares CDN sizes; for German ISBNs asks DNB. Catalogue read straight
+ * from local stack database (Catalogue rows only, as `search_books` finds them); nothing written.
  *
  *   cd web && pnpm tsx scripts/cover-diagnosis.ts [--out /tmp/libellus-63] [--lang de]
  *
- * Writes `diagnosis.json` (every image) and `diagnosis.md` (the tables) to --out.
+ * Writes `diagnosis.json` (every image) and `diagnosis.md` (tables) to --out.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

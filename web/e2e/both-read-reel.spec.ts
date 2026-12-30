@@ -118,10 +118,8 @@ test.describe('You both read, in 3D', () => {
       requestAnimationFrame(tick)
     })
     const viewer = await signedIn(page)
-    // A disagreement (the Book she rated far below you: a second line under the figures, which the held box has room for
-    // before her answer is known: it once grew 20 px when it came), covers on all but one Book (a Placeholder among them), and the NEWEST Book, the one the reel opens on, rated by
-    // neither of them: its caption has no pills row, which once made the card 50 px shorter at the first frame than
-    // once the next Book (rated) was in front.
+    // Disagreement (Book she rated far below you: second line under figures; once grew 20 px when answer came), covers on all but one Book (Placeholder),
+    // and newest Book (reel's first) rated by neither: caption has no pills row (once card 50 px shorter at first frame than once next rated Book was in front).
     const friend = await friendWithSharedBooks(viewer, 12, { covers: true, coverless: [1], unrated: [0], disagree: [3] })
     await page.goto(friendPath(friend))
     await expect(page.getByTestId('member.bothRead')).toBeVisible()

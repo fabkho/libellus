@@ -1,18 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 
 /**
- * OpenLibrary's answers, as recorded from its search API on 3 Oct 2026
- * (tests/fixtures/openlibrary), with the reduced field list the app asks for.
- * The search tests and the Playwright flows answer every request to
- * openlibrary.org from here, so no automated test ever calls the live API.
- * Queries without a recording get an empty answer. A work's editions list
- * (`/works/<key>/editions.json`, issue #41) answers from `editions-<key>.json`,
- * recorded the same day and trimmed to the fields the app reads, a page at a
- * time as `limit` and `offset` ask (as OpenLibrary does). An edition record
- * (`/isbn/<isbn>.json`, "My edition isn't listed") answers from
- * `record-isbn-<isbn>.json`, recorded on 7 Oct 2026 (as were *I Am Legend*'s search answer and editions list); one without a recording
- * is OpenLibrary's not-found (an empty body).
- * The Counter-Clock World and combined-query fallback recordings are synthetic.
+ * OpenLibrary answers recorded from its search API on 3 Oct 2026 (tests/fixtures/openlibrary) with
+ * the reduced field list app asks for. Search tests and Playwright flows answer openlibrary.org from
+ * here, so no automated test calls live API; unrecorded queries get empty answer.
+ *
+ * Editions list (`/works/<key>/editions.json`, #41) answers from `editions-<key>.json` (same day,
+ * trimmed to app fields, paged by `limit`/`offset`). ISBN record (`/isbn/<isbn>.json`, "My edition
+ * isn't listed") from `record-isbn-<isbn>.json` recorded 7 Oct 2026 (as were *I Am Legend*'s search
+ * and editions); missing one is OpenLibrary not-found (empty body). Counter-Clock World and
+ * combined-query fallbacks are synthetic.
  */
 const RECORDED_TERMS: Record<string, string> = {
   piranesi: 'piranesi',

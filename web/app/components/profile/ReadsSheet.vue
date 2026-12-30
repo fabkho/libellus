@@ -1,37 +1,7 @@
 <script setup lang="ts">
-// The books behind a column or a star row of the Profile (issue #78): a
-// month's books in the order they ended, or the books rated so, best first.
-// A sheet over the Profile; a row opens its book page (which closes the sheet).
-// Home's "Read in 2026" opens the same sheet for a whole year (HomeTallySheet),
-// with its own test IDs (`testid`) and two slots around the list: `top`, above
-// the rows (the owner's row of that year's Books), and `foot`, under them.
-// A Book opened from it and Back from there: the sheet is open again, as it was
-// left, which `restore` says (`UiSheet`).
-//
-// The one sheet for a list of Books behind a figure (the Profile's, a year in review's, a member's and Home's
-// tally): a header slot (`top`) and a footer (`foot`) around the rows, and the rows in pages. The first 30 are
-// drawn; when the end of the list comes within a screen of the view the next 30 are (a button at the end, "Show
-// 30 more", does the same for whoever the scroll does not reach: VoiceOver, a keyboard, a browser without
-// IntersectionObserver), up to the whole list, so a few hundred reads are never a few hundred rows at once. The
-// rows are all on the device, so there is nothing to wait for (utils/pageRows.ts). Back from a Book comes to the
-// same rows (`restore.shown`) and the same scroll. A list of up to 30 rows is drawn whole, as it always was.
-// `loading` stands in for the rows (never an empty card) while the list is on its way; `empty` says what a list
-// with no Books is, where there is something to say (nothing, by default: Home's sheet may be only its slots).
-//
-// `quickRate` (issue #14, her own unrated sheet only, never a member's): every row carries the quick rating
-// under its text (components/profile/RateRow.vue) and leaves the list once it is rated — its room closes over
-// `standard` while it fades (UiListMotion, docs/MOTION.md "Move only what changed"; with Reduce Motion the list
-// simply changes), and the figures behind the sheet follow at once (`stats.rated`). The Rating is written through
-// the Book page's own path (`history.rateSession` → `update_session`, offline into the outbox like every Rating).
-// Right after one, a pill at the foot offers Undo for 5 s, as Home's card offers it (ReadingCard.vue); rated the
-// last of them away and the sheet says so (`profile.sheet.emptyRated`).
-//
-// `quickTotal` (issue #60, her own pagesMissing sheet only, never a member's): every row carries a small
-// number field holding the page count that read has, and what she types there is her own count for it —
-// the override only (`library_entries.page_count_override`, never the edition's `books.page_count` and
-// never recorded progress), through `stats.setTotal` and the same outbox as every other write. The read
-// leaves the list and the "N without a count" line behind the sheet decrements at once; an emptied field
-// clears the override back to the edition's count.
+// One sheet for a list of Books behind a figure (Profile month/star, year in review, Home tally, member; #60/#14/#78): `top`/`foot` slots, first 30 rows drawn, next 30 near view or "Show 30 more" up to whole list, rows on device (utils/pageRows.ts), `restore` rows/scroll on return.
+// `loading` shows placeholder rows (never empty card); `empty` custom or nothing; Home tally passes its own `testid` and slots. `quickRate` (own unrated only): quick rating per row (RateRow.vue), row leaves via UiListMotion `standard` (docs/MOTION.md; Reduce Motion changes), figures follow (`stats.rated`) through `history.rateSession`→`update_session` (outbox offline), 5 s foot Undo pill (empty says `profile.sheet.emptyRated`).
+// `quickTotal` (own pagesMissing only): per-row page-count field sets only override (`library_entries.page_count_override`, never `books.page_count` or progress) through `stats.setTotal` and outbox; row leaves and "N without a count" decrements; empty clears override to edition count.
 import type { StatsRead } from '~/data/stats'
 import type { SheetRestore } from '#layers/ui/app/utils/sheetRestore'
 import { moreRows, nextPage, openingRows } from '~/utils/pageRows'

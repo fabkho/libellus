@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// Edit a read (issue #11; the Edit link on the book page's history): the same
-// rows as creating it — the day rows, the rating control, the review box —
-// filled with what the read has, and which of them show follows from how it
-// ended. Still being read: the start day. Finished: start (optional: a read
-// logged later may have none), end, Rating and review, all as when finishing.
-// Not finished: start, the day it stopped and the reason. Days are never in
-// the future, the end never before the start. Save is the one action; Delete
-// this read asks first (UiConfirm) and, if it was the only read, the Book goes
-// back to Want to read. A failure stays in the sheet with its reason and Save
-// tries again.
+// Edit a read (#11; history's Edit link): same rows as creating one, filled with existing values; fields follow outcome (reading: start; finished: optional start, end, Rating, review; not finished: start, stop day, reason).
+// Days never future, end never before start. Save is the one action; Delete asks first (UiConfirm) and returns the Book to Want to read if it was the only read.
+// A failure stays in the sheet with its reason and Save retries.
 import { ABANDON_REASON_MAX_LENGTH, REVIEW_MAX_LENGTH } from '~/data/library'
 import { PAGE_CEILING, ownTotal, pageCountOf } from '~/data/progress'
 import { useHistoryStore } from '~/stores/history'
@@ -42,17 +35,9 @@ watch(
 const entry = computed(() => target.value?.entry ?? null)
 const outcome = computed(() => target.value?.session.outcome ?? null)
 
-// ---------------------------------------------------- Her own page count (issue #60)
-//
-// A finished read's count is hers to correct here as its dates are: the count that counts for the entry
-// (`pageCountOf`: her override, else the edition's) fills the field, so the sheet opens on "144" and she
-// edits it. It is NOT the shared edition's (`books.page_count` is never written) and it is NOT part of
-// `SessionEdit`: `update_session` has no page count, so an edit that changes it makes a second call,
-// `stats.setTotal` → `set_read_total`, once the read's own edit has landed. Empty is no override, which
-// the database stores as the edition's count again. An abandoned read has no total to speak of and an
-// open one sets it through Update progress, so the field is the finished read's.
-// The field's text, always: a `type="number"` input hands its model a number (Vue casts it), and what the
-// sheet compares and sends is the text as typed.
+// Her own page count (#60): finished reads only; pageCountOf fills the field (her override, else edition's); never writes books.page_count.
+// Not in SessionEdit (`update_session` has no count): a changed count makes a second call `stats.setTotal` → `set_read_total` after the edit; empty clears the override.
+// Field stays text: a `type="number"` input casts its model to number, so compare/send the typed string.
 const pageCountText = ref('')
 function typedPageCount(value: string | number | null | undefined) {
   pageCountText.value = value === null || value === undefined ? '' : String(value)

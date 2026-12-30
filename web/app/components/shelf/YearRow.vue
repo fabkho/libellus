@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// A year in review's Books as Regal's row (#23), every member's own
-// (stores/shelf.ts): the Books of her shelf finished that year, from January at the left, a sheet and the month between
-// months, in a card under the months. The row scrolls sideways and lets the
-// page scroll on; a Book tapped breaks out to the whole screen (ShelfRow).
-// Show all opens that year's Stack full screen (`/profile/shelf?year=`, #214).
-// Before the library file has come (no Books yet) it stands without its
-// count, the card its plain surface, as the Profile's does.
+// A year in review's Books as Regal's row (#23), every member's own (stores/shelf.ts): shelf Books finished that year from January left, with sheet/month separators in a card under months.
+// Scrolls sideways while page scrolls; tapped Book breaks out full screen (ShelfRow); Show all opens that year's Stack (`/profile/shelf?year=`, #214).
+// Before the library file comes it stands without count and with plain surface, like Profile's.
 import type { ShelfBook } from '~/data/shelf'
 
 defineProps<{ year: number; books: readonly ShelfBook[] }>()

@@ -4,12 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The app's own components, composables and utils keep winning over the shared UI base's of the same name
- * (ui.config.ts; the base's README, "Duplicate resolution"). Nuxt
- * decides, and it has got this wrong before (a layer's composable beat the project's in 4.4.0 and 4.4.2,
- * nuxt/nuxt#34838), so what it resolved is read back from the files it writes
- * (`.nuxt/imports.d.ts`, `.nuxt/components.d.ts`) after `nuxt prepare` (the `postinstall` step; with the same `UI_LAYER` as the run, if one is set). Skipped
- * only while the files hold no trace of the base (a `.nuxt` made before it was extended).
+ * App's own components, composables and utils keep winning over shared UI base's same name (ui.config.ts;
+ * base README "Duplicate resolution"). Nuxt decides and has got this wrong before (layer composable beat
+ * project's in 4.4.0/4.4.2, nuxt/nuxt#34838), so what it resolved is read back from `.nuxt/imports.d.ts`
+ * and `.nuxt/components.d.ts` after `nuxt prepare` (`postinstall`; same `UI_LAYER` as run if set).
+ * Skipped only while files hold no trace of base (`.nuxt` made before layer was extended).
  */
 
 const web = fileURLToPath(new URL('..', import.meta.url))

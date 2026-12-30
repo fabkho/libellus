@@ -1,22 +1,14 @@
 /**
- * Each tab keeps its place, as on iOS: Home and Library remember how far down
- * they were when the member left them, and going back to the tab lands there
- * again — from the tab bar, the search palette's tabs or a link. Every page of
- * the signed-in shell keeps its place the same way, so Back from a subpage
- * (the Profile's People, a member's page) lands where she left that page too:
- * what she left by pushing a page on top of it, the browser never saved, the
- * app remembers instead. Back and forward still use the place the browser
- * saved for that history entry when it has one, and a page entered from
- * outside the signed-in shell (the way in after a sign-out) starts at the
- * top. On a Back to a page that is not a tab root, the app's own remembered
- * place wins over the browser's save: a page that re-renders between the tap
- * and the push (a row appearing above, on a slow device) can leave the
- * browser's push-time save shrunk, and the member would land well above where
- * she left the page. Written when a navigation leaves a page of the shell
- * (ShellTabBar's router hook, while the old page is still in the document; the
- * router's scroll behaviour runs too late to read its scroll), read by the router's
- * scroll behaviour (app/router.options.ts). Framework-free, so the rule is
- * tested on its own (tests/tab-places.test.ts).
+ * Each tab keeps its place, as on iOS: Home and Library remember how far down they were, and
+ * returning lands there (tab bar, search palette tabs or link). Every shell page keeps its place too,
+ * so Back from a subpage lands where she left even though the browser did not save it. Back/forward
+ * still use the browser's saved place when it has one; entering from outside the shell starts at top.
+ *
+ * On Back to a non-tab-root page, the app's remembered place wins over the browser's push-time save
+ * (a page re-rendering between tap and push can shrink the browser's save and land well above).
+ * Written when a navigation leaves a shell page (ShellTabBar's router hook, while old page is still in
+ * document; router scroll behaviour runs too late), read by app/router.options.ts scrollBehaviour.
+ * Framework-free, rule tested on its own (tests/tab-places.test.ts).
  */
 
 /**

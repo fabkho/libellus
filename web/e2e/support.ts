@@ -449,10 +449,8 @@ export async function expectAccessible(page: Page, where: string) {
 }
 
 async function scan(page: Page, where: string) {
-  // Lists fade in over `standard` after they have their room; axe reads colours as drawn. Endless
-  // animations (a caret, the loading shimmer) never finish and are not waited for.
-  // Until none is left, not only the first lot: under Reduce Motion a transition that declares its
-  // properties takes 1 ms, and a switched theme's colours go down through Regal's panels a level a frame.
+  // Lists fade in over `standard` once they have room; axe reads colours as drawn. Endless animations (caret, loading shimmer) never finish and are not waited for.
+  // Wait until none is left, not just the first lot: under Reduce Motion a transition declaring properties takes 1 ms, and a switched theme's colours cascade through Regal panels a level per frame.
   await page.evaluate(async () => {
     const running = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
     for (let round = 0; round < 100 && running().length; round++) {

@@ -5,21 +5,9 @@ let wallWarm = false
 </script>
 
 <script setup lang="ts">
-// The way in (sign in, sign up, verify): a shelf in the dark with a lamp over
-// it, the mark rising above the wordmark, then the screen's form (default slot)
-// and its way out to the other screen (slot `footer`). The shelf is a wall of
-// real covers (see wall.ts), tilted and veiled; each stands on a cloth-coloured board that
-// shows from the first frame, until its image arrives, or instead of it when the image fails.
-//
-// The covers are decoration (aria-hidden), and on a phone they were the screen's largest contentful
-// paint, 5.6 s against 2.2 s without them (docs/perf/final-round.md, finding 1): twenty requests, a
-// megabyte, in front of the form. So they are not part of the first paint: the boards are, and the
-// covers are mounted once the form has been painted and the browser is idle (`afterPaint`), asked for
-// at low priority, and fade in over their board when they arrive (WallCover.vue, which draws each on a
-// canvas so a cover is never the LCP element; docs/MOTION.md, Sign-in wall).
-// They are asked for at the size they are drawn (`lg`, 240 × 360 for an 82 px slot), not the 600 × 900
-// the data holds. Only three rows: the fourth lies under a veil that is opaque from 48 % down
-// (it showed 0–2 % of a cover on a phone, ≤ 6 % on the tallest desktop; docs/covers.md).
+// Sign in/up/verify: shelf of cloth boards and wall of real covers (wall.ts), then the form (default slot) and `footer` slot.
+// Covers are decorative and deferred: boards paint first, covers mount after `afterPaint` at low priority and fade in (WallCover.vue canvas, never the LCP element; docs/MOTION.md "Sign-in wall").
+// Covers requested `lg` (240 × 360), only three rows (fourth under veil); docs/perf/final-round.md finding 1, docs/covers.md.
 import { WALL_COVERS } from './wall'
 
 defineProps<{ screen: string }>()

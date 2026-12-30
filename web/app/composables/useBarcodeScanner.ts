@@ -4,23 +4,15 @@ import { createNativeReader, nativeCanReadBooks, type NativeDetectorClass } from
 import { createBrowserWasmReader, wasmReaderAvailable } from '~/utils/barcodeWasm'
 
 /**
- * The camera behind the barcode scanner (issue #92).
+ * The camera behind the barcode scanner (issue #92): two readers behind `BarcodeReader`,
+ * the browser's `BarcodeDetector` where it reads EAN-13 (Chrome on Android), otherwise a
+ * WebAssembly decoder (iOS Safari/installed iOS app, Firefox) fetched when the scanner opens.
+ * `useBarcodeSupport` gates the camera button after `getUserMedia` + a reader; without it
+ * (old browser, insecure page) it never shows.
  *
- * Two readers behind one interface (`BarcodeReader`): the browser's own
- * `BarcodeDetector` where it reads EAN-13 (Chrome on Android), otherwise a
- * WebAssembly decoder (iOS Safari and the installed iOS app, Firefox), fetched
- * only when the scanner opens. `useBarcodeSupport`: whether the camera button
- * shows — a camera API and one of the two readers. Without a camera (no
- * `getUserMedia`: an old browser, an insecure page) it never shows.
- *
- * `useBarcodeScanner`: the back camera into a `<video>`, a detection loop
- * (utils/barcode.ts) over it, a torch where the track has one (not on iOS).
- * `start()` asks for the camera and says what happened in `state`:
- * asking (the permission prompt is up, or the decoder is loading) → scanning ·
- * denied (the member said no, or the site may not use it) · none (no camera, or
- * one that will not start, or the decoder could not be fetched).
- * `stop()` stops every track, so the camera light goes off; it is safe to call
- * any time, also while the permission prompt is still up.
+ * `useBarcodeScanner`: back camera into `<video>`, detection loop (utils/barcode.ts), torch
+ * where the track has one (not iOS). `start()` reports in `state`: asking (prompt up or decoder
+ * loading) → scanning · denied · none. `stop()` stops every track; safe to call any time.
  */
 
 function nativeClass(): NativeDetectorClass | null {

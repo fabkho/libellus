@@ -1,22 +1,18 @@
 /**
- * Potential buddy reads on a friend's profile (docs/parity.md, "Potential buddy reads"): Books she and this friend could read together,
- * worked out on her phone from what she may already see (her own Library, her active buddy reads, and what the friend's profile
- * shows her under the friend's switches). Nothing is asked of the database for it, so nothing can show her more of the friend than her
- * page does: a list the friend hides arrives as `null` and contributes nothing. Pure: no Vue, no i18n, no Supabase; the screen words
- * the reasons, and a native port copies it 1:1.
+ * Potential buddy reads on a friend's profile (docs/parity.md, "Potential buddy reads"): Books she
+ * and this friend could read together, computed on her phone from what she may already see (her
+ * Library, active buddy reads, friend's visible profile). Nothing is asked of the database, so hidden
+ * lists arrive `null` and contribute nothing. Pure: no Vue/i18n/Supabase; screen words reasons.
  *
- * Ranked, strongest first, at most `SUGGESTIONS_MAX`:
- *  1. `both_want`: on both want-to-read lists;
- *  2. `you_reading` / `they_reading`: on one's want-to-read while the other is reading it;
- *  3. `author_yours` / `author_theirs`: a Book on one side's want-to-read or reading, by an author the other one has finished (hers
- *     from her Library, the friend's from the finished Books her profile shows). Authors only: the friend's genres are not on her
- *     profile, so a genre match would need a new reading of her.
- * Within a rank, the order of the lists (newest first). There is no rank for a shared Collection: a Collection is its owner's alone
- * (`private.social_*` never lets one out), so nothing of the friend's could be compared.
+ * Ranked strongest first, at most `SUGGESTIONS_MAX`: 1. `both_want` (on both want-to-read lists);
+ * 2. `you_reading`/`they_reading` (one's want-to-read while the other reads it); 3. `author_yours`/
+ * `author_theirs` (Book on one's want-to-read/reading by an author the other finished; authors only —
+ * friend's genres are not on her profile). Within rank: newest first. No shared-Collection rank
+ * (`private.social_*` never shares one).
  *
- * Never suggested: a Book either has finished or put down (as far as the friend shows it), one of her active buddy reads (or an
- * invitation she has waiting), a Manual book (it is not in the Catalogue, so it cannot be shared) or one the server check could not confirm.
- * The same Book in another edition counts as the same (id, else title and first author).
+ * Never: a Book either finished/put down (as friend shows), one of her active buddy reads (or
+ * invitation), a Manual book (not in Catalogue), or one server check could not confirm. Same Book in
+ * another edition counts as same (id, else title + first author).
  */
 
 /** The most covers the section draws. */

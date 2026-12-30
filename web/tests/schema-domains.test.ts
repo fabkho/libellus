@@ -8,14 +8,9 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
   return value as NonNullable<T>
 }
 
-// The domain grouping of the schema snapshot (supabase/schema-snapshot/functions/<domain>/).
-//
-// scripts/schema-snapshot/snapshot.sql has to stay one self-contained file (the release's drift
-// check hands it to `supabase db query --remote --read-only`, which reads that file and nothing
-// beside it), so the list of functions-to-domains is inlined there;
-// scripts/schema-snapshot/domains.json is the source of truth a person or an agent edits. This
-// test is the seam: the two must stay equal, and the committed snapshot must have exactly one
-// folder per domain named in them.
+// Domain grouping of schema snapshot (supabase/schema-snapshot/functions/<domain>/).
+// scripts/schema-snapshot/snapshot.sql must stay one self-contained file (release drift check passes it to `supabase db query --remote --read-only`), so functions-to-domains is inlined there; scripts/schema-snapshot/domains.json is source of truth.
+// This test is the seam: both must stay equal, and committed snapshot must have exactly one folder per named domain.
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const sql = readFileSync(join(repo, 'scripts/schema-snapshot/snapshot.sql'), 'utf8')
 const rawDomains = readFileSync(join(repo, 'scripts/schema-snapshot/domains.json'), 'utf8')

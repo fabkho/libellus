@@ -1,13 +1,6 @@
 <script setup lang="ts">
-// A row of the social screens while its list loads (docs/MOTION.md, Loading), at the height of the
-// row that will take its place:
-//  - `feed`   a feed entry (FriendsFeedRow): its `sm` cover, then three lines beside it, the avatar and name,
-//             the title and the authors, at the row's own padding, spacing and line heights (a row with a review, or
-//             a title of two lines, is taller: nothing here can know);
-//  - `person` a People row (FriendsPersonRow): the avatar and the name;
-//  - `day`    the eyebrow of a day's section.
-// `wave` is its place in the loading wave. Hidden from assistive tech: there is nothing to read yet
-// (the list around it says `aria-busy`).
+// Social-row placeholder while a list loads (docs/MOTION.md, Loading) at the coming row's height: `feed` (sm cover, avatar/name/title/authors, row padding/line heights), `person` (avatar/name), `day` (day eyebrow).
+// `wave` is its place in the loading wave; hidden from assistive tech (list says `aria-busy`).
 withDefaults(defineProps<{ kind: 'feed' | 'person' | 'day'; wave?: number }>(), { wave: 0 })
 </script>
 

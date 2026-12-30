@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// One Library entry in a list (D's library-want and library-finished rows):
-// small cover, serif title, author, and a mono meta line — when it was added
-// (Want to read), or its Rating and the day it was finished (Finished; "Not
-// rated" when there is none; no year, the list is grouped by it). A Book whose
-// latest read was abandoned is dimmed (D's `dnf` row) and says "Not finished"
-// The row's link is the book sheet's first opt-in path (components/book/Link.vue):
-// the Book opens in the shell's sheet for an eligible member, the normal page
-// otherwise (and for every non-opt-in member). A Book whose ebook is on this device has a quiet
-// mark beside its author (#131, EbooksMark). Where the Book has a linked
-// author (#167) the name is underlined like a link and a tap on it (the name
-// itself, not the row's width) opens the author's page (UiPressLink's
-// `data-press-to`); the rest of the row opens the Book.
+// One Library entry row (D's library-want/finished): small cover, serif title, author, mono meta line (added date, or Rating + finish day; "Not rated", no year).
+// Abandoned latest read dimmed, says "Not finished". Link uses book-sheet first opt-in path (book/Link.vue); eligible members get shell sheet, others normal page. Device ebook shows EbooksMark (#131).
+// Linked author (#167) name underlined and taps to author page (UiPressLink `data-press-to`); rest of row opens Book.
 import type { LibraryEntry } from '~/data/library'
 import { useAuthorsStore } from '~/stores/authors'
 import { useBookStore } from '~/stores/book'

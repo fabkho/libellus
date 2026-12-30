@@ -1,29 +1,15 @@
 /**
  * WebKit's uncaught error for a read it refused itself, and which refusals are this app's own
- * (`noPageErrors` in e2e/fixtures.ts). WebKit's words are "Fetch API cannot load <url> due to access
- * control checks."; they read like CORS and are not: WebKit labels every request that fails
- * synchronously as an access-control error, and the ones it refuses that way in these flows are the
- * app's own reads — a read the page still had in flight when its document went (a navigation, a
- * reload, the page closing), and the reads the flow itself cut off (the offline flows'
- * `context.setOffline`, a `route.abort`). The app catches those promises (a look that learns nothing
- * is not a failure), and Playwright still reports each as a `pageerror`, so nothing a member sees is
- * broken and the flow did nothing wrong.
+ * (`noPageErrors` in e2e/fixtures.ts). Its wording ("Fetch API cannot load <url> due to access
+ * control checks.") looks like CORS but is not: WebKit labels every synchronously failed request that
+ * way; here these are the app's own reads still in flight when the document went (navigation, reload,
+ * close) or cut off by the flow (`setOffline`, `route.abort`). Promises caught; Playwright still reports a pageerror, but nothing a member sees is broken.
  *
- * Excused only as narrowly as that is true: the wording exactly, and an address of this app itself —
- * the origin the build `e2e/serve.mjs` serves and the local stack it reads (20 October 2026: run
- * 39476741420, `latest.json` on localhost:4327 and the Library's own reads on 127.0.0.1:55321; run
- * 39480808919, `/auth/v1/health`, `/rest/v1/library_entries`, `import_jobs`, `accounts` and
- * `reading_sessions`). Those two origins never have a real CORS failure in these flows: the app's own
- * files are same-origin, and the stack answers every read with `access-control-allow-origin`. A read
- * of another host (the recordings' Apple or a CDN: the origin a CORS refusal really names) is never
- * excused, nor is any other wording.
- *
- * When it happens is not part of the decision. WebKit refuses these reads at a navigation, at a
- * reload, at a close, at an offline toggle and at a route's `abort`, and the two-second window around
- * a navigation or a close that this replaces (`isRefusalOfTheLeavingPage`) did not cover the refusals
- * of run 39480808919: that run failed on them, with the window in place.
- *
- * Framework-free on purpose: `tests/refused-read.test.ts` proves both sides of it in Node.
+ * Excused only as narrowly as true: exact wording and an address of this app itself — build origin
+ * `e2e/serve.mjs` serves and local stack it reads (runs 39476741420/39480808919: localhost:4327,
+ * 127.0.0.1:55321, `/auth/v1/health`, `/rest/v1/library_entries`, `import_jobs`, `accounts`, `reading_sessions`); other hosts and wordings never excused.
+ * Timing is not part of the decision: WebKit refuses at navigation/reload/close/offline toggle/abort (`isRefusalOfTheLeavingPage`'s 2 s window missed run 39480808919).
+ * Framework-free: tests/refused-read.test.ts proves both sides in Node.
  */
 
 /** WebKit's refusal, verbatim: the whole line is these words around the address it refused. */

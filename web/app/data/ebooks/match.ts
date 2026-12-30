@@ -6,17 +6,12 @@ import type { EpubMetadata } from './epub'
 /**
  * Which Book in the member's Library an ebook file is (issue #131). In order:
  *
- * 1. **ISBN**: an ISBN the file carries is the ISBN of a Library entry's Book
- *    (its ISBN-13, or its ISBN-10 converted). One entry → linked.
- * 2. **Title and first author**: the titles are the same as matching reads them
- *    (accents, case and punctuation aside), whole or without their subtitles
- *    ("Moby Dick; Or, The Whale" is "Moby-Dick"), and the Book's first author is
- *    one of the file's (the same surname, or every word of one name in the
- *    other: "Lev Tolstoy" and "Leo Tolstoy", "J. R. R. Tolkien" and "Tolkien").
- *    One entry → linked.
- * 3. **Ambiguous**: more than one entry fits, or a title fits without the
- *    author → the member picks from those entries (a sheet with their covers).
- * 4. **None** → the file waits in *Unlinked ebooks*.
+ * 1. **ISBN**: the file's ISBN matches a Library entry's Book (ISBN-13, or ISBN-10 converted) → linked.
+ * 2. **Title and first author**: titles match as reads do (accents/case/punctuation aside, whole or
+ *    without subtitles) and the Book's first author is one of the file's (same surname, or every word
+ *    of one name in the other, "Lev Tolstoy" ≈ "Leo Tolstoy") → linked.
+ * 3. **Ambiguous**: several entries fit, or the title fits without the author → member picks.
+ * 4. **None** → file waits in *Unlinked ebooks*.
  *
  * Framework-free and pure: Vitest drives it with plain entries.
  */

@@ -1,24 +1,18 @@
 /**
- * Real-device check of the barcode scanner (#92): Chrome on the Android emulator,
- * driven over adb and the Chrome DevTools protocol (docs/TESTING.md). Not part
- * of CI and not a Playwright test.
+ * Real-device check of the barcode scanner (#92): Chrome on Android emulator, adb + Chrome DevTools
+ * protocol (docs/TESTING.md). Not CI or Playwright.
  *
  *   pnpm tsx e2e/android/scan.ts --base http://localhost:3102 --out /tmp/libellus-92 --serial emulator-5554
  *
- * What is real: Chrome's own `BarcodeDetector` (it must report `ean_13`, or the
- * camera button is rightly hidden), the camera permission prompt, `getUserMedia`
- * and the emulator's camera (`hw.camera.back=emulated`: a moving test scene, no
- * barcode in it), real taps. The emulator's camera cannot be pointed at a book,
- * so the barcode comes in two other ways, both through Chrome's real detector:
- *   1. a still image of an EAN-13 (drawn in the page from the bars' encoding)
- *      handed to `BarcodeDetector.detect()` directly: what the detector reads;
- *   2. the scanner's own pipeline fed by a `getUserMedia` stood in for by a
- *      canvas stream that shows that image: the real <video>, the real detector
- *      loop, the haptic tick, the lookup and the navigation to the book page.
- * The camera permission is granted by hand the first time (the script stops and
- * says so, or taps "Allow while visiting the site" with --allow).
+ * Real: Chrome's `BarcodeDetector` (must report `ean_13` or camera button is rightly hidden), camera
+ * permission prompt, `getUserMedia`, emulated back camera (moving test scene, no barcode), real taps.
  *
- * The first run signs a fresh test member up (address on the test domain).
+ * Emulator camera cannot point at a book, so barcode comes two ways through the real detector:
+ * 1. still EAN-13 drawn in page handed to `BarcodeDetector.detect()`; 2. scanner pipeline fed by canvas
+ * `getUserMedia` stream showing that image: real video, detector loop, haptic tick, lookup, Book page.
+ *
+ * Camera permission must be granted by hand first (script stops and says so, or taps "Allow while
+ * visiting the site" with --allow). First run signs a fresh test member up on the test domain.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'

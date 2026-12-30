@@ -7,16 +7,11 @@ import { test } from './fixtures'
 import { recordedApple, signedIn, untilStill } from './support'
 
 /**
- * Reading progress (#39, #60; the Update progress sheet of #68, direction D): a
- * member starts a book and sets page 120 on the wheel with + / −, the keyboard
- * and typing; Home's card shows it, Update opens the sheet, a drag turns the
- * wheel, the save offers "+5" and Undo for 5 s; Finish in the sheet saves and
- * finishes. The core loop's update-progress step; the rest (the last page, a book
- * without a page count, her own total, the days) is tests/progress.test.ts and
- * tests/progress-days.test.ts. The Library is the real local stack; the Books are
- * made through the repository so they have the page counts the recorded Apple
- * answers lack. With docs/parity.md this is the behavioural reference for
- * progress.
+ * Reading progress (#39, #60; Update progress sheet #68, direction D): member starts a book and sets
+ * page 120 on wheel with +/−, keyboard and typing; Home card shows it, Update opens sheet, drag turns
+ * wheel, save offers "+5" and 5 s Undo, Finish saves and finishes. Core update-progress loop; last
+ * page, no page count, own total and days live in tests/progress.test.ts + progress-days.test.ts. Library
+ * is real local stack; Books made via repository to have page counts missing from recordings. Reference: docs/parity.md.
  */
 
 test.beforeEach(async ({ page }) => {

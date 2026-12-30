@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// A year's four figures (issue #78, A's grid): Books (with the re-reads and
-// the DNF under it), Pages (with the reads without a count, or the pages a
-// book; a dash when no Book has a count, never "0": utils/pagesFigure.ts), the Average Rating (with the ones not rated yet) and the Days a book
-// (the median from start to finish). Between hairlines, two by two. The reads
-// without a count and the ones not rated yet are buttons where a page can open
-// their sheets (the Profile, a year in review and a member's figures, #14;
-// `still` on a reading page, #171, whose visitor has none). While the record
-// loads (`figures` null) the grid stands as it
-// will be, its labels in place and a placeholder in the wave where each figure
-// goes; the figures arrive into it (docs/MOTION.md, Loading).
+// A year's four figures (issue #78): Books (re-reads, DNF), Pages (reads/counts; dash when no count, never "0": utils/pagesFigure.ts), Average Rating (unrated included), Days a book (median start→finish); two by two between hairlines.
+// Uncounted/unrated counts are buttons to sheets where available (Profile, year in review, member figures #14; `still` on reading page #171).
+// While record loads (`figures` null), labels stay and placeholders sit in loading wave, figures arrive into it (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = withDefaults(

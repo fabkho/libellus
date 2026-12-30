@@ -1,24 +1,7 @@
 <script setup lang="ts">
-// The Book detail sheet (docs/plans/book-detail-sheet-implementation.md, N1
-// host, V1 cover-light): full-height `UiSheet` host for the shared
-// `BookDetailBody`, mounted lazily by the shell controller
-// (composables/useBookDetail.ts, layouts/tabs.vue). V1 adds the 2D Cover light
-// shell: the cover-derived atmosphere behind the hero, the glass header at rest
-// turning opaque and compact once the hero title has cleared the bar (the
-// sentinel observer), the raised reading/About cards and quiet activity cards.
-// No 3D flight/M2, no horizontal pager/listeners, no nested reader extraction
-// (L1) and no rollout change.
-//
-// Props `request: BookOpen` and `open: boolean`; emits `update:open(false)`,
-// `afterLeave` and `replaceKey(key)`. The sheet owns the base `UiSheet`
-// presentation (standard fixed header, close ✕, `+` Add to collection and `⋯`
-// Options from the body's exposed commands), the layer address
-// (`layerHref=request.href`, validated by the base history owner), and keeps the
-// request/body until the sheet has fully left. It mounts closed and opens after
-// mount (`useOpenOnMount`), so the lazy component never misses the layer/focus
-// watchers. The body is keyed by the request id: an edition change replaces the
-// address of the same request without remounting the body; a different Book
-// gets a fresh request and body.
+// Book detail sheet host (docs/plans/book-detail-sheet-implementation.md N1/V1 cover-light): full-height UiSheet for shared BookDetailBody, lazy via useBookDetail.ts/layouts/tabs.vue.
+// Cover-light shell (cover-derived atmosphere, glass header compacting once hero clears bar, raised cards; no 3D flight/pager/L1 rollout). Props `request: BookOpen`, `open`; emits `update:open(false)`, `afterLeave`, `replaceKey(key)`.
+// Owns base presentation/layer address, keeps request/body until fully left; mounts closed then opens (`useOpenOnMount`); body keyed by request id (edition change keeps address, different Book remounts).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'

@@ -3,22 +3,16 @@ import type { BothRead, SocialBook } from './socialShapes'
 import { ownCopy } from '../utils/ownCoverPath'
 
 /**
- * The device's copy of "You both read" (docs/plans/shared-books-slideshow.md): the last answer of `both_read` for each
- * friend, so her section is drawn at once on a return visit while a fresh answer is read in the background. The same
- * pattern as the feed's copy (`data/feed.ts`): under `libellus.`, so signing out clears it with the rest
- * (`data/localData.ts`); a copy is only read back for the member who saved it, never older than `BOTH_READ_KEEP_DAYS`,
- * and of this version's shape (an older one reads as none, never misread).
+ * The device's copy of "You both read" (docs/plans/shared-books-slideshow.md): last `both_read`
+ * answer per friend, drawn at once on return while a fresh answer loads (feed-copy pattern, under
+ * `libellus.` so sign-out clears it; only read back for the same member, max BOTH_READ_KEEP_DAYS,
+ * current shape only).
  *
- * **What is kept is a whitelist**, as what reaches Regal is (`data/bothReadReel.ts`): for a Book its id, title, authors,
- * year, cover address, the key and widths of our stored copy, thumbhash and colours, and the two flags the app needs to draw and open it (`manual`,
- * `unverified`); for each side the rating and the day. `saveBothRead` builds every record from those keys alone, so a
- * field the answer may carry one day (a review, a blurb, her address) is never written, and `readBothRead` rebuilds the
- * same way from what it reads (a foreign or torn value is as good as none). Bounded: at most `BOTH_READ_FRIENDS` friends
- * (the least recently saved go first) and `BOTH_READ_BOOKS` Books each (the newest of an answer longer than that:
- * the screen shows the copy at once, and the fresh answer, all of it, replaces it as it comes). An answer equal to the
- * copy is not written again (the storage is touched at most once a day for it, to keep the copy's age). The copy goes when she turns her
- * finished section off, closes her profile, or the relation ends (the store says so: `forgetBothRead`).
- * Framework-free.
+ * Strict whitelist (as data/bothReadReel.ts): Book id/title/authors/year/cover address/stored-copy
+ * keys+widths/thumbhash/colours/`manual`/`unverified`; each side's rating and day. `saveBothRead` and
+ * `readBothRead` rebuild only these (foreign/torn = none); bounded to BOTH_READ_FRIENDS (LRU) and
+ * BOTH_READ_BOOKS newest; identical answer not rewritten (at most one storage touch/day); removed on
+ * section off, profile close or relation end (`forgetBothRead`). Framework-free.
  */
 
 /** Bumped when the shape changes. */

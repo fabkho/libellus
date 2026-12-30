@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The room's ⋯ (docs/plans/buddy-read-shared.md part B, 3): "Where are you?" for everybody, and for the host "Finish this buddy read"
-// (threads stay writable, the link and invitations stop) and "Archive" (read-only for good). Each of the host's two asks first and says
-// what it does (UiConfirm); a refusal stays in the question, worded. The sheet's own rows are one `UiRowGroup`; the `members` slot,
-// above it, is where the setup work puts what is not this screen's: Invite, Members (Remove for the host) and Leave (W3,
-// docs/plans/buddy-read-shared.md part 3, "W3"). Nothing here calls a buddy RPC until she chooses a row.
+// Room's ⋯ (docs/plans/buddy-read-shared.md part B, 3): "Where are you?" for all; host also "Finish this buddy read" (threads stay writable, link/invites stop) and "Archive" (read-only forever).
+// Host asks first via UiConfirm saying what it does; refusal stays in the question worded. Rows are one UiRowGroup; `members` slot above holds Invite, Members (Remove for host), Leave (W3). Nothing calls a buddy RPC until a row is chosen.
 import type { BuddyErrorCode, BuddyRead } from '~/data/buddyReads'
 import { buddyErrorKey } from '~/utils/buddyRead'
 import { useBuddyReadStore } from '~/stores/buddyRead'

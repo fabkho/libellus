@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The note after Find book linked a file (#131): "Linked to Men at Arms", the
-// title opening its book page, and Undo (the file waits again as it did) for
-// LINK_UNDO_MS. After a replace there is nothing to go back to (the old copy
-// is gone), so it has no Undo. Floats above the tab bar, a polite status.
+// Note after Find book linked a file (#131): "Linked to Men at Arms" (title opens its book page) and Undo (file waits again) for LINK_UNDO_MS.
+// After a replace there is no undo (old copy gone). Floats above the tab bar, a polite status.
 import { useEbooksStore } from '~/stores/ebooks'
 
 const { t } = useI18n()

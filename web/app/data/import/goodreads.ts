@@ -29,42 +29,28 @@ import {
 } from './rows.ts'
 
 /**
- * The Goodreads adapter of the import (issues #40, #111): one row of a
- * Goodreads library export (CSV) → the normalised import row (rows.ts). Other
- * apps that write Goodreads-compatible CSV are read the same way.
+ * The Goodreads adapter of the import (issues #40, #111): one CSV row of a Goodreads library export
+ * (or compatible app export) → normalised import row (rows.ts).
  *
- * The file, as Goodreads writes it (verified against real exports, #111):
- * - header `Book Id, Title, Author, Author l-f, Additional Authors, ISBN,
- *   ISBN13, My Rating, Average Rating, Publisher, Binding, Number of Pages,
- *   Year Published, Original Publication Year, Date Read, Date Added,
- *   Bookshelves, Bookshelves with positions, Exclusive Shelf, My Review,
- *   Spoiler, Private Notes, Read Count, Owned Copies`; newer exports leave
- *   `Average Rating` out, and only Title, Author and Exclusive Shelf are needed;
- * - ISBNs wrapped as `="9780553283686"`, often `=""` (ebooks especially);
- * - dates `YYYY/MM/DD`; `Date Read` often empty even on `read`;
- * - `Exclusive Shelf` `read`, `to-read`, `currently-reading` or a custom one;
- *   `Bookshelves` every shelf of the row, the exclusive one included;
- * - `My Rating` 0 (unrated) to 5 whole stars; `Read Count` 0 to n;
- * - titles carry their series: `Howling Dark (Sun Eater, #2)`;
- * - `My Review` is HTML (`<br/>`).
+ * The file as Goodreads writes it (verified against real exports, #111): header `Book Id, Title,
+ * Author, Author l-f, Additional Authors, ISBN, ISBN13, My Rating, Average Rating, Publisher, Binding,
+ * Number of Pages, Year Published, Original Publication Year, Date Read, Date Added, Bookshelves,
+ * Bookshelves with positions, Exclusive Shelf, My Review, Spoiler, Private Notes, Read Count, Owned
+ * Copies` (newer exports drop `Average Rating`; only Title, Author, Exclusive Shelf are required);
+ * ISBNs wrapped `="978…"` or often `=""`; dates `YYYY/MM/DD`, `Date Read` often empty on `read`;
+ * `Exclusive Shelf` `read`/`to-read`/`currently-reading`/custom; `Bookshelves` all shelves incl.
+ * exclusive; `My Rating` 0–5 whole stars; `Read Count` 0–n; titles carry series `(Sun Eater, #2)`;
+ * `My Review` is HTML (`<br/>`).
  *
- * The mapping:
- * - `read` → Finished, one finished session: ended on Date Read (or no day),
- *   no start; Rating = stars × 4 (quarter stars); review = My Review as text;
- *   a Read Count above 1 adds that many earlier finished reads, undated;
- * - a did-not-finish shelf (`dnf`, `abandoned`, …, #64) → Finished, one
- *   abandoned session ended on Date Read; no rating (only finished reads have one);
- * - `currently-reading` → Currently reading, an open session started today
- *   (the export has no start day; Date Added is when she shelved the book, not when she began it); earlier reads as for `read`;
- * - `to-read` and any other shelf → Want to read, no session;
- * - every shelf that is not one of these (`favourites`, `sci-fi`, a custom
- *   exclusive one like `wishlist`) → a Collection the preview offers;
- * - the Book: title without its series, authors, ISBN, pages, year,
- *   publisher, as a fallback for when no source knows the edition; the pages
- *   also become her own page count when the edition found has others (#111).
- *
- * Every entry and session carries the row's key (`goodreads:<Book Id>`), which
- * the database stores, so importing the same file again adds nothing.
+ * The mapping: `read` → Finished (one finished session ended on Date Read, or no day; no start; Rating
+ * = stars × 4; review = My Review text; Read Count > 1 adds earlier undated finished reads); a DNF
+ * shelf (`dnf`, `abandoned`, …, #64) → Finished abandoned session ended on Date Read, no rating;
+ * `currently-reading` → Currently reading open session started today (export has no start day; Date
+ * Added is shelving, not start), earlier reads as for `read`; `to-read`/other → Want to read, no
+ * session; other shelves (`favourites`, `sci-fi`, custom) → preview Collection. Book: title without
+ * series, authors, ISBN, pages, year, publisher as edition fallback; pages also become her own page
+ * count when the found edition differs (#111). Key `goodreads:<Book Id>` stored by the database, so
+ * re-importing the same file adds nothing.
  */
 
 export const GOODREADS_KEY_PREFIX = 'goodreads:'

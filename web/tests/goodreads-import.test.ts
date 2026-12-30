@@ -21,12 +21,10 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * The Goodreads import (#40) through its repository, against the local stack,
- * as real signed-in members: each book's edition found the way search finds
- * it, the rows written through `import_books`, and the same file twice adding
- * nothing. Apple and OpenLibrary answer from the recordings; the Catalogue is
- * the real one. Books the import puts into the Catalogue carry the run's tag
- * and the test publisher, so the sweep removes them.
+ * Goodreads import (#40) through its repository against the local stack as real signed-in members:
+ * each Book's edition found as search finds it, rows written through `import_books`, same file twice
+ * adds nothing. Apple/OpenLibrary answer from recordings; Catalogue is real. Books import puts in
+ * Catalogue carry the run's tag and test publisher, so sweep removes them.
  */
 
 const today = isoDay()

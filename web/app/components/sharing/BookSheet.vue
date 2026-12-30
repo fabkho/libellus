@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// Share a Book (issue #171; the book page's options → Share): its card on her
-// reading page, `/r/<token>/book/<id>`, with her Rating and, if she says so,
-// her review (Include my review: the per-review opt-in; it also shows the
-// review on her page's Recently finished). Share hands the link to the
-// platform's share sheet (the clipboard where there is none), Copy link copies
-// it; either first writes the card as she set it. A card lives under her
-// reading page's link, so with the page off the sheet says so and offers to
-// turn it on. Writes wait for a connection.
+// Share a Book (#171; book page options → Share): card at `/r/<token>/book/<id>` with Rating and opt-in review ("Include my review"; also shows on page's Recently finished).
+// Share opens platform share sheet (clipboard fallback), Copy link copies; either first writes the card as set. Card lives under reading page link, so page off says so and offers to turn it on.
+// Writes wait for a connection.
 import type { LibraryEntry } from '~/data/library'
 import { useSharingStore } from '~/stores/sharing'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'

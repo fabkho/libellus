@@ -2,24 +2,21 @@ import { readsBetween, yearsOf, type StatsRead, type StatsYear } from './stats'
 import { addDays, daysBetween, mondayOf, weekNumberOf } from '../utils/dates'
 
 /**
- * The Profile's chart (WP-08, backlog #11b/#11c): which window of her reading the columns show and how it steps,
- * worked out here, framework-free, so a native client draws the same columns.
+ * The Profile's chart (WP-08, backlog #11b/#11c): which window of her reading the columns show and how
+ * it steps, framework-free so a native client draws the same columns.
  *
- * The chart follows the year pills (the `scope`):
- * - **All**: the overview, one column per year she finished a read in (the Months half of the capsule, "All years"). It sits after
- *   the newest year on the capsule's line of time: ‹ goes from it to the newest year, › is nothing. Weeks picked under All open
- *   on the newest year's newest window and move the pill to that year (`switchMode`).
- * - **A year, Months**: the twelve months of that year; ‹ › step to the neighbouring pill (older: the next year with a
- *   finished read, as the pills list them; newer: the next year, or All after the newest), which moves the pill with it.
- * - **A year, Weeks**: the columns are `WEEKS_SHOWN` ISO weeks (Monday first), the windows laid out from the one
- *   today sits in, back; ‹ › step one whole window but stay on the windows that touch the selected year (the first
- *   and the last may reach into its neighbours), so the chart never contradicts the pill. Another year's pill puts
- *   the window on the nearest one that touches it.
- * - Both ends stop: no window before the one holding her first finish (taken from her reads, not from a nominal
- *   date) and none after today's.
- * - A read counts in the window its end date (`endedOn`) falls in; one without an end date counts in none.
- *   Days are the member's own calendar days (`YYYY-MM-DD`, no time zone), so the buckets never shift with the
- *   device's zone or daylight saving.
+ * Follows the year pills (`scope`): **All** shows one column per year she finished a read (Months
+ * half, "All years"), sits after the newest year on the capsule's line: ‹ goes to newest year, › none;
+ * weeks picked under All open on newest year's newest window and move the pill (`switchMode`).
+ *
+ * **A year, Months**: its twelve months; ‹ › step to neighbouring pill (older: next year with a
+ * finished read; newer: next year, or All after newest), moving the pill too.
+ *
+ * **A year, Weeks**: `WEEKS_SHOWN` ISO weeks (Monday first), windows laid from today's week back; ‹ ›
+ * step one whole window but stay among windows touching the selected year; another year's pill puts
+ * the window on the nearest one touching it. Ends stop: none before first finish (from reads, not
+ * nominal date), none after today. Reads count in window of `endedOn` (undated = none); days are the
+ * member's own calendar days (`YYYY-MM-DD`, no time zone), so buckets never shift by device DST.
  */
 
 /** How many weeks one window holds: a quarter. */

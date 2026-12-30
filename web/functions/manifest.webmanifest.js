@@ -1,10 +1,7 @@
-// Cloudflare Pages Function (docs/HOSTING.md): the web app manifest, in German for a German browser
-// (German group B of #257). The manifest is built once (nuxt.config.ts, `pwa.manifest`, English) and has no
-// per-language members, but the browser asks for it with its own `Accept-Language` at install and at every
-// update check. So: the built file, untouched, for everyone; for a browser whose first language the app
-// speaks is German, the same file with `lang`, `description` and the shortcuts' names in German
-// (app/utils/manifestText.ts). `name` and `short_name` are the brand and stay. Any trouble reading the
-// file and the browser gets exactly what the static asset would have given it.
+// Cloudflare Pages Function (docs/HOSTING.md): web app manifest, in German for a German browser (German group B of #257).
+// Built once (nuxt.config.ts `pwa.manifest`, English) with no per-language members, but browsers request it with Accept-Language on install and every update check.
+// So: built file untouched for everyone; if browser's first language is German, same file with `lang`, `description` and shortcut names in German (app/utils/manifestText.ts); `name`/`short_name` stay brand.
+// Any read trouble → browser gets exactly the static asset.
 import { germanManifest, prefersGerman } from '../app/utils/manifestText.ts'
 
 export async function onRequestGet({ request, env }) {

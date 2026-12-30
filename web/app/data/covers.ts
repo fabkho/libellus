@@ -4,12 +4,10 @@ import type { BookSnapshot, CoverColors } from './books.ts'
 import { openLibraryCoverAt, openLibraryIsbnCover } from './openLibrary.ts'
 
 /**
- * A Cover is resolved once, when its Book enters the Catalogue (issue #1,
- * Covers): its URL is stored with a thumbhash to show while it loads and its
- * two dominant colours for the light it throws. In v1 that happens on the
- * client, from the image itself (Apple's CDN allows cross-origin reads).
- * The maths is pure and tested; reading the pixels is the platform's job and
- * comes in from outside.
+ * A Cover is resolved once when its Book enters the Catalogue (issue #1, Covers): URL stored with a
+ * thumbhash shown while it loads and two dominant colours for its light. In v1 that happens on the
+ * client, from the image itself (Apple's CDN allows cross-origin reads). The maths is pure and
+ * tested; reading pixels is the platform's job and comes in from outside.
  */
 
 /** An image's pixels, RGBA, at most 100 × 100 (thumbhash's limit). */

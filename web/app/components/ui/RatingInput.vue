@@ -1,11 +1,6 @@
 <script setup lang="ts">
-// The rating control (D's finish-sheet): the value large in the lamp colour,
-// five stars, and under them a rail of quarter notches with a thumb. Drag
-// across the stars and the Rating snaps to the nearest quarter; a tap sets
-// the whole star under the finger; dragging off the left of the first star
-// or Clear leaves it empty (a Rating is optional). A slider for assistive
-// tech and the keyboard: arrows step a quarter, Page Up/Down a star, Home
-// clears, End is five stars. `v-model` is the stored quarters, 1–20, or null.
+// Rating control (D's finish-sheet): value large in lamp colour, five stars, rail of quarter notches with thumb. Drag snaps to nearest quarter; tap sets whole star; dragging off left first star or Clear empties (optional).
+// Slider for AT/keyboard: arrows quarter, Page Up/Down star, Home clears, End five stars. `v-model` stored quarters 1–20 or null.
 import { isRatingStep, tick } from '#layers/ui/app/utils/haptics'
 import { MAX_QUARTERS, quartersAt, ratingText, ratingX, stepQuarters, wholeStarsAt } from '~/utils/rating'
 

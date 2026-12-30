@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// What the palette shows between a first phrase and its first results: a little
-// book riffling its pages, one quiet line under it, and a lamp-coloured hairline
-// sweeping from left to right along the edge above the query. It says nothing
-// for the typing pause and a `quick` more (Results sets `--loading-wait`, so a
-// fast answer shows no loading at all), then fades in over `standard`.
-//
-// The motion is ambient and loops on `caret` (the one long duration there is),
-// the pages staggered by multiples of `instant`. With Reduce Motion nothing
-// moves: the book rests half fanned and the hairline is not drawn (the palette's own divider is there).
-// The palette's results are a polite live region, so the line is read once, as
-// the state appears; the state itself is aria-busy and the pictures are hidden
-// from assistive technology (the visible line is the same words, so hidden too).
+// Palette loading between first phrase and first results: small book riffling pages, quiet line, lamp hairline sweeping above query.
+// Shows after typing pause + `quick` more (Results sets `--loading-wait`, so fast answers show no loading), fades in over `standard`; loops on `caret` with pages staggered `instant`.
+// Reduce Motion: book still, hairline not drawn; polite live region reads line once, state aria-busy, pictures hidden from AT.
 const { t } = useI18n()
 </script>
 

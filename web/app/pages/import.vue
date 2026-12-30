@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Import books (issues #40, #111): an export from Goodreads or Hardcover into the member's Library; which app wrote it is told by
-// its header, she never picks one. Reached from the Settings Account group (issue #78). One line names the apps it reads, with how
-// to export from each; she chooses the file, the app reads it on the device and sends its books to the server, and from then on
-// this page only shows the server's job (proposal #329): waiting in line, looking the books up, finding covers, adding them, done.
-// "Your import runs on our server. You can close BetterReads; we'll finish it." There is nothing to review and nothing to choose:
-// "Choose edition" is on each Book's own page. The job is live over Realtime (stores/import.ts); the same words are on the pill every
-// other screen shows (components/shell/ImportStatus.vue). Importing the same file again adds nothing. A pushed screen in the tab layout.
+// Import books (#40, #111): Goodreads or Hardcover export into member's Library; header tells which app, she never picks. From Settings → Account (#78); line names supported apps/export steps; she picks file, app reads on device and sends books to server.
+// Page then shows server job only (proposal #329): waiting in line, looking up, finding covers, adding, done. "Your import runs on our server. You can close BetterReads; we'll finish it." Nothing to review/choose ("Choose edition" is on each Book page).
+// Job live over Realtime (stores/import.ts), same words as pill everywhere (ImportStatus.vue); same file again adds nothing. Pushed screen in tab layout.
 import { SUPPORTED_SOURCES } from '~/data/import/detect'
 import { useImportStore } from '~/stores/import'
 import { useImportPushStore } from '~/stores/importPush'

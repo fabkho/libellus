@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// One member in People's Following and Followers (social v1, U3): her avatar and name (the row opens
-// the member's profile, `/friends/<id>`), then at the trailing edge what she can do: Follow back (a
-// follower she does not follow: `followBack` 'offer', or the word Requested once she asked) and the ⋯
-// that opens the member sheet. No counts, no chevron: the ⋯ is the only thing at the edge besides
-// Follow back. The avatar is the shared one (FriendsAvatar: her photo over the initials).
-//
-// Props: `member` (MemberCard), `followBack` (null | 'offer' | 'requested'), `offline` (the device has
-// no connection: Follow back says so and waits), `busy` (a write on its way). Emits `more` (the ⋯) and
-// `followBack`. Test ids: `people.row`, `people.rowMore`, `people.followBack`, `people.requested`.
+// One member in People's Following/Followers (social v1, U3): avatar and name (opens `/friends/<id>`), trailing Follow back (`followBack` 'offer', or Requested) and ⋯ (member sheet).
+// No counts/chevron; avatar is FriendsAvatar (photo over initials). Props `member`, `followBack`, `offline` (Follow back says so and waits), `busy`; emits `more`, `followBack`.
+// Test ids: `people.row`, `people.rowMore`, `people.followBack`, `people.requested`.
 import type { MemberCard } from '~/data/socialShapes'
 import type { FollowBackFace } from '~/utils/people'
 
