@@ -52,8 +52,8 @@ describe('the press on a voice message, on both threads', () => {
 
   it('likes with the first emoji of its own bar, through the page’s own react', () => {
     // Each page still says which emoji its bar opens with; the call site is one.
-    expect(NOTES).toMatch(/likeEmoji: NOTE_EMOJI\[0\]!/)
-    expect(TOGETHER).toMatch(/likeEmoji: EMOJIS\[0\]!/)
+    expect(NOTES).toMatch(/likeEmoji: NOTE_EMOJI\[0\] \?\? ''/)
+    expect(TOGETHER).toMatch(/const likeEmoji = EMOJIS\[0\]\nif \(!likeEmoji\)/)
     expect(pressOf(NOTES)).toMatch(/^ {2,}likeEmoji: opts\.likeEmoji,$/m)
     expect(pressOf(NOTES)).toMatch(/^ {2,}like: \(id, emoji\) => void react\(id, emoji\),$/m)
   })

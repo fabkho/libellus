@@ -611,7 +611,6 @@ test('the Notes page and a chapter pass axe in the dark room, and in German at 3
     await expect(ida.getByTestId('notes.level.notice')).toHaveText(de.notes.level.publicNotice)
     await expectNoSideScroll(ida, 'a chapter in German with Everyone chosen')
     const box = await ida.getByTestId('notesThread.split').boundingBox()
-    const box = await ida.getByTestId('notesThread.split').boundingBox()
     if (!box) throw new Error('Fixture failed: no split button box')
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(360)

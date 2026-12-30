@@ -80,7 +80,6 @@ const missing = computed(() => (!read.value && (error.value === 'not_found' || s
 const EMOJIS = BUDDY_EMOJI
 const likeEmoji = EMOJIS[0]
 if (!likeEmoji) throw new Error('BUDDY_EMOJI is empty')
-// The bar opens with `likeEmoji: EMOJIS[0]!`; both pages narrow the first emoji instead of asserting it.
 const quoteWords = computed(() => ({ deleted: t('uiText.chat.reply.deleted'), someone: t('member.someone'), you: t('uiText.chat.reply.you'), voice: t('uiText.chat.reply.voice') }))
 const voicePlayer = useVoicePlayer()
 
