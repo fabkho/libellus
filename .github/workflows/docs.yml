@@ -1,0 +1,49 @@
+name: Docs
+
+# Docs-only changes (*.md, docs/**) start no ci.yml run (its paths-ignore), so
+# this workflow runs the Markdown and prototype guardrails where those checks
+# need to run: every pull request touching documentation, prototypes, their
+# guardrail scripts or this workflow, and pushes of the same to main. Node only,
+# no dependencies; a run takes seconds. The tracked file list is git ls-files,
+# so untracked WIP never enters the check.
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - 'docs/**'
+      - 'scripts/check-docs.mjs'
+      - 'scripts/check-prototypes.mjs'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.md'
+      - 'docs/**'
+      - 'scripts/check-docs.mjs'
+      - 'scripts/check-prototypes.mjs'
+      - '.github/workflows/docs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    name: Markdown and prototypes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+
+      - name: Markdown fences, tables, links and anchors
+        run: node scripts/check-docs.mjs
+
+      - name: Prototypes stay offline, parse and keep tokens in sync
+        run: node scripts/check-prototypes.mjs

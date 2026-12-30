@@ -2,7 +2,14 @@
    (tokens.css), the classes below imitate the app's components (UiTopBar, UiRowGroup/UiRow, UiSwitchRow,
    UiSegmented, the Profile hero, figures, pills and chart) closely enough to judge grouping and density at
    390 px. */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=block');
+@import '../../../web/node_modules/@fontsource/geist/latin-300.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-400.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-500.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-600.css';
+@import '../../../web/node_modules/@fontsource/geist-mono/latin-400.css';
+@import '../../../web/node_modules/@fontsource/geist-mono/latin-500.css';
+@import '../../../web/node_modules/@fontsource/newsreader/latin-500.css';
+@import '../../../web/node_modules/@fontsource/newsreader/latin-400-italic.css';
 @import url('tokens.css');
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
