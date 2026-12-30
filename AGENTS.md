@@ -29,3 +29,8 @@ Phone preview of the real app: `docs/DEVELOPMENT.md`, "Phone preview of the real
 - **Never edit or delete an applied migration**; a wrong migration is corrected by the next one. `ci.yml` fails a PR that does anything but add a file under `supabase/migrations/`.
 - **Supabase CLI is v3** pinned 3.5.0 (`.github/workflows`; `supabase --version` must match or snapshot diverges). DB commands target local stack unless `--remote` names linked project; remote writes need `--yes`; never write linked project without asking. After editing `supabase/config.toml`, run `supabase config validate`.
 - Production logs/read-only SQL: `supabase logs --remote --since 24h --output-format json`, `--sql` over `logs` table (`log_attributes['request_id']='<sb-request-id>'`); docs/OPERATIONS.md, "Reading production logs".
+
+## Android signing
+
+Release signing is **owner-only** (`docs/ANDROID.md`, "Signing"): agents stop at the unsigned build and
+hand the signing command to the owner; never work around the safety-net block on the keystore.

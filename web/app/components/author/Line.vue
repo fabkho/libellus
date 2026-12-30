@@ -11,6 +11,8 @@ const props = defineProps<{
   workKey?: string | null
   /** Open Library author ids by credited name, as the search gave them. */
   authorKeys?: Readonly<Record<string, string>>
+  /** Page keeps its underlined links; sheet draws the mock's centred author line with a chevron when a name links. */
+  frame?: 'sheet' | 'page'
 }>()
 
 const { t } = useI18n()
@@ -33,11 +35,13 @@ const linked = computed(() => {
   return linkedAuthors(own, authors.ofCredits(credits.value))
 })
 const parts = computed(() => authorParts(props.names, linked.value, t('common.etAl')))
+const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? null)
 </script>
 
 <template>
   <p
     class="text-body text-ink-muted wrap-anywhere"
+    :class="frame === 'sheet' && 'sheet-author'"
     data-testid="book.authors"
   >
     <template
@@ -48,11 +52,24 @@ const parts = computed(() => authorParts(props.names, linked.value, t('common.et
         v-if="part.key"
         :to="`/author/${part.key}`"
         class="author -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
+        :class="frame === 'sheet' && 'sheet-author-link'"
         data-testid="book.author"
       >{{ part.text }}</NuxtLink><template v-else>
         {{ part.text }}
       </template>
     </template>
+    <NuxtLink
+      v-if="frame === 'sheet' && firstLink"
+      :to="`/author/${firstLink}`"
+      class="sheet-author-chevron"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <UiIcon
+        name="chevron"
+        :size="16"
+      />
+    </NuxtLink>
   </p>
 </template>
 
@@ -66,5 +83,25 @@ const parts = computed(() => authorParts(props.names, linked.value, t('common.et
   position: absolute;
   inset: calc((var(--text-body--line-height) + 2 * var(--spacing-xs) - var(--size-touch)) / 2) calc(-1 * var(--spacing-xs));
   content: '';
+}
+
+/* Sheet frame (Cover light): the mock's centred 16 px medium author line, with a chevron
+   only when at least one name can open its author page. */
+.sheet-author {
+  font-size: var(--text-body-large);
+  line-height: var(--text-body-large--line-height);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink);
+}
+.sheet-author .sheet-author-link {
+  color: inherit;
+  text-decoration: none;
+}
+.sheet-author-chevron {
+  display: inline-flex;
+  margin-left: var(--spacing-xxs);
+  vertical-align: middle;
+  color: var(--color-ink-faint);
+  text-decoration: none;
 }
 </style>

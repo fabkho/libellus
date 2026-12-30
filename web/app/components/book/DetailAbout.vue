@@ -55,21 +55,33 @@ defineExpose({ about: aboutEl })
       {{ description }}
     </p>
     <button
-      v-if="long && !expanded"
+      v-if="long && (!expanded || frame === 'sheet')"
+      :aria-expanded="expanded"
       type="button"
       class="-ml-sm min-h-(--size-touch) px-sm text-subhead font-medium text-ink"
       data-testid="book.more"
-      @click="expanded = true"
+      @click="expanded = !expanded"
     >
-      {{ t('book.more') }}
+      {{ expanded ? t('book.links.less') : t('book.more') }}
     </button>
     <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
-    <BookMeta
-      v-if="book"
-      class="mt-md"
-      :book="book"
-      :entry="entry"
-    />
+    <template v-if="frame === 'sheet'">
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+        frame="sheet"
+      />
+    </template>
+    <template v-else>
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+      />
+    </template>
   </section>
   <section
     v-else-if="aboutLoading"
@@ -98,16 +110,36 @@ defineExpose({ about: aboutEl })
         :style="{ '--wave': 0.6 + i * 0.1 }"
       /></span>
     </div>
-    <BookMeta
-      v-if="book"
-      class="mt-md"
-      :book="book"
-      :entry="entry"
-    />
+    <template v-if="frame === 'sheet'">
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+        frame="sheet"
+      />
+    </template>
+    <template v-else>
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+      />
+    </template>
   </section>
   <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
        edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
-       mock's panel C, `.cardmeta.alone`). -->
+       mock's panel C, `.cardmeta.alone`). In the sheet frame it is its own card, with no empty card when it has nothing
+       to say (BookMeta renders nothing then). -->
+  <template v-else-if="frame === 'sheet' && book">
+    <BookMeta
+      class="sheet-card sheet-about-card sheet-meta-card"
+      :book="book"
+      :entry="entry"
+      frame="sheet"
+    />
+  </template>
   <BookMeta
     v-else-if="book"
     class="relative px-ml mt-ms"
@@ -142,21 +174,31 @@ defineExpose({ about: aboutEl })
   height: var(--text-eyebrow--line-height);
 }
 
-/* Cover light (sheet frame only): About and its facts make one raised card. */
+/* Cover light (sheet frame only): About and its facts make one raised card. The sheet
+   supplies --book-card-fill (its translucent fill) and --book-card-edge (its inset
+   border colour); the fallbacks keep the card lit if it is ever shown without them. */
 .sheet-card.sheet-about-card {
   margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: 18px 18px var(--spacing-ms);
+  padding: var(--spacing-sheet-card) var(--spacing-sheet-card) var(--spacing-ms);
   border-radius: var(--radius-lg);
-  background: linear-gradient(color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-raised)), var(--color-surface-raised) 75%);
+  background: var(--book-card-fill, linear-gradient(color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-raised)), var(--color-surface-raised) 75%));
   box-shadow:
     var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+    inset 0 0 0 var(--stroke-hairline) var(--book-card-edge, var(--color-hairline));
+}
+.sheet-about-card h2.eyebrow {
+  color: var(--color-ink-muted);
+}
+.sheet-about-card .clamped {
+  -webkit-line-clamp: 4;
 }
 .sheet-about-card [data-testid='book.more'] {
   color: var(--color-accent-ink);
 }
-.sheet-about-card :deep([data-testid='book.thisEdition']) {
-  margin-top: var(--spacing-md);
+/* The facts sit under the blurb behind the hairline the mock draws (no :deep: the Meta root
+   carries the parent scope, and the standalone Meta card is its own .sheet-about-card root). */
+.sheet-about-card [data-testid='book.thisEdition'] {
+  margin-top: var(--spacing-xs);
   padding-top: var(--spacing-md);
   border-top: var(--stroke-hairline) solid var(--color-hairline-strong);
 }

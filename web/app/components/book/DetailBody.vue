@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Shared Book detail body in the page's surface order (host supplies chrome or sheet header, uses the
-// same openOptions/openCollections commands and emitted anchors/title/key). Renders as a fragment inside
-// its host root so the DOM and the page's direct-child coordinate box stay the same.
+// The shared Book detail body: the hero cover/title/metadata, actions, About, Notes/Read together pair, Collections, reading log, History, sheets and reader host. The page supplies the chrome
+// (top bar, back, title, edition address replacement); the sheet calls the same commands from its fixed controls. It renders as a fragment so the page's direct-child coordinate box stays the
+// same.
 import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { coverImage } from '~/utils/coverRef'
@@ -154,8 +154,10 @@ const coverSlotProps = computed(() => ({
   width: coverWidth.value,
 }))
 const customCover = computed(() => Boolean(slots.cover))
+/** The cover colours that light the sheet; the Placeholder cloth does its own, so cover colours are not read then. */
+const sheetColors = computed(() => (coverFallback.value ? null : (heroBook.value?.coverColors ?? null)))
 /** Cover light atmosphere tones: the cover colours, else the Placeholder cloth, else none. */
-const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(heroBook.value?.coverColors ?? null, heroBook.value ? clothColor.value : null))
+const coverLight = computed<BookSheetLight | null>(() => sheetLightOf(sheetColors.value, heroBook.value ? clothColor.value : null))
 watch(coverLight, (light) => emit('coverLight', light), { immediate: true })
 
 /** The live volume and its flight clone share one copy/art/cloth reading of the hero Book. */
@@ -214,8 +216,9 @@ onBeforeUnmount(() => {
 
 <template>
   <UiAmbient
+    v-if="frame === 'page'"
     ref="ambient"
-    :colors="heroBook?.coverColors ?? null"
+    :colors="sheetColors"
     :cloth="coverFallback ? clothColor : null"
   />
   <!-- What comes after the first frame is said once, politely: the Book is on its way. -->
@@ -355,6 +358,7 @@ onBeforeUnmount(() => {
     <AuthorLine
       v-if="heroBook.authors.length || !loading"
       class="mt-xs max-w-full"
+      :frame="frame"
       :class="{ 'author-space': preview && !preview.authors.length, arrive: arriving && !preview?.authors.length }"
       :names="heroBook.authors"
       :book-id="catalogueId"
@@ -496,17 +500,24 @@ onBeforeUnmount(() => {
     />
   </BookActionPair>
 
-  <BookProgressLog
-    v-if="entry?.status === 'reading'"
-    :entry="entry"
-    :view="readingDays"
-  />
-  <CollectionsBookRow
-    v-if="book"
-    :book="book"
-    :entry="entry"
-    :book-key="key"
-  />
+  <BookDetailActivity :frame="frame">
+    <template #log>
+      <BookProgressLog
+        v-if="entry?.status === 'reading'"
+        :entry="entry"
+        :view="readingDays"
+        :frame="frame"
+      />
+    </template>
+    <template #collections>
+      <CollectionsBookRow
+        v-if="book"
+        :book="book"
+        :entry="entry"
+        :book-key="key"
+      />
+    </template>
+  </BookDetailActivity>
 
   <BookHistory
     v-if="entry"
@@ -618,24 +629,23 @@ onBeforeUnmount(() => {
 }
 /* Cover light hero, in the sheet frame only: the page keeps its current hero. */
 .sheet-hero {
-  --book-sheet-cover: calc(var(--size-cover-xl) + var(--spacing-xl));
-  padding-top: var(--spacing-lg);
-  padding-bottom: var(--spacing-xs);
+  --book-sheet-cover: min(var(--size-sheet-cover), 60vw);
+  /* UiCover uses its xl token, the flip surface and live volume use width.
+     Scope both to the same reserved box so the art never lands off-centre. */
+  --size-cover-xl: var(--book-sheet-cover);
+  padding: var(--spacing-ms) var(--spacing-ml) calc(var(--spacing-xs) + var(--spacing-xxs));
 }
 .sheet-cover-box {
   width: var(--book-sheet-cover);
   max-width: 100%;
+  aspect-ratio: 2 / 3;
 }
 .sheet-hero .sheet-hero-title {
-  margin-top: var(--spacing-lg);
+  --text-large-title: var(--text-sheet-title);
+  margin-top: var(--spacing-sheet-title-gap);
   font-size: var(--text-large-title);
-  line-height: var(--text-large-title--line-height);
-  letter-spacing: var(--text-large-title--letter-spacing);
-  color: var(--color-ink);
-}
-.sheet-hero :deep([data-testid='book.authors']) {
-  font-size: var(--text-body-large);
-  font-weight: var(--font-weight-medium);
+  line-height: var(--text-sheet-title--line-height);
+  letter-spacing: var(--text-sheet-title--letter-spacing);
   color: var(--color-ink);
 }
 .sheet-hero .placeholder {

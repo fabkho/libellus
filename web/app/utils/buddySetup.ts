@@ -72,7 +72,11 @@ export function sectionsOf(plan: SetupPlan, label: (range: ChapterRange) => stri
     if (startPage == null || endPage == null || pageCount == null) throw new Error('missing pages')
     return { kind: 'part', label: label(range), startPage, endPage, toFraction: fourPlaces(Math.min(1, endPage / pageCount)) }
   })
-  for (let i = 1; i < parts.length; i++) if (parts[i]?.toFraction <= parts[i - 1]?.toFraction) return null
+  for (let i = 1; i < parts.length; i++) {
+    const current = parts[i]
+    const previous = parts[i - 1]
+    if (current && previous && current.toFraction <= previous.toFraction) return null
+  }
   return {
     sections: [...parts, { kind: 'end', label: endLabel, toFraction: 1 }],
     from: plan.from,
