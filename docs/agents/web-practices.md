@@ -23,7 +23,7 @@ Detailed rules moved out of `web/AGENTS.md` to keep startup context small. Read 
     given no value for into nothing), `tests/ui-text.test.ts`; a variable it reads needs a token,
     `tests/ui-layer.test.ts`), `ui.icons` (the option for an app's own drawings over the base's Lucide set; none today), `ui.cover`
     (sources and artwork) and `ui.ambient.grain: 'inline'` (the grain as an inline SVG, not a `background-image`, which
-    Chrome counts as the LCP element: `../docs/perf/client-1-startup.md` F-12).
+    Chrome counts as the LCP element: `../perf/client-1-startup.md` F-12).
   - Cover helpers, motion and cover-tilt utils, keyboard, haptics, hide-on-scroll and swipe-down come from the base
     (`#layers/ui/app/utils/motion`, so the app's flights and a leaning cover share one `addMover` list). Do not copy them.
   - Bottom chrome of the app's own (reader bars, toasts, import status) subtracts `--viewport-pan` from its `bottom`
