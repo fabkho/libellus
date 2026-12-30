@@ -77,6 +77,30 @@ the small "What's new in 1.9" sheet any time, and it never opens by itself after
 (docs/parity.md, "What's new"). The lines are the commit subjects without their `type(scope):`,
 so a `feat:` subject is written for members.
 
+### Watching a release without blocking
+
+A watcher (background sub-agent) reports changes only; the coordinator never runs `gh run watch` or
+`gh pr checks --watch` itself. Pin the commit you are watching and report it with the final state:
+a new push to `main` starts a new release run and cancels the old one, so a watch whose SHA changed
+must be restarted.
+
+```sh
+# The release pull request runs no CI (ci.yml ignores CHANGELOG.md/version.txt/manifest):
+# an empty checks list is expected; never report it as success.
+gh pr checks <PR> --repo fabkho/libellus --json name,state,bucket
+# The release run's jobs: "release pull request and tag", "user flows of <tag>",
+# "deploy <tag> to production".
+gh run list --repo fabkho/libellus --workflow release.yml --limit 1 \
+  --json databaseId,headSha,status,conclusion
+gh run view <run-id> --repo fabkho/libellus --json status,conclusion,headSha,jobs
+# The deploy tag must not move while waiting:
+gh api repos/fabkho/libellus/git/ref/tags/vX.Y.Z --jq .object.sha
+```
+
+Report only state changes and one final job table; no piped `--watch` output. For PR checks use
+`gh pr checks <n> --watch --interval 30` only inside the watcher, bounded by its timeout, and record
+`headRefOid` before and after.
+
 ### What it needs (set up once)
 
 In the repository's settings (the workflow does not change them):

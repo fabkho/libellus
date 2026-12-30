@@ -46,3 +46,19 @@ describe.skipIf(!existsSync(new URL('../i18n/locales/de.json', import.meta.url))
     expect(errors.map(e => `${e.kind} ${e.key}: ${e.detail}`)).toEqual([])
   })
 })
+
+describe('the translation lock', () => {
+  it('maps 16-hex English hashes to their locales for every key', () => {
+    const lock = JSON.parse(readFileSync(new URL('../.i18n-kit.lock.json', import.meta.url), 'utf8')) as {
+      entries: { default: Record<string, Record<string, string[]>> }
+    }
+    const bad: string[] = []
+    for (const [key, byHash] of Object.entries(lock.entries.default)) {
+      for (const [hash, locales] of Object.entries(byHash)) {
+        if (!/^[0-9a-f]{16}$/.test(hash)) bad.push(`${key}: bad hash ${hash}`)
+        if (!Array.isArray(locales) || locales.length === 0) bad.push(`${key}: no locales for ${hash}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+})
