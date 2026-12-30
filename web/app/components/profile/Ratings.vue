@@ -19,10 +19,20 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
 </script>
 
 <template>
-  <section id="ratings" class="flex flex-col gap-xs" data-testid="profile.ratings">
+  <section
+    id="ratings"
+    class="flex flex-col gap-xs"
+    data-testid="profile.ratings"
+  >
     <div class="flex items-baseline justify-between gap-md">
-      <h2 class="eyebrow">{{ t('profile.ratings.title') }}</h2>
-      <span v-if="figures" class="figures text-meta text-ink-faint" :class="{ arrive: arriving }">
+      <h2 class="eyebrow">
+        {{ t('profile.ratings.title') }}
+      </h2>
+      <span
+        v-if="figures"
+        class="figures text-meta text-ink-faint"
+        :class="{ arrive: arriving }"
+      >
         {{ t('profile.ratings.rated', { count: count(figures.rated) }) }}<template v-if="figures.unrated"> · <button
           type="button"
           class="line -mx-xxs rounded-sm px-xxs"
@@ -31,7 +41,11 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
           @click="$emit('unrated')"
         >{{ t('profile.ratings.notYet', { count: count(figures.unrated) }) }}</button></template>
       </span>
-      <span v-else class="summary flex items-center" aria-hidden="true"><span class="skeleton wave" /></span>
+      <span
+        v-else
+        class="summary flex items-center"
+        aria-hidden="true"
+      ><span class="skeleton wave" /></span>
     </div>
     <div class="-mx-sm flex flex-col">
       <button
@@ -45,11 +59,24 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
         :data-testid="`profile.stars.${row.star}`"
         @click="$emit('pick', row.star)"
       >
-        <UiStars :quarters="row.star * 4" :show-value="false" />
-        <span class="relative h-(--stroke-focus) flex-1 rounded-pill bg-hairline-strong" :class="{ wave: loading }" :style="{ '--wave': i * 0.15 }">
-          <span class="fill absolute inset-y-0 left-0 rounded-pill bg-star" :style="{ '--w': row.count / top }" />
+        <UiStars
+          :quarters="row.star * 4"
+          :show-value="false"
+        />
+        <span
+          class="relative h-(--stroke-focus) flex-1 rounded-pill bg-hairline-strong"
+          :class="{ wave: loading }"
+          :style="{ '--wave': i * 0.15 }"
+        >
+          <span
+            class="fill absolute inset-y-0 left-0 rounded-pill bg-star"
+            :style="{ '--w': row.count / top }"
+          />
         </span>
-        <span class="figures w-(--size-button-sm) text-right text-meta" :class="[row.count ? 'text-ink-muted' : 'text-ink-faint', { arrive: arriving }]">{{ loading ? '' : count(row.count) }}</span>
+        <span
+          class="figures w-(--size-button-sm) text-right text-meta"
+          :class="[row.count ? 'text-ink-muted' : 'text-ink-faint', { arrive: arriving }]"
+        >{{ loading ? '' : count(row.count) }}</span>
       </button>
     </div>
   </section>

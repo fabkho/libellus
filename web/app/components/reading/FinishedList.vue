@@ -18,9 +18,21 @@ const { formatDay } = useDays()
 </script>
 
 <template>
-  <ul class="flex flex-col" data-testid="readingPage.finished">
-    <li v-for="item in items" :key="item.book.id">
-      <component :is="item.book.unverified ? 'span' : PressLink" :to="item.book.unverified ? undefined : bookCardPath(token, item.book.id)" v-on="flightOf(item.book.unverified ? null : bookCardPath(token, item.book.id))" class="row flex items-start gap-inset py-sm" data-testid="readingPage.finishedBook">
+  <ul
+    class="flex flex-col"
+    data-testid="readingPage.finished"
+  >
+    <li
+      v-for="item in items"
+      :key="item.book.id"
+    >
+      <component
+        :is="item.book.unverified ? 'span' : PressLink"
+        :to="item.book.unverified ? undefined : bookCardPath(token, item.book.id)"
+        class="row flex items-start gap-inset py-sm"
+        data-testid="readingPage.finishedBook"
+        v-on="flightOf(item.book.unverified ? null : bookCardPath(token, item.book.id))"
+      >
         <UiCover
           decorative
           :title="shown(item.book).title"
@@ -32,17 +44,42 @@ const { formatDay } = useDays()
         />
         <span class="flex min-w-0 flex-1 flex-col gap-xxs">
           <span class="book-title title-wrap text-callout">{{ shown(item.book).title }}</span>
-          <span v-if="shown(item.book).authors.length" class="truncate text-caption text-ink-muted">{{ formatAuthors(shown(item.book).authors, t('common.etAl')) }}</span>
+          <span
+            v-if="shown(item.book).authors.length"
+            class="truncate text-caption text-ink-muted"
+          >{{ formatAuthors(shown(item.book).authors, t('common.etAl')) }}</span>
           <span class="figures mt-xxs flex items-center gap-sm text-meta whitespace-nowrap text-ink-faint">
-            <UiStars v-if="item.rating" :quarters="item.rating" />
-            <template v-if="item.endedOn"><span v-if="item.rating" class="dot" aria-hidden="true" />{{ formatDay(item.endedOn) }}</template>
+            <UiStars
+              v-if="item.rating"
+              :quarters="item.rating"
+            />
+            <template v-if="item.endedOn"><span
+              v-if="item.rating"
+              class="dot"
+              aria-hidden="true"
+            />{{ formatDay(item.endedOn) }}</template>
           </span>
-          <span v-if="item.review && !item.folded" class="mt-xs line-clamp-4 text-subhead text-ink-muted" data-testid="readingPage.review">{{ item.review }}</span>
+          <span
+            v-if="item.review && !item.folded"
+            class="mt-xs line-clamp-4 text-subhead text-ink-muted"
+            data-testid="readingPage.review"
+          >{{ item.review }}</span>
         </span>
       </component>
-      <div v-if="item.review && item.folded" class="folded pb-sm">
-        <FriendsReviewFold folded :name="name ?? undefined" testid="readingPage.folded">
-          <span tabindex="-1" class="line-clamp-4 text-subhead text-ink-muted" data-testid="readingPage.review">{{ item.review }}</span>
+      <div
+        v-if="item.review && item.folded"
+        class="folded pb-sm"
+      >
+        <FriendsReviewFold
+          folded
+          :name="name ?? undefined"
+          testid="readingPage.folded"
+        >
+          <span
+            tabindex="-1"
+            class="line-clamp-4 text-subhead text-ink-muted"
+            data-testid="readingPage.review"
+          >{{ item.review }}</span>
         </FriendsReviewFold>
       </div>
     </li>

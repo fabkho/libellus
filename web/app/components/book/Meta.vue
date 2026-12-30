@@ -59,13 +59,28 @@ const links = computed(() => templates.linksFor(props.book))
 </script>
 
 <template>
-  <div v-if="cells.length || links.length" class="grid grid-cols-2 gap-x-md gap-y-ms" data-testid="book.thisEdition">
-    <div v-for="cell in cells" :key="cell.testid" class="flex min-w-0 flex-col gap-px">
+  <div
+    v-if="cells.length || links.length"
+    class="grid grid-cols-2 gap-x-md gap-y-ms"
+    data-testid="book.thisEdition"
+  >
+    <div
+      v-for="cell in cells"
+      :key="cell.testid"
+      class="flex min-w-0 flex-col gap-px"
+    >
       <span class="eyebrow">{{ cell.label }}</span>
-      <span class="text-caption text-ink-muted" :class="cell.figures && 'figures'" :data-testid="cell.testid">{{ cell.value }}</span>
+      <span
+        class="text-caption text-ink-muted"
+        :class="cell.figures && 'figures'"
+        :data-testid="cell.testid"
+      >{{ cell.value }}</span>
     </div>
     <!-- The links hold both columns: two links beside a label do not fit in half a phone (the mock's wide cell). -->
-    <div v-if="links.length" class="col-span-2 min-w-0">
+    <div
+      v-if="links.length"
+      class="col-span-2 min-w-0"
+    >
       <BookLinks :book="book" />
     </div>
   </div>

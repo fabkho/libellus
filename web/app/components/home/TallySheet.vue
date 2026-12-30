@@ -49,22 +49,60 @@ watch(
 </script>
 
 <template>
-  <ProfileReadsSheet v-model:open="open" :title="t('home.readIn', { year })" :reads="showList ? reads : []" :restore="restore" testid="homeTally">
+  <ProfileReadsSheet
+    v-model:open="open"
+    :title="t('home.readIn', { year })"
+    :reads="showList ? reads : []"
+    :restore="restore"
+    testid="homeTally"
+  >
     <template #top>
       <!-- A drag that starts on the row is the row's (and the page's), never the sheet's swipe down. -->
-      <div v-if="shelfBooks.length" class="shelf-slot mb-md" data-no-swipe>
-        <ShelfRowCard bare :year="year" :label="t('shelf.year.rowLabel', { year })" data-testid="homeTally.shelfRow" />
+      <div
+        v-if="shelfBooks.length"
+        class="shelf-slot mb-md"
+        data-no-swipe
+      >
+        <ShelfRowCard
+          bare
+          :year="year"
+          :label="t('shelf.year.rowLabel', { year })"
+          data-testid="homeTally.shelfRow"
+        />
       </div>
     </template>
 
     <template #foot>
-      <div v-if="showList && !stats.record && stats.loadError" class="flex flex-col items-center gap-md py-lg text-center" data-testid="homeTally.loadError">
-        <p class="text-subhead text-ink-muted">{{ stats.loadError === 'offline' ? t('profile.offline') : t('profile.loadError') }}</p>
-        <UiButton v-if="stats.loadError !== 'offline'" tone="secondary" size="md" data-testid="homeTally.retry" @click="stats.load()">{{ t('profile.retry') }}</UiButton>
+      <div
+        v-if="showList && !stats.record && stats.loadError"
+        class="flex flex-col items-center gap-md py-lg text-center"
+        data-testid="homeTally.loadError"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ stats.loadError === 'offline' ? t('profile.offline') : t('profile.loadError') }}
+        </p>
+        <UiButton
+          v-if="stats.loadError !== 'offline'"
+          tone="secondary"
+          size="md"
+          data-testid="homeTally.retry"
+          @click="stats.load()"
+        >
+          {{ t('profile.retry') }}
+        </UiButton>
       </div>
       <div class="flex justify-end pt-xs">
-        <UiButton tone="plain" size="sm" class="-mr-sm" :to="`/profile/${year}`" data-testid="homeTally.yearInReview">
-          {{ t('home.yearInReview') }}<UiIcon name="chevron" :size="15" />
+        <UiButton
+          tone="plain"
+          size="sm"
+          class="-mr-sm"
+          :to="`/profile/${year}`"
+          data-testid="homeTally.yearInReview"
+        >
+          {{ t('home.yearInReview') }}<UiIcon
+            name="chevron"
+            :size="15"
+          />
         </UiButton>
       </div>
     </template>

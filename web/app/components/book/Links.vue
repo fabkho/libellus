@@ -20,11 +20,29 @@ const links = computed(() => templates.linksFor(props.book))
 </script>
 
 <template>
-  <nav v-if="links.length" :aria-label="t('book.links.label')" data-testid="book.links">
+  <nav
+    v-if="links.length"
+    :aria-label="t('book.links.label')"
+    data-testid="book.links"
+  >
     <ul class="flex flex-wrap items-center gap-x-sm gap-y-xs text-meta text-ink-faint">
-      <li v-for="(link, i) in links" :key="`${i}-${link.href}`" class="flex items-center gap-x-sm">
-        <span v-if="i > 0" class="dot text-ink-ghost" aria-hidden="true" />
-        <a :href="link.href" target="_blank" rel="noopener noreferrer" class="link text-ink-muted" data-testid="book.link">{{ link.label }}</a>
+      <li
+        v-for="(link, i) in links"
+        :key="`${i}-${link.href}`"
+        class="flex items-center gap-x-sm"
+      >
+        <span
+          v-if="i > 0"
+          class="dot text-ink-ghost"
+          aria-hidden="true"
+        />
+        <a
+          :href="link.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link text-ink-muted"
+          data-testid="book.link"
+        >{{ link.label }}</a>
       </li>
     </ul>
   </nav>

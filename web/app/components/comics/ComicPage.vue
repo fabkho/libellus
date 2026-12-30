@@ -128,7 +128,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="comic-page" role="img" :aria-label="alt" :data-page="ordinal" :data-has-lease="lease ? 'true' : undefined">
+  <div
+    class="comic-page"
+    role="img"
+    :aria-label="alt"
+    :data-page="ordinal"
+    :data-has-lease="lease ? 'true' : undefined"
+  >
     <img
       v-if="imageUrl"
       class="comic-surface"
@@ -138,8 +144,12 @@ onBeforeUnmount(() => {
       data-testid="comic.pageImage"
       @load="markReady"
       @error="markReady"
+    >
+    <div
+      v-else-if="canvasSurface"
+      ref="canvasHost"
+      class="comic-surface-host"
     />
-    <div v-else-if="canvasSurface" ref="canvasHost" class="comic-surface-host" />
   </div>
 </template>
 

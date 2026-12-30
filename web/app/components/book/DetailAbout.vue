@@ -45,9 +45,21 @@ defineExpose({ about: aboutEl })
 </script>
 
 <template>
-  <section v-if="description" ref="aboutEl" class="relative px-ml pt-xxl" :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']" data-testid="book.about">
-    <h2 class="eyebrow mb-ms">{{ t('book.about') }}</h2>
-    <p class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere" :class="long && !expanded && 'clamped'" data-testid="book.description">
+  <section
+    v-if="description"
+    ref="aboutEl"
+    class="relative px-ml pt-xxl"
+    :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']"
+    data-testid="book.about"
+  >
+    <h2 class="eyebrow mb-ms">
+      {{ t('book.about') }}
+    </h2>
+    <p
+      class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere"
+      :class="long && !expanded && 'clamped'"
+      data-testid="book.description"
+    >
       {{ description }}
     </p>
     <button
@@ -60,19 +72,56 @@ defineExpose({ about: aboutEl })
       {{ t('book.more') }}
     </button>
     <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
-    <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
+    <BookMeta
+      v-if="book"
+      class="mt-md"
+      :book="book"
+      :entry="entry"
+    />
   </section>
-  <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" :class="frame === 'sheet' && 'sheet-card sheet-about-card'" data-testid="book.aboutLoading">
-    <span class="line eyebrow-line mb-ms w-1/4" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
-    <div class="description-space" aria-hidden="true">
-      <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
+  <section
+    v-else-if="aboutLoading"
+    class="relative px-ml pt-xxl"
+    :class="frame === 'sheet' && 'sheet-card sheet-about-card'"
+    data-testid="book.aboutLoading"
+  >
+    <span
+      class="line eyebrow-line mb-ms w-1/4"
+      aria-hidden="true"
+    ><span
+      class="skeleton wave w-full"
+      :style="{ '--wave': 0.6 }"
+    /></span>
+    <div
+      class="description-space"
+      aria-hidden="true"
+    >
+      <span
+        v-for="i in 4"
+        :key="i"
+        class="line subhead-line"
+        :class="i === 4 ? 'w-2/3' : 'w-full'"
+      ><span
+        class="skeleton wave w-full"
+        :style="{ '--wave': 0.6 + i * 0.1 }"
+      /></span>
     </div>
-    <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
+    <BookMeta
+      v-if="book"
+      class="mt-md"
+      :book="book"
+      :entry="entry"
+    />
   </section>
   <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
        edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
        mock's panel C, `.cardmeta.alone`). -->
-  <BookMeta v-else-if="book" class="relative px-ml mt-ms" :book="book" :entry="entry" />
+  <BookMeta
+    v-else-if="book"
+    class="relative px-ml mt-ms"
+    :book="book"
+    :entry="entry"
+  />
 </template>
 
 <style scoped>

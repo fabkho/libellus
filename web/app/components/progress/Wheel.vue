@@ -277,7 +277,10 @@ function rowStyle(i: number) {
 </script>
 
 <template>
-  <div class="wheel relative" :class="disabled && 'opacity-50'">
+  <div
+    class="wheel relative"
+    :class="disabled && 'opacity-50'"
+  >
     <div
       ref="drum"
       class="drum relative"
@@ -301,7 +304,10 @@ function rowStyle(i: number) {
       @wheel="onWheel"
       @keydown="onKeydown"
     >
-      <span class="band" aria-hidden="true" />
+      <span
+        class="band"
+        aria-hidden="true"
+      />
       <span
         v-for="i in rows"
         :key="i"
@@ -310,10 +316,19 @@ function rowStyle(i: number) {
         :style="rowStyle(i)"
         aria-hidden="true"
       >
-        {{ n(i + min) }}<span v-if="suffix" class="suffix">{{ suffix }}</span>
+        {{ n(i + min) }}<span
+          v-if="suffix"
+          class="suffix"
+        >{{ suffix }}</span>
       </span>
-      <span class="fade" aria-hidden="true" />
-      <span :id="`${testid}-hint`" class="sr-only">{{ t('book.progress.wheelHint') }}</span>
+      <span
+        class="fade"
+        aria-hidden="true"
+      />
+      <span
+        :id="`${testid}-hint`"
+        class="sr-only"
+      >{{ t('book.progress.wheelHint') }}</span>
     </div>
     <input
       ref="input"
@@ -332,7 +347,7 @@ function rowStyle(i: number) {
       :data-testid="`${testid}Input`"
       @blur="stopTyping(true)"
       @keydown="onInputKeydown"
-    />
+    >
   </div>
 </template>
 

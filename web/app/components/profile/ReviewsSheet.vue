@@ -11,10 +11,21 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('profile.reviews.title')" testid="profileReviews">
+  <UiSheet
+    v-model:open="open"
+    :title="t('profile.reviews.title')"
+    testid="profileReviews"
+  >
     <ul class="flex flex-col pb-lg">
-      <li v-for="item in items" :key="item.id" class="row">
-        <ProfileReviewRow :item="item" testid="profileReviews.row" />
+      <li
+        v-for="item in items"
+        :key="item.id"
+        class="row"
+      >
+        <ProfileReviewRow
+          :item="item"
+          testid="profileReviews.row"
+        />
       </li>
     </ul>
   </UiSheet>

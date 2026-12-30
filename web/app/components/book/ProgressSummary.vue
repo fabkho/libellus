@@ -54,16 +54,31 @@ const notStarted = computed(() => {
     :value-text="words.value"
     data-testid="book.progressBar"
   />
-  <p class="figures truncate pt-sm text-meta" :class="started ? 'text-ink-muted' : 'text-ink-faint'" data-testid="book.progressText">
+  <p
+    class="figures truncate pt-sm text-meta"
+    :class="started ? 'text-ink-muted' : 'text-ink-faint'"
+    data-testid="book.progressText"
+  >
     {{ started ? words.value : notStarted }}
   </p>
 
-  <UiReveal :show="shown !== 'none'" data-testid="book.progressStats">
+  <UiReveal
+    :show="shown !== 'none'"
+    data-testid="book.progressStats"
+  >
     <div class="pt-md">
-      <dl class="flex justify-between gap-sm" data-testid="book.progressFigures">
+      <dl
+        class="flex justify-between gap-sm"
+        data-testid="book.progressFigures"
+      >
         <div class="flex flex-col gap-xs">
-          <dt class="eyebrow">{{ pages ? t('book.progress.figurePage') : t('book.progress.figureRead') }}</dt>
-          <dd class="figures text-callout" data-testid="book.progressValue">
+          <dt class="eyebrow">
+            {{ pages ? t('book.progress.figurePage') : t('book.progress.figureRead') }}
+          </dt>
+          <dd
+            class="figures text-callout"
+            data-testid="book.progressValue"
+          >
             {{ pages ? n(position) : t('book.progress.percent', { percent: position }) }}
           </dd>
           <dd>
@@ -79,25 +94,52 @@ const notStarted = computed(() => {
           </dd>
         </div>
         <div class="flex flex-col gap-xs">
-          <dt class="eyebrow">{{ pages ? t('book.progress.figureDone') : t('book.progress.figureLeft') }}</dt>
-          <dd class="figures text-callout" data-testid="book.progressPercent">
+          <dt class="eyebrow">
+            {{ pages ? t('book.progress.figureDone') : t('book.progress.figureLeft') }}
+          </dt>
+          <dd
+            class="figures text-callout"
+            data-testid="book.progressPercent"
+          >
             {{ t('book.progress.percent', { percent: pages ? done : 100 - done }) }}
           </dd>
-          <dd v-if="own" class="figures text-meta text-ink-faint">{{ t('book.progress.figureOwn') }}</dd>
+          <dd
+            v-if="own"
+            class="figures text-meta text-ink-faint"
+          >
+            {{ t('book.progress.figureOwn') }}
+          </dd>
         </div>
         <div class="flex flex-col gap-xs">
-          <dt class="eyebrow">{{ t('book.progress.figureDay') }}</dt>
-          <dd class="figures text-callout" data-testid="book.progressPace">
+          <dt class="eyebrow">
+            {{ t('book.progress.figureDay') }}
+          </dt>
+          <dd
+            class="figures text-callout"
+            data-testid="book.progressPace"
+          >
             {{ pace ? (pages ? n(pace) : t('book.progress.percent', { percent: pace })) : t('book.progress.figureNone') }}
           </dd>
-          <dd v-if="pages" class="figures text-meta text-ink-faint">{{ t('book.progress.figurePages') }}</dd>
+          <dd
+            v-if="pages"
+            class="figures text-meta text-ink-faint"
+          >
+            {{ t('book.progress.figurePages') }}
+          </dd>
         </div>
         <div class="flex flex-col gap-xs">
-          <dt class="eyebrow">{{ t('book.progress.figureToGo') }}</dt>
-          <dd class="figures text-callout" data-testid="book.progressToGo">
+          <dt class="eyebrow">
+            {{ t('book.progress.figureToGo') }}
+          </dt>
+          <dd
+            class="figures text-callout"
+            data-testid="book.progressToGo"
+          >
             {{ daysLeft !== null ? n(daysLeft) : t('book.progress.figureNone') }}
           </dd>
-          <dd class="figures text-meta text-ink-faint">{{ t('book.progress.figureDaysUnit') }}</dd>
+          <dd class="figures text-meta text-ink-faint">
+            {{ t('book.progress.figureDaysUnit') }}
+          </dd>
         </div>
       </dl>
     </div>

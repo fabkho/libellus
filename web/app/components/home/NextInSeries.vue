@@ -60,9 +60,14 @@ watch(
 
 <template>
   <UiReveal :show="shown.length > 0 || hidden > 0">
-    <section data-testid="home.nextInSeries" data-page-reveal-item>
+    <section
+      data-testid="home.nextInSeries"
+      data-page-reveal-item
+    >
       <div class="flex h-(--size-touch) items-center justify-between">
-        <h2 class="eyebrow">{{ t('series.next') }}</h2>
+        <h2 class="eyebrow">
+          {{ t('series.next') }}
+        </h2>
         <UiSeeAll
           v-if="started.more || hidden > 0"
           dialog
@@ -73,7 +78,10 @@ watch(
           {{ t('series.seeAll', { count: started.all.length }) }}
         </UiSeeAll>
       </div>
-      <UiListMotion tag="ul" :aria-label="t('series.next')">
+      <UiListMotion
+        tag="ul"
+        :aria-label="t('series.next')"
+      >
         <HomeNextRow
           v-for="item in shown"
           :key="`${item.series.id}:${item.next.workId ?? item.next.title}`"
@@ -83,7 +91,15 @@ watch(
         />
       </UiListMotion>
     </section>
-    <HomeNextSheet v-model:open="more" :items="sheetItems" :muted="series.muted" @more="openMenu" />
-    <HomeNextMenu v-model:open="menuOpen" :item="menu" />
+    <HomeNextSheet
+      v-model:open="more"
+      :items="sheetItems"
+      :muted="series.muted"
+      @more="openMenu"
+    />
+    <HomeNextMenu
+      v-model:open="menuOpen"
+      :item="menu"
+    />
   </UiReveal>
 </template>

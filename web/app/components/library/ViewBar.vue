@@ -50,20 +50,51 @@ function chipLabel({ facet, value }: ActiveFilter): string {
 </script>
 
 <template>
-  <div class="pt-md" role="group" :aria-label="t('library.view.label')" data-testid="library.view">
+  <div
+    class="pt-md"
+    role="group"
+    :aria-label="t('library.view.label')"
+    data-testid="library.view"
+  >
     <div class="flex h-(--size-button-sm) items-center gap-sm">
-      <UiPill :pressed="chips.length > 0" :count="chips.length || undefined" data-testid="library.view.filter" @click="filterOpen = true">
+      <UiPill
+        :pressed="chips.length > 0"
+        :count="chips.length || undefined"
+        data-testid="library.view.filter"
+        @click="filterOpen = true"
+      >
         {{ t('library.view.filter') }}
       </UiPill>
-      <UiPill :pressed="sortChanged" data-testid="library.view.sort" @click="sortOpen = true">
+      <UiPill
+        :pressed="sortChanged"
+        data-testid="library.view.sort"
+        @click="sortOpen = true"
+      >
         {{ t('library.view.sortBy', { sort: sortName }) }}
       </UiPill>
-      <p class="figures ml-auto min-w-0 truncate text-caption text-ink-faint" role="status" data-testid="library.view.count">{{ count }}</p>
+      <p
+        class="figures ml-auto min-w-0 truncate text-caption text-ink-faint"
+        role="status"
+        data-testid="library.view.count"
+      >
+        {{ count }}
+      </p>
     </div>
 
-    <div v-if="chips.length" class="mt-sm flex items-center gap-sm" data-testid="library.view.chips">
-      <ul class="chips flex min-w-0 flex-1 gap-sm overflow-x-auto" :aria-label="t('library.view.chipsLabel')">
-        <li v-for="chip in chips" :key="`${chip.facet}:${chip.value}`" class="shrink-0">
+    <div
+      v-if="chips.length"
+      class="mt-sm flex items-center gap-sm"
+      data-testid="library.view.chips"
+    >
+      <ul
+        class="chips flex min-w-0 flex-1 gap-sm overflow-x-auto"
+        :aria-label="t('library.view.chipsLabel')"
+      >
+        <li
+          v-for="chip in chips"
+          :key="`${chip.facet}:${chip.value}`"
+          class="shrink-0"
+        >
           <button
             type="button"
             class="chip relative inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill bg-fill px-md text-caption text-ink"
@@ -72,15 +103,39 @@ function chipLabel({ facet, value }: ActiveFilter): string {
             @click="views.remove(status, chip)"
           >
             {{ chipLabel(chip) }}
-            <UiIcon name="close" :size="11" class="text-ink-faint" />
+            <UiIcon
+              name="close"
+              :size="11"
+              class="text-ink-faint"
+            />
           </button>
         </li>
       </ul>
-      <UiButton tone="plain" size="sm" class="shrink-0" data-testid="library.view.clear" @click="views.clear(status)">{{ t('library.view.clear') }}</UiButton>
+      <UiButton
+        tone="plain"
+        size="sm"
+        class="shrink-0"
+        data-testid="library.view.clear"
+        @click="views.clear(status)"
+      >
+        {{ t('library.view.clear') }}
+      </UiButton>
     </div>
 
-    <LibraryFilterSheet v-model:open="filterOpen" :status="status" :entries="entries" :view="view" :genres="genres" @apply="views.set(status, $event)" />
-    <LibrarySortSheet v-model:open="sortOpen" :status="status" :sort="view.sort" @choose="views.setSort(status, $event)" />
+    <LibraryFilterSheet
+      v-model:open="filterOpen"
+      :status="status"
+      :entries="entries"
+      :view="view"
+      :genres="genres"
+      @apply="views.set(status, $event)"
+    />
+    <LibrarySortSheet
+      v-model:open="sortOpen"
+      :status="status"
+      :sort="view.sort"
+      @choose="views.setSort(status, $event)"
+    />
   </div>
 </template>
 

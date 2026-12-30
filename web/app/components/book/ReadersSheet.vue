@@ -21,15 +21,44 @@ watch(open, (now) => now && void readers.loadAll(props.bookId))
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('book.readers.sheetTitle')" testid="bookReaders">
+  <UiSheet
+    v-model:open="open"
+    :title="t('book.readers.sheetTitle')"
+    testid="bookReaders"
+  >
     <ul class="flex flex-col pb-lg">
-      <li v-for="reader in rows" :key="reader.member.id" class="row">
-        <BookReaderRow :reader="reader" :title="title" testid="bookReaders.row" />
+      <li
+        v-for="reader in rows"
+        :key="reader.member.id"
+        class="row"
+      >
+        <BookReaderRow
+          :reader="reader"
+          :title="title"
+          testid="bookReaders.row"
+        />
       </li>
     </ul>
-    <p v-if="busy && rows.length === 0" class="py-ml text-center text-caption text-ink-faint" role="status" data-testid="bookReaders.empty">{{ t('book.readers.loadingMore') }}</p>
-    <div v-if="per.next" class="flex justify-center pb-lg">
-      <UiButton tone="quiet" size="sm" :disabled="busy" :offline="!online" data-testid="bookReaders.more" @click="readers.loadMore(bookId)">
+    <p
+      v-if="busy && rows.length === 0"
+      class="py-ml text-center text-caption text-ink-faint"
+      role="status"
+      data-testid="bookReaders.empty"
+    >
+      {{ t('book.readers.loadingMore') }}
+    </p>
+    <div
+      v-if="per.next"
+      class="flex justify-center pb-lg"
+    >
+      <UiButton
+        tone="quiet"
+        size="sm"
+        :disabled="busy"
+        :offline="!online"
+        data-testid="bookReaders.more"
+        @click="readers.loadMore(bookId)"
+      >
         {{ t('book.readers.more') }}
       </UiButton>
     </div>

@@ -31,8 +31,17 @@ function press() {
     :data-testid="testid"
     @click="press"
   >
-    <UiIcon name="heart" :size="18" :class="liked && 'fill-current'" />
-    <span v-if="count > 0" class="figures absolute top-full -mt-xxs text-meta" aria-hidden="true" :data-testid="`${testid}.count`">{{ count }}</span>
+    <UiIcon
+      name="heart"
+      :size="18"
+      :class="liked && 'fill-current'"
+    />
+    <span
+      v-if="count > 0"
+      class="figures absolute top-full -mt-xxs text-meta"
+      aria-hidden="true"
+      :data-testid="`${testid}.count`"
+    >{{ count }}</span>
     <!-- The button's name, from its content (an aria-label would hide the count): the label, then the count when there is one. -->
     <span class="sr-only">{{ t('social.like.label', { name, title }) }}<template v-if="count > 0">, {{ t('social.like.count', { count }, count) }}</template></span>
   </button>

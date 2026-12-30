@@ -96,22 +96,70 @@ onMounted(async () => {
 
 <template>
   <main class="screen-inset flex min-h-dvh flex-col items-center justify-center gap-ms px-lg text-center">
-    <p class="font-serif text-wordmark font-regular lowercase italic" data-testid="share.brand">{{ t('app.name') }}</p>
-    <section v-if="confirming && !takingEbooks" class="flex w-full max-w-sm flex-col gap-md" data-testid="share.confirm">
-      <h1 class="text-title" data-testid="share.confirmTitle">{{ t('share.confirmTitle', { count: confirming.files.length }, confirming.files.length) }}</h1>
-      <p class="text-subhead text-ink-muted">{{ t('share.confirmText') }}</p>
-      <ul class="flex flex-col gap-xs rounded-lg bg-surface-raised px-inset py-ms text-left edge-faint" data-testid="share.files">
-        <li v-for="file in confirming.files" :key="file.index" class="flex items-baseline justify-between gap-sm text-body text-ink" data-testid="share.file">
+    <p
+      class="font-serif text-wordmark font-regular lowercase italic"
+      data-testid="share.brand"
+    >
+      {{ t('app.name') }}
+    </p>
+    <section
+      v-if="confirming && !takingEbooks"
+      class="flex w-full max-w-sm flex-col gap-md"
+      data-testid="share.confirm"
+    >
+      <h1
+        class="text-title"
+        data-testid="share.confirmTitle"
+      >
+        {{ t('share.confirmTitle', { count: confirming.files.length }, confirming.files.length) }}
+      </h1>
+      <p class="text-subhead text-ink-muted">
+        {{ t('share.confirmText') }}
+      </p>
+      <ul
+        class="flex flex-col gap-xs rounded-lg bg-surface-raised px-inset py-ms text-left edge-faint"
+        data-testid="share.files"
+      >
+        <li
+          v-for="file in confirming.files"
+          :key="file.index"
+          class="flex items-baseline justify-between gap-sm text-body text-ink"
+          data-testid="share.file"
+        >
           <span class="min-w-0 truncate">{{ file.name }}</span>
           <span class="figures shrink-0 text-caption text-ink-muted">{{ sizeLabel(file.size) }}</span>
         </li>
       </ul>
-      <p v-if="confirming.skipped" class="text-caption text-ink-muted" data-testid="share.skipped">
+      <p
+        v-if="confirming.skipped"
+        class="text-caption text-ink-muted"
+        data-testid="share.skipped"
+      >
         {{ t('share.skipped', { count: confirming.skipped }, confirming.skipped) }}
       </p>
-      <UiButton block data-testid="share.add" @click="addShared">{{ t('share.add') }}</UiButton>
-      <UiButton tone="plain" block data-testid="share.notNow" @click="dropShared">{{ t('share.notNow') }}</UiButton>
+      <UiButton
+        block
+        data-testid="share.add"
+        @click="addShared"
+      >
+        {{ t('share.add') }}
+      </UiButton>
+      <UiButton
+        tone="plain"
+        block
+        data-testid="share.notNow"
+        @click="dropShared"
+      >
+        {{ t('share.notNow') }}
+      </UiButton>
     </section>
-    <p v-else class="text-subhead text-ink-muted" role="status" data-testid="share.status">{{ status }}</p>
+    <p
+      v-else
+      class="text-subhead text-ink-muted"
+      role="status"
+      data-testid="share.status"
+    >
+      {{ status }}
+    </p>
   </main>
 </template>

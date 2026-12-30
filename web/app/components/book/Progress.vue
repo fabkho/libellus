@@ -19,8 +19,17 @@ defineProps<{
 </script>
 
 <template>
-  <div class="mb-ml" data-testid="book.progress">
-    <BookProgressSummary :entry="entry" :view="view" />
-    <BookProgressDetail :entry="entry" :view="view" />
+  <div
+    class="mb-ml"
+    data-testid="book.progress"
+  >
+    <BookProgressSummary
+      :entry="entry"
+      :view="view"
+    />
+    <BookProgressDetail
+      :entry="entry"
+      :view="view"
+    />
   </div>
 </template>

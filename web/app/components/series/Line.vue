@@ -46,15 +46,26 @@ function open() {
 
 <template>
   <Transition name="book-detail">
-    <p v-if="line" class="flex justify-center pt-xs">
+    <p
+      v-if="line"
+      class="flex justify-center pt-xs"
+    >
       <!-- The list's word for it, before the series is read: the same line, with nothing to open yet. -->
-      <span v-if="!place" class="series -my-xs inline-flex max-w-full py-xs min-w-0 items-center gap-xs text-caption text-ink-muted" data-testid="book.seriesPreview">
+      <span
+        v-if="!place"
+        class="series -my-xs inline-flex max-w-full py-xs min-w-0 items-center gap-xs text-caption text-ink-muted"
+        data-testid="book.seriesPreview"
+      >
         <span class="truncate">
           <span v-if="where">{{ where }}</span>
           <template v-if="where">{{ ' · ' }}</template>
           <span>{{ line.name }}</span>
         </span>
-        <UiIcon name="chevron" :size="12" class="shrink-0 text-ink-faint" />
+        <UiIcon
+          name="chevron"
+          :size="12"
+          class="shrink-0 text-ink-faint"
+        />
       </span>
       <button
         v-else
@@ -64,11 +75,18 @@ function open() {
         @click="open"
       >
         <span class="truncate">
-          <span v-if="where" data-testid="book.seriesPlace">{{ where }}</span>
+          <span
+            v-if="where"
+            data-testid="book.seriesPlace"
+          >{{ where }}</span>
           <template v-if="where">{{ ' · ' }}</template>
           <span data-testid="book.seriesName">{{ line.name }}</span>
         </span>
-        <UiIcon name="chevron" :size="12" class="shrink-0 text-ink-faint" />
+        <UiIcon
+          name="chevron"
+          :size="12"
+          class="shrink-0 text-ink-faint"
+        />
       </button>
     </p>
   </Transition>

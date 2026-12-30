@@ -31,7 +31,11 @@ function back() {
 
 <template>
   <div class="relative min-h-dvh">
-    <UiTopBar :back-label="t('collections.back')" back-testid="collections.back" @back="back">
+    <UiTopBar
+      :back-label="t('collections.back')"
+      back-testid="collections.back"
+      @back="back"
+    >
       <template #trailing>
         <UiRoundButton
           :icon="online ? 'plus' : 'offline'"
@@ -45,11 +49,22 @@ function back() {
     </UiTopBar>
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="collections.title">{{ t('collections.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('collections.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="collections.title"
+      >
+        {{ t('collections.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('collections.intro') }}
+      </p>
     </header>
 
-    <UiListMotion v-if="collections.loaded && ordered.length" class="px-screen pt-ms" data-testid="collections.list">
+    <UiListMotion
+      v-if="collections.loaded && ordered.length"
+      class="px-screen pt-ms"
+      data-testid="collections.list"
+    >
       <NuxtLink
         v-for="(collection, index) in ordered"
         :key="collection.id"
@@ -57,14 +72,27 @@ function back() {
         class="item flex items-center gap-ml py-ms active:opacity-70"
         data-testid="collections.item"
       >
-        <CollectionsMosaic :covers="collection.covers" :eager="index < 4" />
+        <CollectionsMosaic
+          :covers="collection.covers"
+          :eager="index < 4"
+        />
         <span class="flex min-w-0 flex-1 flex-col gap-xs">
-          <span class="book-title truncate text-callout" data-testid="collections.itemName">{{ collection.name }}</span>
-          <span class="text-caption text-ink-muted" data-testid="collections.itemCount">{{
+          <span
+            class="book-title truncate text-callout"
+            data-testid="collections.itemName"
+          >{{ collection.name }}</span>
+          <span
+            class="text-caption text-ink-muted"
+            data-testid="collections.itemCount"
+          >{{
             t('collections.count', { count: collection.count }, collection.count)
           }}</span>
         </span>
-        <UiIcon name="chevron" :size="16" class="text-ink-ghost" />
+        <UiIcon
+          name="chevron"
+          :size="16"
+          class="text-ink-ghost"
+        />
       </NuxtLink>
 
       <button
@@ -75,7 +103,10 @@ function back() {
         data-testid="collections.new"
         @click="collections.openCreate()"
       >
-        <span class="new flex shrink-0 items-center justify-center rounded-md text-ink-faint"><UiIcon :name="online ? 'plus' : 'offline'" :size="22" /></span>
+        <span class="new flex shrink-0 items-center justify-center rounded-md text-ink-faint"><UiIcon
+          :name="online ? 'plus' : 'offline'"
+          :size="22"
+        /></span>
         <span class="text-body">{{ online ? t('collections.new') : t('common.offline') }}</span>
       </button>
     </UiListMotion>
@@ -87,14 +118,35 @@ function back() {
       :text="t('collections.empty')"
       class="pt-lg"
     >
-      <UiButton block :offline="!online" data-testid="collections.new" @click="collections.openCreate()">
-        <UiIcon name="plus" :size="18" bold />{{ t('collections.new') }}
+      <UiButton
+        block
+        :offline="!online"
+        data-testid="collections.new"
+        @click="collections.openCreate()"
+      >
+        <UiIcon
+          name="plus"
+          :size="18"
+          bold
+        />{{ t('collections.new') }}
       </UiButton>
     </UiEmptyState>
 
-    <div v-else-if="collections.loadError" class="px-lg pt-xxl text-center" data-testid="collections.loadError">
-      <p class="text-subhead text-ink-muted">{{ t('collections.loadError') }}</p>
-      <UiButton tone="secondary" size="md" class="mt-md" data-testid="collections.retry" @click="collections.loadList()">
+    <div
+      v-else-if="collections.loadError"
+      class="px-lg pt-xxl text-center"
+      data-testid="collections.loadError"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t('collections.loadError') }}
+      </p>
+      <UiButton
+        tone="secondary"
+        size="md"
+        class="mt-md"
+        data-testid="collections.retry"
+        @click="collections.loadList()"
+      >
         {{ t('collections.retry') }}
       </UiButton>
     </div>

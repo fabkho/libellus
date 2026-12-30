@@ -75,8 +75,13 @@ const action = computed(() => {
           whole
         />
       </div>
-      <p class="mx-xs mb-ms text-caption text-ink-faint">{{ t('ebooks.editionSheet.hint') }}</p>
-      <UiRowGroup role="radiogroup" :aria-label="t('ebooks.editionSheet.title')">
+      <p class="mx-xs mb-ms text-caption text-ink-faint">
+        {{ t('ebooks.editionSheet.hint') }}
+      </p>
+      <UiRowGroup
+        role="radiogroup"
+        :aria-label="t('ebooks.editionSheet.title')"
+      >
         <button
           v-for="row in rows"
           :key="row.answer"
@@ -102,7 +107,10 @@ const action = computed(() => {
             <span class="eyebrow">{{ row.label }}</span>
             <span class="book-title title-wrap text-callout text-ink">{{ row.book.title }}</span>
             <span class="truncate text-caption text-ink-faint">{{ formatAuthors(row.book.authors, t('common.etAl')) }}</span>
-            <span v-if="facts(row.book).length" class="figures truncate text-meta text-ink-faint">{{ facts(row.book).join(' · ') }}</span>
+            <span
+              v-if="facts(row.book).length"
+              class="figures truncate text-meta text-ink-faint"
+            >{{ facts(row.book).join(' · ') }}</span>
             <span class="text-footnote text-ink-muted">{{ row.action }}</span>
             <span
               v-if="row.answer === 'switch' && answer === 'switch' && ebooks.editionError"
@@ -113,8 +121,17 @@ const action = computed(() => {
               {{ t(`library.error.${ebooks.editionError}`) }}
             </span>
           </span>
-          <span class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill" :class="answer === row.answer && 'on'" aria-hidden="true">
-            <UiIcon v-if="answer === row.answer" name="check" :size="14" bold />
+          <span
+            class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill"
+            :class="answer === row.answer && 'on'"
+            aria-hidden="true"
+          >
+            <UiIcon
+              v-if="answer === row.answer"
+              name="check"
+              :size="14"
+              bold
+            />
           </span>
         </button>
       </UiRowGroup>

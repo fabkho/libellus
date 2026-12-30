@@ -74,7 +74,11 @@ async function useSuggested() {
     :action-disabled="series.busy || !name.trim() || !online"
     @action="save"
   >
-    <form novalidate class="pt-xs pb-sm" @submit.prevent="save">
+    <form
+      novalidate
+      class="pt-xs pb-sm"
+      @submit.prevent="save"
+    >
       <UiRowGroup>
         <label class="relative flex h-(--size-row) items-center gap-ms px-inset text-body transition-colors duration-(--duration-quick) ease-standard focus-within:bg-accent-soft">
           <span class="shrink-0 text-ink-muted">{{ t('series.nameLabel') }}</span>
@@ -89,10 +93,13 @@ async function useSuggested() {
             :placeholder="t('series.namePlaceholder')"
             class="min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
             data-testid="seriesEdit.name"
-          />
+          >
         </label>
         <label class="relative flex h-(--size-row) items-center gap-ms px-inset text-body transition-colors duration-(--duration-quick) ease-standard focus-within:bg-accent-soft">
-          <span class="shrink-0" :class="invalidPosition ? 'text-error' : 'text-ink-muted'">{{ t('series.positionLabel') }}</span>
+          <span
+            class="shrink-0"
+            :class="invalidPosition ? 'text-error' : 'text-ink-muted'"
+          >{{ t('series.positionLabel') }}</span>
           <input
             v-model="position"
             type="text"
@@ -103,13 +110,30 @@ async function useSuggested() {
             :aria-invalid="invalidPosition ? true : undefined"
             class="figures min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
             data-testid="seriesEdit.position"
-          />
+          >
         </label>
       </UiRowGroup>
-      <p class="mt-ms px-xs text-caption text-ink-faint">{{ t('series.editHint') }}</p>
-      <p v-if="errorText" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="seriesEdit.error">{{ errorText }}</p>
+      <p class="mt-ms px-xs text-caption text-ink-faint">
+        {{ t('series.editHint') }}
+      </p>
+      <p
+        v-if="errorText"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="seriesEdit.error"
+      >
+        {{ errorText }}
+      </p>
       <UiRowGroup class="mt-lg">
-        <UiRow as="button" icon="slash" :label="t('series.none')" :disabled="series.busy || !online" class="disabled:opacity-50" data-testid="seriesEdit.none" @click="clear" />
+        <UiRow
+          as="button"
+          icon="slash"
+          :label="t('series.none')"
+          :disabled="series.busy || !online"
+          class="disabled:opacity-50"
+          data-testid="seriesEdit.none"
+          @click="clear"
+        />
         <UiRow
           v-if="overridden"
           as="button"

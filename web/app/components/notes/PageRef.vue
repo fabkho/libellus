@@ -70,8 +70,18 @@ const label = computed(() => {
 <template>
   <!-- The words and the figures alternate, and the space the member typed between them stays inside its run: a flex item's own edges
        collapse it, so the join is the 2.6 px gap and not 3.16 px of space plus 2.6. -->
-  <span class="page-ref" :class="confirmed && 'is-confirmed'" role="note" :aria-label="label">
-    <span v-for="(run, index) in runs" :key="index" :class="run.figures ? 'digits' : 'words'" aria-hidden="true">{{ run.text }}</span>
+  <span
+    class="page-ref"
+    :class="confirmed && 'is-confirmed'"
+    role="note"
+    :aria-label="label"
+  >
+    <span
+      v-for="(run, index) in runs"
+      :key="index"
+      :class="run.figures ? 'digits' : 'words'"
+      aria-hidden="true"
+    >{{ run.text }}</span>
   </span>
 </template>
 

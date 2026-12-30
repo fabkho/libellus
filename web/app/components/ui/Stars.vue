@@ -28,16 +28,50 @@ const STAR = 'M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.4-4.1 
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-sm leading-none" role="img" :aria-label="label">
-    <span class="inline-flex" :class="GAPS[size]" aria-hidden="true">
-      <span v-for="(fill, i) in fills" :key="i" class="relative inline-block" :class="SIZES[size]">
-        <svg viewBox="0 0 24 24" class="block size-full text-star-track"><path :d="STAR" fill="currentColor" /></svg>
-        <span class="absolute inset-y-0 left-0 overflow-hidden text-star" :style="{ width: `${fill * 100}%` }">
-          <svg viewBox="0 0 24 24" class="block h-full" :class="SIZES[size]"><path :d="STAR" fill="currentColor" /></svg>
+  <span
+    class="inline-flex items-center gap-sm leading-none"
+    role="img"
+    :aria-label="label"
+  >
+    <span
+      class="inline-flex"
+      :class="GAPS[size]"
+      aria-hidden="true"
+    >
+      <span
+        v-for="(fill, i) in fills"
+        :key="i"
+        class="relative inline-block"
+        :class="SIZES[size]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="block size-full text-star-track"
+        ><path
+          :d="STAR"
+          fill="currentColor"
+        /></svg>
+        <span
+          class="absolute inset-y-0 left-0 overflow-hidden text-star"
+          :style="{ width: `${fill * 100}%` }"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="block h-full"
+            :class="SIZES[size]"
+          ><path
+            :d="STAR"
+            fill="currentColor"
+          /></svg>
         </span>
       </span>
     </span>
-    <span v-if="showValue && value" class="figures font-medium text-ink-muted" :class="VALUES[size]" aria-hidden="true">
+    <span
+      v-if="showValue && value"
+      class="figures font-medium text-ink-muted"
+      :class="VALUES[size]"
+      aria-hidden="true"
+    >
       {{ value }}
     </span>
   </span>

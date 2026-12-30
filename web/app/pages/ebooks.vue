@@ -127,31 +127,76 @@ const empty = computed(
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('ebooks.back')" back-testid="ebooks.back" @back="back" />
+    <UiTopBar
+      :back-label="t('ebooks.back')"
+      back-testid="ebooks.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="ebooks.title">{{ t('ebooks.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('ebooks.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="ebooks.title"
+      >
+        {{ t('ebooks.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('ebooks.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
-      <p v-if="missed" class="text-subhead text-ink" role="status" data-testid="ebooks.missed">{{ t('ebooks.missed') }}</p>
+      <p
+        v-if="missed"
+        class="text-subhead text-ink"
+        role="status"
+        data-testid="ebooks.missed"
+      >
+        {{ t('ebooks.missed') }}
+      </p>
 
       <!-- What the last share or scan did. -->
       <!-- The eyebrow and Dismiss share one line: the quiet text action is centred on it and keeps its 44 px target outside the card's padding. -->
-      <section v-if="report" class="flex flex-col gap-xs rounded-lg bg-surface-raised px-inset pt-ms pb-inset edge-faint" role="status" data-testid="ebooks.report">
+      <section
+        v-if="report"
+        class="flex flex-col gap-xs rounded-lg bg-surface-raised px-inset pt-ms pb-inset edge-faint"
+        role="status"
+        data-testid="ebooks.report"
+      >
         <div class="flex items-center justify-between gap-sm">
-          <h2 class="eyebrow">{{ t(`ebooks.report.${report.source}`) }}</h2>
-          <UiButton tone="plain" size="sm" class="-my-sm -mr-ms" data-testid="ebooks.reportDismiss" @click="ebooks.clearReport()">
+          <h2 class="eyebrow">
+            {{ t(`ebooks.report.${report.source}`) }}
+          </h2>
+          <UiButton
+            tone="plain"
+            size="sm"
+            class="-my-sm -mr-ms"
+            data-testid="ebooks.reportDismiss"
+            @click="ebooks.clearReport()"
+          >
             {{ t('ebooks.report.dismiss') }}
           </UiButton>
         </div>
-        <p class="text-body text-ink" data-testid="ebooks.reportLine">{{ report.line }}</p>
-        <p v-if="report.failed" class="text-caption text-ink-muted" data-testid="ebooks.reportFailed">{{ report.failed }}</p>
+        <p
+          class="text-body text-ink"
+          data-testid="ebooks.reportLine"
+        >
+          {{ report.line }}
+        </p>
+        <p
+          v-if="report.failed"
+          class="text-caption text-ink-muted"
+          data-testid="ebooks.reportFailed"
+        >
+          {{ report.failed }}
+        </p>
       </section>
 
       <!-- The ebook folder: Chrome only. -->
-      <section v-if="ebooks.folderSupported" data-testid="ebooks.folderSection">
+      <section
+        v-if="ebooks.folderSupported"
+        data-testid="ebooks.folderSection"
+      >
         <UiRowGroup>
           <UiRow
             as="button"
@@ -163,12 +208,24 @@ const empty = computed(
             data-testid="ebooks.folder"
             @click="ebooks.pickFolder()"
           >
-            <span v-if="ebooks.folderShown" class="figures truncate text-ink" data-testid="ebooks.folderName">{{ ebooks.folderShown.name }}</span>
-            <span v-else-if="!ebooks.known" class="line flex h-(--text-body--line-height) w-(--size-cover-lg) items-center" aria-hidden="true"><span class="skeleton wave h-3/5 w-full" /></span>
+            <span
+              v-if="ebooks.folderShown"
+              class="figures truncate text-ink"
+              data-testid="ebooks.folderName"
+            >{{ ebooks.folderShown.name }}</span>
+            <span
+              v-else-if="!ebooks.known"
+              class="line flex h-(--text-body--line-height) w-(--size-cover-lg) items-center"
+              aria-hidden="true"
+            ><span class="skeleton wave h-3/5 w-full" /></span>
           </UiRow>
         </UiRowGroup>
         <!-- First visit, before the device's records are read: the button's room, so nothing below jumps. -->
-        <div v-if="!ebooks.known" class="skeleton wave mt-ms h-(--size-button) rounded-pill" aria-hidden="true" />
+        <div
+          v-if="!ebooks.known"
+          class="skeleton wave mt-ms h-(--size-button) rounded-pill"
+          aria-hidden="true"
+        />
         <UiButton
           v-else-if="ebooks.folderShown"
           tone="secondary"
@@ -180,47 +237,102 @@ const empty = computed(
         >
           {{ scanLabel }}
         </UiButton>
-        <p v-if="scannedWhen" class="mt-xs text-center text-caption text-ink-faint" data-testid="ebooks.scannedAt">
-          {{ scannedWhen }}<template v-if="scanHint"> · <span data-testid="ebooks.scanHint">{{ t('ebooks.folder.scanHint') }}</span></template>
+        <p
+          v-if="scannedWhen"
+          class="mt-xs text-center text-caption text-ink-faint"
+          data-testid="ebooks.scannedAt"
+        >
+          {{ scannedWhen }}<template v-if="scanHint">
+            · <span data-testid="ebooks.scanHint">{{ t('ebooks.folder.scanHint') }}</span>
+          </template>
         </p>
-        <p v-if="ebooks.error === 'folder'" class="mt-ms text-caption text-error" role="alert" data-testid="ebooks.folderError">{{ t('ebooks.folder.error') }}</p>
-        <p class="mt-ms text-caption text-ink-faint">{{ t('ebooks.folder.hint') }}</p>
+        <p
+          v-if="ebooks.error === 'folder'"
+          class="mt-ms text-caption text-error"
+          role="alert"
+          data-testid="ebooks.folderError"
+        >
+          {{ t('ebooks.folder.error') }}
+        </p>
+        <p class="mt-ms text-caption text-ink-faint">
+          {{ t('ebooks.folder.hint') }}
+        </p>
       </section>
 
       <!-- First visit (no snapshot yet): the lists' room while the device's records are read (Profile's loading, #123). -->
-      <section v-if="!ebooks.known" :aria-busy="true" data-testid="ebooks.loading">
-        <div class="flex h-(--size-touch) items-center"><span class="skeleton wave h-(--text-eyebrow--line-height) w-(--size-cover-lg)" aria-hidden="true" /></div>
-        <ProfileRowPlaceholder v-for="i in 3" :key="i" :wave="i * 0.12" />
+      <section
+        v-if="!ebooks.known"
+        :aria-busy="true"
+        data-testid="ebooks.loading"
+      >
+        <div class="flex h-(--size-touch) items-center">
+          <span
+            class="skeleton wave h-(--text-eyebrow--line-height) w-(--size-cover-lg)"
+            aria-hidden="true"
+          />
+        </div>
+        <ProfileRowPlaceholder
+          v-for="i in 3"
+          :key="i"
+          :wave="i * 0.12"
+        />
       </section>
 
-      <section v-if="ebooks.unmatched.length" data-testid="ebooks.needsYou">
+      <section
+        v-if="ebooks.unmatched.length"
+        data-testid="ebooks.needsYou"
+      >
         <div class="flex h-(--size-touch) items-center justify-between">
-          <h2 class="eyebrow">{{ t('ebooks.needsYou') }}</h2>
+          <h2 class="eyebrow">
+            {{ t('ebooks.needsYou') }}
+          </h2>
           <span class="eyebrow text-ink-faint">{{ ebooks.unmatched.length }}</span>
         </div>
         <ul class="divide-y divide-hairline">
-          <EbooksWaitingRow v-for="record in ebooks.unmatched" :key="record.id" :record="record" />
+          <EbooksWaitingRow
+            v-for="record in ebooks.unmatched"
+            :key="record.id"
+            :record="record"
+          />
         </ul>
       </section>
 
       <!-- Another copy of a Book that has its ebook: apart and quiet, Replace or Keep current. -->
-      <section v-if="ebooks.copies.length" data-testid="ebooks.copies">
+      <section
+        v-if="ebooks.copies.length"
+        data-testid="ebooks.copies"
+      >
         <div class="flex h-(--size-touch) items-center justify-between">
-          <h2 class="eyebrow">{{ t('ebooks.copies') }}</h2>
+          <h2 class="eyebrow">
+            {{ t('ebooks.copies') }}
+          </h2>
           <span class="eyebrow text-ink-faint">{{ ebooks.copies.length }}</span>
         </div>
         <ul class="divide-y divide-hairline">
-          <EbooksWaitingRow v-for="record in ebooks.copies" :key="record.id" :record="record" copy />
+          <EbooksWaitingRow
+            v-for="record in ebooks.copies"
+            :key="record.id"
+            :record="record"
+            copy
+          />
         </ul>
       </section>
 
-      <section v-if="linkedRows.length" data-testid="ebooks.linkedSection">
+      <section
+        v-if="linkedRows.length"
+        data-testid="ebooks.linkedSection"
+      >
         <div class="flex h-(--size-touch) items-center justify-between">
-          <h2 class="eyebrow">{{ t('ebooks.linked') }}</h2>
+          <h2 class="eyebrow">
+            {{ t('ebooks.linked') }}
+          </h2>
           <span class="eyebrow text-ink-faint">{{ linkedRows.length }}</span>
         </div>
         <ul class="flex flex-col">
-          <li v-for="{ record, entry, missing } in linkedRows" :key="record.id">
+          <li
+            v-for="{ record, entry, missing } in linkedRows"
+            :key="record.id"
+          >
             <BookLink
               :to="entry ? `/book/${entry.book.id}` : `/book/${record.bookId}`"
               class="flex items-center gap-inset py-sm"
@@ -237,23 +349,58 @@ const empty = computed(
                 :whole="!entry"
               />
               <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-                <span class="book-title title-wrap text-body-large" data-testid="ebooks.linkedTitle">{{ entry?.book.title ?? linkedTitle(record) }}</span>
+                <span
+                  class="book-title title-wrap text-body-large"
+                  data-testid="ebooks.linkedTitle"
+                >{{ entry?.book.title ?? linkedTitle(record) }}</span>
                 <span class="figures truncate text-meta text-ink-faint">{{ linkedFileName(record) }}</span>
-                <span v-if="linkedReadiness(record)" class="text-meta text-ink-faint" data-testid="ebooks.linkedReadiness">{{ linkedReadiness(record) }}</span>
-                <span v-if="missing" class="flex items-center gap-xs text-meta text-error" data-testid="ebooks.linkedMissing">
-                  <UiIcon name="ebook" :size="12" />{{ t('ebooks.missing') }}
+                <span
+                  v-if="linkedReadiness(record)"
+                  class="text-meta text-ink-faint"
+                  data-testid="ebooks.linkedReadiness"
+                >{{ linkedReadiness(record) }}</span>
+                <span
+                  v-if="missing"
+                  class="flex items-center gap-xs text-meta text-error"
+                  data-testid="ebooks.linkedMissing"
+                >
+                  <UiIcon
+                    name="ebook"
+                    :size="12"
+                  />{{ t('ebooks.missing') }}
                 </span>
               </span>
-              <UiIcon name="chevron" :size="15" bold class="text-ink-ghost" />
+              <UiIcon
+                name="chevron"
+                :size="15"
+                bold
+                class="text-ink-ghost"
+              />
             </BookLink>
           </li>
         </ul>
-        <p v-if="linkedRows.some((row) => row.missing)" class="mt-xs text-caption text-ink-faint">{{ t('ebooks.missingHint') }}</p>
+        <p
+          v-if="linkedRows.some((row) => row.missing)"
+          class="mt-xs text-caption text-ink-faint"
+        >
+          {{ t('ebooks.missingHint') }}
+        </p>
       </section>
 
-      <UiEmptyState v-if="empty" screen="ebooks" :title="t('ebooks.empty.title')" :text="t('ebooks.empty.text')" compact />
+      <UiEmptyState
+        v-if="empty"
+        screen="ebooks"
+        :title="t('ebooks.empty.title')"
+        :text="t('ebooks.empty.text')"
+        compact
+      />
 
-      <p class="text-caption text-ink-faint" data-testid="ebooks.footer">{{ t('ebooks.footer') }}</p>
+      <p
+        class="text-caption text-ink-faint"
+        data-testid="ebooks.footer"
+      >
+        {{ t('ebooks.footer') }}
+      </p>
     </div>
 
     <EbooksCandidateSheet />

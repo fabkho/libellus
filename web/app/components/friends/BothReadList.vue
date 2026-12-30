@@ -27,13 +27,32 @@ function sentence(item: BothRead): string {
 </script>
 
 <template>
-  <ul :class="visible ? 'flex flex-col' : 'sr-only'" :aria-label="t('member.bothReadLabel', { name })" data-testid="member.bothRead.list">
-    <li v-for="item in items" :key="item.book.id" data-testid="member.bothRead.item">
-      <FriendsMemberBookLink :book="item.book" class="flex min-h-(--size-touch) items-center py-xs" :aria-label="sentence(item)" data-testid="member.bothRead.item.link">
+  <ul
+    :class="visible ? 'flex flex-col' : 'sr-only'"
+    :aria-label="t('member.bothReadLabel', { name })"
+    data-testid="member.bothRead.list"
+  >
+    <li
+      v-for="item in items"
+      :key="item.book.id"
+      data-testid="member.bothRead.item"
+    >
+      <FriendsMemberBookLink
+        :book="item.book"
+        class="flex min-h-(--size-touch) items-center py-xs"
+        :aria-label="sentence(item)"
+        data-testid="member.bothRead.item.link"
+      >
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="book-title text-body">{{ shown(item).title }}</span>
-          <span v-if="shown(item).authors.length" class="text-footnote text-ink-muted">{{ shown(item).authors.join(', ') }}</span>
-          <span v-if="item.hers.rating || item.mine.rating" class="figures flex flex-wrap gap-x-md text-meta text-ink-faint">
+          <span
+            v-if="shown(item).authors.length"
+            class="text-footnote text-ink-muted"
+          >{{ shown(item).authors.join(', ') }}</span>
+          <span
+            v-if="item.hers.rating || item.mine.rating"
+            class="figures flex flex-wrap gap-x-md text-meta text-ink-faint"
+          >
             <span v-if="item.hers.rating">{{ t('member.bothReadHers', { name, rating: ratingText(item.hers.rating) }) }}</span>
             <span v-if="item.mine.rating">{{ t('member.bothReadMine', { rating: ratingText(item.mine.rating) }) }}</span>
           </span>

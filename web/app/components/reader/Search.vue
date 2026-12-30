@@ -378,13 +378,35 @@ function pick(hit: SearchHit) {
       data-testid="readerSearch"
       v-on="handlers"
     >
-      <div ref="shade" class="pointer-events-none absolute inset-0 rounded-xl shadow-palette" aria-hidden="true" />
-      <div ref="body" class="relative flex flex-col overflow-hidden rounded-xl">
-        <div ref="plate" class="absolute inset-0 rounded-xl bg-surface-raised edge" aria-hidden="true" />
+      <div
+        ref="shade"
+        class="pointer-events-none absolute inset-0 rounded-xl shadow-palette"
+        aria-hidden="true"
+      />
+      <div
+        ref="body"
+        class="relative flex flex-col overflow-hidden rounded-xl"
+      >
+        <div
+          ref="plate"
+          class="absolute inset-0 rounded-xl bg-surface-raised edge"
+          aria-hidden="true"
+        />
 
-        <div ref="results" class="relative flex flex-col justify-end">
-          <div class="relative flex min-h-0 flex-col" aria-live="polite" data-testid="readerSearch.results">
-            <p v-if="state === 'idle'" class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="readerSearch.idle">
+        <div
+          ref="results"
+          class="relative flex flex-col justify-end"
+        >
+          <div
+            class="relative flex min-h-0 flex-col"
+            aria-live="polite"
+            data-testid="readerSearch.results"
+          >
+            <p
+              v-if="state === 'idle'"
+              class="px-lg py-lg text-center text-caption text-ink-faint"
+              data-testid="readerSearch.idle"
+            >
               {{ t('reader.find.idle') }}
             </p>
 
@@ -396,7 +418,10 @@ function pick(hit: SearchHit) {
               :aria-busy="outdated"
               data-no-swipe
             >
-              <li v-for="(hit, i) in ordered.ahead" :key="`a${i}${hit.cfi}`">
+              <li
+                v-for="(hit, i) in ordered.ahead"
+                :key="`a${i}${hit.cfi}`"
+              >
                 <button
                   type="button"
                   class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
@@ -407,37 +432,80 @@ function pick(hit: SearchHit) {
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
-              <li v-if="ordered.behind.length" class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs" aria-hidden="true">
+              <li
+                v-if="ordered.behind.length"
+                class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs"
+                aria-hidden="true"
+              >
                 <span class="h-(--stroke-hairline) flex-1 bg-hairline" />{{ t('reader.find.fromStart') }}<span class="h-(--stroke-hairline) flex-1 bg-hairline" />
               </li>
-              <li v-for="(hit, i) in ordered.behind" :key="`b${i}${hit.cfi}`">
-                <button type="button" class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong" data-testid="readerSearch.hit" @click="pick(hit)">
+              <li
+                v-for="(hit, i) in ordered.behind"
+                :key="`b${i}${hit.cfi}`"
+              >
+                <button
+                  type="button"
+                  class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
+                  data-testid="readerSearch.hit"
+                  @click="pick(hit)"
+                >
                   <span class="eyebrow block">{{ hit.chapter }}</span>
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
               <!-- Last in a reversed list: the far end, padded below the fade. -->
-              <li class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint" data-testid="readerSearch.count">
+              <li
+                class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint"
+                data-testid="readerSearch.count"
+              >
                 {{ t(searching ? 'reader.find.countSoFar' : 'reader.find.count', { count: hits.length }, hits.length) }}
               </li>
             </ol>
 
-            <div v-else-if="state === 'none'" class="px-ml pt-ml pb-md transition-opacity duration-(--duration-standard) ease-standard" :class="outdated && 'opacity-60'" data-testid="readerSearch.none">
-              <p class="text-callout font-medium">{{ t('reader.find.none') }}</p>
-              <p class="mt-xs text-subhead text-ink-muted">{{ t('reader.find.noneDetail', { query: searched }) }}</p>
-              <p class="mt-md text-subhead text-ink-faint">{{ t('reader.find.noneHint') }}</p>
+            <div
+              v-else-if="state === 'none'"
+              class="px-ml pt-ml pb-md transition-opacity duration-(--duration-standard) ease-standard"
+              :class="outdated && 'opacity-60'"
+              data-testid="readerSearch.none"
+            >
+              <p class="text-callout font-medium">
+                {{ t('reader.find.none') }}
+              </p>
+              <p class="mt-xs text-subhead text-ink-muted">
+                {{ t('reader.find.noneDetail', { query: searched }) }}
+              </p>
+              <p class="mt-md text-subhead text-ink-faint">
+                {{ t('reader.find.noneHint') }}
+              </p>
             </div>
           </div>
           <!-- Looking (from the first keystroke until the answer is in): the lamp hairline sweeps above the query. -->
           <Transition name="sweep">
-            <span v-if="busy" class="sweep" aria-hidden="true" data-testid="readerSearch.sweep" />
+            <span
+              v-if="busy"
+              class="sweep"
+              aria-hidden="true"
+              data-testid="readerSearch.sweep"
+            />
           </Transition>
-          <div class="h-(--stroke-hairline) shrink-0 bg-hairline" aria-hidden="true" />
+          <div
+            class="h-(--stroke-hairline) shrink-0 bg-hairline"
+            aria-hidden="true"
+          />
         </div>
 
         <div class="relative flex h-(--size-query) shrink-0 items-center gap-sm pr-inset pl-md">
-          <span ref="glyph" class="glyph flex shrink-0 text-accent"><UiIcon name="search" :size="19" /></span>
-          <div ref="field" class="flex min-w-0 flex-1 items-center gap-sm">
+          <span
+            ref="glyph"
+            class="glyph flex shrink-0 text-accent"
+          ><UiIcon
+            name="search"
+            :size="19"
+          /></span>
+          <div
+            ref="field"
+            class="flex min-w-0 flex-1 items-center gap-sm"
+          >
             <input
               ref="input"
               v-model="query"
@@ -453,7 +521,7 @@ function pick(hit: SearchHit) {
               class="min-w-0 flex-1 bg-transparent text-callout text-ink caret-accent outline-none placeholder:text-ink-faint [&::-webkit-search-cancel-button]:hidden"
               data-testid="readerSearch.query"
               @keydown.enter.prevent="(outdated = hits.length > 0), search(query.trim())"
-            />
+            >
             <button
               v-if="query"
               type="button"
@@ -463,12 +531,28 @@ function pick(hit: SearchHit) {
               @pointerdown.prevent
               @click="query = ''"
             >
-              <UiIcon name="close" :size="13" bold />
+              <UiIcon
+                name="close"
+                :size="13"
+                bold
+              />
             </button>
           </div>
-          <div ref="trail" class="flex shrink-0 items-center gap-sm">
-            <span class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
-            <button type="button" class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted" data-testid="readerSearch.cancel" @pointerdown.prevent @click="close">
+          <div
+            ref="trail"
+            class="flex shrink-0 items-center gap-sm"
+          >
+            <span
+              class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted"
+              data-testid="readerSearch.cancel"
+              @pointerdown.prevent
+              @click="close"
+            >
               {{ t('common.cancel') }}
             </button>
           </div>

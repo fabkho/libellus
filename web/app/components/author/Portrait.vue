@@ -18,7 +18,10 @@ watch(
 </script>
 
 <template>
-  <span class="ring figures relative flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-surface-raised text-title text-ink-muted shadow-cover" aria-hidden="true">
+  <span
+    class="ring figures relative flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-surface-raised text-title text-ink-muted shadow-cover"
+    aria-hidden="true"
+  >
     <span :data-testid="`${testid}.initials`">{{ initials }}</span>
     <img
       v-if="author.photo?.url"
@@ -30,7 +33,7 @@ watch(
       :class="photoShown && 'shown'"
       :data-testid="`${testid}.photo`"
       @load="photoShown = true"
-    />
+    >
     <span class="pointer-events-none absolute inset-0 rounded-pill edge" />
   </span>
 </template>

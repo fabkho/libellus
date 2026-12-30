@@ -79,7 +79,11 @@ async function finish(event: MouseEvent) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('finish.title')" testid="finish">
+  <UiSheet
+    v-model:open="open"
+    :title="t('finish.title')"
+    testid="finish"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -88,7 +92,13 @@ async function finish(event: MouseEvent) {
         :thumbhash="entry.book.coverThumbhash"
         :colors="entry.book.coverColors"
       />
-      <p v-if="summary" class="figures mb-md text-meta text-ink-faint" data-testid="finish.summary">{{ summary }}</p>
+      <p
+        v-if="summary"
+        class="figures mb-md text-meta text-ink-faint"
+        data-testid="finish.summary"
+      >
+        {{ summary }}
+      </p>
 
       <UiRowGroup>
         <UiDateRow
@@ -103,7 +113,12 @@ async function finish(event: MouseEvent) {
         />
       </UiRowGroup>
 
-      <UiRatingInput v-model="reading.rating" class="mt-md" :disabled="reading.finishBusy" testid="finish.rating" />
+      <UiRatingInput
+        v-model="reading.rating"
+        class="mt-md"
+        :disabled="reading.finishBusy"
+        testid="finish.rating"
+      />
 
       <div class="mt-lg">
         <UiTextArea
@@ -117,18 +132,37 @@ async function finish(event: MouseEvent) {
           data-testid="finish.review"
         >
           <template #footer>
-            <BookSpoilerSwitch v-model="reading.reviewSpoilers" :disabled="reading.finishBusy" testid="finish.spoilers" />
+            <BookSpoilerSwitch
+              v-model="reading.reviewSpoilers"
+              :disabled="reading.finishBusy"
+              testid="finish.spoilers"
+            />
           </template>
         </UiTextArea>
       </div>
 
-      <p v-if="reading.finishError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="finish.error">
+      <p
+        v-if="reading.finishError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="finish.error"
+      >
         {{ t(`library.error.${reading.finishError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.finishBusy" :aria-busy="reading.finishBusy" data-testid="finish.submit" @click="finish">
-          <UiIcon name="check" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.finishBusy"
+          :aria-busy="reading.finishBusy"
+          data-testid="finish.submit"
+          @click="finish"
+        >
+          <UiIcon
+            name="check"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

@@ -125,7 +125,12 @@ async function onKeydown(event: KeyboardEvent, index: number) {
 
 <template>
   <div>
-    <ol ref="list" class="relative list-none" :class="(drag || still) && 'select-none'" data-testid="collection.entries">
+    <ol
+      ref="list"
+      class="relative list-none"
+      :class="(drag || still) && 'select-none'"
+      data-testid="collection.entries"
+    >
       <li
         v-for="(entry, index) in entries"
         :key="entry.id"
@@ -151,7 +156,10 @@ async function onKeydown(event: KeyboardEvent, index: number) {
           data-testid="collection.entryLink"
           @press="books.prefetch(entry.book.id)"
         >
-          <span class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint" aria-hidden="true">{{ place(index) }}</span>
+          <span
+            class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint"
+            aria-hidden="true"
+          >{{ place(index) }}</span>
           <UiCover
             decorative
             :title="entry.book.title"
@@ -163,11 +171,20 @@ async function onKeydown(event: KeyboardEvent, index: number) {
             :eager="index < 10"
           />
           <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-            <span class="book-title title-wrap text-body-large" data-testid="collection.entryTitle">{{ entry.book.title }}</span>
+            <span
+              class="book-title title-wrap text-body-large"
+              data-testid="collection.entryTitle"
+            >{{ entry.book.title }}</span>
             <span class="flex min-w-0 items-center gap-sm text-caption text-ink-muted">
               <span class="truncate">{{ authorsOf(entry) }}</span>
-              <span class="dot shrink-0" aria-hidden="true" />
-              <span class="shrink-0" :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'">{{ t(`status.${entry.status}`) }}</span>
+              <span
+                class="dot shrink-0"
+                aria-hidden="true"
+              />
+              <span
+                class="shrink-0"
+                :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'"
+              >{{ t(`status.${entry.status}`) }}</span>
             </span>
           </span>
         </BookLink>
@@ -184,12 +201,27 @@ async function onKeydown(event: KeyboardEvent, index: number) {
           @keydown="onKeydown($event, index)"
           @click.prevent
         >
-          <UiIcon name="grip" :size="18" />
+          <UiIcon
+            name="grip"
+            :size="18"
+          />
         </button>
       </li>
     </ol>
-    <p v-if="!sorted" :id="hintId" class="sr-only">{{ t('collection.moveHint') }}</p>
-    <p class="sr-only" aria-live="polite" data-testid="collection.announcement">{{ announcement }}</p>
+    <p
+      v-if="!sorted"
+      :id="hintId"
+      class="sr-only"
+    >
+      {{ t('collection.moveHint') }}
+    </p>
+    <p
+      class="sr-only"
+      aria-live="polite"
+      data-testid="collection.announcement"
+    >
+      {{ announcement }}
+    </p>
   </div>
 </template>
 

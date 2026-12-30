@@ -60,10 +60,23 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="relative">
+  <div
+    ref="root"
+    class="relative"
+  >
     <UiReveal :show="show">
-      <section class="px-ml pt-xl" :aria-labelledby="headingId" :data-testid="testid">
-        <h2 :id="headingId" class="eyebrow mb-ms" :data-testid="`${testid}Title`">{{ title }}</h2>
+      <section
+        class="px-ml pt-xl"
+        :aria-labelledby="headingId"
+        :data-testid="testid"
+      >
+        <h2
+          :id="headingId"
+          class="eyebrow mb-ms"
+          :data-testid="`${testid}Title`"
+        >
+          {{ title }}
+        </h2>
         <slot />
       </section>
     </UiReveal>

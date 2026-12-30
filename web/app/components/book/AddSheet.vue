@@ -37,7 +37,11 @@ async function add() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('add.title')" testid="add">
+  <UiSheet
+    v-model:open="open"
+    :title="t('add.title')"
+    testid="add"
+  >
     <template v-if="book">
       <UiBookLine
         :title="book.title"
@@ -47,15 +51,35 @@ async function add() {
         :colors="book.coverColors"
       />
 
-      <BookAddStatusFields v-model="library.addDraft" testid="add" :error="library.addError" :busy="library.addBusy" />
+      <BookAddStatusFields
+        v-model="library.addDraft"
+        testid="add"
+        :error="library.addError"
+        :busy="library.addBusy"
+      />
 
-      <p v-if="library.addError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="add.error">
+      <p
+        v-if="library.addError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="add.error"
+      >
         {{ t(`library.error.${library.addError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="library.addBusy" :offline="addOffline" data-testid="add.submit" @click="add">
-          <UiIcon name="plus" :size="18" bold />{{ library.addBusy ? t('add.busy') : t('add.action') }}
+        <UiButton
+          block
+          :disabled="library.addBusy"
+          :offline="addOffline"
+          data-testid="add.submit"
+          @click="add"
+        >
+          <UiIcon
+            name="plus"
+            :size="18"
+            bold
+          />{{ library.addBusy ? t('add.busy') : t('add.action') }}
         </UiButton>
       </div>
     </template>

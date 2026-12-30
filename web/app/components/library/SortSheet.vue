@@ -22,7 +22,11 @@ function choose(key: SortKey) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('library.view.sortTitle')" testid="librarySort">
+  <UiSheet
+    v-model:open="open"
+    :title="t('library.view.sortTitle')"
+    testid="librarySort"
+  >
     <UiRowGroup>
       <UiRow
         v-for="key in SORTS[status]"
@@ -34,8 +38,17 @@ function choose(key: SortKey) {
         @click="choose(key)"
       >
         <template v-if="current.key === key">
-          <span class="text-caption text-ink-muted" :data-testid="`librarySort.${key}.dir`">{{ t(`library.view.sortDir.${key}.${current.dir}`) }}</span>
-          <UiIcon name="down" :size="15" bold class="shrink-0 text-accent-ink transition-transform duration-(--duration-quick) ease-standard" :class="current.dir === 'asc' && 'rotate-180'" />
+          <span
+            class="text-caption text-ink-muted"
+            :data-testid="`librarySort.${key}.dir`"
+          >{{ t(`library.view.sortDir.${key}.${current.dir}`) }}</span>
+          <UiIcon
+            name="down"
+            :size="15"
+            bold
+            class="shrink-0 text-accent-ink transition-transform duration-(--duration-quick) ease-standard"
+            :class="current.dir === 'asc' && 'rotate-180'"
+          />
         </template>
       </UiRow>
     </UiRowGroup>

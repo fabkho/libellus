@@ -109,8 +109,16 @@ function tapped(event: MouseEvent, to: string) {
   >
     <!-- The capsule's surface: the visual capsule and what the search morph measures, its own box
          at rest (full or three tabs wide) and scaled only while the Friends tab turns on or off. -->
-    <span ref="surface" class="surface glass edge shadow-float rounded-pill" data-morph="capsule" aria-hidden="true" />
-    <template v-for="tab in TABS" :key="tab.key">
+    <span
+      ref="surface"
+      class="surface glass edge shadow-float rounded-pill"
+      data-morph="capsule"
+      aria-hidden="true"
+    />
+    <template
+      v-for="tab in TABS"
+      :key="tab.key"
+    >
       <!-- Every tab keeps its 72 px slot; the Friends tab comes and goes inside its own under a fade,
            and the tab bar's translate moves the visible tabs to their places for the setting. -->
       <span class="slot">
@@ -126,9 +134,16 @@ function tapped(event: MouseEvent, to: string) {
             :data-testid="`shell.tab.${tab.key}`"
             @click="tapped($event, tab.to)"
           >
-            <UiIcon :name="tab.icon" :bold="current(tab.to)" />
+            <UiIcon
+              :name="tab.icon"
+              :bold="current(tab.to)"
+            />
             <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
-            <span class="dot" :class="current(tab.to) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
+            <span
+              class="dot"
+              :class="current(tab.to) ? 'opacity-100' : 'opacity-0'"
+              aria-hidden="true"
+            />
           </NuxtLink>
         </Transition>
       </span>
@@ -142,7 +157,11 @@ function tapped(event: MouseEvent, to: string) {
       data-testid="shell.tab.search"
       @click="search.open()"
     >
-      <UiIcon name="search" :class="chrome !== 'tabs' && 'invisible'" data-morph="search" />
+      <UiIcon
+        name="search"
+        :class="chrome !== 'tabs' && 'invisible'"
+        data-morph="search"
+      />
       <span class="sr-only">{{ t('tabs.search') }}</span>
     </button>
   </nav>

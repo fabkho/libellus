@@ -95,7 +95,13 @@ function onOpen(event: { id: string }) {
     :reduced-motion="reducedMotion"
   >
     <template #tooltip="{ book }">
-      <FriendsBothReadCaption v-if="byId.get(book.id)" :item="byId.get(book.id)!" :card="card" :name="name" link />
+      <FriendsBothReadCaption
+        v-if="byId.get(book.id)"
+        :item="byId.get(book.id)!"
+        :card="card"
+        :name="name"
+        link
+      />
     </template>
   </RegalBooksReelStill>
   <RegalBooksReel
@@ -115,10 +121,19 @@ function onOpen(event: { id: string }) {
     @open="onOpen"
   >
     <template #tooltip="{ book }">
-      <FriendsBothReadCaption v-if="byId.get(book.id)" :item="byId.get(book.id)!" :card="card" :name="name" />
+      <FriendsBothReadCaption
+        v-if="byId.get(book.id)"
+        :item="byId.get(book.id)!"
+        :card="card"
+        :name="name"
+      />
     </template>
     <template #detail-meta="{ book }">
-      <p v-if="byId.get(book.id)" class="eyebrow flex flex-wrap items-center gap-x-sm gap-y-xs" data-testid="member.bothRead.detailMeta">
+      <p
+        v-if="byId.get(book.id)"
+        class="eyebrow flex flex-wrap items-center gap-x-sm gap-y-xs"
+        data-testid="member.bothRead.detailMeta"
+      >
         <span
           v-if="byId.get(book.id)!.hers.rating"
           class="flex items-center gap-xs"
@@ -126,7 +141,12 @@ function onOpen(event: { id: string }) {
           :aria-label="t('member.bothReadHers', { name, rating: ratingText(byId.get(book.id)!.hers.rating) })"
         >
           <span aria-hidden="true">{{ name }}</span>
-          <UiStars aria-hidden="true" :quarters="byId.get(book.id)!.hers.rating" size="sm" :show-value="false" />
+          <UiStars
+            aria-hidden="true"
+            :quarters="byId.get(book.id)!.hers.rating"
+            size="sm"
+            :show-value="false"
+          />
         </span>
         <span
           v-if="byId.get(book.id)!.mine.rating"
@@ -135,17 +155,41 @@ function onOpen(event: { id: string }) {
           :aria-label="t('member.bothReadMine', { rating: ratingText(byId.get(book.id)!.mine.rating) })"
         >
           <span aria-hidden="true">{{ t('member.bothReadYou') }}</span>
-          <UiStars aria-hidden="true" :quarters="byId.get(book.id)!.mine.rating" size="sm" :show-value="false" />
+          <UiStars
+            aria-hidden="true"
+            :quarters="byId.get(book.id)!.mine.rating"
+            size="sm"
+            :show-value="false"
+          />
         </span>
       </p>
     </template>
     <template #detail-actions="{ book, close, flip, face, open }">
-      <UiButton tone="secondary" size="sm" data-testid="member.bothRead.flip" @click="flip">
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="member.bothRead.flip"
+        @click="flip"
+      >
         {{ face === 'front' ? t('shelf.detail.showBack') : t('shelf.detail.showFront') }}
       </UiButton>
-      <UiButton tone="secondary" size="sm" data-testid="member.bothRead.putBack" @click="close">{{ t('shelf.detail.putBack') }}</UiButton>
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="member.bothRead.putBack"
+        @click="close"
+      >
+        {{ t('shelf.detail.putBack') }}
+      </UiButton>
       <!-- A Manual book or an unverified one has no page to open (bookPathOf). -->
-      <UiButton v-if="byId.get(book.id) && bookPathOf(byId.get(book.id)!.book)" tone="plain" size="sm" class="ml-auto" data-testid="member.bothRead.openBook" @click="open">
+      <UiButton
+        v-if="byId.get(book.id) && bookPathOf(byId.get(book.id)!.book)"
+        tone="plain"
+        size="sm"
+        class="ml-auto"
+        data-testid="member.bothRead.openBook"
+        @click="open"
+      >
         {{ t('member.bothReadOpen') }}
       </UiButton>
     </template>

@@ -45,9 +45,24 @@ const rows = computed(() => props.items.map((item) => ({ item, row: shelfRowOf(s
 </script>
 
 <template>
-  <ul class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pb-xs" :data-testid="testid">
-    <li v-for="{ item, row } in rows" :key="item.book.id" class="shrink-0 snap-start" :class="compact ? 'w-(--size-cover-md)' : 'w-(--size-cover-lg)'">
-      <component :is="target(item.book) ? (linkTo ? BookLink : PressLink) : 'span'" :to="target(item.book) ?? undefined" v-on="linkTo ? {} : flightOf(target(item.book))" class="cover-link flex flex-col gap-xs rounded-cover" :data-testid="`${testid}.book`" @press="emit('press', item.book.id)">
+  <ul
+    class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pb-xs"
+    :data-testid="testid"
+  >
+    <li
+      v-for="{ item, row } in rows"
+      :key="item.book.id"
+      class="shrink-0 snap-start"
+      :class="compact ? 'w-(--size-cover-md)' : 'w-(--size-cover-lg)'"
+    >
+      <component
+        :is="target(item.book) ? (linkTo ? BookLink : PressLink) : 'span'"
+        :to="target(item.book) ?? undefined"
+        class="cover-link flex flex-col gap-xs rounded-cover"
+        :data-testid="`${testid}.book`"
+        v-on="linkTo ? {} : flightOf(target(item.book))"
+        @press="emit('press', item.book.id)"
+      >
         <UiCover
           :decorative="!compact"
           :title="row.title"
@@ -59,8 +74,15 @@ const rows = computed(() => props.items.map((item) => ({ item, row: shelfRowOf(s
         />
         <template v-if="!compact">
           <span class="book-title line-clamp-2 text-caption">{{ row.title }}</span>
-          <span v-if="shown(item.book).authors.length" class="truncate text-meta text-ink-muted">{{ row.author }}</span>
-          <UiStars v-if="item.rating" :quarters="item.rating" :show-value="false" />
+          <span
+            v-if="shown(item.book).authors.length"
+            class="truncate text-meta text-ink-muted"
+          >{{ row.author }}</span>
+          <UiStars
+            v-if="item.rating"
+            :quarters="item.rating"
+            :show-value="false"
+          />
         </template>
       </component>
     </li>

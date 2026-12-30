@@ -75,7 +75,13 @@ async function startCreating() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('collections.pickerTitle')" testid="picker" :action="t('collections.done')" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('collections.pickerTitle')"
+    testid="picker"
+    :action="t('collections.done')"
+    @action="open = false"
+  >
     <template v-if="picking">
       <UiBookLine
         :title="picking.book.title"
@@ -84,11 +90,19 @@ async function startCreating() {
         :thumbhash="picking.book.coverThumbhash"
         :colors="picking.book.coverColors"
       />
-      <p v-if="!picking.entry" class="mx-xs mb-ms text-caption text-ink-faint" data-testid="picker.addsToLibrary">
+      <p
+        v-if="!picking.entry"
+        class="mx-xs mb-ms text-caption text-ink-faint"
+        data-testid="picker.addsToLibrary"
+      >
         {{ t('collections.addsToLibrary') }}
       </p>
 
-      <UiRowGroup v-if="ordered.length" role="group" :aria-label="t('collections.title')">
+      <UiRowGroup
+        v-if="ordered.length"
+        role="group"
+        :aria-label="t('collections.title')"
+      >
         <button
           v-for="collection in ordered"
           :key="collection.id"
@@ -101,8 +115,8 @@ async function startCreating() {
           @click="collections.toggle(collection.id)"
         >
           <UiCover
-            decorative
             v-if="collection.covers[0]"
+            decorative
             :title="collection.covers[0].title"
             :authors="collection.covers[0].authors"
             v-bind="coverImage(collection.covers[0], 'xs', coverHosts)"
@@ -110,13 +124,29 @@ async function startCreating() {
             :colors="collection.covers[0].coverColors"
             size="xs"
           />
-          <span v-else class="empty w-(--size-cover-xs) shrink-0 rounded-cover-sm" aria-hidden="true" />
+          <span
+            v-else
+            class="empty w-(--size-cover-xs) shrink-0 rounded-cover-sm"
+            aria-hidden="true"
+          />
           <span class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate text-body text-ink" data-testid="picker.collectionName">{{ collection.name }}</span>
+            <span
+              class="truncate text-body text-ink"
+              data-testid="picker.collectionName"
+            >{{ collection.name }}</span>
             <span class="text-footnote text-ink-faint">{{ t('collections.count', { count: collection.count }, collection.count) }}</span>
           </span>
-          <span class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill" :class="collections.picked(collection.id) && 'on'" aria-hidden="true">
-            <UiIcon v-if="collections.picked(collection.id)" name="check" :size="14" bold />
+          <span
+            class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill"
+            :class="collections.picked(collection.id) && 'on'"
+            aria-hidden="true"
+          >
+            <UiIcon
+              v-if="collections.picked(collection.id)"
+              name="check"
+              :size="14"
+              bold
+            />
           </span>
         </button>
       </UiRowGroup>
@@ -130,9 +160,18 @@ async function startCreating() {
           data-testid="picker.new"
           @click="startCreating"
         >
-          <UiIcon :name="online ? 'plus' : 'offline'" :size="18" class="text-ink-faint" />{{ online ? t('collections.new') : t('common.offline') }}
+          <UiIcon
+            :name="online ? 'plus' : 'offline'"
+            :size="18"
+            class="text-ink-faint"
+          />{{ online ? t('collections.new') : t('common.offline') }}
         </button>
-        <form v-else class="flex h-(--size-row) items-center gap-ms pl-inset pr-xs focus-within:bg-accent-soft" novalidate @submit.prevent="create">
+        <form
+          v-else
+          class="flex h-(--size-row) items-center gap-ms pl-inset pr-xs focus-within:bg-accent-soft"
+          novalidate
+          @submit.prevent="create"
+        >
           <input
             ref="input"
             v-model="newName"
@@ -145,14 +184,25 @@ async function startCreating() {
             :aria-label="t('collections.nameLabel')"
             class="min-w-0 flex-1 bg-transparent text-body text-ink caret-accent outline-none placeholder:text-ink-faint"
             data-testid="picker.newName"
-          />
-          <UiButton type="submit" size="sm" :disabled="createBusy || !newName.trim()" :offline="!online" data-testid="picker.create">
+          >
+          <UiButton
+            type="submit"
+            size="sm"
+            :disabled="createBusy || !newName.trim()"
+            :offline="!online"
+            data-testid="picker.create"
+          >
             {{ t('collections.create') }}
           </UiButton>
         </form>
       </UiRowGroup>
 
-      <p v-if="collections.pickerError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="picker.error">
+      <p
+        v-if="collections.pickerError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="picker.error"
+      >
         {{ t(`collections.error.${collections.pickerError}`) }}
       </p>
       <div class="h-(--spacing-lg)" />

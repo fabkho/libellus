@@ -69,9 +69,28 @@ async function save() {
         class="figures"
         data-testid="notes.editCount.field"
       />
-      <p v-if="chapterEdit === 'override'" class="text-footnote text-ink-faint" data-testid="notes.editCount.owner">{{ t('notes.editCount.owner') }}</p>
-      <p v-if="!online" class="text-footnote text-ink-faint" data-testid="notes.editCount.offline">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="notes.editCount.error">{{ t(noteErrorKey(error)) }}</p>
+      <p
+        v-if="chapterEdit === 'override'"
+        class="text-footnote text-ink-faint"
+        data-testid="notes.editCount.owner"
+      >
+        {{ t('notes.editCount.owner') }}
+      </p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        data-testid="notes.editCount.offline"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="notes.editCount.error"
+      >
+        {{ t(noteErrorKey(error)) }}
+      </p>
     </div>
   </UiSheet>
 </template>

@@ -122,13 +122,34 @@ const errorText = computed(() => {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="title" testid="ownEdition" :action="action" :action-disabled="actionDisabled" @action="act">
+  <UiSheet
+    v-model:open="open"
+    :title="title"
+    testid="ownEdition"
+    :action="action"
+    :action-disabled="actionDisabled"
+    @action="act"
+  >
     <!-- ISBN -->
-    <form v-if="own.step === 'isbn'" novalidate data-testid="ownEdition.isbnStep" @submit.prevent="own.lookup()">
-      <p class="mx-xs mb-ms text-caption text-ink-faint">{{ t('ownEdition.isbnHint') }}</p>
+    <form
+      v-if="own.step === 'isbn'"
+      novalidate
+      data-testid="ownEdition.isbnStep"
+      @submit.prevent="own.lookup()"
+    >
+      <p class="mx-xs mb-ms text-caption text-ink-faint">
+        {{ t('ownEdition.isbnHint') }}
+      </p>
       <UiRowGroup>
-        <div class="field flex h-(--size-row) items-center gap-ms pl-inset text-body focus-within:bg-accent-soft" :class="!scanSupported && 'pr-inset'">
-          <label :for="isbnId" class="shrink-0" :class="own.isbnInvalid ? 'text-error' : 'text-ink-muted'">{{ t('ownEdition.field.isbn') }}</label>
+        <div
+          class="field flex h-(--size-row) items-center gap-ms pl-inset text-body focus-within:bg-accent-soft"
+          :class="!scanSupported && 'pr-inset'"
+        >
+          <label
+            :for="isbnId"
+            class="shrink-0"
+            :class="own.isbnInvalid ? 'text-error' : 'text-ink-muted'"
+          >{{ t('ownEdition.field.isbn') }}</label>
           <input
             :id="isbnId"
             v-model="own.isbn"
@@ -144,7 +165,7 @@ const errorText = computed(() => {
             class="figures min-w-0 flex-1 bg-transparent text-right text-caption text-ink caret-accent outline-none placeholder:text-ink-faint"
             :class="own.isbnInvalid && 'text-error'"
             data-testid="ownEdition.isbn"
-          />
+          >
           <button
             v-if="scanSupported"
             type="button"
@@ -153,21 +174,66 @@ const errorText = computed(() => {
             data-testid="ownEdition.scan"
             @click="scanning = true"
           >
-            <UiIcon name="camera" :size="20" />
+            <UiIcon
+              name="camera"
+              :size="20"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <div class="mt-ms min-h-(--size-touch) px-xs" role="status">
-        <p v-if="own.looking" class="text-caption text-ink-faint" data-testid="ownEdition.looking">{{ t('ownEdition.lookingFor') }}</p>
-        <p v-else-if="own.isbnInvalid" class="text-caption text-error" data-testid="ownEdition.isbnInvalid">{{ t('ownEdition.invalid.isbn') }}</p>
-        <p v-else-if="own.notFound" class="text-caption text-ink-muted" data-testid="ownEdition.notFound">{{ t('ownEdition.notFound') }}</p>
-        <p v-else-if="own.lookFailed" class="text-caption text-ink-muted" data-testid="ownEdition.failed">{{ t('ownEdition.failed') }}</p>
-        <p v-else-if="!online" class="text-caption text-ink-faint" data-testid="ownEdition.offline">{{ t('ownEdition.offline') }}</p>
+      <div
+        class="mt-ms min-h-(--size-touch) px-xs"
+        role="status"
+      >
+        <p
+          v-if="own.looking"
+          class="text-caption text-ink-faint"
+          data-testid="ownEdition.looking"
+        >
+          {{ t('ownEdition.lookingFor') }}
+        </p>
+        <p
+          v-else-if="own.isbnInvalid"
+          class="text-caption text-error"
+          data-testid="ownEdition.isbnInvalid"
+        >
+          {{ t('ownEdition.invalid.isbn') }}
+        </p>
+        <p
+          v-else-if="own.notFound"
+          class="text-caption text-ink-muted"
+          data-testid="ownEdition.notFound"
+        >
+          {{ t('ownEdition.notFound') }}
+        </p>
+        <p
+          v-else-if="own.lookFailed"
+          class="text-caption text-ink-muted"
+          data-testid="ownEdition.failed"
+        >
+          {{ t('ownEdition.failed') }}
+        </p>
+        <p
+          v-else-if="!online"
+          class="text-caption text-ink-faint"
+          data-testid="ownEdition.offline"
+        >
+          {{ t('ownEdition.offline') }}
+        </p>
       </div>
 
-      <UiButton block type="submit" :disabled="actionDisabled" :offline="!online" data-testid="ownEdition.lookUp">
-        <UiIcon name="search" :size="18" />{{ own.looking ? t('ownEdition.looking') : own.lookFailed ? t('ownEdition.retry') : t('ownEdition.lookUp') }}
+      <UiButton
+        block
+        type="submit"
+        :disabled="actionDisabled"
+        :offline="!online"
+        data-testid="ownEdition.lookUp"
+      >
+        <UiIcon
+          name="search"
+          :size="18"
+        />{{ own.looking ? t('ownEdition.looking') : own.lookFailed ? t('ownEdition.retry') : t('ownEdition.lookUp') }}
       </UiButton>
       <UiButton
         class="mt-sm mb-lg"
@@ -177,15 +243,28 @@ const errorText = computed(() => {
         data-testid="ownEdition.startOwn"
         @click="own.startOwn()"
       >
-        <UiIcon name="pencil" :size="18" />{{ own.notFound ? t('ownEdition.makeOwn') : t('ownEdition.noIsbn') }}
+        <UiIcon
+          name="pencil"
+          :size="18"
+        />{{ own.notFound ? t('ownEdition.makeOwn') : t('ownEdition.noIsbn') }}
       </UiButton>
 
-      <ShellBarcodeScanner v-if="scanSupported" v-model:open="scanning" :pick="scanned" />
+      <ShellBarcodeScanner
+        v-if="scanSupported"
+        v-model:open="scanning"
+        :pick="scanned"
+      />
     </form>
 
     <!-- Found -->
-    <div v-else-if="own.step === 'found' && found" data-testid="ownEdition.foundStep">
-      <div class="flex flex-col items-center gap-sm pt-xs pb-ml text-center" data-testid="ownEdition.found">
+    <div
+      v-else-if="own.step === 'found' && found"
+      data-testid="ownEdition.foundStep"
+    >
+      <div
+        class="flex flex-col items-center gap-sm pt-xs pb-ml text-center"
+        data-testid="ownEdition.found"
+      >
         <UiCover
           decorative
           :title="found.title"
@@ -197,10 +276,25 @@ const errorText = computed(() => {
           size="md"
           eager
         />
-        <p class="book-title mt-xs text-headline text-balance" data-testid="ownEdition.foundTitle">{{ found.title }}</p>
-        <p class="text-body text-ink-muted">{{ formatAuthors(found.authors, t('common.etAl')) }}</p>
-        <p v-if="facts.length" class="figures text-meta text-ink-faint" data-testid="ownEdition.foundFacts">{{ facts.join(' · ') }}</p>
-        <p class="figures text-meta text-ink-faint">{{ t('ownEdition.isbnIs', { isbn: found.isbn13 }) }}</p>
+        <p
+          class="book-title mt-xs text-headline text-balance"
+          data-testid="ownEdition.foundTitle"
+        >
+          {{ found.title }}
+        </p>
+        <p class="text-body text-ink-muted">
+          {{ formatAuthors(found.authors, t('common.etAl')) }}
+        </p>
+        <p
+          v-if="facts.length"
+          class="figures text-meta text-ink-faint"
+          data-testid="ownEdition.foundFacts"
+        >
+          {{ facts.join(' · ') }}
+        </p>
+        <p class="figures text-meta text-ink-faint">
+          {{ t('ownEdition.isbnIs', { isbn: found.isbn13 }) }}
+        </p>
       </div>
 
       <BookFormatChoice
@@ -212,20 +306,59 @@ const errorText = computed(() => {
         @choose="own.chooseFormat"
       />
 
-      <p v-if="own.error" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="ownEdition.error">{{ errorText }}</p>
+      <p
+        v-if="own.error"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="ownEdition.error"
+      >
+        {{ errorText }}
+      </p>
 
-      <UiButton class="mt-ml" block :disabled="actionDisabled" :offline="writes && !online" data-testid="ownEdition.use" @click="act">
-        <UiIcon name="check" :size="18" bold />{{ own.busy ? t('ownEdition.busy') : t('ownEdition.useLong') }}
+      <UiButton
+        class="mt-ml"
+        block
+        :disabled="actionDisabled"
+        :offline="writes && !online"
+        data-testid="ownEdition.use"
+        @click="act"
+      >
+        <UiIcon
+          name="check"
+          :size="18"
+          bold
+        />{{ own.busy ? t('ownEdition.busy') : t('ownEdition.useLong') }}
       </UiButton>
-      <UiButton class="mt-sm mb-lg" tone="plain" block :disabled="own.busy" data-testid="ownEdition.back" @click="own.back()">
+      <UiButton
+        class="mt-sm mb-lg"
+        tone="plain"
+        block
+        :disabled="own.busy"
+        data-testid="ownEdition.back"
+        @click="own.back()"
+      >
         {{ t('ownEdition.notThis') }}
       </UiButton>
     </div>
 
     <!-- Her own -->
-    <form v-else-if="own.step === 'own'" novalidate data-testid="ownEdition.ownStep" @submit.prevent="act">
+    <form
+      v-else-if="own.step === 'own'"
+      novalidate
+      data-testid="ownEdition.ownStep"
+      @submit.prevent="act"
+    >
       <div class="flex flex-col items-center gap-ms pt-xs pb-lg">
-        <UiCover :title="previewTitle" :authors="previewAuthors" :src="preview" :identity="preview ?? ''" size="md" eager decorative data-testid="ownEdition.cover" />
+        <UiCover
+          :title="previewTitle"
+          :authors="previewAuthors"
+          :src="preview"
+          :identity="preview ?? ''"
+          size="md"
+          eager
+          decorative
+          data-testid="ownEdition.cover"
+        />
         <span class="text-center text-footnote text-ink-faint">{{ t('ownEdition.ownHint') }}</span>
       </div>
 
@@ -245,7 +378,10 @@ const errorText = computed(() => {
           :key="field.key"
           class="field relative flex h-(--size-row) items-center gap-ms px-inset text-body transition-colors duration-(--duration-quick) ease-standard focus-within:bg-accent-soft"
         >
-          <span class="shrink-0" :class="own.invalid[field.key] ? 'text-error' : 'text-ink-muted'">{{ t(`ownEdition.field.${field.key}`) }}</span>
+          <span
+            class="shrink-0"
+            :class="own.invalid[field.key] ? 'text-error' : 'text-ink-muted'"
+          >{{ t(`ownEdition.field.${field.key}`) }}</span>
           <input
             v-model="own.draft[field.key]"
             v-bind="field.attrs"
@@ -255,10 +391,13 @@ const errorText = computed(() => {
             class="min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
             :class="[['isbn', 'year', 'pageCount'].includes(field.key) && 'figures text-caption', own.invalid[field.key] && 'text-error']"
             :data-testid="`ownEdition.${field.key}`"
-          />
+          >
         </label>
         <div class="field relative flex h-(--size-row) items-center gap-ms px-inset text-body focus-within:bg-accent-soft">
-          <label :for="languageId" class="shrink-0 text-ink-muted">{{ t('ownEdition.field.language') }}</label>
+          <label
+            :for="languageId"
+            class="shrink-0 text-ink-muted"
+          >{{ t('ownEdition.field.language') }}</label>
           <select
             :id="languageId"
             v-model="own.draft.language"
@@ -267,13 +406,29 @@ const errorText = computed(() => {
             dir="rtl"
             data-testid="ownEdition.language"
           >
-            <option value="">{{ t('manual.optional') }}</option>
-            <option v-for="language in languages" :key="language.code" :value="language.code">{{ language.name }}</option>
+            <option value="">
+              {{ t('manual.optional') }}
+            </option>
+            <option
+              v-for="language in languages"
+              :key="language.code"
+              :value="language.code"
+            >
+              {{ language.name }}
+            </option>
           </select>
-          <UiIcon name="down" :size="14" class="shrink-0 text-ink-faint" />
+          <UiIcon
+            name="down"
+            :size="14"
+            class="shrink-0 text-ink-faint"
+          />
         </div>
         <div class="field relative flex h-(--size-row) items-center gap-ms px-inset text-body focus-within:bg-accent-soft">
-          <label :for="coverId" class="shrink-0" :class="own.invalid.coverUrl ? 'text-error' : 'text-ink-muted'">{{ t('ownEdition.field.coverUrl') }}</label>
+          <label
+            :for="coverId"
+            class="shrink-0"
+            :class="own.invalid.coverUrl ? 'text-error' : 'text-ink-muted'"
+          >{{ t('ownEdition.field.coverUrl') }}</label>
           <input
             :id="coverId"
             v-model="own.draft.coverUrl"
@@ -288,21 +443,60 @@ const errorText = computed(() => {
             class="min-w-0 flex-1 bg-transparent text-right text-caption text-ink caret-accent outline-none placeholder:text-ink-faint"
             :class="own.invalid.coverUrl && 'text-error'"
             data-testid="ownEdition.coverUrl"
-          />
+          >
         </div>
       </UiRowGroup>
 
-      <p v-if="reason" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="ownEdition.invalid">{{ reason }}</p>
-      <p v-else-if="own.error" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="ownEdition.error">{{ errorText }}</p>
-
-      <p class="mx-xs mt-ml flex items-start gap-sm text-footnote text-ink-faint" data-testid="ownEdition.private">
-        <UiIcon name="lock" :size="15" class="mt-xxs shrink-0" />{{ t('ownEdition.private') }}
+      <p
+        v-if="reason"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="ownEdition.invalid"
+      >
+        {{ reason }}
+      </p>
+      <p
+        v-else-if="own.error"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="ownEdition.error"
+      >
+        {{ errorText }}
       </p>
 
-      <UiButton class="mt-ml" block type="submit" :disabled="actionDisabled" :offline="writes && !online" data-testid="ownEdition.submit">
-        <UiIcon name="check" :size="18" bold />{{ own.busy ? t('ownEdition.busy') : t('ownEdition.saveLong') }}
+      <p
+        class="mx-xs mt-ml flex items-start gap-sm text-footnote text-ink-faint"
+        data-testid="ownEdition.private"
+      >
+        <UiIcon
+          name="lock"
+          :size="15"
+          class="mt-xxs shrink-0"
+        />{{ t('ownEdition.private') }}
+      </p>
+
+      <UiButton
+        class="mt-ml"
+        block
+        type="submit"
+        :disabled="actionDisabled"
+        :offline="writes && !online"
+        data-testid="ownEdition.submit"
+      >
+        <UiIcon
+          name="check"
+          :size="18"
+          bold
+        />{{ own.busy ? t('ownEdition.busy') : t('ownEdition.saveLong') }}
       </UiButton>
-      <UiButton class="mt-sm mb-lg" tone="plain" block :disabled="own.busy" data-testid="ownEdition.back" @click="own.back()">
+      <UiButton
+        class="mt-sm mb-lg"
+        tone="plain"
+        block
+        :disabled="own.busy"
+        data-testid="ownEdition.back"
+        @click="own.back()"
+      >
         {{ t('ownEdition.backToIsbn') }}
       </UiButton>
     </form>

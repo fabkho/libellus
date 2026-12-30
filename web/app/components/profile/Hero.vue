@@ -53,7 +53,10 @@ const shown = computed(() => session.member?.name ?? session.member?.email ?? ''
 </script>
 
 <template>
-  <section class="relative flex flex-col items-center px-xl pt-sm text-center" data-testid="profile.hero">
+  <section
+    class="relative flex flex-col items-center px-xl pt-sm text-center"
+    data-testid="profile.hero"
+  >
     <!-- As the header's avatar: the name starts with the initials drawn in the ring (WCAG 2.5.3). -->
     <button
       type="button"
@@ -65,7 +68,10 @@ const shown = computed(() => session.member?.name ?? session.member?.email ?? ''
     >
       <!-- The ring's shadow lies under the photo and fades in with the page: only the plain round photo
            is named for the View Transition (the header's avatar is the same shape), so the two scale uniformly. -->
-      <span class="pointer-events-none absolute inset-0 rounded-pill shadow-cover" aria-hidden="true" />
+      <span
+        class="pointer-events-none absolute inset-0 rounded-pill shadow-cover"
+        aria-hidden="true"
+      />
       <span
         class="figures relative flex size-full items-center justify-center overflow-hidden rounded-pill bg-surface-raised text-title text-ink-muted"
         aria-hidden="true"
@@ -74,13 +80,30 @@ const shown = computed(() => session.member?.name ?? session.member?.email ?? ''
         <span data-testid="profile.initials">{{ initials }}</span>
         <!-- The header's photo (the small copy), drawn as the Profile opens: its picture is already decoded there,
              so the new state of the push has it, where the large one would pop in after. -->
-        <img v-if="avatar.small" :src="avatar.small" alt="" draggable="false" class="absolute inset-0 size-full object-cover" data-testid="profile.avatarSeed" />
+        <img
+          v-if="avatar.small"
+          :src="avatar.small"
+          alt=""
+          draggable="false"
+          class="absolute inset-0 size-full object-cover"
+          data-testid="profile.avatarSeed"
+        >
         <!-- The large copy over it once the transition (if any) has landed: the same picture, sharper. -->
-        <img v-if="sharp && avatar.large" :src="avatar.large" alt="" draggable="false" class="absolute inset-0 size-full object-cover" data-testid="profile.avatarPhoto" />
+        <img
+          v-if="sharp && avatar.large"
+          :src="avatar.large"
+          alt=""
+          draggable="false"
+          class="absolute inset-0 size-full object-cover"
+          data-testid="profile.avatarPhoto"
+        >
         <span class="pointer-events-none absolute inset-0 rounded-pill edge" />
       </span>
     </button>
-    <h1 class="mt-md flex max-w-full justify-center text-title" data-testid="profile.title">
+    <h1
+      class="mt-md flex max-w-full justify-center text-title"
+      data-testid="profile.title"
+    >
       <button
         type="button"
         class="name-edit group relative my-(--name-edit-gap) flex min-h-(--size-touch) max-w-full min-w-(--size-touch) items-center justify-center"
@@ -89,19 +112,59 @@ const shown = computed(() => session.member?.name ?? session.member?.email ?? ''
         @click="editName"
       >
         <span class="truncate decoration-1 underline-offset-4 group-active:underline">{{ shown }}</span>
-        <UiIcon name="pencil" :size="14" class="pointer-events-none absolute left-full ml-xs text-ink-faint" />
+        <UiIcon
+          name="pencil"
+          :size="14"
+          class="pointer-events-none absolute left-full ml-xs text-ink-faint"
+        />
       </button>
     </h1>
-    <UiReveal :show="(loading && expectSince) || !!since" class="w-full">
-      <p v-if="since" class="mt-xs text-body text-ink-muted" :class="{ arrive: arriving }" data-testid="profile.since">{{ t('profile.since', { date: monthYear(since) }) }}</p>
-      <p v-else class="line body-line mt-xs" aria-hidden="true"><span class="skeleton wave w-1/2" /></p>
+    <UiReveal
+      :show="(loading && expectSince) || !!since"
+      class="w-full"
+    >
+      <p
+        v-if="since"
+        class="mt-xs text-body text-ink-muted"
+        :class="{ arrive: arriving }"
+        data-testid="profile.since"
+      >
+        {{ t('profile.since', { date: monthYear(since) }) }}
+      </p>
+      <p
+        v-else
+        class="line body-line mt-xs"
+        aria-hidden="true"
+      >
+        <span class="skeleton wave w-1/2" />
+      </p>
     </UiReveal>
-    <p v-if="loading" class="line eyebrow-line mt-sm w-full" aria-hidden="true"><span class="skeleton wave w-2/3" :style="{ '--wave': 0.1 }" /></p>
-    <p v-else class="eyebrow mt-sm" :class="{ arrive: arriving }" data-testid="profile.library">
+    <p
+      v-if="loading"
+      class="line eyebrow-line mt-sm w-full"
+      aria-hidden="true"
+    >
+      <span
+        class="skeleton wave w-2/3"
+        :style="{ '--wave': 0.1 }"
+      />
+    </p>
+    <p
+      v-else
+      class="eyebrow mt-sm"
+      :class="{ arrive: arriving }"
+      data-testid="profile.library"
+    >
       {{ t('profile.library', { read: count(read), reading: count(reading), want: count(want) }) }}
     </p>
-    <UiReveal :show="ownLinks.length > 0" class="mt-xs w-full">
-      <ProfileSocialMenu :links="ownLinks" testid="profile.socials" />
+    <UiReveal
+      :show="ownLinks.length > 0"
+      class="mt-xs w-full"
+    >
+      <ProfileSocialMenu
+        :links="ownLinks"
+        testid="profile.socials"
+      />
     </UiReveal>
   </section>
 </template>

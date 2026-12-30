@@ -10,8 +10,15 @@ const badge = computed(() => unreadBadge(props.count))
 </script>
 
 <template>
-  <span v-if="badge" class="shrink-0" data-testid="together.unread">
-    <span class="figures inline-block min-w-(--spacing-lg) rounded-pill bg-accent-soft px-sm text-center text-meta text-accent-ink" aria-hidden="true">{{ badge.text }}</span>
+  <span
+    v-if="badge"
+    class="shrink-0"
+    data-testid="together.unread"
+  >
+    <span
+      class="figures inline-block min-w-(--spacing-lg) rounded-pill bg-accent-soft px-sm text-center text-meta text-accent-ink"
+      aria-hidden="true"
+    >{{ badge.text }}</span>
     <span class="sr-only">{{ label }}</span>
   </span>
 </template>

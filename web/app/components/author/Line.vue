@@ -44,14 +44,22 @@ const parts = computed(() => authorParts(props.names, linked.value, t('common.et
 </script>
 
 <template>
-  <p class="text-body text-ink-muted wrap-anywhere" data-testid="book.authors">
-    <template v-for="(part, i) in parts" :key="i">
+  <p
+    class="text-body text-ink-muted wrap-anywhere"
+    data-testid="book.authors"
+  >
+    <template
+      v-for="(part, i) in parts"
+      :key="i"
+    >
       <NuxtLink
         v-if="part.key"
         :to="`/author/${part.key}`"
         class="author -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
         data-testid="book.author"
-      >{{ part.text }}</NuxtLink><template v-else>{{ part.text }}</template>
+      >{{ part.text }}</NuxtLink><template v-else>
+        {{ part.text }}
+      </template>
     </template>
   </p>
 </template>

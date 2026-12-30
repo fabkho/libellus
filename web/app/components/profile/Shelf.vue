@@ -33,13 +33,27 @@ const bookSheet = computed(() =>
 </script>
 
 <template>
-  <section id="shelf" :aria-label="t('shelf.card.title')" class="flex flex-col gap-md" data-testid="profile.shelf">
+  <section
+    id="shelf"
+    :aria-label="t('shelf.card.title')"
+    class="flex flex-col gap-md"
+    data-testid="profile.shelf"
+  >
     <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
       <h2 class="eyebrow">
         {{ t('shelf.card.title') }}
-        <span v-if="shelf.shelf && !empty" class="figures ml-xs text-ink-faint" data-testid="profile.shelfCount">{{ count(books.length) }}</span>
+        <span
+          v-if="shelf.shelf && !empty"
+          class="figures ml-xs text-ink-faint"
+          data-testid="profile.shelfCount"
+        >{{ count(books.length) }}</span>
       </h2>
-      <UiSeeAll v-if="more" to="/profile/shelf" :aria-label="t('shelf.card.allLabel', { count: count(books.length) }, books.length)" data-testid="profile.shelfAll">
+      <UiSeeAll
+        v-if="more"
+        to="/profile/shelf"
+        :aria-label="t('shelf.card.allLabel', { count: count(books.length) }, books.length)"
+        data-testid="profile.shelfAll"
+      >
         {{ t('shelf.card.all') }}
       </UiSeeAll>
     </div>
@@ -48,14 +62,33 @@ const bookSheet = computed(() =>
       class="flex flex-col items-center justify-center gap-md rounded-lg bg-surface-raised px-xl py-xxl text-center shadow-raised edge-faint"
       data-testid="profile.shelfError"
     >
-      <p class="text-subhead text-ink-muted">{{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}</p>
-      <UiButton v-if="shelf.loadError !== 'offline'" tone="secondary" size="md" :disabled="shelf.loading" data-testid="profile.shelfRetry" @click="shelf.load()">
+      <p class="text-subhead text-ink-muted">
+        {{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}
+      </p>
+      <UiButton
+        v-if="shelf.loadError !== 'offline'"
+        tone="secondary"
+        size="md"
+        :disabled="shelf.loading"
+        data-testid="profile.shelfRetry"
+        @click="shelf.load()"
+      >
         {{ shelf.loading ? t('shelf.loading') : t('shelf.retry') }}
       </UiButton>
     </div>
-    <p v-else-if="empty" class="rounded-lg bg-surface-raised px-xl py-xl text-center text-subhead text-ink-muted shadow-raised edge-faint" data-testid="profile.shelfEmpty">
+    <p
+      v-else-if="empty"
+      class="rounded-lg bg-surface-raised px-xl py-xl text-center text-subhead text-ink-muted shadow-raised edge-faint"
+      data-testid="profile.shelfEmpty"
+    >
       {{ t('shelf.card.empty') }}
     </p>
-    <ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t('shelf.card.rowLabel')" :book-sheet="bookSheet" data-testid="profile.shelfRow" />
+    <ShelfRowCard
+      v-else
+      :limit="SHELF_ROW_LIMIT"
+      :label="t('shelf.card.rowLabel')"
+      :book-sheet="bookSheet"
+      data-testid="profile.shelfRow"
+    />
   </section>
 </template>

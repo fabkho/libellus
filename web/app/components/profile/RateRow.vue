@@ -48,7 +48,14 @@ const STAR = 'M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.4-4.1 
       @blur="lit = 0"
       @click="choose(star)"
     >
-      <svg viewBox="0 0 24 24" class="size-(--size-star)" aria-hidden="true"><path :d="STAR" fill="currentColor" /></svg>
+      <svg
+        viewBox="0 0 24 24"
+        class="size-(--size-star)"
+        aria-hidden="true"
+      ><path
+        :d="STAR"
+        fill="currentColor"
+      /></svg>
     </button>
   </div>
 </template>

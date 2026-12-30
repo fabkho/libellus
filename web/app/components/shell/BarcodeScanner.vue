@@ -130,98 +130,159 @@ const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!pick">
-  <div
-    v-if="open"
-    ref="stage"
-    tabindex="-1"
-    data-theme="dark"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="t('search.scan.title')"
-    class="stage fixed inset-0 z-80 flex flex-col overflow-hidden bg-surface-stage text-ink"
-    data-testid="scan.overlay"
+  <Teleport
+    to="body"
+    :disabled="!pick"
   >
-    <video
-      v-show="scanner.state.value === 'scanning'"
-      ref="video"
-      class="absolute inset-0 size-full object-cover"
-      autoplay
-      muted
-      playsinline
-      aria-hidden="true"
-      data-testid="scan.video"
-    />
-
-    <header class="bar-top safe-x relative flex items-center justify-between px-screen">
-      <UiRoundButton icon="close" :label="t('search.scan.close')" data-testid="scan.close" @click="close" />
-      <span class="eyebrow text-ink-muted">{{ t('search.scan.title') }}</span>
-      <UiRoundButton
-        v-if="scanner.torchSupported.value"
-        icon="torch"
-        :label="scanner.torchOn.value ? t('search.scan.torchOff') : t('search.scan.torchOn')"
-        :aria-pressed="scanner.torchOn.value"
-        class="torch"
-        :class="scanner.torchOn.value && 'text-accent!'"
-        data-testid="scan.torch"
-        @click="scanner.toggleTorch()"
+    <div
+      v-if="open"
+      ref="stage"
+      tabindex="-1"
+      data-theme="dark"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('search.scan.title')"
+      class="stage fixed inset-0 z-80 flex flex-col overflow-hidden bg-surface-stage text-ink"
+      data-testid="scan.overlay"
+    >
+      <video
+        v-show="scanner.state.value === 'scanning'"
+        ref="video"
+        class="absolute inset-0 size-full object-cover"
+        autoplay
+        muted
+        playsinline
+        aria-hidden="true"
+        data-testid="scan.video"
       />
-      <span v-else class="size-(--size-touch)" aria-hidden="true" />
-    </header>
 
-    <main class="safe-x relative flex flex-1 flex-col items-center justify-center gap-lg px-xl">
-      <template v-if="scanner.state.value === 'scanning' || looking">
-        <div class="frame relative aspect-3/2 w-full max-w-(--size-menu)" aria-hidden="true" data-testid="scan.frame">
-          <span class="corner corner-tl" />
-          <span class="corner corner-tr" />
-          <span class="corner corner-bl" />
-          <span class="corner corner-br" />
-          <span v-if="!looking" class="scan-track"><span class="line" /></span>
-        </div>
-        <p
-          v-if="looking"
-          class="figures rounded-pill bg-scrim px-ms py-xs text-callout text-ink"
-          role="status"
-          data-testid="scan.looking"
+      <header class="bar-top safe-x relative flex items-center justify-between px-screen">
+        <UiRoundButton
+          icon="close"
+          :label="t('search.scan.close')"
+          data-testid="scan.close"
+          @click="close"
+        />
+        <span class="eyebrow text-ink-muted">{{ t('search.scan.title') }}</span>
+        <UiRoundButton
+          v-if="scanner.torchSupported.value"
+          icon="torch"
+          :label="scanner.torchOn.value ? t('search.scan.torchOff') : t('search.scan.torchOn')"
+          :aria-pressed="scanner.torchOn.value"
+          class="torch"
+          :class="scanner.torchOn.value && 'text-accent!'"
+          data-testid="scan.torch"
+          @click="scanner.toggleTorch()"
+        />
+        <span
+          v-else
+          class="size-(--size-touch)"
+          aria-hidden="true"
+        />
+      </header>
+
+      <main class="safe-x relative flex flex-1 flex-col items-center justify-center gap-lg px-xl">
+        <template v-if="scanner.state.value === 'scanning' || looking">
+          <div
+            class="frame relative aspect-3/2 w-full max-w-(--size-menu)"
+            aria-hidden="true"
+            data-testid="scan.frame"
+          >
+            <span class="corner corner-tl" />
+            <span class="corner corner-tr" />
+            <span class="corner corner-bl" />
+            <span class="corner corner-br" />
+            <span
+              v-if="!looking"
+              class="scan-track"
+            ><span class="line" /></span>
+          </div>
+          <p
+            v-if="looking"
+            class="figures rounded-pill bg-scrim px-ms py-xs text-callout text-ink"
+            role="status"
+            data-testid="scan.looking"
+          >
+            {{ t('search.scan.looking', { isbn: looking }) }}
+          </p>
+          <p
+            v-else-if="notBook"
+            class="rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink"
+            role="status"
+            data-testid="scan.notBook"
+          >
+            {{ t('search.scan.notBook') }}
+          </p>
+          <p
+            v-else
+            class="max-w-(--size-menu) rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink"
+            data-testid="scan.hint"
+          >
+            {{ t('search.scan.hint') }}
+          </p>
+        </template>
+
+        <div
+          v-else-if="scanner.state.value === 'asking'"
+          class="flex flex-col items-center gap-sm text-center"
+          data-testid="scan.asking"
         >
-          {{ t('search.scan.looking', { isbn: looking }) }}
-        </p>
-        <p v-else-if="notBook" class="rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink" role="status" data-testid="scan.notBook">
-          {{ t('search.scan.notBook') }}
-        </p>
-        <p v-else class="max-w-(--size-menu) rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink" data-testid="scan.hint">
-          {{ t('search.scan.hint') }}
-        </p>
-      </template>
+          <UiIcon
+            name="camera"
+            :size="32"
+            class="text-ink-muted"
+          />
+          <h2 class="text-headline">
+            {{ t('search.scan.askingTitle') }}
+          </h2>
+          <p class="max-w-(--size-menu) text-body text-ink-muted">
+            {{ t('search.scan.asking') }}
+          </p>
+        </div>
 
-      <div v-else-if="scanner.state.value === 'asking'" class="flex flex-col items-center gap-sm text-center" data-testid="scan.asking">
-        <UiIcon name="camera" :size="32" class="text-ink-muted" />
-        <h2 class="text-headline">{{ t('search.scan.askingTitle') }}</h2>
-        <p class="max-w-(--size-menu) text-body text-ink-muted">{{ t('search.scan.asking') }}</p>
-      </div>
+        <div
+          v-else-if="blocked"
+          class="flex flex-col items-center gap-ms text-center"
+          data-testid="scan.blocked"
+        >
+          <UiIcon
+            name="slash"
+            :size="32"
+            class="text-ink-muted"
+          />
+          <h2
+            class="text-headline"
+            :data-testid="scanner.state.value === 'denied' ? 'scan.denied' : 'scan.none'"
+          >
+            {{ scanner.state.value === 'denied' ? t('search.scan.deniedTitle') : t('search.scan.noneTitle') }}
+          </h2>
+          <p class="max-w-(--size-menu) text-body text-ink-muted">
+            {{ scanner.state.value === 'denied' ? t('search.scan.denied') : t('search.scan.none') }}
+          </p>
+          <UiButton
+            tone="secondary"
+            size="md"
+            data-testid="scan.dismiss"
+            @click="close"
+          >
+            {{ t('search.scan.dismiss') }}
+          </UiButton>
+        </div>
+      </main>
 
-      <div v-else-if="blocked" class="flex flex-col items-center gap-ms text-center" data-testid="scan.blocked">
-        <UiIcon name="slash" :size="32" class="text-ink-muted" />
-        <h2 class="text-headline" :data-testid="scanner.state.value === 'denied' ? 'scan.denied' : 'scan.none'">
-          {{ scanner.state.value === 'denied' ? t('search.scan.deniedTitle') : t('search.scan.noneTitle') }}
-        </h2>
-        <p class="max-w-(--size-menu) text-body text-ink-muted">
-          {{ scanner.state.value === 'denied' ? t('search.scan.denied') : t('search.scan.none') }}
+      <footer class="safe-bottom safe-x relative flex min-h-(--size-touch) items-start justify-center px-screen pb-lg">
+        <p
+          v-if="!online"
+          class="flex items-center gap-xs rounded-pill bg-fill-strong px-ms py-xs text-caption text-ink-muted"
+          data-testid="scan.offline"
+        >
+          <UiIcon
+            name="offline"
+            :size="14"
+          />{{ t('search.scan.offline') }}
         </p>
-        <UiButton tone="secondary" size="md" data-testid="scan.dismiss" @click="close">{{ t('search.scan.dismiss') }}</UiButton>
-      </div>
-    </main>
-
-    <footer class="safe-bottom safe-x relative flex min-h-(--size-touch) items-start justify-center px-screen pb-lg">
-      <p
-        v-if="!online"
-        class="flex items-center gap-xs rounded-pill bg-fill-strong px-ms py-xs text-caption text-ink-muted"
-        data-testid="scan.offline"
-      >
-        <UiIcon name="offline" :size="14" />{{ t('search.scan.offline') }}
-      </p>
-    </footer>
-  </div>
+      </footer>
+    </div>
   </Teleport>
 </template>
 

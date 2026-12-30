@@ -105,46 +105,99 @@ watch(active, index => {
 
 <template>
   <div
-    class="gallery" :class="[layout, { preview }]" :data-many="dots || undefined" :data-moving="moving || undefined"
+    class="gallery"
+    :class="[layout, { preview }]"
+    :data-many="dots || undefined"
+    :data-moving="moving || undefined"
     :data-pair="entries.length === 2 || undefined"
-    :data-layout="layout" :data-switch="layoutSwitch || undefined" :data-testid="`${scope}.readingGallery`" data-page-reveal-item @keydown="keydown"
+    :data-layout="layout"
+    :data-switch="layoutSwitch || undefined"
+    :data-testid="`${scope}.readingGallery`"
+    data-page-reveal-item
+    @keydown="keydown"
   >
     <div
-      ref="stage" class="stage" role="group" :aria-label="t('home.reading')" tabindex="-1"
+      ref="stage"
+      class="stage"
+      role="group"
+      :aria-label="t('home.reading')"
+      tabindex="-1"
       :style="{ '--neighbours': Math.min(2, entries.length - 1), '--pull': bound(position) - position }"
       :data-testid="`${scope}.readingStage`"
-      @pointerdown.capture="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
-      @click.capture="click" @dragstart.prevent @wheel="wheel"
+      @pointerdown.capture="down"
+      @pointermove="move"
+      @pointerup="up"
+      @pointercancel="up"
+      @lostpointercapture="up"
+      @click.capture="click"
+      @dragstart.prevent
+      @wheel="wheel"
     >
       <div
-        v-for="{ entry, index, label, percent, style } in visible" :key="entry.id"
-        class="book" :style="style" :data-long="entry.book.title.length > 10 || undefined"
+        v-for="{ entry, index, label, percent, style } in visible"
+        :key="entry.id"
+        class="book"
+        :style="style"
+        :data-long="entry.book.title.length > 10 || undefined"
       >
         <div class="jacket">
           <ReadingCard
-            class="face" :entry="entry" :friends="friends?.[entry.book.id]" :inert="index !== active"
-            :scope="scope" :preview="preview" :eager="index === active" read-together @together="emit('together', $event)"
+            class="face"
+            :entry="entry"
+            :friends="friends?.[entry.book.id]"
+            :inert="index !== active"
+            :scope="scope"
+            :preview="preview"
+            :eager="index === active"
+            read-together
+            @together="emit('together', $event)"
           />
           <!-- The cloth stays dark on paper too. Its tertiary figures need the dark room's ink. -->
-          <span v-if="layout === 'accordion'" class="rules" data-theme="dark" aria-hidden="true">
-            <span v-if="percent" class="end figures text-meta" :data-testid="`${scope}.spinePercent`">{{ percent }}</span>
+          <span
+            v-if="layout === 'accordion'"
+            class="rules"
+            data-theme="dark"
+            aria-hidden="true"
+          >
+            <span
+              v-if="percent"
+              class="end figures text-meta"
+              :data-testid="`${scope}.spinePercent`"
+            >{{ percent }}</span>
           </span>
         </div>
         <button
-          v-if="index !== active" type="button" class="select-book" :aria-label="label"
-          :tabindex="dots ? -1 : 0" :data-testid="`${scope}.readingNeighbour`" @click="choose(index)"
+          v-if="index !== active"
+          type="button"
+          class="select-book"
+          :aria-label="label"
+          :tabindex="dots ? -1 : 0"
+          :data-testid="`${scope}.readingNeighbour`"
+          @click="choose(index)"
         />
       </div>
     </div>
-    <div ref="picker" class="picker scrollbar-none" :data-testid="`${scope}.readingPicker`">
+    <div
+      ref="picker"
+      class="picker scrollbar-none"
+      :data-testid="`${scope}.readingPicker`"
+    >
       <button
-        v-for="{ entry, index, label } in books" :key="entry.id" type="button"
-        :aria-label="label" :aria-pressed="active === index" :tabindex="index === active ? 0 : -1"
+        v-for="{ entry, index, label } in books"
+        :key="entry.id"
+        type="button"
+        :aria-label="label"
+        :aria-pressed="active === index"
+        :tabindex="index === active ? 0 : -1"
         :style="{ '--weight': layout === 'accordion' ? widths[index] : Math.max(0, 1 - Math.abs(offset(index, position))) }"
-        :data-testid="`${scope}.readingPick`" @click="go(index)"
+        :data-testid="`${scope}.readingPick`"
+        @click="go(index)"
       />
     </div>
-    <span class="sr-only" role="status">{{ books[active]?.label }}</span>
+    <span
+      class="sr-only"
+      role="status"
+    >{{ books[active]?.label }}</span>
   </div>
 </template>
 

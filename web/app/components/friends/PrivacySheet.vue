@@ -47,7 +47,13 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('privacy.title')" :action="t('privacy.done')" testid="privacy" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('privacy.title')"
+    :action="t('privacy.done')"
+    testid="privacy"
+    @action="open = false"
+  >
     <div class="flex flex-col gap-lg pt-xs pb-lg">
       <div class="flex flex-col gap-sm">
         <UiRowGroup>
@@ -61,16 +67,27 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
             data-testid="privacy.private"
             @click="togglePrivate"
           >
-            <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+            <span
+              v-if="!online"
+              class="text-ink-muted"
+            >{{ t('common.offline') }}</span>
             <UiSwitch :on="social.mine?.private ?? true" />
           </UiRow>
         </UiRowGroup>
-        <p class="px-xs text-footnote text-ink-faint">{{ t('privacy.privateHint') }}</p>
+        <p class="px-xs text-footnote text-ink-faint">
+          {{ t('privacy.privateHint') }}
+        </p>
       </div>
 
       <div class="flex flex-col gap-sm">
-        <span :id="sectionsId" class="eyebrow">{{ t('privacy.sections') }}</span>
-        <UiRowGroup role="group" :aria-labelledby="sectionsId">
+        <span
+          :id="sectionsId"
+          class="eyebrow"
+        >{{ t('privacy.sections') }}</span>
+        <UiRowGroup
+          role="group"
+          :aria-labelledby="sectionsId"
+        >
           <UiRow
             v-for="section in SOCIAL_SECTIONS"
             :key="section"
@@ -83,14 +100,26 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
             :data-testid="`privacy.section.${section}`"
             @click="toggle(section)"
           >
-            <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+            <span
+              v-if="!online"
+              class="text-ink-muted"
+            >{{ t('common.offline') }}</span>
             <UiSwitch :on="social.mine?.sections[section] ?? true" />
           </UiRow>
         </UiRowGroup>
-        <p class="px-xs text-footnote text-ink-faint">{{ t('privacy.never') }}</p>
+        <p class="px-xs text-footnote text-ink-faint">
+          {{ t('privacy.never') }}
+        </p>
       </div>
 
-      <p v-if="error && !goingPublic" class="text-footnote text-error" role="alert" data-testid="privacy.error">{{ error }}</p>
+      <p
+        v-if="error && !goingPublic"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="privacy.error"
+      >
+        {{ error }}
+      </p>
 
       <UiRowGroup>
         <UiRow
@@ -102,8 +131,16 @@ const error = computed(() => (social.errors.privacy && social.errors.privacy !==
           data-testid="privacy.blocked"
           @click="blockedOpen = true"
         >
-          <span v-if="social.blocked" class="text-ink-muted" data-testid="privacy.blockedValue">{{ blockedCount ?? t('privacy.blockedNone') }}</span>
-          <span v-else-if="!online" class="text-ink-muted" data-testid="privacy.blockedOffline">{{ t('common.offline') }}</span>
+          <span
+            v-if="social.blocked"
+            class="text-ink-muted"
+            data-testid="privacy.blockedValue"
+          >{{ blockedCount ?? t('privacy.blockedNone') }}</span>
+          <span
+            v-else-if="!online"
+            class="text-ink-muted"
+            data-testid="privacy.blockedOffline"
+          >{{ t('common.offline') }}</span>
         </UiRow>
       </UiRowGroup>
     </div>

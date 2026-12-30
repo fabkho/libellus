@@ -25,24 +25,58 @@ const heart = computed(() => props.reader.state === 'finished' && Boolean(props.
 </script>
 
 <template>
-  <div class="flex items-start gap-ms py-ms" :data-testid="testid">
-    <NuxtLink :to="`/friends/${reader.member.id}`" class="reach shrink-0" tabindex="-1" aria-hidden="true">
+  <div
+    class="flex items-start gap-ms py-ms"
+    :data-testid="testid"
+  >
+    <NuxtLink
+      :to="`/friends/${reader.member.id}`"
+      class="reach shrink-0"
+      tabindex="-1"
+      aria-hidden="true"
+    >
       <FriendsAvatar :card="reader.member" />
     </NuxtLink>
     <div class="flex min-w-0 flex-1 flex-col gap-xxs">
-      <NuxtLink :to="`/friends/${reader.member.id}`" class="reach min-w-0 truncate text-callout font-medium" :data-testid="`${testid}.member`">{{ name }}</NuxtLink>
+      <NuxtLink
+        :to="`/friends/${reader.member.id}`"
+        class="reach min-w-0 truncate text-callout font-medium"
+        :data-testid="`${testid}.member`"
+      >{{ name }}</NuxtLink>
       <span class="figures flex min-w-0 items-center gap-sm overflow-hidden text-meta whitespace-nowrap text-ink-faint">
         <span :data-testid="`${testid}.state`">{{ state }}</span>
-        <template v-if="day"><span class="dot" aria-hidden="true" /><span>{{ day }}</span></template>
-        <UiStars v-if="reader.rating" :quarters="reader.rating" />
+        <template v-if="day"><span
+          class="dot"
+          aria-hidden="true"
+        /><span>{{ day }}</span></template>
+        <UiStars
+          v-if="reader.rating"
+          :quarters="reader.rating"
+        />
       </span>
-      <FriendsReviewFold v-if="reader.review" :folded="reader.folded" :name="name" :testid="`${testid}.folded`">
+      <FriendsReviewFold
+        v-if="reader.review"
+        :folded="reader.folded"
+        :name="name"
+        :testid="`${testid}.folded`"
+      >
         <FriendsMemberReview :text="reader.review" />
       </FriendsReviewFold>
-      <FriendsLikeError v-if="heart" :row="reader" :testid="`${testid}.like`" />
+      <FriendsLikeError
+        v-if="heart"
+        :row="reader"
+        :testid="`${testid}.like`"
+      />
     </div>
     <!-- The heart alone (she is on the Book's page: no Want to read), in the shared icon column, level with the avatar. -->
-    <FriendsRowActions cover="avatar" :like="heart ? reader : null" :name="name" :owner="reader.member.id" :title="title" :like-testid="`${testid}.like`" />
+    <FriendsRowActions
+      cover="avatar"
+      :like="heart ? reader : null"
+      :name="name"
+      :owner="reader.member.id"
+      :title="title"
+      :like-testid="`${testid}.like`"
+    />
   </div>
 </template>
 

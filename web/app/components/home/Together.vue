@@ -43,14 +43,39 @@ const where = (read: BuddyCard) => {
 
 <template>
   <UiReveal :show="show">
-    <section :aria-labelledby="headingId" data-testid="home.together" data-page-reveal-item>
+    <section
+      :aria-labelledby="headingId"
+      data-testid="home.together"
+      data-page-reveal-item
+    >
       <div class="flex h-(--size-touch) items-center justify-between">
-        <h2 :id="headingId" class="eyebrow">{{ t('together.card.title') }}</h2>
-        <span v-if="rows.length" class="eyebrow text-ink-faint" data-testid="home.togetherCount">{{ rows.length }}</span>
+        <h2
+          :id="headingId"
+          class="eyebrow"
+        >
+          {{ t('together.card.title') }}
+        </h2>
+        <span
+          v-if="rows.length"
+          class="eyebrow text-ink-faint"
+          data-testid="home.togetherCount"
+        >{{ rows.length }}</span>
       </div>
-      <LazyTogetherInvitations v-if="inviteSeen" v-model:copying="copying" bare :load="false" />
-      <ul v-if="rows.length" class="flex flex-col gap-ms" :class="invites.count && 'mt-ms'">
-        <li v-for="(read, index) in rows" :key="read.id">
+      <LazyTogetherInvitations
+        v-if="inviteSeen"
+        v-model:copying="copying"
+        bare
+        :load="false"
+      />
+      <ul
+        v-if="rows.length"
+        class="flex flex-col gap-ms"
+        :class="invites.count && 'mt-ms'"
+      >
+        <li
+          v-for="(read, index) in rows"
+          :key="read.id"
+        >
           <UiPressLink
             :to="roomPath(read.id)"
             class="flex items-center gap-ms rounded-lg bg-surface-raised p-ms shadow-raised edge-faint"
@@ -72,8 +97,16 @@ const where = (read: BuddyCard) => {
                 {{ readers(read) }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ where(read) }}
               </span>
             </span>
-            <TogetherUnreadBadge :count="read.unread" :label="t('together.entry.unread', { count: read.unread })" />
-            <UiIcon name="chevron" :size="15" bold class="shrink-0 text-ink-ghost" />
+            <TogetherUnreadBadge
+              :count="read.unread"
+              :label="t('together.entry.unread', { count: read.unread })"
+            />
+            <UiIcon
+              name="chevron"
+              :size="15"
+              bold
+              class="shrink-0 text-ink-ghost"
+            />
           </UiPressLink>
         </li>
       </ul>

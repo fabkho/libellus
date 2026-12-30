@@ -70,14 +70,43 @@ const cells = computed(() => {
 <template>
   <!-- A description list: each figure is a term (Books) with its value and line, so assistive tech
        reads them in pairs rather than as one run of words and numbers. -->
-  <dl class="grid grid-cols-2 border-y-(length:--stroke-hairline) border-hairline-strong" data-testid="profile.figures">
-    <div v-for="(cell, i) in cells" :key="cell.key" class="cell flex min-w-0 flex-col gap-xs border-hairline py-md" :class="cell.edge">
-      <dt class="eyebrow">{{ cell.label }}</dt>
-      <dd v-if="cell.value === null" class="value flex items-center" aria-hidden="true">
-        <span class="bar skeleton wave" :style="{ '--wave': i * 0.12 }" />
+  <dl
+    class="grid grid-cols-2 border-y-(length:--stroke-hairline) border-hairline-strong"
+    data-testid="profile.figures"
+  >
+    <div
+      v-for="(cell, i) in cells"
+      :key="cell.key"
+      class="cell flex min-w-0 flex-col gap-xs border-hairline py-md"
+      :class="cell.edge"
+    >
+      <dt class="eyebrow">
+        {{ cell.label }}
+      </dt>
+      <dd
+        v-if="cell.value === null"
+        class="value flex items-center"
+        aria-hidden="true"
+      >
+        <span
+          class="bar skeleton wave"
+          :style="{ '--wave': i * 0.12 }"
+        />
       </dd>
-      <dd v-else class="value text-figure tabular-nums" :class="{ arrive: arriving }" :style="{ '--chars': String(cell.value).length }" :data-testid="`profile.${cell.key}`">{{ cell.value }}</dd>
-      <dd class="figures truncate text-meta text-ink-faint" :class="{ arrive: arriving }" :data-testid="cell.lineTestid">
+      <dd
+        v-else
+        class="value text-figure tabular-nums"
+        :class="{ arrive: arriving }"
+        :style="{ '--chars': String(cell.value).length }"
+        :data-testid="`profile.${cell.key}`"
+      >
+        {{ cell.value }}
+      </dd>
+      <dd
+        class="figures truncate text-meta text-ink-faint"
+        :class="{ arrive: arriving }"
+        :data-testid="cell.lineTestid"
+      >
         <!-- The reads without a count and the ones not rated yet open their sheets; a page that opens
              nothing (a reading page, #171) keeps the plain line. -->
         <button
@@ -89,7 +118,10 @@ const cells = computed(() => {
           @click="$emit('pagesMissing')"
         >
           <span class="min-w-0 truncate">{{ cell.line }}</span>
-          <UiIcon name="chevron" :size="13" />
+          <UiIcon
+            name="chevron"
+            :size="13"
+          />
         </button>
         <button
           v-else-if="cell.key === 'average' && unratedOpens"
@@ -100,9 +132,14 @@ const cells = computed(() => {
           @click="$emit('unrated')"
         >
           <span class="min-w-0 truncate">{{ cell.line }}</span>
-          <UiIcon name="chevron" :size="13" />
+          <UiIcon
+            name="chevron"
+            :size="13"
+          />
         </button>
-        <template v-else>{{ cell.line }}</template>
+        <template v-else>
+          {{ cell.line }}
+        </template>
       </dd>
     </div>
   </dl>

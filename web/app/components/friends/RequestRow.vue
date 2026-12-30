@@ -50,21 +50,39 @@ watch(
     :data-testid="id('people.row', 'home.friendsRequest')"
   >
     <!-- Home's row: the lamp dot on the avatar's upper right edge, ringed in the raised colour. -->
-    <span v-if="compact" class="relative flex shrink-0">
+    <span
+      v-if="compact"
+      class="relative flex shrink-0"
+    >
       <FriendsAvatar :card="request" />
-      <span class="request-dot pointer-events-none absolute rounded-pill bg-accent" aria-hidden="true" />
+      <span
+        class="request-dot pointer-events-none absolute rounded-pill bg-accent"
+        aria-hidden="true"
+      />
     </span>
-    <FriendsAvatar v-else :card="request" />
+    <FriendsAvatar
+      v-else
+      :card="request"
+    />
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <span class="truncate" :class="compact ? 'text-subhead font-medium' : 'text-body'">{{ name }}</span>
+      <span
+        class="truncate"
+        :class="compact ? 'text-subhead font-medium' : 'text-body'"
+      >{{ name }}</span>
       <span class="truncate text-caption text-ink-muted">{{
         compact ? t('friends.askedLine') : state === 'asked' ? asked : t('people.followsYouNow')
       }}</span>
     </div>
 
     <template v-if="state === 'asked'">
-      <UiButton v-if="offline" tone="secondary" size="sm" offline :data-testid="id('people.accept', 'home.friendsAccept')" />
+      <UiButton
+        v-if="offline"
+        tone="secondary"
+        size="sm"
+        offline
+        :data-testid="id('people.accept', 'home.friendsAccept')"
+      />
       <template v-else>
         <UiButton
           size="sm"
@@ -86,9 +104,20 @@ watch(
           data-testid="home.friendsDecline"
           @click="$emit('decline')"
         >
-          <UiIcon name="close" :size="18" />
+          <UiIcon
+            name="close"
+            :size="18"
+          />
         </UiButton>
-        <UiButton v-else tone="plain" size="sm" :disabled="busy" :aria-label="t('people.declineLabel', { name })" data-testid="people.decline" @click="$emit('decline')">
+        <UiButton
+          v-else
+          tone="plain"
+          size="sm"
+          :disabled="busy"
+          :aria-label="t('people.declineLabel', { name })"
+          data-testid="people.decline"
+          @click="$emit('decline')"
+        >
           {{ t('people.decline') }}
         </UiButton>
       </template>
@@ -105,7 +134,11 @@ watch(
     >
       {{ t('people.followBack') }}
     </UiButton>
-    <span v-else-if="state === 'requested'" class="shrink-0 px-sm text-caption text-ink-muted" data-testid="people.requested">{{ t('member.requested') }}</span>
+    <span
+      v-else-if="state === 'requested'"
+      class="shrink-0 px-sm text-caption text-ink-muted"
+      data-testid="people.requested"
+    >{{ t('member.requested') }}</span>
   </div>
 </template>
 

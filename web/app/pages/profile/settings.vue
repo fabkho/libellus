@@ -21,19 +21,42 @@ const naming = ref(false)
 </script>
 
 <template>
-  <div class="relative min-h-dvh pb-xl" data-testid="settings">
-    <UiTopBar :back-label="t('settings.back')" back-testid="settings.back" @back="back" />
+  <div
+    class="relative min-h-dvh pb-xl"
+    data-testid="settings"
+  >
+    <UiTopBar
+      :back-label="t('settings.back')"
+      back-testid="settings.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="settings.title">{{ t('settings.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted" data-testid="settings.intro">{{ t('settings.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="settings.title"
+      >
+        {{ t('settings.title') }}
+      </h1>
+      <p
+        class="mt-xs text-subhead text-ink-muted"
+        data-testid="settings.intro"
+      >
+        {{ t('settings.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
-      <div class="flex flex-col gap-lg" data-testid="settings.groups">
+      <div
+        class="flex flex-col gap-lg"
+        data-testid="settings.groups"
+      >
         <ProfileFriends />
         <ProfileSharing />
-        <ProfileAccount @photo="photo?.start()" @name="naming = true" />
+        <ProfileAccount
+          @photo="photo?.start()"
+          @name="naming = true"
+        />
         <ProfileCustomization />
         <ProfileOwner />
         <ProfileSession />

@@ -144,80 +144,201 @@ const naming = ref(false)
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="profile">
+  <div
+    class="relative min-h-dvh"
+    data-testid="profile"
+  >
     <UiAmbient :colors="light" />
-    <UiTopBar :back-label="t('profile.back')" back-testid="profile.back" @back="back">
+    <UiTopBar
+      :back-label="t('profile.back')"
+      back-testid="profile.back"
+      @back="back"
+    >
       <template #trailing>
-        <UiRoundButton icon="gear" :label="t('settings.title')" data-testid="profile.settings" @click="navigateTo('/profile/settings')" />
+        <UiRoundButton
+          icon="gear"
+          :label="t('settings.title')"
+          data-testid="profile.settings"
+          @click="navigateTo('/profile/settings')"
+        />
       </template>
     </UiTopBar>
 
-    <ProfileHero @photo="photo?.start()" @name="naming = true" :since="since" :read="booksRead" :reading="stats.record?.reading ?? 0" :want="stats.record?.wantToRead ?? 0" :loading="loading" :expect-since="placeholders" />
+    <ProfileHero
+      :since="since"
+      :read="booksRead"
+      :reading="stats.record?.reading ?? 0"
+      :want="stats.record?.wantToRead ?? 0"
+      :loading="loading"
+      :expect-since="placeholders"
+      @photo="photo?.start()"
+      @name="naming = true"
+    />
 
     <!-- No gaps between the blocks: each carries the space after it inside its room, so a block that closes takes its space along. -->
-    <Transition name="decided" @before-enter="arriving = true" @after-enter="arriving = false" @enter-cancelled="arriving = false">
-      <div v-if="!undecided" class="relative flex flex-col px-screen pt-xl" :data-moving="arriving || undefined">
+    <Transition
+      name="decided"
+      @before-enter="arriving = true"
+      @after-enter="arriving = false"
+      @enter-cancelled="arriving = false"
+    >
+      <div
+        v-if="!undecided"
+        class="relative flex flex-col px-screen pt-xl"
+        :data-moving="arriving || undefined"
+      >
         <UiReveal :show="placeholders || hasStats">
-          <div class="flex flex-col pb-xl" :aria-busy="loading || undefined">
+          <div
+            class="flex flex-col pb-xl"
+            :aria-busy="loading || undefined"
+          >
             <div class="flex flex-col gap-md">
-              <ProfileYearPills v-model="stats.year" :years="years" :loading="loading" />
-              <ProfileFigures :figures="loading ? null : figures" @pages-missing="pickPagesMissing" @unrated="pickUnrated" />
+              <ProfileYearPills
+                v-model="stats.year"
+                :years="years"
+                :loading="loading"
+              />
+              <ProfileFigures
+                :figures="loading ? null : figures"
+                @pages-missing="pickPagesMissing"
+                @unrated="pickUnrated"
+              />
             </div>
 
             <!-- The chart follows the year pills: a column per year under All (a year opens its review), the months or weeks of the year otherwise (stepping the months moves the pill). -->
-            <ProfileChart v-model="stats.chart" v-model:year="stats.year" class="pt-xl" :reads="reads" :loading="loading" @pick="(s) => (sheet = s)" @open-year="(y) => router.push(`/profile/${y}`)" />
+            <ProfileChart
+              v-model="stats.chart"
+              v-model:year="stats.year"
+              class="pt-xl"
+              :reads="reads"
+              :loading="loading"
+              @pick="(s) => (sheet = s)"
+              @open-year="(y) => router.push(`/profile/${y}`)"
+            />
 
             <UiReveal :show="loading || daysShown">
-              <ProfileDays class="pt-xl" :days="stats.record?.days ?? null" :since="stats.record?.daysSince ?? null" @pick="pickDay" />
+              <ProfileDays
+                class="pt-xl"
+                :days="stats.record?.days ?? null"
+                :since="stats.record?.daysSince ?? null"
+                @pick="pickDay"
+              />
             </UiReveal>
             <UiReveal :show="loading || figures.rated > 0">
-              <ProfileRatings class="pt-xl" :figures="loading ? null : figures" @pick="pickStars" @unrated="pickUnrated" />
+              <ProfileRatings
+                class="pt-xl"
+                :figures="loading ? null : figures"
+                @pick="pickStars"
+                @unrated="pickUnrated"
+              />
             </UiReveal>
             <!-- Your shelf, the Profile's eye-catcher, right under the ratings: below the fold when the page opens, so its card is never seen before its Books are drawn. -->
-            <ProfileShelf v-if="shelf.available" class="pt-xl" />
+            <ProfileShelf
+              v-if="shelf.available"
+              class="pt-xl"
+            />
             <UiReveal :show="genresShown">
-              <ProfileGenres class="pt-xl" :figures="loading ? null : genreFigures" @pick="pickGenre" />
+              <ProfileGenres
+                class="pt-xl"
+                :figures="loading ? null : genreFigures"
+                @pick="pickGenre"
+              />
             </UiReveal>
             <UiReveal :show="loading || hasRecords">
-              <ProfileRecords class="pt-xl" :figures="loading ? null : figures" />
+              <ProfileRecords
+                class="pt-xl"
+                :figures="loading ? null : figures"
+              />
             </UiReveal>
             <UiReveal :show="loading || figures.authors.length > 0">
-              <ProfileAuthors class="pt-xl" :figures="loading ? null : figures" @pick="pickAuthor" />
+              <ProfileAuthors
+                class="pt-xl"
+                :figures="loading ? null : figures"
+                @pick="pickAuthor"
+              />
             </UiReveal>
             <!-- Your reviews (social v2a): lit cards in a sideways row, from her Library on the device; above the years in review. -->
             <ProfileReviews />
-            <ProfileYearCards class="pt-xl" :years="loading ? null : yearFigures" />
+            <ProfileYearCards
+              class="pt-xl"
+              :years="loading ? null : yearFigures"
+            />
           </div>
         </UiReveal>
 
         <UiReveal :show="emptyShown">
-          <div class="flex flex-col items-center gap-xs py-lg text-center" data-testid="profile.empty">
-            <p class="book-title text-callout">{{ t('profile.empty.title') }}</p>
-            <p class="text-subhead text-ink-muted">{{ t('profile.empty.text') }}</p>
+          <div
+            class="flex flex-col items-center gap-xs py-lg text-center"
+            data-testid="profile.empty"
+          >
+            <p class="book-title text-callout">
+              {{ t('profile.empty.title') }}
+            </p>
+            <p class="text-subhead text-ink-muted">
+              {{ t('profile.empty.text') }}
+            </p>
           </div>
           <div class="pb-xl" />
         </UiReveal>
 
         <UiReveal :show="errorShown">
-          <div class="flex flex-col items-center gap-md py-lg text-center" data-testid="profile.loadError">
-            <p class="text-subhead text-ink-muted">{{ stats.loadError === 'offline' ? t('profile.offline') : t('profile.loadError') }}</p>
-            <UiButton v-if="stats.loadError !== 'offline'" tone="secondary" size="md" data-testid="profile.retry" @click="stats.load()">{{ t('profile.retry') }}</UiButton>
+          <div
+            class="flex flex-col items-center gap-md py-lg text-center"
+            data-testid="profile.loadError"
+          >
+            <p class="text-subhead text-ink-muted">
+              {{ stats.loadError === 'offline' ? t('profile.offline') : t('profile.loadError') }}
+            </p>
+            <UiButton
+              v-if="stats.loadError !== 'offline'"
+              tone="secondary"
+              size="md"
+              data-testid="profile.retry"
+              @click="stats.load()"
+            >
+              {{ t('profile.retry') }}
+            </UiButton>
           </div>
           <div class="pb-xl" />
         </UiReveal>
 
         <!-- Nothing finished yet: no figures to stand under, so her shelf (its empty line) stands here. -->
-        <ProfileShelf v-if="shelf.available && !(placeholders || hasStats)" class="mb-xl" />
+        <ProfileShelf
+          v-if="shelf.available && !(placeholders || hasStats)"
+          class="mb-xl"
+        />
 
         <ProfileLegal />
       </div>
     </Transition>
 
-    <ProfileReadsSheet v-model:open="sheetOpen" :restore="restore" :title="sheetTitle" :reads="sheetReads" :with-year="sheetWithYear" :quick-rate="shown?.kind === 'unrated'" :quick-total="shown?.kind === 'pagesMissing'">
+    <ProfileReadsSheet
+      v-model:open="sheetOpen"
+      :restore="restore"
+      :title="sheetTitle"
+      :reads="sheetReads"
+      :with-year="sheetWithYear"
+      :quick-rate="shown?.kind === 'unrated'"
+      :quick-total="shown?.kind === 'pagesMissing'"
+    >
       <!-- A genre's sheet keeps the old way into the Library one tap away (#16). -->
-      <template v-if="shown?.kind === 'genre'" #foot>
+      <template
+        v-if="shown?.kind === 'genre'"
+        #foot
+      >
         <div class="flex justify-end pt-xs">
-          <UiButton tone="plain" size="sm" class="-mr-sm" data-testid="profile.genreInLibrary" @click="showGenreInLibrary">{{ t('genre.stats.inLibrary') }}<UiIcon name="chevron" :size="15" /></UiButton>
+          <UiButton
+            tone="plain"
+            size="sm"
+            class="-mr-sm"
+            data-testid="profile.genreInLibrary"
+            @click="showGenreInLibrary"
+          >
+            {{ t('genre.stats.inLibrary') }}<UiIcon
+              name="chevron"
+              :size="15"
+            />
+          </UiButton>
         </div>
       </template>
     </ProfileReadsSheet>

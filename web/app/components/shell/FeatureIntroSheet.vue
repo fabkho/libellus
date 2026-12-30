@@ -101,7 +101,12 @@ onBeforeUnmount(deactivate)
 
         <div class="flex items-start justify-between gap-sm px-ml">
           <div class="min-w-0">
-            <p class="eyebrow text-accent-ink" :data-testid="`${testid}.eyebrow`">{{ intro.eyebrow }}</p>
+            <p
+              class="eyebrow text-accent-ink"
+              :data-testid="`${testid}.eyebrow`"
+            >
+              {{ intro.eyebrow }}
+            </p>
             <h2
               :id="titleId"
               ref="title"
@@ -120,11 +125,18 @@ onBeforeUnmount(deactivate)
             :data-testid="`${testid}.close`"
             @click="close"
           >
-            <UiIcon name="close" :size="20" aria-hidden="true" />
+            <UiIcon
+              name="close"
+              :size="20"
+              aria-hidden="true"
+            />
           </button>
         </div>
 
-        <ul class="mt-md flex flex-col px-ml" :data-testid="`${testid}.tips`">
+        <ul
+          class="mt-md flex flex-col px-ml"
+          :data-testid="`${testid}.tips`"
+        >
           <li
             v-for="tip in intro.tips"
             :key="tip.id"
@@ -141,14 +153,31 @@ onBeforeUnmount(deactivate)
               <FeatureIntroArt :art="tip.art" />
             </span>
             <div class="min-w-0">
-              <h3 class="text-body font-semibold text-ink" :data-testid="`${testid}.tipTitle`">{{ tip.title }}</h3>
-              <p class="mt-xxs text-caption text-ink-muted" :data-testid="`${testid}.tipText`">{{ tip.text }}</p>
+              <h3
+                class="text-body font-semibold text-ink"
+                :data-testid="`${testid}.tipTitle`"
+              >
+                {{ tip.title }}
+              </h3>
+              <p
+                class="mt-xxs text-caption text-ink-muted"
+                :data-testid="`${testid}.tipText`"
+              >
+                {{ tip.text }}
+              </p>
             </div>
           </li>
         </ul>
 
         <div class="mt-md shrink-0 px-ml pb-[max(var(--spacing-lg),var(--safe-area-bottom))]">
-          <UiButton block size="lg" :data-testid="`${testid}.action`" @click="act">{{ intro.dismissLabel }}</UiButton>
+          <UiButton
+            block
+            size="lg"
+            :data-testid="`${testid}.action`"
+            @click="act"
+          >
+            {{ intro.dismissLabel }}
+          </UiButton>
         </div>
       </section>
     </Transition>

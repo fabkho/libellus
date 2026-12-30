@@ -32,7 +32,14 @@ const tapped = (id: string, event: Event) => emit('tap', id, event)
 </script>
 
 <template>
-  <UiQuote v-if="quote.id" class="mb-xs not-italic" :quote="quote" :mine="mine" :testid="testid" @tap="tapped" />
+  <UiQuote
+    v-if="quote.id"
+    class="mb-xs not-italic"
+    :quote="quote"
+    :mine="mine"
+    :testid="testid"
+    @tap="tapped"
+  />
   <span
     v-else
     class="quote mb-xs flex w-full min-w-0 items-center gap-sm rounded-sm px-sm py-xs"
@@ -40,8 +47,15 @@ const tapped = (id: string, event: Event) => emit('tap', id, event)
     data-deleted="true"
     :data-testid="`${testid}.quote`"
   >
-    <span class="w-(--stroke-focus) shrink-0 self-stretch rounded-pill bg-accent" aria-hidden="true" />
-    <span class="text-caption italic" :class="mine ? 'text-on-ink opacity-70' : 'text-ink-muted'" :data-testid="`${testid}.quotePreview`">{{ quote.preview }}</span>
+    <span
+      class="w-(--stroke-focus) shrink-0 self-stretch rounded-pill bg-accent"
+      aria-hidden="true"
+    />
+    <span
+      class="text-caption italic"
+      :class="mine ? 'text-on-ink opacity-70' : 'text-ink-muted'"
+      :data-testid="`${testid}.quotePreview`"
+    >{{ quote.preview }}</span>
   </span>
 </template>
 

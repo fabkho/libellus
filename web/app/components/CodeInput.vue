@@ -27,7 +27,10 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div class="relative">
-    <div class="flex gap-sm" aria-hidden="true">
+    <div
+      class="flex gap-sm"
+      aria-hidden="true"
+    >
       <span
         v-for="cell in length"
         :key="cell"
@@ -35,7 +38,10 @@ defineExpose({ focus: () => input.value?.focus() })
         :class="invalid ? 'border-error' : active(cell - 1) ? 'border-accent bg-accent-soft' : 'border-hairline'"
       >
         {{ digits[cell - 1] }}
-        <span v-if="active(cell - 1)" class="caret absolute h-lg w-(--stroke-focus) rounded-pill bg-accent" />
+        <span
+          v-if="active(cell - 1)"
+          class="caret absolute h-lg w-(--stroke-focus) rounded-pill bg-accent"
+        />
       </span>
     </div>
 
@@ -56,7 +62,7 @@ defineExpose({ focus: () => input.value?.focus() })
       class="absolute inset-0 h-full w-full bg-transparent text-center text-title text-transparent caret-transparent outline-none"
       @focus="focused = true"
       @blur="focused = false"
-    />
+    >
   </div>
 </template>
 

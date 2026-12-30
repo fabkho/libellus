@@ -72,11 +72,23 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="flex items-stretch gap-xs" :data-testid="testid">
+  <div
+    ref="root"
+    class="flex items-stretch gap-xs"
+    :data-testid="testid"
+  >
     <template v-if="!columns">
-      <span v-for="i in placeholders" :key="i" class="flex min-w-0 flex-1 flex-col items-center gap-xs py-xxs" aria-hidden="true">
+      <span
+        v-for="i in placeholders"
+        :key="i"
+        class="flex min-w-0 flex-1 flex-col items-center gap-xs py-xxs"
+        aria-hidden="true"
+      >
         <span class="track w-full">
-          <span class="bar waving" :style="{ '--wave': ((i - 1) / placeholders) * 0.8 }" />
+          <span
+            class="bar waving"
+            :style="{ '--wave': ((i - 1) / placeholders) * 0.8 }"
+          />
         </span>
         <span class="label" />
       </span>
@@ -97,15 +109,28 @@ watch(
         @click="!still && $emit('pick', column.key)"
       >
         <!-- A fixed track: the count rides on top of its bar inside it. -->
-        <span class="track w-full" :style="{ '--h': barScale(column.count) }">
-          <span class="count figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]">{{ column.count ? count(column.count) : '' }}</span>
-          <span class="bar" :class="{ lit: column.key === lit, none: !column.count }" />
+        <span
+          class="track w-full"
+          :style="{ '--h': barScale(column.count) }"
+        >
+          <span
+            class="count figures text-meta"
+            :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]"
+          >{{ column.count ? count(column.count) : '' }}</span>
+          <span
+            class="bar"
+            :class="{ lit: column.key === lit, none: !column.count }"
+          />
         </span>
         <!-- A space between the count and the label: drawn with nothing between them (the bar holds no text) they
              read as one word ("138" for one book in week 38), which the column's name cannot contain. A flex item
              of white space alone is not rendered, so the column stays as it is. -->
         {{ ' ' }}
-        <span class="figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-faint', { arrive: arriving }]" aria-hidden="true">{{ column.label }}</span>
+        <span
+          class="figures text-meta"
+          :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-faint', { arrive: arriving }]"
+          aria-hidden="true"
+        >{{ column.label }}</span>
       </component>
     </template>
   </div>

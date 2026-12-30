@@ -47,21 +47,61 @@ onMounted(open)
 </script>
 
 <template>
-  <main class="screen-inset flex min-h-dvh flex-col px-lg" data-testid="follow">
-    <p class="pt-lg text-center font-serif text-callout lowercase italic text-ink-muted">{{ t('app.name') }}</p>
+  <main
+    class="screen-inset flex min-h-dvh flex-col px-lg"
+    data-testid="follow"
+  >
+    <p class="pt-lg text-center font-serif text-callout lowercase italic text-ink-muted">
+      {{ t('app.name') }}
+    </p>
 
-    <div v-if="outcome === 'loading'" class="flex flex-1 items-center justify-center" role="status" data-testid="follow.loading">
-      <p class="text-subhead text-ink-muted">{{ t('follow.loading') }}</p>
+    <div
+      v-if="outcome === 'loading'"
+      class="flex flex-1 items-center justify-center"
+      role="status"
+      data-testid="follow.loading"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t('follow.loading') }}
+      </p>
     </div>
 
-    <FriendsNote v-else-if="outcome === 'missing'" heading :title="t('follow.missingTitle')" :text="t('follow.missing')" class="flex-1 justify-center" data-testid="follow.missing">
-      <UiButton to="/" tone="secondary" size="md" data-testid="follow.home">{{ t('tabs.home') }}</UiButton>
+    <FriendsNote
+      v-else-if="outcome === 'missing'"
+      heading
+      :title="t('follow.missingTitle')"
+      :text="t('follow.missing')"
+      class="flex-1 justify-center"
+      data-testid="follow.missing"
+    >
+      <UiButton
+        to="/"
+        tone="secondary"
+        size="md"
+        data-testid="follow.home"
+      >
+        {{ t('tabs.home') }}
+      </UiButton>
     </FriendsNote>
 
     <template v-else>
-      <h1 class="sr-only">{{ t('app.name') }}</h1>
-      <FriendsNote :text="outcome === 'offline' ? t('readingPage.offline') : t('readingPage.error')" role="status" class="flex-1 justify-center" data-testid="follow.error">
-        <UiButton tone="secondary" size="md" data-testid="follow.retry" @click="open">{{ t('readingPage.retry') }}</UiButton>
+      <h1 class="sr-only">
+        {{ t('app.name') }}
+      </h1>
+      <FriendsNote
+        :text="outcome === 'offline' ? t('readingPage.offline') : t('readingPage.error')"
+        role="status"
+        class="flex-1 justify-center"
+        data-testid="follow.error"
+      >
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="follow.retry"
+          @click="open"
+        >
+          {{ t('readingPage.retry') }}
+        </UiButton>
       </FriendsNote>
     </template>
   </main>

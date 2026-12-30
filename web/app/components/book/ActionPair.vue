@@ -13,7 +13,10 @@
 </script>
 
 <template>
-  <div class="relative px-ml pt-xl" data-testid="book.actionPair">
+  <div
+    class="relative px-ml pt-xl"
+    data-testid="book.actionPair"
+  >
     <div class="divide-y divide-hairline overflow-hidden rounded-md bg-fill edge-faint">
       <slot />
     </div>

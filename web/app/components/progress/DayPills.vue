@@ -51,7 +51,12 @@ function openPicker(event: MouseEvent) {
 </script>
 
 <template>
-  <div role="group" :aria-label="t('book.progress.dayLabel')" class="flex flex-wrap gap-x-xs gap-y-ms" data-testid="progress.day">
+  <div
+    role="group"
+    :aria-label="t('book.progress.dayLabel')"
+    class="flex flex-wrap gap-x-xs gap-y-ms"
+    data-testid="progress.day"
+  >
     <button
       type="button"
       :aria-pressed="pills.lit === 'today'"
@@ -79,7 +84,10 @@ function openPicker(event: MouseEvent) {
       class="pick relative inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption"
       :class="pills.lit === 'pick' ? 'bg-ink text-on-ink' : 'edge text-ink-muted'"
     >
-      <UiIcon name="calendar" :size="14" />
+      <UiIcon
+        name="calendar"
+        :size="14"
+      />
       <span>{{ pickedWords ?? t('book.progress.dayPick') }}</span>
       <input
         type="date"
@@ -92,7 +100,7 @@ function openPicker(event: MouseEvent) {
         data-testid="progress.day.pick"
         @click="openPicker"
         @change="picked"
-      />
+      >
     </span>
   </div>
 </template>

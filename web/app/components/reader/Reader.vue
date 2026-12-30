@@ -921,20 +921,55 @@ function nextChapter() {
       :data-fraction="loc ? loc.fraction.toFixed(3) : undefined"
       :data-chapter="loc?.sectionIndex"
     >
-      <span ref="probe" class="bar-top safe-bottom pointer-events-none fixed top-0 left-0 opacity-0" aria-hidden="true" />
+      <span
+        ref="probe"
+        class="bar-top safe-bottom pointer-events-none fixed top-0 left-0 opacity-0"
+        aria-hidden="true"
+      />
       <!-- The page turns and the controls, for a screen reader and a keyboard: the capsule only comes with a tap in the
            middle, and a page turns with a tap at its edge or a swipe (WCAG 2.5.1). Out of sight until one has the focus. -->
-      <div role="group" :aria-label="t('reader.assist.label')" data-testid="reader.assist">
-        <button type="button" class="assist" :aria-expanded="chrome && ready" data-testid="reader.assist.controls" @click="toggleControls">
+      <div
+        role="group"
+        :aria-label="t('reader.assist.label')"
+        data-testid="reader.assist"
+      >
+        <button
+          type="button"
+          class="assist"
+          :aria-expanded="chrome && ready"
+          data-testid="reader.assist.controls"
+          @click="toggleControls"
+        >
           {{ t('reader.assist.controls') }}
         </button>
         <template v-if="mode !== 'b'">
-          <button type="button" class="assist" data-testid="reader.assist.previous" @click="turn(-1)">{{ t('reader.assist.previous') }}</button>
-          <button type="button" class="assist" data-testid="reader.assist.next" @click="turn(1)">{{ t('reader.assist.next') }}</button>
+          <button
+            type="button"
+            class="assist"
+            data-testid="reader.assist.previous"
+            @click="turn(-1)"
+          >
+            {{ t('reader.assist.previous') }}
+          </button>
+          <button
+            type="button"
+            class="assist"
+            data-testid="reader.assist.next"
+            @click="turn(1)"
+          >
+            {{ t('reader.assist.next') }}
+          </button>
         </template>
       </div>
-      <div ref="page" class="absolute inset-0">
-        <div ref="host" class="page-host absolute inset-x-0" data-testid="reader.page" />
+      <div
+        ref="page"
+        class="absolute inset-0"
+      >
+        <div
+          ref="host"
+          class="page-host absolute inset-x-0"
+          data-testid="reader.page"
+        />
       </div>
 
       <ReaderChromeClassic
@@ -983,7 +1018,11 @@ function nextChapter() {
       />
 
       <!-- The reader's own selection (touch screens): a lamp wash over the words and two handles to stretch it. -->
-      <div v-if="selection?.custom" class="pointer-events-none absolute inset-0 z-20" data-testid="reader.selection">
+      <div
+        v-if="selection?.custom"
+        class="pointer-events-none absolute inset-0 z-20"
+        data-testid="reader.selection"
+      >
         <span
           v-for="(r, i) in selection.rects"
           :key="i"
@@ -1007,7 +1046,13 @@ function nextChapter() {
           @pointerup="onHandleUp"
           @pointercancel="onHandleUp"
         >
-          <span class="stem" aria-hidden="true" /><span class="knob" aria-hidden="true" />
+          <span
+            class="stem"
+            aria-hidden="true"
+          /><span
+            class="knob"
+            aria-hidden="true"
+          />
         </button>
       </div>
 
@@ -1022,19 +1067,46 @@ function nextChapter() {
         @remove="onRemove"
       />
       <Transition name="toast">
-        <p v-if="toast" class="toast figures pointer-events-none fixed inset-x-0 z-40 flex justify-center" role="status">
+        <p
+          v-if="toast"
+          class="toast figures pointer-events-none fixed inset-x-0 z-40 flex justify-center"
+          role="status"
+        >
           <span class="rounded-pill bg-ink px-md py-xs text-meta text-on-ink shadow-float">{{ toast }}</span>
         </p>
       </Transition>
 
-      <ReaderEndOfBook :shown="endShown" :book="book" :finished="finishedHere" @finish="finish" @back="endShown = false" @close="close" />
+      <ReaderEndOfBook
+        :shown="endShown"
+        :book="book"
+        :finished="finishedHere"
+        @finish="finish"
+        @back="endShown = false"
+        @close="close"
+      />
 
-      <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-lg px-xl text-center" data-testid="reader.failed">
-        <p class="text-subhead text-ink-muted">{{ t(failed === 'missing' ? 'reader.missing' : 'reader.failed') }}</p>
-        <UiButton tone="secondary" size="md" data-testid="reader.failedBack" @click="close">{{ t('reader.back') }}</UiButton>
+      <div
+        v-if="failed"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-lg px-xl text-center"
+        data-testid="reader.failed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ t(failed === 'missing' ? 'reader.missing' : 'reader.failed') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="reader.failedBack"
+          @click="close"
+        >
+          {{ t('reader.back') }}
+        </UiButton>
       </div>
 
-      <ReaderTypeSheet v-model:open="typeOpen" :settings="settings" />
+      <ReaderTypeSheet
+        v-model:open="typeOpen"
+        :settings="settings"
+      />
       <ReaderContentsSheet
         v-model:open="contentsOpen"
         :toc="engine?.toc ?? []"
@@ -1046,8 +1118,20 @@ function nextChapter() {
         @remove-highlight="(id: string) => reader.removeHighlightById(props.entry.id, id)"
         @scrub="(f: number) => ((contentsOpen = false), onScrub(f))"
       />
-      <ReaderTranslateSheet v-model:open="translateOpen" :text="sheetText" :from="engine?.language ?? 'en'" :online="online" @define="swapLookup('define')" />
-      <ReaderDefineSheet v-model:open="defineOpen" :text="sheetText" :language="engine?.language ?? 'en'" :online="online" @translate="swapLookup('translate')" />
+      <ReaderTranslateSheet
+        v-model:open="translateOpen"
+        :text="sheetText"
+        :from="engine?.language ?? 'en'"
+        :online="online"
+        @define="swapLookup('define')"
+      />
+      <ReaderDefineSheet
+        v-model:open="defineOpen"
+        :text="sheetText"
+        :language="engine?.language ?? 'en'"
+        :online="online"
+        @translate="swapLookup('translate')"
+      />
       <ReaderSearch
         v-model:open="paletteOpen"
         :engine="engine"
@@ -1060,7 +1144,12 @@ function nextChapter() {
       />
     </div>
     <!-- Outside the reader's layer, so the cover keeps its opacity while the room fades in and out under it. -->
-    <div ref="flyLayer" class="pointer-events-none fixed inset-0" :style="{ zIndex: layerFlightZ(level) }" aria-hidden="true" />
+    <div
+      ref="flyLayer"
+      class="pointer-events-none fixed inset-0"
+      :style="{ zIndex: layerFlightZ(level) }"
+      aria-hidden="true"
+    />
   </Teleport>
 </template>
 

@@ -43,15 +43,29 @@ const reserveRating = props.book
 </script>
 
 <template>
-  <div class="metadata w-full" :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }">
+  <div
+    class="metadata w-full"
+    :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }"
+  >
     <div :class="{ 'genres-slot': reserveGenres }">
       <div class="series-slot">
-        <SeriesLine :book-id="catalogueId" :entry="entry" :preview="preview?.series ?? null" />
+        <SeriesLine
+          :book-id="catalogueId"
+          :entry="entry"
+          :preview="preview?.series ?? null"
+        />
       </div>
-      <BookGenres v-if="book" :book="book" :entry="entry" />
+      <BookGenres
+        v-if="book"
+        :book="book"
+        :entry="entry"
+      />
     </div>
     <div :class="{ 'rating-slot': reserveRating }">
-      <BookGoodreads v-if="book" :book="book" />
+      <BookGoodreads
+        v-if="book"
+        :book="book"
+      />
     </div>
   </div>
 </template>

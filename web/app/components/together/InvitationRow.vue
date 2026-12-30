@@ -18,7 +18,10 @@ const title = computed(() => props.invitation.book.title)
 </script>
 
 <template>
-  <li class="flex flex-col gap-ms rounded-md bg-surface-raised px-ms py-ms edge-faint" data-testid="buddyInvite.row">
+  <li
+    class="flex flex-col gap-ms rounded-md bg-surface-raised px-ms py-ms edge-faint"
+    data-testid="buddyInvite.row"
+  >
     <div class="flex items-center gap-ms">
       <UiCover
         decorative
@@ -37,12 +40,31 @@ const title = computed(() => props.invitation.book.title)
       </div>
     </div>
     <div class="flex items-center justify-end gap-sm">
-      <UiButton v-if="offline" tone="secondary" size="sm" offline data-testid="buddyInvite.accept" />
+      <UiButton
+        v-if="offline"
+        tone="secondary"
+        size="sm"
+        offline
+        data-testid="buddyInvite.accept"
+      />
       <template v-else>
-        <UiButton tone="plain" size="sm" :disabled="busy" :aria-label="t('together.invitation.declineLabel', { title })" data-testid="buddyInvite.decline" @click="$emit('decline')">
+        <UiButton
+          tone="plain"
+          size="sm"
+          :disabled="busy"
+          :aria-label="t('together.invitation.declineLabel', { title })"
+          data-testid="buddyInvite.decline"
+          @click="$emit('decline')"
+        >
           {{ t('together.invitation.decline') }}
         </UiButton>
-        <UiButton size="sm" :disabled="busy" :aria-label="t('together.invitation.acceptLabel', { title })" data-testid="buddyInvite.accept" @click="$emit('accept')">
+        <UiButton
+          size="sm"
+          :disabled="busy"
+          :aria-label="t('together.invitation.acceptLabel', { title })"
+          data-testid="buddyInvite.accept"
+          @click="$emit('accept')"
+        >
           {{ t('together.invitation.accept') }}
         </UiButton>
       </template>

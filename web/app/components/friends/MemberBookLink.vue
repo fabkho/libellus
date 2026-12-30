@@ -12,6 +12,12 @@ const to = computed(() => bookPathOf(props.book))
 </script>
 
 <template>
-  <BookLink v-if="to" :to="to" @press="books.prefetch(book.id)"><slot /></BookLink>
+  <BookLink
+    v-if="to"
+    :to="to"
+    @press="books.prefetch(book.id)"
+  >
+    <slot />
+  </BookLink>
   <span v-else><slot /></span>
 </template>

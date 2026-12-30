@@ -73,9 +73,18 @@ async function syncFirst() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-sm" data-testid="settings.session">
+  <section
+    class="flex flex-col gap-sm"
+    data-testid="settings.session"
+  >
     <UiRowGroup>
-      <UiRow as="button" icon="signOut" :label="t('profile.account.signOut')" data-testid="profile.signOut" @click="askSignOut" />
+      <UiRow
+        as="button"
+        icon="signOut"
+        :label="t('profile.account.signOut')"
+        data-testid="profile.signOut"
+        @click="askSignOut"
+      />
       <UiRow
         as="button"
         icon="trash"
@@ -86,7 +95,10 @@ async function syncFirst() {
         data-testid="profile.delete"
         @click="askDelete"
       >
-        <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+        <span
+          v-if="!online"
+          class="text-ink-muted"
+        >{{ t('common.offline') }}</span>
       </UiRow>
     </UiRowGroup>
     <UiConfirm

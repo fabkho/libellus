@@ -21,27 +21,79 @@ const { t } = useI18n()
 
 <template>
   <Transition name="end">
-    <section v-if="shown" class="end absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-surface px-xl text-center" data-testid="reader.end">
+    <section
+      v-if="shown"
+      class="end absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-surface px-xl text-center"
+      data-testid="reader.end"
+    >
       <UiAmbient :colors="book.colors" />
       <div class="relative flex flex-col items-center">
-        <UiCover :title="book.title" :authors="book.authors" v-bind="book.covers()" :thumbhash="book.thumbhash" :colors="book.colors" size="lg" glow />
-        <p class="eyebrow mt-xl">{{ t('reader.end.eyebrow') }}</p>
-        <h2 class="book-title mt-sm text-headline text-balance">{{ book.title }}</h2>
-        <p class="mt-xs text-body text-ink-muted">{{ book.authors.join(', ') }}</p>
-        <p v-if="book.pages" class="figures mt-ms text-meta text-ink-faint">{{ t('reader.end.pages', { count: book.pages }) }}</p>
+        <UiCover
+          :title="book.title"
+          :authors="book.authors"
+          v-bind="book.covers()"
+          :thumbhash="book.thumbhash"
+          :colors="book.colors"
+          size="lg"
+          glow
+        />
+        <p class="eyebrow mt-xl">
+          {{ t('reader.end.eyebrow') }}
+        </p>
+        <h2 class="book-title mt-sm text-headline text-balance">
+          {{ book.title }}
+        </h2>
+        <p class="mt-xs text-body text-ink-muted">
+          {{ book.authors.join(', ') }}
+        </p>
+        <p
+          v-if="book.pages"
+          class="figures mt-ms text-meta text-ink-faint"
+        >
+          {{ t('reader.end.pages', { count: book.pages }) }}
+        </p>
       </div>
       <div class="relative mt-xxl flex w-full max-w-(--size-menu) flex-col gap-sm">
         <template v-if="finished">
-          <p class="mb-sm flex items-center justify-center gap-xs text-caption text-success" data-testid="reader.endFinished">
-            <UiIcon name="check" :size="16" bold />{{ t('reader.end.finished') }}
+          <p
+            class="mb-sm flex items-center justify-center gap-xs text-caption text-success"
+            data-testid="reader.endFinished"
+          >
+            <UiIcon
+              name="check"
+              :size="16"
+              bold
+            />{{ t('reader.end.finished') }}
           </p>
-          <UiButton block tone="secondary" data-testid="reader.endClose" @click="$emit('close')">{{ t('reader.end.close') }}</UiButton>
+          <UiButton
+            block
+            tone="secondary"
+            data-testid="reader.endClose"
+            @click="$emit('close')"
+          >
+            {{ t('reader.end.close') }}
+          </UiButton>
         </template>
         <template v-else>
-          <UiButton block data-testid="reader.endFinish" @click="$emit('finish')">
-            <UiIcon name="check" :size="18" bold />{{ t('reader.end.finish') }}
+          <UiButton
+            block
+            data-testid="reader.endFinish"
+            @click="$emit('finish')"
+          >
+            <UiIcon
+              name="check"
+              :size="18"
+              bold
+            />{{ t('reader.end.finish') }}
           </UiButton>
-          <UiButton block tone="plain" data-testid="reader.endBack" @click="$emit('back')">{{ t('reader.end.back') }}</UiButton>
+          <UiButton
+            block
+            tone="plain"
+            data-testid="reader.endBack"
+            @click="$emit('back')"
+          >
+            {{ t('reader.end.back') }}
+          </UiButton>
         </template>
       </div>
     </section>

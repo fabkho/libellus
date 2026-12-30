@@ -194,11 +194,21 @@ onBeforeUnmount(() => {
       class="palette float-bottom fixed inset-x-ms z-40 mx-auto max-w-(--size-max-content)"
       data-testid="comic.searchPalette"
     >
-      <div class="pointer-events-none absolute inset-0 rounded-xl shadow-palette" aria-hidden="true" />
+      <div
+        class="pointer-events-none absolute inset-0 rounded-xl shadow-palette"
+        aria-hidden="true"
+      />
       <div class="relative flex flex-col overflow-hidden rounded-xl">
-        <div class="absolute inset-0 rounded-xl bg-surface-raised edge" aria-hidden="true" />
+        <div
+          class="absolute inset-0 rounded-xl bg-surface-raised edge"
+          aria-hidden="true"
+        />
         <div class="relative flex flex-col justify-end">
-          <div class="relative flex min-h-0 flex-col" aria-live="polite" data-testid="comic.search.results">
+          <div
+            class="relative flex min-h-0 flex-col"
+            aria-live="polite"
+            data-testid="comic.search.results"
+          >
             <p
               v-if="state === 'idle'"
               class="px-lg py-lg text-center text-caption text-ink-faint"
@@ -214,7 +224,10 @@ onBeforeUnmount(() => {
               :aria-busy="outdated"
               data-no-swipe
             >
-              <li v-for="(hit, i) in ordered.ahead" :key="`a${i}${hit.page}${hit.match}`">
+              <li
+                v-for="(hit, i) in ordered.ahead"
+                :key="`a${i}${hit.page}${hit.match}`"
+              >
                 <button
                   type="button"
                   class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
@@ -225,38 +238,79 @@ onBeforeUnmount(() => {
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
-              <li v-if="ordered.behind.length" class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs" aria-hidden="true">
+              <li
+                v-if="ordered.behind.length"
+                class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs"
+                aria-hidden="true"
+              >
                 <span class="h-(--stroke-hairline) flex-1 bg-hairline" />{{ words.searchFromStart }}<span class="h-(--stroke-hairline) flex-1 bg-hairline" />
               </li>
-              <li v-for="(hit, i) in ordered.behind" :key="`b${i}${hit.page}${hit.match}`">
-                <button type="button" class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong" data-testid="comic.search.hit" @click="pick(hit)">
+              <li
+                v-for="(hit, i) in ordered.behind"
+                :key="`b${i}${hit.page}${hit.match}`"
+              >
+                <button
+                  type="button"
+                  class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
+                  data-testid="comic.search.hit"
+                  @click="pick(hit)"
+                >
                   <span class="eyebrow block">{{ hitEyebrow(hit) }}</span>
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
-              <li class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint" data-testid="comic.search.count">
+              <li
+                class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint"
+                data-testid="comic.search.count"
+              >
                 {{ countText }}
               </li>
             </ol>
 
-            <div v-else-if="state === 'noText'" class="px-ml pt-ml pb-md" data-testid="comic.search.noText">
-              <p class="text-callout font-medium">{{ words.searchNoText }}</p>
-              <p class="mt-xs text-subhead text-ink-muted">{{ words.searchNoTextDetail }}</p>
+            <div
+              v-else-if="state === 'noText'"
+              class="px-ml pt-ml pb-md"
+              data-testid="comic.search.noText"
+            >
+              <p class="text-callout font-medium">
+                {{ words.searchNoText }}
+              </p>
+              <p class="mt-xs text-subhead text-ink-muted">
+                {{ words.searchNoTextDetail }}
+              </p>
             </div>
 
-            <div v-else-if="state === 'none'" class="px-ml pt-ml pb-md" data-testid="comic.search.none">
-              <p class="text-callout font-medium">{{ words.searchNone }}</p>
-              <p class="mt-xs text-subhead text-ink-muted">{{ formatComicWords(words.searchNoneDetail, { query: searched }) }}</p>
+            <div
+              v-else-if="state === 'none'"
+              class="px-ml pt-ml pb-md"
+              data-testid="comic.search.none"
+            >
+              <p class="text-callout font-medium">
+                {{ words.searchNone }}
+              </p>
+              <p class="mt-xs text-subhead text-ink-muted">
+                {{ formatComicWords(words.searchNoneDetail, { query: searched }) }}
+              </p>
             </div>
           </div>
           <Transition name="sweep">
-            <span v-if="busy" class="sweep" aria-hidden="true" />
+            <span
+              v-if="busy"
+              class="sweep"
+              aria-hidden="true"
+            />
           </Transition>
-          <div class="h-(--stroke-hairline) shrink-0 bg-hairline" aria-hidden="true" />
+          <div
+            class="h-(--stroke-hairline) shrink-0 bg-hairline"
+            aria-hidden="true"
+          />
         </div>
 
         <div class="relative flex h-(--size-query) shrink-0 items-center gap-sm pr-inset pl-md">
-          <span class="glyph flex shrink-0 text-accent"><UiIcon name="search" :size="19" /></span>
+          <span class="glyph flex shrink-0 text-accent"><UiIcon
+            name="search"
+            :size="19"
+          /></span>
           <div class="flex min-w-0 flex-1 items-center gap-sm">
             <input
               ref="input"
@@ -273,7 +327,7 @@ onBeforeUnmount(() => {
               class="min-w-0 flex-1 bg-transparent text-callout text-ink caret-accent outline-none placeholder:text-ink-faint [&::-webkit-search-cancel-button]:hidden"
               data-testid="comic.search.query"
               @keydown.enter.prevent="runNow"
-            />
+            >
             <button
               v-if="query"
               type="button"
@@ -283,11 +337,18 @@ onBeforeUnmount(() => {
               @pointerdown.prevent
               @click="query = ''"
             >
-              <UiIcon name="close" :size="13" bold />
+              <UiIcon
+                name="close"
+                :size="13"
+                bold
+              />
             </button>
           </div>
           <div class="flex shrink-0 items-center gap-sm">
-            <span class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
+            <span
+              class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+              aria-hidden="true"
+            />
             <button
               type="button"
               class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted"

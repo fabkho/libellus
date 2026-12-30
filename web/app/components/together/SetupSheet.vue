@@ -273,22 +273,56 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
     @action="open = false"
     @update:open="open = $event"
   >
-    <div v-if="shown" class="flex flex-col gap-md pt-xs pb-lg">
+    <div
+      v-if="shown"
+      class="flex flex-col gap-md pt-xs pb-lg"
+    >
       <!-- The result: it exists. -->
       <template v-if="created">
-        <h2 ref="resultHeading" tabindex="-1" class="book-title text-title outline-none" data-testid="buddySetup.result">{{ t('together.setup.startedTitle') }}</h2>
-        <p class="text-body text-ink-muted">{{ t('together.setup.startedText', { title: shown.title }) }}</p>
-        <p v-if="created.invited.length" class="text-subhead text-ink-muted" role="status" data-testid="buddySetup.invited">
+        <h2
+          ref="resultHeading"
+          tabindex="-1"
+          class="book-title text-title outline-none"
+          data-testid="buddySetup.result"
+        >
+          {{ t('together.setup.startedTitle') }}
+        </h2>
+        <p class="text-body text-ink-muted">
+          {{ t('together.setup.startedText', { title: shown.title }) }}
+        </p>
+        <p
+          v-if="created.invited.length"
+          class="text-subhead text-ink-muted"
+          role="status"
+          data-testid="buddySetup.invited"
+        >
           {{ t('together.setup.invitedCount', { count: created.invited.length }, created.invited.length) }}
         </p>
-        <p v-if="created.skipped.length" class="text-subhead text-ink-muted" role="status" data-testid="buddySetup.skipped">
+        <p
+          v-if="created.skipped.length"
+          class="text-subhead text-ink-muted"
+          role="status"
+          data-testid="buddySetup.skipped"
+        >
           {{ t('together.setup.skippedCount', { count: created.skipped.length }, created.skipped.length) }}
         </p>
         <template v-if="url">
-          <p class="text-subhead text-ink-muted">{{ t('together.setup.linkText') }}</p>
-          <TogetherLink :url="url" :text="t('together.link.shareText', { title: shown.title })" testid="buddySetup.link" />
+          <p class="text-subhead text-ink-muted">
+            {{ t('together.setup.linkText') }}
+          </p>
+          <TogetherLink
+            :url="url"
+            :text="t('together.link.shareText', { title: shown.title })"
+            testid="buddySetup.link"
+          />
         </template>
-        <UiButton block data-testid="buddySetup.open" @click="openRoom(created.id)">{{ t('together.setup.openRoom') }}</UiButton>
+        <UiButton
+          block
+          data-testid="buddySetup.open"
+          @click="openRoom(created.id)"
+        >
+          {{ t('together.setup.openRoom') }}
+        </UiButton>
       </template>
 
       <template v-else>
@@ -300,13 +334,33 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
           :colors="shown.coverColors"
         />
 
-        <p class="eyebrow" aria-hidden="true" data-testid="buddySetup.step">{{ stepLine }}</p>
-        <p class="sr-only" role="status">{{ stepLine }}</p>
-        <h2 ref="heading" tabindex="-1" class="book-title text-title outline-none" data-testid="buddySetup.heading">{{ stepTitle }}</h2>
+        <p
+          class="eyebrow"
+          aria-hidden="true"
+          data-testid="buddySetup.step"
+        >
+          {{ stepLine }}
+        </p>
+        <p
+          class="sr-only"
+          role="status"
+        >
+          {{ stepLine }}
+        </p>
+        <h2
+          ref="heading"
+          tabindex="-1"
+          class="book-title text-title outline-none"
+          data-testid="buddySetup.heading"
+        >
+          {{ stepTitle }}
+        </h2>
 
         <!-- 1 · Book -->
         <template v-if="step === 'book'">
-          <p class="text-body text-ink-muted">{{ t('together.setup.book.intro') }}</p>
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.book.intro') }}
+          </p>
           <UiRowGroup>
             <UiDateRow
               v-model="startsOn"
@@ -317,16 +371,43 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
               testid="buddySetup.starts"
             />
           </UiRowGroup>
-          <p v-if="startsInvalid" class="px-xs text-caption text-error" role="alert" data-testid="buddySetup.startsError">{{ t('buddyRead.error.buddy_starts_invalid') }}</p>
-          <p v-else class="px-xs text-footnote text-ink-faint">{{ t('together.setup.book.startsHint') }}</p>
-          <p class="px-xs text-footnote text-ink-faint">{{ t('together.hint') }}</p>
-          <p v-if="adds" class="rounded-md bg-fill px-ms py-sm text-subhead text-ink" data-testid="buddySetup.adds">{{ t('together.setup.adds') }}</p>
+          <p
+            v-if="startsInvalid"
+            class="px-xs text-caption text-error"
+            role="alert"
+            data-testid="buddySetup.startsError"
+          >
+            {{ t('buddyRead.error.buddy_starts_invalid') }}
+          </p>
+          <p
+            v-else
+            class="px-xs text-footnote text-ink-faint"
+          >
+            {{ t('together.setup.book.startsHint') }}
+          </p>
+          <p class="px-xs text-footnote text-ink-faint">
+            {{ t('together.hint') }}
+          </p>
+          <p
+            v-if="adds"
+            class="rounded-md bg-fill px-ms py-sm text-subhead text-ink"
+            data-testid="buddySetup.adds"
+          >
+            {{ t('together.setup.adds') }}
+          </p>
         </template>
 
         <!-- 2 · Sections -->
         <template v-else-if="step === 'sections'">
-          <p class="text-body text-ink-muted">{{ t('together.setup.sections.intro') }}</p>
-          <UiSegmented v-model="mode" :options="modes" :label="t('together.setup.sections.from')" testid="buddySetup.mode" />
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.sections.intro') }}
+          </p>
+          <UiSegmented
+            v-model="mode"
+            :options="modes"
+            :label="t('together.setup.sections.from')"
+            testid="buddySetup.mode"
+          />
 
           <template v-if="mode === 'count'">
             <UiField
@@ -339,7 +420,13 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
               autocomplete="off"
               data-testid="buddySetup.count"
             />
-            <UiSegmented v-if="perOptions.length > 1" v-model="per" :options="perOptions" :label="t('together.setup.sections.grouping')" testid="buddySetup.per" />
+            <UiSegmented
+              v-if="perOptions.length > 1"
+              v-model="per"
+              :options="perOptions"
+              :label="t('together.setup.sections.grouping')"
+              testid="buddySetup.per"
+            />
           </template>
           <template v-else>
             <UiField
@@ -362,12 +449,36 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
             />
           </template>
 
-          <p class="min-h-(--text-subhead--line-height) text-subhead text-ink" role="status" data-testid="buddySetup.summary">{{ summary }}</p>
+          <p
+            class="min-h-(--text-subhead--line-height) text-subhead text-ink"
+            role="status"
+            data-testid="buddySetup.summary"
+          >
+            {{ summary }}
+          </p>
 
           <!-- What the room will list. A picture of the result, not controls: the summary above says it in words, so the rows are out of the tab order and the reading order. -->
-          <div v-if="built" class="flex flex-col divide-y divide-hairline" inert aria-hidden="true" data-testid="buddySetup.preview">
-            <UiThreadRow v-for="range in preview.head" :key="range.from" :number="numberOf(range)" :title="pagesOf(range)" :label="rangeLabel(range)" testid="buddySetup.row" />
-            <p v-if="preview.more" class="py-sm text-footnote text-ink-faint">{{ t('together.setup.sections.more', { count: preview.more }, preview.more) }}</p>
+          <div
+            v-if="built"
+            class="flex flex-col divide-y divide-hairline"
+            inert
+            aria-hidden="true"
+            data-testid="buddySetup.preview"
+          >
+            <UiThreadRow
+              v-for="range in preview.head"
+              :key="range.from"
+              :number="numberOf(range)"
+              :title="pagesOf(range)"
+              :label="rangeLabel(range)"
+              testid="buddySetup.row"
+            />
+            <p
+              v-if="preview.more"
+              class="py-sm text-footnote text-ink-faint"
+            >
+              {{ t('together.setup.sections.more', { count: preview.more }, preview.more) }}
+            </p>
             <UiThreadRow
               v-if="preview.tail"
               :number="wholeNumberRow"
@@ -380,20 +491,71 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
 
         <!-- 3 · Invite -->
         <template v-else>
-          <p class="text-body text-ink-muted">{{ t('together.setup.invite.intro') }}</p>
-          <TogetherPicker v-model="invite" :label="t('together.setup.invite.label')" :max="MAX_INVITES" testid="buddySetup.picker" />
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.invite.intro') }}
+          </p>
+          <TogetherPicker
+            v-model="invite"
+            :label="t('together.setup.invite.label')"
+            :max="MAX_INVITES"
+            testid="buddySetup.picker"
+          />
           <UiRowGroup>
-            <UiSwitchRow v-model="link" icon="link" :label="t('together.setup.invite.link')" testid="buddySetup.linkOn" />
+            <UiSwitchRow
+              v-model="link"
+              icon="link"
+              :label="t('together.setup.invite.link')"
+              testid="buddySetup.linkOn"
+            />
           </UiRowGroup>
-          <p class="px-xs text-footnote text-ink-faint">{{ link ? t('together.setup.invite.linkOn') : t('together.setup.invite.linkOff') }}</p>
+          <p class="px-xs text-footnote text-ink-faint">
+            {{ link ? t('together.setup.invite.linkOn') : t('together.setup.invite.linkOff') }}
+          </p>
         </template>
 
-        <p v-if="adds && step === 'invite'" class="px-xs text-footnote text-ink-muted" data-testid="buddySetup.addsAgain">{{ t('together.setup.adds') }}</p>
-        <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddySetup.error">{{ t(buddyErrorKey(error)) }}</p>
-        <UiButton v-if="existing" tone="secondary" block data-testid="buddySetup.existing" @click="openRoom(existing)">{{ t('together.setup.openExisting') }}</UiButton>
+        <p
+          v-if="adds && step === 'invite'"
+          class="px-xs text-footnote text-ink-muted"
+          data-testid="buddySetup.addsAgain"
+        >
+          {{ t('together.setup.adds') }}
+        </p>
+        <p
+          v-if="error"
+          class="text-caption text-error"
+          role="alert"
+          data-testid="buddySetup.error"
+        >
+          {{ t(buddyErrorKey(error)) }}
+        </p>
+        <UiButton
+          v-if="existing"
+          tone="secondary"
+          block
+          data-testid="buddySetup.existing"
+          @click="openRoom(existing)"
+        >
+          {{ t('together.setup.openExisting') }}
+        </UiButton>
 
-        <UiButton v-if="step !== 'invite'" block :disabled="!ready" data-testid="buddySetup.next" @click="next">{{ t('together.setup.next') }}</UiButton>
-        <UiButton v-else block :disabled="busy || !ready" :offline="!online" :aria-busy="busy" data-testid="buddySetup.start" @click="start">
+        <UiButton
+          v-if="step !== 'invite'"
+          block
+          :disabled="!ready"
+          data-testid="buddySetup.next"
+          @click="next"
+        >
+          {{ t('together.setup.next') }}
+        </UiButton>
+        <UiButton
+          v-else
+          block
+          :disabled="busy || !ready"
+          :offline="!online"
+          :aria-busy="busy"
+          data-testid="buddySetup.start"
+          @click="start"
+        >
           {{ actionLabel }}
         </UiButton>
       </template>

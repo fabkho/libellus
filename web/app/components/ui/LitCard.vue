@@ -14,7 +14,11 @@ const cloth = computed(() => (placeholder.value ? `var(--color-cloth${clothOf(pr
 
 <template>
   <div class="relative overflow-hidden rounded-lg bg-surface-raised shadow-raised edge-faint">
-    <UiAmbient :colors="colors" :cloth="cloth" shape="card" />
+    <UiAmbient
+      :colors="colors"
+      :cloth="cloth"
+      shape="card"
+    />
     <slot :on-fallback="(now: boolean) => (placeholder = now)" />
   </div>
 </template>

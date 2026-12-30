@@ -62,11 +62,22 @@ function marker() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('together.menu.title')" testid="together.menu">
+  <UiSheet
+    v-model:open="open"
+    :title="t('together.menu.title')"
+    testid="together.menu"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <slot name="members" />
       <UiRowGroup>
-        <UiRow v-if="read.status !== 'archived'" as="button" icon="pin" :label="t('together.marker.open')" data-testid="together.menu.marker" @click="marker" />
+        <UiRow
+          v-if="read.status !== 'archived'"
+          as="button"
+          icon="pin"
+          :label="t('together.marker.open')"
+          data-testid="together.menu.marker"
+          @click="marker"
+        />
         <UiRow
           v-if="canFinish"
           as="button"
@@ -88,7 +99,13 @@ function marker() {
           @click="ask('archive')"
         />
       </UiRowGroup>
-      <p v-if="host && read.status !== 'archived'" class="px-inset text-footnote text-ink-faint" data-testid="together.menu.hint">{{ t('together.menu.hint') }}</p>
+      <p
+        v-if="host && read.status !== 'archived'"
+        class="px-inset text-footnote text-ink-faint"
+        data-testid="together.menu.hint"
+      >
+        {{ t('together.menu.hint') }}
+      </p>
     </div>
   </UiSheet>
 

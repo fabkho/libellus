@@ -5,7 +5,11 @@ withDefaults(defineProps<{ size?: number }>(), { size: 18 })
 </script>
 
 <template>
-  <span class="spinner" :style="{ width: `${size}px`, height: `${size}px` }" aria-hidden="true" />
+  <span
+    class="spinner"
+    :style="{ width: `${size}px`, height: `${size}px` }"
+    aria-hidden="true"
+  />
 </template>
 
 <style scoped>

@@ -22,23 +22,67 @@ onActivated(hint.refresh)
   >
     <div class="flex min-w-0 flex-1 flex-col gap-ms py-xs">
       <div class="flex flex-col gap-xxs">
-        <h2 class="text-body text-ink" data-testid="home.installHintTitle">{{ t('home.installHint.title') }}</h2>
-        <p class="text-subhead text-ink-muted" data-testid="home.installHintText">{{ t('home.installHint.text') }}</p>
+        <h2
+          class="text-body text-ink"
+          data-testid="home.installHintTitle"
+        >
+          {{ t('home.installHint.title') }}
+        </h2>
+        <p
+          class="text-subhead text-ink-muted"
+          data-testid="home.installHintText"
+        >
+          {{ t('home.installHint.text') }}
+        </p>
       </div>
 
       <!-- What Safari shows, drawn small: the Share button, then its menu row. -->
-      <div class="flex items-center gap-ms text-ink-muted" aria-hidden="true" data-testid="home.installHintArt">
+      <div
+        class="flex items-center gap-ms text-ink-muted"
+        aria-hidden="true"
+        data-testid="home.installHintArt"
+      >
         <span class="flex size-(--size-button-md) shrink-0 items-center justify-center rounded-pill edge">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="share" style="stroke-width: var(--stroke-icon)">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="share"
+            style="stroke-width: var(--stroke-icon)"
+          >
             <path d="M12 14.5V4M8.5 7.5 12 4l3.5 3.5" />
             <path d="M8.5 10.5H7.5a1.5 1.5 0 0 0-1.5 1.5v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5h-1" />
           </svg>
         </span>
-        <UiIcon name="chevron" :size="16" class="text-ink-ghost" />
+        <UiIcon
+          name="chevron"
+          :size="16"
+          class="text-ink-ghost"
+        />
         <span class="flex h-(--size-button-md) min-w-0 items-center gap-sm rounded-pill px-md text-caption text-ink edge">
           <span class="truncate">{{ t('home.installHint.addToHome') }}</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" style="stroke-width: var(--stroke-icon)">
-            <rect x="4.5" y="4.5" width="15" height="15" rx="3" />
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="shrink-0"
+            style="stroke-width: var(--stroke-icon)"
+          >
+            <rect
+              x="4.5"
+              y="4.5"
+              width="15"
+              height="15"
+              rx="3"
+            />
             <path d="M12 8.5v7M8.5 12h7" />
           </svg>
         </span>
@@ -52,7 +96,10 @@ onActivated(hint.refresh)
       data-testid="home.installHintDismiss"
       @click="hint.dismiss"
     >
-      <UiIcon name="close" :size="18" />
+      <UiIcon
+        name="close"
+        :size="18"
+      />
     </button>
   </section>
 </template>

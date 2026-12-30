@@ -61,8 +61,16 @@ function done() {
 </script>
 
 <template>
-  <section v-if="invites.count" class="flex flex-col gap-xs" :class="!bare && 'px-screen pt-sm'" :aria-label="t('together.invitation.section')" data-testid="buddyInvites">
-    <h2 :class="bare ? 'sr-only' : 'eyebrow'">{{ t('together.invitation.section') }}</h2>
+  <section
+    v-if="invites.count"
+    class="flex flex-col gap-xs"
+    :class="!bare && 'px-screen pt-sm'"
+    :aria-label="t('together.invitation.section')"
+    data-testid="buddyInvites"
+  >
+    <h2 :class="bare ? 'sr-only' : 'eyebrow'">
+      {{ t('together.invitation.section') }}
+    </h2>
     <ul class="flex flex-col gap-sm">
       <TogetherInvitationRow
         v-for="invitation in invites.waiting"
@@ -74,12 +82,30 @@ function done() {
         @decline="decline(invitation)"
       />
     </ul>
-    <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddyInvites.error">{{ error }}</p>
+    <p
+      v-if="error"
+      class="text-caption text-error"
+      role="alert"
+      data-testid="buddyInvites.error"
+    >
+      {{ error }}
+    </p>
   </section>
 
-  <UiSheet v-model:open="copyOpen" :title="t('together.title')" testid="buddyInvitesCopy">
-    <div v-if="joined" class="pt-xs pb-lg">
-      <TogetherEntryPicker :read-id="joined.id" :book="joined.book" @done="done" />
+  <UiSheet
+    v-model:open="copyOpen"
+    :title="t('together.title')"
+    testid="buddyInvitesCopy"
+  >
+    <div
+      v-if="joined"
+      class="pt-xs pb-lg"
+    >
+      <TogetherEntryPicker
+        :read-id="joined.id"
+        :book="joined.book"
+        @done="done"
+      />
     </div>
   </UiSheet>
 </template>

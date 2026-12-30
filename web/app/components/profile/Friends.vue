@@ -19,18 +19,66 @@ const showFriendsTab = computed({ get: () => friendsTab.enabled, set: (on: boole
 </script>
 
 <template>
-  <section id="friends" class="flex flex-col gap-sm" data-testid="settings.friends">
-    <h2 class="eyebrow" data-testid="settings.friendsHeading">{{ t('friends.section') }}</h2>
+  <section
+    id="friends"
+    class="flex flex-col gap-sm"
+    data-testid="settings.friends"
+  >
+    <h2
+      class="eyebrow"
+      data-testid="settings.friendsHeading"
+    >
+      {{ t('friends.section') }}
+    </h2>
     <UiRowGroup>
-      <UiRow to="/friends" icon="stack" :label="t('friends.title')" chevron data-testid="profile.friendsRow" />
-      <UiRow to="/friends/people" icon="people" :label="t('friends.people')" chevron data-testid="profile.people">
-        <span v-if="waiting" class="text-ink-muted" data-testid="profile.peopleValue">{{ t('friends.peopleRequests', { count: waiting }, waiting) }}</span>
+      <UiRow
+        to="/friends"
+        icon="stack"
+        :label="t('friends.title')"
+        chevron
+        data-testid="profile.friendsRow"
+      />
+      <UiRow
+        to="/friends/people"
+        icon="people"
+        :label="t('friends.people')"
+        chevron
+        data-testid="profile.people"
+      >
+        <span
+          v-if="waiting"
+          class="text-ink-muted"
+          data-testid="profile.peopleValue"
+        >{{ t('friends.peopleRequests', { count: waiting }, waiting) }}</span>
       </UiRow>
-      <UiRow as="button" icon="share" :label="t('friends.followLink')" chevron data-testid="profile.followLink" @click="linkOpen = true" />
-      <UiRow as="button" icon="lock" :label="t('friends.privacy')" chevron data-testid="profile.privacy" @click="privacyOpen = true">
-        <span v-if="privacy" class="text-ink-muted" data-testid="profile.privacyValue">{{ t(privacy) }}</span>
+      <UiRow
+        as="button"
+        icon="share"
+        :label="t('friends.followLink')"
+        chevron
+        data-testid="profile.followLink"
+        @click="linkOpen = true"
+      />
+      <UiRow
+        as="button"
+        icon="lock"
+        :label="t('friends.privacy')"
+        chevron
+        data-testid="profile.privacy"
+        @click="privacyOpen = true"
+      >
+        <span
+          v-if="privacy"
+          class="text-ink-muted"
+          data-testid="profile.privacyValue"
+        >{{ t(privacy) }}</span>
       </UiRow>
-      <UiSwitchRow v-model="showFriendsTab" icon="people" :label="t('profile.account.friendsTab')" testid="profile.friendsTab" />
+      <UiSwitchRow
+        v-model="showFriendsTab"
+        icon="people"
+        :label="t('profile.account.friendsTab')"
+        testid="profile.friendsTab"
+      />
     </UiRowGroup>
     <FriendsLinkSheet v-model:open="linkOpen" />
     <FriendsPrivacySheet v-model:open="privacyOpen" />

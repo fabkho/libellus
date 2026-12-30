@@ -61,34 +61,90 @@ watch([open, target, () => props.text], ([isOpen]) => isOpen && run(), { immedia
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('reader.translate.title')" testid="readerTranslate">
-    <p class="source book-title text-callout text-ink-muted italic" data-testid="readerTranslate.source">“{{ text }}”</p>
+  <UiSheet
+    v-model:open="open"
+    :title="t('reader.translate.title')"
+    testid="readerTranslate"
+  >
+    <p
+      class="source book-title text-callout text-ink-muted italic"
+      data-testid="readerTranslate.source"
+    >
+      “{{ text }}”
+    </p>
 
     <div class="mt-md flex items-center gap-sm text-caption">
       <span class="text-ink-faint">{{ sourceName }}</span>
-      <UiIcon name="arrow" :size="14" class="text-ink-ghost" />
+      <UiIcon
+        name="arrow"
+        :size="14"
+        class="text-ink-ghost"
+      />
       <label class="relative flex items-center gap-xxs font-medium text-accent-ink">
-        {{ languageName(target) }}<UiIcon name="down" :size="13" />
-        <select v-model="target" class="absolute inset-0 opacity-0" :aria-label="t('reader.translate.into')" data-testid="readerTranslate.target">
-          <option v-for="l in choices" :key="l.code" :value="l.code">{{ l.name }}</option>
+        {{ languageName(target) }}<UiIcon
+          name="down"
+          :size="13"
+        />
+        <select
+          v-model="target"
+          class="absolute inset-0 opacity-0"
+          :aria-label="t('reader.translate.into')"
+          data-testid="readerTranslate.target"
+        >
+          <option
+            v-for="l in choices"
+            :key="l.code"
+            :value="l.code"
+          >{{ l.name }}</option>
         </select>
       </label>
     </div>
 
-    <div class="mt-sm min-h-(--size-query) rounded-md bg-fill p-inset edge-faint" aria-live="polite" data-testid="readerTranslate.result">
-      <p v-if="busy" class="text-subhead text-ink-faint">{{ t('reader.translate.busy') }}</p>
+    <div
+      class="mt-sm min-h-(--size-query) rounded-md bg-fill p-inset edge-faint"
+      aria-live="polite"
+      data-testid="readerTranslate.result"
+    >
+      <p
+        v-if="busy"
+        class="text-subhead text-ink-faint"
+      >
+        {{ t('reader.translate.busy') }}
+      </p>
       <template v-else-if="error">
-        <p class="text-subhead text-error" data-testid="readerTranslate.error">{{ t(`reader.translate.error.${error}`, { language: languageName(target) }) }}</p>
-        <button v-if="retryable" type="button" class="mt-xs min-h-(--size-touch) text-caption font-medium text-accent-ink" data-testid="readerTranslate.retry" @click="run()">
+        <p
+          class="text-subhead text-error"
+          data-testid="readerTranslate.error"
+        >
+          {{ t(`reader.translate.error.${error}`, { language: languageName(target) }) }}
+        </p>
+        <button
+          v-if="retryable"
+          type="button"
+          class="mt-xs min-h-(--size-touch) text-caption font-medium text-accent-ink"
+          data-testid="readerTranslate.retry"
+          @click="run()"
+        >
           {{ t('reader.translate.retry') }}
         </button>
       </template>
-      <p v-else-if="result" class="book-title text-input text-ink">{{ result.text }}</p>
+      <p
+        v-else-if="result"
+        class="book-title text-input text-ink"
+      >
+        {{ result.text }}
+      </p>
     </div>
 
     <p class="mt-md mb-xs flex items-center justify-between px-xs text-meta text-ink-faint">
       <span>{{ result ? t(result.provider === 'device' ? 'reader.translate.device' : 'reader.translate.service') : '' }}</span>
-      <button v-if="isDefinable(text)" type="button" class="min-h-(--size-touch) text-caption font-medium text-accent-ink" data-testid="readerTranslate.define" @click="$emit('define')">
+      <button
+        v-if="isDefinable(text)"
+        type="button"
+        class="min-h-(--size-touch) text-caption font-medium text-accent-ink"
+        data-testid="readerTranslate.define"
+        @click="$emit('define')"
+      >
         {{ t('reader.translate.define') }}
       </button>
     </p>

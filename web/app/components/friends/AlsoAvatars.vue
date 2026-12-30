@@ -38,29 +38,69 @@ const title = computed(() => t(props.kind === 'reading' ? 'social.friends.sheetR
 </script>
 
 <template>
-  <span v-if="members.length" class="friends">
-    <button type="button" class="hit flex items-center rounded-pill" :aria-label="label" aria-haspopup="dialog" :data-testid="testid" @click="open = true">
-      <span v-for="(member, i) in shown" :key="member.id" class="mini" :class="i > 0 && 'overlap'" aria-hidden="true">
-        <FriendsAvatar :card="member" single />
+  <span
+    v-if="members.length"
+    class="friends"
+  >
+    <button
+      type="button"
+      class="hit flex items-center rounded-pill"
+      :aria-label="label"
+      aria-haspopup="dialog"
+      :data-testid="testid"
+      @click="open = true"
+    >
+      <span
+        v-for="(member, i) in shown"
+        :key="member.id"
+        class="mini"
+        :class="i > 0 && 'overlap'"
+        aria-hidden="true"
+      >
+        <FriendsAvatar
+          :card="member"
+          single
+        />
       </span>
-      <span v-if="extra > 0" class="disc overlap" aria-hidden="true">
+      <span
+        v-if="extra > 0"
+        class="disc overlap"
+        aria-hidden="true"
+      >
         <span class="chip figures text-meta font-medium text-ink-muted edge rounded-pill bg-fill">+{{ extra }}</span>
       </span>
     </button>
 
-    <UiSheet v-model:open="open" :title="title" testid="alsoAvatars.sheet">
+    <UiSheet
+      v-model:open="open"
+      :title="title"
+      testid="alsoAvatars.sheet"
+    >
       <div class="flex flex-col gap-md pt-xs pb-lg">
         <UiRowGroup>
           <ul>
-            <li v-for="member in members" :key="member.id" class="border-hairline not-first:border-t" data-testid="alsoAvatars.row">
-              <NuxtLink :to="`/friends/${member.id}`" class="flex min-h-(--size-row) items-center gap-ms px-inset py-xs active:opacity-70" data-testid="alsoAvatars.member">
+            <li
+              v-for="member in members"
+              :key="member.id"
+              class="border-hairline not-first:border-t"
+              data-testid="alsoAvatars.row"
+            >
+              <NuxtLink
+                :to="`/friends/${member.id}`"
+                class="flex min-h-(--size-row) items-center gap-ms px-inset py-xs active:opacity-70"
+                data-testid="alsoAvatars.member"
+              >
                 <FriendsAvatar :card="member" />
                 <span class="min-w-0 flex-1 truncate text-body">{{ nameOf(member) }}</span>
               </NuxtLink>
             </li>
           </ul>
         </UiRowGroup>
-        <p v-if="extra > 0" class="text-center text-subhead text-ink-muted" data-testid="alsoAvatars.more">{{ t('social.friends.more', { count: extra }) }}</p>
+        <p
+          v-if="extra > 0"
+          class="text-center text-subhead text-ink-muted"
+          data-testid="alsoAvatars.more"
+        >{{ t('social.friends.more', { count: extra }) }}</p>
       </div>
     </UiSheet>
   </span>

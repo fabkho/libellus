@@ -121,7 +121,14 @@ watch([chips, () => props.gifOpen], measure, { flush: 'post' })
 <template>
   <div class="rail-frame">
     <!-- What the rail recognised, in words: always in the page, polite, and the only voice of the strip (the chips change per keystroke). -->
-    <p class="sr-only" role="status" aria-live="polite" data-testid="notesThread.rail.status">{{ announcement }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      data-testid="notesThread.rail.status"
+    >
+      {{ announcement }}
+    </p>
     <!-- One row, 34 px, forever: references lead, tools follow, everything scrolls sideways when it must. `tabindex="0"` keeps the
          row keyboard-scrollable (a focusable scroll region) once the chips exceed it; the buttons inside keep their own tab stops. -->
     <div
@@ -133,16 +140,55 @@ watch([chips, () => props.gifOpen], measure, { flush: 'post' })
       :aria-label="t('notes.rail.label')"
       data-testid="notesThread.rail"
     >
-      <TransitionGroup tag="div" name="rail-chip" class="rail-row" :appear="false">
-        <span v-for="chip in chips" :key="chip.id" class="ref-pill">
+      <TransitionGroup
+        tag="div"
+        name="rail-chip"
+        class="rail-row"
+        :appear="false"
+      >
+        <span
+          v-for="chip in chips"
+          :key="chip.id"
+          class="ref-pill"
+        >
           <!-- The thread's own chip, unchanged inside the pill: its words, and its localised name ("page 120", "pages 120 to 125"). -->
-          <NotesPageRef :page-ref="chip.ref" :data-chip-id="chip.id" data-testid="notesThread.rail.ref" />
+          <NotesPageRef
+            :page-ref="chip.ref"
+            :data-chip-id="chip.id"
+            data-testid="notesThread.rail.ref"
+          />
         </span>
-        <UiComposerChip key="tool-photo" class="tool photo" :label="t('notes.rail.photoLabel')" data-testid="notesThread.rail.photo" @click="emit('photo')">
+        <UiComposerChip
+          key="tool-photo"
+          class="tool photo"
+          :label="t('notes.rail.photoLabel')"
+          data-testid="notesThread.rail.photo"
+          @click="emit('photo')"
+        >
           <template #icon>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="9" cy="9" r="2" />
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect
+                x="3"
+                y="3"
+                width="18"
+                height="18"
+                rx="3"
+              />
+              <circle
+                cx="9"
+                cy="9"
+                r="2"
+              />
               <path d="m4 20 9-9a2 2 0 0 1 3 0l5 5" />
             </svg>
           </template>
@@ -156,7 +202,11 @@ watch([chips, () => props.gifOpen], measure, { flush: 'post' })
           data-testid="notesThread.rail.gif"
           @click="showGifs"
         >
-          <span class="gif inline-flex items-center gap-xs font-mono">{{ t('notes.rail.gif') }}<UiIcon v-if="gifOpen" name="down" :size="14" /></span>
+          <span class="gif inline-flex items-center gap-xs font-mono">{{ t('notes.rail.gif') }}<UiIcon
+            v-if="gifOpen"
+            name="down"
+            :size="14"
+          /></span>
         </UiComposerChip>
         <UiComposerChip
           key="tool-spoiler"

@@ -21,15 +21,48 @@ defineExpose({ focus: () => title.value?.focus({ preventScroll: true }) })
 </script>
 
 <template>
-  <section class="relative flex flex-col items-center px-xl pt-sm text-center" data-testid="member.hero">
+  <section
+    class="relative flex flex-col items-center px-xl pt-sm text-center"
+    data-testid="member.hero"
+  >
     <!-- The avatar's ring at the hero's size: its own size token raised for this one, its initials with it. -->
-    <span class="ring rounded-pill" data-testid="member.avatar">
-      <FriendsAvatar :card="card" size="large" />
+    <span
+      class="ring rounded-pill"
+      data-testid="member.avatar"
+    >
+      <FriendsAvatar
+        :card="card"
+        size="large"
+      />
     </span>
-    <h1 ref="title" tabindex="-1" class="mt-md max-w-full truncate text-title" data-testid="member.name">{{ name }}</h1>
-    <p v-if="since" class="mt-xs text-body text-ink-muted" data-testid="member.since">{{ t('member.since', { month: monthYear(since) }) }}</p>
-    <p v-if="library" class="eyebrow mt-sm" data-testid="member.library">{{ library }}</p>
-    <ProfileSocialMenu v-if="links?.length" :links="links" testid="member.socials" class="mt-xs" />
+    <h1
+      ref="title"
+      tabindex="-1"
+      class="mt-md max-w-full truncate text-title"
+      data-testid="member.name"
+    >
+      {{ name }}
+    </h1>
+    <p
+      v-if="since"
+      class="mt-xs text-body text-ink-muted"
+      data-testid="member.since"
+    >
+      {{ t('member.since', { month: monthYear(since) }) }}
+    </p>
+    <p
+      v-if="library"
+      class="eyebrow mt-sm"
+      data-testid="member.library"
+    >
+      {{ library }}
+    </p>
+    <ProfileSocialMenu
+      v-if="links?.length"
+      :links="links"
+      testid="member.socials"
+      class="mt-xs"
+    />
     <slot />
   </section>
 </template>

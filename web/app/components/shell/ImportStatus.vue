@@ -60,7 +60,11 @@ const said = computed(() => (shown.value && ambient.value ? t(`import.ambient.sa
 
 <template>
   <div class="place pointer-events-none fixed inset-x-ms z-30 mx-auto flex max-w-(--size-max-content) justify-center">
-    <span class="sr-only" role="status" data-testid="shell.import.say">{{ said }}</span>
+    <span
+      class="sr-only"
+      role="status"
+      data-testid="shell.import.say"
+    >{{ said }}</span>
     <Transition name="note">
       <div
         v-if="shown && last"
@@ -68,9 +72,21 @@ const said = computed(() => (shown.value && ambient.value ? t(`import.ambient.sa
         :data-kind="last.kind"
         data-testid="shell.import"
       >
-        <NuxtLink to="/import" class="flex min-h-(--size-button) min-w-0 items-center gap-sm py-xs pr-md pl-md" data-testid="shell.import.open">
-          <UiIcon :name="last.kind === 'done' ? 'check' : 'import'" :size="15" class="shrink-0 text-ink-faint" />
-          <span class="min-w-0 text-ink tabular-nums" :class="over ? 'text-pretty py-xxs leading-snug' : 'truncate'" data-testid="shell.import.label">{{ label }}</span>
+        <NuxtLink
+          to="/import"
+          class="flex min-h-(--size-button) min-w-0 items-center gap-sm py-xs pr-md pl-md"
+          data-testid="shell.import.open"
+        >
+          <UiIcon
+            :name="last.kind === 'done' ? 'check' : 'import'"
+            :size="15"
+            class="shrink-0 text-ink-faint"
+          />
+          <span
+            class="min-w-0 text-ink tabular-nums"
+            :class="over ? 'text-pretty py-xxs leading-snug' : 'truncate'"
+            data-testid="shell.import.label"
+          >{{ label }}</span>
         </NuxtLink>
         <button
           v-if="over"
@@ -80,10 +96,20 @@ const said = computed(() => (shown.value && ambient.value ? t(`import.ambient.sa
           data-testid="shell.import.dismiss"
           @click="store.acknowledge()"
         >
-          <UiIcon name="close" :size="14" />
+          <UiIcon
+            name="close"
+            :size="14"
+          />
         </button>
-        <span v-if="fraction !== null" class="track absolute inset-x-0 bottom-0 bg-fill-strong" aria-hidden="true">
-          <span class="fill block h-full bg-accent" :style="{ transform: `scaleX(${fraction})` }" />
+        <span
+          v-if="fraction !== null"
+          class="track absolute inset-x-0 bottom-0 bg-fill-strong"
+          aria-hidden="true"
+        >
+          <span
+            class="fill block h-full bg-accent"
+            :style="{ transform: `scaleX(${fraction})` }"
+          />
         </span>
       </div>
     </Transition>

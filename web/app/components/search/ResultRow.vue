@@ -72,17 +72,34 @@ const addLabel = computed(() => {
         :priority="priority"
       />
       <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-        <span class="book-title line-clamp-2 text-body" data-testid="search.resultTitle">{{ title }}</span>
+        <span
+          class="book-title line-clamp-2 text-body"
+          data-testid="search.resultTitle"
+        >{{ title }}</span>
         <span class="truncate text-caption text-ink-faint">{{ author }}</span>
-        <span v-if="hit.book.year || hit.otherEdition" class="flex min-w-0 items-center gap-xs text-ink-faint">
-          <span v-if="hit.book.year" class="figures shrink-0 text-meta">{{ hit.book.year }}</span>
-          <span v-if="hit.book.year && hit.otherEdition" class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current" aria-hidden="true" />
+        <span
+          v-if="hit.book.year || hit.otherEdition"
+          class="flex min-w-0 items-center gap-xs text-ink-faint"
+        >
+          <span
+            v-if="hit.book.year"
+            class="figures shrink-0 text-meta"
+          >{{ hit.book.year }}</span>
+          <span
+            v-if="hit.book.year && hit.otherEdition"
+            class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current"
+            aria-hidden="true"
+          />
           <span
             v-if="hit.otherEdition"
             class="flex min-w-0 items-center gap-xxs text-footnote text-ink-muted"
             data-testid="search.resultOtherEdition"
           >
-            <UiIcon name="stack" :size="12" class="shrink-0" />
+            <UiIcon
+              name="stack"
+              :size="12"
+              class="shrink-0"
+            />
             <span class="truncate">{{ t('search.otherEdition') }}</span>
           </span>
         </span>
@@ -94,7 +111,11 @@ const addLabel = computed(() => {
       class="flex shrink-0 items-center gap-xs px-sm text-footnote text-ink-faint"
       data-testid="search.resultStatus"
     >
-      <UiIcon name="check" :size="13" bold />{{ target ? t('search.onCollection') : t(status!.labelKey) }}
+      <UiIcon
+        name="check"
+        :size="13"
+        bold
+      />{{ target ? t('search.onCollection') : t(status!.labelKey) }}
     </span>
     <button
       v-else
@@ -106,7 +127,10 @@ const addLabel = computed(() => {
       @click="$emit('add')"
     >
       <span class="flex size-(--size-button-sm) items-center justify-center rounded-pill edge">
-        <UiIcon name="plus" :size="17" />
+        <UiIcon
+          name="plus"
+          :size="17"
+        />
       </span>
     </button>
   </div>

@@ -82,20 +82,50 @@ defineExpose({
 </script>
 
 <template>
-  <RegalBooksStage class="shelf-stage regal-themed" theme="auto" :library="props.library ?? null" rotate="turntable">
+  <RegalBooksStage
+    class="shelf-stage regal-themed"
+    theme="auto"
+    :library="props.library ?? null"
+    rotate="turntable"
+  >
     <!-- Regal's panel takes D's tokens (regal-themed.css); two parts of it are D's own components, which no
          token can make: the meta line in the eyebrow's mono, and the actions as D's pills. Regal keeps the
          frame, the sheet and the Book's own controls (a drag, a click, Escape). Regal main, without these
          slots, ignores them and shows its own. -->
     <template #detail-meta="{ meta }">
-      <p class="eyebrow" data-testid="shelf.detailMeta">{{ meta.join(' · ') }}</p>
+      <p
+        class="eyebrow"
+        data-testid="shelf.detailMeta"
+      >
+        {{ meta.join(' · ') }}
+      </p>
     </template>
     <template #detail-actions="{ book, close, flip, face }">
-      <UiButton tone="secondary" size="sm" data-testid="shelf.flip" @click="flip">
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="shelf.flip"
+        @click="flip"
+      >
         {{ face === 'front' ? t('shelf.detail.showBack') : t('shelf.detail.showFront') }}
       </UiButton>
-      <UiButton tone="secondary" size="sm" data-testid="shelf.putBack" @click="close">{{ t('shelf.detail.putBack') }}</UiButton>
-      <UiButton tone="plain" size="sm" class="ml-auto" :to="goodreadsUrl(book)" target="_blank" rel="noopener" data-testid="shelf.goodreads">
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="shelf.putBack"
+        @click="close"
+      >
+        {{ t('shelf.detail.putBack') }}
+      </UiButton>
+      <UiButton
+        tone="plain"
+        size="sm"
+        class="ml-auto"
+        :to="goodreadsUrl(book)"
+        target="_blank"
+        rel="noopener"
+        data-testid="shelf.goodreads"
+      >
         {{ t('shelf.detail.goodreads') }}
       </UiButton>
     </template>

@@ -127,16 +127,40 @@ onErrorCaptured((error) => {
 </script>
 
 <template>
-  <div ref="card" class="card relative overflow-hidden rounded-lg" :class="!bare && 'bg-surface-raised shadow-raised edge-faint'">
-    <div v-if="noChunk" class="flex h-full flex-col items-center justify-center gap-md px-xl text-center">
-      <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+  <div
+    ref="card"
+    class="card relative overflow-hidden rounded-lg"
+    :class="!bare && 'bg-surface-raised shadow-raised edge-faint'"
+  >
+    <div
+      v-if="noChunk"
+      class="flex h-full flex-col items-center justify-center gap-md px-xl text-center"
+    >
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="shelf.noChunk"
+      >
         {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
       </p>
-      <UiButton v-if="updateOffered" tone="secondary" size="sm" :disabled="recovering" data-testid="shelf.updateRetry" @click="updateAndRetry">
+      <UiButton
+        v-if="updateOffered"
+        tone="secondary"
+        size="sm"
+        :disabled="recovering"
+        data-testid="shelf.updateRetry"
+        @click="updateAndRetry"
+      >
         {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
       </UiButton>
     </div>
-    <LazyShelfRow v-else-if="rowReady && inView" :year="year" :limit="limit" :label="label" :library="file" :book-sheet="bookSheet ?? null" />
+    <LazyShelfRow
+      v-else-if="rowReady && inView"
+      :year="year"
+      :limit="limit"
+      :label="label"
+      :library="file"
+      :book-sheet="bookSheet ?? null"
+    />
   </div>
 </template>
 

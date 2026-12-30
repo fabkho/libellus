@@ -230,22 +230,50 @@ function back() {
 </script>
 
 <template>
-  <div class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink" data-testid="memberShelf">
+  <div
+    class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink"
+    data-testid="memberShelf"
+  >
     <UiAmbient :colors="books[0]?.book.coverColors ?? null" />
-    <UiTopBar :back-label="t('member.back')" back-testid="memberShelf.back" @back="back" />
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="memberShelf.back"
+      @back="back"
+    />
     <!-- The header the hero hands off to: an overlay, never layout, so the 3D's box does not
          move when it arrives. A visual mirror of the hero (aria-hidden: the hero's h1 stays
          the page's one name); it fades in over the pile's first gestures, count and all. -->
-    <div class="member-header pointer-events-none absolute inset-x-0 top-0 z-10" :style="headerStyle" aria-hidden="true" data-testid="memberShelf.header">
+    <div
+      class="member-header pointer-events-none absolute inset-x-0 top-0 z-10"
+      :style="headerStyle"
+      aria-hidden="true"
+      data-testid="memberShelf.header"
+    >
       <div class="bar-top safe-x">
         <div class="flex h-(--size-touch) items-center justify-center gap-sm px-xl">
-          <p class="text-body font-medium" data-testid="memberShelf.headerTitle">{{ t('member.shelf') }}</p>
-          <p v-if="total > 0" class="figures text-meta text-ink-muted" data-testid="memberShelf.headerCount">{{ countText }}</p>
+          <p
+            class="text-body font-medium"
+            data-testid="memberShelf.headerTitle"
+          >
+            {{ t('member.shelf') }}
+          </p>
+          <p
+            v-if="total > 0"
+            class="figures text-meta text-ink-muted"
+            data-testid="memberShelf.headerCount"
+          >
+            {{ countText }}
+          </p>
         </div>
       </div>
     </div>
 
-    <FriendsNote v-if="missing" heading :title="t('follow.missingTitle')" data-testid="memberShelf.missing" />
+    <FriendsNote
+      v-if="missing"
+      heading
+      :title="t('follow.missingTitle')"
+      data-testid="memberShelf.missing"
+    />
 
     <!-- Her page came, her profile could not be read (offline, or it failed): not a dead link. -->
     <FriendsNote
@@ -254,25 +282,68 @@ function back() {
       :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')"
       data-testid="memberShelf.loadError"
     >
-      <UiButton v-if="view.error !== 'offline'" tone="secondary" size="md" data-testid="memberShelf.retry" @click="members.load(id)">{{ t('member.retry') }}</UiButton>
+      <UiButton
+        v-if="view.error !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="memberShelf.retry"
+        @click="members.load(id)"
+      >
+        {{ t('member.retry') }}
+      </UiButton>
     </FriendsNote>
 
     <!-- Nothing finished, or her *Finished* switch is off: the quiet state, never an empty room. -->
-    <FriendsNote v-else-if="!pending && !shelfFailed && !library" heading :text="t('member.shelfEmpty', { name })" data-testid="memberShelf.empty" />
+    <FriendsNote
+      v-else-if="!pending && !shelfFailed && !library"
+      heading
+      :text="t('member.shelfEmpty', { name })"
+      data-testid="memberShelf.empty"
+    />
 
     <template v-else>
-      <section class="member-hero relative flex flex-col items-center px-xl pt-md text-center" :style="heroStyle">
+      <section
+        class="member-hero relative flex flex-col items-center px-xl pt-md text-center"
+        :style="heroStyle"
+      >
         <!-- The h1 carries her name too (hidden), so the page is named in full; the drawn eyebrow is not read twice. -->
-        <p class="eyebrow" aria-hidden="true" data-testid="memberShelf.eyebrow">{{ t('member.shelfTitle', { name }) }}</p>
-        <h1 class="title mt-sm" data-testid="memberShelf.title"><span class="sr-only">{{ t('member.shelfTitle', { name }) }}, </span>{{ t('member.shelf') }}</h1>
+        <p
+          class="eyebrow"
+          aria-hidden="true"
+          data-testid="memberShelf.eyebrow"
+        >
+          {{ t('member.shelfTitle', { name }) }}
+        </p>
+        <h1
+          class="title mt-sm"
+          data-testid="memberShelf.title"
+        >
+          <span class="sr-only">{{ t('member.shelfTitle', { name }) }}, </span>{{ t('member.shelf') }}
+        </h1>
         <!-- The count says what her history holds, as soon as the first page says it: nothing is drawn while it is read. -->
-        <p v-if="total > 0" class="figures mt-xs text-meta text-ink-muted" data-testid="memberShelf.count">{{ countText }}</p>
+        <p
+          v-if="total > 0"
+          class="figures mt-xs text-meta text-ink-muted"
+          data-testid="memberShelf.count"
+        >
+          {{ countText }}
+        </p>
       </section>
 
       <!-- Her whole history is read before anything is drawn (`loadWholeShelf`, then one document, built once): the
            page's plain surface meanwhile, as the row's cards wait (no stand-in, no empty room), with the quiet line. -->
-      <div v-if="pending" class="safe-bottom flex flex-1 items-center justify-center px-xl text-center" :aria-busy="true">
-        <p class="text-subhead text-ink-muted" aria-live="polite" data-testid="memberShelf.loading">{{ t('shelf.loading') }}</p>
+      <div
+        v-if="pending"
+        class="safe-bottom flex flex-1 items-center justify-center px-xl text-center"
+        :aria-busy="true"
+      >
+        <p
+          class="text-subhead text-ink-muted"
+          aria-live="polite"
+          data-testid="memberShelf.loading"
+        >
+          {{ t('shelf.loading') }}
+        </p>
       </div>
 
       <!-- A page of her history did not come back: nothing is drawn (a partial pile drawn as all of her is the lie the
@@ -283,7 +354,14 @@ function back() {
         :text="view.shelf.error === 'offline' ? t('member.offline') : t('member.shelfMore', { name })"
         data-testid="memberShelf.moreError"
       >
-        <UiButton v-if="view.shelf.error !== 'offline'" tone="secondary" size="md" :disabled="busy" data-testid="memberShelf.moreRetry" @click="retryShelf">
+        <UiButton
+          v-if="view.shelf.error !== 'offline'"
+          tone="secondary"
+          size="md"
+          :disabled="busy"
+          data-testid="memberShelf.moreRetry"
+          @click="retryShelf"
+        >
           {{ t('member.retry') }}
         </UiButton>
       </FriendsNote>
@@ -292,20 +370,55 @@ function back() {
         <!-- The Stack fills what is left of the phone, as the Library's own shelf has it (pages/profile/shelf.vue):
              its view reaches up behind the heading and the bar, so the pile fills the screen and a Book taken out
              stands clear of the bar. -->
-        <div class="safe-bottom relative min-h-0 flex-1" :aria-busy="!ready || undefined">
-          <div ref="stageWrap" class="relative h-full" @wheel.passive="onStageWheel" @pointerdown="onStagePointerDown">
-            <div v-if="!noChunk" class="lift absolute inset-x-0 bottom-0">
-              <LazyShelfStage ref="stage" :library="library" :class="ready && 'ready'" data-testid="memberShelf.stage" @ready="ready = true" />
+        <div
+          class="safe-bottom relative min-h-0 flex-1"
+          :aria-busy="!ready || undefined"
+        >
+          <div
+            ref="stageWrap"
+            class="relative h-full"
+            @wheel.passive="onStageWheel"
+            @pointerdown="onStagePointerDown"
+          >
+            <div
+              v-if="!noChunk"
+              class="lift absolute inset-x-0 bottom-0"
+            >
+              <LazyShelfStage
+                ref="stage"
+                :library="library"
+                :class="ready && 'ready'"
+                data-testid="memberShelf.stage"
+                @ready="ready = true"
+              />
             </div>
-            <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
-              <p class="text-subhead text-ink-muted" data-testid="memberShelf.noChunk">
+            <div
+              v-else
+              class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+            >
+              <p
+                class="text-subhead text-ink-muted"
+                data-testid="memberShelf.noChunk"
+              >
                 {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
               </p>
-              <UiButton v-if="updateOffered" tone="secondary" size="md" :disabled="recovering" data-testid="memberShelf.updateRetry" @click="updateAndRetry">
+              <UiButton
+                v-if="updateOffered"
+                tone="secondary"
+                size="md"
+                :disabled="recovering"
+                data-testid="memberShelf.updateRetry"
+                @click="updateAndRetry"
+              >
                 {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
               </UiButton>
             </div>
-            <span v-if="!ready && !noChunk" class="sr-only" aria-live="polite" data-testid="memberShelf.loading">{{ t('shelf.loading') }}</span>
+            <span
+              v-if="!ready && !noChunk"
+              class="sr-only"
+              aria-live="polite"
+              data-testid="memberShelf.loading"
+            >{{ t('shelf.loading') }}</span>
           </div>
         </div>
       </template>

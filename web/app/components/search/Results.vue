@@ -183,14 +183,25 @@ watch(
 
 <template>
   <!-- Fills the palette's room, its content at the bottom (usePaletteRoom.ts): an answer never moves what is on screen. -->
-  <div class="relative flex min-h-0 flex-1 flex-col justify-end" aria-live="polite" data-room>
-    <p v-if="state === 'idle'" class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="search.empty">
+  <div
+    class="relative flex min-h-0 flex-1 flex-col justify-end"
+    aria-live="polite"
+    data-room
+  >
+    <p
+      v-if="state === 'idle'"
+      class="px-lg py-lg text-center text-caption text-ink-faint"
+      data-testid="search.empty"
+    >
       {{ targetName ? t('search.emptyTarget', { name: targetName }) : t('search.empty') }}
     </p>
 
     <!-- Leaves over the results arriving where it stood (see .loading-leave-active). -->
     <Transition name="loading">
-      <SearchLoading v-if="state === 'loading'" :style="{ '--loading-wait': `${loadingWait}ms` }" />
+      <SearchLoading
+        v-if="state === 'loading'"
+        :style="{ '--loading-wait': `${loadingWait}ms` }"
+      />
     </Transition>
 
     <ol
@@ -207,13 +218,17 @@ watch(
         Her own Books first ("In your Library"), nearest the query: in a reversed list the group is
         the first item, its best match at its bottom and its label at its top, over the other results.
       -->
-      <li v-if="search.own.length" class="own" data-testid="search.own">
+      <li
+        v-if="search.own.length"
+        class="own"
+        data-testid="search.own"
+      >
         <div class="flex flex-col-reverse">
           <SearchResultRow
             v-for="(hit, index) in shownOwn"
             :key="hit.key"
-            :hit="hit"
             :ref="nearby.observe"
+            :hit="hit"
             :data-near-key="hit.key"
             :linking="search.linking"
             :target="targetName"
@@ -234,9 +249,17 @@ watch(
             data-testid="search.ownAll"
             @click="allOwn = true"
           >
-            {{ t('search.showAll', { count: search.own.length }) }}<UiIcon name="down" :size="13" />
+            {{ t('search.showAll', { count: search.own.length }) }}<UiIcon
+              name="down"
+              :size="13"
+            />
           </button>
-          <h3 class="eyebrow px-md pt-ms pb-xxs" data-testid="search.ownLabel">{{ t('search.inLibrary') }}</h3>
+          <h3
+            class="eyebrow px-md pt-ms pb-xxs"
+            data-testid="search.ownLabel"
+          >
+            {{ t('search.inLibrary') }}
+          </h3>
         </div>
       </li>
       <li
@@ -262,39 +285,100 @@ watch(
         Last in a reversed list: at its far end, above the weakest match. The list fades out over its
         first `xl` (see .list), so a line here starts below the fade, not under it.
       -->
-      <li v-if="search.fromLibrary" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.offline">
+      <li
+        v-if="search.fromLibrary"
+        class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint"
+        data-testid="search.offline"
+      >
         {{ t('search.offlineNote') }}
       </li>
-      <li v-else-if="targetName" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.targetNote">
+      <li
+        v-else-if="targetName"
+        class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint"
+        data-testid="search.targetNote"
+      >
         {{ t('search.targetNote', { name: targetName }) }}
       </li>
-      <li v-else-if="!isbnQuery" class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint" data-testid="search.hint">
-        <UiIcon name="book" :size="20" />
+      <li
+        v-else-if="!isbnQuery"
+        class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint"
+        data-testid="search.hint"
+      >
+        <UiIcon
+          name="book"
+          :size="20"
+        />
         <p>{{ t('search.hint') }}</p>
       </li>
     </ol>
-    <p v-if="addError" class="px-md py-xs text-center text-caption text-error" role="alert" data-testid="search.addError">
+    <p
+      v-if="addError"
+      class="px-md py-xs text-center text-caption text-error"
+      role="alert"
+      data-testid="search.addError"
+    >
       {{ t(`collections.error.${addError}`) }}
     </p>
 
-    <div v-else-if="state === 'none' && search.fromLibrary" class="px-ml pt-ml pb-md" data-testid="search.noResults">
-      <p class="text-callout font-medium">{{ t('search.noResultsTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.offlineNoResults', { query: search.answered }) }}</p>
-      <p class="mt-md text-footnote text-ink-faint" data-testid="search.offline">{{ t('search.offlineNote') }}</p>
+    <div
+      v-else-if="state === 'none' && search.fromLibrary"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.noResults"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.noResultsTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.offlineNoResults', { query: search.answered }) }}
+      </p>
+      <p
+        class="mt-md text-footnote text-ink-faint"
+        data-testid="search.offline"
+      >
+        {{ t('search.offlineNote') }}
+      </p>
     </div>
 
-    <div v-else-if="state === 'none'" class="px-ml pt-ml pb-md" data-testid="search.noResults">
-      <p class="text-callout font-medium">{{ t('search.noResultsTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.noResults', { query: search.answered }) }}</p>
-      <p class="mt-md text-subhead text-ink-faint">{{ t('search.noResultsHint') }}</p>
-      <UiButton tone="quiet" block class="mt-ml" :offline="!online" data-testid="search.addManually" @click="manual.open(search.answered)">
-        <UiIcon name="pencil" :size="17" />{{ t('search.addManually') }}
+    <div
+      v-else-if="state === 'none'"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.noResults"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.noResultsTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.noResults', { query: search.answered }) }}
+      </p>
+      <p class="mt-md text-subhead text-ink-faint">
+        {{ t('search.noResultsHint') }}
+      </p>
+      <UiButton
+        tone="quiet"
+        block
+        class="mt-ml"
+        :offline="!online"
+        data-testid="search.addManually"
+        @click="manual.open(search.answered)"
+      >
+        <UiIcon
+          name="pencil"
+          :size="17"
+        />{{ t('search.addManually') }}
       </UiButton>
     </div>
 
-    <div v-else-if="state === 'failed'" class="px-ml pt-ml pb-md" data-testid="search.failed">
-      <p class="text-callout font-medium">{{ t('search.failedTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.failed') }}</p>
+    <div
+      v-else-if="state === 'failed'"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.failed"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.failedTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.failed') }}
+      </p>
     </div>
   </div>
 </template>

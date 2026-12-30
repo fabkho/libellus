@@ -14,8 +14,16 @@ const linked = computed(() => ebooks.linkFor(props.entry) !== null)
 </script>
 
 <template>
-  <span v-if="linked" class="inline-flex shrink-0 items-center text-ink-faint" :title="t('ebooks.mark')" :data-testid="testid">
-    <UiIcon name="ebook" :size="13" />
+  <span
+    v-if="linked"
+    class="inline-flex shrink-0 items-center text-ink-faint"
+    :title="t('ebooks.mark')"
+    :data-testid="testid"
+  >
+    <UiIcon
+      name="ebook"
+      :size="13"
+    />
     <span class="sr-only">{{ t('ebooks.mark') }}</span>
   </span>
 </template>

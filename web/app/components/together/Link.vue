@@ -30,16 +30,45 @@ async function copy() {
 
 <template>
   <div class="flex flex-col gap-md">
-    <p class="figures min-h-(--size-touch) rounded-md bg-fill px-md py-sm text-caption break-all text-ink-muted" :data-testid="`${testid}.value`">{{ url ?? '' }}</p>
+    <p
+      class="figures min-h-(--size-touch) rounded-md bg-fill px-md py-sm text-caption break-all text-ink-muted"
+      :data-testid="`${testid}.value`"
+    >
+      {{ url ?? '' }}
+    </p>
     <div class="grid grid-cols-2 gap-sm">
-      <UiButton block tone="primary" size="md" :disabled="!url" :data-testid="`${testid}.share`" @click="share">
-        <UiIcon name="share" :size="16" />{{ t('together.link.share') }}
+      <UiButton
+        block
+        tone="primary"
+        size="md"
+        :disabled="!url"
+        :data-testid="`${testid}.share`"
+        @click="share"
+      >
+        <UiIcon
+          name="share"
+          :size="16"
+        />{{ t('together.link.share') }}
       </UiButton>
-      <UiButton block tone="secondary" size="md" :disabled="!url" :data-testid="`${testid}.copy`" @click="copy">
-        <UiIcon name="copy" :size="16" />{{ t('together.link.copy') }}
+      <UiButton
+        block
+        tone="secondary"
+        size="md"
+        :disabled="!url"
+        :data-testid="`${testid}.copy`"
+        @click="copy"
+      >
+        <UiIcon
+          name="copy"
+          :size="16"
+        />{{ t('together.link.copy') }}
       </UiButton>
     </div>
-    <p class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted" role="status" :data-testid="`${testid}.outcome`">
+    <p
+      class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted"
+      role="status"
+      :data-testid="`${testid}.outcome`"
+    >
       {{ outcome === 'copied' ? t('together.link.copied') : outcome === 'failed' ? t('together.link.failed') : '' }}
     </p>
   </div>

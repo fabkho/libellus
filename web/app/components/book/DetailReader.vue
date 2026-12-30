@@ -200,7 +200,14 @@ const approximateModel = computed({
       <span>{{ t('comics.preparing') }}</span>
     </div>
   </Teleport>
-  <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
+  <p
+    v-if="comicReadFailed"
+    class="mt-sm text-center text-caption text-error"
+    role="alert"
+    data-testid="book.comicReadFailed"
+  >
+    {{ t(comicErrorKey(comicReadFailed)) }}
+  </p>
   <component
     :is="ComicReader"
     v-if="openComicState && !approximateOffer"
@@ -222,15 +229,35 @@ const approximateModel = computed({
     @keep-awake-change="reader.settings.keepAwake = $event"
     @close="emit('closeComic', 'close')"
   />
-  <UiSheet v-model:open="approximateModel" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
-    <div v-if="approximateOffer" class="flex flex-col gap-md px-xs pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted" data-testid="book.approxText">
+  <UiSheet
+    v-model:open="approximateModel"
+    :title="t('bookEbook.approxTitle')"
+    testid="book.approxResume"
+  >
+    <div
+      v-if="approximateOffer"
+      class="flex flex-col gap-md px-xs pt-xs pb-lg"
+    >
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="book.approxText"
+      >
         {{ t('bookEbook.approxText', { page: approximateOffer.page + 1, count: approximateOffer.count }) }}
       </p>
-      <UiButton tone="secondary" block data-testid="book.approxJump" @click="emit('approximateJump')">
+      <UiButton
+        tone="secondary"
+        block
+        data-testid="book.approxJump"
+        @click="emit('approximateJump')"
+      >
         {{ t('bookEbook.approxJump', { page: approximateOffer.page + 1 }) }}
       </UiButton>
-      <UiButton tone="quiet" block data-testid="book.approxStart" @click="emit('approximateStart')">
+      <UiButton
+        tone="quiet"
+        block
+        data-testid="book.approxStart"
+        @click="emit('approximateStart')"
+      >
         {{ t('bookEbook.approxStart') }}
       </UiButton>
     </div>

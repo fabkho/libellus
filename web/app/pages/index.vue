@@ -86,7 +86,10 @@ watch(
 </script>
 
 <template>
-  <div v-if="empty" class="flex flex-col gap-xl">
+  <div
+    v-if="empty"
+    class="flex flex-col gap-xl"
+  >
     <HomeEmpty />
     <!-- Buddy read invitations wait for a new member too (a read starts from her Library, but she may be asked to join one). -->
     <HomeTogether />
@@ -94,15 +97,27 @@ watch(
     <HomeFriends />
   </div>
 
-  <div v-else-if="library.loaded" class="flex flex-col gap-lg">
+  <div
+    v-else-if="library.loaded"
+    class="flex flex-col gap-lg"
+  >
     <HomeInstallHint />
     <HomeImportOffer />
 
     <section data-testid="home.reading">
-      <div class="flex h-(--size-touch) items-center justify-between" data-page-reveal-item>
-        <h2 class="eyebrow">{{ t('home.reading') }}</h2>
+      <div
+        class="flex h-(--size-touch) items-center justify-between"
+        data-page-reveal-item
+      >
+        <h2 class="eyebrow">
+          {{ t('home.reading') }}
+        </h2>
         <!-- Nothing being read: the count would only say 0 above the line that says so. -->
-        <span v-if="reading.length" class="eyebrow text-ink-faint" data-testid="home.readingCount">{{ reading.length }}</span>
+        <span
+          v-if="reading.length"
+          class="eyebrow text-ink-faint"
+          data-testid="home.readingCount"
+        >{{ reading.length }}</span>
       </div>
       <LazyHomeReadingGallery
         v-if="cards.layout !== 'list' && reading.length > 1"
@@ -111,7 +126,10 @@ watch(
         :friends="friendsReading"
         @together="togetherFor"
       />
-      <UiListMotion v-else class="flex flex-col gap-ms">
+      <UiListMotion
+        v-else
+        class="flex flex-col gap-ms"
+      >
         <ReadingCard
           v-for="(entry, index) in reading"
           :key="entry.id"
@@ -124,27 +142,63 @@ watch(
         />
       </UiListMotion>
       <Transition name="after-leave">
-        <p v-if="!reading.length" class="text-subhead text-ink-muted" data-testid="home.readingEmpty" data-page-reveal-item>{{ t('home.readingEmpty') }}</p>
+        <p
+          v-if="!reading.length"
+          class="text-subhead text-ink-muted"
+          data-testid="home.readingEmpty"
+          data-page-reveal-item
+        >
+          {{ t('home.readingEmpty') }}
+        </p>
       </Transition>
     </section>
 
     <!-- Buddy reads (W5): her active reads and the invitations that wait, read when Home is on screen; nothing with the switch off. -->
     <HomeTogether />
 
-    <HomeTally :year="library.readInYearOf" :count="readInYear" :goal-books="yearlyGoal" @open="tallyOpen = true" />
+    <HomeTally
+      :year="library.readInYearOf"
+      :count="readInYear"
+      :goal-books="yearlyGoal"
+      @open="tallyOpen = true"
+    />
 
-    <HomeUpNext v-if="wantToRead.length" :entries="wantToRead" :friends="friendsWant" />
+    <HomeUpNext
+      v-if="wantToRead.length"
+      :entries="wantToRead"
+      :friends="friendsWant"
+    />
     <!-- Last, so its coming (after the lists) moves nothing under it (#167). -->
     <HomeNextInSeries />
     <!-- Last of all, for the same reason: it arrives after the lists and moves nothing above it. -->
     <HomeFriends />
-    <HomeTallySheet v-model:open="tallyOpen" :year="library.readInYearOf" :restore="tallyRestore" />
-    <LazyHomeTogetherMenu v-if="togetherAsked" v-model:open="togetherMenu" :entry="togetherEntry" />
+    <HomeTallySheet
+      v-model:open="tallyOpen"
+      :year="library.readInYearOf"
+      :restore="tallyRestore"
+    />
+    <LazyHomeTogetherMenu
+      v-if="togetherAsked"
+      v-model:open="togetherMenu"
+      :entry="togetherEntry"
+    />
   </div>
 
-  <div v-else-if="library.loadError" class="px-lg pt-xxl text-center" data-testid="home.loadError">
-    <p class="text-subhead text-ink-muted">{{ t('home.loadError') }}</p>
-    <UiButton tone="secondary" size="md" class="mt-md" data-testid="home.retry" @click="load">
+  <div
+    v-else-if="library.loadError"
+    class="px-lg pt-xxl text-center"
+    data-testid="home.loadError"
+  >
+    <p class="text-subhead text-ink-muted">
+      {{ t('home.loadError') }}
+    </p>
+    <UiButton
+      tone="secondary"
+      size="md"
+      class="mt-md"
+      data-testid="home.retry"
+      @click="load"
+    >
       {{ t('home.retry') }}
     </UiButton>
   </div>

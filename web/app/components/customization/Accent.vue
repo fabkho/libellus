@@ -8,8 +8,17 @@ const { t } = useI18n()
 
 <template>
   <section>
-    <h2 id="accent-heading" class="eyebrow mb-sm">{{ t('customization.accent') }}</h2>
-    <div class="palette" role="group" aria-labelledby="accent-heading">
+    <h2
+      id="accent-heading"
+      class="eyebrow mb-sm"
+    >
+      {{ t('customization.accent') }}
+    </h2>
+    <div
+      class="palette"
+      role="group"
+      aria-labelledby="accent-heading"
+    >
       <button
         v-for="(hex, name) in ACCENTS"
         :key="name"
@@ -21,11 +30,26 @@ const { t } = useI18n()
         :data-testid="`customization.accent.${name}`"
         @click="accent.set(hex)"
       >
-        <UiIcon name="check" :size="19" bold class="check absolute text-surface-stage" />
+        <UiIcon
+          name="check"
+          :size="19"
+          bold
+          class="check absolute text-surface-stage"
+        />
       </button>
-      <label class="picker relative flex min-h-(--size-touch) items-center justify-center gap-sm rounded-pill px-ms text-ink-muted" :style="{ '--picked': accent.hex }">
-        <span class="figures text-footnote" data-testid="customization.accent.hex">{{ accent.hex.toUpperCase() }}</span>
-        <UiIcon name="pencil" :size="15" class="text-ink-faint" />
+      <label
+        class="picker relative flex min-h-(--size-touch) items-center justify-center gap-sm rounded-pill px-ms text-ink-muted"
+        :style="{ '--picked': accent.hex }"
+      >
+        <span
+          class="figures text-footnote"
+          data-testid="customization.accent.hex"
+        >{{ accent.hex.toUpperCase() }}</span>
+        <UiIcon
+          name="pencil"
+          :size="15"
+          class="text-ink-faint"
+        />
         <input
           type="color"
           class="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -33,7 +57,7 @@ const { t } = useI18n()
           :value="accent.hex"
           data-testid="customization.accent.custom"
           @input="accent.set(($event.target as HTMLInputElement).value)"
-        />
+        >
       </label>
     </div>
   </section>

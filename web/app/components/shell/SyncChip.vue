@@ -26,14 +26,27 @@ const label = computed(() =>
         data-testid="shell.sync"
         @click="sync.sheetOpen = true"
       >
-        <span class="chip inline-flex h-(--size-button-sm) min-w-0 items-center gap-xs rounded-pill bg-fill px-ms text-caption edge" :class="sync.pending ? 'text-ink-muted' : 'text-error'">
-          <UiIcon name="sync" :size="14" :class="sync.pending ? 'text-ink-faint' : ''" />
-          <span class="truncate whitespace-nowrap" data-testid="shell.syncLabel">{{ label }}</span>
+        <span
+          class="chip inline-flex h-(--size-button-sm) min-w-0 items-center gap-xs rounded-pill bg-fill px-ms text-caption edge"
+          :class="sync.pending ? 'text-ink-muted' : 'text-error'"
+        >
+          <UiIcon
+            name="sync"
+            :size="14"
+            :class="sync.pending ? 'text-ink-faint' : ''"
+          />
+          <span
+            class="truncate whitespace-nowrap"
+            data-testid="shell.syncLabel"
+          >{{ label }}</span>
         </span>
       </button>
     </Transition>
     <!-- The chip comes and goes without a word; this says it (politely) for a screen reader. -->
-    <span class="sr-only" role="status">{{ sync.pending || failed ? label : '' }}</span>
+    <span
+      class="sr-only"
+      role="status"
+    >{{ sync.pending || failed ? label : '' }}</span>
     <ShellSyncSheet />
   </div>
 </template>

@@ -171,36 +171,100 @@ function swallowSwipe(event: MouseEvent) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-md" data-testid="profile.chart">
-    <h2 class="sr-only">{{ modeTitle }}</h2>
+  <section
+    class="flex flex-col gap-md"
+    data-testid="profile.chart"
+  >
+    <h2 class="sr-only">
+      {{ modeTitle }}
+    </h2>
     <!-- The capsule under every pill: under All its Months half reads "All years" and steps to the newest year (‹); Weeks opens on that year. -->
-    <ProfileChartNav :mode="mode" :label="label" :overview="byYear" :can-prev="canPrev" :can-next="canNext" :direction="direction" @mode="setMode" @step="step" />
+    <ProfileChartNav
+      :mode="mode"
+      :label="label"
+      :overview="byYear"
+      :can-prev="canPrev"
+      :can-next="canNext"
+      :direction="direction"
+      @mode="setMode"
+      @step="step"
+    />
 
     <!-- The chart; a swipe moves the window. -->
-    <div style="touch-action: pan-y" @pointerdown="dragStart" @pointerup="dragEnd" @pointercancel="dragCancel" @click.capture="swallowSwipe">
-      <ProfileColumns :columns="loading ? null : drawn" :placeholders="byYear ? 4 : mode === 'months' ? 12 : WEEKS_SHOWN" :lit="lit" testid="profile.columns" @pick="pick" />
+    <div
+      style="touch-action: pan-y"
+      @pointerdown="dragStart"
+      @pointerup="dragEnd"
+      @pointercancel="dragCancel"
+      @click.capture="swallowSwipe"
+    >
+      <ProfileColumns
+        :columns="loading ? null : drawn"
+        :placeholders="byYear ? 4 : mode === 'months' ? 12 : WEEKS_SHOWN"
+        :lit="lit"
+        testid="profile.columns"
+        @pick="pick"
+      />
     </div>
 
     <!-- The weeks' full dates, as the chart's caption under its axis (the capsule names them by number). -->
     <Transition name="fold">
-      <p v-if="!byYear && mode === 'weeks'" class="figures -mt-xs text-center text-meta text-ink-muted" aria-hidden="true" data-testid="profile.chart.caption">{{ dates }}</p>
+      <p
+        v-if="!byYear && mode === 'weeks'"
+        class="figures -mt-xs text-center text-meta text-ink-muted"
+        aria-hidden="true"
+        data-testid="profile.chart.caption"
+      >
+        {{ dates }}
+      </p>
     </Transition>
 
     <!-- The figures under the chart follow the window. -->
     <UiReveal :show="!byYear && mode === 'weeks'">
-    <dl class="grid border-t-(length:--stroke-hairline) border-hairline-strong" :style="{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }" :aria-busy="loading || undefined" data-testid="profile.chart.figures">
-      <div v-for="(cell, i) in cells" :key="cell.key" class="cell flex min-w-0 flex-col gap-xxs py-md" :class="[i < cells.length - 1 ? 'border-r-(length:--stroke-hairline) border-hairline pr-md' : '', i > 0 ? 'pl-md' : '']">
-        <dt class="eyebrow">{{ cell.label }}</dt>
-        <dd v-if="loading" class="value flex items-center" aria-hidden="true">
-          <span class="bar skeleton wave" :style="{ '--wave': i * 0.12 }" />
-        </dd>
-        <dd v-else class="value figures text-figure tabular-nums" :style="{ '--chars': String(cell.value).length }" :data-testid="`profile.chart.figure.${cell.key}`">{{ cell.value }}</dd>
-      </div>
-    </dl>
+      <dl
+        class="grid border-t-(length:--stroke-hairline) border-hairline-strong"
+        :style="{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }"
+        :aria-busy="loading || undefined"
+        data-testid="profile.chart.figures"
+      >
+        <div
+          v-for="(cell, i) in cells"
+          :key="cell.key"
+          class="cell flex min-w-0 flex-col gap-xxs py-md"
+          :class="[i < cells.length - 1 ? 'border-r-(length:--stroke-hairline) border-hairline pr-md' : '', i > 0 ? 'pl-md' : '']"
+        >
+          <dt class="eyebrow">
+            {{ cell.label }}
+          </dt>
+          <dd
+            v-if="loading"
+            class="value flex items-center"
+            aria-hidden="true"
+          >
+            <span
+              class="bar skeleton wave"
+              :style="{ '--wave': i * 0.12 }"
+            />
+          </dd>
+          <dd
+            v-else
+            class="value figures text-figure tabular-nums"
+            :style="{ '--chars': String(cell.value).length }"
+            :data-testid="`profile.chart.figure.${cell.key}`"
+          >
+            {{ cell.value }}
+          </dd>
+        </div>
+      </dl>
     </UiReveal>
 
     <!-- The chart's text alternative, following the window. -->
-    <p class="sr-only" data-testid="profile.chart.alt">{{ alt }}</p>
+    <p
+      class="sr-only"
+      data-testid="profile.chart.alt"
+    >
+      {{ alt }}
+    </p>
   </section>
 </template>
 

@@ -119,12 +119,19 @@ function act() {
     class="relative flex gap-md overflow-hidden rounded-lg bg-surface-raised p-inset shadow-raised edge-faint"
     :data-testid="`${scope}.readingCard`"
   >
-    <UiAmbient class="card-light" :colors="entry.book.coverColors" shape="card" />
+    <UiAmbient
+      class="card-light"
+      :colors="entry.book.coverColors"
+      shape="card"
+    />
     <!-- The cover is centred in the card's height, not pinned to its top: the owner's requirement is the same space
          above and below it. The prototype pinned it (`align-self: flex-start`, card.css `.coverwrap`) because there its
          text column is shorter than the cover, so the two looked the same; here the column is usually taller (the
          since line, the bar, the percent, the action), and a pinned cover left all the slack at the bottom. -->
-    <div class="card-cover relative shrink-0 self-center" :data-testid="`${scope}.readingCardCover`">
+    <div
+      class="card-cover relative shrink-0 self-center"
+      :data-testid="`${scope}.readingCardCover`"
+    >
       <component
         :is="preview ? 'div' : BookLink"
         v-bind="bookLink"
@@ -164,7 +171,10 @@ function act() {
         :data-testid="`${scope}.together.more`"
         @click="emit('together', entry)"
       >
-        <UiIcon name="more" :size="20" />
+        <UiIcon
+          name="more"
+          :size="20"
+        />
       </button>
       <component
         :is="preview ? 'div' : BookLink"
@@ -179,23 +189,44 @@ function act() {
              second line so it is not lost to "The Left Hand of …" (docs/ACCESSIBILITY.md, Text size: the Home card's
              lines wrap there). That growth belongs to the text setting, not to the usual case. The prototype allowed two
              lines unconditionally (card.css `.title`, `-webkit-line-clamp: 2`). -->
-        <span class="card-title book-title title-wrap text-book-title" :data-testid="`${scope}.entryTitle`">{{ entry.book.title }}</span>
+        <span
+          class="card-title book-title title-wrap text-book-title"
+          :data-testid="`${scope}.entryTitle`"
+        >{{ entry.book.title }}</span>
         <span class="card-author flex min-w-0 items-center gap-xs">
           <span class="truncate text-body text-ink-muted">{{ authorLine }}</span>
-          <EbooksMark :entry="entry" :testid="`${scope}.ebookMark`" />
+          <EbooksMark
+            :entry="entry"
+            :testid="`${scope}.ebookMark`"
+          />
         </span>
       </component>
       <!-- The Library's own line, in the slot the pace line held until V2 retired it (`null` on Home, which has none). -->
-      <span v-if="since" class="figures mt-sm text-meta text-ink-faint wrap-anywhere" :data-testid="`${scope}.entrySince`">{{ since }}</span>
+      <span
+        v-if="since"
+        class="figures mt-sm text-meta text-ink-faint wrap-anywhere"
+        :data-testid="`${scope}.entrySince`"
+      >{{ since }}</span>
       <div class="card-bar mt-auto pt-md">
         <!-- The bar's own numbers (V2, docs/prototypes/home-card/v2-hierarchy.html): the page reached pinned over the tip
              of the fill, the book's total flush with the bar's right end, and a hairline tick joining the first to the bar.
              Bare numerals in mono, so every language says them the same and no phrase has a row to itself. -->
         <!-- The whole fact is said aloud by the bar itself (`aria-valuetext`: "42 % · p. 126 of 300"), so the bare
              numerals are for the eye only and are not read out a second time. -->
-        <div v-if="marks" class="marks" aria-hidden="true" :style="{ '--at': marksAt, '--cur-w': `${currentText.length}ch`, '--total-w': `${totalText.length}ch` }">
-          <span class="mark cur figures" :data-testid="`${scope}.progressValue`">{{ currentText }}</span>
-          <span class="mark total figures" :data-testid="`${scope}.progressTotal`">{{ totalText }}</span>
+        <div
+          v-if="marks"
+          class="marks"
+          aria-hidden="true"
+          :style="{ '--at': marksAt, '--cur-w': `${currentText.length}ch`, '--total-w': `${totalText.length}ch` }"
+        >
+          <span
+            class="mark cur figures"
+            :data-testid="`${scope}.progressValue`"
+          >{{ currentText }}</span>
+          <span
+            class="mark total figures"
+            :data-testid="`${scope}.progressTotal`"
+          >{{ totalText }}</span>
           <span class="tick" />
         </div>
         <UiProgress
@@ -207,13 +238,24 @@ function act() {
         />
       </div>
       <div class="card-footer flex items-center justify-between gap-ms pt-xs">
-        <p class="prog text-meta wrap-anywhere" :data-testid="`${scope}.progress`">
-          <span v-if="atEnd" class="text-body text-ink" :data-testid="`${scope}.theEnd`">{{ t('book.progress.theEnd') }}</span>
+        <p
+          class="prog text-meta wrap-anywhere"
+          :data-testid="`${scope}.progress`"
+        >
+          <span
+            v-if="atEnd"
+            class="text-body text-ink"
+            :data-testid="`${scope}.theEnd`"
+          >{{ t('book.progress.theEnd') }}</span>
           <template v-else>
             <!-- The percent alone under the bar, at 20 px ink: the bar's two numbers say the place, so this line says how
                  far, once. A read kept in percent has no numbers on the bar, so the percent itself is the card's one fact
                  and takes that size. "The end." stands in for it at the last page. -->
-            <span v-if="percentText" class="pct figures" :data-testid="`${scope}.progressPercent`">{{ percentText }}</span>
+            <span
+              v-if="percentText"
+              class="pct figures"
+              :data-testid="`${scope}.progressPercent`"
+            >{{ percentText }}</span>
             <span
               v-else
               class="figures"
@@ -221,7 +263,11 @@ function act() {
               :data-testid="`${scope}.progressValue`"
             >{{ words.value }}</span>
             <!-- What the save changed, in the lamp colour, an aside just after the fact. -->
-            <span v-if="gain" class="figures text-accent-ink" :data-testid="`${scope}.progressGain`">{{ gain }}</span>
+            <span
+              v-if="gain"
+              class="figures text-accent-ink"
+              :data-testid="`${scope}.progressGain`"
+            >{{ gain }}</span>
           </template>
         </p>
         <!-- One button that turns into the next (Update, Undo, Finish) rather than three that take
@@ -238,12 +284,21 @@ function act() {
           :data-testid="`${scope}.${action}`"
           @click="act"
         >
-          <UiIcon v-if="action === 'finish'" name="check" :size="15" bold />
+          <UiIcon
+            v-if="action === 'finish'"
+            name="check"
+            :size="15"
+            bold
+          />
           {{ action === 'finish' ? t('book.finish') : action === 'undo' ? t('book.progress.undo') : t('book.progress.updateShort') }}
         </UiButton>
       </div>
       <!-- Said once a save lands, as a toast would show it: what changed, and that Undo is there. -->
-      <span v-if="!preview" class="sr-only" role="status">{{ gain ? t('book.progress.saved', { change: gain }) : '' }}</span>
+      <span
+        v-if="!preview"
+        class="sr-only"
+        role="status"
+      >{{ gain ? t('book.progress.saved', { change: gain }) : '' }}</span>
     </div>
   </article>
 </template>

@@ -39,11 +39,27 @@ async function make() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-md px-xl pt-lg" novalidate data-testid="notes.count" @submit.prevent="make">
-    <h1 class="book-title text-center text-headline text-balance" data-testid="notes.count.title">{{ t('notes.count.title') }}</h1>
+  <form
+    class="flex flex-col gap-md px-xl pt-lg"
+    novalidate
+    data-testid="notes.count"
+    @submit.prevent="make"
+  >
+    <h1
+      class="book-title text-center text-headline text-balance"
+      data-testid="notes.count.title"
+    >
+      {{ t('notes.count.title') }}
+    </h1>
 
     <div class="flex items-end gap-sm">
-      <UiRoundButton icon="minus" :label="t('notes.count.less')" :disabled="(count ?? 0) <= 1" data-testid="notes.count.less" @click="step(-1)" />
+      <UiRoundButton
+        icon="minus"
+        :label="t('notes.count.less')"
+        :disabled="(count ?? 0) <= 1"
+        data-testid="notes.count.less"
+        @click="step(-1)"
+      />
       <div class="min-w-0 flex-1">
         <UiField
           id="notes-count"
@@ -57,14 +73,43 @@ async function make() {
           data-testid="notes.count.field"
         />
       </div>
-      <UiRoundButton icon="plus" :label="t('notes.count.more')" :disabled="(count ?? 0) >= CHAPTERS_MAX" data-testid="notes.count.more" @click="step(1)" />
+      <UiRoundButton
+        icon="plus"
+        :label="t('notes.count.more')"
+        :disabled="(count ?? 0) >= CHAPTERS_MAX"
+        data-testid="notes.count.more"
+        @click="step(1)"
+      />
     </div>
 
-    <UiButton type="submit" block :disabled="count === null || busy" :offline="!online" data-testid="notes.count.make">
+    <UiButton
+      type="submit"
+      block
+      :disabled="count === null || busy"
+      :offline="!online"
+      data-testid="notes.count.make"
+    >
       {{ count === null ? t('notes.count.makeNone') : t('notes.count.make', { n: count }, count) }}
     </UiButton>
-    <p class="text-center text-footnote text-ink-muted" data-testid="notes.count.shared">{{ t('notes.count.shared') }}</p>
-    <p class="text-center text-footnote text-ink-faint" data-testid="notes.count.prologue">{{ t('notes.count.prologue') }}</p>
-    <p v-if="error" class="text-center text-footnote text-error" role="alert" data-testid="notes.count.error">{{ t(noteErrorKey(error)) }}</p>
+    <p
+      class="text-center text-footnote text-ink-muted"
+      data-testid="notes.count.shared"
+    >
+      {{ t('notes.count.shared') }}
+    </p>
+    <p
+      class="text-center text-footnote text-ink-faint"
+      data-testid="notes.count.prologue"
+    >
+      {{ t('notes.count.prologue') }}
+    </p>
+    <p
+      v-if="error"
+      class="text-center text-footnote text-error"
+      role="alert"
+      data-testid="notes.count.error"
+    >
+      {{ t(noteErrorKey(error)) }}
+    </p>
   </form>
 </template>

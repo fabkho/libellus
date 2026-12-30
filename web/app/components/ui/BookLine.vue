@@ -28,7 +28,19 @@ const authorLine = computed(() => formatAuthors(props.authors, t('common.etAl'))
 
 <template>
   <div class="flex items-center gap-ms pb-inset">
-    <UiCover decorative :title="title" :authors="authors" :src="src" :srcset="srcset" :sizes="sizes" :fallbacks="fallbacks" :thumbhash="thumbhash" :colors="colors" size="xs" :whole="whole" />
+    <UiCover
+      decorative
+      :title="title"
+      :authors="authors"
+      :src="src"
+      :srcset="srcset"
+      :sizes="sizes"
+      :fallbacks="fallbacks"
+      :thumbhash="thumbhash"
+      :colors="colors"
+      size="xs"
+      :whole="whole"
+    />
     <div class="flex min-w-0 flex-col gap-xxs">
       <span class="book-title title-wrap text-callout">{{ title }}</span>
       <span class="truncate text-caption text-ink-faint">{{ authorLine }}</span>

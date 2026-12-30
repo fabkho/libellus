@@ -2,12 +2,6 @@
   "app/components/CodeInput.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
     }
   },
   "app/components/auth/Frame.vue": {
@@ -16,12 +10,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/auth/Mark.vue": {
@@ -30,104 +18,56 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
     }
   },
   "app/components/auth/WallCover.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
     }
   },
   "app/components/author/Credits.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
     }
   },
   "app/components/author/Hero.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 29
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/author/Line.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/author/Portrait.vue": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
       "count": 1
     }
   },
   "app/components/author/WorkRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 33
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/book/AbandonSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
     }
   },
   "app/components/book/ActionPair.vue": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
       "count": 1
     }
   },
   "app/components/book/AddSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
     }
   },
   "app/components/book/AddStatusFields.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/book/BackCover.vue": {
@@ -139,65 +79,29 @@
     },
     "no-useless-assignment": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/components/book/DetailAbout.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/DetailActions.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 67
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/DetailBody.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
     },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/html-indent": {
-      "count": 173
-    },
-    "vue/max-attributes-per-line": {
-      "count": 87
-    },
     "vue/no-dupe-keys": {
       "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/book/DetailReader.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/DetailSheet.vue": {
@@ -206,53 +110,26 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/DetailVolume.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/book/Ebook.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/book/EditSessionSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 26
     }
   },
   "app/components/book/EditionPicker.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 42
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/book/EditionSheet.vue": {
@@ -263,55 +140,26 @@
   "app/components/book/FinishSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/FormatChoice.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/GenreSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/book/Genres.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/components/book/Goodreads.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
-    }
-  },
-  "app/components/book/HeroMetadata.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/book/History.vue": {
@@ -320,215 +168,101 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 23
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/book/Link.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/book/Links.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
     }
   },
   "app/components/book/ManualSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-closing-bracket-newline": {
-      "count": 2
-    },
-    "vue/html-indent": {
-      "count": 2
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 26
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/Meta.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
     }
   },
   "app/components/book/MoreFromAuthor.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
     }
   },
   "app/components/book/OptionsSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 23
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/book/OwnEditionSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 90
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 30
     }
   },
   "app/components/book/Progress.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 3
     }
   },
   "app/components/book/ProgressDetail.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/ProgressLog.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/ProgressSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 45
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/book/ProgressSummary.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 14
     }
   },
   "app/components/book/ReaderRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
     }
   },
   "app/components/book/Readers.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/ReadersSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/Section.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/SpoilerSwitch.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/book/StartSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
     }
   },
   "app/components/collections/BookRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/collections/EntryList.vue": {
@@ -537,83 +271,36 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/collections/LibraryLink.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 20
     }
   },
   "app/components/collections/Mosaic.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/collections/NameSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/collections/PickerSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 28
     }
   },
   "app/components/collections/SortSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    }
-  },
-  "app/components/comics/ComicContents.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/comics/ComicPage.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/comics/ComicReader.vue": {
@@ -632,31 +319,13 @@
     "no-comment-slop/max-comment-lines": {
       "count": 1
     },
-    "vue/max-attributes-per-line": {
-      "count": 95
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 1
-    },
     "vue/no-dupe-keys": {
       "count": 3
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 18
     }
   },
   "app/components/comics/ComicSearch.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 23
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/comics/reader.ts": {
@@ -699,39 +368,9 @@
       "count": 1
     }
   },
-  "app/components/customization/Accent.vue": {
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/customization/Live.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 22
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
-    }
-  },
-  "app/components/customization/Tiles.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
   "app/components/ebooks/CandidateSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
     }
   },
   "app/components/ebooks/CopySheet.vue": {
@@ -740,214 +379,96 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 14
     }
   },
   "app/components/ebooks/EditionChoiceSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/ebooks/LinkNote.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/ebooks/Mark.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
     }
   },
   "app/components/ebooks/WaitingRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/errors/DetailSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-closing-bracket-newline": {
-      "count": 1
-    },
-    "vue/html-indent": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/friends/AlsoAvatars.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 22
     }
   },
   "app/components/friends/Avatar.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
     }
   },
   "app/components/friends/BatchSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/friends/BlockedSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/friends/BothRead.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 37
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/friends/BothReadCaption.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 26
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/friends/BothReadList.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
     }
   },
   "app/components/friends/BothReadReel.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 26
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/BuddySuggestions.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/FeedBatch.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
     }
   },
   "app/components/friends/FeedRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 24
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/LampArt.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 39
     }
   },
   "app/components/friends/LikeButton.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
-    }
-  },
-  "app/components/friends/LikeError.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 3
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/LikersSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/friends/Likes.vue": {
@@ -961,296 +482,131 @@
   "app/components/friends/LinkQr.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/LinkSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 21
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
-    }
-  },
-  "app/components/friends/MemberBookLink.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 2
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/MemberCovers.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    }
-  },
-  "app/components/friends/MemberFinished.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 9
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/MemberFinishedRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    }
-  },
-  "app/components/friends/MemberFinishedSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 7
     }
   },
   "app/components/friends/MemberHero.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
-    }
-  },
-  "app/components/friends/MemberReview.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 4
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/MemberSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
-    }
-  },
-  "app/components/friends/MemberWantSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 7
     }
   },
   "app/components/friends/Note.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/friends/PersonRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/friends/PrivacySheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/friends/RequestRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
     }
   },
   "app/components/friends/ReviewFold.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/friends/RowActions.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
     }
   },
   "app/components/friends/RowPlaceholder.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
     }
   },
   "app/components/friends/WantToReadButton.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/components/home/Empty.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/home/Friends.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/home/FriendsFeature.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 38
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 5
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/home/FriendsLikes.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/home/FriendsRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
     }
   },
   "app/components/home/ImportOffer.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
     }
   },
   "app/components/home/InstallHint.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/home/NextInSeries.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/home/NextMenu.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/home/NextRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/home/NextSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/home/ReadingGallery.vue": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 45
-    }
-  },
-  "app/components/home/ReadingStats.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/home/Tally.vue": {
@@ -1259,289 +615,106 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
     }
   },
   "app/components/home/TallySheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 20
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/home/Together.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/home/TogetherMenu.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/home/UpNext.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 6
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/import/HowTo.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/import/Notify.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 28
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
-    }
-  },
-  "app/components/import/Progress.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 2
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
-    }
-  },
-  "app/components/legal/Document.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 19
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
-    }
-  },
-  "app/components/legal/Inline.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 11
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/legal/Links.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/legal/Page.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/library/EntryRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
     }
   },
   "app/components/library/FilterSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 23
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
-    }
-  },
-  "app/components/library/SortSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 7
     }
   },
   "app/components/library/ViewBar.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 29
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
-    }
-  },
-  "app/components/notes/AddChaptersSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 5
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/notes/BookButton.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/notes/BookSection.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
     }
   },
   "app/components/notes/ChapterCount.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 21
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/notes/ChapterCountSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/notes/ChapterSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 20
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/notes/NotesComposerRail.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 30
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/notes/NotesGifFeeds.vue": {
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
-    }
-  },
-  "app/components/notes/NotesGifPicker.vue": {
-    "vue/html-self-closing": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 49
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/notes/PageRef.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/notes/Quote.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/components/notes/VisibilitySheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 23
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/components/profile/Account.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 45
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Authors.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 20
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Chart.vue": {
@@ -1550,61 +723,26 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-indent": {
-      "count": 9
-    },
-    "vue/max-attributes-per-line": {
-      "count": 32
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/profile/ChartNav.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
     }
   },
   "app/components/profile/Columns.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
     }
   },
   "app/components/profile/ContactSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 32
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
-    }
-  },
-  "app/components/profile/Customization.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Days.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 30
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Favourite.vue": {
@@ -1613,12 +751,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Figures.vue": {
@@ -1627,53 +759,21 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
-    }
-  },
-  "app/components/profile/Friends.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 28
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Genres.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Hero.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 29
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/profile/Language.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/profile/LinksSheet.vue": {
@@ -1682,12 +782,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/profile/MonthBooks.vue": {
@@ -1696,77 +790,31 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
-    }
-  },
-  "app/components/profile/Owner.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 28
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Photo.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 4
-    },
-    "vue/max-attributes-per-line": {
-      "count": 38
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/profile/RateRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 3
     }
   },
   "app/components/profile/Ratings.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/ReadRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 11
-    }
-  },
-  "app/components/profile/ReadingGoal.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/profile/ReadsSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 33
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/profile/Records.vue": {
@@ -1775,151 +823,66 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/ReviewCard.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 2
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/ReviewRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
     }
   },
   "app/components/profile/Reviews.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/components/profile/ReviewsSheet.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/profile/RowPlaceholder.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
     }
   },
   "app/components/profile/Session.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
-    }
-  },
-  "app/components/profile/Sharing.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 22
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/Shelf.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 19
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/SocialLinksSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-indent": {
-      "count": 17
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/profile/SocialMenu.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/YearCards.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/profile/YearPills.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
     }
   },
   "app/components/progress/DayPills.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
     }
   },
   "app/components/progress/Spark.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/components/progress/Wheel.vue": {
@@ -1928,23 +891,11 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/reader/ChromeClassic.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/reader/ChromePrinted.vue": {
@@ -1953,53 +904,26 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 35
     }
   },
   "app/components/reader/ChromeScroll.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 31
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/reader/ContentsSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 31
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/reader/DefineSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/reader/EndOfBook.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 22
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/components/reader/Reader.vue": {
@@ -2011,23 +935,11 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 45
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/reader/Scrub.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 6
     }
   },
   "app/components/reader/Search.vue": {
@@ -2036,15 +948,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 36
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/reader/SelectionMenu.vue": {
@@ -2053,28 +956,16 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
     }
   },
   "app/components/reader/TranslateSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 24
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/reader/TypeSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 37
     },
     "vue/no-mutating-props": {
       "count": 9
@@ -2083,64 +974,31 @@
   "app/components/reading/Card.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
     }
   },
   "app/components/reading/CoverRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/attributes-order": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
     }
   },
   "app/components/reading/FinishedList.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/attributes-order": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
     }
   },
   "app/components/reading/Footer.vue": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
       "count": 1
     }
   },
   "app/components/reading/Waitlist.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 25
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/room/ReportSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 22
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/components/room/ShowAnyway.vue": {
@@ -2151,20 +1009,11 @@
   "app/components/search/Loading.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/search/ResultRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
     }
   },
   "app/components/search/Results.vue": {
@@ -2176,37 +1025,16 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 32
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 18
     }
   },
   "app/components/series/EditSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/series/Line.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/components/series/Sheet.vue": {
@@ -2215,171 +1043,71 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/sharing/BookSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 32
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/sharing/Sheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 34
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 20
     }
   },
   "app/components/shelf/BookSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/shelf/Row.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 30
     }
   },
   "app/components/shelf/RowCard.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
     }
   },
   "app/components/shelf/Stage.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/shelf/YearRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
     }
   },
   "app/components/shell/BarcodeScanner.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-indent": {
-      "count": 86
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/components/shell/BookFlight.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 10
-    }
-  },
-  "app/components/shell/FeatureIntroArt.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 8
-    }
-  },
-  "app/components/shell/FeatureIntroArtAccentGlass.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 45
-    }
-  },
-  "app/components/shell/FeatureIntroArtReadingCards.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 25
-    }
-  },
-  "app/components/shell/FeatureIntroArtReadingGoal.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 24
-    }
-  },
-  "app/components/shell/FeatureIntroArtReadingStats.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 35
     }
   },
   "app/components/shell/FeatureIntroSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/shell/Header.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/shell/ImportStatus.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
     }
   },
   "app/components/shell/NameSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/shell/PageReveal.vue": {
@@ -2388,9 +1116,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
     }
   },
   "app/components/shell/SearchOverlay.vue": {
@@ -2399,12 +1124,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 5
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 26
     }
   },
   "app/components/shell/SearchSurface.vue": {
@@ -2415,50 +1134,26 @@
   "app/components/shell/SyncChip.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/shell/SyncSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/shell/TabBar.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
     }
   },
   "app/components/shell/WhatsNewSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 17
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/components/together/BookRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 21
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/together/EntryPicker.vue": {
@@ -2467,100 +1162,46 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 29
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/components/together/InvitationRow.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
     }
   },
   "app/components/together/Invitations.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 12
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/together/InviteSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 37
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 16
     }
   },
   "app/components/together/Link.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/together/MarkerSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 20
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/together/MembersSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/together/Picker.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/components/together/RoomMenu.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 9
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/together/SetupSheet.vue": {
@@ -2569,58 +1210,26 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 70
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 42
     }
   },
   "app/components/together/Track.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 14
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/components/together/UnreadBadge.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 3
-    }
-  },
-  "app/components/ui/BookLine.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 10
     }
   },
   "app/components/ui/FlipCover.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 5
     }
   },
   "app/components/ui/LitCard.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 2
     }
   },
   "app/components/ui/RatingInput.vue": {
@@ -2629,19 +1238,10 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 15
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/components/ui/SearchPrompt.vue": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
       "count": 1
     }
   },
@@ -2651,22 +1251,11 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 3
-    }
-  },
-  "app/components/ui/Spinner.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 2
     }
   },
   "app/components/ui/Stars.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 16
     }
   },
   "app/composables/useBarcodeScanner.ts": {
@@ -3495,9 +2084,6 @@
   "app/layouts/tabs.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
     }
   },
   "app/legal/index.ts": {
@@ -3513,45 +2099,21 @@
   "app/pages/author/[key].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 44
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 14
     }
   },
   "app/pages/book/[key].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 8
     }
   },
   "app/pages/collections/[id].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-indent": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 42
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/pages/collections/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 22
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/pages/ebooks.vue": {
@@ -3560,103 +2122,46 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 57
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 30
     }
   },
   "app/pages/f/[token].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/pages/friends/[member]/[year].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 66
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/pages/friends/[member]/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 121
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 24
     }
   },
   "app/pages/friends/[member]/shelf.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "vue/max-attributes-per-line": {
-      "count": 53
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 14
     }
   },
   "app/pages/friends/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 53
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
     }
   },
   "app/pages/friends/people.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 58
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/pages/import.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 67
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 20
     }
   },
   "app/pages/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 24
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 6
     }
   },
   "app/pages/library.vue": {
@@ -3665,18 +2170,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/attributes-order": {
-      "count": 1
-    },
-    "vue/html-indent": {
-      "count": 90
-    },
-    "vue/max-attributes-per-line": {
-      "count": 48
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/pages/notes/[book]/[chapter].vue": {
@@ -3688,15 +2181,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/html-self-closing": {
-      "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 89
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/pages/notes/[book]/index.vue": {
@@ -3705,144 +2189,61 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 73
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 22
     }
   },
   "app/pages/profile/[year].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/max-attributes-per-line": {
-      "count": 56
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 14
     }
   },
   "app/pages/profile/book-edit.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 37
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 22
-    }
-  },
-  "app/pages/profile/customization.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 10
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/pages/profile/errors.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 27
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/pages/profile/feedback.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 58
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 20
     }
   },
   "app/pages/profile/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/attributes-order": {
-      "count": 6
-    },
-    "vue/max-attributes-per-line": {
-      "count": 61
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/pages/profile/settings.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 7
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/pages/profile/shelf.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 33
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/pages/profile/waitlist.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 42
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 8
     }
   },
   "app/pages/prototype/books-sheet.vue": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 4
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 4
     }
   },
   "app/pages/r/[token]/book/[book].vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 31
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 24
     }
   },
   "app/pages/r/[token]/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 53
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 28
     }
   },
   "app/pages/share.vue": {
@@ -3851,28 +2252,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 18
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 12
-    }
-  },
-  "app/pages/sign-in.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 11
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
-    }
-  },
-  "app/pages/sign-up.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 13
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/pages/t/[token].vue": {
@@ -3881,12 +2260,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 50
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 32
     }
   },
   "app/pages/together/[id]/[section].vue": {
@@ -3898,34 +2271,11 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 53
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 10
     }
   },
   "app/pages/together/[id]/index.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/max-attributes-per-line": {
-      "count": 55
-    },
-    "vue/multiline-html-element-content-newline": {
-      "count": 1
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 20
-    }
-  },
-  "app/pages/verify.vue": {
-    "vue/max-attributes-per-line": {
-      "count": 8
-    },
-    "vue/singleline-html-element-content-newline": {
-      "count": 2
     }
   },
   "app/plugins/author-transition.client.ts": {

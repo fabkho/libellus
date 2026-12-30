@@ -120,10 +120,26 @@ const shown = computed(() => rows.value.length > 0)
 
 <template>
   <UiReveal :show="shown">
-    <section class="flex flex-col gap-md pb-xl" :aria-labelledby="headingId" data-testid="member.buddy">
-      <h2 :id="headingId" class="eyebrow">{{ t('member.buddy.title') }}</h2>
-      <ul class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl" data-testid="member.buddy.books">
-        <li v-for="row in rows" :key="row.book.id" class="w-(--size-cover-md) shrink-0 snap-start">
+    <section
+      class="flex flex-col gap-md pb-xl"
+      :aria-labelledby="headingId"
+      data-testid="member.buddy"
+    >
+      <h2
+        :id="headingId"
+        class="eyebrow"
+      >
+        {{ t('member.buddy.title') }}
+      </h2>
+      <ul
+        class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl"
+        data-testid="member.buddy.books"
+      >
+        <li
+          v-for="row in rows"
+          :key="row.book.id"
+          class="w-(--size-cover-md) shrink-0 snap-start"
+        >
           <BookLink
             :to="row.to"
             class="cover-link block rounded-cover"

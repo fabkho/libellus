@@ -19,10 +19,19 @@ function toggle(source: ImportSource) {
 </script>
 
 <template>
-  <section class="w-full text-left" data-testid="import.howTo">
-    <h2 class="eyebrow">{{ t('import.howToTitle') }}</h2>
+  <section
+    class="w-full text-left"
+    data-testid="import.howTo"
+  >
+    <h2 class="eyebrow">
+      {{ t('import.howToTitle') }}
+    </h2>
     <UiRowGroup class="mt-xs">
-      <div v-for="source in sources" :key="source" class="app relative">
+      <div
+        v-for="source in sources"
+        :key="source"
+        class="app relative"
+      >
         <button
           type="button"
           class="flex h-(--size-row) w-full items-center gap-ms px-inset text-left hover:bg-fill active:bg-fill-strong"
@@ -32,10 +41,19 @@ function toggle(source: ImportSource) {
           @click="toggle(source)"
         >
           <span class="min-w-0 flex-1 truncate text-body text-ink">{{ t(`import.app.${source}`) }}</span>
-          <UiIcon name="chevron" :size="16" class="turn text-ink-faint" :class="open === source && 'on'" />
+          <UiIcon
+            name="chevron"
+            :size="16"
+            class="turn text-ink-faint"
+            :class="open === source && 'on'"
+          />
         </button>
         <UiReveal :show="open === source">
-          <p :id="`${ids}-${source}`" class="px-inset pb-ms text-footnote text-ink-muted" :data-testid="`import.howTo.${source}.text`">
+          <p
+            :id="`${ids}-${source}`"
+            class="px-inset pb-ms text-footnote text-ink-muted"
+            :data-testid="`import.howTo.${source}.text`"
+          >
             {{ t(zip && source === 'hardcover' ? 'import.howTo.hardcoverZip' : `import.howTo.${source}`) }}
           </p>
         </UiReveal>

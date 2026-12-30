@@ -15,7 +15,11 @@ const box = computed(() => (code.value ? code.value.size + QR_QUIET_ZONE * 2 : 0
 </script>
 
 <template>
-  <figure v-if="code" class="flex flex-col items-center gap-sm" :data-testid="testid">
+  <figure
+    v-if="code"
+    class="flex flex-col items-center gap-sm"
+    :data-testid="testid"
+  >
     <div class="qr-tile rounded-md edge p-xs">
       <svg
         :viewBox="`0 0 ${box} ${box}`"
@@ -25,11 +29,21 @@ const box = computed(() => (code.value ? code.value.size + QR_QUIET_ZONE * 2 : 0
         shape-rendering="crispEdges"
         :data-testid="`${testid}.code`"
       >
-        <rect width="100%" height="100%" class="qr-paper" />
-        <path :d="code.path" :transform="`translate(${QR_QUIET_ZONE} ${QR_QUIET_ZONE})`" class="qr-modules" />
+        <rect
+          width="100%"
+          height="100%"
+          class="qr-paper"
+        />
+        <path
+          :d="code.path"
+          :transform="`translate(${QR_QUIET_ZONE} ${QR_QUIET_ZONE})`"
+          class="qr-modules"
+        />
       </svg>
     </div>
-    <figcaption class="text-center text-footnote text-ink-muted">{{ t('followLink.qrHint') }}</figcaption>
+    <figcaption class="text-center text-footnote text-ink-muted">
+      {{ t('followLink.qrHint') }}
+    </figcaption>
   </figure>
 </template>
 

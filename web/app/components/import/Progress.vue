@@ -9,7 +9,12 @@ const share = computed(() => (props.total ? Math.min(1, props.done / props.total
 
 <template>
   <section class="flex flex-col gap-sm">
-    <p class="figures text-caption text-ink" :data-testid="`${testid}.label`">{{ label }}</p>
+    <p
+      class="figures text-caption text-ink"
+      :data-testid="`${testid}.label`"
+    >
+      {{ label }}
+    </p>
     <div
       class="track h-(--stroke-focus) overflow-hidden rounded-pill bg-fill-strong"
       role="progressbar"
@@ -19,9 +24,14 @@ const share = computed(() => (props.total ? Math.min(1, props.done / props.total
       :aria-valuenow="done"
       :data-testid="testid"
     >
-      <span class="fill block h-full rounded-pill bg-accent" :style="{ transform: `scaleX(${share})` }" />
+      <span
+        class="fill block h-full rounded-pill bg-accent"
+        :style="{ transform: `scaleX(${share})` }"
+      />
     </div>
-    <p class="text-footnote text-ink-faint">{{ hint }}</p>
+    <p class="text-footnote text-ink-faint">
+      {{ hint }}
+    </p>
   </section>
 </template>
 

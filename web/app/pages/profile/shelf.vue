@@ -91,10 +91,22 @@ function back() {
 </script>
 
 <template>
-  <div class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink" data-testid="shelf">
-    <UiTopBar :title="t('shelf.title')" :back-label="t('shelf.back')" back-testid="shelf.back" @back="back">
+  <div
+    class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink"
+    data-testid="shelf"
+  >
+    <UiTopBar
+      :title="t('shelf.title')"
+      :back-label="t('shelf.back')"
+      back-testid="shelf.back"
+      @back="back"
+    >
       <template #trailing>
-        <span v-if="shelf.shelf && !empty" class="figures pr-xs text-meta text-ink-muted" data-testid="shelf.count">{{ countText }}</span>
+        <span
+          v-if="shelf.shelf && !empty"
+          class="figures pr-xs text-meta text-ink-muted"
+          data-testid="shelf.count"
+        >{{ countText }}</span>
       </template>
     </UiTopBar>
 
@@ -103,28 +115,77 @@ function back() {
         <!-- Regal's Stack starts with the top of the pile in the middle of its view. Its view reaches
              up behind the top bar, so the pile starts above the middle and fills the rest, and a
              Book taken out stands clear of the card about it at the bottom. -->
-        <div v-if="shelf.shelf && !empty && !noChunk" class="lift absolute inset-x-0 bottom-0">
-          <LazyShelfStage ref="stage" :year="year" :library="shelf.document" :class="ready && 'ready'" data-testid="shelf.stage" @ready="ready = true" />
+        <div
+          v-if="shelf.shelf && !empty && !noChunk"
+          class="lift absolute inset-x-0 bottom-0"
+        >
+          <LazyShelfStage
+            ref="stage"
+            :year="year"
+            :library="shelf.document"
+            :class="ready && 'ready'"
+            data-testid="shelf.stage"
+            @ready="ready = true"
+          />
         </div>
 
-        <div v-if="empty" class="absolute inset-0 flex flex-col justify-center pb-xxl" data-testid="shelf.emptyState">
-          <UiEmptyState screen="shelf" :title="t('shelf.empty.title')" :text="t('shelf.empty.text')" />
+        <div
+          v-if="empty"
+          class="absolute inset-0 flex flex-col justify-center pb-xxl"
+          data-testid="shelf.emptyState"
+        >
+          <UiEmptyState
+            screen="shelf"
+            :title="t('shelf.empty.title')"
+            :text="t('shelf.empty.text')"
+          />
         </div>
 
-        <div v-else-if="noChunk" class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
-          <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+        <div
+          v-else-if="noChunk"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+        >
+          <p
+            class="text-subhead text-ink-muted"
+            data-testid="shelf.noChunk"
+          >
             {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
           </p>
-          <UiButton v-if="updateOffered" tone="secondary" size="md" :disabled="recovering" data-testid="shelf.updateRetry" @click="updateAndRetry">
+          <UiButton
+            v-if="updateOffered"
+            tone="secondary"
+            size="md"
+            :disabled="recovering"
+            data-testid="shelf.updateRetry"
+            @click="updateAndRetry"
+          >
             {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
           </UiButton>
         </div>
 
-        <span v-if="!ready && !empty && !noChunk && !(shelf.loadError && !shelf.shelf)" class="sr-only" aria-live="polite" data-testid="shelf.loading">{{ t('shelf.loading') }}</span>
+        <span
+          v-if="!ready && !empty && !noChunk && !(shelf.loadError && !shelf.shelf)"
+          class="sr-only"
+          aria-live="polite"
+          data-testid="shelf.loading"
+        >{{ t('shelf.loading') }}</span>
 
-        <div v-if="shelf.loadError && !shelf.shelf" class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center" data-testid="shelf.error">
-          <p class="text-subhead text-ink-muted">{{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}</p>
-          <UiButton v-if="shelf.loadError !== 'offline'" tone="secondary" size="md" :disabled="shelf.loading" data-testid="shelf.retry" @click="shelf.load()">
+        <div
+          v-if="shelf.loadError && !shelf.shelf"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+          data-testid="shelf.error"
+        >
+          <p class="text-subhead text-ink-muted">
+            {{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}
+          </p>
+          <UiButton
+            v-if="shelf.loadError !== 'offline'"
+            tone="secondary"
+            size="md"
+            :disabled="shelf.loading"
+            data-testid="shelf.retry"
+            @click="shelf.load()"
+          >
             {{ shelf.loading ? t('shelf.loading') : t('shelf.retry') }}
           </UiButton>
         </div>

@@ -16,13 +16,31 @@ const { t } = useI18n()
 
 <template>
   <Transition name="top">
-    <header v-if="shown" class="pointer-events-none fixed inset-x-0 top-0 z-10" data-testid="reader.top">
-      <div class="top-fade absolute inset-x-0 top-0" aria-hidden="true" />
+    <header
+      v-if="shown"
+      class="pointer-events-none fixed inset-x-0 top-0 z-10"
+      data-testid="reader.top"
+    >
+      <div
+        class="top-fade absolute inset-x-0 top-0"
+        aria-hidden="true"
+      />
       <div class="bar-top safe-x relative mx-auto max-w-(--size-max-content)">
         <div class="flex h-(--size-touch) items-center gap-xs px-inset">
-          <UiRoundButton class="pointer-events-auto" icon="back" :label="t('reader.back')" data-testid="reader.back" @click="$emit('back')" />
-          <span class="w-(--size-touch) shrink-0" aria-hidden="true" />
-          <p class="book-title min-w-0 flex-1 truncate text-center text-callout">{{ info.title }}</p>
+          <UiRoundButton
+            class="pointer-events-auto"
+            icon="back"
+            :label="t('reader.back')"
+            data-testid="reader.back"
+            @click="$emit('back')"
+          />
+          <span
+            class="w-(--size-touch) shrink-0"
+            aria-hidden="true"
+          />
+          <p class="book-title min-w-0 flex-1 truncate text-center text-callout">
+            {{ info.title }}
+          </p>
           <UiRoundButton
             class="pointer-events-auto"
             :class="search === 'morph' && 'flying'"
@@ -32,7 +50,13 @@ const { t } = useI18n()
             data-testid="reader.search"
             @click="$emit('search')"
           />
-          <UiRoundButton class="pointer-events-auto" icon="contents" :label="t('reader.contents')" data-testid="reader.contents" @click="$emit('contents')" />
+          <UiRoundButton
+            class="pointer-events-auto"
+            icon="contents"
+            :label="t('reader.contents')"
+            data-testid="reader.contents"
+            @click="$emit('contents')"
+          />
         </div>
       </div>
     </header>
@@ -46,16 +70,37 @@ const { t } = useI18n()
       data-reader-morph="capsule"
       data-testid="reader.bottom"
     >
-      <div class="mx-auto max-w-(--size-max-content) px-ml pb-xs" data-reader-morph="item">
-        <p v-if="info.behind" class="flex items-center justify-between gap-sm pt-sm text-caption text-ink-muted">
+      <div
+        class="mx-auto max-w-(--size-max-content) px-ml pb-xs"
+        data-reader-morph="item"
+      >
+        <p
+          v-if="info.behind"
+          class="flex items-center justify-between gap-sm pt-sm text-caption text-ink-muted"
+        >
           <span>{{ t('reader.behind', { page: info.behind }) }}</span>
-          <button type="button" class="min-h-(--size-touch) font-medium text-accent-ink" data-testid="reader.setHere" @click="$emit('setHere')">
+          <button
+            type="button"
+            class="min-h-(--size-touch) font-medium text-accent-ink"
+            data-testid="reader.setHere"
+            @click="$emit('setHere')"
+          >
             {{ t('reader.setHere', { page: info.page !== null ? t('reader.pageOnly', { page: info.page }) : t('reader.percent', { percent: Math.round(info.fraction * 100) }) }) }}
           </button>
         </p>
-        <Scrub :fraction="info.fraction" :pages="info.pages" :saved="null" @scrub="$emit('scrub', $event)" />
+        <Scrub
+          :fraction="info.fraction"
+          :pages="info.pages"
+          :saved="null"
+          @scrub="$emit('scrub', $event)"
+        />
         <div class="flex items-center gap-sm">
-          <button type="button" class="min-w-0 flex-1 text-left" data-testid="reader.chapter" @click="$emit('contents')">
+          <button
+            type="button"
+            class="min-w-0 flex-1 text-left"
+            data-testid="reader.chapter"
+            @click="$emit('contents')"
+          >
             <span class="block truncate text-caption text-ink">{{ info.chapter ?? info.title }}</span>
             <span class="figures block truncate text-meta text-ink-faint">
               <template v-if="info.page !== null">{{ t('reader.page', { page: info.page, count: info.pages }) }}</template>
@@ -63,7 +108,11 @@ const { t } = useI18n()
               · {{ timeLeft(t, info.minutesChapter, 'chapter') }}
             </span>
           </button>
-          <UiRoundButton :label="t('reader.text')" data-testid="reader.type" @click="$emit('type')">
+          <UiRoundButton
+            :label="t('reader.text')"
+            data-testid="reader.type"
+            @click="$emit('type')"
+          >
             <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
           </UiRoundButton>
         </div>

@@ -53,12 +53,34 @@ const reach = computed(
 
 <template>
   <!-- A column as tall as the cover, the pair of icons in the middle, a small gap (4 px) apart; each icon's 44 px box reaches outward from the midpoint between them. -->
-  <div v-if="wants || likes" class="flex w-(--size-target) shrink-0 flex-col items-center justify-center" :class="[height, reach, pair && 'gap-y-xs']" data-testid="rowActions">
-    <div v-if="book" class="flex" :class="pair && '[--hit-up:var(--reach)] [--hit-down:calc(var(--spacing-xs)_/_2)]'">
-      <FriendsWantToReadButton :book="book" :testid="wantTestid" />
+  <div
+    v-if="wants || likes"
+    class="flex w-(--size-target) shrink-0 flex-col items-center justify-center"
+    :class="[height, reach, pair && 'gap-y-xs']"
+    data-testid="rowActions"
+  >
+    <div
+      v-if="book"
+      class="flex"
+      :class="pair && '[--hit-up:var(--reach)] [--hit-down:calc(var(--spacing-xs)_/_2)]'"
+    >
+      <FriendsWantToReadButton
+        :book="book"
+        :testid="wantTestid"
+      />
     </div>
-    <div v-if="like" class="flex" :class="pair && '[--hit-up:calc(var(--spacing-xs)_/_2)] [--hit-down:var(--reach)]'">
-      <FriendsLikes :row="like" :name="name" :owner="owner" :title="title" :testid="likeTestid" />
+    <div
+      v-if="like"
+      class="flex"
+      :class="pair && '[--hit-up:calc(var(--spacing-xs)_/_2)] [--hit-down:var(--reach)]'"
+    >
+      <FriendsLikes
+        :row="like"
+        :name="name"
+        :owner="owner"
+        :title="title"
+        :testid="likeTestid"
+      />
     </div>
   </div>
 </template>

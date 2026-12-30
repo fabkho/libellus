@@ -63,14 +63,28 @@ async function changeEmail() {
 <template>
   <AuthFrame screen="verify">
     <div class="flex flex-col gap-sm">
-      <h1 class="eyebrow" data-testid="verify.title">{{ t('verify.title') }}</h1>
-      <p class="text-subhead text-ink-muted" data-testid="verify.sentTo">
+      <h1
+        class="eyebrow"
+        data-testid="verify.title"
+      >
+        {{ t('verify.title') }}
+      </h1>
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="verify.sentTo"
+      >
         {{ t('verify.sentTo', { email: session.pending?.email ?? '' }) }}
       </p>
     </div>
 
-    <form class="flex flex-col gap-sm" @submit.prevent="submit">
-      <label for="verify-code" class="text-footnote text-ink-faint">{{ t('verify.codeLabel') }}</label>
+    <form
+      class="flex flex-col gap-sm"
+      @submit.prevent="submit"
+    >
+      <label
+        for="verify-code"
+        class="text-footnote text-ink-faint"
+      >{{ t('verify.codeLabel') }}</label>
 
       <CodeInput
         id="verify-code"
@@ -81,7 +95,13 @@ async function changeEmail() {
         data-testid="verify.code"
       />
 
-      <p v-if="failure" id="verify-error" class="text-footnote text-error" role="alert" data-testid="verify.error">
+      <p
+        v-if="failure"
+        id="verify-error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="verify.error"
+      >
         {{ failure }}
       </p>
     </form>

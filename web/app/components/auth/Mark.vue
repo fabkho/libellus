@@ -27,19 +27,47 @@ const id = useId()
     focusable="false"
   >
     <defs>
-      <radialGradient :id="`${id}-halo`" cx="50" cy="50" r="46" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="var(--color-lamp-glow)" />
-        <stop offset="0.45" stop-color="var(--color-lamp-glow)" stop-opacity="0.3" />
-        <stop offset="1" stop-color="var(--color-lamp-glow)" stop-opacity="0" />
+      <radialGradient
+        :id="`${id}-halo`"
+        cx="50"
+        cy="50"
+        r="46"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop
+          offset="0"
+          stop-color="var(--color-lamp-glow)"
+        />
+        <stop
+          offset="0.45"
+          stop-color="var(--color-lamp-glow)"
+          stop-opacity="0.3"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--color-lamp-glow)"
+          stop-opacity="0"
+        />
       </radialGradient>
       <!-- The lamp rises from behind the pages: the sky is everything above their edge. -->
       <clipPath :id="`${id}-sky`">
         <path d="M0 0H100V58H90C74 52 58 54 50 66C42 54 26 52 10 58H0Z" />
       </clipPath>
     </defs>
-    <rect class="halo" x="6" y="22" width="88" height="72" :fill="`url(#${id}-halo)`" />
+    <rect
+      class="halo"
+      x="6"
+      y="22"
+      width="88"
+      height="72"
+      :fill="`url(#${id}-halo)`"
+    />
     <g :clip-path="`url(#${id}-sky)`">
-      <path class="lamp" fill="var(--color-accent)" d="M50 36.5A18.5 18.5 0 1 1 50 73.5A18.5 18.5 0 1 1 50 36.5Z" />
+      <path
+        class="lamp"
+        fill="var(--color-accent)"
+        d="M50 36.5A18.5 18.5 0 1 1 50 73.5A18.5 18.5 0 1 1 50 36.5Z"
+      />
     </g>
     <path
       class="pages"

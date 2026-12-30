@@ -33,8 +33,13 @@ watch(
 </script>
 
 <template>
-  <section class="relative px-ml pt-xl" data-testid="book.collections">
-    <h2 class="eyebrow mb-ms">{{ t('collections.title') }}</h2>
+  <section
+    class="relative px-ml pt-xl"
+    data-testid="book.collections"
+  >
+    <h2 class="eyebrow mb-ms">
+      {{ t('collections.title') }}
+    </h2>
     <div class="flex flex-wrap gap-sm">
       <NuxtLink
         v-for="collection in chips"
@@ -53,8 +58,19 @@ watch(
         data-testid="book.addToCollection"
         @click="collections.openPicker(book, entry, bookKey)"
       >
-        <template v-if="!pickOffline"><UiIcon name="plus" :size="14" bold />{{ t('collections.addTo') }}</template>
-        <template v-else><UiIcon name="offline" :size="14" />{{ t('common.offline') }}</template>
+        <template v-if="!pickOffline">
+          <UiIcon
+            name="plus"
+            :size="14"
+            bold
+          />{{ t('collections.addTo') }}
+        </template>
+        <template v-else>
+          <UiIcon
+            name="offline"
+            :size="14"
+          />{{ t('common.offline') }}
+        </template>
       </button>
     </div>
     <CollectionsPickerSheet />

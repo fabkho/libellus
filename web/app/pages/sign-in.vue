@@ -44,9 +44,19 @@ async function submit() {
 
 <template>
   <AuthFrame screen="signIn">
-    <h1 class="eyebrow" data-testid="signIn.title">{{ t('signIn.title') }}</h1>
+    <h1
+      class="eyebrow"
+      data-testid="signIn.title"
+    >
+      {{ t('signIn.title') }}
+    </h1>
 
-    <p v-if="deleted" class="rounded-md bg-fill p-md text-center text-caption text-ink-muted" role="status" data-testid="signIn.deleted">
+    <p
+      v-if="deleted"
+      class="rounded-md bg-fill p-md text-center text-caption text-ink-muted"
+      role="status"
+      data-testid="signIn.deleted"
+    >
       {{ t('signIn.accountDeleted') }}
     </p>
 
@@ -58,7 +68,11 @@ async function submit() {
       {{ configProblem }}
     </p>
 
-    <form v-else class="flex flex-col gap-md" @submit.prevent="submit">
+    <form
+      v-else
+      class="flex flex-col gap-md"
+      @submit.prevent="submit"
+    >
       <UiField
         id="sign-in-email"
         v-model="email"
@@ -77,12 +91,21 @@ async function submit() {
         data-testid="signIn.email"
       />
 
-      <UiButton type="submit" block :disabled="session.busy || waitSeconds > 0" data-testid="signIn.submit">
+      <UiButton
+        type="submit"
+        block
+        :disabled="session.busy || waitSeconds > 0"
+        data-testid="signIn.submit"
+      >
         <span class="tabular-nums">{{ waitSeconds > 0 ? t('signIn.submitIn', { seconds: waitSeconds }) : t('signIn.submit') }}</span>
       </UiButton>
 
       <p class="text-center text-caption text-balance text-ink-faint">
-        <UiIcon name="mail" :size="16" class="mr-xs inline-block align-text-bottom" />
+        <UiIcon
+          name="mail"
+          :size="16"
+          class="mr-xs inline-block align-text-bottom"
+        />
         {{ t('signIn.intro') }}
       </p>
     </form>

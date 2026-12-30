@@ -41,11 +41,27 @@ const error = computed(() => (social.errors.unblock && social.errors.unblock !==
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('blocked.title')" testid="blocked">
-    <div ref="body" class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="sr-only" role="status" data-testid="blocked.status">{{ said }}</p>
+  <UiSheet
+    v-model:open="open"
+    :title="t('blocked.title')"
+    testid="blocked"
+  >
+    <div
+      ref="body"
+      class="flex flex-col gap-md pt-xs pb-lg"
+    >
+      <p
+        class="sr-only"
+        role="status"
+        data-testid="blocked.status"
+      >
+        {{ said }}
+      </p>
       <UiRowGroup v-if="social.blocked?.length">
-        <UiListMotion still tag="ul">
+        <UiListMotion
+          still
+          tag="ul"
+        >
           <li
             v-for="member in social.blocked"
             :key="member.id"
@@ -68,8 +84,22 @@ const error = computed(() => (social.errors.unblock && social.errors.unblock !==
           </li>
         </UiListMotion>
       </UiRowGroup>
-      <p v-else-if="social.blocked" tabindex="-1" class="py-md text-center text-subhead text-ink-muted" data-testid="blocked.empty">{{ t('blocked.empty') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="blocked.error">{{ error }}</p>
+      <p
+        v-else-if="social.blocked"
+        tabindex="-1"
+        class="py-md text-center text-subhead text-ink-muted"
+        data-testid="blocked.empty"
+      >
+        {{ t('blocked.empty') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="blocked.error"
+      >
+        {{ error }}
+      </p>
     </div>
   </UiSheet>
 </template>

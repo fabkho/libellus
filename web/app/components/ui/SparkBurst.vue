@@ -185,7 +185,12 @@ defineExpose({ spark })
 
 <template>
   <Teleport to="body">
-    <canvas v-if="showing" ref="canvas" class="spark-burst" aria-hidden="true" />
+    <canvas
+      v-if="showing"
+      ref="canvas"
+      class="spark-burst"
+      aria-hidden="true"
+    />
   </Teleport>
 </template>
 

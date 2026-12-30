@@ -71,8 +71,16 @@ function afterPaint(run: () => void): () => void {
 
 <template>
   <main class="relative flex min-h-dvh flex-col overflow-hidden">
-    <div class="wall" aria-hidden="true">
-      <span v-for="(book, i) in WALL" :key="book.cover" class="spine" :style="{ background: `var(--color-cloth${book.cloth})` }">
+    <div
+      class="wall"
+      aria-hidden="true"
+    >
+      <span
+        v-for="(book, i) in WALL"
+        :key="book.cover"
+        class="spine"
+        :style="{ background: `var(--color-cloth${book.cloth})` }"
+      >
         <span class="rule" />
         <AuthWallCover
           v-if="covers && i < WALL_COVER_COUNT && !failed.has(i)"
@@ -81,17 +89,28 @@ function afterPaint(run: () => void): () => void {
         />
       </span>
     </div>
-    <div class="veil" aria-hidden="true" />
+    <div
+      class="veil"
+      aria-hidden="true"
+    />
 
     <div class="screen-inset relative flex flex-1 flex-col">
       <div class="mx-auto flex w-full max-w-(--size-max-content) flex-1 flex-col px-sm">
         <div class="lead" />
         <div class="text-center">
-          <AuthMark class="mb-xs" :data-testid="`${screen}.mark`" />
-          <p class="font-serif text-wordmark font-regular lowercase italic" :data-testid="`${screen}.brand`">
+          <AuthMark
+            class="mb-xs"
+            :data-testid="`${screen}.mark`"
+          />
+          <p
+            class="font-serif text-wordmark font-regular lowercase italic"
+            :data-testid="`${screen}.brand`"
+          >
             {{ t('app.name') }}
           </p>
-          <p class="mt-ms text-body text-ink-muted">{{ t('app.tagline') }}</p>
+          <p class="mt-ms text-body text-ink-muted">
+            {{ t('app.tagline') }}
+          </p>
         </div>
 
         <div class="mt-xxl flex flex-col gap-md">

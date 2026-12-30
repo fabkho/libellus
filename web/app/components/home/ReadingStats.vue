@@ -40,13 +40,29 @@ const animateFirst = !items.value.length
     :aria-label="t('home.stats.label')"
     data-testid="home.stats"
   >
-    <li v-for="({ kind, count }, index) in items" :key="kind" :data-stat="kind" :style="{ '--stat-index': index }" data-page-reveal-item>
-      <i18n-t :keypath="`home.stats.${kind}`" :plural="count" scope="global">
-        <template #number><span class="figures tabular-nums text-ink">{{ numberFormat(locale).format(count) }}</span></template>
+    <li
+      v-for="({ kind, count }, index) in items"
+      :key="kind"
+      :data-stat="kind"
+      :style="{ '--stat-index': index }"
+      data-page-reveal-item
+    >
+      <i18n-t
+        :keypath="`home.stats.${kind}`"
+        :plural="count"
+        scope="global"
+      >
+        <template #number>
+          <span class="figures tabular-nums text-ink">{{ numberFormat(locale).format(count) }}</span>
+        </template>
       </i18n-t>
     </li>
   </TransitionGroup>
-  <div v-else class="h-(--text-footnote--line-height)" aria-hidden="true" />
+  <div
+    v-else
+    class="h-(--text-footnote--line-height)"
+    aria-hidden="true"
+  />
 </template>
 
 <style scoped>

@@ -96,46 +96,134 @@ function updateProgress() {
 </script>
 
 <template>
-  <div v-if="book" class="relative px-ml" :class="[{ 'fade-in': arriving }, frame === 'sheet' && 'sheet-card sheet-reading-card']" data-testid="book.actions">
+  <div
+    v-if="book"
+    class="relative px-ml"
+    :class="[{ 'fade-in': arriving }, frame === 'sheet' && 'sheet-card sheet-reading-card']"
+    data-testid="book.actions"
+  >
     <!-- The Book's state (D's status line), then the one action it asks for. -->
     <p
       v-if="entry"
       class="mt-ms mb-md flex min-h-(--size-star) flex-wrap items-center justify-center gap-sm text-caption"
       data-testid="book.state"
     >
-      <span v-if="entry.status === 'reading'" class="lamp" aria-hidden="true" />
-      <UiStars v-if="entry.status === 'finished' && latest?.rating" :quarters="latest.rating" size="md" data-testid="book.rating" />
-      <UiIcon v-if="notFinished" name="slash" :size="14" class="text-ink-faint" />
+      <span
+        v-if="entry.status === 'reading'"
+        class="lamp"
+        aria-hidden="true"
+      />
+      <UiStars
+        v-if="entry.status === 'finished' && latest?.rating"
+        :quarters="latest.rating"
+        size="md"
+        data-testid="book.rating"
+      />
+      <UiIcon
+        v-if="notFinished"
+        name="slash"
+        :size="14"
+        class="text-ink-faint"
+      />
       <span data-testid="book.status">{{ notFinished ? t('status.notFinished') : t(`status.${entry.status}`) }}</span>
-      <span class="dot text-ink-ghost" aria-hidden="true" />
-      <span class="figures text-meta text-ink-faint" data-testid="book.since">{{ since }}</span>
+      <span
+        class="dot text-ink-ghost"
+        aria-hidden="true"
+      />
+      <span
+        class="figures text-meta text-ink-faint"
+        data-testid="book.since"
+      >{{ since }}</span>
     </p>
-    <p v-else class="mt-ms mb-md text-center text-caption text-ink-faint" data-testid="book.notInLibrary">
+    <p
+      v-else
+      class="mt-ms mb-md text-center text-caption text-ink-faint"
+      data-testid="book.notInLibrary"
+    >
       {{ t('book.notInLibrary') }}
     </p>
-    <BookProgress v-if="entry?.status === 'reading'" :entry="entry" :view="view" />
+    <BookProgress
+      v-if="entry?.status === 'reading'"
+      :entry="entry"
+      :view="view"
+    />
 
-    <UiButton v-if="!entry" block :offline="addOffline" data-testid="book.add" @click="add">
-      <UiIcon name="plus" :size="18" bold />{{ t('book.add') }}
+    <UiButton
+      v-if="!entry"
+      block
+      :offline="addOffline"
+      data-testid="book.add"
+      @click="add"
+    >
+      <UiIcon
+        name="plus"
+        :size="18"
+        bold
+      />{{ t('book.add') }}
     </UiButton>
     <!-- With the ebook here, reading it is the action; Start reading or Update progress steps back under it. -->
     <template v-else-if="ebook && (entry.status === 'want_to_read' || entry.status === 'reading')">
-      <UiButton block data-testid="book.read" @click="readNow">
-        <UiIcon name="read" :size="18" />{{ t('book.read') }}
+      <UiButton
+        block
+        data-testid="book.read"
+        @click="readNow"
+      >
+        <UiIcon
+          name="read"
+          :size="18"
+        />{{ t('book.read') }}
       </UiButton>
-      <UiButton v-if="entry.status === 'want_to_read'" class="mt-sm" tone="quiet" block data-testid="book.start" @click="start">
-        <UiIcon name="arrow" :size="18" />{{ t('book.start') }}
+      <UiButton
+        v-if="entry.status === 'want_to_read'"
+        class="mt-sm"
+        tone="quiet"
+        block
+        data-testid="book.start"
+        @click="start"
+      >
+        <UiIcon
+          name="arrow"
+          :size="18"
+        />{{ t('book.start') }}
       </UiButton>
-      <UiButton v-else class="mt-sm" tone="quiet" block data-testid="book.updateProgress" @click="updateProgress">
-        <UiIcon name="bookmark" :size="18" />{{ t('book.progress.update') }}
+      <UiButton
+        v-else
+        class="mt-sm"
+        tone="quiet"
+        block
+        data-testid="book.updateProgress"
+        @click="updateProgress"
+      >
+        <UiIcon
+          name="bookmark"
+          :size="18"
+        />{{ t('book.progress.update') }}
       </UiButton>
     </template>
-    <UiButton v-else-if="entry.status === 'want_to_read'" block data-testid="book.start" @click="start">
-      <UiIcon name="arrow" :size="18" bold />{{ t('book.start') }}
+    <UiButton
+      v-else-if="entry.status === 'want_to_read'"
+      block
+      data-testid="book.start"
+      @click="start"
+    >
+      <UiIcon
+        name="arrow"
+        :size="18"
+        bold
+      />{{ t('book.start') }}
     </UiButton>
     <!-- Being read: moving the bookmark is the action. Finish and DNF wait in its sheet. -->
-    <UiButton v-else-if="entry.status === 'reading'" block data-testid="book.updateProgress" @click="updateProgress">
-      <UiIcon name="bookmark" :size="18" bold />{{ t('book.progress.update') }}
+    <UiButton
+      v-else-if="entry.status === 'reading'"
+      block
+      data-testid="book.updateProgress"
+      @click="updateProgress"
+    >
+      <UiIcon
+        name="bookmark"
+        :size="18"
+        bold
+      />{{ t('book.progress.update') }}
     </UiButton>
     <!-- Closed: the next read starts a new session; the earlier ones stay. Alone in its state (Read now is only on Want to read and Reading), so it is the filled one. -->
     <UiButton
@@ -144,21 +232,56 @@ function updateProgress() {
       :data-testid="notFinished ? 'book.startAgain' : 'book.readAgain'"
       @click="start"
     >
-      <UiIcon name="repeat" :size="18" />{{ notFinished ? t('book.startAgain') : t('book.readAgain') }}
+      <UiIcon
+        name="repeat"
+        :size="18"
+      />{{ notFinished ? t('book.startAgain') : t('book.readAgain') }}
     </UiButton>
     <!-- Its ebook on this device, when one is linked (#131); a finished or abandoned Book opens in the reader from here. -->
-    <BookEbook v-if="entry" :entry="entry" :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'" @read="readNow" />
+    <BookEbook
+      v-if="entry"
+      :entry="entry"
+      :read="Boolean(ebook) && entry.status !== 'want_to_read' && entry.status !== 'reading'"
+      @read="readNow"
+    />
     <!-- The reader's code could not be brought in (docs/perf/bundle.md F6): say so, where a tap used to do nothing. -->
-    <p v-if="readFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.readFailed">{{ t('book.readFailed') }}</p>
-    <UiButton v-if="readFailed && updateOffered" class="mt-sm" tone="secondary" size="md" :disabled="recovering" data-testid="book.readFailedUpdate" @click="emit('updateAndRetry')">
+    <p
+      v-if="readFailed"
+      class="mt-sm text-center text-caption text-error"
+      role="alert"
+      data-testid="book.readFailed"
+    >
+      {{ t('book.readFailed') }}
+    </p>
+    <UiButton
+      v-if="readFailed && updateOffered"
+      class="mt-sm"
+      tone="secondary"
+      size="md"
+      :disabled="recovering"
+      data-testid="book.readFailedUpdate"
+      @click="emit('updateAndRetry')"
+    >
       {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
     </UiButton>
   </div>
   <!-- Her state and the one action it asks for come with the Book: in the shape of the commonest (a Book not in her Library:
        its line and a full-width button), so the page under them does not move when they do. -->
-  <div v-else-if="loading" class="relative px-ml" :class="frame === 'sheet' && 'sheet-card sheet-reading-card'" aria-hidden="true" data-testid="book.actionsLoading">
-    <span class="line caption-line mt-ms mb-md mx-auto w-1/3"><span class="skeleton wave w-full" :style="{ '--wave': 0.4 }" /></span>
-    <span class="skeleton wave block h-(--size-button) w-full rounded-pill" :style="{ '--wave': 0.5 }" />
+  <div
+    v-else-if="loading"
+    class="relative px-ml"
+    :class="frame === 'sheet' && 'sheet-card sheet-reading-card'"
+    aria-hidden="true"
+    data-testid="book.actionsLoading"
+  >
+    <span class="line caption-line mt-ms mb-md mx-auto w-1/3"><span
+      class="skeleton wave w-full"
+      :style="{ '--wave': 0.4 }"
+    /></span>
+    <span
+      class="skeleton wave block h-(--size-button) w-full rounded-pill"
+      :style="{ '--wave': 0.5 }"
+    />
   </div>
 </template>
 

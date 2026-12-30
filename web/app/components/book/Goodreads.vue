@@ -45,16 +45,37 @@ const average = computed(() =>
 
 <template>
   <Transition name="book-detail">
-    <div v-if="rating" data-testid="book.goodreads">
+    <div
+      v-if="rating"
+      data-testid="book.goodreads"
+    >
       <p class="figures flex flex-wrap items-center justify-center gap-x-sm pt-ms text-meta text-ink-faint">
-        <span class="text-ink-muted" :aria-label="t('book.goodreads.ratingLabel', { rating: average })" data-testid="book.goodreadsRating">
-          {{ average }}<span class="star text-star" aria-hidden="true">★</span>
+        <span
+          class="text-ink-muted"
+          :aria-label="t('book.goodreads.ratingLabel', { rating: average })"
+          data-testid="book.goodreadsRating"
+        >
+          {{ average }}<span
+            class="star text-star"
+            aria-hidden="true"
+          >★</span>
         </span>
-        <template v-for="(count, i) in counts" :key="count.testid">
-          <span class="dot text-ink-ghost" aria-hidden="true" />
+        <template
+          v-for="(count, i) in counts"
+          :key="count.testid"
+        >
+          <span
+            class="dot text-ink-ghost"
+            aria-hidden="true"
+          />
           <span :data-testid="count.testid">
             {{ count.text }}
-            <i18n-t v-if="i === counts.length - 1" keypath="book.goodreads.on" tag="span" scope="global">
+            <i18n-t
+              v-if="i === counts.length - 1"
+              keypath="book.goodreads.on"
+              tag="span"
+              scope="global"
+            >
               <template #goodreads>
                 <a
                   :href="goodreadsUrl(rating.goodreadsId)"

@@ -40,14 +40,43 @@ function start() {
 </script>
 
 <template>
-  <UiSheet :open="ready && open" :title="shown?.book.title ?? ''" testid="homeTogetherMenu" @update:open="open = $event">
+  <UiSheet
+    :open="ready && open"
+    :title="shown?.book.title ?? ''"
+    testid="homeTogetherMenu"
+    @update:open="open = $event"
+  >
     <div class="pt-xs pb-sm">
       <UiRowGroup>
-        <UiRow v-if="read" :to="roomPath(read.id)" icon="chat" :label="t('together.entry.openRoom')" chevron data-testid="homeTogetherMenu.open" @click="open = false" />
-        <UiRow v-else as="button" icon="chat" :label="t('together.entry.start')" aria-haspopup="dialog" data-testid="homeTogetherMenu.start" @click="start" />
+        <UiRow
+          v-if="read"
+          :to="roomPath(read.id)"
+          icon="chat"
+          :label="t('together.entry.openRoom')"
+          chevron
+          data-testid="homeTogetherMenu.open"
+          @click="open = false"
+        />
+        <UiRow
+          v-else
+          as="button"
+          icon="chat"
+          :label="t('together.entry.start')"
+          aria-haspopup="dialog"
+          data-testid="homeTogetherMenu.start"
+          @click="start"
+        />
       </UiRowGroup>
-      <p v-if="!read" class="mt-ms px-xs text-caption text-ink-faint">{{ t('together.entry.hint') }}</p>
+      <p
+        v-if="!read"
+        class="mt-ms px-xs text-caption text-ink-faint"
+      >
+        {{ t('together.entry.hint') }}
+      </p>
     </div>
   </UiSheet>
-  <TogetherSetupSheet v-model:open="setupOpen" :entry="shown" />
+  <TogetherSetupSheet
+    v-model:open="setupOpen"
+    :entry="shown"
+  />
 </template>
