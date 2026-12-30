@@ -145,12 +145,6 @@ const {
   active: () => sheetOpen.value,
 })
 
-/** Only one title is on stage at a time: the compact bar's when compact, the hero's at rest. */
-let compactPrimed = false
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void> }
-}
-
 /** Clear mirrors of the two controls around a sheet-centred title, so long titles truncate before either pill. */
 function measureHeaderTitle() {
   const header = headerEl.value
@@ -179,22 +173,6 @@ const surfaceStyle = computed(() => {
   }
 })
 
-/** Morph the hero title into the compact bar through the browser's View Transition API, where available. */
-function morphHeaderTitle() {
-  if (!compactPrimed || !props.open || !sheetOpen.value || typeof document === 'undefined') return
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-  const doc = document as ViewTransitionDocument
-  if (typeof doc.startViewTransition !== 'function') return
-  measureHeaderTitle()
-  try {
-    const transition = doc.startViewTransition(async () => {
-      await nextTick()
-    })
-    void transition.finished.catch(() => undefined)
-  } catch {}
-}
-watch(compactHeader, morphHeaderTitle, { flush: 'sync' })
-
 function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
   bodyEl.value = elements.body
   headerEl.value = elements.header
@@ -202,7 +180,6 @@ function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTML
   void nextTick(() => {
     evaluateCompact()
     measureHeaderTitle()
-    compactPrimed = true
   })
 }
 
@@ -348,6 +325,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 /* Keep the standard fixed controls in their sibling, but float them above
    the scrolling artwork. No new hit plane over the hero. */
 [data-testid='book.sheet.header'] {
+  --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -364,11 +342,13 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
    the blur down past the bar into the scrolling content. The header keeps only
    its own controls' glass faces and the truncated title. */
 [data-testid='book.sheet.header'][data-compact] {
-  --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
   background: transparent;
   box-shadow: none;
 }
-[data-testid='book.sheet.header'][data-compact]::before {
+/* The veil is always there at rest and only fades in once the hero title has
+   left, so compact toggles cleanly in either direction and a quick reversal
+   reverses the fade from its current value. */
+[data-testid='book.sheet.header']::before {
   position: absolute;
   inset: 0 0 calc(-1 * var(--spacing-lg));
   z-index: -1;
@@ -377,8 +357,14 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   backdrop-filter: blur(var(--blur-chrome));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-standard) var(--duration-instant);
   content: '';
   pointer-events: none;
+}
+[data-testid='book.sheet.header'][data-compact]::before {
+  opacity: 1;
+  transition-delay: 0ms;
 }
 [data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
   display: none;
@@ -432,29 +418,23 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   font-weight: var(--font-weight-medium);
   line-height: var(--text-callout--line-height);
   letter-spacing: var(--text-book-title--letter-spacing);
-  transform: translate(-50%, -50%);
-  transition: opacity var(--duration-standard) var(--ease-standard);
+  transform: translate(-50%, calc(-50% + var(--spacing-xs)));
+  transition:
+    opacity var(--duration-instant) var(--ease-standard),
+    transform var(--duration-instant) var(--ease-standard);
 }
 [data-testid='book.sheet.header']:not([data-compact]) h2 {
   opacity: 0;
 }
+/* The title waits for the veil to cover the hero title, then fades and
+   settles in. Leaving, the title clears while the veil still hides the
+   returning hero title, and only then does the veil fade away. */
 [data-testid='book.sheet.header'][data-compact] h2 {
   opacity: 1;
-}
-/* The hero title leaves the hero and becomes the compact bar title through
-   the browser's View Transition API; only the title on stage owns the name. */
-[data-testid='book.sheet.header'][data-compact] h2,
-section.sheet[data-testid='book.sheet']:not([data-compact]) .sheet-hero-title {
-  view-transition-name: book-title;
-}
-::view-transition-group(book-title) {
-  animation-duration: var(--duration-standard);
-  animation-timing-function: var(--ease-sheet);
-}
-::view-transition-old(book-title),
-::view-transition-new(book-title) {
-  height: 100%;
-  object-fit: contain;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity var(--duration-exit) var(--ease-standard) var(--duration-instant),
+    transform var(--duration-exit) var(--ease-standard) var(--duration-instant);
 }
 .book-sheet-surface {
   --book-card-fill: var(--color-surface-raised);
@@ -523,7 +503,7 @@ section.sheet[data-testid='book.sheet']:not([data-compact]) .sheet-hero-title {
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
 @media (prefers-reduced-transparency: reduce) {
-  [data-testid='book.sheet.header'][data-compact]::before {
+  [data-testid='book.sheet.header']::before {
     background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -531,7 +511,10 @@ section.sheet[data-testid='book.sheet']:not([data-compact]) .sheet-hero-title {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-testid='book.sheet.header'],
-  [data-testid='book.sheet.header'] h2 {
+  [data-testid='book.sheet.header']::before,
+  [data-testid='book.sheet.header'][data-compact]::before,
+  [data-testid='book.sheet.header'] h2,
+  [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
   }
 }
