@@ -437,7 +437,7 @@ jobs:
           NUXT_PUBLIC_REGAL_LIBRARY_SRC: ${{ vars.REGAL_LIBRARY_SRC || 'https://regal.example/v2/library.json' }}
         run: pnpm install --frozen-lockfile && pnpm check:sfc && pnpm build
 
-      - name: Lint (ESLint: TypeScript, Vue, JS)
+      - name: 'Lint (ESLint: TypeScript, Vue, JS)'
         if: ${{ !cancelled() && needs.changes.outputs.web == 'true' }}
         working-directory: web
         run: pnpm install --frozen-lockfile && pnpm lint
