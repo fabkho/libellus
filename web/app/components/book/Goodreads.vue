@@ -23,7 +23,7 @@ const rating = useAfterMotion(() => {
 })
 
 // After the page has rendered, so the line never holds the page up.
-onMounted(() => watch(() => goodreadsKey(props.book), () => void goodreads.load(props.book), { immediate: true }))
+if (!useBookPeek()) onMounted(() => watch(() => goodreadsKey(props.book), () => void goodreads.load(props.book), { immediate: true }))
 
 const compact = computed(() => numberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }))
 /** "138K ratings", then "6.1K reviews" when Goodreads said; the last one ends "on Goodreads". */

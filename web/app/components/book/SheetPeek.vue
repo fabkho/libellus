@@ -1,100 +1,155 @@
 <script setup lang="ts">
-// A lightweight adjacent Book card shown at the viewport edge behind the active Book sheet (docs/MOTION.md, Book sheet pager): the same cover-light surface and hero cover/title, no body, no actions and no focus. The full Book body swaps in when a swipe commits.
-import { computed, watch } from 'vue'
+// Keep the jacket warm at the edge. Once the drag picks a direction, render the
+// same first screen as the live sheet, without a second detail controller.
 import { useBookStore } from '~/stores/book'
+import { useEbooksStore } from '~/stores/ebooks'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { previewOf } from '~/utils/bookPreview'
 import { sheetLightOf, sheetPoolOf } from '~/utils/bookSheetCompact'
 import { clothOf } from '#layers/ui/app/utils/cloth'
-import { coverImage, type CoverBook } from '~/utils/coverRef'
+import { coverImage } from '~/utils/coverRef'
 
-const props = defineProps<{ bookKey: string }>()
-
+const props = defineProps<{ bookKey: string; revealed: boolean }>()
+provideBookPeek()
+const { t } = useI18n()
+const online = useOnline()
 const books = useBookStore()
 const library = useLibraryStore()
 const search = useSearchStore()
+const ebooks = useEbooksStore()
 const coverHosts = { ...useCoverHosts(), proxy: false }
-
-type PeekBook = CoverBook & {
-  title: string
-  authors?: readonly string[]
-  coverThumbhash?: string | null
-  coverColors?: { dominant?: string | null, secondary?: string | null } | null
-}
-
-const light = computed(() => {
-  const book = info.value
-  if (!book) return null
-  const cloth = book.coverUrl ? null : `var(--color-cloth${clothOf(book.title)})`
-  return sheetLightOf(book.coverUrl ? (book.coverColors ?? null) : null, cloth)
-})
-
-const info = computed<PeekBook | null>(() => {
-  const key = props.bookKey
-  const entry = library.entryByKey.get(key)
-  if (entry?.book) return entry.book as PeekBook
-  const page = books.page(key)
-  if (page?.book) return page.book as PeekBook
-  const hit = [...search.own, ...search.others].find((candidate) => candidate.key === key)
-  if (hit?.book) return hit.book as PeekBook
-  const preview = previewOf(key)
-  return preview ? preview : null
-})
-
-watch(
-  () => props.bookKey,
-  (key) => {
-    if (key && !info.value) void books.load(key).catch(() => undefined)
-  },
-  { immediate: true },
-)
-
-const cover = computed(() => coverImage(info.value, 'xl', coverHosts))
+const page = computed(() => books.page(props.bookKey))
+const entry = computed(() => library.entryByKey.get(props.bookKey) ?? page.value?.entry ?? null)
+const book = computed(() => entry.value?.book ?? page.value?.book ?? search.seenBook(props.bookKey))
+const preview = computed(() => book.value ? null : previewOf(props.bookKey))
+const hero = computed(() => book.value ?? preview.value)
+const catalogueId = computed(() => book.value && 'id' in book.value ? book.value.id : null)
+const identity = computed(() => book.value?.isbn13 ?? catalogueId.value ?? preview.value?.identity ?? hero.value?.title)
+const fallback = ref(false)
 const lightStyle = computed(() => {
-  const tones = light.value
-  if (!tones) return undefined
+  const info = hero.value
+  if (!info) return undefined
+  const light = sheetLightOf(fallback.value ? null : info.coverColors ?? null, `var(--color-cloth${clothOf(info.title)})`)
+  if (!light) return undefined
   return {
-    ...sheetPoolOf(tones),
-    '--book-sheet-jacket': tones.jacket,
-    '--book-sheet-light': tones.light,
-    '--book-sheet-jacket-quiet': tones.jacketQuiet,
-    '--book-sheet-light-quiet': tones.lightQuiet,
+    ...sheetPoolOf(light),
+    '--book-sheet-jacket': light.jacket,
+    '--book-sheet-light': light.light,
+    '--book-sheet-jacket-quiet': light.jacketQuiet,
+    '--book-sheet-light-quiet': light.lightQuiet,
   }
 })
-const authors = computed(() => info.value?.authors ?? [])
+const readingDays = useReadingDays(() => entry.value?.status === 'reading' ? entry.value : null)
+const ebook = computed(() => {
+  const file = ebooks.linkFor(entry.value)
+  return file && !ebooks.missingOf(file) ? file : null
+})
+const description = computed(() => book.value ? library.descriptionOf(book.value) ?? search.seenBook(props.bookKey)?.description ?? '' : '')
+
+// The same deduplicated read as a press on a row. A held Book is available
+// synchronously; the description can arrive while the card is still moving.
+watch(() => props.revealed, (revealed) => {
+  if (revealed || !hero.value) books.prefetch(props.bookKey)
+}, { immediate: true })
 </script>
 
 <template>
   <div
-    class="book-sheet-surface book-sheet-peek-surface relative size-full"
-    :class="light ? 'has-cover-light' : undefined"
+    class="book-sheet-surface book-sheet-peek-surface relative"
+    :class="{ 'has-cover-light': lightStyle }"
     :style="lightStyle"
   >
-    <div
-      v-if="info"
-      class="book-sheet-measure book-sheet-peek-measure relative flex flex-col items-center text-center"
+    <UiSheetHeader
+      v-if="revealed"
+      testid="book.sheet.peek"
+      :title="hero?.title ?? ''"
+      tone="glass"
     >
-      <div class="book-sheet-peek-cover relative">
-        <UiCover
-          decorative
-          :title="info.title"
-          :authors="authors"
-          v-bind="cover"
-          :thumbhash="info.coverThumbhash ?? null"
-          :colors="info.coverColors ?? null"
-          size="xl"
+      <template #actions>
+        <UiRoundButton
+          v-if="book && (online || entry)"
+          icon="plus"
+          :label="t('collections.addTo')"
         />
+        <UiRoundButton
+          v-if="book"
+          icon="more"
+          :label="t('book.options')"
+        />
+      </template>
+    </UiSheetHeader>
+    <div
+      v-if="hero"
+      class="book-sheet-measure relative"
+    >
+      <div class="sheet-hero relative flex flex-col items-center text-center">
+        <div class="sheet-cover-box relative">
+          <UiCover
+            decorative
+            :title="hero.title"
+            :authors="hero.authors"
+            v-bind="coverImage(hero, 'xl', coverHosts)"
+            :identity="identity"
+            :thumbhash="hero.coverThumbhash"
+            :colors="hero.coverColors"
+            size="xl"
+            glow
+            eager
+            @fallback="fallback = $event"
+          />
+        </div>
+        <template v-if="revealed">
+          <p class="sheet-hero-title book-title max-w-full text-balance wrap-anywhere line-clamp-3">
+            {{ hero.title }}
+          </p>
+          <AuthorLine
+            class="mt-xs max-w-full"
+            frame="sheet"
+            :names="hero.authors"
+            :book-id="catalogueId"
+            :work-key="book?.openLibraryWorkKey"
+            :author-keys="book?.authorKeys"
+          />
+          <BookHeroMetadata
+            :page-key="bookKey"
+            :book="book"
+            :entry="entry"
+            :preview="preview"
+            frame="sheet"
+          />
+        </template>
       </div>
-      <p class="book-title book-sheet-peek-title mt-ml line-clamp-2">
-        {{ info.title }}
-      </p>
-      <p
-        v-if="authors.length"
-        class="mt-xs text-subhead text-ink-muted"
-      >
-        {{ authors.join(', ') }}
-      </p>
+      <template v-if="revealed">
+        <BookDetailActions
+          :book="book"
+          :entry="entry"
+          :loading="!book"
+          :arriving="false"
+          :ebook="ebook"
+          :read-failed="false"
+          :update-offered="false"
+          :recovering="false"
+          :view="readingDays"
+          frame="sheet"
+        />
+        <BookDetailAbout
+          :book="book"
+          :entry="entry"
+          :description="description"
+          :about-loading="!book || Boolean(!description && online && entry && !library.descriptionKnown(entry.book.id))"
+          :about-arriving="false"
+          :book-key="bookKey"
+          frame="sheet"
+        />
+        <BookActionPair v-if="book">
+          <NotesBookSection :book="book" />
+          <TogetherBookRow
+            :book="book"
+            :entry="entry"
+          />
+        </BookActionPair>
+      </template>
     </div>
   </div>
 </template>
@@ -102,23 +157,8 @@ const authors = computed(() => info.value?.authors ?? [])
 <style scoped>
 .book-sheet-peek-surface {
   --book-controls: calc(var(--spacing-md) + var(--size-touch) + var(--spacing-bar));
-  --book-sheet-cover: min(var(--size-sheet-cover), 60vw);
-  --size-cover-xl: var(--book-sheet-cover);
-  padding: calc(var(--book-controls) + var(--spacing-ms)) var(--spacing-ml) 0;
-  border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
-  overflow: hidden;
 }
-.book-sheet-peek-measure {
-  max-width: none;
-}
-.book-sheet-peek-cover {
-  width: var(--book-sheet-cover);
-  max-width: 100%;
-  aspect-ratio: 2 / 3;
-}
-.book-sheet-peek-title {
-  font-size: var(--text-sheet-title);
-  line-height: var(--text-sheet-title--line-height);
-  letter-spacing: var(--text-sheet-title--letter-spacing);
+.book-sheet-peek-surface :deep(.sheet-header h2) {
+  opacity: 0;
 }
 </style>

@@ -40,7 +40,8 @@ const readiness = computed(() => {
   const state = ebooks.comicReadinessOf(item) ?? { state: missing.value ? 'missing_copy' : 'missing_assets', copyPresent: !missing.value, offlineReady: false }
   return { state: state.state, offlineReady: state.offlineReady, label: t(comicReadinessKey(state.state)) }
 })
-watch(
+const peeking = useBookPeek()
+if (!peeking) watch(
   [record, online],
   ([item]) => {
     if (item && isComicFile(item) && !ebooks.missingOf(item)) void ebooks.refreshComicReadinessOf(item)
@@ -149,6 +150,7 @@ watch(
   </template>
 
   <UiSheet
+    v-if="!peeking"
     v-model:open="asking"
     :title="t('bookEbook.another.title')"
     :action="t('bookEbook.another.action')"

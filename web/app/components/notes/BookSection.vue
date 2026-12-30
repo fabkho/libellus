@@ -17,7 +17,7 @@ const rows = computed(() => summaryRows(store.of(bookId.value)))
 /** Something of her friends' or the public's to count: the two rows, and the section's heading. */
 const hasRows = computed(() => Boolean(bookId.value) && Boolean(rows.value.friends || rows.value.public))
 
-watch(bookId, (id) => id && void store.load(id), { immediate: true })
+if (!useBookPeek()) watch(bookId, (id) => id && void store.load(id), { immediate: true })
 
 const friendsLine = computed(() => {
   const f = rows.value.friends

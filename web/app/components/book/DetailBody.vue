@@ -633,6 +633,10 @@ onBeforeUnmount(() => {
     height: calc(2 * var(--text-meta--line-height));
   }
 }
+</style>
+
+<style>
+/* Shared by the live sheet and its inert neighbours. */
 /* Cover light hero, in the sheet frame only: the page keeps its current hero. */
 .sheet-hero {
   --book-sheet-cover: min(var(--size-sheet-cover), 60vw);
@@ -653,6 +657,19 @@ onBeforeUnmount(() => {
   line-height: var(--text-sheet-title--line-height);
   letter-spacing: var(--text-sheet-title--letter-spacing);
   color: var(--color-ink);
+}
+</style>
+
+<style scoped>
+/* WebKit can paint the reversed back through the front when the moving sheet
+   becomes stationary. Retire that face after the return turn, not mid-flip. */
+.sheet-cover-box :deep(.flip-cover__face--back[aria-hidden='true']) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-cover-box :deep(.flip-cover__face--back[aria-hidden='true']) {
+    transition: visibility 0s var(--duration-standard);
+  }
 }
 .sheet-hero .placeholder {
   width: var(--book-sheet-cover);

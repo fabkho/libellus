@@ -20,7 +20,7 @@ const props = withDefaults(
 const { t } = useI18n()
 const templates = useLinkTemplatesStore()
 // After the page has rendered, so the block never holds the page up; the device's copy shows at once.
-onMounted(() => void templates.load())
+if (!useBookPeek()) onMounted(() => void templates.load())
 
 /** The work's first publication, not this copy's printing: the year the hero used to carry (utils/publishedYear.ts). */
 const firstPublished = computed(() => firstPublishedYear(props.book))

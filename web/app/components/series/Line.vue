@@ -16,7 +16,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const series = useSeriesStore()
 
-onMounted(() =>
+const peeking = useBookPeek()
+if (!peeking) onMounted(() =>
   watch(
     () => props.bookId,
     (id) => id && void series.loadForBook(id),
@@ -105,8 +106,10 @@ function open() {
       </button>
     </p>
   </Transition>
-  <SeriesSheet :entry="entry" />
-  <SeriesEditSheet />
+  <template v-if="!peeking">
+    <SeriesSheet :entry="entry" />
+    <SeriesEditSheet />
+  </template>
 </template>
 
 <style scoped>

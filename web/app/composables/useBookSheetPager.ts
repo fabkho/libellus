@@ -14,7 +14,7 @@ export type BookSheetPagerOptions = {
   enabled: () => boolean
   nextKey: () => string | null
   prevKey: () => string | null
-  /** Width of one sheet card (the track step). */
+  /** Centre-to-centre distance, including the gap. */
   step: () => number
   panel: () => HTMLElement | null
   /** The two neighbour cards, so they follow the same drag and settle. */
@@ -73,14 +73,36 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     return list
   }
 
-  function applyOffset(offset: number): void {
-    const value = `${Math.round(offset * 10) / 10}px 0px`
-    for (const element of targetElements()) element.style.translate = value
+  const incoming = ref<PagerDirection | null>(null)
+
+  // A peek starts one inset below the live card. Drag and settle share exactly
+  // the same endpoints, so promoting it doesn't change its position or tint.
+  function pose(element: HTMLElement, offset: number, span: number) {
+    const fraction = Math.min(1, Math.abs(offset) / span)
+    const approaching = element.dataset.side === (offset < 0 ? 'next' : 'prev')
+    const lift = approaching ? fraction : 0
+    const drop = element === panel && (offset < 0 ? options.nextKey() : options.prevKey()) ? fraction : 0
+    return {
+      translate: `${offset}px calc(var(--spacing-md) * ${drop - lift})`,
+      dim: String(1 - lift),
+    }
+  }
+
+  function applyOffset(offset: number, span: number): void {
+    incoming.value = offset < 0 ? 'next' : 'prev'
+    for (const element of targetElements()) {
+      const frame = pose(element, offset, span)
+      element.style.translate = frame.translate
+      const veil = element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')
+      if (veil) veil.style.opacity = frame.dim
+    }
   }
 
   function clearOffset(): void {
+    incoming.value = null
     for (const element of targetElements()) {
       element.style.removeProperty('translate')
+      element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')?.style.removeProperty('opacity')
     }
   }
 
@@ -186,16 +208,17 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       return
     }
     const duration = Math.max(1, durationToken('standard'))
-    const easing = easingToken('standard')
-    const current = `${Math.round(gesture?.offset ?? 0)}px 0px`
-    const to = `${Math.round(target)}px 0px`
-    animations = elements.map((element) => {
-      const animation = element.animate(
-        [{ translate: element.style.translate || current }, { translate: to }],
-        { duration, easing, fill: 'both' },
-      )
-      return animation
-    })
+    const timing = { duration, easing: easingToken('sheet'), fill: 'both' } as const
+    const span = gesture?.step ?? options.step()
+    const offset = gesture?.offset ?? 0
+    if (commitKey) incoming.value = target < 0 ? 'next' : 'prev'
+    for (const element of elements) {
+      const from = pose(element, offset, span)
+      const to = pose(element, target, span)
+      animations.push(element.animate([{ translate: from.translate }, { translate: to.translate }], timing))
+      const veil = element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')
+      if (veil) animations.push(veil.animate([{ opacity: from.dim }, { opacity: to.dim }], timing))
+    }
     timer = window.setTimeout(() => finish(true), duration + 90)
     Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(
       () => finish(true),
@@ -279,7 +302,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     const direction: PagerDirection = dx < 0 ? 'next' : 'prev'
     const hasTarget = direction === 'next' ? Boolean(options.nextKey()) : Boolean(options.prevKey())
     active.offset = hasTarget ? dx : rubberBandOffset(dx, active.step)
-    applyOffset(active.offset)
+    applyOffset(active.offset, active.step)
   }
 
 
@@ -354,5 +377,5 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     panel = null
   })
 
-  return { dragging, settling, step, cancel }
+  return { dragging, settling, incoming, step, cancel }
 }

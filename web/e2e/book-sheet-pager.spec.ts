@@ -86,10 +86,16 @@ async function untilPagerSettled(page: Page) {
   await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
 }
 
+// A scroll-timeline panel is full-sized even at rest. Measure the visible, hittable edges.
 async function panelBox(page: Page) {
-  const box = await activePanel(page).boundingBox()
-  if (!box) throw new Error('Book sheet panel has no box')
-  return box
+  return activePanel(page).evaluate((panel) => {
+    const inside = (x: number) => panel.contains(document.elementFromPoint(Math.min(x + 0.5, innerWidth - 1), innerHeight / 2))
+    let x = 0
+    let end = innerWidth
+    while (x < innerWidth && !inside(x)) x++
+    while (end > x && !inside(end - 1)) end--
+    return { x, width: end - x }
+  })
 }
 
 test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boundaries, vertical axis, close reverse', async ({ page }) => {
@@ -140,6 +146,7 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   const sheetBody = activePanel(page).locator('[data-sheet-body]')
   await sheetBody.evaluate((el) => { el.scrollTop = 240 })
   await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  await expect.poll(() => panelBox(page)).toEqual({ x: 0, width: 390 })
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
 
   // A vertical drag does not switch Books (axis lock keeps the sheet's vertical gesture).
@@ -172,7 +179,13 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`))
 
   // Swipe right -> back to the middle Book, then to the first (no wrap past it).
-  await dragHorizontal(page, 80, 330)
+  await page.mouse.move(80, 420)
+  await page.mouse.down()
+  await page.mouse.move(330, 420, { steps: 12 })
+  const incoming = page.getByTestId('book.sheet.peekPrev')
+  await expect(incoming.getByTestId('book.readAgain')).toBeVisible()
+  await expect(incoming.getByTestId('book.thisEdition')).toBeVisible()
+  await page.mouse.up()
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
   await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(middle.title)
@@ -242,13 +255,11 @@ test('a one-Book list has no pager peeks and opens full width', async ({ page })
   const row = page.getByTestId('library.entry').first()
   const title = (await row.getByTestId('library.entryTitle').textContent()) ?? ''
   await row.click()
-  await untilStill(page)
   await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(title)
   await expect(page.getByTestId('book.sheet.pager')).toHaveCount(0)
-  const box = await panelBox(page)
-  expect(Math.round(box.x)).toBe(0)
-  expect(Math.round(box.width)).toBe(390)
+  await expect.poll(() => panelBox(page)).toEqual({ x: 0, width: 390 })
   await page.getByTestId('book.sheet.close').click()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
 })

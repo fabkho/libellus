@@ -16,7 +16,8 @@ const genres = useGenresStore()
 const online = useOnline()
 
 const bookId = computed(() => ('id' in props.book ? props.book.id : null))
-watch(bookId, (id) => id && void genres.loadBook(id), { immediate: true })
+const peeking = useBookPeek()
+if (!peeking) watch(bookId, (id) => id && void genres.loadBook(id), { immediate: true })
 
 const list = computed(() => (bookId.value ? genres.lookup(bookId.value) : undefined))
 const shown = computed(() => Boolean(props.entry) || Boolean(list.value?.length))
@@ -71,7 +72,7 @@ watch(bookId, () => (sheetOpen.value = false))
     </div>
   </Transition>
   <BookGenreSheet
-    v-if="entry"
+    v-if="entry && !peeking"
     v-model:open="sheetOpen"
     :entry="entry"
   />

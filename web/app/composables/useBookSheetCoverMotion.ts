@@ -104,25 +104,9 @@ type Run = {
 
 type TimedAnimation = { element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions }
 
-function tokenPx(doc: Document | null, name: string, fallback: number): number {
-  if (!doc) return fallback
-  const value = getComputedStyle(doc.documentElement).getPropertyValue(name).trim()
-  const parsed = Number.parseFloat(value)
-  return Number.isFinite(parsed) ? parsed : fallback
-}
-
-function restInset(panel: HTMLElement): { top: number, side: number } {
-  const style = getComputedStyle(panel)
-  const top = Number.parseFloat(style.getPropertyValue('--book-sheet-rest-top')) || 0
-  const side = Number.parseFloat(style.getPropertyValue('--book-sheet-rest-side')) || 0
-  return { top: Math.max(0, top), side: Math.max(0, side) }
-}
-
-function restClipOf(panel: HTMLElement, radius: number): string {
-  const { top, side } = restInset(panel)
-  if (!top && !side) return `inset(0px 0px 0px 0px round ${radius}px ${radius}px 0 0)`
-  return `inset(${top}px ${side}px 0px round ${radius}px ${radius}px 0 0)`
-}
+// Custom properties still contain calc()/max() in computed styles. Let the browser resolve
+// the same safe-area and pager insets as the scroll timeline, in the panel's own coordinates.
+const REST_CLIP = 'inset(var(--book-sheet-rest-top, 0px) var(--book-sheet-rest-side, 0px) 0 round var(--radius-book-sheet) var(--radius-book-sheet) 0 0)'
 
 function heroTargetOf(body: HTMLElement | null): HTMLElement | null {
   if (!body) return null
@@ -368,11 +352,10 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
     const heroCover = heroLiveCover(body)
     const heroSheet = heroCover ? coverSheetOf(heroCover) : null
     const targetRadius = heroSheet ? getComputedStyle(heroSheet).borderRadius || '12px' : '12px'
-    const radiusToken = tokenPx(doc, '--radius-book-sheet', 38)
     const measure = body?.querySelector<HTMLElement>('.book-sheet-measure') ?? null
-    // Geometry grows in a quarter second; the cover leads and the chrome arrives after the sheet shape.
-    const grow = Math.max(1, env.duration('standard'))
-    const coverDuration = Math.max(1, Math.round(grow * 0.86))
+    // The cover leads a short, strongly decelerating expansion. Chrome fades independently.
+    const grow = Math.round((env.duration('standard') + env.duration('sheet')) / 2)
+    const coverDuration = Math.max(1, Math.round(grow * 0.9))
     const scrimDuration = Math.max(1, env.duration('quick'))
     const contentDelay = Math.round(grow * 0.22)
     const contentDuration = Math.max(1, Math.round(grow * 0.62))
@@ -380,14 +363,13 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
     const headerDuration = Math.max(1, env.duration('standard'))
     const easing = env.easing('sheet')
     const startClip = coverClipPath(panelBox, source.rect, source.radius)
-    const endClip = restClipOf(panel, radiusToken)
     buildLayer(run, options.stackZ(), targetBox, source.copy, source.radius)
     hide(run, source.element)
-    hide(run, heroCover)
+    const measureBoxAtRest = measureBox(measure)
+    if (!measureBoxAtRest) hide(run, heroCover)
     if (measure) setStyle(run, measure, 'opacity', '0')
     if (header) setStyle(run, header, 'opacity', '0')
     if (scrim) setStyle(run, scrim, 'opacity', '0')
-    setStyle(run, panel, 'clip-path', startClip)
     setStyle(run, panel, 'will-change', 'clip-path')
     const fly = run.fly
     const copy = run.copy
@@ -395,31 +377,44 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
       settleRun(run, true)
       return
     }
+    const travel = [{ transform: morphTransform(targetBox, source.rect, 0) }, { transform: 'none' }]
+    const flight = { duration: coverDuration, easing, fill: 'backwards' } as const
     const animations: TimedAnimation[] = [
-      { element: panel, frames: [{ clipPath: startClip }, { clipPath: endClip }], options: { duration: grow, easing, fill: 'both' } },
-      { element: fly, frames: [{ transform: morphTransform(targetBox, source.rect, 0) }, { transform: 'none' }], options: { duration: coverDuration, easing, fill: 'both' } },
+      { element: panel, frames: [{ clipPath: startClip }, { clipPath: REST_CLIP }], options: { duration: grow, easing, fill: 'backwards' } },
+      { element: fly, frames: travel, options: flight },
       { element: copy, frames: [{ borderRadius: source.radius }, { borderRadius: targetRadius }], options: { duration: coverDuration, easing, fill: 'both' } },
     ]
     if (scrim) animations.push({ element: scrim, frames: [{ opacity: '0' }, { opacity: '1' }], options: { duration: scrimDuration, easing: env.easing('standard'), fill: 'both' } })
+    if (measure && measureBoxAtRest) {
+      // Scale the body around the jacket's top left, not the centre of a long scroller.
+      // Both covers now share every frame, so the thumbnail can dissolve before the chrome arrives.
+      setStyle(run, measure, 'transform-origin', `${targetBox.left - measureBoxAtRest.left}px ${targetBox.top - measureBoxAtRest.top}px`)
+      animations.push({ element: measure, frames: travel, options: flight })
+      animations.push({
+        element: fly,
+        frames: [{ opacity: '1' }, { opacity: '0' }],
+        options: { delay: contentDelay + contentDuration / 2, duration: env.duration('instant'), fill: 'both' },
+      })
+    }
     if (measure) {
       animations.push({
         element: measure,
-        frames: [{ opacity: '0', transform: 'scale(0.96)' }, { opacity: '1', transform: 'none' }],
+        frames: [{ opacity: '0' }, { opacity: '1' }],
         options: { duration: contentDuration, delay: contentDelay, easing: env.easing('standard'), fill: 'both' },
       })
     }
     if (header) {
       animations.push({
         element: header,
-        frames: [{ opacity: '0' }, { opacity: '0' }, { opacity: '1' }],
+        frames: [{ opacity: '0' }, { opacity: '1' }],
         options: { duration: headerDuration, delay: headerDelay, easing: env.easing('standard'), fill: 'both' },
       })
     }
-    runAnimations(run, animations, Math.max(grow, headerDelay + headerDuration), () => {
-      // The copy lands on the hero's own pixels: reveal the live hero in the same frame.
-      unhide(heroCover)
-      settleRun(run, true)
-    })
+    // A quick swipe or scroll takes over immediately; never leave a stationary clone above it.
+    const land = () => settleRun(run, true)
+    panel.addEventListener('pointerdown', land, { once: true, capture: true })
+    run.cleanups.push(() => panel.removeEventListener('pointerdown', land, true))
+    runAnimations(run, animations, headerDelay + headerDuration, land)
   }
 
   function enter(ctx: CoverMotionContext): Promise<void> {
@@ -511,11 +506,8 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
       fallbackLeave(run, ctx)
       return promise
     }
-    const doc = env.document
-    const radiusToken = tokenPx(doc, '--radius-book-sheet', 38)
-    const startClip = ctx.elements.body && ctx.elements.body.scrollTop > 0
-      ? 'inset(0px 0px 0px 0px round 0px)'
-      : restClipOf(ctx.elements.panel, radiusToken)
+    const clip = getComputedStyle(ctx.elements.panel).clipPath
+    const startClip = clip && clip !== 'none' ? clip : REST_CLIP
     const targetRadius = getComputedStyle(dest.cover).borderRadius || '12px'
     const endClip = coverClipPath(panelBox, targetBox, targetRadius)
     const heroBox = measureBox(liveHero) ?? targetBox
