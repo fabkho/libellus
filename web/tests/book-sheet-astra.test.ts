@@ -271,8 +271,8 @@ describe('Astra review regressions', () => {
     }
   })
 
-  it('shows the compact header hairline over the veil instead of hiding it', () => {
-    expect(sheet).not.toContain("[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true']")
-    expect(sheet).not.toMatch(/\[data-compact\][^{]*\.rule[^{]*\{[^}]*display:\s*none/)
+  it('removes the compact header hairline and keeps only the blurred veil', () => {
+    expect(sheet).toContain("[data-testid='book.sheet.header'][data-compact] .rule.on")
+    expect(sheet).toMatch(/\[data-testid='book\.sheet\.header'\]\[data-compact\] \.rule\.on \{[^}]*opacity:\s*0/)
   })
 })

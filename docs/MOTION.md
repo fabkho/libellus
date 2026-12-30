@@ -296,8 +296,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the scroller geometry fixed so content scrolls 1:1. Scrolling back reverses it; no JS scroll listener.
   Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's translucent wash and
   `--blur-chrome` backdrop blur are static (no blur radius recomputation while dragging); reduced
-  transparency and glass-off keep the opaque wash. The compact header veil and title fade out together over
-  the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
+  transparency and glass-off keep the opaque wash. The compact header's blurred veil and title (no bottom border) fade out together over the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
   its remembered scroll (expanded when scrolled past the range) with no rise or flight.
 - **Book sheet pager and cover origin.** From an ordered list (Library's active
   segment with filters/sort, Search results, Collections, Home's Up next, profile/member lists) the Book
@@ -307,10 +306,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond an end). The scroll clip opens the sides
   in step with the top, covering both peeks at 64 px without reflow. On horizontal intent the incoming
   card draws its header, metadata, reading actions, About and Notes pair from the same components and
-  caches as the live sheet. It lifts and undims over the centre-to-centre distance, including the gap.
+  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. It lifts and undims over the centre-to-centre distance, including the gap.
   A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
   against the sheet's vertical scroll/dismiss and ignored on controls, horizontal scrollers and child
-  layers; release settles on distance or a directional flick (`standard`) and replaces the layer address
+  layers; release settles on distance or a directional flick (`standard`) and replaces the layer address; a swipe begun while a settle is still running queues behind it (bounded, newest dropped past four) and runs after the commit's DOM update, so fast successive swipes all land.
   `/book/<key>` (with `?with=` when present) as an edition replace, with a fresh body/hero and scroll
   reset; no wrap. Back closes to the origin list and focus returns to the active Book's visible row
   (original trigger/heading fallback); a swipe clears a stale Notes return and Notes Back restores the

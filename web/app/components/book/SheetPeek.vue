@@ -62,6 +62,7 @@ watch(() => props.revealed, (revealed) => {
   >
     <UiSheetHeader
       v-if="revealed"
+      class="book-sheet-peek-reveal"
       testid="book.sheet.peek"
       :title="hero?.title ?? ''"
       tone="glass"
@@ -100,11 +101,11 @@ watch(() => props.revealed, (revealed) => {
           />
         </div>
         <template v-if="revealed">
-          <p class="sheet-hero-title book-title max-w-full text-balance wrap-anywhere line-clamp-3">
+          <p class="book-sheet-peek-reveal sheet-hero-title book-title max-w-full text-balance wrap-anywhere line-clamp-3">
             {{ hero.title }}
           </p>
           <AuthorLine
-            class="mt-xs max-w-full"
+            class="book-sheet-peek-reveal mt-xs max-w-full"
             frame="sheet"
             :names="hero.authors"
             :book-id="catalogueId"
@@ -112,6 +113,7 @@ watch(() => props.revealed, (revealed) => {
             :author-keys="book?.authorKeys"
           />
           <BookHeroMetadata
+            class="book-sheet-peek-reveal"
             :page-key="bookKey"
             :book="book"
             :entry="entry"
@@ -120,7 +122,10 @@ watch(() => props.revealed, (revealed) => {
           />
         </template>
       </div>
-      <template v-if="revealed">
+      <div
+        v-if="revealed"
+        class="book-sheet-peek-reveal"
+      >
         <BookDetailActions
           :book="book"
           :entry="entry"
@@ -149,7 +154,7 @@ watch(() => props.revealed, (revealed) => {
             :entry="entry"
           />
         </BookActionPair>
-      </template>
+      </div>
     </div>
   </div>
 </template>

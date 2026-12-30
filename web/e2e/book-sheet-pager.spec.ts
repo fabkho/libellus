@@ -185,6 +185,12 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   const incoming = page.getByTestId('book.sheet.peekPrev')
   await expect(incoming.getByTestId('book.readAgain')).toBeVisible()
   await expect(incoming.getByTestId('book.thisEdition')).toBeVisible()
+  const reveal = await incoming.locator('.book-sheet-peek-reveal').first().evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { name: style.animationName, duration: style.animationDuration }
+  })
+  expect(reveal.name).toContain('book-sheet-peek-reveal')
+  expect(Number.parseFloat(reveal.duration)).toBeGreaterThan(0)
   await page.mouse.up()
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
   await untilStill(page)
@@ -201,6 +207,36 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await untilPagerSettled(page)
   await untilStill(page)
   await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
+  // Two fast swipes overlap the first settle: the second queues and lands on the last Book,
+  // then two fast swipes back queue in the other direction and return to the first.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--duration-standard', '700ms')
+    document.documentElement.style.setProperty('--duration-sheet', '700ms')
+  })
+  const fastSwipe = async (from: number, to: number) => {
+    await page.mouse.move(from, 420)
+    await page.mouse.down()
+    await page.mouse.move(to, 420, { steps: 4 })
+    await page.mouse.up()
+  }
+  await fastSwipe(310, 60)
+  await expect(page.getByTestId('book.sheet')).toHaveAttribute('data-book-pager-settling', '')
+  await fastSwipe(310, 60)
+  await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`), { timeout: 6000 })
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(last.title)
+  await fastSwipe(80, 330)
+  await expect(page.getByTestId('book.sheet')).toHaveAttribute('data-book-pager-settling', '')
+  await fastSwipe(80, 330)
+  await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`), { timeout: 6000 })
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(first.title)
+  await page.evaluate(() => {
+    document.documentElement.style.removeProperty('--duration-standard')
+    document.documentElement.style.removeProperty('--duration-sheet')
+  })
 
   // Back closes the sheet to the origin list at the same segment and returns focus to the active Book's row.
   await page.goBack()

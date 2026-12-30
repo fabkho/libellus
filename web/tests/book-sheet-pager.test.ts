@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 const need = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
@@ -263,4 +265,30 @@ describe('Book sheet controller paginate', () => {
     expect(peekBookNotesReturn()).toMatchObject({ scroll: 320, pager, aboutExpanded: true })
     clearBookNotesReturn()
   })
+
+describe('Book sheet pager settle queue and incoming reveal', () => {
+  const web = process.cwd()
+  const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')
+
+  it('queues directions swiped during a settle and drains them after the neighbour updates', () => {
+    const pager = read('composables/useBookSheetPager.ts')
+    expect(pager).toContain('const queued: PagerDirection[] = []')
+    expect(pager).toContain('deferred: settling.value')
+    expect(pager).toContain('function onWindowPointerDown')
+    expect(pager).toContain('if (active.deferred)')
+    expect(pager).toContain('function play(direction: PagerDirection)')
+    expect(pager).toContain('function drainQueue()')
+    expect(pager).toContain('if (queued.length) void nextTick(drainQueue)')
+    expect(pager).toContain('queued.length = 0')
+  })
+
+  it('fades and slides revealed incoming peek content in from its edge', () => {
+    const sheet = read('components/book/DetailSheet.vue')
+    const peek = read('components/book/SheetPeek.vue')
+    expect(peek).toContain('class="book-sheet-peek-reveal"')
+    expect(sheet).toContain(".book-sheet-peek[data-side='next'] .book-sheet-peek-reveal")
+    expect(sheet).toContain(".book-sheet-peek[data-side='prev'] .book-sheet-peek-reveal")
+    expect(sheet).toMatch(/@keyframes book-sheet-peek-reveal \{\s*from \{\s*opacity: 0;\s*translate: var\(--book-sheet-peek-from, 0 0\)/)
+  })
+})
 })

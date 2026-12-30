@@ -574,7 +574,11 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 [data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
   transition: none;
 }
-/* Compact keeps the base hairline over the veil so the scrolled header separates from the content, as in the capture. */
+/* The stuck compact header shows only its blurred veil; remove the bottom rule. */
+[data-testid='book.sheet.header'][data-compact] .rule,
+[data-testid='book.sheet.header'][data-compact] .rule.on {
+  opacity: 0;
+}
 .book-sheet-peek .sheet-header > span:first-child,
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
@@ -857,6 +861,9 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
   }
+  .book-sheet-peek-reveal {
+    animation: none;
+  }
 }
 /* Unscoped: the measured flight layer and its clone volume are built by
    useShelfBookFlight outside the transformed sheet; the controller places this
@@ -1075,6 +1082,26 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 .book-sheet-peek > * {
   pointer-events: none;
+}
+/* The incoming neighbour fades/slides in from its own edge when a drag reveals it. */
+.book-sheet-peek-reveal {
+  animation: book-sheet-peek-reveal var(--duration-standard) var(--ease-sheet) both;
+}
+.book-sheet-peek[data-side='next'] .book-sheet-peek-reveal {
+  --book-sheet-peek-from: var(--spacing-lg) 0;
+}
+.book-sheet-peek[data-side='prev'] .book-sheet-peek-reveal {
+  --book-sheet-peek-from: calc(-1 * var(--spacing-lg)) 0;
+}
+@keyframes book-sheet-peek-reveal {
+  from {
+    opacity: 0;
+    translate: var(--book-sheet-peek-from, 0 0);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 /* Single-tap alternative to the swipe, inside the active panel's edge padding (not inert). */
 .book-sheet-pager-step {
