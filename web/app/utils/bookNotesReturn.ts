@@ -14,6 +14,8 @@ export type BookNotesReturn = {
   origin: BookOpenOrigin
   trigger?: HTMLElement | null
   scroll: number
+  /** Whether About was expanded at the visit: restored before the scroll lands so the layout matches. */
+  aboutExpanded?: boolean
 }
 
 let kept: BookNotesReturn | null = null

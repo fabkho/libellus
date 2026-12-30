@@ -12,6 +12,8 @@ export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 /** Where the sheet was scrolled when it returns from Notes (no rise or flight replays it). */
 export type BookSheetRestore = {
   scroll: number
+  /** The About text was expanded when the member left for Notes: restore it before the scroll is applied. */
+  aboutExpanded?: boolean
 }
 
 /** One request to show a Book in the shell's detail sheet. `id` is session-local, never the Book id. */

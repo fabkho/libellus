@@ -141,6 +141,7 @@ function rememberNotesLink(event: MouseEvent) {
       origin: current.value.origin,
       trigger: current.value.trigger ?? null,
       scroll: bodyEl.value.scrollTop,
+      aboutExpanded: Boolean(body.value?.aboutExpanded),
     })
   } catch {
     return
@@ -308,6 +309,7 @@ onBeforeUnmount(() => disposeFlight())
           :scroll-root="bodyEl"
           :layers-above="layersAbove"
           :volume="volumeHero"
+          :restore-about-expanded="current.restore?.aboutExpanded ?? false"
           @volume-face="onVolumeFace"
           @replace-key="onReplaceKey"
           @removed="close"
@@ -329,7 +331,7 @@ onBeforeUnmount(() => disposeFlight())
   backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);
 }
 html[data-glass='off'] [data-testid='book.sheet.scrim'] {
-  background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
+  background: var(--color-surface-stage);
 }
 section.sheet[data-testid='book.sheet'] {
   --book-controls: calc(var(--spacing-md) + var(--size-touch) + var(--spacing-bar));
@@ -355,6 +357,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
    the scrolling artwork. No new hit plane over the hero. */
 [data-testid='book.sheet.header'] {
   --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
+  --book-compact-backing: var(--color-surface-sheet);
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -366,11 +369,16 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* Compact: a soft iOS scroll-edge veil, never an opaque slab. The tint follows
-   the theme glass and the Glass setting, then the mask fades both the tint and
-   the blur down past the bar into the scrolling content. The header keeps only
-   its own controls' glass faces and the truncated title. */
+/* Compact: a soft iOS scroll-edge veil whose top backing is opaque in the
+   sheet surface itself, so underlying text never shows through where WebKit
+   does not paint the masked backdrop blur; the glass tint overlays that backing
+   and follows the theme glass/Glass setting (Glass Off and reduced transparency
+   stay solid), then the mask fades both out past the bar into the scrolling
+   content. The header keeps only its own controls' glass faces and the
+   truncated title. It intercepts taps in compact state so hidden controls beneath
+   the bar cannot be activated; at rest it stays pointer-transparent over the hero. */
 [data-testid='book.sheet.header'][data-compact] {
+  pointer-events: auto;
   background: transparent;
   box-shadow: none;
 }
@@ -381,7 +389,9 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   position: absolute;
   inset: 0 0 calc(-1 * var(--spacing-lg));
   z-index: -1;
-  background: linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%);
+  background:
+    linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%),
+    linear-gradient(to bottom, var(--book-compact-backing) 0%, var(--book-compact-backing) 48%, transparent 100%);
   -webkit-backdrop-filter: blur(var(--blur-chrome));
   backdrop-filter: blur(var(--blur-chrome));
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
@@ -401,9 +411,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 [data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
   transition: none;
 }
-[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
-  display: none;
-}
+/* Compact keeps the base hairline over the veil so the scrolled header separates from the content, as in the capture. */
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
   height: var(--spacing-xs);
@@ -652,7 +660,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
     backdrop-filter: none;
   }
   [data-testid='book.sheet.scrim'] {
-    background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
+    background: var(--color-surface-stage);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

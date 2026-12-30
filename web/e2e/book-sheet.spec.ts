@@ -7,8 +7,6 @@ import { test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { atLayer, expectAccessible, goto, recordedApple, signedIn, signedInAsOwner, untilStill } from './support'
 
-const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
-
 /**
  * The Book detail sheet's first opt-in path (N1): a Library entry opens the
  * shared Book detail body in the shell's plain full sheet for the owner only
@@ -110,7 +108,8 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
 
   // Mark the Library DOM and its segment before opening the sheet.
   await page.evaluate(() => {
-    const root = must(document.querySelector<HTMLElement>('[data-testid="library.swipeSurface"]'))
+    const root = document.querySelector<HTMLElement>('[data-testid="library.swipeSurface"]')
+    if (!root) throw new Error('expected library.swipeSurface')
     root.dataset.sheetInstance = 'kept'
     ;(window as unknown as { __sheetLibraryNode?: Element }).__sheetLibraryNode = root
   })
@@ -133,10 +132,10 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   // Scrolled past the hero: the compact header is the same layer and remains accessible.
   const sheetBody = page.getByTestId('book.sheet').locator('[data-sheet-body]')
   await sheetBody.evaluate((el) => { el.scrollTop = el.scrollHeight })
-  await expect(page.getByTestId('book.sheet.header')).toHaveAttribute('data-compact', '')
+  await expect(page.getByTestId('book.sheet.header')).toHaveAttribute('data-compact', /.*/)
   await expectAccessible(page, 'the compact, scrolled Book sheet')
   await sheetBody.evaluate((el) => { el.scrollTop = 0 })
-  await expect(page.getByTestId('book.sheet.header')).not.toHaveAttribute('data-compact', '')
+  await expect(page.getByTestId('book.sheet.header')).not.toHaveAttribute('data-compact')
 
   // Nested parent: Options opens above the Book at the same Book address; Back closes only Options.
   await page.getByTestId('book.options').click()
