@@ -301,14 +301,19 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Book sheet pager and cover origin.** From an ordered list (Library's active
   segment with filters/sort, Search results, Collections, Home's Up next, profile/member lists) the Book
   sheet carries the list's ordered keys (a tap-time snapshot extended by keys the still-mounted list loads
-  since). At rest the active sheet is inset `--spacing-md` on both sides. Neighbours peek 12 px at the
-  viewport edges behind it (`--spacing-xs` gap, same rounded top and cover-light surface, 16 px lower,
-  dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond an end). The scroll clip opens the sides
+  since). At rest the active sheet is capped at `--size-max-content` (480 px) and inset by
+  `max(--spacing-md, (100vw - 480px) / 2)` on both sides (16 px on a 390 px phone; on 513–767 px it is
+  centred in the viewport). Neighbours sit `--spacing-xs` (4 px) behind it with the same width, rounded
+  top and cover-light surface, 16 px lower, dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond
+  an end. A 390 px phone shows 12 px of each neighbour at the viewport edge; on 513–767 px the visible side
+  margin grows with the centred sheet inset (about 106 px at 700 px, up to ~140 px at 767 px) while the
+  cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The scroll clip opens the sides
   in step with the top, covering both peeks at 64 px without reflow. On horizontal intent the incoming
   card draws its header, metadata, reading actions, About and Notes pair from the same components and
-  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from, and the
-  target plus the neighbour beyond it are warmed (page + cover) before the commit. A newly exposed peek edge
-  after pagination fades/slides in from its viewport side instead of popping. It lifts and undims over the centre-to-centre distance, including the gap.
+  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. Both
+  sides ahead (up to two Books each way) are warmed (page, description and cover) when the sheet opens or
+  the active Book changes, so every peek edge is already populated before a swipe and the edge exposed
+  after pagination stays put without an entrance animation. It lifts and undims over the centre-to-centre distance, including the gap.
   A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
   against the sheet's vertical scroll/dismiss and ignored on controls, horizontal scrollers and child
   layers; release settles on distance or a directional flick (`standard`) and replaces the layer address; a swipe begun while a settle is still running queues behind it (bounded, newest dropped past four) and runs after the commit's DOM update, so fast successive swipes all land.

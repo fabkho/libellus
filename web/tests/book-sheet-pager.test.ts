@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const need = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 import { effectScope, nextTick, ref } from 'vue'
@@ -21,6 +21,7 @@ import { findBookPagerCover, findBookPagerTrigger } from '../app/utils/bookSheet
 import { captureBookSheetTrigger, takeBookSheetTrigger } from '../app/utils/bookSheetTrigger'
 import { createBookPagerSource, liveBookPagerKeys } from '../app/composables/useBookPagerSource'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
+import { useBookSheetPager } from '../app/composables/useBookSheetPager'
 import type { Component } from 'vue'
 import type { BookOpen, BookOpenContext } from '../app/utils/bookSheet'
 import { clearBookNotesReturn, peekBookNotesReturn, rememberBookNotesReturn } from '../app/utils/bookNotesReturn'
@@ -302,16 +303,174 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).toMatch(/@keyframes book-sheet-peek-reveal \{\s*from \{\s*opacity: 0;\s*translate: var\(--book-sheet-peek-from, 0 0\)/)
   })
 
-  it('warms the upcoming neighbour on swipe start and fades the new peek edge in after commit', () => {
+  it('warms both next and previous sides ahead so every peek edge is populated before commit', () => {
     const sheet = read('components/book/DetailSheet.vue')
-    expect(sheet).toContain('pagerPrefetchKeys(pagerKeys.value, pagerIndexNow.value, direction)')
-    expect(sheet).toContain('warmPagerKey(key)')
+    expect(sheet).toContain('function warmPagerAround')
+    expect(sheet).toContain("pagerPrefetchKeys(keys, index, 'prev')")
+    expect(sheet).toContain("pagerPrefetchKeys(keys, index, 'next')")
+    expect(sheet).toContain('watch([sheetOpen, pagerKeys, pagerIndexNow]')
+    expect(sheet).toContain('warmPagerAround(keys, index)')
     expect(sheet).toContain('coverPrefetch(book, \'xl\', coverHosts, dpr)')
-    expect(sheet).toContain('pagerCommitted ? \'book-sheet-peek-enter\' : undefined')
-    expect(sheet).toContain(':key="`prev-${prevKey}`"')
-    expect(sheet).toContain(':key="`next-${nextKey}`"')
-    expect(sheet).toContain('@keyframes book-sheet-peek-enter')
-    expect(sheet).toMatch(/\.book-sheet-peek-enter \{\s*animation: book-sheet-peek-enter var\(--duration-sheet\) var\(--ease-standard\) both/)
+    expect(sheet).not.toContain('book-sheet-peek-enter')
+    expect(sheet).not.toContain('pagerCommitted')
+  })
+
+  it('keeps inert peeks free of reading-day lookups, genre skeletons and edit controls', () => {
+    const sheetPeek = read('components/book/SheetPeek.vue')
+    const genres = read('components/book/Genres.vue')
+    expect(sheetPeek).toContain('useReadingDays(() => (props.revealed && entry.value?.status === \'reading\' ? entry.value : null))')
+    expect(genres).toContain('v-if="entry && !peeking && list === undefined && online"')
+    expect(genres).toContain('v-if="entry && list !== undefined && !peeking"')
+    expect(genres).toContain('useArrival(() => !peeking && !!props.entry && list.value === undefined && online.value)')
+  })
+})
+
+describe('Book sheet pager queue behaviour', () => {
+  const originalAnimate = Element.prototype.animate
+  const originalRaf = globalThis.requestAnimationFrame
+  const scopes: { stop(): void }[] = []
+
+  function pointer(type: string, init: Record<string, unknown> = {}): PointerEvent {
+    const event = new Event(type, { bubbles: true, cancelable: true }) as PointerEvent
+    const values = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 0, clientY: 0, ...init }
+    for (const [key, value] of Object.entries(values)) {
+      Object.defineProperty(event, key, { value, configurable: true })
+    }
+    return event
+  }
+
+  function setup(keys: string[] = ['a', 'b', 'c']) {
+    document.body.innerHTML = ''
+    const panel = document.createElement('div')
+    const prev = document.createElement('div')
+    prev.dataset.side = 'prev'
+    const next = document.createElement('div')
+    next.dataset.side = 'next'
+    document.body.append(prev, panel, next)
+    const animate = vi.fn(() => ({ finished: new Promise<void>(() => undefined), cancel: vi.fn() }))
+    for (const el of [panel, prev, next]) Object.defineProperty(el, 'animate', { configurable: true, value: animate })
+    const setCapture = vi.fn()
+    const releaseCapture = vi.fn()
+    const hasCapture = vi.fn(() => true)
+    Object.defineProperty(panel, 'setPointerCapture', { configurable: true, value: setCapture })
+    Object.defineProperty(panel, 'releasePointerCapture', { configurable: true, value: releaseCapture })
+    Object.defineProperty(panel, 'hasPointerCapture', { configurable: true, value: hasCapture })
+    let index = 0
+    const commits: string[] = []
+    const scope = effectScope()
+    scopes.push(scope)
+    const pager = need(scope.run(() => useBookSheetPager({
+      enabled: () => true,
+      nextKey: () => keys[index + 1] ?? null,
+      prevKey: () => keys[index - 1] ?? null,
+      step: () => 300,
+      panel: () => panel,
+      cards: () => [prev, next],
+      onCommit: (key) => {
+        const at = keys.indexOf(key)
+        if (at >= 0) index = at
+        commits.push(key)
+      },
+    })))
+    return { pager, panel, commits, setCapture, releaseCapture }
+  }
+
+  async function finishSettle(): Promise<void> {
+    vi.advanceTimersByTime(120)
+    await nextTick()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    })
+    Object.defineProperty(globalThis, 'requestAnimationFrame', { configurable: true, writable: true, value: vi.fn(() => 0) })
+  })
+
+  afterEach(() => {
+    for (const scope of scopes.splice(0)) scope.stop()
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+    Element.prototype.animate = originalAnimate
+    Object.defineProperty(globalThis, 'requestAnimationFrame', { configurable: true, writable: true, value: originalRaf })
+  })
+
+  it('queues step directions behind a settle in order and clears them at the end', async () => {
+    const { pager, commits } = setup()
+    pager.step('next')
+    expect(pager.settling.value).toBe(true)
+    pager.step('next')
+    pager.step('next')
+    await finishSettle()
+    expect(commits).toEqual(['b'])
+    expect(pager.settling.value).toBe(true)
+    await finishSettle()
+    expect(commits).toEqual(['b', 'c'])
+    expect(pager.settling.value).toBe(false)
+  })
+
+  it('resumes a queued swipe when a deferred gesture ends vertically after the settle finished', async () => {
+    const { pager, panel, commits } = setup()
+    pager.step('next')
+    pager.step('next')
+    panel.dispatchEvent(pointer('pointerdown', { clientX: 200, clientY: 400 }))
+    vi.advanceTimersByTime(120)
+    await nextTick()
+    await nextTick()
+    expect(commits).toEqual(['b'])
+    expect(pager.settling.value).toBe(false)
+    window.dispatchEvent(pointer('pointermove', { clientX: 200, clientY: 500 }))
+    window.dispatchEvent(pointer('pointerup', { clientX: 200, clientY: 500 }))
+    await nextTick()
+    await nextTick()
+    expect(pager.settling.value).toBe(true)
+    await finishSettle()
+    expect(commits).toEqual(['b', 'c'])
+    expect(pager.settling.value).toBe(false)
+  })
+
+  it('resumes a queued swipe when a deferred gesture is cancelled after the settle finished', async () => {
+    const { pager, panel, commits } = setup()
+    pager.step('next')
+    pager.step('next')
+    panel.dispatchEvent(pointer('pointerdown', { clientX: 200, clientY: 400 }))
+    vi.advanceTimersByTime(120)
+    await nextTick()
+    await nextTick()
+    expect(commits).toEqual(['b'])
+    expect(pager.settling.value).toBe(false)
+    window.dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 400 }))
+    window.dispatchEvent(pointer('pointercancel', { clientX: 100, clientY: 400 }))
+    await nextTick()
+    await nextTick()
+    expect(pager.settling.value).toBe(true)
+    await finishSettle()
+    expect(commits).toEqual(['b', 'c'])
+    expect(pager.settling.value).toBe(false)
+  })
+
+  it('does not overwrite an active drag or leak its pointer capture when step is called', async () => {
+    const { pager, panel, commits, setCapture, releaseCapture } = setup()
+    panel.dispatchEvent(pointer('pointerdown', { clientX: 300, clientY: 400 }))
+    window.dispatchEvent(pointer('pointermove', { clientX: 180, clientY: 400 }))
+    expect(setCapture).toHaveBeenCalledWith(1)
+    pager.step('next')
+    expect(pager.settling.value).toBe(false)
+    expect(commits).toEqual([])
+    window.dispatchEvent(pointer('pointerup', { clientX: 180, clientY: 400 }))
+    expect(pager.settling.value).toBe(true)
+    expect(releaseCapture).toHaveBeenCalledWith(1)
+    await finishSettle()
+    expect(commits).toEqual(['b'])
+    // The drag's window listeners are gone after it ends.
+    window.dispatchEvent(pointer('pointermove', { clientX: 20, clientY: 400 }))
+    window.dispatchEvent(pointer('pointerup', { clientX: 20, clientY: 400 }))
+    expect(commits).toEqual(['b'])
   })
 })
 })

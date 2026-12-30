@@ -112,7 +112,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
 
   /** Slide one card over and commit its neighbour; false when there is no neighbour that way. */
   function play(direction: PagerDirection): boolean {
-    if (settling.value || !panel || !options.enabled()) return false
+    if (settling.value || gesture || !panel || !options.enabled()) return false
     const key = direction === 'next' ? options.nextKey() : options.prevKey()
     if (!key) return false
     const span = Math.max(1, options.step())
@@ -135,6 +135,11 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
   }
 
   /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
+  /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
+  function resumeQueue(): void {
+    if (queued.length) void nextTick(drainQueue)
+  }
+
   function drainQueue(): void {
     if (!options.enabled()) {
       queued.length = 0
@@ -150,7 +155,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
   function enqueue(direction: PagerDirection): void {
     if (queued.length >= MAX_QUEUE) return
     queued.push(direction)
-    if (!settling.value) void nextTick(drainQueue)
+    if (!settling.value) resumeQueue()
   }
 
   function markDragging(value: boolean): void {
@@ -212,6 +217,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       if (active.deferred) {
         gesture = null
         if (direction) enqueue(direction)
+        else resumeQueue()
         return
       }
       const targetKey = direction === 'next' ? options.nextKey() : direction === 'prev' ? options.prevKey() : null
@@ -219,7 +225,11 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       markDragging(false)
       if (targetKey && direction) settleTo(targetOffset, targetKey)
       else settleTo(0, null)
-    } else if (!active.deferred) {
+    } else if (active.deferred) {
+      gesture = null
+      resumeQueue()
+      return
+    } else {
       markDragging(false)
       clearOffset()
     }
@@ -256,7 +266,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       panel.removeAttribute('data-book-pager-settling')
       panel.removeAttribute('data-book-pager-dragging')
       if (commit && commitKey) options.onCommit(commitKey)
-      if (queued.length) void nextTick(drainQueue)
+      resumeQueue()
     }
     settleFinish = () => finish(false)
     if (!animate) {
@@ -382,7 +392,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
 
   /** Single-tap / keyboard paging: slides one card over and commits the neighbour. */
   function step(direction: PagerDirection): void {
-    if (!panel || !options.enabled()) return
+    if (!panel || !options.enabled() || gesture) return
     if (settling.value) {
       enqueue(direction)
       return

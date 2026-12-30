@@ -215,7 +215,6 @@ watch(
 )
 const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortCoverFlight)
 
-const pagerCommitted = ref(false)
 const bookStore = useBookStore()
 const libraryStore = useLibraryStore()
 const searchStore = useSearchStore()
@@ -227,7 +226,7 @@ function pagerPeekBook(key: string) {
   return entry?.book ?? bookStore.page(key)?.book ?? searchStore.seenBook(key) ?? null
 }
 
-/** Warm the Book page and its cover as soon as a swipe starts, so the neighbour revealed after commit is ready. */
+/** Warm both sides ahead (up to two Books each way) when the sheet opens or the active Book changes, so every peek edge is already populated before a swipe. */
 function warmPagerKey(key: string): void {
   bookStore.prefetch(key)
   const warmCover = () => {
@@ -243,6 +242,15 @@ function warmPagerKey(key: string): void {
   void bookStore.load(key).then(warmCover, () => undefined)
 }
 
+function warmPagerAround(keys: readonly string[], index: number): void {
+  if (index < 0 || index >= keys.length) return
+  const targets = new Set([
+    ...pagerPrefetchKeys(keys, index, 'prev'),
+    ...pagerPrefetchKeys(keys, index, 'next'),
+  ])
+  for (const key of targets) warmPagerKey(key)
+}
+
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
   nextKey: () => nextKey.value,
@@ -255,19 +263,13 @@ const pager = useBookSheetPager({
   },
   panel: () => panelEl.value,
   cards: () => [prevPeekEl.value, nextPeekEl.value],
-  onCommit: (key) => {
-    pagerCommitted.value = true
-    emit('paginate', key, [...pagerKeys.value])
-  },
+  onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
 })
 const pagerDragging = pager.dragging
-watch(
-  () => pager.incoming.value,
-  (direction) => {
-    if (!direction) return
-    for (const key of pagerPrefetchKeys(pagerKeys.value, pagerIndexNow.value, direction)) warmPagerKey(key)
-  },
-)
+watch([sheetOpen, pagerKeys, pagerIndexNow], ([open, keys, index]) => {
+  if (!open || index < 0) return
+  warmPagerAround(keys, index)
+}, { immediate: true })
 
 /**
  * The compact header observes the sentinel at the end of the hero title against
@@ -364,7 +366,6 @@ function onReplaceKey(key: string) {
 function onAfterLeave() {
   settleFlight()
   settleCoverMotion()
-  pagerCommitted.value = false
   panelEl.value = null
   prevPeekEl.value = null
   nextPeekEl.value = null
@@ -485,10 +486,8 @@ onBeforeUnmount(() => disposeCoverMotion())
     >
       <div
         v-if="prevKey"
-        :key="`prev-${prevKey}`"
         ref="prevPeekEl"
         class="book-sheet-peek"
-        :class="pagerCommitted ? 'book-sheet-peek-enter' : undefined"
         data-side="prev"
         data-testid="book.sheet.peekPrev"
         :data-key="prevKey"
@@ -502,10 +501,8 @@ onBeforeUnmount(() => disposeCoverMotion())
       </div>
       <div
         v-if="nextKey"
-        :key="`next-${nextKey}`"
         ref="nextPeekEl"
         class="book-sheet-peek"
-        :class="pagerCommitted ? 'book-sheet-peek-enter' : undefined"
         data-side="next"
         data-testid="book.sheet.peekNext"
         :data-key="nextKey"
@@ -909,8 +906,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
   }
-  .book-sheet-peek-reveal,
-  .book-sheet-peek-enter {
+  .book-sheet-peek-reveal {
     animation: none;
   }
 }
@@ -1150,26 +1146,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-/* The newly exposed neighbour edge after a pager commit fades/slides in from its viewport side. */
-.book-sheet-peek-enter {
-  animation: book-sheet-peek-enter var(--duration-sheet) var(--ease-standard) both;
-}
-.book-sheet-peek[data-side='next'].book-sheet-peek-enter {
-  --book-sheet-peek-enter-x: var(--spacing-lg);
-}
-.book-sheet-peek[data-side='prev'].book-sheet-peek-enter {
-  --book-sheet-peek-enter-x: calc(-1 * var(--spacing-lg));
-}
-@keyframes book-sheet-peek-enter {
-  from {
-    opacity: 0;
-    transform: translateX(var(--book-sheet-peek-enter-x, 0px));
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 /* Single-tap alternative to the swipe, inside the active panel's edge padding (not inert). */

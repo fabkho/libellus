@@ -195,13 +195,8 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
   await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(middle.title)
-  await expect(page.getByTestId('book.sheet.peekNext')).toHaveClass(/book-sheet-peek-enter/)
-  const edge = await page.getByTestId('book.sheet.peekNext').evaluate((el) => {
-    const style = getComputedStyle(el)
-    return { name: style.animationName, duration: style.animationDuration }
-  })
-  expect(edge.name).toContain('book-sheet-peek-enter')
-  expect(Number.parseFloat(edge.duration)).toBeGreaterThan(0)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', last.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).not.toHaveClass(/book-sheet-peek-enter/)
   await dragHorizontal(page, 80, 330)
   await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
   await untilStill(page)

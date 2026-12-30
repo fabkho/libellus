@@ -22,7 +22,7 @@ if (!peeking) watch(bookId, (id) => id && void genres.loadBook(id), { immediate:
 const list = computed(() => (bookId.value ? genres.lookup(bookId.value) : undefined))
 const shown = computed(() => Boolean(props.entry) || Boolean(list.value?.length))
 // The Library's row is already mounted with a placeholder, so the row's enter transition won't run.
-const arriving = useArrival(() => !!props.entry && list.value === undefined && online.value)
+const arriving = useArrival(() => !peeking && !!props.entry && list.value === undefined && online.value)
 const sheetOpen = ref(false)
 // Another Book (a Change edition, the same page): the sheet is closed.
 watch(bookId, () => (sheetOpen.value = false))
@@ -51,13 +51,13 @@ watch(bookId, () => (sheetOpen.value = false))
         >
           {{ t(`genre.${id}`) }}
         </li>
-        <!-- Not yet known (and the device is online): a chip's room, so the row does not grow when they come. -->
+        <!-- Not yet known (and the device is online): a chip's room, so the row does not grow when they come. Inert peeks never load genres, so they show known chips only. -->
         <li
-          v-if="entry && list === undefined && online"
+          v-if="entry && !peeking && list === undefined && online"
           class="chip skeleton wave w-(--size-cover-xl) rounded-pill"
           aria-hidden="true"
         />
-        <li v-if="entry && list !== undefined">
+        <li v-if="entry && list !== undefined && !peeking">
           <button
             type="button"
             :class="frame === 'sheet' ? 'sheet-genres-edit' : 'link text-meta text-ink-faint'"

@@ -40,7 +40,7 @@ const lightStyle = computed(() => {
     '--book-sheet-light-quiet': light.lightQuiet,
   }
 })
-const readingDays = useReadingDays(() => entry.value?.status === 'reading' ? entry.value : null)
+const readingDays = useReadingDays(() => (props.revealed && entry.value?.status === 'reading' ? entry.value : null))
 const ebook = computed(() => {
   const file = ebooks.linkFor(entry.value)
   return file && !ebooks.missingOf(file) ? file : null
