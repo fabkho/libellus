@@ -24,18 +24,14 @@ import {
  * Catalogue lookup and the writes come after (web/scripts/fable/).
  *
  * The rules, in order:
- * 1. The overrides apply first (readingTracker.ts `applyOverrides`).
- * 2. Editions of one title by one author merge into one entry; the most recent
- *    edition is kept as the Book (the one the owner pinned in the overrides
- *    first, then the latest publication year, then the latest record).
- * 3. One Reading session per Fable read, after the overrides: the `read` shelf
- *    → finished, `dnf` → abandoned (ending on its DNF date, else its latest
- *    known day); on any other shelf a read with a start and no finish or DNF
- *    date is open (Currently reading), and without one there is no session
- *    (Want to read). Two records of
- *    the same read (same days) are one session; an undated read next to a
- *    dated one of the same book fills its gaps rather than counting twice.
- * 4. Ratings are kept exactly, as integer quarters (4.75 stars → 19).
+ * 1. Overrides apply first (readingTracker.ts `applyOverrides`).
+ * 2. Editions of one title by one author merge into one entry; the Book kept is the owner's pinned override,
+ *    else latest publication year, else latest record.
+ * 3. One Reading session per Fable read, after overrides: `read` → finished, `dnf` → abandoned (its DNF
+ *    date, else latest known day); any other shelf has an open read only with a start and no finish/DNF
+ *    date (Currently reading), else no session (Want to read). Two records of the same read (same days)
+ *    are one session; an undated read next to a dated one of the same book fills gaps rather than counting twice.
+ * 4. Ratings kept exactly as integer quarters (4.75 stars → 19).
  *
  * Every entry and session carries the key of the Fable record it came from
  * (`fable:<tracker id>`), which the writer stores so a rerun finds it again.
@@ -138,12 +134,10 @@ export function workKey(book: Pick<ReadingTrackerBook, 'title' | 'author'>): str
 }
 
 /**
- * The read one record stands for, or null when there is none. The overrides
- * have already applied; then the shelf decides how a read closed: `read` →
- * finished, `dnf` → abandoned. Any other shelf (`currently-reading`,
- * `want-to-read`, one the tracker invents later) holds an open read only when
- * the record has a start and neither a finish nor a DNF date: that is
- * Currently reading. The tracker itself has no Currently reading shelf.
+ * The read one record stands for, or null when there is none. Overrides have already applied; the shelf
+ * then closes it: `read` → finished, `dnf` → abandoned. Any other shelf (`currently-reading`,
+ * `want-to-read`, one the tracker invents later) holds an open read only with a start and neither finish
+ * nor DNF date: that is Currently reading. The tracker itself has no Currently reading shelf.
  */
 function readOf(record: CorrectedBook, report: ImportReport): ImportSession | null {
   const session = record.session

@@ -15,13 +15,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * Importing a Hardcover export (#111) through the same repository and
- * `import_books` as Goodreads', against the local stack, as real signed-in
- * members: every read with its days, the same file twice adding nothing, and
- * a Goodreads export then a Hardcover export of the same library adding no
- * second entry and no second read. No source is asked (`nowhere`): every
- * Book is the file's own. Titles carry the run's tag and the test publisher,
- * so the sweep removes the Books.
+ * Importing a Hardcover export (#111) through the same repository and `import_books` as Goodreads',
+ * against the local stack as real signed-in members: every read with its days, the same file twice adding
+ * nothing, and Goodreads then Hardcover export of one library adding no second entry or read. No source
+ * asked (`nowhere`): every Book is the file's own. Titles carry the run tag and test publisher, so the
+ * sweep removes the Books.
  */
 
 const today = isoDay()

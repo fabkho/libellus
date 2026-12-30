@@ -1,24 +1,7 @@
 <script setup lang="ts">
-// A page or line reference in a note, as a chip (utils/pageRefs.ts; docs/plans/page-refs.md, slice 1; the owner's **direction A** of
-// docs/prototypes/page-refs/chips.html, "the figure register"): the marker in the interface face, the figures in the figure face with
-// tabular digits, the two joined by the chip's own 2.6 px gap, and a hairline ring when the jump is confirmed.
-//
-// **The words are the member's.** What the chip shows is the reference's `raw`, cut into its words and its figures and drawn — never
-// re-worded from i18n: a chip that silently rewrote what someone typed would be a lie, and `S. 120` and `p. 120` are how two members
-// write the same page. i18n words the chip's **accessible name** only ("Seite 120", "page 120", a range, a page and a line), so a
-// screen reader says the words instead of spelling out "S.120" (`role="note"`, because a bare span's role is `generic` and ARIA does
-// not let a generic element be named; the drawn runs are `aria-hidden`, so the name is said once).
-//
-// **The join is the chip's, not a font's.** It is an inline-flex `gap`, so the mono space (7.8 px at 13 px, 2.4× a proportional one,
-// which is the defect that started this) can never come back, and the space the member typed between `S.` and `120` stays a character
-// of the body (collapsed inside its run) instead of becoming the gap.
-//
-// **It is a label.** Nothing here is a link, a tap or a promise of one: in this slice every chip is drawn unconfirmed (no ring), and
-// the thread never passes `confirmed`. Whether a page exists is a reader-side fact (the EPUB's `page-list` and its ISBN live in the
-// file on the device; the notes thread has no EPUB), so a later slice supplies it — as that one prop and nothing else.
-//
-// The chip keeps the body's line height: its box is 16 px of line plus 3 px of padding, and its negative block margin takes that back
-// to 16, under the body's 20 px (`--text-body--line-height`), so a note with a reference is exactly as tall as one without.
+// A page/line reference in a note as a chip (utils/pageRefs.ts; docs/plans/page-refs.md slice 1, direction A):
+// it draws the member's own `raw` words/figures unchanged (i18n only the accessible name, role=note, runs
+// aria-hidden), joined by an inline-flex gap. A label only in this slice (no ring, no link, no confirmed prop).
 import type { PageRef, PageRefNumbers } from '~/utils/pageRefs'
 
 const props = withDefaults(

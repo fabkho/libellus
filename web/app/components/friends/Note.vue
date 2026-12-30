@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The one quiet message of the social pages (social v1.1): a centred title and/or line and, in the slot,
-// the one way on (Try again, Home). People's empty lists and load errors, a member's page and her year
-// page when she is missing or could not be read, and a follow link that is dead all say it here, so
-// they are spaced alike. Copy is the caller's. `heading`: the note names the page, so its title (else its
-// line) is the page's h1; the other pages have theirs already and this draws a plain paragraph.
-// Attributes (`data-testid`, `role`) land on the root.
+// The one quiet message of the social pages (social v1.1): centred title and/or line plus the one way
+// on in the slot; used for empty lists, load errors, missing member/year and dead follow links. With
+// `heading` its title (else line) is the page h1; otherwise a plain paragraph. Attributes land on root.
 const props = defineProps<{ title?: string; text?: string; heading?: boolean }>()
 const titleIsHeading = computed(() => props.heading && !!props.title)
 </script>

@@ -2,12 +2,11 @@ import type { Page } from '@playwright/test'
 import { readPrecacheManifest } from '../perf/precache'
 
 /**
- * The service worker's part in an offline flow (offline-sync.spec.ts, delete-account-offline.spec.ts): the fixture
- * blocks the service worker (`playwright.config.ts`), so the installed app's precache is mirrored here: every precached
- * file in `/sw.js` is kept and answers the same address offline, and any address opens the app, as the worker's
- * navigateFallback does. With lazy-mounted sheets/search, the precache (not only the files the page happened to load)
- * is what lets them open offline. Supabase is out of reach offline, as on a phone. Chromium only: WebKit's driver cannot
- * answer a page load from a route while the context is offline.
+ * The service worker's part in an offline flow (offline-sync.spec.ts, delete-account-offline.spec.ts):
+ * the fixture blocks the service worker (playwright.config.ts), so every precached file in `/sw.js` is
+ * mirrored to answer the same address offline, and any address opens the app as navigateFallback does.
+ * Precache (not only files the page loaded) lets lazily mounted sheets/search open offline. Supabase is
+ * unreachable; Chromium only (WebKit cannot answer a page load from a route offline).
  */
 /** The service worker's part (see above). Returns how to go offline and back. */
 export async function keepShell(page: Page, baseURL: string) {

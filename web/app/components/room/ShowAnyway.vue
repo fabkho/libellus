@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// "Show it anyway?" (docs/plans/buddy-read-shared.md part 5.4): the question before a Section her marker has not reached opens.
-// It says what the veil is for and that her own Section does not move; the answer is remembered on this device as a peek
-// (stores/buddyRead.ts `peek`, the layer's `createPeeks`), so the row is open from then on. Not a way to the words: nothing of the
-// Section is loaded until she has said yes. `number` is only a number; a veiled Section's own title is never spoken here.
-// `prefix` names the message keys the words are under (`together.showAnyway`: a buddy read's Sections; `notes.showAnyway`: a Book's chapters), which is also the test id.
+// "Show it anyway?" (docs/plans/buddy-read-shared.md §5.4) before opening a Section her marker has not
+// reached: nothing of the Section loads until yes, her own marker does not move, and the answer is kept on
+// the device as a peek (stores/buddyRead.ts). A veiled Section's title is never spoken here.
 const props = withDefaults(defineProps<{ number: number | string; end?: boolean; prefix?: string }>(), { end: false, prefix: 'together.showAnyway' })
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ show: [] }>()

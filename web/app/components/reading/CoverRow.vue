@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// A row of covers on a reading page (issue #171): Currently reading, the
-// Favourites (with their Ratings) and a member's shelf (smaller, covers only).
-// It scrolls sideways under the finger and lets the page scroll on; each cover
-// opens its Book card, the cover flying into the card's hero as a book's does in the
-// app (UiPressLink, composables/useBookFlight.ts). With titles, the cover is decorative (the title is
-// beside it); covers alone carry the title as their name. The year in review's five-star row
-// (components/profile/Favourite.vue) reuses it inside the app: `linkTo` gives each Book's own page
-// (or null, a Book that opens nothing) in place of the reading page's card under `token`.
+// Row of covers on a reading page (#171): Currently reading, Favourites, a member's shelf (smaller, covers
+// only). Each opens its Book card with the cover flying there (UiPressLink); with titles the cover is
+// decorative. `linkTo` gives in-app Books their own page (or null) instead of the reading-page card.
 import { bookCardPath, type PublicBook } from '~/data/readingPage'
 import { shelfRowOf } from '~/composables/useShelfRow'
 

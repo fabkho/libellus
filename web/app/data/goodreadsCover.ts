@@ -1,12 +1,11 @@
 import { GOODREADS_FUNCTION, type FunctionsClient } from './goodreads.ts'
 
 /**
- * A book's Goodreads cover, the last-resort cover source (docs/covers.md, "Goodreads, the last resort"; the flag
- * is `GOODREADS_COVERS`, data/coverRank.ts). The browser never talks to Goodreads: it asks the `goodreads-rating`
- * function with `cover: true` as the signed-in member (the rating line's way, data/goodreads.ts), which searches
- * Goodreads' keyless search (the ISBN-13 first, then the whole title with the author, then the main title with the
- * surname: the first accepted hit ends it) and answers the address of the cover at `i.gr-assets.com`. The address is
- * only linked, never copied. Framework-free; the Supabase client comes in from outside.
+ * A book's Goodreads cover, the last-resort cover source (docs/covers.md, "Goodreads, the last resort"; flag
+ * `GOODREADS_COVERS`, data/coverRank.ts). The browser asks the `goodreads-rating` function with `cover: true`
+ * as the signed-in member, which searches Goodreads' keyless search (ISBN-13, then title with author, then
+ * main title with surname; first accepted hit) and answers the `i.gr-assets.com` address, linked only,
+ * never copied. Framework-free; the Supabase client comes in from outside.
  */
 
 /** The only address a Goodreads cover may have (the function checks it too, and so does the Catalogue's allow-list). */

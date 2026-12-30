@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// The *Notes* rows of a Book's page (docs/plans/book-notes.md part 5; docs/plans/book-actions.md, V4; docs/parity.md, *Notes, the Book page section*),
-// **in the pair under the About text**: the rows of components/book/ActionPair.vue, the one box they share with Read together (which owns the fill, the
-// radius, the hairline edge and the line between the two halves; the Notes eyebrow went with the coupling — the mock's `.secrows` has no heading, and one
-// heading over a box that also holds Read together would name the wrong thing — so the section keeps its name for a screen reader (`notes.title`)):
-// **From friends** (up to three faces, "Ben and Jo · 14 notes · chapters 1–9") and **Public** (a globe, "6 notes from 3 members"), each a link to the Notes
-// page. A row is absent when its count is 0, and with both absent the section gives way to the plain **Notes** row (components/notes/BookButton.vue,
-// `book.notes`), so the way in is always here; a Manual book's row is off, with the one line why. A search result that is not in the Catalogue yet has no
-// Notes page: nothing at all.
-//
-// The numbers are `notes_summary(book)`: only what she may see, never her own, nothing of the words. Read when the page opens, fresh each time through the
-// small store (stores/notesSummary.ts: no chat layer, no Realtime; tests/notes-entry.test.ts). Test ids: `book.notes.section` (the section, only when it has
-// a row), `book.notes.friends`, `book.notes.public`; the plain row's are BookButton.vue's.
+// Notes rows of the Book page (docs/plans/book-notes.md part 5; docs/parity.md, Notes): ActionPair rows
+// From friends / Public from `notes_summary` (never her own or the words), via stores/notesSummary.ts,
+// each link to the Notes page; absent at 0, else plain Notes row. Manual or uncatalogued Book: off/nothing.
 import type { Book, BookSnapshot } from '~/data/books'
 import { friendsNameParts } from '~/utils/friendsNames'
 import { notesPath } from '~/utils/notesRoute'

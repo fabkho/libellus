@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The Add to Library sheet (D's add-sheet), opened from a search result's +
-// or a book page's Add. The Book it is about, then the Status to add it with
-// and the dates that Status needs below the choice (AddStatusFields.vue; issue
-// #9: Want to read, Currently reading, or a past read as Finished with its
-// Rating and review). As in D, the one action is the button at the bottom; an
-// error stays in the sheet, and the button tries again.
+// Add to Library sheet (D add-sheet) from search + or Book Add: the Book, Status and its dates
+// (AddStatusFields; #9 Want to read, Currently reading, or past read as Finished with Rating and review).
+// One bottom action; an error stays in the sheet and the button retries.
 import { useLibraryStore } from '~/stores/library'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

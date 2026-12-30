@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// One input, not six. Six boxes break iOS autofill and paste: the keyboard's
-// code suggestion fills a single field with autocomplete="one-time-code", and
-// the cells below are only a drawing of it (docs/parity.md, Verify).
-//
-// The input stays a real, visible field — transparent, not hidden — because a
-// hidden one gets no code suggestion.
+// Six boxes break iOS autofill and paste: the keyboard's one-time-code suggestion fills
+// this one real, transparent (not hidden) input, and the cells below only draw it
+// (docs/parity.md, Verify). A hidden input gets no code suggestion.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{ id: string; length?: number; invalid?: boolean }>(), {

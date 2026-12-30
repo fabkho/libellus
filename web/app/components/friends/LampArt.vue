@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The reading lamp of the Friends empty state: the base's EmptyState drawing (a lamp over a shelf, the
-// cone of light, a pool on the shelf) with its light alive. The pool and the cone breathe slowly and
-// flicker a little, each on its own beat (4.3 s and 5.7 s), so the two never line up twice running and
-// the loop reads as a flame, not a pulse. Only opacity and transform, on layers of their own: no layout,
-// no paint of the page. Reduce Motion: a still glow. The drawing is EmptyState's (fabkho/ui), put in its
-// `art` slot.
+// Friends empty state's reading lamp: EmptyState's drawing (fabkho/ui, in its `art` slot) with the
+// cone and pool breathing on separate beats (4.3 s, 5.7 s) so the loop reads as flame, not pulse. Only
+// opacity/transform on own layers; Reduce Motion shows a still glow.
 const cone = useId()
 </script>
 

@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Home's "Read in 2026", opened: the year's Books in a sheet (ProfileReadsSheet,
-// the Profile's own, with its own test IDs). For the shelf owner alone, the
-// year's Books as Regal's row come first, in a card of the Profile's size
-// (ShelfRowCard, the same lazy `regal` chunk as the Profile's, warmed from
-// Home on idle for the owner: useShelfPreload; nobody else renders it, so
-// nobody else fetches it). A Book tapped there breaks out above
-// the sheet (`--shelf-row-z`: the sheet is z 50) and the system's Back puts it
-// back before it closes the sheet. Under the row, for everyone, the year's
-// finished reads, newest first, each opening its book page; at the end a quiet
-// way on to the year in review. The owner's sheet is the row and that link and
-// nothing else, the card bare so the row sits in the sheet (the list is for
-// whoever has no row, and for the owner while her row is not there: the file
-// has none of that year's Books, or could not be read).
+// Home's "Read in 2026" sheet (ProfileReadsSheet, Profile test IDs): owner's Books as Regal's row first
+// (ShelfRowCard, lazy `regal` chunk warmed on idle by useShelfPreload; nobody else fetches it), tapped
+// Book breaks out above the sheet (--shelf-row-z); finished reads newest first and a year-in-review link below.
 import { finishedIn } from '~/data/stats'
 import type { SheetRestore } from '#layers/ui/app/utils/sheetRestore'
 import { useShelfStore } from '~/stores/shelf'

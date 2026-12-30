@@ -9,14 +9,11 @@ import type { SourceName } from '@/data/merge'
 import { createSearch, type SearchOutcome } from '@/data/search'
 
 /**
- * The National Library in the import's match (docs/parity.md, "Import books: the DNB step"): the
- * ISBN step falls back to it, the title ladder asks it its one question EARLY for a row that is
- * probably German and LAST for any other row nothing was found for, never for a row the ladder
- * settled, and its editions have no cover of their own (they borrow one, or the row stays one to
- * look at). The `dnb-lookup` function and every source are stand-ins; nothing here reaches the
- * network and no member's data is involved. The rows are invented ("Der Schwarm"/"Frank
- * Schätzing" is the public fixture of tests/dnb.test.ts, "Bleak House"/"Charles Dickens" an
- * invented row of tests/import-find-edition.test.ts).
+ * The National Library in the import's match (docs/parity.md, "Import books: the DNB step"): ISBN step
+ * falls back to it, title ladder asks its one question EARLY for a probably German row and LAST for any
+ * other row nothing was found for, never for a settled row; its editions have no cover of their own
+ * (borrowed, or the row stays one to look at). `dnb-lookup` and every source are stand-ins; nothing
+ * reaches the network. Rows invented ("Der Schwarm"/"Frank Schätzing", "Bleak House"/"Charles Dickens").
  */
 
 /** An invented ISBN-13 of the 979 range, its check digit computed (tests/import-find-edition.test.ts). */

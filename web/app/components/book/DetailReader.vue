@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// The Book reader host: the prose reader (components/reader/Reader.vue), the
-// comic surface (components/comics/ComicReader.vue), its loading room and the
-// approximate-resume question. Extracted from DetailBody (L1 nested): the body
-// keeps the `read` command and the reader/comic stores' lifecycle
-// (useBookDetailContent) and hands this host the narrow state it draws plus
-// the existing domain events. The reader is another top layer over the Book
-// sheet (both teleport to body and order themselves with `useModalLayer`), so
-// none of these controls sit inside the sheet's body scroller or swipe target.
+// Book reader host: prose reader (components/reader/Reader.vue), comic surface, loading room and
+// approximate-resume question. DetailBody keeps the `read` command and store lifecycle; this gets
+// narrow state and events. A top layer over the Book sheet (useModalLayer), outside its scroller/swipe.
 import { computed, defineAsyncComponent } from 'vue'
 import type { EbookRecord } from '~/data/ebooks/ebooks'
 import type { LibraryEntry } from '~/data/library'

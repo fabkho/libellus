@@ -16,14 +16,11 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * Share with friends (issue #171): a member's public reading page and her Book
- * cards. She turns the page on in Settings → Share → Reading page, picks its sections and
- * shares a Book from its options, with or without her review. Anyone with the
- * link, signed out, reads only what she turned on; a new link (or turning it
- * off) leaves the old one on "This page isn't here". The waitlist form on it
- * takes an address. The pages are scanned for accessibility in the dark room
- * (docs/ACCESSIBILITY.md). With docs/parity.md (Reading page) this is the
- * behavioural reference.
+ * Share with friends (issue #171): a member's public reading page and Book cards. She enables the page
+ * in Settings → Share → Reading page, picks sections and shares a Book with or without her review.
+ * Anyone signed out reads only what she enabled; a new link (or off) leaves the old one 404. The
+ * waitlist form takes an address. Pages are accessibility-scanned in the dark room (docs/ACCESSIBILITY.md);
+ * with docs/parity.md (Reading page), this is the behavioural reference.
  */
 
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))

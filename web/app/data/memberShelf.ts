@@ -9,27 +9,16 @@ import { coverImage, type CoverHosts } from '../utils/coverRef'
 import { bookPathOf, linkOf } from '../utils/memberProfile'
 
 /**
- * A member's own shelf (Your shelf for everyone): her Library as a Regal
- * library document, built on the device from the Library the app already
- * keeps (stores/library.ts and its device copy), never fetched, never
- * published, never sent anywhere. Regal shows it through its `library` prop
- * (an in-memory document, no URL). The owner's published file (`export:regal`,
- * the `regal-export` function) is the same mapping, `exportRegalLibrary`,
- * reused here and not forked; what this adds is the member's:
+ * A member's own shelf (Your shelf for everyone): her Library as a Regal library document, built on the
+ * device from the Library the app already keeps, never fetched, published or sent anywhere. Regal shows
+ * it through its `library` prop (in-memory document, no URL). The owner's published file
+ * (`export:regal`) uses the same `exportRegalLibrary` mapping, reused here not forked; this adds:
  *
- * - **Which Books**: the ones read and the ones being read (`read`,
- *   `currently-reading`): a shelf of what she has read, her current Books on
- *   top. Want to read and the reads given up stay off it.
- * - **One colour per Book** (`assets.color`, Regal's flat faces): the cover's
- *   most common colour inside the guard rails (`bookColour`), so the Spine and
- *   the back are drawn in it and only the front is an image.
- * - **The cover** at the size the app stores (`front`) and a small copy for the
- *   top of the pile (`pile.front`, Apple's 240 × 360 box or OpenLibrary's M).
- * - **Binding** from the format she read (hardcover, paperback, ebook,
- *   audiobook: a hardcover stands taller), which the published file leaves out.
- * - **The blurb** from what the device keeps (`descriptionOf`), when it has it; with the
- *   Book's ISBN (the real barcode), publisher (imprint), primary genre and any praise quote its
- *   blurb already carries (rules alone, `utils/backQuotes.ts`), Regal prints the whole back.
+ * - **Which Books**: `read` and `currently-reading` (current on top); Want to read and abandoned stay off.
+ * - **One colour per Book** (`assets.color`, Regal's flat faces): cover's common colour inside guard rails (`bookColour`), so Spine and back are that colour and only the front is an image.
+ * - **The cover** at stored size (`front`) plus a small stack copy (`pile.front`).
+ * - **Binding** from the format she read (hardcover taller), left out of the published file.
+ * - **The blurb** from the device (`descriptionOf`), with ISBN barcode, publisher, primary genre and back-matter praise quotes (`utils/backQuotes.ts`), so Regal prints the whole back.
  *
  * The on-device Library holds each entry's latest read only (`latestSession`):
  * a re-read in progress is on the shelf as being read, without the date and

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Full-page comic reader surface (U1). A thin Vue binding over reader.ts/surface.ts/render.ts:
-// consumes one PageDocument, presents the visible lease(s), and turns keyboard, pointer, touch,
-// wheel/scroll and visible controls into navigation/fit/zoom/rotation/jump actions. It owns no
-// Book route, store, locale, PWA or panel state. Copy comes by `words` prop (defaults declared in
-// words.ts) so I1 can pass localized strings for the message keys listed there.
+// Full-page comic reader surface (U1): thin binding over reader.ts/surface.ts/render.ts, consuming one
+// PageDocument and turning input into navigation/fit/zoom/rotation/jump actions. Owns no route, store,
+// locale, PWA or panel state; copy comes via `words` prop (defaults in words.ts).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { DocumentOutlineItem, PageDocument, ReadingDirection } from '@libellus/reader-engine/types'
 import ComicPage from './ComicPage.vue'

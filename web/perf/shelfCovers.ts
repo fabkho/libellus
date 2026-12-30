@@ -1,10 +1,9 @@
 /**
- * Your shelf for everyone, the proof's covers: synthetic but real-looking front covers (a ground,
- * one motif, the title in type, the author), drawn here as SVG and rasterised with sharp. No
- * publisher's art, no real Book: the titles are made up. The first twelve are the colour rule's
- * contact sheet (pure-ish white, near-black, a mid grey, a neon, deep blues, a yellow …), the rest
- * vary them for a 40-Book shelf. perf/serve.mjs serves them (any box Apple's URL asks for);
- * perf/shelf-seed.ts stores their colours as the app would (`coverColors`, a thumbhash).
+ * Your shelf for everyone, the proof's covers: synthetic but real-looking front covers (ground, one motif,
+ * title in type, author), drawn here as SVG and rasterised with sharp — no publisher art, no real Book,
+ * titles made up. The first twelve are the colour rule's contact sheet; the rest vary for a 40-Book shelf.
+ * perf/serve.mjs serves them (any box Apple's URL asks for); perf/shelf-seed.ts stores their colours as
+ * the app would (`coverColors`, a thumbhash).
  */
 import sharp from 'sharp'
 

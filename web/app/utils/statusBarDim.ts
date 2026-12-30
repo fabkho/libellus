@@ -1,14 +1,11 @@
 /**
  * The status bar under a sheet's scrim (docs/parity.md, Sheets; issue A6).
  *
- * In the installed app on Android (`display: standalone`) the system draws the
- * status bar outside the web viewport and colours it from the `theme-color`
- * tags. A scrim is a translucent layer *inside* the viewport and cannot paint
- * into that bar, so with a sheet open the page dims and the bar does not. While
- * a layer (sheet, confirmation) is open the bar takes the colour it would have
- * if the scrim reached it: the scrim laid over the colour the tag has now, once
- * per open layer (a confirmation over a sheet dims twice, as the page does).
- * Closing the last layer gives every tag back what it had.
+ * In the installed Android app (`display: standalone`) the system draws the status bar outside the
+ * viewport and colours it from the `theme-color` tags; an in-viewport scrim cannot paint into it. While a
+ * layer (sheet, confirmation) is open, the bar takes the colour the scrim would give it: the scrim laid
+ * over the tag's current colour, once per open layer (a confirmation over a sheet dims twice). Closing
+ * the last layer restores every tag.
  *
  * Framework-free so Vitest pins it in plain Node. The tags are read and written
  * directly, as the reader's room does (Reader.vue, takeOverTheme): the head

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The series sheet (#167), from the Book page's series line: the series in
-// reading order, each work with its place ("Book 3"), year and her status or
-// "+ Want to read", the Book it was opened from marked as this one and
-// scrolled into view; the series it belongs to above ("Part of Discworld").
-// A work opens its Book's page (the sheet closes with the navigation). For a
-// Book in her Library, "Correct series" under the list opens the edit sheet;
-// a series she set herself says so.
+// Series sheet (#167) from the Book page's series line: works in reading order with place, year and her
+// status ("+ Want to read"), the opener marked and scrolled into view; parent series above. A work opens
+// its Book page; for a Library Book, "Correct series" opens the edit sheet (a self-set series says so).
 import type { LibraryEntry } from '~/data/library'
 import { useSeriesStore } from '~/stores/series'
 

@@ -4,19 +4,15 @@ import { clearSuppression, consumeClick, idleGesture, pressEnd, pressMove, press
 defineOptions({ inheritAttrs: false })
 
 /**
- * The book hero's flip cover. The front slot holds the cover itself (a `UiCover` whose own
- * `tilt` prop leans the sheet through the base's `#layers/ui/app/utils/coverTilt.ts`, so
- * `stillCovers()` puts it flat before a flight measures the hero) and the back slot the
- * Book's drawn back; a tap/click or Enter/Space flips between them in 3D once `flippable`,
- * and a pointer drag across the cover never flips, its click suppressed. Reduce Motion lands
- * the flip at once (CSS); the lean is the base's (`mayLean`).
+ * The book hero's flip cover: front slot the cover (a `UiCover` whose `tilt` leans the sheet), back slot
+ * the Book's drawn back; tap/click or Enter/Space flips in 3D once `flippable`, and a pointer drag never
+ * flips, its click suppressed. `stillCovers()` puts it flat before a flight measures the hero. Reduce Motion
+ * lands the flip at once (CSS); the lean is the base's (`mayLean`).
  *
- * The faces are decoration (`aria-hidden`); the accessible control is an empty native
- * `<button>` overlay with the accessible name and forwarded attributes. Its `pointer-events:
- * none` lets pointer gestures reach the `UiCover` tilt and this host; keyboard activation
- * (Enter/Space) fires the button's click, which bubbles to the host's toggle. An optional
- * `description` slot renders outside the button and is named by its `aria-describedby` while
- * the back is showing.
+ * The faces are decoration (`aria-hidden`); the accessible control is an empty native `<button>` overlay
+ * with the name and forwarded attributes. Its `pointer-events: none` lets gestures reach the `UiCover`
+ * tilt and host; keyboard Enter/Space fires the button click, bubbling to the host's toggle. An optional
+ * `description` slot renders outside the button and is named by its `aria-describedby` while the back shows.
  *
  * The geometry matches the hero's 2:3 cover; the page owns whether a back exists at all
  * (loading, no Book yet), so a cover with no back or not yet flippable only shows the front.

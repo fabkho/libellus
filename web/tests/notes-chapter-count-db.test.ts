@@ -6,14 +6,11 @@ import { signUpMember, type TestMember } from './support/member'
 import { makeChapters, notesOf, shelveBook, sharedBook, writeNote } from './support/notes'
 
 /**
- * Correcting a Book's chapter count through the store and the repository, on the real stack (stores/notes.ts →
- * data/notes.ts → `public.set_book_chapter_count`, supabase/migrations/20261211010000_set_book_chapter_count.sql; the
- * rules are pgTAP's, supabase/tests/book_notes_rules_test.sql). What this keeps: the gate is the Book's, so one note
- * anywhere refuses every count change (down and up alike), and a refusal that can never succeed arrives as its code
- * `chapter_has_notes` — never `unknown`, which RETRYABLE_NOTE_ERRORS would retry for ever (the
- * 42501 defect of #639 again) — and a correction that goes through reads the page again, so the list redraws with the
- * chapters there are. The store runs as it does in Nuxt (tests/notes-store.test.ts stands the auto-imports in), the
- * repository answers through real RPCs (tests/notes-db.test.ts).
+ * Correcting a Book's chapter count through the store and repository on the real stack (stores/notes.ts →
+ * data/notes.ts → `public.set_book_chapter_count`, migration 20261211010000; rules pgTAP's). Keeps: the
+ * gate is the Book's, so one note anywhere refuses every change; refusal arrives as `chapter_has_notes`,
+ * never `unknown` (RETRYABLE_NOTE_ERRORS would retry for ever, #639's 42501 defect); a successful cut reads
+ * the page again. Store runs as in Nuxt; repository through real RPCs (tests/notes-db.test.ts).
  */
 
 const online = ref(true)

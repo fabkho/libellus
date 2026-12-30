@@ -6,14 +6,11 @@
  *
  *   pnpm tsx e2e/android/flight.ts --base http://localhost:3122 --name after --network normal
  *
- * Covers are answered by the script, never fetched: a sharp test card at the
- * size each request asks for (a row's 120 × 180, the book page's 600 × 900),
- * after a delay that stands for the network (`--network warm|normal|slow`:
- * 0, 150 and 1500 ms for the book page's image; a row's are in already).
- * Writes `<out>/<name>-<network>-strip.jpg` (the flight, frame by frame, the
- * flying cover's part of the screen) and `-hero.jpg` (the hero, up close, as
- * it lands and after), each at most 1000 px wide, and the frame times in
- * `-frames.json`.
+ * Covers answered by the script, never fetched: a sharp test card at the requested size (row 120×180,
+ * book page 600×900), after a delay for the network (`--network warm|normal|slow`: 0, 150, 1500 ms for
+ * the book page's image; rows already in). Writes `<out>/<name>-<network>-strip.jpg` (the flight frame
+ * by frame, the flying cover's screen part), `-hero.jpg` (hero up close as it lands/after, max 1000 px
+ * wide) and frame times in `-frames.json`.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'

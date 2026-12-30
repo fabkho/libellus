@@ -16,12 +16,10 @@ const must = <T>(value: T | null | undefined): T => { if (value == null) throw n
  * `owner`, existing shelfOwnerId), while every other member stays on the normal
  * Book page.
  *
- * Owner flow: same Library DOM instance/segment/scroll across open and close,
- * URL `/book/<key>` under the sheet, system Back, nested Options above Book,
- * refresh/direct load to the normal page, close during the Book's slow load,
- * wide viewport to the page, modified click left to the browser, and a failed
- * lazy chunk falling back to the page once. A fresh non-owner member proves the
- * sheet is off for everyone else.
+ * Owner flow: same Library DOM instance/segment/scroll across open/close, URL `/book/<key>` under the
+ * sheet, system Back, nested Options above Book, refresh/direct load to normal page, close during slow
+ * Book load, wide viewport, modified click to browser, and a failed lazy chunk falling back once.
+ * A fresh non-owner member proves the sheet is off for everyone else.
  *
  * The chunk-failure route answers one build chunk 404 on purpose, hence
  * `chunksMayBeMissing` for this spec only.

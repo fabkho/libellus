@@ -415,10 +415,9 @@ export async function publishComicCopy({
   }
 
   const result = await db.write(async (tx): Promise<PublishTxResult> => {
-    // Session fence/marker/owner/generation re-check first, synchronously, still inside the tx:
-    // a marker removed or an owner switched between the caller's check and this tx aborts before
-    // any record/link/GC write commits. `fence.check` only reads localStorage and schedules any
-    // listener notification with `void`, so it never awaits inside the IDB transaction.
+    // Session fence/marker/owner/generation re-check first, synchronously inside the tx: a marker removed
+    // or owner switched since the caller's check aborts before any record/link/GC write commits.
+    // `fence.check` only reads localStorage and schedules listener notification with `void`, never awaits.
     if (assertFence) assertFence()
     else if (fenceToken) {
       if (!fence) throw comicError('canceled')

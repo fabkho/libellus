@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// A buddy read's room (docs/plans/buddy-read-shared.md part B, 3 and parts 5.4, 5.5; docs/parity.md, "Buddy read: the room"): one Book read
-// by 2 to 12 members, lit by its cover. From the top: the hero (the cover, the Book, "with Anna, Ben and Lea"), the track (one bar, every
-// member's avatar in her Section: nothing finer than a Section is ever shown), "Where are you?", then the threads as rows: "Before we
-// start" (the room, always open), the Sections and "The whole book" last. A Section her marker has not reached is **veiled**: the row
-// shows its number, the count and that it is hidden, never its title, the people in it or a new-message dot, and opening it asks
-// first ("Show it anyway?", the answer is kept on this device as a peek, her Section does not move). The ⋯ has "Where are you?" and,
-// for the host, Finish and Archive; Invite, Readers (Remove, Leave) are the setup work's sheets (components/together/{InviteSheet,MembersSheet}.vue, in the menu's slot).
-//
-// The screen `retain`s the store's live channel while it is open and lets it go when it closes; a change of a Section,
-// a member or the status arrives live and the read is read again. Offline: what was read stays, writes say Offline.
+// A buddy read room (docs/plans/buddy-read-shared.md part B, §3, parts 5.4/5.5; docs/parity.md): hero, track
+// and threads (Before we start, Sections, The whole book). Sections past her marker stay veiled (number only,
+// "Show it anyway?" keeps a device peek). Retains live channel while open; offline keeps the read, writes say Offline.
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import { isReadId, threadPath } from '~/utils/buddyRoute'
 import { roomRows, titleSaysNumber, type RoomRow } from '~/utils/buddyRoom'

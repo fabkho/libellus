@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The printed page's chrome (#131 phase 2, the default style): while reading
-// only a folio at the foot (Reader.vue draws it into the paginator's band). On
-// a wide screen two pages face each other across a soft gutter. A tap in the
-// middle floats a small glass capsule up, as the tab bar floats elsewhere in
-// the app — Back, where you are, Search, Contents, Aa; the search palette
-// grows out of it (Search.vue).
+// Printed page chrome (#131 phase 2, default style): only a folio at the foot (Reader.vue draws it in the
+// paginator's band), two facing pages across a soft gutter on wide screens. A centre tap floats a glass
+// capsule (Back, position, Search, Contents, Aa) from which the search palette grows (Search.vue).
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { stepTick, tick } from '#layers/ui/app/utils/haptics'
 import type { ChromeInfo } from '~/utils/readerChrome'
@@ -25,14 +22,8 @@ const { t } = useI18n()
 const emit = defineEmits<{ back: []; contents: []; type: []; search: []; setHere: []; scrub: [fraction: number, final: boolean]; returnToOrigin: [] }>()
 
 // ------------------------------------------------------------ the scrubber
-//
-// The capsule's "12 % · 48 left" is where you are; tapped, the capsule grows
-// into a slider across the column (the palette's clip-path morph, over
-// `standard`), the page moving behind it as the thumb moves, a label over it
-// saying the chapter and the page. "p. 12" at its left goes back to where you
-// were; the check, a tap on the page, Back or Escape put it away.
-// Press and hold anywhere on the capsule and slide: the same scrubber opens
-// under the finger and follows it in one gesture (let go to stay there).
+// Tapping the capsule ("12 % · 48 left") grows it into a column-wide slider (clip-path morph over `standard`);
+// "p. 12" returns, check/tap/Back/Escape dismiss. Press and slide opens the same scrubber under the finger.
 const scrubbing = defineModel<boolean>('scrubbing', { required: true })
 const visible = ref(false)
 const value = ref(0)
@@ -108,12 +99,8 @@ watch(
 )
 
 // ------------------------------------------------------------ haptics (utils/haptics.ts, as the progress wheel)
-//
-// Dragging: a light tick per detent (each page in a short book; one every
-// 1 % in a long one, so a fast drag is a purr, not a buzz — and never closer
-// than STEP_GAP_MS), a firmer one where a chapter begins, and one at either
-// end. Android vibrates; iOS has no Vibration API: it ticks only in taps
-// (opening the slider, "p. 20"), never while a finger drags, as the wheel.
+// Dragging ticks lightly per detent (each page in a short book, otherwise every 1 %, never closer than
+// STEP_GAP_MS), firmer at chapter starts and ends. Android vibrates; iOS ticks only in taps, never drags.
 let lastDetent: number | null = null
 let lastChapter: number | null = null
 function chapterIndexOf(f: number) {

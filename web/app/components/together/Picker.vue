@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Who to invite to a buddy read: the people she follows, as a list to tick from (the base's UiCheckList: a filter, a checkbox row
-// each, a count that is read out). The host's choice only: the database skips whoever may not be invited (blocked with a member) and
-// says so afterwards. Her people come from the social store, a page at a time (`Show more` asks the next); someone already in the
-// read, or already invited, is left out (`exclude`).
-//
-// v-model: the ids ticked. Props: `exclude` (ids not offered), `max` (how many may be ticked: 11 minus whoever is in), `label` (the
-// group's name), `testid` (the prefix: `<testid>.list`, `.more`, `.empty`, `.allIn`). Offline the list shows what the device has read.
+// Who to invite to a buddy read: her followed people to tick (UiCheckList); the database skips whoever
+// cannot be invited afterwards. `v-model` ticked ids; props exclude, max (11 minus those in), label, testid
+// (`.list`, `.more`, `.empty`, `.allIn`). People page in from the social store; offline shows what is cached.
 import type { MemberCard } from '~/data/socialShapes'
 import { useSocialStore } from '~/stores/social'
 

@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// The favourites of a year in review (backlog #25): `reads` are the year's five-star Books, newest first
-// (`YearFigures.favourites`; with none, the top-rated read alone). One read is the favourite's card, lit by
-// its cover; several are a sideways row of covers (the reading page's `ReadingCoverRow`, no card around it),
-// each opening its Book with the cover flying in, the page's light still the first cover's; its title is
-// yours, or hers by name (`name`). One component for the Profile's own year page and for a member's
-// (social v1, U4): `foreign` is the member's, where a Manual book is hers alone and opens nothing (as in
-// MonthBooks); `testid` names the card, its title is `<testid>Title`, the row `<testid>s`. With `reads`
-// null, the placeholders hold its place in the loading wave (docs/MOTION.md, Loading); with none, nothing.
-// Attributes (`id`, `class`) land on the card or the row, not on the placeholders.
+// A year in review's favourites (backlog #25): its five-star Books, newest first (else top-rated read alone) —
+// one lit card or a sideways cover row (ReadingCoverRow), each opening its Book. Props reads, name, foreign
+// (Manual opens nothing), testid; reads null shows loading placeholders, [] shows nothing.
 import type { StatsRead } from '~/data/stats'
 import { useBookStore } from '~/stores/book'
 import { bookPathOf } from '~/utils/memberProfile'

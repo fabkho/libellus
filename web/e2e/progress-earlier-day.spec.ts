@@ -16,12 +16,11 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * Progress on an earlier day, the sheet's day switch (docs/plans/backdated-progress.md §3, PR 3 of 5): a member who forgot
- * to update records a day by the pill (Yesterday) or by the platform's date input (any other day), sees the range the
- * wheel may move in and what else changes, saves, and finds Home and the Profile changed; removes the latest day behind
- * a confirm that says her progress goes back. The database's rules are pgTAP's and the pure rules Vitest's
- * (tests/progress-day-*.test.ts); this is the screen. The Library is the real local stack; the read's days are booked the
- * way the database owner would (members cannot write days), on the member's own calendar days.
+ * Progress on an earlier day, the sheet's day switch (docs/plans/backdated-progress.md §3): a member
+ * records a day by the pill (Yesterday) or platform date input (any other day), sees the wheel's range
+ * and what else changes, saves, and finds Home and Profile changed; removes the latest day behind a
+ * confirm. Rules are pgTAP's/Vitest's (tests/progress-day-*.test.ts); Library is the real local stack;
+ * days are booked as the database owner would, on the member's own calendar days.
  *
  * `PROGRESS_DAY_SHOTS=<folder>` also writes a screenshot of every state, light and dark, 390 and 360 px wide.
  */

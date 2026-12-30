@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// People (social v1, U3; `/friends/people`, pushed): who she follows, who follows her and who asked to.
-// A round back, the title, a segmented control of Following · Followers · Requests (the third only
-// while a request waits; the page opens on it then). Following and Followers rows open the member's
-// profile and carry a ⋯ for what she can do about them (components/friends/MemberSheet.vue); a
-// follower she does not follow gets Follow back. Requests: Accept (the row then says "follows you now"
-// with Follow back) or Decline (the row leaves). Following and Followers come in pages, the next one when the
-// end of the list shows. No counts anywhere. Everything is the store's
-// (stores/social.ts); what is decided apart from the screen is utils/people.ts. Offline every write
-// button says so and waits.
+// People (social v1, U3; pushed): Following · Followers · Requests (third only while one waits, then opened
+// first; Follow back per row, Accept/Decline). Rows open the profile with ⋯ (MemberSheet); lists page in;
+// no counts. Store stores/social.ts, rules utils/people.ts; offline write buttons say so and wait.
 import type { MemberCard } from '~/data/socialShapes'
 import { useSocialStore } from '~/stores/social'
 import { followBackFace, peopleSegments, requestRows, startSegment, type FollowBack, type PeopleSegment, type RequestItem } from '~/utils/people'

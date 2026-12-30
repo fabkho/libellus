@@ -3,12 +3,11 @@ import { expect, test } from './fixtures'
 import { openSettings, signedIn } from './support'
 
 /**
- * Where focus is while a sheet rises (the UI base's UiSheet and utils/sheetFocus.ts): on Android and the
- * desktop on the panel at once (the trap and VoiceOver), on the `data-autofocus` field only once
- * `data-moving` has cleared, so the keyboard does not arrive mid-rise. On an iPhone the field takes it in
- * the opening tap (`FIELD_FOCUS_AFTER_RISE.ios` false: iOS raises the keyboard only for a focus inside the
- * tap). The sheet is the Settings Name sheet (`accountName`). The rules and the fallback timer are the
- * base's tests (tests/sheet-focus.test.ts in fabkho/ui).
+ * Where focus is while a sheet rises (UiSheet, utils/sheetFocus.ts): on Android and desktop at once on
+ * the panel (trap and VoiceOver), on the `data-autofocus` field only once `data-moving` clears, so the
+ * keyboard does not arrive mid-rise. On an iPhone the field takes it in the opening tap
+ * (`FIELD_FOCUS_AFTER_RISE.ios` false: iOS raises the keyboard only for focus inside the tap). Sheet is
+ * Settings Name; base tests pin rules and fallback timer (fabkho/ui).
  */
 
 /** Records every focus move with whether the panel was still moving at that moment. */

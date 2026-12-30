@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Which edition an ebook file is (issue #131): Find book found another edition
-// of a Book in her Library ("Other edition in your Library"). The same sheet
-// whichever book it is: the file (its own cover, title, author), then two
-// radio rows like Change edition's — her edition (picked when it opens: *Link
-// to your edition*) and the edition found (*Switch to this edition and link*:
-// her entry changes edition, #41, one call, and the file goes with it). The
-// sheet's action links. Never a second entry for the same book.
+// Which edition an ebook file is (#131): the file, then radio rows like Change edition's — her edition
+// (default, "Link to your edition") and the found one ("Switch to this edition and link": change_edition
+// #41, one call, file follows). The action links; never a second entry for the same book.
 import { editionFacts } from '~/data/editions'
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { Book, BookSnapshot } from '~/data/books'

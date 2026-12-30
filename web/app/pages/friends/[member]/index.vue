@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// A member's profile (social v1, U4; docs/proposals/social-v1.md D 21 and B 7): pushed from the feed, People
-// and a follow link, lit by her favourite cover like the Profile. Three things it can be:
-//  - nobody (a link that is dead, or someone who blocked her): a quiet line;
-//  - a private account she does not follow: her photo and name, the lock and its line, Ask to follow, and
-//    after it Requested (a tap withdraws the request);
-//  - a profile she may see (public, or followed): the hero (photo, name, since when, the Library line),
-//    Follow where the account is public and she does not follow yet, then, by her switches, Currently
-//    reading, Want to read (the newest, then See all), Potential buddy reads (worked out from her Library and what this page shows), the year pills and the four figures, the chart by
-//    month or by week (read-only, its own window), Ratings, Records, Authors, Recently finished (the newest 3, then See all), her shelf as Regal's row
-//    (her finished reads, drawn in place: the Profile's own Your shelf, with Show all to the whole shelf) and the Years in review. The Profile's own
-//    blocks, fed from her record. Never her reading days, a progress or an account row, and nothing of her Library but what her switches show.
-// A Book opens its page with the cover flying into it, a Manual book opens nothing (it is not in the
-// Catalogue). Read each time the page shows (stores/memberProfile.ts), online only.
+// A member's profile (social v1, U4; docs/proposals/social-v1.md D 21/B 7): dead/blocked quiet line,
+// private not followed lock + Ask to follow/Requested, or visible hero + Profile blocks by her
+// switches. Never her reading days/progress/account row. Read on every show online only; Manual opens nothing.
 import { friendMemberShelfBookSheet, memberShelfFromFinished } from '~/data/memberShelf'
 import type { MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
@@ -223,10 +213,9 @@ async function withdraw() {
   if (await members.withdraw(id.value)) said.value = t('member.withdrawn')
 }
 
-// ⋯: the member sheet (Unfollow · Remove as follower · Block, by the relation). Once one went
-// through, the profile is read again: Unfollow brings back Follow (or the private card), Block leaves
-// nobody to show. The page is scrolled to its top then (smoothly, at once with Reduce Motion), so the hero with
-// its new Follow or Requested shows: she was down the page when she opened ⋯ (owner's note 04.3).
+// ⋯: the member sheet (Unfollow · Remove as follower · Block, by relation). Once one went through the profile
+// is read again (Unfollow brings back Follow or the private card; Block leaves nobody to show) and the page
+// scrolls to its top (smoothly, instantly with Reduce Motion) so the new Follow/Requested shows.
 const moreOpen = ref(false)
 function more() {
   moreOpen.value = true

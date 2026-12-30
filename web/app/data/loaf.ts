@@ -1,10 +1,8 @@
 /**
- * Long animation frames (LoAF) that stuttered on the member's device, as
- * reports for the client error log (kind `vitals`, like the Core Web Vitals in
- * data/vitals.ts): `LoAF 312 ms on /library`, with what made the frame long,
- * in the stack's place. Chromium measures them (`PerformanceObserver` type
- * `long-animation-frame`); WebKit and Firefox do not, and there nothing is
- * reported. plugins/vitals.client.ts observes them once the app is idle.
+ * Long animation frames (LoAF) that stuttered on the member's device, as reports for the client error log
+ * (kind `vitals`, like data/vitals.ts): `LoAF 312 ms on /library` with what made the frame long in the
+ * stack's place. Chromium measures them (`PerformanceObserver` type `long-animation-frame`); WebKit and
+ * Firefox do not, and nothing is reported there. plugins/vitals.client.ts observes them once the app is idle.
  *
  * Only a frame of POOR_LOAF ms or more is reported, after the first
  * BOOT_IGNORED_MS of the page (the start is measured separately), never while the

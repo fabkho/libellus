@@ -6,12 +6,11 @@ import { DEVICE_FEED_KEY, FEED_PAGE, readFeed, saveFeed, type FeedEntry } from '
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * The feed store's refresh, load more and dropMember (social v1, gate 2). It had no test of its own, and a
- * local `following` set that shadowed the store's `following` ref made every refresh with entries on screen
- * throw (`following.value = null` on a Set variable) while the suite and the friends flow stayed green. The
- * store runs here as in Nuxt, with the auto-imports it uses stood in for: a fake backend answering `feed` and
- * `my_people`, a signed-in member, a device storage and a switch for the connection. The real social store
- * answers People.
+ * The feed store's refresh, load more and dropMember (social v1, gate 2). It had no test; a local
+ * `following` set shadowed the store's ref and made every refresh with entries on screen throw
+ * (`following.value = null` on a Set) while suite and friends flow stayed green. Runs like Nuxt with
+ * auto-imports stood in: fake backend for `feed`/`my_people`, signed-in member, device storage and
+ * connection switch. The real social store answers People.
  */
 
 const online = ref(true)

@@ -1,18 +1,14 @@
 /**
- * The reader's engine (#131 phase 2): foliate-js (`./foliate-js`, MIT; see its
- * VENDORED.md) behind a small, typed surface. Only ever reached through a
- * dynamic `import('~/reader/engine')` from components/reader/Reader.vue, so
- * foliate-js is in the lazy `ebook-reader` chunks (nuxt.config.ts), never in
- * the entry nor in the service worker's precache; they are fetched ahead for a member who has an ebook
- * (data/reader/prefetch.ts) and kept by a runtime cache.
+ * The reader's engine (#131 phase 2): foliate-js (`./foliate-js`, MIT; see its VENDORED.md) behind a
+ * small typed surface, reached only through dynamic `import('~/reader/engine')` so foliate stays in the
+ * lazy `ebook-reader` chunks (nuxt.config.ts), never the entry nor service worker precache; fetched ahead
+ * for a member with an ebook (data/reader/prefetch.ts) and kept by a runtime cache.
  *
- * What it adds to foliate: the page's stylesheet from the member's settings and
- * the reader's room; every page sanitized before it loads and shown in a frame
- * that runs no script where the browser allows it (`data/reader/markup.ts`); the body's end
- * (back matter such as a licence is not part of "the end"); taps, swipes, pulls
- * past a chapter's ends, highlights, search, and on touch screens the reader's
- * own text selection (long-press and handles), so the browser's selection bar
- * never covers the words.
+ * Adds to foliate: page stylesheet from member settings and the reader's room; every page sanitized and
+ * shown in a scriptless frame where the browser allows (`sanitizeResource`, data/reader/markup.ts); the
+ * body's end (back matter such as a licence is not part of "the end"); taps, swipes, pulls past chapter ends,
+ * highlights, search, and on touch screens the reader's own selection (long-press/handles) so the browser's
+ * selection bar never covers the words.
  */
 import newsreader400 from '@fontsource/newsreader/files/newsreader-latin-400-normal.woff2?url'
 import newsreader400i from '@fontsource/newsreader/files/newsreader-latin-400-italic.woff2?url'
@@ -424,12 +420,10 @@ function sectionFractionOf(renderer: FoliateView['renderer']): number {
 }
 
 /**
- * Long-press a word (450 ms, the finger still) to select it, keep the finger
- * down and move to stretch the selection word by word; the handles do the rest
- * (Reader.vue). Listens on the page's window in the capture phase, so while the
- * finger is selecting, foliate's own swipe (on the document) never sees the
- * moves and the page does not turn. Touch events, caret-from-point and
- * Intl.Segmenter: the same in Chrome on Android and Safari on iOS.
+ * Long-press a word (450 ms, finger still) to select it; keep the finger down and move to stretch the
+ * selection word by word; the handles do the rest (Reader.vue). Listens on the page's window in capture
+ * phase, so foliate's own swipe on the document never sees selection moves and the page does not turn.
+ * Touch events, caret-from-point and Intl.Segmenter: same in Chrome on Android and Safari on iOS.
  */
 function installTouchSelection(engine: ReaderEngine, doc: Document) {
   const win = doc.defaultView
@@ -508,14 +502,11 @@ function describeRange(engine: ReaderEngine, doc: Document, range: Range, custom
 }
 
 /**
- * A book's scripts never run as BetterReads. foliate's frames are of the app's
- * origin (it lays out, selects and listens inside them), so three layers keep
- * an EPUB from anywhere out of the member's session:
- * - its script files are never loaded, and every page, SVG and stylesheet is
- *   sanitized before foliate makes its blob, each (X)HTML page carrying its
- *   own `script-src 'none'` policy (`sanitizeResource`, data/reader/markup.ts);
- * - the frames run no script at all where the browser still delivers events to
- *   a scriptless frame (`frameSandbox`).
+ * A book's scripts never run as BetterReads. foliate's frames share the app's origin (it lays out and
+ * listens inside them), so three layers keep an EPUB from the member's session: its script files are
+ * never loaded, every page/SVG/stylesheet is sanitized before foliate blobs it, and each (X)HTML page
+ * carries its own `script-src 'none'` policy (`sanitizeResource`, data/reader/markup.ts); frames run no
+ * script where the browser still delivers events to one (`frameSandbox`).
  */
 function guard(target: EventTarget | undefined) {
   if (!target) throw new UnsupportedTypeError('No way to sanitize this book')
@@ -650,10 +641,9 @@ export async function openReader(
     const r = view.renderer
     options.handlers.scroll(r.start, r.size, r.viewSize)
   })
-  // Scroll flow: a chapter is one long page, and foliate stops at its ends. Pulling on past the end
-  // (or back past the top) goes to the next (previous) chapter, so the book flows; a chapter shorter
-  // than the screen (the cover, a title page) is at both ends at once. Listened for on each chapter's
-  // page and on the reader around it: under a short chapter the finger lands outside its page.
+  // Scroll flow: a chapter is one long page and foliate stops at its ends; pulling past the end (or back
+  // past the top) goes to the next/previous chapter. A chapter shorter than the screen is at both ends
+  // at once; listened for on its page and the reader around it (the finger lands outside a short page).
   const atEnd = () => view.renderer.viewSize - view.renderer.end < 4
   const atTop = () => view.renderer.start < 4
   const scrolledFlow = () => view.renderer.getAttribute('flow') === 'scrolled'

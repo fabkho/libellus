@@ -8,19 +8,10 @@
  * It prints COUNTS only (never a title, an author or an ISBN) and exits 1 when the job did not finish in time, any row's write failed or
  * more than `LIBELLUS_ACCEPT_MAX_NO_COVER` (5) Library entries have no cover at the end (the owner's criterion: close to 0).
  *
- *   LIBELLUS_IMPORT_CSV=/path/export.csv       (or a Hardcover "everything" zip: the bytes decide, as on the Import page with
- *                                              NUXT_PUBLIC_IMPORT_ZIP=on; docs/plans/hardcover-zip.md) \
- *   IMPORT_JOB_TOKEN=<the token the stack's `import-job` function was started with> \
- *   [LIBELLUS_ACCEPT_MAX_NO_COVER=5]       threshold: rows without any cover at the end
- *   [LIBELLUS_ACCEPT_LIMIT=40]             only the first N rows of the file (a smoke run)
- *   [LIBELLUS_ACCEPT_TIMEOUT_MIN=90]       give up after this long
- *   [LIBELLUS_ACCEPT_KICK=db|manual]       db (default): the database re-triggers (pg_net + pg_cron), as in production;
- *                                          manual: this script posts the `run` action itself, as cron would, while the job is live
- *   [LIBELLUS_ACCEPT_FUNCTION_URL=…]       the function's address as the DATABASE reaches it (default http://kong:8000/functions/v1/import-job:
- *                                          the Supabase API gateway inside the stack's Docker network)
- *   [LIBELLUS_ACCEPT_CONTAINER=…]          the stack's edge runtime container, whose log is read for chunks, asks and lease losses
- *                                          (default supabase_edge_runtime_<project_id>, the project id from supabase/config.toml)
- *   [LIBELLUS_ACCEPT_KEEP=1]               keep the member and the job's rows afterwards
+ *   LIBELLUS_IMPORT_CSV=/path/export.csv (or Hardcover zip; the bytes decide, docs/plans/hardcover-zip.md) \
+ *   IMPORT_JOB_TOKEN=<import-job function's token> [LIBELLUS_ACCEPT_MAX_NO_COVER=5] [LIBELLUS_ACCEPT_LIMIT=40]
+ *   [LIBELLUS_ACCEPT_TIMEOUT_MIN=90] [LIBELLUS_ACCEPT_KICK=db|manual] [LIBELLUS_ACCEPT_FUNCTION_URL=…]
+ *   [LIBELLUS_ACCEPT_CONTAINER=…] [LIBELLUS_ACCEPT_KEEP=1]
  *   SUPABASE_URL=… SUPABASE_DB_URL=… MAILPIT_URL=… SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… pnpm tsx scripts/import-job-acceptance.ts
  *
  * The stack needs the function's secrets (`OPENLIBRARY_CONTACT`, `IMPORT_JOB_TOKEN`): supabase/functions/import-job/README.md, "Acceptance run".

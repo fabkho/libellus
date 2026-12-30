@@ -1,12 +1,11 @@
 /**
  * Bounded ZIP central-directory probe.
  *
- * Reads only the tail needed to locate the end-of-central-directory record (42 bytes fast path
- * for commentless archives, up to 22 + 65535 + 20 bytes when a comment is present) and the
- * bounded central directory. It validates every entry's metadata, rejects ZIP64/multi-disk/
- * encryption/unsupported methods/links/special entries, applies entry/size/aggregate/ratio/path
- * caps, canonicalizes paths and rejects duplicate canonical names. Local headers and payloads
- * are read lazily by the resource adapter.
+ * Reads only the tail needed to locate the end-of-central-directory record (42 bytes fast path for
+ * commentless archives, up to 22 + 65535 + 20 bytes with a comment) and the bounded central directory.
+ * Validates every entry's metadata, rejects ZIP64/multi-disk/encryption/unsupported methods/links/special
+ * entries, applies entry/size/aggregate/ratio/path caps, canonicalizes paths and rejects duplicate
+ * canonical names. Local headers and payloads are read lazily by the resource adapter.
  */
 import { readerError } from './errors'
 import type { ZipLimits } from './limits'

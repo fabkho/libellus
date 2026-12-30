@@ -3,13 +3,11 @@
  * framework-free so it is tested in plain Node and a native port can copy it
  * (where the platform's own picker does not already do it).
  *
- * The wheel is a drum of whole numbers. Its position is a float in rows: 0 is
- * the first number at the centre, 1 the next, and so on. A finger drags it 1:1
- * (a row's height of travel is one number); past either end it gives way less
- * and less (`wheelRubberBand`). Let go fast and it flings on, slowing exponentially,
- * as iOS and Android lists do, and lands exactly on a number: the landing row
- * is picked first (`flingTarget`) and the decay is aimed at it (`decayAt`), so
- * there is no second snap after the coast.
+ * The wheel is a drum of whole numbers, position a float in rows: 0 is the first at the centre, 1 the next.
+ * A finger drags it 1:1 (one row's travel per number); past either end it gives way less and less
+ * (`wheelRubberBand`). A fast release flings on, slowing exponentially as iOS/Android lists do, and lands
+ * exactly on a number: `flingTarget` picks the landing row, `decayAt` aims the decay at it, so there is no
+ * second snap after the coast.
  */
 
 /** How far a fling coasts, in ms of its release speed (the distance is speed × this). */

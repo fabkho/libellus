@@ -1,20 +1,15 @@
 /**
- * A review that is only a number is a rating written as text ("4.6", "5/5", "4.5/5", "4,5 ★", "4 stars"):
- * Goodreads has whole stars only, so some readers type the finer rating into the review box. Such a text is
- * the rating, not a review (the owner's decisions): an import does not keep it as a review, and the number is the
- * read's rating, rounded DOWN to the quarter steps a rating has (4.6 → 4.5 = 18 quarters, 4.3 → 4.25 = 17,
- * 4.9 → 4.75 = 19, 5 → 20), over the whole or half stars the exporting app stored (the number is the real rating).
- * A text that says no rating (0) leaves the row's rating.
+ * A review that is only a number is a rating written as text ("4.6", "5/5", "4.5/5", "4,5 ★",
+ * "4 stars"): Goodreads has whole stars only. Such text is the rating, not a review (owner's decisions):
+ * an import does not keep it as a review, and the number is the read's rating rounded DOWN to quarter
+ * steps (4.6 → 4.5 = 18 quarters, 4.3 → 4.25 = 17, 4.9 → 4.75 = 19, 5 → 20), over the whole/half stars
+ * the exporting app stored. A text that says no rating (0) leaves the row's rating.
  *
- * The text is: optional spaces, a number with `.` or `,`, optionally `/5` or `/10`, optionally `★` or `stars`,
- * optional spaces; nothing else. The rules for the number:
- *  - it counts as stars out of 5; `/10` is the same as `/5` for 5 or less ("4.6/10" is a typo for "4.6/5") and
- *    halves a number above 5 ("8/10" is 4 stars);
- *  - a number above 5 with no `/10` ("1984", "7") is no rating (it may be a title or a year): the text stays a review;
- *  - 0 is a rating-only text with no rating (unrated).
- * supabase/migrations/20261025030000_rating_only_reviews.sql applies the same rule to reads already imported
- * (a SQL regex of the same pattern): keep the two in step; tests/rating-review.test.ts pins the forms.
- * Pure: no framework, so a native port copies it.
+ * The text is: optional spaces, a number with `.` or `,`, optionally `/5` or `/10`, optionally `★` or
+ * `stars`, optional spaces; nothing else. Rules: the number counts as stars out of 5 (`/10` same as `/5`
+ * for 5 or less — "4.6/10" is a typo for "4.6/5" — and halves above 5: "8/10" is 4 stars); above 5 with no
+ * `/10` ("1984", "7") is no rating, so the text stays a review; 0 is rating-only with no rating (unrated).
+ * supabase/migrations/20261025030000_rating_only_reviews.sql applies the same rule to imported reads; keep in step; tests/rating-review.test.ts pins forms; pure.
  */
 
 // The whitespace groups sit in front of a literal each, so none of them is next to another that can match nothing:

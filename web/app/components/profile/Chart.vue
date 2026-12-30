@@ -1,20 +1,7 @@
 <script setup lang="ts">
-// The Profile's reading chart (WP-08, backlog #11b/#11c): the books of a window as columns, following the year
-// pills (`v-model:year`), with the capsule that switches the mode and steps the window (ChartNav.vue) under every
-// pill. Under All: the overview, a column per year (a bar opens that year in review, `openYear`), the capsule's
-// Months half reading "All years". Under a year: by month (that year) or by week (13 ISO weeks, the windows that
-// touch the year). The arrows walk the pills along time, the overview after the newest year (‹ older, › newer:
-// 2025 ‹ 2026 › All) and move the pill with every step in Months; the weeks' arrows stay in the year. Weeks
-// picked under All open on the newest year's newest window and move the pill there. The figures of the window
-// stand under the weeks (under the months they would repeat the figures of the pill's year, which the page
-// shows just above) and a text alternative follows the window. The Profile and a member's page both draw it from a
-// record's reads (`reads`); the mode and the weeks' window are `v-model` (stores/stats.ts and stores/memberProfile.ts
-// keep them across a trip to a book). The rules of the windows and their ends: data/statsChart.ts.
-//
-// A bar with books opens that period's books (`pick`: a month's sheet, a week's). A swipe on the chart steps the
-// window (touch and pen; the page still scrolls, `pan-y`), except one that starts within `EDGE` px of either
-// screen edge, which is iOS's back-swipe and stays the system's. The weeks' full dates ride under the chart as its
-// caption: the capsule names them by number.
+// Profile reading chart (WP-08, #11b/#11c): books of the window as columns, year pills (`v-model:year`) and
+// ChartNav (All = year overview; a year = months or its 13 ISO weeks; rules data/statsChart.ts). A bar opens
+// the period's books, a swipe steps the window except near screen edges; figures and caption follow the window.
 import { yearsOf, type StatsRead, type StatsYear } from '~/data/stats'
 import { WEEKS_SHOWN, canStep, chartBounds, clampRange, columnsOf, litColumn, stepRange, switchMode, windowFigures, yearColumnsOf, type ChartMode, type ChartRange } from '~/data/statsChart'
 import type { ProfileSheet } from '~/stores/stats'

@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// The client error log, for the instance's owner (docs/OPERATIONS.md, Client
-// errors): the last 7 days' errors grouped by kind and message, newest first.
-// Reached from Settings' Owner group (its Errors row); only the owner's
-// account has it (stores/ownerErrors.ts), and for anyone else the address is a
-// page that doesn't exist (`validate`, the same 404 as any unknown address) and
-// nothing is asked of the server, which refuses them as well (`not_owner`).
-//
-// A pushed screen in the tab layout, built like Ebooks: the round back and a
-// Refresh button in the bar, the large title, the kind filter (All first, then
-// the kinds there are, lit like the Profile's year pills), then one row a
-// group: a chip with its kind, ×times, the message, and a mono line of when
-// (relative), which build and which route. A group first seen in the last day
-// says New. A tap opens its latest stack in a sheet (components/errors/
-// DetailSheet.vue). Nothing logged: D's empty state. The list cannot be loaded:
-// why, and Try again (a load that fails keeps the groups on screen).
+// Client error log for the instance owner (docs/OPERATIONS.md, Client errors): last 7 days grouped by kind
+// and message, newest first; Settings → Owner → Errors only (else 404, server refuses `not_owner`). Kind
+// filter, rows open a DetailSheet stack; empty/list-failure states; a failed load keeps the groups shown.
 import { kindsOf, ofKind, type OwnerErrorGroup, type OwnerErrorKind } from '~/data/ownerErrors'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import { relativeTime } from '~/utils/relativeTime'
