@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { squash } from './support/source'
 import { pageRefSegments, type Segment } from '@/utils/pageRefs'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * A page reference drawn as a chip inside a note (components/notes/PageRef.vue and the `#body` slot of
  * pages/notes/[book]/[chapter].vue; docs/plans/page-refs.md, slice 1, the owner's direction A of
@@ -69,8 +74,8 @@ describe('a note drawn as its own text plus chips', () => {
     const body = 'S. 120: the sentence'
     const [first] = pageRefSegments(body)
     // The space is a character of the reference (and of the drawn text); the join the chip draws is the component's own gap.
-    expect(first!.kind).toBe('ref')
-    expect(first!.text).toBe('S. 120')
+    expect(defined(first).kind).toBe('ref')
+    expect(defined(first).text).toBe('S. 120')
     expect(drawn(pageRefSegments(body))).toBe(body)
   })
 
@@ -142,7 +147,7 @@ describe('the chip', () => {
   })
 
   it('finds every one of its accessible names in both locales, with the names it fills', () => {
-    const keys = new Set([...CHIP.matchAll(/'notes\.pageRef\.(\w+)'/g)].map((match) => match[1]!))
+    const keys = new Set([...CHIP.matchAll(/'notes\.pageRef\.(\w+)'/g)].map((match) => defined(match[1])))
     expect([...keys].sort()).toEqual(['line', 'lineNext', 'lineNextMany', 'lines', 'page', 'pageAndLine', 'pageNext', 'pageNextMany', 'pages'])
     for (const locale of ['en', 'de']) {
       const messages = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as {

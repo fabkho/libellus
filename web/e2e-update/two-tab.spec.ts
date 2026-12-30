@@ -14,6 +14,11 @@ import { goto, openSettings, signedIn } from '../e2e/support'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { sql } from '../tests/support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 const output = (name: string) => fileURLToPath(new URL(`../${name}/public`, import.meta.url))
 const buildA = process.env.LIBELLUS_UPDATE_BUILD_A ? resolve(process.env.LIBELLUS_UPDATE_BUILD_A) : output('.output-e2e-update-a')
 const buildB = output('.output-e2e')
@@ -47,7 +52,7 @@ const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: 
     expect(ids[0]).not.toBe(ids[1])
     const dir = await mkdtemp(join(tmpdir(), 'libellus-pwa-update-'))
     const live = join(dir, 'live')
-    const port = new URL(baseURL!).port
+    const port = new URL(defined(baseURL)).port
     let server: ReturnType<typeof spawn> | undefined
     try {
       await symlink(buildA, live, 'dir')
@@ -59,7 +64,7 @@ const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: 
       await new Promise<void>((ready, reject) => {
         child.once('error', reject)
         child.once('exit', (code) => reject(new Error(`Update fixture exited (${code})`)))
-        child.stdout!.once('data', () => ready())
+        defined(child.stdout).once('data', () => ready())
       })
       await context.addInitScript(() => {
         if (window !== window.top || location.protocol !== 'http:') return
@@ -72,7 +77,7 @@ const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: 
         await symlink(buildB, next, 'dir')
         await rename(next, live)
         // Force discovery now instead of waiting for the browser's periodic check. Do not activate.
-        await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update().then(() => undefined))
+        await page.evaluate(async () => defined(await navigator.serviceWorker.getRegistration()).update().then(() => undefined))
       } })
     } finally {
       if (server?.pid && server.exitCode === null && server.signalCode === null) {
@@ -178,9 +183,9 @@ for (const focus of ['in field', 'off field'] as const) {
       'select progress_page from public.reading_sessions where entry_id = $1', [entry.id],
     ))[0]?.progress_page
     if (focus === 'off field') {
-      const receiptCount = async () => (await sql<{ count: number }>(
+      const receiptCount = async () => defined((await sql<{ count: number }>(
         "select count(*)::int from public.synced_writes where member_id = $1 and action = 'update_progress'", [member.id],
-      ))[0]!.count
+      ))[0]).count
       await expect(peer.getByTestId('shell.syncLabel')).toHaveText(en.sync.chip.replace('{count}', '1'))
       expect(await progress()).toBeNull()
       expect(await receiptCount()).toBe(0)

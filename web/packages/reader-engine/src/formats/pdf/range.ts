@@ -105,7 +105,8 @@ export function createPdfRangeTransport(
 
   const pump = () => {
     while (!aborted && !closed && active < maxInFlight && queue.length > 0) {
-      const start = queue.shift()!
+      const start = queue.shift()
+      if (!start) break
       active += 1
       stats.inFlightPeak = Math.max(stats.inFlightPeak, active)
       start()

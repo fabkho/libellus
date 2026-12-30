@@ -29,6 +29,11 @@ import { parseArgs } from 'node:util'
 import { signUpMember } from '../../tests/support/member'
 import { memoryStorage } from '../../tests/support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 const { values: args } = parseArgs({
   options: {
     port: { type: 'string', default: '3102' },
@@ -49,7 +54,7 @@ if (!Object.keys(session).length) throw new Error('No session was stored: the cl
 console.log('member', member.email)
 
 const mode = 'still'
-const picture = readFileSync(args.picture!)
+const picture = readFileSync(defined(args.picture))
 
 const script = () => `
 (() => {
@@ -107,8 +112,8 @@ createServer((request, response) => {
     return void response.end('ok')
   }
   if (url.pathname === '/__picture.jpg') return void response.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture)
-  let file = join(args.root!, normalize(url.pathname))
-  if (!existsSync(file) || statSync(file).isDirectory()) file = existsSync(join(file, 'index.html')) && statSync(file).isDirectory() ? join(file, 'index.html') : join(args.root!, 'index.html')
+  let file = join(defined(args.root), normalize(url.pathname))
+  if (!existsSync(file) || statSync(file).isDirectory()) file = existsSync(join(file, 'index.html')) && statSync(file).isDirectory() ? join(file, 'index.html') : join(defined(args.root), 'index.html')
   const type = TYPES[extname(file)] ?? 'application/octet-stream'
   let body: Buffer | string = readFileSync(file)
   if (type.startsWith('text/html')) body = body.toString().replace('<head>', `<head><script>${script()}</script>`)

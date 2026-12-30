@@ -14,6 +14,11 @@ import {
   type ShelfRowSelectionMeasure,
 } from '../app/utils/shelfRowBridge'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * R2 bridge (row selection/measure/hold/release → owner-gated Book sheet):
  * pure delegate lifecycle, verified provenance handoff, hold/release and
@@ -109,12 +114,12 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     expect(mock.calls.slice(0, 2)).toEqual(['measure', 'hold'])
     expect(mock.calls).toContain('invalidate-subscribe')
     expect(opens).toHaveLength(1)
-    expect(opens[0]!.to).toBe(`/book/${BOOK_A}`)
-    expect(opens[0]!.context.origin).toBe('member-row')
-    expect(opens[0]!.context.trigger).toBeNull()
+    expect(defined(opens[0]).to).toBe(`/book/${BOOK_A}`)
+    expect(defined(opens[0]).context.origin).toBe('member-row')
+    expect(defined(opens[0]).context.trigger).toBeNull()
     const handle = bridge.held()
     expect(handle).not.toBeNull()
-    expect(handle!).toMatchObject({
+    expect(defined(handle)).toMatchObject({
       kind: 'shelf-row',
       bookId: BOOK_A,
       origin: 'member-row',
@@ -123,8 +128,8 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       activation: 'canvas',
       initial: mock.snapshot,
     })
-    expect(opens[0]!.context.shelf).toBe(handle)
-    expect(handle!.measure()).toBe(mock.snapshot)
+    expect(defined(opens[0]).context.shelf).toBe(handle)
+    expect(defined(handle).measure()).toBe(mock.snapshot)
     expect(mock.calls.filter((call) => call === 'measure')).toHaveLength(2)
     await flush()
     expect(bridge.held()).toBe(handle)
@@ -173,7 +178,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const ownHost = makeHost()
     const ownBridge = createShelfRowBridge({ sheet: () => ownSheet, controller: () => ownHost.host })
     expect(ownBridge.selection(makeSelection(BOOK_A).selection)).toBe(true)
-    expect(ownHost.opens[0]!.context.origin).toBe('profile-row')
+    expect(defined(ownHost.opens[0]).context.origin).toBe('profile-row')
     ownBridge.release()
   })
 
@@ -192,7 +197,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       identity: BOOK_A,
     })
     // The preview is seeded from the verified row's own book only, before the host opens the sheet.
-    expect(opens[0]!.context.shelf).toBe(bridge.held())
+    expect(defined(opens[0]).context.shelf).toBe(bridge.held())
     bridge.release()
     expect(previewOf(BOOK_A)).not.toBeNull()
 
@@ -229,7 +234,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const mock = makeSelection(BOOK_A, { hold: false })
     expect(bridge.selection(mock.selection)).toBe(true)
     expect(mock.calls).toEqual(['measure', 'hold'])
-    expect(opens[0]!.context.shelf).toBeUndefined()
+    expect(defined(opens[0]).context.shelf).toBeUndefined()
     expect(bridge.held()).toBeNull()
     await flush()
     expect(mock.calls.filter((call) => call === 'release')).toHaveLength(0)
@@ -276,10 +281,10 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const sheet = sheetOf(BOOK_A)
     const bridge = createShelfRowBridge({ sheet: () => sheet, controller: () => host })
     expect(bridge.selection(makeSelection(BOOK_A, { origin: 'accessible-list', trigger: 'keyboard', event }).selection)).toBe(true)
-    expect(opens[0]!.context.trigger).toBe(button)
+    expect(defined(opens[0]).context.trigger).toBe(button)
     bridge.release()
     expect(bridge.selection(makeSelection(BOOK_A, { origin: 'canvas', trigger: 'pointer', event }).selection)).toBe(true)
-    expect(opens[1]!.context.trigger).toBeNull()
+    expect(defined(opens[1]).context.trigger).toBeNull()
     bridge.release()
     // Friend manual/unverified targets are absent from the map, so their activation stays legacy.
     const friend = friendMemberShelfBookSheet([

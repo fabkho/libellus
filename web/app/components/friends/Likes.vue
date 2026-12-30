@@ -16,7 +16,7 @@ const props = withDefaults(
 
 const likes = useLikesStore()
 const online = useOnline()
-const session = computed(() => (likeable(props.row) ? props.row.sessionId! : null))
+const session = computed(() => (likeable(props.row) ? (props.row.sessionId ?? null) : null))
 const shown = computed(() => (session.value ? likes.face(session.value, { likes: props.row.likes ?? 0, liked: props.row.liked ?? false }) : null))
 
 function toggle() {

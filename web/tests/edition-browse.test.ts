@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Book, BookSnapshot } from '../app/data/books'
 import type { EditionCandidate } from '../app/data/editions'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Change edition for a Book that is not in her Library (`browse`, `viewing`): the same list of editions, a pick
  * that changes what the page shows, and nothing written anywhere. The stores around it are stood in for, each
@@ -99,7 +104,7 @@ describe('Change edition for a Book that is not in the Library', () => {
     expect(edition.isPicked(shownBook)).toBe(true)
     await vi.waitFor(() => expect(edition.candidates).toHaveLength(3))
     expect(edition.choice).toBeNull()
-    edition.pick(answer[1]!)
+    edition.pick(defined(answer[1]))
     expect(edition.choice?.book).toEqual(catalogued)
   })
 
@@ -107,7 +112,7 @@ describe('Change edition for a Book that is not in the Library', () => {
     const edition = await store()
     edition.browse('apple-1', shownBook)
     await vi.waitFor(() => expect(edition.candidates).toHaveLength(3))
-    edition.pick(answer[2]!)
+    edition.pick(defined(answer[2]))
     expect(await edition.confirm()).toBeNull()
 
     expect(edition.viewOf('apple-1')).toEqual(elsewhere)
@@ -122,7 +127,7 @@ describe('Change edition for a Book that is not in the Library', () => {
     const edition = await store()
     edition.browse('apple-1', shownBook)
     await vi.waitFor(() => expect(edition.candidates).toHaveLength(3))
-    edition.pick(answer[1]!)
+    edition.pick(defined(answer[1]))
     await edition.confirm()
     expect(edition.viewOf('apple-1')).toEqual(catalogued)
     expect(writes).not.toHaveBeenCalled()
@@ -132,7 +137,7 @@ describe('Change edition for a Book that is not in the Library', () => {
     const edition = await store()
     edition.browse('apple-1', shownBook)
     await vi.waitFor(() => expect(edition.candidates).toHaveLength(3))
-    edition.pick(answer[1]!)
+    edition.pick(defined(answer[1]))
     await edition.confirm()
 
     edition.browse('apple-1', catalogued)
@@ -159,7 +164,7 @@ describe('Change edition for a Book that is not in the Library', () => {
     const edition = await store()
     edition.browse('apple-1', shownBook)
     await vi.waitFor(() => expect(edition.candidates).toHaveLength(3))
-    edition.pick(answer[1]!)
+    edition.pick(defined(answer[1]))
     await edition.confirm()
     expect(edition.viewOf('apple-1')).toEqual(catalogued)
     edition.stopViewing()

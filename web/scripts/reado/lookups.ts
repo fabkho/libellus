@@ -34,7 +34,8 @@ export async function lookUpEntries(
   const worker = async () => {
     while (next < entries.length) {
       const index = next++
-      const entry = entries[index]!
+      const entry = entries[index]
+      if (!entry) throw new Error('reado: missing lookup entry')
       const key = lookupKey(entry)
       const cached = refresh ? undefined : cache.get(key)
       if (cached || offline) {

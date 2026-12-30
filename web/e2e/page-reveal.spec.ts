@@ -8,6 +8,11 @@ import { dayBook } from '../tests/support/progressDays'
 import { test } from './fixtures'
 import { goto, reopen, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The first-load page entrance (docs/MOTION.md, Page entrance; docs/parity.md,
  * Tab shell). Only the hooks and computed animation style are checked — the
@@ -190,7 +195,7 @@ test.describe('page entrance', () => {
       expect(finished.error).toBeNull()
       // Reading together: an active buddy read of the reading Book (no extra Library entry, so the import offer stays).
       const together = await buddyOf(member).create({
-        bookId: reading.data!.book.id,
+        bookId: defined(reading.data).book.id,
         clientId: crypto.randomUUID(),
         sections: sectionsOf(2),
         link: true,
@@ -201,7 +206,7 @@ test.describe('page entrance', () => {
       expect((await member.client.rpc('set_private', { p_private: true })).error).toBeNull()
       const mine = await member.client.rpc('my_social')
       expect(mine.error).toBeNull()
-      expect((await second.client.rpc('follow_target', { p_token: mine.data!.link })).error).toBeNull()
+      expect((await second.client.rpc('follow_target', { p_token: defined(mine.data).link })).error).toBeNull()
       expect((await second.client.rpc('follow', { p_member: member.id })).error).toBeNull()
       const stats = createHomeReadingStats(member.client, { online: () => true })
       expect(await stats.saveGoal(member.id, { dailyPages: 30, weeklyPages: null, yearlyBooks: 2 })).toBe(true)
@@ -238,11 +243,11 @@ test.describe('page entrance', () => {
       expect(hasEntry(state, (entry) => entry.testid === 'home.importOffer')).toBe(true)
       const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
       expect(readingHeading).toBeTruthy()
-      expect(readingHeading!.endedAt).not.toBeNull()
+      expect(defined(readingHeading).endedAt).not.toBeNull()
       const readingCard = state.entries.find((entry) => entry.testid === 'home.readingCard')
       expect(readingCard).toBeTruthy()
-      expect(readingCard!.marker).toBe(true)
-      expect(readingCard!.endedAt).not.toBeNull()
+      expect(defined(readingCard).marker).toBe(true)
+      expect(defined(readingCard).endedAt).not.toBeNull()
       expect(hasEntry(state, (entry) => entry.testid === 'home.together')).toBe(true)
       expect(hasEntry(state, (entry) => entry.testid === 'home.friends')).toBe(true)
       expect(hasEntry(state, (entry) => entry.marker && entry.innerTestid === 'home.tally')).toBe(true)
@@ -328,11 +333,11 @@ test.describe('page entrance', () => {
       const state = await revealState(page)
       const gallery = state.entries.find((entry) => entry.testid === 'home.readingGallery')
       expect(gallery).toBeTruthy()
-      expect(gallery!.marker).toBe(true)
-      expect(gallery!.endedAt).not.toBeNull()
+      expect(defined(gallery).marker).toBe(true)
+      expect(defined(gallery).endedAt).not.toBeNull()
       const readingHeading = state.entries.find((entry) => entry.marker && entry.section === 'home.reading' && entry.testid === null && entry.tag === 'div')
       expect(readingHeading).toBeTruthy()
-      expect(readingHeading!.endedAt).not.toBeNull()
+      expect(defined(readingHeading).endedAt).not.toBeNull()
       sharedMotion(state)
     })
 
@@ -401,10 +406,10 @@ test.describe('page entrance', () => {
         }
         const goal = state.entries.find((entry) => entry.testid === 'home.tallyGoal')
         expect(goal).toBeTruthy()
-        expect(goal!.marker).toBe(true)
-        expect(goal!.name).toBe('page-reveal')
-        expect(goal!.opacityAtTag < 1 || (goal!.opacityAtFrame !== null && goal!.opacityAtFrame < 1)).toBe(true)
-        expect(goal!.endedAt).not.toBeNull()
+        expect(defined(goal).marker).toBe(true)
+        expect(defined(goal).name).toBe('page-reveal')
+        expect(defined(goal).opacityAtTag < 1 || (defined(goal).opacityAtFrame !== null && defined(goal).opacityAtFrame < 1)).toBe(true)
+        expect(defined(goal).endedAt).not.toBeNull()
         sharedMotion(state)
       } finally {
         release()

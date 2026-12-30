@@ -72,7 +72,8 @@ export const COVER_LARGE = { width: 600, height: 900 } as const
 export function isbnFromArtwork(url: string | undefined): string | null {
   const file = url?.replace(ARTWORK_SIZE, '').split('/').pop() ?? ''
   const match = /^(97[89]\d{10})(?:\D|$)/.exec(file)
-  return match && isValidIsbn13(match[1]!) ? match[1]! : null
+  const isbn = match?.[1]
+  return isbn && isValidIsbn13(isbn) ? isbn : null
 }
 
 const NAME_SUFFIX = /^(?:Jr\.?|Sr\.?|II|III|IV|PhD)$/i

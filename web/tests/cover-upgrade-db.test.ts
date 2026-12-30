@@ -9,6 +9,11 @@ import { importedEntryIds, makeUpgradeList } from '@/utils/coverUpgradeList'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The cover upgrade against the real Catalogue (issue #366), as signed-in members: the books of an import's own `added` rows
  * are listed, the larger Apple cover replaces the small one through `fill_book_covers`, a book she added herself or that is
@@ -91,23 +96,23 @@ describe('the cover upgrade against the Catalogue', () => {
 
     // She adds a book herself first (search, scan, Choose edition: no import row): it is a Catalogue Book with a small cover.
     const addedHerself = await createBookImport(her.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null }).write(
-      [rowOf('goodreads:900', books[2]!)],
+      [rowOf('goodreads:900', defined(books[2]))],
       { onWritten: () => { /* no-op */ } },
     )
     expect(addedHerself.data?.[0]?.outcome).toBe('added')
 
     // The import: two rows added.
     const importer = createBookImport(her.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null })
-    const written = await importer.write([rowOf('goodreads:1', books[0]!), rowOf('goodreads:2', books[1]!)], { onWritten: () => { /* no-op */ } })
+    const written = await importer.write([rowOf('goodreads:1', defined(books[0])), rowOf('goodreads:2', defined(books[1]))], { onWritten: () => { /* no-op */ } })
     expect(written.data?.map((outcome) => outcome.outcome)).toEqual(['added', 'added'])
 
     const catalogue = createUpgradeCatalogue(her.client)
     // Only the import's own entries are asked for: hers from before never enters the list.
-    const rows = await catalogue.rowsForEntries(importedEntryIds(written.data!, new Set()))
+    const rows = await catalogue.rowsForEntries(importedEntryIds(defined(written.data), new Set()))
     expect(rows?.map((row) => row.isbn13).sort()).toEqual([one, two].sort())
-    const list = makeUpgradeList('import-1', rows!)!
+    const list = defined(makeUpgradeList('import-1', defined(rows)))
 
-    const { calls, search } = apple({ [one]: { ...books[0]!, coverUrl: APPLE(1), source: 'apple' }, [two]: { ...books[1]!, coverUrl: APPLE(2), source: 'apple' }, [mine]: { ...books[2]!, coverUrl: APPLE(3), source: 'apple' } })
+    const { calls, search } = apple({ [one]: { ...defined(books[0]), coverUrl: APPLE(1), source: 'apple' }, [two]: { ...defined(books[1]), coverUrl: APPLE(2), source: 'apple' }, [mine]: { ...defined(books[2]), coverUrl: APPLE(3), source: 'apple' } })
     const deps: CoverUpgradeDeps = { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => { /* no-op */ } }
     expect(await runCoverUpgrade(list, deps)).toEqual({ done: true, paused: false })
     expect(list.rows.map((row) => row.result)).toEqual(['upgraded', 'upgraded'])
@@ -119,7 +124,7 @@ describe('the cover upgrade against the Catalogue', () => {
     expect(byIsbn[two]).toBe(APPLE(2))
     // The book she added herself was never asked about and keeps its cover.
     expect(byIsbn[mine]).toBe(OL(3))
-    expect(covers.find((row) => row.isbn13 === one)!.cover_thumbhash).toBeTruthy()
+    expect(defined(covers.find((row) => row.isbn13 === one)).cover_thumbhash).toBeTruthy()
 
     // Idempotent: running the worked-off list again asks Apple nothing.
     expect(await runCoverUpgrade(list, deps)).toEqual({ done: true, paused: false })
@@ -128,13 +133,13 @@ describe('the cover upgrade against the Catalogue', () => {
     // A second member imports the same Catalogue Book later: its cover is Apple's already, nothing is asked, nothing replaced.
     const other = await signUpMember()
     const second = await createBookImport(other.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null }).write(
-      [rowOf('goodreads:1', books[0]!)],
+      [rowOf('goodreads:1', defined(books[0]))],
       { onWritten: () => { /* no-op */ } },
     )
     const otherCatalogue = createUpgradeCatalogue(other.client)
-    const none = await otherCatalogue.rowsForEntries(importedEntryIds(second.data!, new Set()))
+    const none = await otherCatalogue.rowsForEntries(importedEntryIds(defined(second.data), new Set()))
     expect(none).toEqual([])
-    expect(makeUpgradeList('import-2', none!)).toBeNull()
+    expect(makeUpgradeList('import-2', defined(none))).toBeNull()
   })
 
   it('never replaces a cover somebody else changed meanwhile, and never touches a book she does not hold', async () => {
@@ -151,17 +156,17 @@ describe('the cover upgrade against the Catalogue', () => {
     // The cover changed since the list was made (another member's upgrade): the compare-and-swap leaves it.
     await sql('update public.books set cover_url = $1 where id = $2', [APPLE(99), heldId])
     expect(await catalogue.write([{ book_id: heldId, cover_url: APPLE(11), cover_thumbhash: 'h', cover_dominant: null, cover_secondary: null, replaces: OL(11) }])).toBe(true)
-    expect((await sql<{ cover_url: string }>('select cover_url from public.books where id = $1', [heldId]))[0]!.cover_url).toBe(APPLE(99))
+    expect(defined((await sql<{ cover_url: string }>('select cover_url from public.books where id = $1', [heldId]))[0]).cover_url).toBe(APPLE(99))
     // A book she does not hold is not hers to upgrade.
     expect(await catalogue.write([{ book_id: strangerId, cover_url: APPLE(12), cover_thumbhash: 'h', cover_dominant: null, cover_secondary: null, replaces: OL(12) }])).toBe(true)
-    expect((await sql<{ cover_url: string }>('select cover_url from public.books where id = $1', [strangerId]))[0]!.cover_url).toBe(OL(12))
+    expect(defined((await sql<{ cover_url: string }>('select cover_url from public.books where id = $1', [strangerId]))[0]).cover_url).toBe(OL(12))
     expect(mineWritten.data?.[0]?.outcome).toBe('added')
 
     // The list reads the Catalogue first: the changed cover is skipped, no Apple call.
     const list: UpgradeList = { id: 'x', at: Date.now(), counters: emptyCounters(), rows: [{ bookId: heldId, isbn13: held, title: 't', authors: ['a'], language: null, pageCount: null, year: null, cover: OL(11) }] }
     const { calls, search } = apple({})
     expect(await runCoverUpgrade(list, { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => { /* no-op */ } })).toEqual({ done: true, paused: false })
-    expect(list.rows[0]!.result).toBe('skipped')
+    expect(defined(list.rows[0]).result).toBe('skipped')
     expect(calls).toEqual({ batches: 0, searches: 0 })
   })
 })

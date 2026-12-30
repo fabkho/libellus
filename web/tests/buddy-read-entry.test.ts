@@ -3,6 +3,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The buddy read's store and its live module stay out of the entry (docs/plans/buddy-read-shared.md W2: "not imported from the entry"; the
  * build-time proof is entry-guard.config.ts, which fails a production build when a chunk the entry loads statically holds the real Realtime
@@ -27,7 +32,7 @@ const codeOf = (file: string) =>
 /** What a file imports statically (`import … from 'x'`, `import 'x'`, `export … from 'x'`); `import type` is erased, `import('x')` is not static. */
 function staticImports(source: string): string[] {
   const found: string[] = []
-  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^'"()]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) if (!match[1]) found.push(match[2]!)
+  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^'"()]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) if (!match[1]) found.push(defined(match[2]))
   return found
 }
 

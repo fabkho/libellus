@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { HIGHLIGHTS_POLL_MS, pollHighlights, SERVER_WAIT_MS, withinServerWait, type SessionTimers } from '../app/data/reader/session'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The reader's two server waits and its highlight poll (#131 phase 2): the book
  * never waits longer than 800 ms for the place or the highlights, and while it
@@ -13,7 +18,7 @@ import { HIGHLIGHTS_POLL_MS, pollHighlights, SERVER_WAIT_MS, withinServerWait, t
 function target() {
   const listeners = new Map<string, Set<() => void>>()
   return {
-    addEventListener: (type: string, fn: () => void) => void (listeners.get(type) ?? listeners.set(type, new Set()).get(type)!).add(fn),
+    addEventListener: (type: string, fn: () => void) => void (listeners.get(type) ?? defined(listeners.set(type, new Set()).get(type))).add(fn),
     removeEventListener: (type: string, fn: () => void) => void listeners.get(type)?.delete(fn),
     fire: (type: string) => [...(listeners.get(type) ?? [])].forEach((fn) => fn()),
     count: (type: string) => listeners.get(type)?.size ?? 0,

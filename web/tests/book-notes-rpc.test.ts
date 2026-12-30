@@ -4,6 +4,11 @@ import { catalogueEdition, follows } from './support/buddy'
 import { signUpMember, type TestMember } from './support/member'
 import { sql } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Notes on a Book, N1 (supabase/migrations/20261116010000_book_notes.sql): every client call through supabase-js as a signed-in
  * member, so each one is its own transaction that COMMITS as the role `authenticated`. pgTAP never commits, and the deferred
@@ -55,7 +60,7 @@ describe('every Notes call commits as a signed-in member', () => {
     const page = await call<Page>(mia, 'set_book_chapters', { p_book: bookId, p_count: 5 })
     const room = page.room.id
     expect((await call<Page>(kai, 'add_book_chapters', { p_room: room, p_count: 2 })).room.chapterCount).toBe(7)
-    const ch1 = (await call<Page>(kai, 'book_notes', { p_book: bookId })).room.chapters.find((c) => c.position === 1)!.id
+    const ch1 = defined((await call<Page>(kai, 'book_notes', { p_book: bookId })).room.chapters.find((c) => c.position === 1)).id
     await call(mia, 'set_note_chapter', { p_room: room, p_chapter: 3 })
 
     type Note = { id: string; visibility: string }
@@ -65,7 +70,7 @@ describe('every Notes call commits as a signed-in member', () => {
 
     // Narrowing narrows the replies, and the deferred check of the replies passes at commit.
     expect((await call<Note>(mia, 'set_note_visibility', { p_note: n1.id, p_visibility: 'private' })).visibility).toBe('private')
-    expect((await sql<{ visibility: string }>('select visibility from public.room_messages where id = $1', [r1.id]))[0]!.visibility).toBe('private')
+    expect(defined((await sql<{ visibility: string }>('select visibility from public.room_messages where id = $1', [r1.id]))[0]).visibility).toBe('private')
     expect((await call<Note>(mia, 'set_note_visibility', { p_note: n1.id, p_visibility: 'friends' })).visibility).toBe('friends')
 
     await call(kai, 'react_to_note', { p_note: n1.id, p_emoji: '❤️' })
@@ -80,7 +85,7 @@ describe('every Notes call commits as a signed-in member', () => {
 
     const sections = await sql<{ position: number; kind: string }>('select position, kind from public.room_sections where room_id = $1 order by position', [room])
     expect(sections.map((s) => s.position)).toEqual([1, 2, 3, 4, 5, 6, 7])
-    expect(sections.at(-1)!.kind).toBe('end')
+    expect(defined(sections.at(-1)).kind).toBe('end')
   })
 
   it('refuses what it should, over the wire too', async () => {

@@ -3,6 +3,11 @@ import { artworkOf, coverChain } from '@/utils/cover'
 import { coverImage, type CoverBook } from '@/utils/coverRef'
 import { coverFailed, coverInputChanged, coverNow, coverShown, startCover, type CoverInput, type CoverShowing } from '#layers/ui/app/utils/coverShowing'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * One Book, one cover (docs/plans/covers-consistency.md): a mounted cover shows
  * what its Book says now, so a list row kept alive (Home, the Library) and the
@@ -35,7 +40,7 @@ describe('a mounted cover follows its Book', () => {
     const page = startCover(input(apple('600x900', '9780593983999'), 'xl'))
     expect(coverNow(row)).toBe(CHANGED)
     expect(row.shown).toBeNull() // the old picture is gone, the new one loads
-    expect(artworkOf(coverNow(row)!)).toBe(artworkOf(coverNow(page)!))
+    expect(artworkOf(defined(coverNow(row)))).toBe(artworkOf(defined(coverNow(page))))
   })
 
   it('shows the Placeholder when the Book has lost its cover, as its page does', () => {
@@ -136,16 +141,16 @@ describe('what is one artwork', () => {
     const copy = coverImage(keyed, 'sm', hosts)
     expect(source.src).toMatch(/^\/cover\?u=/)
     expect(copy.src).toBe(`/c/${key}/120`)
-    expect(artworkOf(copy.src!)).toBe(artworkOf(source.src!))
+    expect(artworkOf(defined(copy.src))).toBe(artworkOf(defined(source.src)))
     // And what the cover in view does with it: the source stays until the copy has loaded, then the copy is shown.
     const identity = '9780593983768'
-    const before = input(source.src!, 'sm', identity)
-    const after = { ...input(copy.src!, 'sm', identity), fallbacks: copy.fallbacks }
-    const shown = coverShown(startCover(before), source.src!)
+    const before = input(defined(source.src), 'sm', identity)
+    const after = { ...input(defined(copy.src), 'sm', identity), fallbacks: copy.fallbacks }
+    const shown = coverShown(startCover(before), defined(source.src))
     const arrived = coverInputChanged(shown, after, artworkOf)
     expect(arrived.shown).toBe(source.src)
     expect(coverNow(arrived)).toBe(copy.src)
     // A copy failing falls back through the same artwork (its source chain), never to another picture.
-    expect(coverFailed(arrived, copy.src!, artworkOf).chain).toContain(source.src)
+    expect(coverFailed(arrived, defined(copy.src), artworkOf).chain).toContain(source.src)
   })
 })

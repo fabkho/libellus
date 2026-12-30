@@ -11,7 +11,7 @@ const FRIEND_HREF = new RegExp(`^/friends/(${UUID})/?(?:[?#].*)?$`, 'i')
 /** The friend an address leads to (`/friends/<id>`, not her year pages or the tab itself); null for any other. */
 export function friendIdOfHref(href: string | null | undefined): string | null {
   const found = href ? FRIEND_HREF.exec(href) : null
-  return found ? found[1]!.toLowerCase() : null
+  return found?.[1]?.toLowerCase() ?? null
 }
 
 /**

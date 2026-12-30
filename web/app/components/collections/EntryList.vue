@@ -58,7 +58,10 @@ const { drag, settling, still, gripDown, rowDown, contextmenu, clickCapture, row
   canLift: () => !props.sorted,
   // The move reaches the store from here, never from the composable (which holds nothing of this app):
   // `move` takes the entry's id, so a list that changed under the finger never moves the wrong Book.
-  onCommit: (from, to) => collections.move(props.collectionId, props.entries[from]!.id, to),
+  onCommit: (from, to) => {
+    const entry = props.entries[from]
+    if (entry) collections.move(props.collectionId, entry.id, to)
+  },
   announce: (message) => (announcement.value = message),
   title: titleAt,
   msgs: {
@@ -114,7 +117,8 @@ async function onKeydown(event: KeyboardEvent, index: number) {
   if (to === null) return
   event.preventDefault()
   if (to < 0 || to >= count || to === index || drag.value) return
-  const entry = props.entries[index]!
+  const entry = props.entries[index]
+  if (!entry) return
   collections.move(props.collectionId, entry.id, to)
   announcement.value = t('collection.moved', { title: entry.book.title, place: to + 1, count })
   // The focus stays with the Book it moved.

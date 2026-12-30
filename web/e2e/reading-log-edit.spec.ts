@@ -10,6 +10,11 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, recordedApple, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The reading log is the way in to a day she forgot to update (docs/plans/backdated-progress.md §3.3, PR 4 of 5): a row
  * is a button that opens the Update progress sheet on that day, *Add day* opens it on the newest day without an entry, and
@@ -75,8 +80,8 @@ const rowName = (day: string, amount: string, end: number) =>
 async function reader(page: Page, { rows = [[6, null, 40], [4, 40, 90], [1, 90, 140]], current = 140, startedAgo = 20 }: { rows?: [number, number | null, number][]; current?: number; startedAgo?: number } = {}) {
   const member = await signedIn(page)
   const library = createLibrary(member.client)
-  const entry = (await library.addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: ago(startedAgo) })).data!
-  const session = entry.latestSession!.id
+  const entry = defined((await library.addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: ago(startedAgo) })).data)
+  const session = defined(entry.latestSession).id
   for (const [days, start, end] of rows) {
     await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, $3, $4)', [session, ago(days), start, end])
   }
@@ -101,7 +106,7 @@ async function daysOf(session: string) {
   )
   return rows.map((row) => [Math.round((parseDay(today).getTime() - parseDay(row.day).getTime()) / 86_400_000), row.start_page, row.end_page])
 }
-const progressOf = async (session: string) => (await sql<{ progress_page: number | null }>('select progress_page from public.reading_sessions where id = $1', [session]))[0]!.progress_page
+const progressOf = async (session: string) => defined((await sql<{ progress_page: number | null }>('select progress_page from public.reading_sessions where id = $1', [session]))[0]).progress_page
 
 async function typeOn(page: Page, value: number, shows = value) {
   await page.getByTestId('progress.wheel').click()
@@ -186,7 +191,7 @@ test('on the book page, the Notes and Read together pair is one box under About,
   // One container with both ways in, in the mock's order: what she and her friends wrote on the Book, then with whom to read it.
   await expect(pair.getByTestId('book.notes')).toBeVisible()
   await expect(pair.getByTestId('book.together').getByTestId('book.together.start')).toBeVisible()
-  const top = async (testId: string) => (await page.getByTestId(testId).boundingBox())!.y
+  const top = async (testId: string) => defined(await page.getByTestId(testId).boundingBox()).y
   expect(await top('book.notes')).toBeGreaterThan(await top('book.actions'))
   expect(await top('book.together')).toBeGreaterThan(await top('book.notes'))
   expect(await top('book.readingLog')).toBeGreaterThan(await top('book.together'))
@@ -324,9 +329,9 @@ test('older days: fourteen show, See all opens the rest in place', async ({ page
 
 test('a read begun today has no Add day, and its row opens Today\'s sheet', async ({ page }) => {
   const member = await signedIn(page)
-  const entry = (await createLibrary(member.client).addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: today })).data!
-  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, $3, $4)', [entry.latestSession!.id, today, null, 30])
-  await sql('update public.reading_sessions set progress_page = 30, progress_updated_at = now() where id = $1', [entry.latestSession!.id])
+  const entry = defined((await createLibrary(member.client).addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: today })).data)
+  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, $3, $4)', [defined(entry.latestSession).id, today, null, 30])
+  await sql('update public.reading_sessions set progress_page = 30, progress_updated_at = now() where id = $1', [defined(entry.latestSession).id])
   await page.reload()
   await openBook(page)
   await expect(rows(page)).toHaveCount(1)
@@ -396,8 +401,8 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
 async function expectLogFits(page: Page, where: string) {
   await expectNoSideScroll(page, where)
   const head = await page.getByTestId('book.logAdd').evaluate((add) => {
-    const section = add.closest('section')!
-    const title = section.querySelector('h2')!.getBoundingClientRect()
+    const section = defined(add.closest('section'))
+    const title = defined(section.querySelector('h2')).getBoundingClientRect()
     const pill = add.getBoundingClientRect()
     return { sameRow: Math.abs(title.y + title.height / 2 - (pill.y + pill.height / 2)) < 4, pillHeight: pill.height, pillRight: pill.right, section: section.getBoundingClientRect().right }
   })

@@ -321,8 +321,10 @@ export function bridgePIds(exp: ReadoExport): Bridge {
   const fromJournal = new Map<string, Set<string>>()
   for (const event of exp.events) {
     const isbns = at.get(`${event.at}|${event.pages ?? ''}`)
-    if (isbns?.size !== 1) continue
-    fromJournal.set(event.pId, (fromJournal.get(event.pId) ?? new Set()).add([...isbns][0]!))
+    if (!isbns || isbns.size !== 1) continue
+    const isbn = [...isbns][0]
+    if (isbn === undefined) continue
+    fromJournal.set(event.pId, (fromJournal.get(event.pId) ?? new Set()).add(isbn))
   }
 
   const claimed = new Map<string, string[]>()
@@ -331,8 +333,9 @@ export function bridgePIds(exp: ReadoExport): Bridge {
       ambiguous.add(pId)
       continue
     }
-    const [isbn13] = isbns
-    isbnOf.set(pId, isbn13!)
+    const isbn13 = [...isbns][0]
+    if (isbn13 === undefined) return
+    isbnOf.set(pId, isbn13)
     via.set(pId, 'list')
     const other = fromJournal.get(pId)
     if (other && ![...other].every((value) => value === isbn13)) disagreements.add(pId)
@@ -343,8 +346,9 @@ export function bridgePIds(exp: ReadoExport): Bridge {
       ambiguous.add(pId)
       continue
     }
-    const [isbn13] = isbns
-    claimed.set(isbn13!, [...(claimed.get(isbn13!) ?? []), pId])
+    const isbn13 = [...isbns][0]
+    if (isbn13 === undefined) continue
+    claimed.set(isbn13, [...(claimed.get(isbn13) ?? []), pId])
   }
   for (const [isbn13, pIds] of claimed) {
     // A shelf item that names the ISBN settles it; two journal-only p_ids do not.
@@ -474,7 +478,8 @@ function typedEvents(journal: ReadoJournalBook[], events: ReadoEvent[]): Stamped
   const add = (type: EventType, at: string, offset: number | null) => {
     const key = `${type}|${at}`
     const zoned = offset !== null
-    if (found.has(key) && (found.get(key)!.zoned || !zoned)) return
+    const previous = found.get(key)
+    if (previous && (previous.zoned || !zoned)) return
     found.set(key, { type, at, day: dayOf(at, offset), zoned })
   }
   for (const book of journal) for (const event of book.events) if (event.type) add(event.type, event.at, null)
@@ -516,7 +521,10 @@ function readsOf(events: readonly Stamped[]): Read[] {
 }
 
 const lastIndex = <T>(items: readonly T[], test: (item: T) => boolean) => {
-  for (let index = items.length - 1; index >= 0; index--) if (test(items[index]!)) return index
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index]
+    if (item !== undefined && test(item)) return index
+  }
   return -1
 }
 
@@ -568,15 +576,17 @@ export function mapReadoExport(exp: ReadoExport, options: ReadoOptions = {}): Re
   const shelf = <T>(map: Map<string, Set<T>>, isbn13: string, value: T) => map.set(isbn13, (map.get(isbn13) ?? new Set<T>()).add(value))
   const lists: ReadoReport['lists'] = {}
   for (const [name, items] of Object.entries(exp.lists)) {
-    lists[name] = { items: items.length, attached: 0, unattached: 0 }
+    const list = { items: items.length, attached: 0, unattached: 0 }
+    lists[name] = list
     for (const item of items) {
       const isbn13 = bridge.isbnOf.get(item.pId)
       if (!isbn13) {
-        lists[name]!.unattached++
+        list.unattached++
         continue
       }
-      lists[name]!.attached++
-      if (name in STATUS_LISTS) shelf(shelvesOf, isbn13, STATUS_LISTS[name]!)
+      list.attached++
+      const status = name in STATUS_LISTS ? STATUS_LISTS[name] : undefined
+      if (status !== undefined) shelf(shelvesOf, isbn13, status)
       shelf(listsOf, isbn13, name)
       const added = item.updatedAt ? dayOf(item.updatedAt) : null
       if (added) addedDays.set(isbn13, [...(addedDays.get(isbn13) ?? []), added])
@@ -638,7 +648,8 @@ export function mapReadoExport(exp: ReadoExport, options: ReadoOptions = {}): Re
       }
     } else if (open && shelves.has('reading')) {
       // Read before, being read again.
-      if (open.startedOn && (!closed.at(-1)?.endedOn || open.startedOn >= closed.at(-1)!.endedOn!)) planned.push(open)
+      const endedOn = closed.at(-1)?.endedOn
+      if (open.startedOn && (!endedOn || open.startedOn >= endedOn)) planned.push(open)
     }
 
     const sessions: ImportSession[] = planned.map((read, index) => {

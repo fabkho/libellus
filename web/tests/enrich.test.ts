@@ -8,6 +8,11 @@ import { creditedAuthors, creditsAsk, linkedAuthors, moreFromAuthor, rowAuthorKe
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The enrichment data layer (issues #166–#168) against the local stack, as
  * real signed-in members: a Book's genres (computed, hers, reset), its series
@@ -103,8 +108,8 @@ async function enrich(bookId: string, work: string, title: string, series: unkno
 async function reader() {
   const member = await signUpMember()
   const library = createLibrary(member.client)
-  const one = (await library.addToLibrary(book('Ancillary Justice', covers.justice), { status: 'finished', endedOn: '2026-09-01', rating: 18 })).data!
-  const two = (await library.addToLibrary(book('Ancillary Sword', covers.sword))).data!
+  const one = defined((await library.addToLibrary(book('Ancillary Justice', covers.justice), { status: 'finished', endedOn: '2026-09-01', rating: 18 })).data)
+  const two = defined((await library.addToLibrary(book('Ancillary Sword', covers.sword))).data)
   await enrich(one.book.id, WORKS.one, 'Ancillary Justice', inSeries(1, 1), ['sci-fi'])
   await enrich(two.book.id, WORKS.two, 'Ancillary Sword', inSeries(2, 2), ['sci-fi', 'thriller'])
   return { member, one, two }
@@ -118,7 +123,7 @@ describe('a Book\'s genres', () => {
 
     expect(await genres.set(two.id, ['thriller', 'crime', 'thriller'])).toEqual({ data: ['thriller', 'crime'], error: null })
     expect(await genres.forBook(two.book.id)).toEqual({ data: { genres: ['thriller', 'crime'], overridden: true }, error: null })
-    const library = (await genres.library()).data!
+    const library = defined((await genres.library()).data)
     expect(library.find((e) => e.entryId === two.id)).toMatchObject({ genres: ['thriller', 'crime'], overridden: true })
 
     const other = await signUpMember()
@@ -142,20 +147,20 @@ describe('a Book\'s genres', () => {
 describe('series', () => {
   it('a Book\'s series, the most specific first, with its position and its neighbours\' statuses', async () => {
     const { member, one, two } = await reader()
-    const info = (await createSeries(member.client).forBook(two.book.id)).data!
+    const info = defined((await createSeries(member.client).forBook(two.book.id)).data)
     expect(info.overridden).toBe(false)
     expect(info.series.map((s) => [s.name, s.position])).toEqual([[runTitle('Breq'), 2], [runTitle('Imperial Radch'), 2]])
-    const breq = info.series[0]!
+    const breq = defined(info.series[0])
     expect(breq.parentName).toBe(runTitle('Imperial Radch'))
     expect(breq.count).toBe(3)
     expect(breq.works.map((w) => [w.position, w.entry?.status ?? null])).toEqual([[1, 'finished'], [2, 'want_to_read'], [3, null]])
-    expect(breq.works[0]!.entry).toMatchObject({ entryId: one.id, rating: 18 })
-    expect(breq.works[2]!.edition?.isbn13).toBe('9780316246682')
+    expect(defined(breq.works[0]).entry).toMatchObject({ entryId: one.id, rating: 18 })
+    expect(defined(breq.works[2]).edition?.isbn13).toBe('9780316246682')
   })
 
   it('started series: the one she finished, its next open work named by the sub-series, with her status of it', async () => {
     const { member } = await reader()
-    const started = (await createSeries(member.client).started()).data!
+    const started = defined((await createSeries(member.client).started()).data)
     expect(started.map((s) => [s.series.name, s.finished, s.count, s.activeOn, s.next.title, s.next.position, s.next.entry?.status])).toEqual([
       [runTitle('Breq'), 1, 3, '2026-09-01', runTitle('Ancillary Sword'), 2, 'want_to_read'],
     ])
@@ -164,13 +169,13 @@ describe('series', () => {
   it('a series is started by reading its first book, and Want to read alone does not start it', async () => {
     const reading = await signUpMember()
     const library = createLibrary(reading.client)
-    const one = (await library.addToLibrary(book('Ancillary Justice'), { status: 'reading', startedOn: '2026-09-05' })).data!
+    const one = defined((await library.addToLibrary(book('Ancillary Justice'), { status: 'reading', startedOn: '2026-09-05' })).data)
     await enrich(one.book.id, WORKS.one, 'Ancillary Justice', inSeries(1, 1), ['sci-fi'])
-    expect((await createSeries(reading.client).started()).data!.map((s) => [s.series.name, s.finished, s.activeOn, s.next.title, s.next.entry?.status ?? null]))
+    expect(defined((await createSeries(reading.client).started()).data).map((s) => [s.series.name, s.finished, s.activeOn, s.next.title, s.next.entry?.status ?? null]))
       .toEqual([[runTitle('Breq'), 0, '2026-09-05', 'Ancillary Sword', null]])
 
     const wanting = await signUpMember()
-    const wanted = (await createLibrary(wanting.client).addToLibrary(book('Ancillary Justice'))).data!
+    const wanted = defined((await createLibrary(wanting.client).addToLibrary(book('Ancillary Justice'))).data)
     await enrich(wanted.book.id, WORKS.one, 'Ancillary Justice', inSeries(1, 1), ['sci-fi'])
     expect(await createSeries(wanting.client).started()).toEqual({ data: [], error: null })
   })
@@ -184,39 +189,39 @@ describe('series', () => {
   it('she mutes a whole started series, finds it in the muted list and unmutes it; it stays muted when she reads on', async () => {
     const { member, two } = await reader()
     const series = createSeries(member.client)
-    const breq = (await series.started()).data![0]!.series.id
+    const breq = defined(defined((await series.started()).data)[0]).series.id
 
     expect(await series.muted()).toEqual({ data: [], error: null })
     expect(await series.mute(breq)).toEqual({ data: true, error: null })
     expect(await series.mute(breq)).toEqual({ data: true, error: null })
     expect(await series.started()).toEqual({ data: [], error: null })
-    const muted = (await series.muted()).data!
+    const muted = defined((await series.muted()).data)
     expect(muted.map((s) => [s.series.name, s.finished, s.next.title])).toEqual([[runTitle('Breq'), 1, runTitle('Ancillary Sword')]])
 
     // Reading the next work of it does not unmute it; the muted item moves on.
     await createLibrary(member.client).startReading(two.id, '2026-09-10')
     expect((await series.started()).data).toEqual([])
-    expect((await series.muted()).data!.map((s) => s.next.title)).toEqual(['Ancillary Mercy'])
+    expect(defined((await series.muted()).data).map((s) => s.next.title)).toEqual(['Ancillary Mercy'])
 
     expect(await series.unmute(breq)).toEqual({ data: true, error: null })
     expect(await series.unmute(breq)).toEqual({ data: true, error: null })
-    expect((await series.started()).data!.map((s) => s.series.name)).toEqual([runTitle('Breq')])
+    expect(defined((await series.started()).data).map((s) => s.series.name)).toEqual([runTitle('Breq')])
     expect(await series.muted()).toEqual({ data: [], error: null })
   })
 
   it('startedAndMuted answers both Home lists in one call: what started and muted answer, item for item', async () => {
     const { member, two } = await reader()
     const series = createSeries(member.client)
-    const breq = (await series.started()).data![0]!.series.id
+    const breq = defined(defined((await series.started()).data)[0]).series.id
 
     // Nothing muted: everything open, nothing muted.
-    const before = (await series.startedAndMuted()).data!
+    const before = defined((await series.startedAndMuted()).data)
     expect(before.open).toEqual((await series.started()).data)
     expect(before.muted).toEqual([])
 
     // Muted: it moves to the other side, and each side is what its own function says.
     await series.mute(breq)
-    const muted = (await series.startedAndMuted()).data!
+    const muted = defined((await series.startedAndMuted()).data)
     expect(muted.open).toEqual((await series.started()).data)
     expect(muted.muted).toEqual((await series.muted()).data)
     expect(muted.muted.map((s) => s.series.name)).toEqual([runTitle('Breq')])
@@ -225,7 +230,7 @@ describe('series', () => {
     // The limit cuts each side by itself, and the answers follow her reading.
     await createLibrary(member.client).startReading(two.id, '2026-09-10')
     expect((await series.startedAndMuted(1)).data).toEqual({ open: (await series.started(1)).data, muted: (await series.muted(1)).data })
-    expect((await series.startedAndMuted()).data!.muted.map((s) => s.next.title)).toEqual(['Ancillary Mercy'])
+    expect(defined((await series.startedAndMuted()).data).muted.map((s) => s.next.title)).toEqual(['Ancillary Mercy'])
 
     // Somebody else's mutes are not hers to see.
     const other = await signUpMember()
@@ -234,7 +239,7 @@ describe('series', () => {
 
   it('a mute is hers alone, an unknown series is refused, and offline nothing is sent', async () => {
     const { member } = await reader()
-    const breq = (await createSeries(member.client).started()).data![0]!.series.id
+    const breq = defined(defined((await createSeries(member.client).started()).data)[0]).series.id
     await createSeries(member.client).mute(breq)
 
     const other = await signUpMember()
@@ -253,11 +258,11 @@ describe('series', () => {
   it('she corrects a series by name, says "in no series", and resets; offline nothing is sent', async () => {
     const { member, two } = await reader()
     const series = createSeries(member.client)
-    const named = (await series.set(two.id, { name: runTitle('My Own Series'), position: 2.5 })).data!
-    expect([named.overridden, named.series[0]!.name, named.series[0]!.position, named.series[0]!.membership])
+    const named = defined((await series.set(two.id, { name: runTitle('My Own Series'), position: 2.5 })).data)
+    expect([named.overridden, defined(named.series[0]).name, defined(named.series[0]).position, defined(named.series[0]).membership])
       .toEqual([true, runTitle('My Own Series'), 2.5, 'member'])
     expect((await series.clear(two.id)).data).toEqual({ overridden: true, series: [] })
-    expect((await series.reset(two.id)).data!.series[0]!.name).toBe(runTitle('Breq'))
+    expect(defined(defined((await series.reset(two.id)).data).series[0]).name).toBe(runTitle('Breq'))
     expect((await series.set(two.id, { name: ' ', position: 1 })).error).toBe('invalid')
     expect((await series.set(two.id, { seriesId: crypto.randomUUID(), position: 1 })).error).toBe('series_not_found')
     expect(await createSeries(member.client, { online: () => false }).clear(two.id)).toEqual({ data: null, error: 'offline' })
@@ -281,7 +286,7 @@ describe('the author page', () => {
     expect((await authors.forCredits({ workKey: null, names: ['ann  LECKIE-test', 'Nobody Known'], keys: {} })).data).toEqual([
       { ref: 'ann  LECKIE-test', position: 1, name: 'Ann Leckie-Test', authorId: expect.any(String), key: AUTHOR },
     ])
-    const page = (await authors.page(AUTHOR)).data!
+    const page = defined((await authors.page(AUTHOR)).data)
     expect(page.author).toMatchObject({
       key: AUTHOR,
       name: 'Ann Leckie-Test',
@@ -291,7 +296,7 @@ describe('the author page', () => {
     })
     expect(page.genres).toContain('sci-fi')
     expect(page.series.map((s) => s.name)).toEqual([runTitle('Breq')])
-    expect(page.series[0]!.works.map((w) => [w.position, w.title, w.entry?.status ?? null])).toEqual([
+    expect(defined(page.series[0]).works.map((w) => [w.position, w.title, w.entry?.status ?? null])).toEqual([
       [1, runTitle('Ancillary Justice'), 'finished'],
       [2, runTitle('Ancillary Sword'), 'want_to_read'],
       [3, 'Ancillary Mercy', null],
@@ -306,18 +311,18 @@ describe('the author page', () => {
 describe('More from the author on a Manual book', () => {
   it('resolves its first author by name and has other works to render', async () => {
     const { member } = await reader()
-    const manual = (await createManualBooks(member.client).addManualBook({ title: runTitle('My Manual Book'), author: 'ann  LECKIE-test' })).data!
+    const manual = defined((await createManualBooks(member.client).addManualBook({ title: runTitle('My Manual Book'), author: 'ann  LECKIE-test' })).data)
     const authors = createAuthors(member.client)
     const own = (await authors.forBook(manual.book.id)).data ?? []
     expect(own).toEqual([])
 
     const ask = creditsAsk(manual.book.authors, manual.book.openLibraryWorkKey, manual.book.authorKeys)
-    const hits = (await authors.forCredits(ask)).data!
+    const hits = defined((await authors.forCredits(ask)).data)
     const linked = linkedAuthors(own, creditedAuthors(ask.names, ask.keys, hits))
     const key = rowAuthorKey(linked)
     expect(key).toBe(AUTHOR)
 
-    const page = (await authors.page(key!)).data
+    const page = (await authors.page(defined(key))).data
     const more = moreFromAuthor(page, { bookId: manual.book.id, key: manual.book.id, isbn13: manual.book.isbn13, title: manual.book.title })
     expect(more?.author.key).toBe(AUTHOR)
     expect(more?.works.length).toBeGreaterThan(0)
@@ -325,11 +330,11 @@ describe('More from the author on a Manual book', () => {
 
   it('has no section when its author name resolves to nobody', async () => {
     const { member } = await reader()
-    const manual = (await createManualBooks(member.client).addManualBook({ title: runTitle('Unknown Author Book'), author: runTitle('Nobody Known') })).data!
+    const manual = defined((await createManualBooks(member.client).addManualBook({ title: runTitle('Unknown Author Book'), author: runTitle('Nobody Known') })).data)
     const authors = createAuthors(member.client)
     const own = (await authors.forBook(manual.book.id)).data ?? []
     const ask = creditsAsk(manual.book.authors, manual.book.openLibraryWorkKey, manual.book.authorKeys)
-    const hits = (await authors.forCredits(ask)).data!
+    const hits = defined((await authors.forCredits(ask)).data)
     const linked = linkedAuthors(own, creditedAuthors(ask.names, ask.keys, hits))
 
     expect(own).toEqual([])

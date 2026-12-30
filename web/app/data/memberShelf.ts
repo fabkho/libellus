@@ -111,7 +111,11 @@ export function memberShelfDocument(entries: readonly LibraryEntry[], options: M
     timeZone: options.timeZone,
     statuses: MEMBER_SHELF_STATUSES,
   })
-  file.books = file.books.map((book) => dressed(book, byBook.get(book.id)!, options))
+  file.books = file.books.map((book) => {
+    const fill = byBook.get(book.id)
+    if (!fill) throw new Error(`member shelf has no entry for ${book.id}`)
+    return dressed(book, fill, options)
+  })
   return file
 }
 

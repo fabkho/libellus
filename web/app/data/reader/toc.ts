@@ -58,7 +58,11 @@ export type BodyEnd = {
 /** The last section that is the book's own: the first back-matter (or non-linear) section ends it (see `BACK_MATTER`). */
 export function findBodyEnd(sections: readonly SectionSource['sections'][number][], sectionFractions: readonly number[]): BodyEnd {
   let index = sections.length - 1
-  while (index > 0 && (BACK_MATTER.test(sections[index]!.id) || sections[index]!.linear === 'no')) index--
+  while (index > 0) {
+    const section = sections[index]
+    if (!section || !(BACK_MATTER.test(section.id) || section.linear === 'no')) break
+    index--
+  }
   return { index, fraction: sectionFractions[index + 1] ?? 1 }
 }
 

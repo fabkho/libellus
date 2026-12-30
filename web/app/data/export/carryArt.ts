@@ -50,7 +50,7 @@ const normalise = (text: string) =>
 
 /** The work a Book is an edition of: its bare title and its first author's surname. */
 export function workKey(book: Pick<LibraryBook, 'title' | 'authors'>): string {
-  const title = normalise(book.title.replace(/\s*[([].*?[)\]]\s*/g, ' ').split(':')[0]!)
+  const title = normalise(book.title.replace(/\s*[([].*?[)\]]\s*/g, ' ').split(':')[0] ?? '')
   const names = normalise(book.authors[0] ?? '').split(' ').filter((part) => !SURNAME_PARTICLES.test(part))
   return `${title}|${names.at(-1) ?? ''}`
 }
@@ -114,7 +114,7 @@ export function carryArt(file: RegalLibraryFile, published: RegalLibraryFile, re
       unmatched.push(book)
       return book
     }
-    const art = resolveAssets(match.source.assets!, resolveRef)
+    const art = resolveAssets(match.source.assets ?? {}, resolveRef)
     carried.push({ id: book.id, title: book.title, from: match.source.id, by: match.by })
     // The published set wins face by face; what it lacks, the BetterReads Cover fills.
     const { assets: own, ...rest } = book

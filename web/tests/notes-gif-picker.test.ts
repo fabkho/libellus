@@ -6,6 +6,11 @@ import type { GifResult, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { useNotesGifSearch } from '~/composables/useNotesGifSearch'
 import { syncNotesGifLayer } from '~/utils/notesGifLayer'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 function page(id: string, next: number | null = null): GifResult {
   const item = { id, width: 120, height: 100, preview: 'preview', url: 'sent', sentWidth: 240, sentHeight: 200 }
   return { data: { items: [item], next }, error: null }
@@ -16,7 +21,7 @@ function picker() {
   const scope = effectScope()
   const open = ref(false)
   const search = vi.fn<GifSearch>().mockResolvedValue(page('first', 2))
-  const state = scope.run(() => useNotesGifSearch(open, search))!
+  const state = defined(scope.run(() => useNotesGifSearch(open, search)))
   onTestFinished(() => {
     scope.stop()
     vi.useRealTimers()

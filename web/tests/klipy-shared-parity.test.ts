@@ -10,6 +10,11 @@ import { describe, expect, it } from 'vitest'
 import * as layer from '#layers/chat/app/utils/klipy'
 import * as shared from '../../supabase/functions/_shared/klipy'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 const rendition = (url: string, width: unknown, height: unknown) => ({ url, width, height })
 
 /** A KLIPY answer body, with the shapes the parsing has to survive. */
@@ -81,7 +86,7 @@ describe('the shared KLIPY copy', () => {
       items: [layer.toGif(FULL), layer.toGif(OFF_HOST), layer.toGif(STRING_SIZES)],
       next: 3,
     })
-    expect(shared.toPage(pages[1])!.next).toBeNull()
+    expect(defined(shared.toPage(pages[1])).next).toBeNull()
   })
 
   it('carries no client half: no createKlipy, no key-in-path helper, no customer id, no share ping', () => {

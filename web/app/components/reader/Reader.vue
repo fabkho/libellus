@@ -153,7 +153,7 @@ const layout = computed<Layout>(() => {
 })
 
 function colors(): PageColors {
-  const style = getComputedStyle(root.value!)
+  const style = getComputedStyle(root.value ?? document.documentElement)
   const read = (name: string) => style.getPropertyValue(`--color-${name}`).trim()
   return {
     surface: read('surface'),
@@ -198,7 +198,7 @@ function takeOverTheme() {
   }
   html.dataset.readerOpen = '1'
   html.dataset.theme = theme.value
-  const surface = getComputedStyle(root.value!).getPropertyValue('--color-surface').trim()
+  const surface = getComputedStyle(root.value ?? document.documentElement).getPropertyValue('--color-surface').trim()
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = surface
 }
 function giveBackTheme() {
@@ -444,7 +444,7 @@ watch(scrubbing, (on) => {
   scrubOrigin.value = on && loc.value ? { cfi: loc.value.cfi, fraction: loc.value.fraction } : null
 })
 const chapterStarts = computed(() =>
-  (engine.value?.toc ?? []).filter((item) => item.depth === 0 && item.fraction !== null).map((item) => ({ fraction: item.fraction!, label: item.label })),
+  (engine.value?.toc ?? []).flatMap((item) => (item.depth === 0 && item.fraction !== null ? [{ fraction: item.fraction, label: item.label }] : [])),
 )
 function onScrub(fraction: number) {
   endShown.value = false
@@ -646,8 +646,10 @@ function coverOnPage(): Box | null {
   if (!doc) return null
   const images = doc.querySelectorAll('img, svg image')
   if (images.length !== 1 || (doc.body?.textContent ?? '').trim().length > 40) return null
+  const image = images[0]
+  if (!image) return null
   const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
-  const rect = images[0]!.getBoundingClientRect()
+  const rect = image.getBoundingClientRect()
   if (!frame || !rect.width) return null
   return { left: frame.left + rect.left, top: frame.top + rect.top, width: rect.width, height: rect.height }
 }
@@ -665,8 +667,9 @@ function heroRadius(): number {
 }
 
 async function openFlight(engineReady: Promise<ReaderEngine | null>) {
-  const layer = root.value!
-  const pageEl = page.value!
+  const layer = root.value
+  const pageEl = page.value
+  if (!layer || !pageEl) throw new Error('reader is not mounted')
   const hero = reduced.value ? null : heroImage()
   if (!hero) {
     // Reduce Motion (or no usable hero cover): the reader cross-fades in over the book page.
@@ -687,7 +690,9 @@ async function openFlight(engineReady: Promise<ReaderEngine | null>) {
   try {
     const ratio = await ratioOf(hero.src)
     let target = fitBox(pageArea(), ratio)
-    copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+    const fly = flyLayer.value
+    if (!fly) throw new Error('reader flight layer missing')
+    copy = readerCoverCopy(fly, hero.src, target)
     hero.el.style.visibility = 'hidden'
     hidden = hero.el
     pageEl.style.opacity = '0'
@@ -748,7 +753,9 @@ async function close() {
     if (layer && pageEl && hero) {
       const ratio = await ratioOf(hero.src)
       const target = coverOnPage() ?? fitBox(pageArea(), ratio)
-      copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+      const fly = flyLayer.value
+      if (!fly) throw new Error('reader flight layer missing')
+      copy = readerCoverCopy(fly, hero.src, target)
       hero.el.style.visibility = 'hidden'
       hidden = hero.el
       const easing = easingToken('standard')
@@ -823,7 +830,9 @@ onMounted(async () => {
       return null
     }
     const { openReader } = await import('~/reader/engine')
-    const opened = await openReader(host.value!, new File([file], props.record.name || 'book.epub', { type: 'application/epub+zip' }), {
+    const hostEl = host.value
+    if (!hostEl) throw new Error('reader host missing')
+    const opened = await openReader(hostEl, new File([file], props.record.name || 'book.epub', { type: 'application/epub+zip' }), {
       handlers: {
         relocate: onRelocate,
         tap: (x) => onTap(x),
