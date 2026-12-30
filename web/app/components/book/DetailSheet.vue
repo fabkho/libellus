@@ -334,9 +334,8 @@ onBeforeUnmount(() => disposeFlight())
    the moving panel, not the inner measure: the atmosphere runs edge to edge. */
 [data-testid='book.sheet.scrim'] {
   background: color-mix(in srgb, var(--color-scrim) 68%, transparent);
-  background: color-mix(in srgb, var(--color-scrim) calc(68% * var(--sheet-progress, 1)), transparent);
-  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.75 * var(--sheet-progress, 1))) saturate(1.15);
-  backdrop-filter: blur(calc(var(--blur-chrome) * 0.75 * var(--sheet-progress, 1))) saturate(1.15);
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);
 }
 html[data-glass='off'] [data-testid='book.sheet.scrim'] {
   background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
@@ -537,22 +536,32 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
 
-/* Apple Books-like scroll expansion, on the sheet's own body scroller: the
-   panel's top edge travels up to the screen top, its inset/corners flatten to
-   full width, the header controls settle to the page bar, and the surface gains
-   the same top offset back as padding so the content still scrolls only its
-   own scrollTop. The scrim stays the sheet's; drag transform and layer history
-   are UiSheet's and untouched. Reduced motion or unsupported clients keep the
-   fixed rounded sheet. */
+/* Apple Books-like scroll expansion, on the sheet's own body scroller. The
+   panel keeps a constant full-viewport box (only a paint mask, never resized
+   by scroll) so the scroller and its content never reflow while scrolling;
+   the scroll timeline animates only paint/composite properties: clip-path,
+   transform and opacity. At scroll 0 the clip reproduces the inset rounded
+   sheet exactly (top rest inset, 480px centred max width, 38px corners) and
+   the header rides with it; expanded it is the full-bleed page. The constant
+   surface padding (controls + rest inset) keeps content at the same screen y
+   the old layout animation produced (rest cover y unchanged, expanded y emits
+   the same 64px travel). Reduced motion or unsupported clients keep the
+   fixed rounded sheet base outside this guard. */
 @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: --book-sheet-scroll) and (scroll-timeline-name: --book-sheet-scroll) and (timeline-scope: --book-sheet-scroll) and (animation-range: 0px 1px) {
     section.sheet[data-testid='book.sheet'] {
       --book-sheet-rest-top: calc(var(--bar-top) + var(--spacing-sm));
       --book-sheet-page-top: max(var(--safe-area-top, 0px), var(--spacing-bar-top));
+      --book-sheet-rest-side: max(0px, calc((100vw - var(--size-max-content)) / 2));
       timeline-scope: --book-sheet-scroll;
-      top: var(--book-sheet-rest-top);
-      height: auto;
+      top: 0;
+      height: 100dvh;
       max-height: none;
+      max-width: none;
+      width: 100%;
+      border-radius: 0;
+      background: var(--color-surface);
+      box-shadow: none;
       animation: book-sheet-expand linear both;
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
@@ -567,18 +576,49 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
     }
-    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] > span[aria-hidden='true'] {
+    /* Wider narrow phones: the rest clip is a centred 480px sheet, so its
+       controls slide in from the clip sides while the header box stays wide
+       (the panel clip masks the rest). Transform only, no header padding. */
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] [data-testid='book.sheet.close'] {
+      --book-sheet-header-shift: var(--book-sheet-rest-side);
+      animation: book-sheet-header-side linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] .sheet-actions {
+      --book-sheet-header-shift: calc(-1 * var(--book-sheet-rest-side));
+      animation: book-sheet-header-side linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] > span[aria-hidden='true']:not(.rule) {
       animation: book-sheet-grabber linear both;
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
     }
-    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] h2 {
-      animation: book-sheet-title linear both;
-      animation-timeline: --book-sheet-scroll;
-      animation-range: 0px var(--spacing-xxxl);
-    }
     section.sheet[data-testid='book.sheet'] .book-sheet-surface {
-      animation: book-sheet-surface-comp linear both;
+      padding-top: calc(var(--book-controls) + var(--book-sheet-rest-top));
+      overflow: clip;
+    }
+    /* Keep the cover-light atmosphere aligned with the old panel coordinate space:
+       the surface box is now full-height and clipped at rest, so its own
+       background would sit 46px ahead of the visible sheet top. A paint-only
+       pseudo layer starts at the clip edge and slides to the expanded surface,
+       and compensates the 480px rest column gradient centre on wider phones. */
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface.has-cover-light {
+      background: none;
+      isolation: isolate;
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface.has-cover-light::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), var(--pool), transparent),
+        linear-gradient(var(--jacket), var(--tail) var(--size-sheet-tint-fade), var(--wash) var(--size-sheet-tint-clear), var(--color-surface) var(--size-sheet-tint-end));
+      animation: book-sheet-atmosphere linear both;
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
     }
@@ -586,31 +626,27 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 @keyframes book-sheet-expand {
   from {
-    top: var(--book-sheet-rest-top);
-    max-width: var(--size-max-content);
-    border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
+    clip-path: inset(var(--book-sheet-rest-top) var(--book-sheet-rest-side) 0 round var(--radius-book-sheet) var(--radius-book-sheet) 0 0);
   }
   to {
-    top: 0;
-    max-width: 100vw;
-    border-radius: 0;
+    clip-path: inset(0 round 0);
   }
 }
-@keyframes book-sheet-header-in {
-  from { padding-top: var(--spacing-md); }
-  to { padding-top: var(--book-sheet-page-top); }
+@keyframes book-sheet-atmosphere {
+  from { transform: translate(calc(var(--book-sheet-rest-side) / 25), var(--book-sheet-rest-top)); }
+  to { transform: translate(0, 0); }
 }
-@keyframes book-sheet-title {
-  from { top: calc(var(--spacing-md) + var(--size-touch) / 2); }
-  to { top: calc(var(--book-sheet-page-top) + var(--size-touch) / 2); }
+@keyframes book-sheet-header-in {
+  from { transform: translateY(var(--book-sheet-rest-top)); }
+  to { transform: translateY(calc(var(--book-sheet-page-top) - var(--spacing-md))); }
+}
+@keyframes book-sheet-header-side {
+  from { transform: translateX(var(--book-sheet-header-shift, 0px)); }
+  to { transform: translateX(0); }
 }
 @keyframes book-sheet-grabber {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-@keyframes book-sheet-surface-comp {
-  from { padding-top: var(--book-controls); }
-  to { padding-top: calc(var(--book-controls) + var(--book-sheet-rest-top)); }
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(calc(var(--spacing-md) - var(--book-sheet-page-top))); }
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-testid='book.sheet.header']::before {
