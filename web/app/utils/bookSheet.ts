@@ -22,6 +22,7 @@ import { parseBookKey } from '~/data/books'
 import { WITH_PARAM, withParam } from '~/utils/buddyPreselect'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import type { ShelfRowBookHandle } from './shelfRowBridge'
+import type { Router } from 'vue-router'
 
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 
@@ -167,4 +168,21 @@ export function restoreBookFocus(
   // A heading is not focusable without a tabindex; make the fallback target programmatically focusable.
   if (target && !connected && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target?.focus({ preventScroll: true })
+}
+
+/**
+ * Aborts a Book sheet's 3D flight before a real router navigation moves the
+ * page (author, Open Library, logout redirect, any other page): a `beforeEach`
+ * guard runs before the base sheet's `beforeResolve` close, so the close that
+ * follows takes the 2D fade instead of a reverse to a departed row. Same-route
+ * closes (✕, Back, edition replace) never move the router and keep their
+ * reverse. Returns the unregister function for the sheet's unmount.
+ */
+export function abortBookFlightOnNavigation(
+  router: Pick<Router, 'beforeEach'>,
+  abort: (reason: 'navigation') => void,
+): () => void {
+  return router.beforeEach((to, from) => {
+    if (to.fullPath !== from.fullPath) abort('navigation')
+  })
 }

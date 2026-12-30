@@ -16,7 +16,7 @@ import { comicErrorKey, comicFormatKeys, comicReadinessKey, isComicLocalFormat }
 import { pageCountOf } from '~/data/progress'
 import { useReaderStore } from '~/stores/reader'
 
-const props = defineProps<{ entry: LibraryEntry; read?: boolean }>()
+const props = defineProps<{ entry: LibraryEntry; read?: boolean; frame?: 'sheet' | 'page' }>()
 defineEmits<{ read: [] }>()
 
 const { t } = useI18n()
@@ -83,7 +83,8 @@ watch(
 <template>
   <p
     v-if="adding"
-    class="mt-ms flex items-center justify-center gap-xs text-center text-caption text-ink-faint"
+    class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
     role="status"
     data-testid="book.ebookAdding"
   >
@@ -92,7 +93,8 @@ watch(
   </p>
   <p
     v-else-if="failed"
-    class="mt-ms text-center text-caption text-error"
+    class="text-center text-caption text-error"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
     role="alert"
     data-testid="book.ebookError"
   >
@@ -100,8 +102,8 @@ watch(
   </p>
   <template v-else-if="record">
     <p
-      class="mt-ms flex items-center justify-center gap-xs text-caption"
-      :class="missing ? 'text-error' : 'text-ink-faint'"
+      class="flex items-center justify-center gap-xs text-caption"
+      :class="[missing ? 'text-error' : 'text-ink-faint', frame === 'sheet' ? 'sheet-ebook' : 'mt-ms']"
       data-testid="book.ebook"
       :data-missing="missing || undefined"
     >
@@ -129,7 +131,8 @@ watch(
         >·</span>
         <button
           type="button"
-          class="relative font-medium text-accent after:absolute after:-inset-ms after:content-['']"
+          class="relative font-medium after:absolute after:-inset-ms after:content-['']"
+          :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'"
           data-testid="book.ebookRead"
           @click="$emit('read')"
         >
@@ -175,3 +178,10 @@ watch(
     </div>
   </UiSheet>
 </template>
+
+<style scoped>
+/* Cover light (sheet frame): the ebook line sits inside the reading card, under its actions. */
+.sheet-ebook {
+  margin-top: var(--spacing-sm);
+}
+</style>

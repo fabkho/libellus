@@ -130,9 +130,18 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   await atLayer(page, 1)
   await expectAccessible(page, 'the Book sheet')
 
+  // Scrolled past the hero: the compact header is the same layer and remains accessible.
+  const sheetBody = page.getByTestId('book.sheet').locator('[data-sheet-body]')
+  await sheetBody.evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(page.getByTestId('book.sheet.header')).toHaveAttribute('data-compact', '')
+  await expectAccessible(page, 'the compact, scrolled Book sheet')
+  await sheetBody.evaluate((el) => { el.scrollTop = 0 })
+  await expect(page.getByTestId('book.sheet.header')).not.toHaveAttribute('data-compact', '')
+
   // Nested parent: Options opens above the Book at the same Book address; Back closes only Options.
   await page.getByTestId('book.options').click()
   await expect(page.getByTestId('bookOptions')).toBeVisible()
+  await expectAccessible(page, 'the Book Options sheet over the Book')
   await expect(page).toHaveURL(bookUrl)
   await atLayer(page, 2)
   await page.goBack()
@@ -214,6 +223,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
     await loadingRow.click()
     await expect(page.getByTestId('book.sheet')).toBeVisible()
     await expect.poll(() => loadRequests).toBeGreaterThan(0)
+    await expectAccessible(page, 'the Book sheet while the Book loads')
     await page.getByTestId('book.sheet.close').click()
     await expect(page).toHaveURL(/\/library\/?$/)
     await expect(page.getByTestId('book.sheet')).toHaveCount(0)
@@ -243,4 +253,22 @@ test('a non-owner member stays on the normal Book page by default (rollout off)'
   await expect(page.getByTestId('book.back')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
   expect(await page.evaluate(() => (window.history.state as { uiLayer?: number } | null)?.uiLayer ?? 0)).toBe(0)
+})
+
+test.describe('German, 360 px', () => {
+  test.use({ locale: 'de-DE', viewport: { width: 360, height: 780 } })
+
+  test('the owner Book sheet is accessible in German at 360 px', async ({ page }) => {
+    test.setTimeout(60_000)
+    await recordedShelf(page)
+    await recordedApple(page)
+    const owner = await signedInAsOwner(page)
+    await seedLibrary(owner.client, 2)
+    await goto(page, '/library')
+    const row = page.getByTestId('library.entry').first()
+    await row.click()
+    await expect(page.getByTestId('book.sheet')).toBeVisible()
+    await expect(page.getByTestId('book.sheet.close')).toBeVisible()
+    await expectAccessible(page, 'the German Book sheet at 360 px')
+  })
 })

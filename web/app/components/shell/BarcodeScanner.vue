@@ -27,6 +27,7 @@
 import { tick } from '#layers/ui/app/utils/haptics'
 import { useBookDetail } from '~/composables/useBookDetail'
 import { useSearchStore } from '~/stores/search'
+import { createScannerLookup } from '~/utils/scannerLookup'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ pick?: (isbn13: string) => void; trigger?: HTMLElement | null }>()
@@ -40,11 +41,10 @@ const detail = useBookDetail()
 const video = useTemplateRef<HTMLVideoElement>('video')
 const looking = ref<string | null>(null)
 const notBook = ref(false)
-let lookup: AbortController | null = null
+const lookups = createScannerLookup()
 
 function close() {
-  lookup?.abort()
-  lookup = null
+  lookups.cancel()
   open.value = false
 }
 const stage = useTemplateRef<HTMLElement>('stage')
@@ -62,27 +62,27 @@ async function found(isbn13: string) {
     return
   }
   looking.value = isbn13
-  lookup = new AbortController()
-  const mine = lookup
-  let hit: Awaited<ReturnType<typeof search.findByIsbn>> = null
-  if (online.value) {
-    try {
-      hit = await search.findByIsbn(isbn13, mine.signal)
-    } catch {
-      hit = null
-    }
-  }
-  if (mine.signal.aborted) return
-  lookup = null
-  // Close the scanner and release the camera before the Book opens over Search.
-  close()
-  scanner.stop()
-  await nextTick()
-  if (hit) {
-    const to = `/book/${hit.key}`
-    if (detail) await detail.openBook(to, { origin: 'standard', trigger: props.trigger ?? null })
-    else await navigateTo(to)
-  } else search.query = isbn13
+  await lookups.run({
+    isbn13,
+    online: online.value,
+    lookup: (isbn13, signal) => search.findByIsbn(isbn13, signal),
+    active: () => search.isOpen,
+    // Close the scanner and release the camera before the Book opens over Search.
+    dismiss() {
+      close()
+      scanner.stop()
+    },
+    afterClose: async () => {
+      await nextTick()
+    },
+    deliver: async (hit) => {
+      if (hit) {
+        const to = `/book/${hit.key}`
+        if (detail) await detail.openBook(to, { origin: 'standard', trigger: props.trigger ?? null })
+        else await navigateTo(to)
+      } else search.query = isbn13
+    },
+  })
 }
 
 const scanner = useBarcodeScanner({
@@ -95,6 +95,7 @@ watch(
   open,
   async (isOpen) => {
     if (!isOpen) {
+      lookups.abort()
       scanner.stop()
       looking.value = null
       notBook.value = false
@@ -107,9 +108,17 @@ watch(
 )
 
 // A change of page, or the app out of sight, switches the camera off.
-watch(() => route.fullPath, () => open.value && close())
+watch(
+  () => route.fullPath,
+  () => {
+    if (open.value) close()
+    else lookups.cancel()
+  },
+)
 function onVisibility() {
-  if (document.visibilityState === 'hidden' && open.value) close()
+  if (document.visibilityState !== 'hidden') return
+  if (open.value) close()
+  else lookups.cancel()
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !open.value) return
@@ -122,6 +131,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown, true)
 })
 onUnmounted(() => {
+  lookups.dispose()
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('keydown', onKeydown, true)
 })

@@ -63,7 +63,7 @@ The orchestrator checks T2's list flow by flow before it is opened.
 |---|---|---|---|
 | 0.1 | **The contract**, `docs/proposals/social-v1-contract.md`: the migration's DDL; every RPC with its arguments, its JSON answer (exact keys), its refusals (codes and SQLSTATEs) and who may call it; the TypeScript types the repositories return; the routes; every `data-testid`; every `en.json` key with its English; the shape of the one Playwright flow; the parity outline. | Opus (orchestrator) | One file, reviewed by a Sonnet reviewer for gaps against social-v1.md |
 | 0.2 | **The database tests first**: `supabase/tests/social_*_test.sql` for D1–D4, acting as four members (private, public, follower, stranger), red until the tasks land. | Opus (orchestrator) | The test files, failing for the right reason |
-| 0.3 | The social stack set up: `~/orca/workspaces/libellus/.social-stack/stack.sh` (outside every worktree, never committed): `up|reset|test <worktree>` copies that worktree's `supabase/` beside a link to its `web/`, with `project_id = "libellus-social"` and the ports moved to 556xx; `env` prints the four variables | Opus (orchestrator) | The stack on 556xx with the branch's migrations |
+| 0.3 | The social stack set up: `~/orca/workspaces/libellus/.social-stack/stack.sh` (outside every worktree, never committed): `up\|reset\|test <worktree>` copies that worktree's `supabase/` beside a link to its `web/`, with `project_id = "libellus-social"` and the ports moved to 556xx; `env` prints the four variables | Opus (orchestrator) | The stack on 556xx with the branch's migrations |
 
 **Gate 0**: the owner and the coordinator get the contract (a status message with its path). Workers
 start after their go.
