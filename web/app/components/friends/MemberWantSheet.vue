@@ -3,12 +3,14 @@
 // newest first, its cover, title, author and the day she added it. A row opens the Book (which closes
 // the sheet); a Manual book opens nothing.
 import type { SocialBook } from '~/data/social'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
 const open = defineModel<boolean>('open', { required: true })
-defineProps<{ title: string; items: readonly { book: SocialBook; addedOn: string }[] }>()
+const props = defineProps<{ title: string; items: readonly { book: SocialBook; addedOn: string }[] }>()
+provideBookPagerSource(() => props.items.filter((item) => !item.book.manual && !item.book.unverified).map((item) => item.book.id))
 
 const { t } = useI18n()
 const shown = (book: SocialBook) => shownBook(book, t('book.outsideCatalogue'))

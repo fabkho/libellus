@@ -11,6 +11,7 @@ import { useLibraryViewStore } from '~/stores/libraryView'
 import { useSessionStore } from '~/stores/session'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { downSwipe, moveSwipe, swipeSegment, upSwipe, type SwipeGesture, type SwipeSample } from '~/utils/librarySwipe'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 definePageMeta({ layout: 'tabs', screen: 'library', keepalive: true })
 
@@ -219,6 +220,8 @@ const genres = computed(() => libraryView.genres)
 /** The entries of the chosen segment before the filters and the sort. */
 const base = computed<readonly LibraryEntry[]>(() => lists.value[segment.value])
 const arranged = computed(() => arrange(base.value, segment.value, view.value, { genres: genres.value }))
+/** The active segment's shown order is the Book sheet's pager list (filters and sort kept). */
+provideBookPagerSource(() => arranged.value.map((entry) => entry.book.id))
 /** The list is empty because of the filters, not because there are no books. */
 const noMatch = computed(() => base.value.length > 0 && arranged.value.length === 0)
 

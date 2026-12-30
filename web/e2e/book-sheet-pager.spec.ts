@@ -1,0 +1,280 @@
+import { expect, type Page } from '@playwright/test'
+import { createLibrary } from '../app/data/library'
+import { catalogueEdition } from '../tests/support/buddy'
+import { test } from './fixtures'
+import { recordedShelf } from './shelfOwner'
+import { SHELF_OWNER_ID } from './shelfOwner'
+import { atLayer, signedIn, untilStill } from './support'
+
+/**
+ * Book sheet pager and cover-origin growth on a real 390 × 844 phone
+ * (docs/MOTION.md, Book sheet pager; docs/plans/book-sheet-swipe-cover-origin.md):
+ * peeks, horizontal paging with URL/Back/scroll/focus and boundaries, vertical
+ * axis, cover-origin open and close reverse (motion on).
+ */
+
+test.describe.configure({ mode: 'serial' })
+test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' })
+
+/** A fresh member made the Book-sheet owner for this tab only, isolated from other owner flows. */
+async function isolatedOwner(page: Page) {
+  const member = await signedIn(page)
+  expect(await page.evaluate(([oldId, newId]) => {
+    const global = window as unknown as { __NUXT__?: { config?: { public?: Record<string, unknown> } } }
+    const pub = global.__NUXT__?.config?.public
+    if (!pub || pub.shelfOwnerId !== oldId) return false
+    pub.shelfOwnerId = newId
+    return true
+  }, [SHELF_OWNER_ID, member.id])).toBe(true)
+  return member
+}
+
+async function openLibrary(page: Page) {
+  if (!/\/library\/?$/.test(new URL(page.url()).pathname)) {
+    await page.getByTestId('shell.tab.library').click()
+    await expect(page).toHaveURL(/\/library\/?$/)
+  }
+  await untilStill(page)
+}
+
+async function seedFinished(client: Parameters<typeof createLibrary>[0], count: number) {
+  const library = createLibrary(client)
+  const titles: string[] = []
+  for (let i = 0; i < count; i++) {
+    const book = catalogueEdition(`Swipe Book ${i + 1}`)
+    const added = await library.addToLibrary(book, { status: 'reading', startedOn: '2026-01-01' })
+    if (added.error || !added.data) throw new Error(`Fixture failed: ${String(added.error)}`)
+    const day = `2026-01-${String(i + 1).padStart(2, '0')}`
+    const finished = await library.finish(added.data.id, { endedOn: day })
+    if (finished.error || !finished.data) throw new Error(`Finish failed: ${String(finished.error)}`)
+    titles.push(book.title)
+  }
+  return titles
+}
+
+async function libraryRows(page: Page) {
+  const rows = page.getByTestId('library.entry')
+  const count = await rows.count()
+  const info: { title: string, key: string, box: { x: number, y: number, width: number, height: number } }[] = []
+  for (let i = 0; i < count; i++) {
+    const row = rows.nth(i)
+    const title = (await row.getByTestId('library.entryTitle').textContent()) ?? ''
+    const href = (await row.getAttribute('href')) ?? ''
+    const box = await row.boundingBox()
+    if (!box) throw new Error(`Row ${i} has no box`)
+    info.push({ title, key: href.replace(/^\/book\//, ''), box })
+  }
+  return info
+}
+
+async function dragHorizontal(page: Page, fromX: number, toX: number, y = 420, steps = 12) {
+  await page.mouse.move(fromX, y)
+  await page.mouse.down()
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(fromX + ((toX - fromX) * i) / steps, y, { steps: 1 })
+  }
+  await page.mouse.up()
+}
+
+const need = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
+function activePanel(page: Page) {
+  return page.getByTestId('book.sheet')
+}
+
+async function untilPagerSettled(page: Page) {
+  await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
+}
+
+async function panelBox(page: Page) {
+  const box = await activePanel(page).boundingBox()
+  if (!box) throw new Error('Book sheet panel has no box')
+  return box
+}
+
+test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boundaries, vertical axis, close reverse', async ({ page }) => {
+  test.setTimeout(120_000)
+  await recordedShelf(page)
+  const owner = await isolatedOwner(page)
+  await seedFinished(owner.client, 3)
+  await openLibrary(page)
+  await page.getByTestId('library.segment.finished').click()
+  await expect(page.getByTestId('library.entry')).toHaveCount(3)
+  const rows = await libraryRows(page)
+  expect(rows).toHaveLength(3)
+  const first = need(rows[0])
+  const middle = need(rows[1])
+  const last = need(rows[2])
+
+  // Open the middle Book from its row: the cover morphs out of its list cover (no bottom rise).
+  const middleRow = page.getByTestId('library.entry').nth(rows.findIndex((row) => row.key === middle.key))
+  await middleRow.click()
+  await page.waitForSelector('[data-testid="book.sheet.coverFlightLayer"]', { timeout: 3000 })
+  expect(await page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>('[data-testid="book.sheet"]')
+    return panel ? getComputedStyle(panel).transform : 'missing'
+  })).toBe('none')
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+  await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+  await expect(page.getByTestId('book.sheet.pager')).toBeVisible()
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', first.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', last.key)
+  const box = await panelBox(page)
+  expect(Math.round(box.x)).toBe(16)
+  expect(Math.round(box.width)).toBe(358)
+
+  // Single-tap alternative to the swipe: the labelled edge buttons page to the neighbour, then back.
+  await page.getByTestId('book.sheet.pagerPrev').click()
+  await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
+  await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(first.title)
+  await page.getByTestId('book.sheet.pagerNext').click()
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+  await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+
+  // Scrolling down the body is the sheet's own; scrolling back keeps the pager still.
+  const sheetBody = activePanel(page).locator('[data-sheet-body]')
+  await sheetBody.evaluate((el) => { el.scrollTop = 240 })
+  await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+
+  // A vertical drag does not switch Books (axis lock keeps the sheet's vertical gesture).
+  await page.mouse.move(210, 520)
+  await page.mouse.down()
+  await page.mouse.move(210, 570, { steps: 5 })
+  await page.mouse.up()
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+  await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+
+  // Swipe left -> the right-hand Book; the body scroll resets to the top, URL replaced without a new list entry.
+  await sheetBody.evaluate((el) => { el.scrollTop = 260 })
+  await dragHorizontal(page, 310, 60)
+  await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`))
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(last.title)
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', middle.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveCount(0)
+  await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBe(0)
+  await atLayer(page, 1)
+  // At the last Book the panel keeps its centred inset; the missing right peek leaves scrim only.
+  const lastBox = await panelBox(page)
+  expect(Math.round(lastBox.x)).toBe(16)
+  expect(Math.round(lastBox.x + lastBox.width)).toBe(374)
+  // Swiping left at the end rubber-bands and never wraps.
+  await dragHorizontal(page, 310, 60)
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`))
+
+  // Swipe right -> back to the middle Book, then to the first (no wrap past it).
+  await dragHorizontal(page, 80, 330)
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+  await dragHorizontal(page, 80, 330)
+  await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(first.title)
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveCount(0)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', middle.key)
+  const firstBox = await panelBox(page)
+  expect(Math.round(firstBox.x)).toBe(16)
+  await dragHorizontal(page, 80, 330)
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
+
+  // Back closes the sheet to the origin list at the same segment and returns focus to the active Book's row.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/library\/?$/)
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await expect(page.getByTestId('library.segment.finished')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('library.entry')).toHaveCount(3)
+  const focusedKey = await page.evaluate(() => {
+    const active = document.activeElement
+    if (!(active instanceof HTMLAnchorElement)) return null
+    return active.closest('[data-testid="library.entry"]')?.getAttribute('href')?.replace(/^\/book\//, '') ?? null
+  })
+  expect(focusedKey).toBe(first.key)
+
+  // Reopen the middle row, go to Notes and come Back: the same active Book sheet returns at its place and
+  // scroll with no rise/flight replay, and its list peeks remain.
+  const again = page.getByTestId('library.entry').nth(rows.findIndex((row) => row.key === middle.key))
+  await again.click()
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
+  await sheetBody.evaluate((el) => {
+    el.querySelector<HTMLElement>('[data-testid="book.notes"]')?.scrollIntoView({ block: 'center' })
+  })
+  const remembered = await sheetBody.evaluate((el) => el.scrollTop)
+  expect(remembered).toBeGreaterThan(20)
+  await page.getByTestId('book.notes').click()
+  await expect(page).toHaveURL(new RegExp(`/notes/${middle.key}$`))
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/library\/?$/)
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+  await expect(page.locator('[data-testid="book.sheet.coverFlightLayer"]')).toHaveCount(0)
+  await expect(page.getByTestId('book.sheet.pager')).toBeVisible()
+  await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBeGreaterThan(remembered - 40)
+  await untilStill(page)
+  await page.getByTestId('book.sheet.close').click()
+  await page.waitForSelector('[data-testid="book.sheet.coverFlightLayer"]', { timeout: 2000 })
+  await expect(page).toHaveURL(/\/library\/?$/)
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await expect(page.locator('[data-testid="book.sheet.coverFlightLayer"]')).toHaveCount(0)
+  await expect(page.getByTestId('library.segment.finished')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a one-Book list has no pager peeks and opens full width', async ({ page }) => {
+  await recordedShelf(page)
+  const owner = await isolatedOwner(page)
+  await seedFinished(owner.client, 1)
+  await openLibrary(page)
+  await page.getByTestId('library.segment.finished').click()
+  await expect(page.getByTestId('library.entry')).toHaveCount(1)
+  const row = page.getByTestId('library.entry').first()
+  const title = (await row.getByTestId('library.entryTitle').textContent()) ?? ''
+  await row.click()
+  await untilStill(page)
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page.getByTestId('book.title')).toHaveText(title)
+  await expect(page.getByTestId('book.sheet.pager')).toHaveCount(0)
+  const box = await panelBox(page)
+  expect(Math.round(box.x)).toBe(0)
+  expect(Math.round(box.width)).toBe(390)
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+})
+
+test.describe('Reduce Motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('opens and pages without a cover flight or growth animation', async ({ page }) => {
+    await recordedShelf(page)
+    const owner = await isolatedOwner(page)
+    await seedFinished(owner.client, 2)
+    await openLibrary(page)
+    await page.getByTestId('library.segment.finished').click()
+    await expect(page.getByTestId('library.entry')).toHaveCount(2)
+    const rows = await libraryRows(page)
+    await page.getByTestId('library.entry').first().click()
+    await expect(page.getByTestId('book.sheet')).toBeVisible()
+    await expect(page.locator('[data-testid="book.sheet.coverFlightLayer"]')).toHaveCount(0)
+    await untilStill(page)
+    await expect(page.getByTestId('book.sheet.pagerNext')).toBeVisible()
+    await dragHorizontal(page, 310, 60)
+    await expect(page).toHaveURL(new RegExp(`/book/${need(rows[1]).key}$`))
+    await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
+    await untilStill(page)
+    await page.getByTestId('book.sheet.close').click()
+    await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+    await expect(page.locator('[data-testid="book.sheet.coverFlightLayer"]')).toHaveCount(0)
+  })
+})

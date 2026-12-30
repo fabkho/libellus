@@ -7,8 +7,10 @@ type PressTarget = RouteLocationRaw
 type PressTake = (to: PressTarget, link: HTMLElement) => boolean
 type PressPreload = (to: PressTarget, link: HTMLElement) => boolean
 import { useBookDetail } from '~/composables/useBookDetail'
+import { injectBookPagerSource } from '~/composables/useBookPagerSource'
 import { flightOf } from '~/composables/useBookFlight'
 import type { BookOpenOrigin } from '~/utils/bookSheet'
+import { captureBookSheetTrigger } from '~/utils/bookSheetTrigger'
 
 defineOptions({ inheritAttrs: false })
 
@@ -32,6 +34,7 @@ const emit = defineEmits<{
 defineSlots<{ default?: () => unknown }>()
 
 const controller = useBookDetail()
+const pagerSource = injectBookPagerSource()
 const router = useRouter()
 const path = computed(() => router.resolve(props.to).path)
 
@@ -40,6 +43,7 @@ const handled = () => controller?.canOpen(props.to) ?? false
 
 const take: PressTake = (to: PressTarget, link: HTMLElement) => {
   if (!controller) return false
+  if (controller.canOpen(to)) captureBookSheetTrigger(link, pagerSource)
   return controller.take(to, { origin: props.origin, trigger: link })
 }
 

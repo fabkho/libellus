@@ -3,6 +3,7 @@
 import { isSavedOrder, sortCollectionEntries } from '~/data/collectionSort'
 import { useCollectionsStore } from '~/stores/collections'
 import { useSearchStore } from '~/stores/search'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 definePageMeta({ layout: 'tabs', screen: 'collection', pushed: true })
 
@@ -46,6 +47,8 @@ const shown = computed(() => {
   const byId = new Map(entries.value.map((entry) => [entry.id, entry]))
   return heldIds.value.flatMap((entryId) => byId.get(entryId) ?? [])
 })
+/** The Collection's shown order (saved or sorted) is the Book sheet's pager list. */
+provideBookPagerSource(() => shown.value.map((entry) => entry.book.id))
 const sortName = computed(() => t(`collection.sort.key.${collections.sort.key}`))
 
 /** The + in the top bar: search, aimed at this Collection. */

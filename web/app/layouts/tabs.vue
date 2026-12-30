@@ -31,6 +31,7 @@ const {
   updateOpen: onBookSheetOpen,
   afterLeave: onBookSheetAfterLeave,
   replaceKey: onBookSheetReplaceKey,
+  paginate: onBookSheetPaginate,
 } = bookDetail
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
 useLaunch()
@@ -226,6 +227,7 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
       @update:open="onBookSheetOpen"
       @after-leave="onBookSheetAfterLeave"
       @replace-key="onBookSheetReplaceKey"
+      @paginate="onBookSheetPaginate"
     />
   </div>
 </template>

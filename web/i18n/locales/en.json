@@ -656,6 +656,8 @@
     "title": "Book",
     "outsideCatalogue": "Outside the catalogue",
     "back": "Back",
+    "previousBook": "Previous book",
+    "nextBook": "Next book",
     "coverBack": "Show the back cover",
     "coverFront": "Show the front cover",
     "backSummary": "Back cover of {title}{author}.",

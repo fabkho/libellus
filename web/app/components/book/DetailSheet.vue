@@ -8,9 +8,14 @@ import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
+import { useBookSheetCoverMotion } from '~/composables/useBookSheetCoverMotion'
+import { liveBookPagerKeys } from '~/composables/useBookPagerSource'
+import { useBookSheetPager } from '~/composables/useBookSheetPager'
+import BookSheetPeek from '~/components/book/SheetPeek.vue'
+import { mergePagerKeys, pagerIndex, pagerNeighbour } from '~/utils/bookSheetPager'
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
-import { layerFlightZ } from '~/utils/readerLayer'
+import { layerFlightZ, layerSurfaceZ } from '~/utils/readerLayer'
 import { bookNotesBasePath, rememberBookNotesReturn, trimBookNotesPath } from '~/utils/bookNotesReturn'
 
 const props = defineProps<{
@@ -21,6 +26,7 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
   afterLeave: []
   replaceKey: [key: string]
+  paginate: [key: string, keys: string[]]
 }>()
 
 const { t } = useI18n()
@@ -67,11 +73,47 @@ type SheetBodyHost = {
 } & BookDetailHost
 
 const body = useTemplateRef<SheetBodyHost>('body')
+const panelEl = ref<HTMLElement | null>(null)
+const prevPeekEl = ref<HTMLElement | null>(null)
+const nextPeekEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
 const depth = useModalDepth()
 const ownDepth = ref(depth.value + 1)
+/** Ordered pager keys: the list snapshot at open, plus any keys the still-mounted source loaded since. */
+const pagerKeys = computed(() => {
+  const pager = current.value?.pager
+  if (!pager) return []
+  return mergePagerKeys(pager.keys, liveBookPagerKeys(pager.listId))
+})
+const pagerIndexNow = computed(() => pagerIndex(pagerKeys.value, current.value?.key))
+const prevKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'prev'))
+const nextKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'next'))
+const hasPager = computed(() => pagerKeys.value.length > 1 && pagerIndexNow.value >= 0)
+const pagerVisible = computed(() => Boolean(prevKey.value || nextKey.value))
+const pagerLeftInset = computed(() => (hasPager.value ? 'var(--spacing-md)' : '0px'))
+const pagerRightInset = computed(() => (hasPager.value ? 'var(--spacing-md)' : '0px'))
+const pagerRootStyle = computed(() => ({
+  '--book-pager-left': pagerLeftInset.value,
+  '--book-pager-right': pagerRightInset.value,
+  zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) - 1}`,
+}))
+
+/** Keeps the active panel's rest inset and pager capability on the base panel (no base package change). */
+function applyPanelPager(panel: HTMLElement | null): void {
+  if (!panel) return
+  if (pagerVisible.value || hasPager.value) {
+    panel.setAttribute('data-book-pager', '')
+    panel.style.setProperty('--book-pager-left', pagerLeftInset.value)
+    panel.style.setProperty('--book-pager-right', pagerRightInset.value)
+  } else {
+    panel.removeAttribute('data-book-pager')
+    panel.style.removeProperty('--book-pager-left')
+    panel.style.removeProperty('--book-pager-right')
+  }
+}
+watch([panelEl, pagerLeftInset, pagerRightInset, hasPager], ([panel]) => applyPanelPager(panel))
 
 /**
  * The measured shelf flight (M2): conditional enter/leave hooks on the base
@@ -100,7 +142,10 @@ const {
 watch(
   () => current.value?.key,
   (key, before) => {
-    if (key && before && key !== before) abortFlight('edition-changed')
+    if (key && before && key !== before) {
+      abortFlight('edition-changed')
+      abortCoverFlight('edition-changed')
+    }
   },
 )
 useBookSheetScrollReset({
@@ -115,7 +160,10 @@ const session = useSessionStore()
 watch(
   () => session.member?.id ?? null,
   (id, before) => {
-    if (id !== before) abortFlight('logout')
+    if (id !== before) {
+      abortFlight('logout')
+      abortCoverFlight('logout')
+    }
   },
   { flush: 'sync' },
 )
@@ -140,6 +188,7 @@ function rememberNotesLink(event: MouseEvent) {
       withMember: current.value.withMember,
       origin: current.value.origin,
       trigger: current.value.trigger ?? null,
+      pager: current.value.pager,
       scroll: bodyEl.value.scrollTop,
     })
   } catch {
@@ -148,6 +197,42 @@ function rememberNotesLink(event: MouseEvent) {
 }
 /** A layer above this Book host (a child sheet, confirm or reader) still shown: edition change waits only for these. */
 const layersAbove = computed(() => depth.value > ownDepth.value)
+
+/**
+ * The 2D cover-origin morph and growth for ordinary list taps (the owner’s 3D
+ * shelf keeps its measured flight above; Notes restore skips both).
+ */
+const {
+  enter: onCoverEnter,
+  leave: onCoverLeave,
+  abort: abortCoverFlight,
+  settle: settleCoverMotion,
+  dispose: disposeCoverMotion,
+} = useBookSheetCoverMotion({
+  request: () => current.value,
+  open: () => sheetOpen.value,
+  stackZ: () => layerFlightZ(Math.max(0, ownDepth.value - 1)),
+  preparePanel: (panel) => applyPanelPager(panel),
+})
+const sheetMotionProps = computed(() => (shelfMotion.value ? {} : { enter: onCoverEnter, leave: onCoverLeave }))
+watch(
+  () => current.value?.id,
+  (id, before) => {
+    if (id && before && id !== before) abortCoverFlight('target-changed')
+  },
+)
+const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortCoverFlight)
+
+const pager = useBookSheetPager({
+  enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
+  nextKey: () => nextKey.value,
+  prevKey: () => prevKey.value,
+  step: () => panelEl.value?.getBoundingClientRect().width || Math.max(1, window.innerWidth - 32),
+  panel: () => panelEl.value,
+  cards: () => [prevPeekEl.value, nextPeekEl.value],
+  onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
+})
+const pagerDragging = pager.dragging
 
 /**
  * The compact header observes the sentinel at the end of the hero title against
@@ -193,10 +278,12 @@ const surfaceStyle = computed(() => {
   }
 })
 
-function onReady(elements: { body: HTMLElement; header: HTMLElement }) {
+function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
+  panelEl.value = elements.panel
   bodyEl.value = elements.body
   headerEl.value = elements.header
   ownDepth.value = depth.value
+  applyPanelPager(elements.panel)
   void nextTick(() => {
     evaluateCompact()
     measureHeaderTitle()
@@ -241,6 +328,10 @@ function onReplaceKey(key: string) {
 
 function onAfterLeave() {
   settleFlight()
+  settleCoverMotion()
+  panelEl.value = null
+  prevPeekEl.value = null
+  nextPeekEl.value = null
   bodyEl.value = null
   headerEl.value = null
   coverLight.value = null
@@ -252,6 +343,8 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener('resize', measureHeaderTitle))
 onBeforeUnmount(() => stopNavigationAbort())
 onBeforeUnmount(() => disposeFlight())
+onBeforeUnmount(() => stopCoverNavigationAbort())
+onBeforeUnmount(() => disposeCoverMotion())
 
 </script>
 <template>
@@ -268,6 +361,7 @@ onBeforeUnmount(() => disposeFlight())
     :restore="current.restore ?? null"
     :enter="shelfMotion ? onSheetEnter : undefined"
     :leave="shelfMotion ? onSheetLeave : undefined"
+    v-bind="sheetMotionProps"
     @ready="onReady"
     @after-leave="onAfterLeave"
   >
@@ -318,6 +412,61 @@ onBeforeUnmount(() => disposeFlight())
       </div>
     </div>
   </UiSheet>
+  <Teleport
+    v-if="panelEl"
+    :to="panelEl"
+  >
+    <button
+      v-if="prevKey"
+      type="button"
+      class="book-sheet-pager-step"
+      data-side="prev"
+      data-testid="book.sheet.pagerPrev"
+      :aria-label="t('book.previousBook')"
+      @click="pager.step('prev')"
+    />
+    <button
+      v-if="nextKey"
+      type="button"
+      class="book-sheet-pager-step"
+      data-side="next"
+      data-testid="book.sheet.pagerNext"
+      :aria-label="t('book.nextBook')"
+      @click="pager.step('next')"
+    />
+  </Teleport>
+  <Teleport to="body">
+    <div
+      v-if="pagerVisible"
+      class="book-sheet-pager"
+      :style="pagerRootStyle"
+      :data-dragging="pagerDragging ? '' : undefined"
+      data-testid="book.sheet.pager"
+      aria-hidden="true"
+      inert
+    >
+      <div
+        v-if="prevKey"
+        ref="prevPeekEl"
+        class="book-sheet-peek"
+        data-side="prev"
+        data-testid="book.sheet.peekPrev"
+        :data-key="prevKey"
+      >
+        <BookSheetPeek :book-key="prevKey" />
+      </div>
+      <div
+        v-if="nextKey"
+        ref="nextPeekEl"
+        class="book-sheet-peek"
+        data-side="next"
+        data-testid="book.sheet.peekNext"
+        :data-key="nextKey"
+      >
+        <BookSheetPeek :book-key="nextKey" />
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style>
@@ -822,5 +971,92 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
   font-size: var(--text-footnote);
+}
+/* 2D cover-origin flight layer: above the sheet panel, below the next layer's scrim. */
+[data-book-sheet-hidden] {
+  visibility: hidden !important;
+}
+.book-cover-flight-layer {
+  contain: layout paint;
+  pointer-events: none;
+}
+.book-cover-flight-copy {
+  box-sizing: border-box;
+  transform-origin: 0 0;
+}
+/* Horizontal pager: the active panel is inset while a neighbour peeks behind it (left/right at the viewer's edges). */
+section.sheet[data-testid='book.sheet'][data-book-pager] {
+  right: var(--book-pager-right, 0px);
+  left: var(--book-pager-left, 0px);
+  width: auto;
+  max-width: none;
+  margin-inline: 0;
+  touch-action: pan-y pinch-zoom;
+}
+.book-sheet-pager {
+  --book-pager-card-width: calc(100vw - var(--book-pager-left, 0px) - var(--book-pager-right, 0px));
+  --book-pager-gap: var(--spacing-xs);
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  contain: layout paint;
+  pointer-events: none;
+}
+.book-sheet-peek {
+  position: fixed;
+  top: calc(var(--bar-top) + var(--spacing-sm) + var(--spacing-md));
+  bottom: 0;
+  width: var(--book-pager-card-width);
+  overflow: hidden;
+  border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
+  background: var(--color-surface-sheet);
+  box-shadow:
+    0 var(--spacing-sm) var(--spacing-lg) color-mix(in srgb, var(--color-surface-stage) 45%, transparent),
+    inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
+}
+.book-sheet-peek::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-scrim) 38%, transparent);
+  content: '';
+  pointer-events: none;
+}
+.book-sheet-peek[data-side='prev'] {
+  left: calc(var(--book-pager-left, 0px) - var(--book-pager-card-width) - var(--book-pager-gap));
+}
+.book-sheet-peek[data-side='next'] {
+  left: calc(var(--book-pager-left, 0px) + var(--book-pager-card-width) + var(--book-pager-gap));
+}
+.book-sheet-peek > * {
+  pointer-events: none;
+}
+/* Single-tap alternative to the swipe, inside the active panel's edge padding (not inert). */
+.book-sheet-pager-step {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: calc(var(--spacing-md) + var(--spacing-sm));
+  height: calc(var(--spacing-xxxl) * 1.5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transform: translateY(-50%);
+}
+.book-sheet-pager-step[data-side='prev'] {
+  left: 0;
+}
+.book-sheet-pager-step[data-side='next'] {
+  right: 0;
+}
+.book-sheet-pager-step:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--stroke-focus));
+}
+@media (orientation: portrait) {
+  .book-sheet-pager {
+    --bar-top: max(var(--safe-area-top, 0px), var(--spacing-book-sheet-top) - var(--spacing-sm));
+  }
 }
 </style>

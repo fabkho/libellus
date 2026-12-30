@@ -3,7 +3,7 @@
 // Scrolls sideways under finger while the page still scrolls; each cover flies to its Book (MemberBookLink; Manual opens nothing).
 // Each cover's name is its Book title.
 import type { SocialBook } from '~/data/social'
-
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{ books: readonly SocialBook[]; size?: 's
 const { t } = useI18n()
 const shown = computed(() => props.books.map((b) => shownBook(b, t('book.outsideCatalogue'))))
 const width = computed(() => (props.size === 'md' ? 'w-(--size-cover-md)' : 'w-(--size-cover-sm)'))
+provideBookPagerSource(() => props.books.filter((book) => !book.manual && !book.unverified).map((book) => book.id))
 </script>
 
 <template>

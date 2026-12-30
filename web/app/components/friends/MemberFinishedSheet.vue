@@ -3,9 +3,11 @@
 // sheet with the section's rows, newest first. A row's Book opens its page (which closes the sheet); a
 // Manual book opens nothing.
 import type { MemberFinished } from '~/data/social'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 const open = defineModel<boolean>('open', { required: true })
-defineProps<{ title: string; items: readonly MemberFinished[]; name?: string; memberId?: string }>()
+const props = defineProps<{ title: string; items: readonly MemberFinished[]; name?: string; memberId?: string }>()
+provideBookPagerSource(() => props.items.flatMap((item) => (item.book.manual || item.book.unverified ? [] : [item.book.id])))
 </script>
 
 <template>

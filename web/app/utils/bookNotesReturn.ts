@@ -1,4 +1,4 @@
-import type { BookOpenOrigin } from '~/utils/bookSheet'
+import type { BookOpenOrigin, BookPager } from '~/utils/bookSheet'
 
 /** The Book sheet's memory-only Notes handoff: Back from Notes to the remembered origin restores the sheet's scroll; a member, route or non-Back arrival clears it. */
 export type BookNotesReturn = {
@@ -14,6 +14,8 @@ export type BookNotesReturn = {
   origin: BookOpenOrigin
   trigger?: HTMLElement | null
   scroll: number
+  /** The pager list context at the time (so Back keeps the list's peeks and swipes). */
+  pager?: BookPager
 }
 
 let kept: BookNotesReturn | null = null
