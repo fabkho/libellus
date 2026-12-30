@@ -70,7 +70,7 @@ watch([open, target, () => props.text], ([isOpen]) => isOpen && run(), { immedia
       class="source book-title text-callout text-ink-muted italic"
       data-testid="readerTranslate.source"
     >
-      “{{ text }}”
+      {{ `“${text}”` }}
     </p>
 
     <div class="mt-md flex items-center gap-sm text-caption">
