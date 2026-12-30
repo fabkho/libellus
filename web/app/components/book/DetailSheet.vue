@@ -418,23 +418,18 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   font-weight: var(--font-weight-medium);
   line-height: var(--text-callout--line-height);
   letter-spacing: var(--text-book-title--letter-spacing);
-  transform: translate(-50%, calc(-50% + var(--spacing-xs)));
-  transition:
-    opacity var(--duration-instant) var(--ease-standard),
-    transform var(--duration-instant) var(--ease-standard);
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duration-instant) var(--ease-standard);
 }
 [data-testid='book.sheet.header']:not([data-compact]) h2 {
   opacity: 0;
 }
-/* The title waits for the veil to cover the hero title, then fades and
-   settles in. Leaving, the title clears while the veil still hides the
-   returning hero title, and only then does the veil fade away. */
+/* The title waits for the veil to cover the hero title, then fades in at its
+   fixed centre. Leaving, it clears while the veil still hides the returning
+   hero title, and only then does the veil fade away. */
 [data-testid='book.sheet.header'][data-compact] h2 {
   opacity: 1;
-  transform: translate(-50%, -50%);
-  transition:
-    opacity var(--duration-exit) var(--ease-standard) var(--duration-instant),
-    transform var(--duration-exit) var(--ease-standard) var(--duration-instant);
+  transition: opacity var(--duration-exit) var(--ease-standard) var(--duration-instant);
 }
 .book-sheet-surface {
   --book-card-fill: var(--color-surface-raised);
