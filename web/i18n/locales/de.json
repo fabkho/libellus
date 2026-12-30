@@ -220,14 +220,14 @@
     "label": "Seiten pro Tag",
     "weeklyLabel": "Seiten pro Woche",
     "yearlyLabel": "Bücher pro Jahr",
-    "hint": "Optional. Für diese privaten Leseziele zählen nur Seiten, die du einträgst, und Bücher, die du beendest.",
+    "hint": "Freiwillig. Nur erfasste Seiten und beendete Bücher zählen für diese privaten Ziele.",
     "on": "An",
     "off": "Aus",
-    "clear": "Leseziele ausschalten",
+    "clear": "Ziele deaktivieren",
     "invalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
-    "loading": "Deine Leseziele werden geladen …",
-    "loadError": "Deine Leseziele konnten nicht geladen werden.",
-    "saveError": "Deine Leseziele konnten nicht gespeichert werden. Versuch es nochmal."
+    "loading": "Lade deine Ziele …",
+    "loadError": "Deine Ziele konnten nicht geladen werden.",
+    "saveError": "Deine Ziele konnten nicht gespeichert werden. Nochmal versuchen."
   },
   "profile": {
     "editName": "Namen ändern",
@@ -1462,7 +1462,7 @@
     },
     "count": "{count} / {max}",
     "countLabel": "{count} von {max} Zeichen",
-    "context": "Deine Nachricht geht ohne Name und E-Mail an das Issue-Tracking des Projekts (Linear, EU). Wir senden außerdem App-Version, Bildschirm und Gerätetyp mit.",
+    "context": "Deine Nachricht geht ohne Namen oder E-Mail an das Issue-Tracking des Projekts (Linear, EU). App-Version, Bildschirm und Gerätetyp senden wir mit.",
     "send": "Senden",
     "sending": "Sende …",
     "retry": "Nochmal versuchen",
@@ -1574,7 +1574,7 @@
   "ebooks": {
     "title": "E-Books",
     "back": "Zurück",
-    "intro": "E-Book- und PDF-Dateien auf diesem Gerät, mit den Büchern in deiner Bibliothek verknüpft. Sie verlassen dieses Gerät nie.",
+    "intro": "E-Book- und PDF-Dateien auf diesem Gerät, verknüpft mit den Büchern in deiner Bibliothek. Sie verlassen das Gerät nie.",
     "folder": {
       "label": "E-Book-Ordner",
       "choose": "Wählen",
@@ -1610,7 +1610,7 @@
     "untitled": "Unbenanntes E-Book",
     "empty": {
       "title": "Noch keine E-Books",
-      "text": "Teile EPUB- oder PDF-Dateien mit BetterReads oder füge ein EPUB oder PDF über die Optionen eines Buchs hinzu."
+      "text": "Teile EPUB- oder PDF-Dateien mit BetterReads oder füge sie über die Optionen eines Buchs hinzu."
     },
     "footer": "E-Book- und PDF-Dateien bleiben auf diesem Gerät. BetterReads lädt sie nie hoch, und beim Abmelden werden sie hier gelöscht.",
     "chooseSheet": {
@@ -1642,7 +1642,7 @@
     "undo": "Rückgängig",
     "mark": "E-Book auf diesem Gerät",
     "error": {
-      "not_epub": "Diese Datei ist kein EPUB und kein PDF.",
+      "not_epub": "Diese Datei ist weder ein EPUB noch eine PDF-Datei.",
       "storage": "Das E-Book konnte auf diesem Gerät nicht gespeichert werden. Gib etwas Speicherplatz frei und versuch es nochmal.",
       "storage_unavailable": "Dieser Browser kann keine Dateien auf diesem Gerät speichern.",
       "folder": "BetterReads konnte den Ordner nicht lesen. Tippe auf „Scannen“ und erlaube den Zugriff, oder wähle den Ordner nochmal."
@@ -3148,7 +3148,7 @@
     },
     "error": {
       "generic": "Diese Seite konnte nicht angezeigt werden.",
-      "unsupported": "Diese Datei ist kein unterstützter Comic. Verwende ein unverschlüsseltes PDF.",
+      "unsupported": "Dieses Comic-Format wird nicht unterstützt. Verwende eine unverschlüsselte PDF-Datei.",
       "protected": "Diese Datei ist geschützt und kann nicht geöffnet werden.",
       "corrupt": "Diese Datei ist beschädigt.",
       "too_large": "Diese Datei ist zu groß, um sie hier zu öffnen. Prüfe die unterstützten Comic-Grenzen.",

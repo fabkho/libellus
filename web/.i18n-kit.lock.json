@@ -1574,7 +1574,7 @@
         ]
       },
       "bookOptions.addEbook": {
-        "a4aed8700bdb2bc9": [
+        "1e3dfa515e123cb0": [
           "de"
         ]
       },
@@ -1629,7 +1629,7 @@
         ]
       },
       "bookOptions.replaceEbook": {
-        "5ab1e87374687f3f": [
+        "8643486ab3f3b5d8": [
           "de"
         ]
       },
@@ -1654,7 +1654,7 @@
         ]
       },
       "bookOptions.unlinkEbook": {
-        "e64919fea1e8d3b6": [
+        "2614e66fdfc26c3e": [
           "de"
         ]
       },
@@ -2299,7 +2299,7 @@
         ]
       },
       "comics.error.unsupported": {
-        "e91c41f6821ff1ad": [
+        "b3c5f4e057e17188": [
           "de"
         ]
       },
@@ -2654,7 +2654,7 @@
         ]
       },
       "contact.context": {
-        "ebd2f741c53187f3": [
+        "f2ac0a80b5c4e071": [
           "de"
         ]
       },
@@ -2914,7 +2914,7 @@
         ]
       },
       "ebooks.empty.text": {
-        "55e43f8b225eb5be": [
+        "6105c685252bda7d": [
           "de"
         ]
       },
@@ -2929,7 +2929,7 @@
         ]
       },
       "ebooks.error.not_epub": {
-        "ad03707af044cfe9": [
+        "9f3cb3874b65baf1": [
           "de"
         ]
       },
@@ -2994,7 +2994,7 @@
         ]
       },
       "ebooks.footer": {
-        "4a4ffcbccb4676b2": [
+        "7fc15383b3abdc63": [
           "de"
         ]
       },
@@ -3014,7 +3014,7 @@
         ]
       },
       "ebooks.intro": {
-        "104527c0986ca65f": [
+        "dcefd9b2c96a678e": [
           "de"
         ]
       },
@@ -7624,12 +7624,12 @@
         ]
       },
       "readingGoal.clear": {
-        "4406964daf413072": [
+        "d7f6ed6a9ea48d16": [
           "de"
         ]
       },
       "readingGoal.hint": {
-        "e64bfd6b35f6fda6": [
+        "37c4b21a344ca9e1": [
           "de"
         ]
       },
@@ -7644,12 +7644,12 @@
         ]
       },
       "readingGoal.loadError": {
-        "71f6b7635a483deb": [
+        "ce08e25d22a44fe3": [
           "de"
         ]
       },
       "readingGoal.loading": {
-        "b283e30540b5c2af": [
+        "c8e1fffd82755e14": [
           "de"
         ]
       },
@@ -7659,12 +7659,12 @@
         ]
       },
       "readingGoal.saveError": {
-        "df064f87387cd408": [
+        "3c91d4e1c397012f": [
           "de"
         ]
       },
       "readingGoal.title": {
-        "6a4147a36fb587dd": [
+        "2773984ed1d111a8": [
           "de"
         ]
       },
