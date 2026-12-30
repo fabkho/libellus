@@ -38,15 +38,13 @@ function rgbOfSoft(value: string): Rgb {
   return [Number(match[1]), Number(match[2]), Number(match[3])]
 }
 
+function linear(value: number): number {
+  const channel = value / 255
+  return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
+}
+
 function luminance([r, g, b]: Rgb): number {
-  return (
-    [r, g, b]
-      .map((value) => {
-        const channel = value / 255
-        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
-      })
-      .reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index]!, 0)
-  )
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
 function contrast(a: Rgb, b: Rgb): number {

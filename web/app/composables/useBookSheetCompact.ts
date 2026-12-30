@@ -1,7 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { compactAtGeometry, headerInsetOf } from '~/utils/bookSheetCompact'
 
-export interface BookSheetCompactOptions {
+export type BookSheetCompactOptions = {
   /** The single scrolling `[data-sheet-body]` element. */
   body: () => HTMLElement | null
   /** The sheet header element, measured for its inset over the body. */
@@ -12,7 +12,7 @@ export interface BookSheetCompactOptions {
   active?: () => boolean
 }
 
-interface Observed {
+type Observed = {
   body: HTMLElement
   sentinel: HTMLElement
   inset: number
@@ -183,7 +183,7 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
     lastScrollTime = now()
     upwardSpeed = 0
     upwardDelta = 0
-    const cleanups: Array<() => void> = []
+    const cleanups: (() => void)[] = []
 
     const onScroll = () => {
       const t = now()

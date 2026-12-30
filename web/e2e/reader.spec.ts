@@ -4,6 +4,11 @@ import { test } from './fixtures'
 import { openReader, shelve, withEbook } from './readerSupport'
 import { expectAccessible, recordedApple, signedIn, untilStill } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The built-in reader (#131, phase 2), on the iPhone viewport. Chromium: the
  * copy is kept in the origin private file system, which Playwright's WebKit
@@ -11,12 +16,9 @@ import { expectAccessible, recordedApple, signedIn, untilStill } from './support
  * openings of Metamorphosis's three parts (Project Gutenberg #5200, public
  * domain) and linked with Add ebook, as phase 1 does.
  *
- * What is left is the one check that needs a real browser: a crafted EPUB
- * (Metamorphosis with every trick in its first part) runs no script and reaches
- * nothing outside the book, in a scriptless frame (Chromium) and in one that
- * allows scripts (as WebKit needs), while it still shows, styled, and turns its
- * pages. The reader's other rules are tests/reader.test.ts, reader-places.test.ts
- * and reader-markup.test.ts.
+ * What is left is the one check that needs a real browser: a crafted EPUB (Metamorphosis with every trick in its first part) runs no script and reaches nothing outside the book,
+ * in a scriptless frame (Chromium) and in one that allows scripts (as WebKit needs), while it still shows, styled, and turns its pages.
+ * The reader's other rules are tests/reader.test.ts, reader-places.test.ts and reader-markup.test.ts.
  */
 
 test.use({ browserName: 'chromium' })
@@ -33,7 +35,7 @@ const pwn = (what: string) => `top.__libellusPwned=(top.__libellusPwned||[]).con
 /** Metamorphosis, its first part carrying every way a page tries to run a script as BetterReads or reach outside the book. */
 const CRAFTED: EpubSpec = {
   ...METAMORPHOSIS_GUTENBERG,
-  chapters: METAMORPHOSIS_GUTENBERG.chapters!.map((chapter, i) =>
+  chapters: need(METAMORPHOSIS_GUTENBERG.chapters).map((chapter, i) =>
     i > 0
       ? chapter
       : {
@@ -70,11 +72,11 @@ for (const frames of ['scriptless', 'scripted'] as const) {
       // As on WebKit, where a frame without scripts gets no events: the probe for it cannot tell, so
       // the frames keep `allow-scripts`, and only the sanitizer and each page's own policy stand guard.
       await page.addInitScript(() => {
-        const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument')!
+        const own = need(Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument'))
         Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', {
           configurable: true,
           get(this: HTMLIFrameElement) {
-            return this.getAttribute('srcdoc')?.includes('<title>probe</title>') ? null : own.get!.call(this)
+            return this.getAttribute('srcdoc')?.includes('<title>probe</title>') ? null : need(own.get).call(this)
           },
         })
       })
@@ -110,11 +112,11 @@ for (const frames of ['scriptless', 'scripted'] as const) {
     expect(await element.getAttribute('sandbox')).toBe(frames === 'scriptless' ? 'allow-same-origin' : 'allow-same-origin allow-scripts')
     const inside = () =>
       element.evaluate((iframe) => {
-        const doc = iframe.contentDocument!
+        const doc = need(iframe.contentDocument)
         const img = doc.getElementById('trap-img') as HTMLImageElement | null
         return {
           text: doc.body.textContent ?? '',
-          transform: getComputedStyle(doc.getElementById('trap-style')!).textTransform,
+          transform: getComputedStyle(need(doc.getElementById('trap-style'))).textTransform,
           image: img?.complete ? img.naturalWidth : -1,
           scripts: doc.querySelectorAll('script, iframe, object, embed, form, base').length,
           handlers: [...doc.querySelectorAll('*')].flatMap((el) => [...el.attributes].filter((a) => /^on/i.test(a.name)).map((a) => a.name)),
@@ -134,8 +136,8 @@ for (const frames of ['scriptless', 'scripted'] as const) {
     expect(page1.policy).toContain("script-src 'none'")
 
     // The javascript: link tapped, the page turned on and back: still nothing ran.
-    await frame.locator('#trap-link').click({ force: true }).catch(() => {})
-    const opened = (await reader.getAttribute('data-fraction'))!
+    await frame.locator('#trap-link').click({ force: true }).catch(() => { /* no-op */ })
+    const opened = need(await reader.getAttribute('data-fraction'))
     await page.keyboard.press('ArrowRight')
     await expect(reader).not.toHaveAttribute('data-fraction', opened)
     await page.keyboard.press('ArrowRight')

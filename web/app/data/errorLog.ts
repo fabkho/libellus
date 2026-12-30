@@ -78,7 +78,7 @@ export function scrubText(text: string): string {
  */
 export function scrubRoute(route: string | null | undefined): string | null {
   if (!route) return null
-  const path = route.split(/[?#]/, 1)[0]!.trim()
+  const path = (route.split(/[?#]/, 1)[0] ?? '').trim()
   if (!path.startsWith('/')) return null
   const scrubbed = path
     .replace(MEMBER_ROUTE, '/friends/[member]')
@@ -286,7 +286,8 @@ export function createErrorLog({
   async function run() {
     if (!send) return
     while (queue.length && online()) {
-      const item = queue[0]!
+      const item = queue[0]
+      if (!item) break
       if (sent >= SESSION_MAX) {
         queue = []
         break

@@ -14,6 +14,13 @@ import {
 // Independent ZIP fixture builder (raw local headers + central directory + EOCD)
 // ---------------------------------------------------------------------------
 
+type Indexed<T> = { readonly [index: number]: T | undefined; readonly length: number }
+function at<T>(items: Indexed<T>, index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error(`no item at ${index}`)
+  return item
+}
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256)
   for (let i = 0; i < 256; i++) {
@@ -26,7 +33,7 @@ const CRC_TABLE = (() => {
 
 function fixtureCrc32(bytes: Uint8Array): number {
   let c = 0xffffffff
-  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8)
+  for (const byte of bytes) c = at(CRC_TABLE, (c ^ byte) & 0xff) ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
 
@@ -36,7 +43,7 @@ const EOCD_SIG = 0x06054b50
 const ZIP64_LOCATOR_SIG = 0x07064b50
 const TEXT = new TextEncoder()
 
-interface FixtureEntry {
+type FixtureEntry = {
   name: string | Uint8Array
   data?: Uint8Array
   method?: 0 | 8
@@ -56,7 +63,7 @@ interface FixtureEntry {
   localFlags?: number
 }
 
-interface BuiltEntry {
+type BuiltEntry = {
   localHeaderOffset: number
   localNameOffset: number
   localExtraOffset: number
@@ -71,7 +78,7 @@ interface BuiltEntry {
   centralExtraLength: number
 }
 
-interface BuiltZip {
+type BuiltZip = {
   bytes: Uint8Array
   entries: BuiltEntry[]
   centralOffset: number
@@ -79,7 +86,7 @@ interface BuiltZip {
   eocdOffset: number
 }
 
-interface FixtureOptions {
+type FixtureOptions = {
   comment?: string | Uint8Array
   zip64Locator?: boolean
   eocd?: Partial<{
@@ -106,7 +113,7 @@ function u32(bytes: Uint8Array, offset: number, value: number): void {
 }
 
 // Central metadata is kept outside BuiltEntry to keep the returned layout type small.
-const centralMeta: Array<{
+const centralMeta: {
   nameBytes: Uint8Array
   flags: number
   method: number
@@ -118,7 +125,7 @@ const centralMeta: Array<{
   externalAttributes: number
   versionMadeBy: number
   diskStart: number
-}> = []
+}[] = []
 
 function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
   const chunks: Uint8Array[] = []
@@ -139,7 +146,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
     const compressedSize = entry.compressedSize ?? compressedData.length
     const uncompressedSize = entry.uncompressedSize ?? data.length
     let flags = entry.flags ?? 0
-    const autoUtf8 = typeof entry.name === 'string' && /[^\x00-\x7f]/.test(entry.name)
+    const autoUtf8 = typeof entry.name === 'string' && /[\u0080-\uffff]/.test(entry.name)
     if (entry.utf8 ?? autoUtf8) flags |= 0x0800
     if (entry.dataDescriptor) flags |= 0x0008
     const nameBytes = typeof entry.name === 'string' ? TEXT.encode(entry.name) : entry.name
@@ -199,7 +206,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
     })
     // Temporary shape retained until central directory offsets are known.
     built[built.length - 1] = {
-      ...built[built.length - 1]!,
+      ...at(built, built.length - 1),
       nameBytes,
       localExtraLength: localExtra.length,
       centralExtraLength: centralExtra.length,
@@ -223,8 +230,8 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
 
   const centralOffset = offset
   for (let i = 0; i < built.length; i++) {
-    const layout = built[i]!
-    const meta = centralMeta[i]!
+    const layout = at(built, i)
+    const meta = at(centralMeta, i)
     const centralHeaderOffset = offset
     const centralHeader = new Uint8Array(46)
     u32(centralHeader, 0, CENTRAL_SIG)
@@ -292,8 +299,8 @@ function zip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
 // LocalBytes helpers
 // ---------------------------------------------------------------------------
 
-interface MemoryOptions {
-  calls?: Array<[number, number]>
+type MemoryOptions = {
+  calls?: [number, number][]
   onSlice?: (
     start: number,
     end: number,
@@ -357,7 +364,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
       { name: 'a.jpg', data: payload },
       { name: 'b.png', data: new Uint8Array(16).fill(1), method: 8 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const stats = resource.stats()
     expect(stats.requests).toBe(2)
@@ -380,7 +387,9 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     const stats = resource.stats()
     expect(stats.bytesRequested).toBe(42 + (22 + 65535 + 20) + built.centralSize)
     expect(stats.bytesRequested).toBeLessThan(built.bytes.length)
-    expect(new Uint8Array(await resource.readBytes('a.jpg')!)).toEqual(payload)
+    const storedBytes = await resource.readBytes('a.jpg')
+    if (!storedBytes) throw new Error('no bytes for a.jpg')
+    expect(new Uint8Array(storedBytes)).toEqual(payload)
     await resource.close()
   })
 
@@ -391,11 +400,11 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
       { name: 'stored.jpg', data: stored, method: 0 },
       { name: 'deflate.png', data: deflated, method: 8 },
     ])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const openStats = resource.stats()
 
-    const storedEntry = built.entries[0]!
+    const storedEntry = at(built.entries, 0)
     const storedBytes = await resource.readBytes('stored.jpg')
     expect(storedBytes).toEqual(stored)
     let delta = resource.stats()
@@ -407,7 +416,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     expect(delta.bytesRequested).toBeLessThan(built.bytes.length)
     expect(calls.some(([start, end]) => start <= storedEntry.localHeaderOffset && end >= storedEntry.dataOffset + stored.length)).toBe(false)
 
-    const deflateEntry = built.entries[1]!
+    const deflateEntry = at(built.entries, 1)
     const deflateDeltaStart = resource.stats()
     const deflatedBytes = await resource.readBytes('deflate.png')
     expect(deflatedBytes).toEqual(deflated)
@@ -430,7 +439,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     const resource = await createZipResource(memoryLocal(built.bytes), {
       limits: { ...smallLimits, readChunkBytes: 8 },
     })
-    const chunks: Array<[number, number]> = []
+    const chunks: [number, number][] = []
     const stats = await resource.streamEntry('page.jpg', (chunk, offset) => {
       chunks.push([offset, chunk.length])
       expect(chunk.length).toBeLessThanOrEqual(8)
@@ -472,8 +481,8 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     }
     expect(joined).toEqual(data)
     expect(stats?.bytes).toBe(data.length)
-    expect(stats?.compressedBytes).toBe(built.entries[0]!.compressedLength)
-    expect(resource.stats().compressedBytesRead).toBe(built.entries[0]!.compressedLength)
+    expect(stats?.compressedBytes).toBe(at(built.entries, 0).compressedLength)
+    expect(resource.stats().compressedBytesRead).toBe(at(built.entries, 0).compressedLength)
     expect(resource.stats().outputBytes).toBe(data.length)
     await resource.close()
   })
@@ -512,7 +521,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     expect(resource.getSize('chapters')).toBe(0)
     expect(resource.getSize('missing.jpg')).toBeNull()
     expect(await resource.readBytes('missing.jpg')).toBeNull()
-    expect(await resource.streamEntry('missing.jpg', () => {})).toBeNull()
+    expect(await resource.streamEntry('missing.jpg', () => undefined)).toBeNull()
     expect(await resource.loadText('missing.jpg')).toBeNull()
     expect(await resource.loadBlob('missing.jpg')).toBeNull()
 
@@ -520,7 +529,8 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     const blob = await resource.loadBlob('cover.png', 'image/png')
     expect(blob?.type).toBe('image/png')
     expect(blob?.size).toBe(4)
-    expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]))
+    if (!blob) throw new Error('no blob for cover.png')
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]))
 
     const utf8Err = await failure(resource.loadText('bad-utf8.txt'))
     expectCode(utf8Err, 'corrupt', 'zip-text-utf8')
@@ -689,7 +699,6 @@ describe('bounded ZIP probe validation', () => {
   })
 
   it('rejects ZIP64 markers (EOCD sentinels, locator and extra field)', async () => {
-    const built = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }])
     const sentinelEntries = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }], {
       eocd: { totalEntries: 0xffff },
     })
@@ -714,7 +723,7 @@ describe('bounded ZIP probe validation', () => {
 
     const patched = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }])
     const bytes = patched.bytes.slice()
-    u32(bytes, patched.entries[0]!.centralHeaderOffset + 20, 0xffffffff)
+    u32(bytes, at(patched.entries, 0).centralHeaderOffset + 20, 0xffffffff)
     expectCode(await failure(createZipResource(memoryLocal(bytes))), 'unsupported', 'zip64')
   })
 
@@ -731,7 +740,7 @@ describe('bounded ZIP probe validation', () => {
     )
     const diskStart = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }])
     const bytes = diskStart.bytes.slice()
-    u16(bytes, diskStart.entries[0]!.centralHeaderOffset + 34, 1)
+    u16(bytes, at(diskStart.entries, 0).centralHeaderOffset + 34, 1)
     expectCode(await failure(createZipResource(memoryLocal(bytes))), 'unsupported', 'zip-multidisk')
   })
 
@@ -753,7 +762,7 @@ describe('bounded ZIP probe validation', () => {
 
     const method = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }])
     const methodBytes = method.bytes.slice()
-    u16(methodBytes, method.entries[0]!.centralHeaderOffset + 10, 99)
+    u16(methodBytes, at(method.entries, 0).centralHeaderOffset + 10, 99)
     expectCode(await failure(createZipResource(memoryLocal(methodBytes))), 'unsupported', 'zip-method')
 
     const patched = zip([{ name: 'a.jpg', data: new Uint8Array([1]), flags: 0x0020 }])
@@ -779,7 +788,7 @@ describe('bounded ZIP probe validation', () => {
   })
 
   it('rejects duplicate, absolute, traversal, backslash, encoded-separator, control and unnormalized-duplicate paths', async () => {
-    const cases: Array<[FixtureEntry[], string]> = [
+    const cases: [FixtureEntry[], string][] = [
       [
         [
           { name: 'a/001.jpg', data: new Uint8Array([1]) },
@@ -939,7 +948,7 @@ describe('bounded ZIP caps and actual-output enforcement', () => {
     const data = TEXT.encode('crc payload '.repeat(30))
     const storedBuilt = zip([{ name: 'a.jpg', data }])
     const corruptBytes = storedBuilt.bytes.slice()
-    corruptBytes[storedBuilt.entries[0]!.dataOffset] ^= 0xff
+    corruptBytes[at(storedBuilt.entries, 0).dataOffset] ^= 0xff
     const corruptRes = await createZipResource(memoryLocal(corruptBytes), { limits: smallLimits })
     expectCode(await failure(corruptRes.readBytes('a.jpg')), 'corrupt', 'zip-crc')
     await corruptRes.close()
@@ -947,8 +956,8 @@ describe('bounded ZIP caps and actual-output enforcement', () => {
     const badCrc = zip([{ name: 'a.jpg', data }])
     const badCrcBytes = badCrc.bytes.slice()
     const wrongCrc = (fixtureCrc32(data) ^ 0x12345678) >>> 0
-    u32(badCrcBytes, badCrc.entries[0]!.localHeaderOffset + 14, wrongCrc)
-    u32(badCrcBytes, badCrc.entries[0]!.centralHeaderOffset + 16, wrongCrc)
+    u32(badCrcBytes, at(badCrc.entries, 0).localHeaderOffset + 14, wrongCrc)
+    u32(badCrcBytes, at(badCrc.entries, 0).centralHeaderOffset + 16, wrongCrc)
     const badCrcRes = await createZipResource(memoryLocal(badCrcBytes), { limits: smallLimits })
     expectCode(await failure(badCrcRes.readBytes('a.jpg')), 'corrupt', 'zip-crc')
     await badCrcRes.close()
@@ -988,7 +997,7 @@ describe('bounded ZIP caps and actual-output enforcement', () => {
   it('enforces per-read maxBytes before touching payload bytes', async () => {
     const data = new Uint8Array(20).fill(1)
     const built = zip([{ name: 'a.jpg', data }])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const resource = await createZipResource(memoryLocal(built.bytes, { calls }), { limits: smallLimits })
     const openCalls = calls.length
     expectCode(await failure(resource.readBytes('a.jpg', { maxBytes: 19 })), 'too_large', 'zip-entry-output')
@@ -1006,7 +1015,7 @@ describe('bounded ZIP local-header validation and range checks', () => {
   it('validates local signature, method, metadata, name and flags', async () => {
     const data = new Uint8Array([1, 2, 3, 4, 5])
     const base = zip([{ name: 'page.jpg', data }])
-    const entry = base.entries[0]!
+    const entry = at(base.entries, 0)
 
     const badSig = base.bytes.slice()
     u32(badSig, entry.localHeaderOffset, 0xdeadbeef)
@@ -1122,7 +1131,7 @@ describe('bounded ZIP local-header validation and range checks', () => {
 describe('bounded ZIP cancellation and lifecycle', () => {
   it('refuses an already-aborted open signal without reading LocalBytes', async () => {
     const built = zip([{ name: 'a.jpg', data: new Uint8Array([1, 2, 3]) }])
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const controller = new AbortController()
     controller.abort()
     const err = await failure(
@@ -1173,7 +1182,7 @@ describe('bounded ZIP cancellation and lifecycle', () => {
   it('cancels one read via its per-read signal while keeping the resource usable', async () => {
     const data = new Uint8Array(100).fill(3)
     const built = zip([{ name: 'a.jpg', data }])
-    const entry = built.entries[0]!
+    const entry = at(built.entries, 0)
     let aborted = false
     const local = memoryLocal(built.bytes, {
       onSlice: (start, end, signal) => {
@@ -1200,7 +1209,7 @@ describe('bounded ZIP cancellation and lifecycle', () => {
   it('aborts an in-flight read on close, is idempotent, and refuses later reads', async () => {
     const data = new Uint8Array(64).fill(4)
     const built = zip([{ name: 'a.jpg', data }])
-    const entry = built.entries[0]!
+    const entry = at(built.entries, 0)
     let startedResolve: (() => void) | undefined
     const started = new Promise<void>((resolve) => {
       startedResolve = resolve
@@ -1227,7 +1236,7 @@ describe('bounded ZIP cancellation and lifecycle', () => {
     expect(resource.stats().aborted).toBe(true)
     await resource.close()
     expectCode(await failure(resource.readBytes('a.jpg')), 'canceled', 'zip-closed')
-    expectCode(await failure(resource.streamEntry('a.jpg', () => {})), 'canceled', 'zip-closed')
+    expectCode(await failure(resource.streamEntry('a.jpg', () => undefined)), 'canceled', 'zip-closed')
     expectCode(await failure(resource.loadText('a.jpg')), 'canceled', 'zip-closed')
     expectCode(await failure(resource.loadBlob('a.jpg')), 'canceled', 'zip-closed')
     expect(resource.getSize('a.jpg')).toBe(64)

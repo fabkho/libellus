@@ -22,13 +22,14 @@ import {
 import { appleAnswer } from './support/apple'
 import { openLibraryAnswer } from './support/openLibrary'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * The search repository on recorded responses: Apple Books
- * (tests/fixtures/apple, recorded 2 Oct 2026) and OpenLibrary
- * (tests/fixtures/openlibrary, recorded 3 Oct 2026). The live APIs are never
- * called: every request goes to `recorded`, which answers with the recording
- * and remembers what was asked. The Catalogue is a stand-in here; the real one
- * is driven against the local stack in catalogue.test.ts.
+ * The search repository on recorded responses: Apple Books (tests/fixtures/apple, recorded 2 Oct 2026) and OpenLibrary (tests/fixtures/openlibrary, recorded 3 Oct 2026). The live APIs are never called: every request goes to `recorded`, which answers with the recording and remembers what was asked.
+ * The Catalogue is a stand-in here; the real one is driven against the local stack in catalogue.test.ts.
  */
 
 type Recorded = FetchLike & { asked: URL[] }
@@ -49,7 +50,7 @@ function recorded(options: { failing?: string[]; hold?: Promise<void>; holdOnly?
         ),
       ])
     }
-    const name = apple ? url.searchParams.get('country')! : 'openlibrary'
+    const name = apple ? defined(url.searchParams.get('country')) : 'openlibrary'
     if (options.failing?.includes(name)) return { ok: false, status: 503, json: async () => ({}) }
     const body = apple ? appleAnswer(url) : openLibraryAnswer(url)
     return { ok: true, status: 200, json: async () => body }
@@ -159,7 +160,7 @@ describe('the storefront', () => {
 
   it('decides which edition of a book is shown: the first storefront\'s', async () => {
     const german = await createSearch({ fetch: recorded(), languages: ['de-DE'] }).search('Klara und die Sonne')
-    expect(german.results[0]!.book).toMatchObject({ title: 'Klara und die Sonne', isbn13: '9783641274436' })
+    expect(defined(german.results[0]).book).toMatchObject({ title: 'Klara und die Sonne', isbn13: '9783641274436' })
     // Two editions of one book from two storefronts: the device language's one is shown.
     const results = mergeResults('Piranesi', {
       apple: [found(snapshot({ appleId: 'de', isbn13: '9783641264864' })), found(snapshot({ appleId: 'us' }), 'apple', 1697)],
@@ -173,7 +174,7 @@ describe('searching Apple Books', () => {
     const { results, failed } = await createSearch({ fetch: recorded(), languages: ['en-US'] }).search('Piranesi')
 
     expect(failed).toBe(false)
-    expect(results[0]!.book).toMatchObject({
+    expect(defined(results[0]).book).toMatchObject({
       title: 'Piranesi',
       authors: ['Susanna Clarke'],
       year: 2020,
@@ -181,8 +182,8 @@ describe('searching Apple Books', () => {
       appleId: '1504159680',
       coverUrl: expect.stringMatching(/\/1031214040\.jpg\/600x900bb\.jpg$/),
     })
-    expect(results[0]!.book.description).toMatch(/^The award-winning, New York Times bestselling fantasy sensation that Madeline Miller called, "a miraculous/)
-    expect(results[0]!.book.description).not.toMatch(/<br|&#/)
+    expect(defined(results[0]).book.description).toMatch(/^The award-winning, New York Times bestselling fantasy sensation that Madeline Miller called, "a miraculous/)
+    expect(defined(results[0]).book.description).not.toMatch(/<br|&#/)
   })
 
   it('reads the ISBN-13 out of artwork named after it, and only a valid one', () => {
@@ -216,7 +217,7 @@ describe('searching Apple Books', () => {
       title: 'Klara y el Sol “Klara and the Sun”',
       authors: ['Kazuo Ishiguro', 'François Mauriac'],
     })
-    expect(snapshotFromApple({ trackId: 2, trackName: 'Fifty Shades &#x2013; Darker', artistName: 'E L James' })!.title).toBe('Fifty Shades – Darker')
+    expect(defined(snapshotFromApple({ trackId: 2, trackName: 'Fifty Shades &#x2013; Darker', artistName: 'E L James' })).title).toBe('Fifty Shades – Darker')
   })
 
   it('asks for any cover size from the artwork URL', () => {
@@ -231,16 +232,16 @@ describe('searching OpenLibrary', () => {
     const fetch = recorded()
     await createSearch({ fetch, languages: ['de-DE'] }).search('Klara und die Sonne')
     const [ask] = openLibraryAsks(fetch)
-    expect(ask!.pathname).toBe('/search.json')
-    expect(ask!.searchParams.get('q')).toBe('Klara und die Sonne')
-    expect(ask!.searchParams.get('fields')).toBe(OPENLIBRARY_FIELDS)
-    expect(ask!.searchParams.get('lang')).toBe('de')
+    expect(defined(ask).pathname).toBe('/search.json')
+    expect(defined(ask).searchParams.get('q')).toBe('Klara und die Sonne')
+    expect(defined(ask).searchParams.get('fields')).toBe(OPENLIBRARY_FIELDS)
+    expect(defined(ask).searchParams.get('lang')).toBe('de')
     expect(OPENLIBRARY_FIELDS.split(',').length).toBeLessThan(20)
   })
 
   it('turns a work into the Book of its best edition', async () => {
     const answer = openLibraryAnswer(new URL('https://openlibrary.org/search.json?q=piranesi')) as { docs: object[] }
-    expect(snapshotFromOpenLibrary(answer.docs[0]!)).toEqual({
+    expect(snapshotFromOpenLibrary(defined(answer.docs[0]))).toEqual({
       title: 'Piranesi',
       authors: ['Susanna Clarke'],
       isbn13: '9781526622419',
@@ -294,7 +295,7 @@ describe('merging the sources', () => {
       'Piranesi',
     )
     // Apple's 1504159680 is the Catalogue Book: the stored one stays (with its id and thumbhash), once.
-    expect(results[0]!.book).toEqual(stored)
+    expect(defined(results[0]).book).toEqual(stored)
     expect(results.filter((hit) => hit.book.appleId === '1504159680')).toHaveLength(1)
   })
 
@@ -321,8 +322,8 @@ describe('merging the sources', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
     // The Catalogue and OpenLibrary have answered; Apple is still on its way.
     expect(updates.map((update) => update.pending)).toEqual([true, true])
-    expect(updates[1]!.results.some((hit) => hit.book.source === 'apple' && !('id' in hit.book))).toBe(false)
-    expect(updates[0]!.results[0]!.book).toEqual(catalogueBook())
+    expect(defined(updates[1]).results.some((hit) => hit.book.source === 'apple' && !('id' in hit.book))).toBe(false)
+    expect(defined(defined(updates[0]).results[0]).book).toEqual(catalogueBook())
 
     release()
     const final = await done
@@ -351,7 +352,7 @@ describe('merging the sources', () => {
     })
     expect(results).toHaveLength(1)
     // The first keeps its place; the later one fills in what it lacked.
-    expect(results[0]!.book).toMatchObject({ source: 'apple', appleId: '1', publisher: 'Blessing', openLibraryEditionKey: 'OL2M' })
+    expect(defined(results[0]).book).toMatchObject({ source: 'apple', appleId: '1', publisher: 'Blessing', openLibraryEditionKey: 'OL2M' })
   })
 
   it('keeps one of the same book: by normalised title and first author', async () => {
@@ -369,14 +370,14 @@ describe('merging the sources', () => {
       found(snapshot({ title: 'Der Zauberberg', authors: ['Thomas Mann'], source: 'openlibrary', openLibraryEditionKey: key, coverUrl }), 'openlibrary')
     const bare = mergeResults('der zauberberg', { openlibrary: [ol('OL1M', null), ol('OL2M', 'https://covers.openlibrary.org/b/id/2-L.jpg')] })
     expect(bare).toHaveLength(1)
-    expect(bare[0]!.book.openLibraryEditionKey).toBe('OL2M')
+    expect(defined(bare[0]).book.openLibraryEditionKey).toBe('OL2M')
 
     const apple = 'https://is1-ssl.mzstatic.com/image/thumb/Publication/v4/aa/bb/cc/x.jpg/600x900bb.jpg'
     const both = mergeResults('der zauberberg', {
       apple: [found(snapshot({ title: 'Der Zauberberg', authors: ['Thomas Mann'], appleId: '7', coverUrl: apple }))],
       openlibrary: [ol('OL1M', null), ol('OL2M', 'https://covers.openlibrary.org/b/id/2-L.jpg')],
     })
-    expect(both[0]!.book.appleId).toBe('7')
+    expect(defined(both[0]).book.appleId).toBe('7')
     expect([coverRank(apple), coverRank('https://covers.openlibrary.org/b/id/2-L.jpg'), coverRank(null)]).toEqual([2, 1, 0])
   })
 
@@ -395,7 +396,7 @@ describe('merging the sources', () => {
     expect(results.map((hit) => hit.book.authors[0])).toEqual(['Erich Maria Remarque', 'A. Student'])
     // A better match still wins without a cover.
     const exact = mergeResults('im westen nichts neues', { openlibrary: [paper, found({ ...novel.book, title: 'Im Westen nichts Neues und die Folgen' }, 'openlibrary')] })
-    expect(exact[0]!.book.authors[0]).toBe('A. Student')
+    expect(defined(exact[0]).book.authors[0]).toBe('A. Student')
   })
 
   describe('a result without a cover never outranks a comparable one with a cover (#104)', () => {
@@ -435,7 +436,7 @@ describe('merging the sources', () => {
       // An exact match with a cover goes before one without, as before.
       const covered = apple('Piranesi', ['B. Writer'], '5', cover)
       expect(titles(mergeResults('piranesi', { apple: [exact, covered] })).length).toBe(2)
-      expect(mergeResults('piranesi', { apple: [exact, covered] })[0]!.book.authors[0]).toBe('B. Writer')
+      expect(defined(mergeResults('piranesi', { apple: [exact, covered] })[0]).book.authors[0]).toBe('B. Writer')
     })
 
     it('keeps the member\'s own book on top, cover or not', () => {
@@ -445,7 +446,7 @@ describe('merging the sources', () => {
       const start = apple("Piranesi's Notebooks", ['C. Writer'], '3', cover)
       const results = mergeResults('piranesi', { catalogue: [found(mine, 'catalogue')], apple: [bare, other, start] }, [entry(mine)])
       expect(titles(results)[0]).toBe("Piranesi's Rome")
-      expect(results[0]!.entry?.id).toBe('entry-mine')
+      expect(defined(results[0]).entry?.id).toBe('entry-mine')
     })
 
     it('ranks a covered result above a coverless Catalogue result of the same quality', () => {
@@ -475,7 +476,7 @@ describe('merging the sources', () => {
       catalogue: [found(stored, 'catalogue')],
       openlibrary: [found(snapshot({ title: 'Der Zauberberg', authors: ['Thomas Mann'], source: 'openlibrary', openLibraryEditionKey: 'OL2M', coverUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg' }), 'openlibrary')],
     })
-    expect(results[0]!.book).toEqual(stored)
+    expect(defined(results[0]).book).toEqual(stored)
   })
 
   it('compares titles and authors without accents, case or punctuation', () => {
@@ -553,19 +554,19 @@ describe('ranking', () => {
     it('puts a Library book first although unrelated books carry the exact title', () => {
       // Without the Library the exact titles lead; with it, hers is next to the query.
       const without = mergeResults('dispossessed', { apple: [...others.map((b) => found(b)), found(hers)] })
-      expect(without[0]!.book.appleId).not.toBe('600')
+      expect(defined(without[0]).book.appleId).not.toBe('600')
 
       const results = mergeResults('dispossessed', { apple: [...others.map((b) => found(b)), found(hers)] }, [entry(hers, 'reading')])
-      expect(results[0]!.book.appleId).toBe('600')
-      expect(results[0]!.entry?.status).toBe('reading')
+      expect(defined(results[0]).book.appleId).toBe('600')
+      expect(defined(results[0]).entry?.status).toBe('reading')
     })
 
     it('does the same for a book she holds in another edition', () => {
       const edition = catalogueBook({ id: 'b-ed', title: 'The Dispossessed', authors: ['Ursula K. Le Guin'], appleId: '700', isbn13: '9780061054884' })
       const other = snapshot({ title: 'The Dispossessed', authors: ['Ursula K. Le Guin'], appleId: '701', isbn13: '9780060125639' })
       const results = mergeResults('dispossessed', { apple: [...others.map((b) => found(b)), found(other)] }, [entry(edition)])
-      expect(results[0]!.book.appleId).toBe('701')
-      expect(results[0]!.otherEdition).toBe(true)
+      expect(defined(results[0]).book.appleId).toBe('701')
+      expect(defined(results[0]).otherEdition).toBe(true)
     })
 
     it('counts a Library book only when the query really matches it', () => {
@@ -580,7 +581,7 @@ describe('ranking', () => {
       const piranesi = snapshot({ title: 'Piranesi', authors: ['Susanna Clarke'], appleId: '10' })
       const wrong = snapshot({ title: 'Piranesi Clarke', authors: ['X'], appleId: '11' })
       const results = mergeResults('piranesi clarke', { apple: [found(wrong), found(piranesi)] })
-      expect(results[0]!.book.appleId).toBe('10')
+      expect(defined(results[0]).book.appleId).toBe('10')
       expect(RANK.titleAndAuthor).toBeGreaterThan(MATCH.title - MATCH.titleAndAuthor)
     })
 
@@ -597,10 +598,10 @@ describe('ranking', () => {
       const summary = snapshot({ title: 'Summary of Klara and the Sun', authors: ['Sparkle Reads'], appleId: '21' })
       const klara = snapshot({ title: 'Klara and the Sun', authors: ['Kazuo Ishiguro'], appleId: '20' })
       const asked = mergeResults('klara summary', { apple: [found(klara), found(summary)] })
-      expect(asked[0]!.book.appleId).toBe('21')
+      expect(defined(asked[0]).book.appleId).toBe('21')
       const own = catalogueBook({ id: 'b-sum', title: 'Summary of Klara and the Sun', authors: ['Sparkle Reads'], appleId: '21' })
       const owned = mergeResults('klara and the sun', { apple: [found(klara), found(summary)] }, [entry(own)])
-      expect(owned[0]!.book.appleId).toBe('21')
+      expect(defined(owned[0]).book.appleId).toBe('21')
     })
 
     it('knows a summary by its title', () => {
@@ -614,7 +615,7 @@ describe('ranking', () => {
 
   it('ranks a German query in German', async () => {
     const { results } = await createSearch({ fetch: recorded(), languages: ['de-DE'] }).search('Klara und die Sonne')
-    expect(results[0]!.book).toMatchObject({ title: 'Klara und die Sonne', authors: ['Kazuo Ishiguro'], isbn13: '9783641274436' })
+    expect(defined(results[0]).book).toMatchObject({ title: 'Klara und die Sonne', authors: ['Kazuo Ishiguro'], isbn13: '9783641274436' })
   })
 })
 
@@ -628,9 +629,9 @@ describe('what the member already has', () => {
       library: [entry(german, 'reading')],
     })
     // Of all the editions, hers is the one shown — matched by its Apple id.
-    expect(results[0]!.book.appleId).toBe('1506831259')
-    expect(results[0]!.entry).toMatchObject({ id: 'entry-b-german', status: 'reading' })
-    expect(results[0]!.otherEdition).toBe(false)
+    expect(defined(results[0]).book.appleId).toBe('1506831259')
+    expect(defined(results[0]).entry).toMatchObject({ id: 'entry-b-german', status: 'reading' })
+    expect(defined(results[0]).otherEdition).toBe(false)
     expect(results.slice(1).every((hit) => hit.entry === null)).toBe(true)
   })
 
@@ -641,7 +642,7 @@ describe('what the member already has', () => {
       { apple: [found(snapshot({ appleId: '1506831259', isbn13: '9783641264864' }))] },
       [entry(hers)],
     )
-    expect(results[0]!.entry?.id).toBe('entry-b-ten')
+    expect(defined(results[0]).entry?.id).toBe('entry-b-ten')
   })
 
   it('says "other edition in your Library" for the same title and author without the same ISBN', async () => {
@@ -649,7 +650,7 @@ describe('what the member already has', () => {
     const { results } = await createSearch({ fetch: recorded(), languages: ['en-US'] }).search('Piranesi', {
       library: Promise.resolve([entry(hardback)]),
     })
-    const clarke = results.find((hit) => workKey(hit.book) === 'piranesi|susanna clarke')!
+    const clarke = defined(results.find((hit) => workKey(hit.book) === 'piranesi|susanna clarke'))
     expect(clarke.entry).toBeNull()
     expect(clarke.otherEdition).toBe(true)
     expect(results.filter((hit) => hit.otherEdition)).toHaveLength(1)
@@ -689,16 +690,16 @@ describe('an ISBN query', () => {
     const { results } = await createSearch({ fetch, languages: ['de-DE'], catalogue: lib }).search('978-3-641-26486-4')
     expect(appleAsks(fetch).every((url) => url.pathname === '/lookup' && url.searchParams.get('isbn') === '9783641264864')).toBe(true)
     expect(openLibraryAsks(fetch).map((url) => url.searchParams.get('isbn'))).toEqual(['9783641264864'])
-    expect(openLibraryAsks(fetch)[0]!.searchParams.has('q')).toBe(false)
+    expect(defined(openLibraryAsks(fetch)[0]).searchParams.has('q')).toBe(false)
     expect(lib.asked).toEqual(['9783641264864'])
     expect(results).toHaveLength(1)
-    expect(results[0]!.book).toMatchObject({ title: 'Piranesi', isbn13: '9783641264864', appleId: '1506831259' })
+    expect(defined(results[0]).book).toMatchObject({ title: 'Piranesi', isbn13: '9783641264864', appleId: '1506831259' })
   })
 
   it('merges what every source knows about that one edition', async () => {
     const { results } = await createSearch({ fetch: recorded(), languages: ['en-US'] }).search('1526622416')
     expect(results).toHaveLength(1)
-    expect(results[0]!.book).toMatchObject({ isbn13: '9781526622419', openLibraryEditionKey: 'OL61022665M' })
+    expect(defined(results[0]).book).toMatchObject({ isbn13: '9781526622419', openLibraryEditionKey: 'OL61022665M' })
   })
 
   it('reads ISBN-10s as their ISBN-13', () => {
@@ -719,7 +720,7 @@ describe('when a source fails', () => {
       catalogue: catalogue([catalogueBook()]),
     }).search('Piranesi')
     expect(failed).toBe(false)
-    expect(results[0]!.book).toEqual(catalogueBook())
+    expect(defined(results[0]).book).toEqual(catalogueBook())
     expect(results.some((hit) => hit.book.source === 'openlibrary')).toBe(true)
   })
 
@@ -738,7 +739,7 @@ describe('when a source fails', () => {
       catalogue: catalogue('failing'),
     }).search('Piranesi')
     expect(failed).toBe(false)
-    expect(results[0]!.book.appleId).toBe('1504159680')
+    expect(defined(results[0]).book.appleId).toBe('1504159680')
     expect(results.every((hit) => hit.book.source === 'apple')).toBe(true)
   })
 
@@ -749,7 +750,7 @@ describe('when a source fails', () => {
       catalogue: catalogue('failing'),
     }).search('Piranesi')
     expect(outcome).toMatchObject({ results: [], pending: false, failed: true, editions: [] })
-    expect([...outcome.unanswered!].sort()).toEqual(['apple', 'catalogue', 'openlibrary'])
+    expect([...defined(outcome.unanswered)].sort()).toEqual(['apple', 'catalogue', 'openlibrary'])
   })
 
   it('names the sources that failed, so an empty answer from the others is not taken for "nothing found"', async () => {
@@ -759,9 +760,9 @@ describe('when a source fails', () => {
       catalogue: catalogue('failing'),
     }).search('Piranesi')
     expect(outcome.failed).toBe(false)
-    expect([...outcome.unanswered!].sort()).toEqual(['apple', 'catalogue'])
+    expect([...defined(outcome.unanswered)].sort()).toEqual(['apple', 'catalogue'])
     // Every edition the answering source named, one each: not one per book as `results`.
-    expect(outcome.editions!.length).toBeGreaterThanOrEqual(outcome.results.length)
+    expect(defined(outcome.editions).length).toBeGreaterThanOrEqual(outcome.results.length)
   })
 
   it('names Apple when one storefront did not answer, and still lists what the other found', async () => {

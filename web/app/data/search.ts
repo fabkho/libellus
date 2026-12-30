@@ -104,12 +104,7 @@ export type Search = {
    */
   lookupIsbn: (isbn13: string, options?: { signal?: AbortSignal; strict?: boolean }) => Promise<BookSnapshot | null>
   /**
-   * Asks Apple for many ISBNs at once (`APPLE_ISBN_BATCH` a request, both storefronts) and keeps the answers,
-   * so `lookupIsbn` and `lookupAppleIsbn` of those ISBNs ask Apple nothing more: a whole file's ISBNs cost a few
-   * dozen requests instead of two each. A result whose artwork names its ISBN is that ISBN's; another is the
-   * edition of the batch's row whose work it is (`belongs`). A batch that fails, or a result two rows could own,
-   * leaves those ISBNs to their own lookup. Never rejects (but on abort). `failed`: a batch was not answered (refused,
-   * unreachable): the cover upgrade (data/coverUpgrade.ts) stops there instead of asking those ISBNs one by one.
+   * Asks Apple for many ISBNs at once (`APPLE_ISBN_BATCH` a request, both storefronts) and keeps the answers, so `lookupIsbn` and `lookupAppleIsbn` of those ISBNs ask Apple nothing more: a whole file's ISBNs cost a few dozen requests instead of two each. A result whose artwork names its ISBN is that ISBN's; another is the edition of the batch's row whose work it is (`belongs`). A batch that fails, or a result two rows could own, leaves those ISBNs to their own lookup. Never rejects (but on abort); `failed`: a batch was not answered (refused, unreachable), so the cover upgrade (data/coverUpgrade.ts) stops there instead of asking those ISBNs one by one.
    */
   primeIsbns: (rows: readonly IsbnRow[], belongs: (row: IsbnRow, book: BookSnapshot) => boolean, options?: { signal?: AbortSignal }) => Promise<{ failed: boolean }>
   /**
@@ -162,21 +157,22 @@ export function createSearch(options: {
     // An ISBN is a lookup, not a word to match.
     const isbn = parseIsbn(text)
     const catalogue = options.catalogue
+    const { dnb, google } = options
     return {
       ...(catalogue ? { catalogue: (signal?: AbortSignal) => catalogue.search(isbn ?? text, signal) } : {}),
       apple: (signal) => (isbn ? apple.lookupIsbn(isbn, signal) : apple.search(text, signal)),
       openlibrary: (signal) => (isbn ? openLibrary.lookupIsbn(isbn, signal) : openLibrary.search(text, signal)),
       // Asked after the others (`search` below waits for them): an ISBN only, and only when none of them had it.
-      ...(isbn && options.dnb
+      ...(isbn && dnb
         ? { dnb: async (signal?: AbortSignal): Promise<Found[]> => {
-            const book = await options.dnb!.lookupIsbn(isbn, { signal })
+            const book = await dnb.lookupIsbn(isbn, { signal })
             return book ? [{ book, source: 'dnb' as const, popularity: 0 }] : []
           } }
         : {}),
-      ...(options.google
+      ...(google
         ? { google: async (signal?: AbortSignal): Promise<Found[]> => {
             if (!isbn && text.length < GOOGLE_MIN_QUERY) return []
-            const books = isbn ? [await options.google!.lookupIsbn(isbn, { signal })] : await options.google!.search(text, { signal })
+            const books = isbn ? [await google.lookupIsbn(isbn, { signal })] : await google.search(text, { signal })
             return books.filter((book): book is BookSnapshot => book !== null).map((book) => ({ book, source: 'google' as const, popularity: 0 }))
           } }
         : {}),
@@ -282,7 +278,8 @@ export function createSearch(options: {
             : []
           : batch.filter((row) => belongs(row, book)).map((row) => row.isbn13)
         if (owners.length === 1) {
-          if (!owned.has(owners[0]!)) owned.set(owners[0]!, { ...book, isbn13: owners[0]! })
+          const owner = owners[0]
+          if (owner && !owned.has(owner)) owned.set(owner, { ...book, isbn13: owner })
         } else if (owners.length) {
           // Two rows of one work: either may be its edition, so both are asked on their own.
           for (const isbn13 of owners) unsure.add(isbn13)
@@ -291,7 +288,8 @@ export function createSearch(options: {
         }
       }
       for (const isbn13 of asked) {
-        if (owned.has(isbn13) && !unsure.has(isbn13)) primed.set(isbn13, owned.get(isbn13)!)
+        const ownedBook = owned.get(isbn13)
+        if (ownedBook && !unsure.has(isbn13)) primed.set(isbn13, ownedBook)
         // A result nobody could be told to own may be any unanswered ISBN's: those are asked on their own.
         else if (!unsure.has(isbn13) && !orphan) primed.set(isbn13, null)
       }

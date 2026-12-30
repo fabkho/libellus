@@ -142,7 +142,7 @@ const live = {
   handlers: {} as Record<string, (event: never) => void>,
 }
 vi.mock('~/data/buddyLive', () => ({
-  browserLiveEnv: () => ({ isOnline: () => true, listen: () => {} }),
+  browserLiveEnv: () => ({ isOnline: () => true, listen: () => { /* noop */ } }),
   createBuddyLive: (deps: Record<string, (...args: never[]) => unknown>) => {
     // A module that fails to come (offline: the chunk is not precached): the store must not keep the failure.
     if (live.fail > 0) {
@@ -152,8 +152,8 @@ vi.mock('~/data/buddyLive', () => ({
     live.deps = deps
     live.made++
     return {
-      on: (type: string, fn: (event: never) => void) => ((live.handlers[type] = fn), () => delete live.handlers[type]),
-      retain: (member: string) => (live.retained.push(member), () => {}),
+      on: (type: string, fn: (event: never) => void) => ((live.handlers[type] = fn), () => Reflect.deleteProperty(live.handlers, type)),
+      retain: (member: string) => (live.retained.push(member), () => { /* noop */ }),
       stop: async () => void live.stopped++,
       dispose: async () => void live.stopped++,
     }
@@ -161,7 +161,19 @@ vi.mock('~/data/buddyLive', () => ({
 }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
 
-const emit = (event: BuddyLiveEvent) => live.handlers[event.type === 'message' ? 'message' : event.type]!(event as never)
+const handler = (name: string) => {
+  const fn = live.handlers[name]
+  if (!fn) throw new Error(`no live handler ${name}`)
+  return fn
+}
+
+function first<T>(items: readonly T[], what: string): T {
+  const value = items[0]
+  if (value === undefined) throw new Error(`Fixture failed: no ${what}`)
+  return value
+}
+
+const emit = (event: BuddyLiveEvent) => handler(event.type === 'message' ? 'message' : event.type)(event as never)
 const liveMessage = (over: Message = {}): BuddyLiveEvent => {
   const m = row(over)
   return {
@@ -254,9 +266,9 @@ describe('sending', () => {
     expect(list).toHaveLength(1)
     expect(list[0]).toMatchObject({ state: 'sent', error: null, body: 'First thought', clientId: (sent as { clientId: string }).clientId, id: 'm1', authorName: 'ADA' })
     expect(posts()).toHaveLength(1)
-    expect(posts()[0]!.args).toMatchObject({ p_read: READ, p_section: S1, p_kind: 'text', p_body: 'First thought' })
+    expect(first(posts(), 'post').args).toMatchObject({ p_read: READ, p_section: S1, p_kind: 'text', p_body: 'First thought' })
     // The spoiler mark is gone from the app: the argument is not sent (the database's default is false).
-    expect(posts()[0]!.args).not.toHaveProperty('p_spoiler')
+    expect(first(posts(), 'post').args).not.toHaveProperty('p_spoiler')
     expect(buddy.waiting).toBe(0)
     // It counts in the thread, and her own message is never new to her (she was looking at it, too).
     expect(buddy.countsOf(READ, S1)).toMatchObject({ count: 4, unread: 0 })
@@ -477,8 +489,8 @@ describe('receiving', () => {
     expect(buddy.countsOf(READ, S1)).toMatchObject({ count: 4, unread: 0 })
     const marks = server.calls.filter((c) => c.fn === 'mark_buddy_read')
     expect(marks).toHaveLength(1)
-    expect(marks[0]!.args).toMatchObject({ p_read: READ, p_section: S1 })
-    expect(marks[0]!.args.p_through).toBe(buddy.messagesOf(READ, S1).at(-1)!.createdAt)
+    expect(first(marks, 'mark').args).toMatchObject({ p_read: READ, p_section: S1 })
+    expect(first(marks, 'mark').args.p_through).toBe(buddy.messagesOf(READ, S1).at(-1)?.createdAt)
   })
 
   it('turns a deleted message into a tombstone and counts it out', async () => {
@@ -488,13 +500,14 @@ describe('receiving', () => {
     await buddy.openThread(READ, S1)
     await buddy.retain()
     const [message] = buddy.messagesOf(READ, S1)
-    emit({ type: 'deleted', messageId: message!.id, readId: READ, sectionId: S1 })
+    if (!message) throw new Error('Fixture failed: no message')
+    emit({ type: 'deleted', messageId: message.id, readId: READ, sectionId: S1 })
     expect(buddy.messagesOf(READ, S1)[0]).toMatchObject({ body: '', kind: 'text', reactions: [] })
-    expect(buddy.messagesOf(READ, S1)[0]!.deletedAt).toBeTruthy()
-    expect(buddy.countsOf(READ, S1)!.count).toBe(2)
+    expect(buddy.messagesOf(READ, S1)[0]?.deletedAt).toBeTruthy()
+    expect(buddy.countsOf(READ, S1)?.count).toBe(2)
     // Twice is once.
-    emit({ type: 'deleted', messageId: message!.id, readId: READ, sectionId: S1 })
-    expect(buddy.countsOf(READ, S1)!.count).toBe(2)
+    emit({ type: 'deleted', messageId: message.id, readId: READ, sectionId: S1 })
+    expect(buddy.countsOf(READ, S1)?.count).toBe(2)
   })
 
   it('reads a message again for somebody’s reaction (the aggregates carry no member) and shows her own tap at once', async () => {
@@ -508,15 +521,15 @@ describe('receiving', () => {
     server.calls = []
     emit({ type: 'reaction', messageId: stored.id as string, readId: READ, memberId: BEN, emoji: '🔥' })
     await settle()
-    expect(buddy.messagesOf(READ, S1)[0]!.reactions).toEqual([{ emoji: '🔥', count: 2, mine: false }])
+    expect(buddy.messagesOf(READ, S1)[0]?.reactions).toEqual([{ emoji: '🔥', count: 2, mine: false }])
     expect(server.calls.filter((c) => c.fn === 'buddy_read_messages')).toHaveLength(1)
 
     expect(await buddy.react(READ, S1, stored.id as string, '🔥')).toBeNull()
-    expect(buddy.messagesOf(READ, S1)[0]!.reactions).toEqual([{ emoji: '🔥', count: 3, mine: true }])
+    expect(buddy.messagesOf(READ, S1)[0]?.reactions).toEqual([{ emoji: '🔥', count: 3, mine: true }])
     // A refusal puts the old picture back.
     server.refuse = 'message_unavailable'
     expect(await buddy.react(READ, S1, stored.id as string, null)).toBe('message_unavailable')
-    expect(buddy.messagesOf(READ, S1)[0]!.reactions).toEqual([{ emoji: '🔥', count: 3, mine: true }])
+    expect(buddy.messagesOf(READ, S1)[0]?.reactions).toEqual([{ emoji: '🔥', count: 3, mine: true }])
   })
 
   it('reads the read again when it changed, but only one a screen has open', async () => {
@@ -529,7 +542,7 @@ describe('receiving', () => {
     emit({ type: 'changed', readId: 'another' })
     await settle()
     expect(server.calls.filter((c) => c.fn === 'buddy_read')).toHaveLength(1)
-    expect(buddy.reads[READ]!.readThrough).toBe(2)
+    expect(buddy.reads[READ]?.readThrough).toBe(2)
     emit({ type: 'invitation', readId: 'another' })
     await settle()
     expect(server.calls.some((c) => c.fn === 'my_buddy_reads')).toBe(true)
@@ -544,7 +557,7 @@ describe('receiving', () => {
     await buddy.retain()
     server.messages.push(row({ section_id: S1, body: 'missed in S1' }), row({ section_id: S2, body: 'missed in S2' }))
     server.calls = []
-    live.handlers.resync!(undefined as never)
+    handler('resync')(undefined as never)
     await settle()
     expect(buddy.messagesOf(READ, S1).map((m) => m.body)).toEqual(['missed in S1'])
     // A thread nobody looks at is read afresh when it is opened again.
@@ -567,7 +580,7 @@ describe('the veil', () => {
     buddy.peek(S2)
     expect(buddy.view(READ, S2)).toMatchObject({ open: true, peeked: true })
     // Her marker did not move.
-    expect(buddy.reads[READ]!.readThrough).toBe(1)
+    expect(buddy.reads[READ]?.readThrough).toBe(1)
     expect([...device.keys()].some((k) => k === 'libellus.buddyRead.peeks.ada')).toBe(true)
 
     server.readThrough = 2
@@ -669,7 +682,7 @@ describe('what she does to a read', () => {
     spy.mockRestore()
     server.calls = []
     emit({ type: 'changed', readId: READ })
-    live.handlers.resync!(undefined as never)
+    handler('resync')(undefined as never)
     await settle()
     expect(server.calls.filter((c) => c.fn === 'buddy_read')).toEqual([])
     // She is let back in and opens it again: it is not gone any more.
@@ -867,9 +880,9 @@ describe('a resync is not a reload of everything', () => {
       await buddy.load(READ)
       const release = await buddy.retain(READ)
       server.calls = []
-      live.handlers.resync!(undefined as never)
-      live.handlers.resync!(undefined as never)
-      live.handlers.resync!(undefined as never)
+      handler('resync')(undefined as never)
+      handler('resync')(undefined as never)
+      handler('resync')(undefined as never)
       await flush()
       expect(server.calls.filter((c) => c.fn === 'buddy_read')).toHaveLength(1)
       await vi.advanceTimersByTimeAsync(10_000)
@@ -880,7 +893,7 @@ describe('a resync is not a reload of everything', () => {
       release()
       server.calls = []
       await vi.advanceTimersByTimeAsync(10_000)
-      live.handlers.resync!(undefined as never)
+      handler('resync')(undefined as never)
       await flush()
       expect(server.calls.filter((c) => c.fn === 'buddy_read')).toEqual([])
       expect(buddy.reads[READ]).toBeUndefined()
@@ -948,8 +961,8 @@ describe('a voice message', () => {
     // The sound went to the private bucket under that name, with its type, before anything was posted.
     expect(server.uploads).toEqual([{ bucket: 'buddy-voice', path: `${READ}/${ME}/${clientId}.m4a`, type: 'audio/mp4', blobType: 'audio/mp4', cache: '0' }])
     expect(voicePosts()).toHaveLength(1)
-    expect(voicePosts()[0]!.args).toMatchObject({ p_read: READ, p_section: S1, p_client_id: clientId, p_mime: 'audio/mp4', p_duration_ms: 3_200, p_peaks: [10, 80, 100, 30] })
-    expect(voicePosts()[0]!.args).not.toHaveProperty('p_spoiler')
+    expect(first(voicePosts(), 'voice post').args).toMatchObject({ p_read: READ, p_section: S1, p_client_id: clientId, p_mime: 'audio/mp4', p_duration_ms: 3_200, p_peaks: [10, 80, 100, 30] })
+    expect(first(voicePosts(), 'voice post').args).not.toHaveProperty('p_spoiler')
     expect(posts()).toHaveLength(0)
     const list = buddy.messagesOf(READ, S1)
     expect(list).toHaveLength(1)
@@ -967,7 +980,7 @@ describe('a voice message', () => {
     await settle()
     expect(server.uploads).toHaveLength(1)
     expect(server.uploads[0]).toMatchObject({ path: expect.stringMatching(/\.webm$/), type: 'audio/webm', blobType: 'audio/webm', cache: '0' })
-    expect(voicePosts()[0]!.args).toMatchObject({ p_mime: 'audio/webm' })
+    expect(first(voicePosts(), 'voice post').args).toMatchObject({ p_mime: 'audio/webm' })
   })
 
   it('does not send a recording that waited longer than four hours in the line (the database sweeps an upload nobody sent after six): it says it did not upload', async () => {
@@ -995,7 +1008,7 @@ describe('a voice message', () => {
     await buddy.openThread(READ, null)
     await buddy.sendVoice(READ, null, recording(), { replyTo: 'm9' })
     await settle()
-    expect(voicePosts()[0]!.args).toMatchObject({ p_section: null, p_reply_to: 'm9' })
+    expect(first(voicePosts(), 'voice post').args).toMatchObject({ p_section: null, p_reply_to: 'm9' })
   })
 
   it('refuses a slip of the finger, a file that is too big and a type the bucket does not take before anything is stored', async () => {

@@ -4,12 +4,9 @@ import { IMPRINT_ENABLED } from '~/legal/config'
 import { LEGAL_LANGS, type LegalLang, type LegalPage } from '~/legal/types'
 import { useSessionStore } from '~/stores/session'
 
-// The privacy notice and the imprint (docs/legal-checklist.md): a pushed screen like the other pages
-// off the tab bar (UiTopBar with Back), the text in English and in German on the same page with a
-// small switch. Open to everyone, signed in or not (utils/publicPath.ts), and part of the precached
-// app, so it opens offline too. The language is `?lang=` when the address names one (a link from the
-// other page, or one you send), else the app's language (German or English, utils/locale.ts): the text is chosen before the first paint, so
-// nothing moves. A draft banner shows while a placeholder is still in the text.
+// Privacy notice and imprint (docs/legal-checklist.md): pushed screen off the tab bar, English and German
+// on one page with a switch. Public and precached (opens offline); language is `?lang=`, else app locale,
+// chosen before first paint. A draft banner shows while a placeholder remains.
 const props = defineProps<{ page: LegalPage }>()
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -42,19 +39,53 @@ function back() {
 </script>
 
 <template>
-  <main class="legal min-h-dvh pb-xxl" :data-page="page" data-testid="legal.screen">
-    <UiTopBar class="legal-chrome" :back-label="t('legal.back')" back-testid="legal.back" @back="back" />
+  <main
+    class="legal min-h-dvh pb-xxl"
+    :data-page="page"
+    data-testid="legal.screen"
+  >
+    <UiTopBar
+      class="legal-chrome"
+      :back-label="t('legal.back')"
+      back-testid="legal.back"
+      @back="back"
+    />
     <div class="mx-auto flex max-w-(--size-max-content) flex-col gap-lg px-screen pt-bar">
       <header class="flex flex-col gap-ms">
-        <h1 :lang="lang" class="text-large-title" data-testid="legal.title">{{ text.title }}</h1>
+        <h1
+          :lang="lang"
+          class="text-large-title"
+          data-testid="legal.title"
+        >
+          {{ text.title }}
+        </h1>
         <div class="legal-chrome flex">
-          <UiSegmented v-model="lang" compact :options="options" :label="t('legal.language')" testid="legal.lang" />
+          <UiSegmented
+            v-model="lang"
+            compact
+            :options="options"
+            :label="t('legal.language')"
+            testid="legal.lang"
+          />
         </div>
-        <p v-if="draft" :lang="lang" class="rounded-md bg-fill px-inset py-ms text-caption text-ink-muted" data-testid="legal.draft">{{ DRAFT[lang] }}</p>
+        <p
+          v-if="draft"
+          :lang="lang"
+          class="rounded-md bg-fill px-inset py-ms text-caption text-ink-muted"
+          data-testid="legal.draft"
+        >
+          {{ DRAFT[lang] }}
+        </p>
       </header>
-      <LegalDocument :text="text" :lang="lang" />
+      <LegalDocument
+        :text="text"
+        :lang="lang"
+      />
       <!-- The other page, once there is one. -->
-      <LegalLinks v-if="IMPRINT_ENABLED" class="legal-chrome" />
+      <LegalLinks
+        v-if="IMPRINT_ENABLED"
+        class="legal-chrome"
+      />
     </div>
   </main>
 </template>

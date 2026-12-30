@@ -12,13 +12,16 @@ import {
   type Pixels,
 } from '@/utils/barcodeReader'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
- * The two readers behind the scanner (#92), driven without a camera.
- * Fixtures (tests/fixtures/barcode), written once with zxing-wasm's writer:
- * `ean13-9783641264864.png` the bars of Piranesi's ISBN-13 on a white page;
- * `frame-9783641264864.jpg` a stand-in for a camera frame: the same bars small,
- * off-centre, turned 2.5°, with noise and a soft focus, on a grey cover;
- * `ean13-groceries-4006381333931.png` an EAN-13 that is no book.
+ * The two readers behind the scanner (#92), driven without a camera. Fixtures (tests/fixtures/barcode),
+ * written with zxing-wasm's writer: `ean13-9783641264864.png` (Piranesi ISBN-13 bars on white);
+ * `frame-9783641264864.jpg` (camera stand-in: same bars small, off-centre, turned 2.5°, noise, soft
+ * focus, grey cover); `ean13-groceries-4006381333931.png` (an EAN-13 that is no book).
  */
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/barcode/${name}`, import.meta.url))
 
@@ -47,7 +50,7 @@ describe('the WebAssembly reader, on pictures of barcodes', () => {
   it('reads the EAN-13 of a book, named as the browser names it', async () => {
     const codes = await reader().read(await frameOf('ean13-9783641264864.png'))
     expect(codes).toEqual([{ rawValue: '9783641264864', format: 'ean_13' }])
-    expect(isbnFromBarcode(codes[0]!.rawValue)).toBe('9783641264864')
+    expect(isbnFromBarcode(need(codes[0]).rawValue)).toBe('9783641264864')
   })
 
   it('reads it from a small, turned, noisy, soft camera frame', async () => {
@@ -58,7 +61,7 @@ describe('the WebAssembly reader, on pictures of barcodes', () => {
   it('reads a code that is no book too: the loop, not the reader, decides', async () => {
     const codes = await reader().read(await frameOf('ean13-groceries-4006381333931.png'))
     expect(codes).toEqual([{ rawValue: '4006381333931', format: 'ean_13' }])
-    expect(isbnFromBarcode(codes[0]!.rawValue)).toBeNull()
+    expect(isbnFromBarcode(need(codes[0]).rawValue)).toBeNull()
   })
 
   it('finds nothing in a frame with no barcode, and nothing before the video has a frame', async () => {
@@ -112,8 +115,8 @@ describe('the native reader', () => {
     expect(await nativeCanReadBooks(fakeDetector(['qr_code'], []).Detector)).toBe(false)
     expect(await nativeCanReadBooks(fakeDetector(null, []).Detector)).toBe(false)
     expect(await nativeCanReadBooks(null)).toBe(false)
-    const refusing = class {
-      static getSupportedFormats = async () => Promise.reject(new Error('no'))
+    const refusing = {
+      getSupportedFormats: async () => Promise.reject(new Error('no')),
     } as unknown as NativeDetectorClass
     expect(await nativeCanReadBooks(refusing)).toBe(false)
   })

@@ -34,11 +34,9 @@ const release = releaseNotes(rootFile('CHANGELOG.md'), rootFile('version.txt'))
 // and the home-screen launchers refetch them instead of keeping the old ones.
 const iconVersion = 4
 
-// The hosts the first screens certainly ask, opened ahead (`app.head.link` below): the API (a returning
-// member's start asks it nine times, a visitor's sign-in once she submits; it is the instance's own host,
-// from the same variable as `runtimeConfig`, so a build without one has no link) and Apple's cover host
-// (the sign-in wall and Home draw covers from it: DNS only, because the wall's covers are asked for after
-// the form is painted and a socket opened at the start would sit idle for seconds). docs/perf/final-round.md, #2.
+// Hosts the first screens certainly ask, opened ahead (app.head.link below): the API (a returning member's start asks it nine times, a visitor's sign-in once; the instance's own host, from the same variable as runtimeConfig, no link without one)
+// and Apple's cover host (the sign-in wall and Home draw covers from it: DNS only, because the wall's covers are asked after the form paints and an early socket would sit idle for seconds).
+// docs/perf/final-round.md, #2.
 const apiOrigin = (() => {
   try {
     return new URL(process.env.NUXT_PUBLIC_SUPABASE_URL ?? '').origin
@@ -51,10 +49,8 @@ const apiOrigin = (() => {
  * What the ebook reader is made of, for the service worker's sake (it is fetched ahead, not precached: see
  * `globIgnores` below): the reader's sheets and chrome, foliate-js, the sanitizer, and the font files the
  * engine names by `?url`. They go into one chunk named `ebook-reader`; the two files the app imports
- * dynamically (`components/reader/Reader.vue`, `reader/engine.ts`) are named by their address instead
- * (`isReaderEntry`): a module the bundler is told to group *and* that is dynamically imported gets a facade
- * chunk that exports the module's namespace object without declaring it (`SyntaxError: Export
- * 'engine_exports' is not defined in module`, so the reader never opens).
+ * dynamically (components/reader/Reader.vue, reader/engine.ts) are named by their address instead (`isReaderEntry`): a bundled group that is also dynamic gets a facade chunk that does not declare its
+ * namespace (`SyntaxError: Export 'engine_exports' is not defined in module`, so the reader never opens).
  */
 const isReaderEntry = (id: string | null | undefined) => /\/app\/(components\/reader\/Reader\.vue|reader\/engine\.ts)(\?|$)/.test(id ?? '')
 const isReaderModule = (id: string) =>
@@ -72,30 +68,17 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-10-02',
   ssr: false,
   nitro: {
-    // No top-level 404.html: Cloudflare Pages then serves its SPA fallback (index.html, status 200)
-    // for an address with no file behind it (`/book/<id>`, `/profile/<year>`), not the app shell
-    // with a 404 (docs/HOSTING.md, "Deep links"). Nuxt adds /200.html and /404.html to every
-    // static build as fallbacks; the app uses neither, the service worker has its own. A gone file
-    // under /_nuxt/ stays a real 404 through public/_nuxt/404.html (the closest 404 page wins).
+    // No top-level 404.html: Cloudflare Pages then serves its SPA fallback (index.html, status 200) for an address with no file behind it (/book/<id>, /profile/<year>), not the app shell with a 404 (docs/HOSTING.md, "Deep links").
+    // Nuxt adds /200.html and /404.html to every static build as fallbacks; the app uses neither, the service worker has its own.
+    // A gone file under /_nuxt/ stays a real 404 through public/_nuxt/404.html (the closest 404 page wins).
     prerender: { ignore: ['/404.html'] },
     // The Playwright flows' build (LIBELLUS_E2E=1, e2e/build.ts) goes beside the real one, never
     // over it: it talks to the local stack and keeps the test hooks (__LIBELLUS_E2E__ below).
     ...(process.env.LIBELLUS_E2E ? { output: { dir: '.output-e2e' } } : {}),
   },
-  // Nuxt asks the server for the build id every hour and hard-reloads the page when another one is
-  // deployed (`experimental.checkOutdatedBuildInterval`, on by default). Off: that reload landed on the
-  // old service worker's precached shell (`navigateFallback: '/'` answers from the precache until the new
-  // worker is active), so it served the old build again — a reload nobody could explain and that never
-  // brought the release. The app looks for a new release itself instead and asks first
-  // (plugins/app-update.client.ts, utils/appUpdate.ts, docs/parity.md "App update").
-  // `compilerComponentResolution` (Nuxt 4.7) resolves auto-imported components with per-importer
-  // virtual modules that call `createClientOnly(__component)` at module scope; rolldown put the
-  // wrapper for Regal's `TresCanvas` in a chunk `regal-reel` imports, forming a cycle and a
-  // `TypeError: Invalid value used as weak map key` at load (issue #657). Off: the pre-4.7
-  // template transform inlines the wrapper into the SFC module, as on 4.6.4. The build guard in
-  // regal.config.ts fails if the cycle reappears.
-  // Keep app:chunkError events, but not Nuxt's unguarded route-error reload. Libellus checks for a
-  // newer worker/build and protects open sheets, readers and fields before recovering.
+  // Nuxt's checkOutdatedBuildInterval reloaded on a new deploy, but the old service worker's precached shell (navigateFallback: '/') answered until the new worker was active, serving the old build again; off, the app checks for a release itself (plugins/app-update.client.ts, utils/appUpdate.ts, docs/parity.md "App update").
+  // compilerComponentResolution (Nuxt 4.7) virtual modules call createClientOnly at module scope; rolldown put Regal's TresCanvas wrapper in a chunk regal-reel imports, a cycle (TypeError: Invalid value used as weak map key, issue #657), so off: the pre-4.7 template transform inlines it; regal.config.ts guards.
+  // Keep app:chunkError events, but not Nuxt's unguarded route-error reload: Libellus checks for a newer worker/build and protects open sheets, readers and fields before recovering.
   experimental: { checkOutdatedBuildInterval: false, emitRouteChunkError: 'manual', compilerComponentResolution: false },
   // The devtools badge floats over the tab bar and swallows taps in the
   // Playwright run, which sets LIBELLUS_E2E (playwright.config.ts).
@@ -103,11 +86,9 @@ export default defineNuxtConfig({
 
   hooks: {
     ...uiLayerHolds,
-    // No `<link rel="prefetch">` for the ~55 route chunks in index.html. The service worker precaches
-    // every one of them on the first launch (pwa.workbox below), so the hints only made the page's
-    // own downloads share the pipe with them: 56 requests and ~45 KB twice on a first launch, and
-    // the entry's long frames doubled. Without them, Slow 4G/4x: 56 fewer requests, cold LoAF
-    // 1,510 -> 770 ms, LCP -200 ms (docs/perf/client-1-startup.md, F-7).
+    // No <link rel="prefetch"> for the ~55 route chunks in index.html: the service worker precaches every one on first launch (pwa.workbox below), so hints only shared the pipe (56 requests, ~45 KB twice on first launch, entry long frames doubled).
+    // Without them, Slow 4G/4x: 56 fewer requests, cold LoAF 1,510 -> 770 ms, LCP -200 ms
+    // (docs/perf/client-1-startup.md, F-7).
     'build:manifest': (manifest) => {
       for (const chunk of Object.values(manifest)) {
         chunk.prefetch = false
@@ -117,10 +98,7 @@ export default defineNuxtConfig({
     },
   },
   modules: ['@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt', regalContainment, entryGuard, comicAssetsModule, preloadHints],
-  // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): `nuxt dev` only, never in a
-  // build (both modules also do nothing outside dev, and `$development` keeps them out of the
-  // generate run altogether), and not in the Playwright run, where the DevTools are off and an
-  // axe scan after every tap would only slow WebKit down; e2e/a11y.spec.ts runs axe there instead.
+  // Accessibility and hints in Nuxt DevTools (docs/ACCESSIBILITY.md): nuxt dev only, never in a build ($development keeps them out of the generate run altogether), and not in the Playwright run, where DevTools are off and an axe scan after every tap would only slow WebKit; e2e/a11y.spec.ts runs axe there instead.
   $development: {
     modules: process.env.LIBELLUS_E2E ? [] : ['@nuxt/a11y', '@nuxt/hints'],
     a11y: { logIssues: true },
@@ -134,7 +112,10 @@ export default defineNuxtConfig({
   $production: {
     hooks: {
       'pages:extend': (pages: { path: string }[]) => {
-        for (let i = pages.length - 1; i >= 0; i--) if (pages[i]!.path.startsWith('/prototype')) pages.splice(i, 1)
+        for (let i = pages.length - 1; i >= 0; i--) {
+          const page = pages[i]
+          if (page?.path.startsWith('/prototype')) pages.splice(i, 1)
+        }
       },
     },
   },
@@ -159,39 +140,26 @@ export default defineNuxtConfig({
         },
       },
     ],
-    // supabase-js builds a Realtime client (and the Phoenix socket under it, ~95 KB unminified) in
-    // every client; it never opens a channel. The stub keeps what supabase-js calls on its own
-    // (app/data/realtimeStub.ts). Same alias in vitest.config.ts, so the data-layer suite runs on it.
+    // supabase-js builds a Realtime client (and ~95 KB unminified Phoenix socket) in every client; it never opens a channel. The stub keeps what supabase-js calls on its own (app/data/realtimeStub.ts); same alias in vitest.config.ts.
     // The import job's live feed is the one user of the real client, loaded only while a job is live:
-    // `#realtime-client` (realtime.config.ts, data/importJobFeed.ts).
+    // #realtime-client (realtime.config.ts, data/importJobFeed.ts).
     resolve: { alias: { '@supabase/realtime-js': REALTIME_STUB, '#realtime-client': REALTIME_CLIENT } },
     // The Playwright flows' build (e2e/build.ts): the hooks they need that are otherwise the dev
     // server's (the error log's triggers, the reader's engine on window). False in every other
     // build, where the code behind it is dropped.
     define: {
       __LIBELLUS_E2E__: JSON.stringify(Boolean(process.env.LIBELLUS_E2E)),
-      // No component in the app, in Nuxt, vue-router, i18n, TresJS or the Regal layer uses the Options
-      // API (`data()`, `methods`, `computed` objects, `mixins`): every component is `<script setup>`.
-      // Vue drops the code that reads those options from its runtime (1.6 KB brotli off the entry,
-      // docs/perf/bundle.md, F4). A dependency that needs it would fail at run time: check before adding one.
+      // No component in the app, Nuxt, vue-router, i18n, TresJS or the Regal layer uses the Options API: every component is <script setup>. Vue drops Option-reading code from its runtime (1.6 KB brotli off the entry, docs/perf/bundle.md, F4); a dependency needing it would fail at run time: check before adding one.
       __VUE_OPTIONS_API__: false,
     },
-    // `nuxt dev` bundles a package the first time a page imports it. A package first met while a
-    // member (or a Playwright flow) is already on the page is bundled then: the dev server
-    // re-optimizes, and a page open at that moment can be reloaded under its user, so a tap on
-    // Profile → Import (papaparse) or a sign-in in another tab ends where it started (issue #146).
-    // These are the packages the app reaches only from a later screen or a lazy import; bundled at
-    // start-up, none is met late. Dev only: a build never asks.
-    // `@fabkho/ui > thumbhash` is the shared base's one runtime dependency (its `utils/cloth.ts`), found through the package.
+    // nuxt dev bundles a package first time a page imports it; a package first met while a member (or a Playwright flow) is on the page triggers re-optimization and can reload an open page under its user, so a tap on Profile -> Import or a sign-in in another tab ends where it started (issue #146). These are reached only from later screens or lazy imports; pre-bundled at start-up none is met late. Dev only.
+    // @fabkho/ui > thumbhash is the shared base's one runtime dependency (its utils/cloth.ts), found through the package.
     optimizeDeps: { include: ['@supabase/supabase-js', '@sentry/nuxt', 'thumbhash', '@fabkho/ui > thumbhash', 'fflate', 'papaparse', 'zxing-wasm/reader', 'pdfjs-dist', 'pdfjs-dist/build/pdf.worker.mjs'] },
     build: {
       rolldownOptions: {
         output: {
-          // The barcode decoder (WebAssembly, for browsers without a native BarcodeDetector,
-          // #92) is one chunk with a name of its own, so the service worker can leave it out
-          // of the precache (pwa.workbox.globIgnores) and it is only fetched when the scanner opens.
-          // Regal (three.js, TresJS, its components; the owner's shelf, #23) likewise: one chunk
-          // named `regal`, only imported by the shelf's async component, left out of the precache.
+          // The barcode decoder (WebAssembly, for browsers without a native BarcodeDetector, #92) is one chunk named for itself, so the service worker leaves it out of the precache (pwa.workbox.globIgnores) and it is only fetched when the scanner opens.
+          // Regal (three.js, TresJS, its components; the owner's shelf, #23) likewise: one chunk named `regal`, only imported by the shelf's async component, left out of the precache.
           codeSplitting: {
             groups: [
               { name: 'zxing', test: /zxing-wasm/ },
@@ -200,8 +168,7 @@ export default defineNuxtConfig({
               // only imported while a job of hers is live, left out of the precache. The app's own client is built with the stub.
               { name: 'realtime', test: /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?@supabase\/(?:realtime-js|phoenix)\//, includeDependenciesRecursively: false },
               // Only what the test names: Regal's modules use the app's Vue and Nuxt, which stay where they are.
-              // Chunks (regal.config.ts): the tiny flat face renderer (`regal-face`, bookFaces/palette/ean13; the book
-              // page's hero flip imports it lazily), the reel's preload maths, the shelf's own (`regal`), then the rest,
+              // Chunks (regal.config.ts): the tiny flat face renderer (`regal-face`, bookFaces/palette/ean13; the book page's hero flip imports it lazily), the reel's preload maths, the shelf's own (`regal`), then the rest,
               // which a friend's reel needs alone (`regal-reel`).
               { name: 'regal-face', test: isRegalFaceModule, includeDependenciesRecursively: false },
               { name: 'regal-preload', test: isRegalPreloadModule, includeDependenciesRecursively: false },
@@ -232,22 +199,14 @@ export default defineNuxtConfig({
       // (app.vue): a page without one is announced by its address.
       title: 'BetterReads',
       meta: [
-        // viewport-fit=cover so the installed app can draw under the notch (and
-        // Chrome on Android edge to edge, behind its gesture bar); screens pad
-        // with env(safe-area-inset-*) through the utilities in main.css.
-        // interactive-widget=resizes-content: Chrome on Android shrinks the page
-        // to what the keyboard leaves, so whatever sits at the bottom (the search
-        // palette, a sheet) stands on the keyboard by itself, the way an Android
-        // app's window resizes. Safari ignores it and lays the keyboard over the
-        // page, which useKeyboardInset follows instead.
+        // viewport-fit=cover so the installed app can draw under the notch (and Chrome on Android edge to edge, behind its gesture bar); screens pad with env(safe-area-inset-*) through the utilities in main.css.
+        // interactive-widget=resizes-content: Chrome on Android shrinks the page to what the keyboard leaves, so whatever sits at the bottom (search palette, sheet) stands on the keyboard by itself, as an Android app's window resizes.
+        // Safari ignores it and lays the keyboard over the page, which useKeyboardInset follows instead.
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
         // Declare both supported colour schemes before rendering, so native controls and the
         // initial canvas follow the device even before CSS loads (docs/DESIGN.md, Themes).
         { name: 'color-scheme', content: 'light dark' },
-        // One per appearance, so the device decides while no theme is chosen;
-        // a chosen theme overwrites both (utils/theme.ts, applyPreference). No
-        // `key`: the head manager tells the two apart by `media` and adopts the
-        // static tags on boot; a key would make it add a second pair.
+        // One per appearance, so the device decides while no theme is chosen; a chosen theme overwrites both (utils/theme.ts, applyPreference). No `key`: the head manager tells the two apart by `media` and adopts the static tags on boot; a key would make it add a second pair.
         { name: 'theme-color', media: '(prefers-color-scheme: light)', content: surface.light },
         { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: surface.dark },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
@@ -287,10 +246,7 @@ export default defineNuxtConfig({
       // The owner's auth user id (NUXT_PUBLIC_SHELF_OWNER_ID): only she sees Your shelf (#23), and only
       // in a build with Regal. Empty: nobody does.
       shelfOwnerId: '',
-      // The Book detail sheet rollout (NUXT_PUBLIC_BOOK_SHEET; app/utils/bookSheet.ts): 'owner' (default)
-      // shows the new sheet only to the member named by shelfOwnerId above (the first production release's
-      // owner gate; everyone else stays on the normal Book page), 'all' enables it for every signed-in member
-      // at the later cutover, and 'off' is a kill switch. One flag; no in-app/local toggle.
+      // The Book detail sheet rollout (NUXT_PUBLIC_BOOK_SHEET; app/utils/bookSheet.ts): 'owner' (default) shows the new sheet only to the member named by shelfOwnerId above (first production release's owner gate; everyone else stays on the normal Book page), 'all' enables it for every signed-in member at the later cutover, 'off' is a kill switch. One flag; no in-app/local toggle.
       bookSheet: process.env.NUXT_PUBLIC_BOOK_SHEET ?? 'owner',
       // The client error log (composables/useErrorLog.ts, NUXT_PUBLIC_ERROR_LOG): a build sends
       // its errors unless 'off'; the dev server prints them and sends only with 'send'.
@@ -333,11 +289,9 @@ export default defineNuxtConfig({
     release,
   },
 
-  // English (the source: every string is a key of i18n/locales/en.json, which a native port maps onto its
-  // string catalogue) and German (de.json, made with the-i18n-kit: docs/i18n/README.md). No URL prefix: one
-  // address per screen. The language is not detected by the module (detectBrowserLanguage is off): the phone's
-  // language or the member's choice is put on it before the first paint by plugins/locale.client.ts
-  // (utils/locale.ts has the rule). Only the active language's messages are downloaded (lazy files).
+  // English (the source: every string is a key of i18n/locales/en.json, which a native port maps onto its string catalogue) and German (de.json, made with the-i18n-kit: docs/i18n/README.md). No URL prefix: one address per screen.
+  // The language is not detected by the module (detectBrowserLanguage is off): the phone's language or the member's choice is put on it before first paint by plugins/locale.client.ts (utils/locale.ts has the rule).
+  // Only the active language's messages are downloaded (lazy files).
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
@@ -346,10 +300,8 @@ export default defineNuxtConfig({
       { code: 'en', language: 'en', file: 'en.json', name: 'English' },
       { code: 'de', language: 'de-DE', file: 'de.json', name: 'Deutsch' },
     ],
-    // The messages are compiled at build (the module's Vite plugin turns en.json into AST), so the
-    // client needs no message compiler: `dropMessageCompiler` leaves it out of the entry (−16 KB raw,
-    // −4 KB brotli; `runtimeOnly` alone moved nothing). A string that is not in en.json could not be
-    // compiled on the device: tests/i18n-runtime-only.test.ts pins what the app's messages need.
+    // The messages are compiled at build (the module's Vite plugin turns en.json into AST), so the client needs no message compiler: `dropMessageCompiler` leaves it out of the entry (−16 KB raw, −4 KB brotli; `runtimeOnly` alone moved nothing).
+    // A string not in en.json could not be compiled on the device: tests/i18n-runtime-only.test.ts pins what the app's messages need.
     bundle: { dropMessageCompiler: true },
   },
 
@@ -357,10 +309,7 @@ export default defineNuxtConfig({
   // app shell is precached and the covers are cached as they are seen (#15).
   // The icons are rendered from design/icons/app/*.svg by scripts/render-icons.mjs.
   pwa: {
-    // `prompt`: a new service worker installs and then waits; the app says so ("New version available",
-    // stores/appUpdate.ts) and activates it when she says "Update now". `autoUpdate` swapped the worker
-    // under the running page and reloaded it unasked — and a page that kept running against files the
-    // release had pruned was exactly the stale-shell silence of #341 (utils/readerChunks.ts).
+    // `prompt`: a new service worker installs and waits; the app says so ("New version available", stores/appUpdate.ts) and activates it on "Update now". `autoUpdate` swapped the worker under the running page and reloaded it unasked — a page running against files the release had pruned was the stale-shell silence of #341 (utils/readerChunks.ts).
     registerType: 'prompt',
     manifest: {
       id: '/',
@@ -371,15 +320,9 @@ export default defineNuxtConfig({
       start_url: '/',
       scope: '/',
       display: 'standalone',
-      // No `orientation`: the installed app turns with the phone (WCAG 1.3.4), the layout is a centred column.
-      // The manifest has no media queries (Chrome on Android doesn't support the
-      // draft's user_preferences), so the splash Android draws while the app
-      // starts takes one colour for everyone: the night room. Android 12+ draws
-      // the app icon on it, and the maskable's own room is that same night
-      // (scripts/render-icons.mjs), so its edge disappears and what is left is
-      // the mark alone; a light splash flashed white on dark phones, and a dark
-      // splash before the light theme reads as the brand, not a glitch. Keep
-      // background_color equal to the maskable's room and to surface.dark.
+      // No `orientation`: the installed app turns with the phone (WCAG 1.3.4), the layout is a centred column. The manifest has no media queries (Chrome on Android doesn't support the draft's user_preferences), so Android's splash takes one colour for everyone: the night room.
+      // Android 12+ draws the app icon on it, and the maskable's own room is that same night (scripts/render-icons.mjs), so its edge disappears and only the mark is left; a light splash flashed white on dark phones, a dark splash before the light theme reads as the brand.
+      // Keep background_color equal to the maskable's room and to surface.dark.
       background_color: surface.dark,
       theme_color: surface.dark,
       icons: [
@@ -389,13 +332,9 @@ export default defineNuxtConfig({
         // Alpha only: the launcher tints it when the member turns themed icons on.
         { src: `/icon-monochrome-512.png?v=${iconVersion}`, sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
       ],
-      // Sharing to BetterReads from another app. A link or text (issue #91: Goodreads, Amazon, a
-      // browser, a bookstore app) opens the app at /share?title=&text=&url= (pages/share.vue),
-      // which finds the Book and goes to its page. EPUB files, one or many (issue #131: from the
-      // download notification or the file manager), are taken in and linked to Books. A manifest
-      // has one share_target and files make it a multipart POST, so the service worker answers
-      // every share (public/sw-share.js): files are kept on the device for the app to take, text
-      // is redirected to the same GET address as before.
+      // Sharing to BetterReads from another app. A link or text (issue #91: Goodreads, Amazon, a browser, a bookstore app) opens at /share?title=&text=&url= (pages/share.vue), which finds the Book and goes to its page.
+      // EPUB files, one or many (issue #131: download notification or file manager), are taken in and linked to Books. A manifest has one share_target and files make it a multipart POST, so the service worker answers every share (public/sw-share.js):
+      // files stay on the device for the app to take, text is redirected to the same GET address as before.
       share_target: {
         action: '/share',
         method: 'POST',
@@ -432,11 +371,8 @@ export default defineNuxtConfig({
         },
       ],
     },
-    // The worker is built by the module's `buildSW` strategy from sw/sw.js (swSrc; the bundle is
-    // emitted as /sw.js). @vite-pwa/nuxt 2 pulls workbox-build 8, which removed the generated
-    // worker's `importScripts` option, so the worker is our own code now: sw/sw.js importScripts
-    // the three feature scripts, sets up the precache, the navigation fallback and the clients
-    // claim, and turns sw/runtime-caching.ts into `registerRoute` calls.
+    // The worker is built by the module's `buildSW` strategy from sw/sw.js (swSrc; emitted as /sw.js). @vite-pwa/nuxt 2 pulls workbox-build 8, which removed the generated worker's `importScripts` option, so the worker is our own code now:
+    // sw/sw.js importScripts the three feature scripts, sets up the precache, navigation fallback and clients claim, and turns sw/runtime-caching.ts into `registerRoute` calls.
     strategies: 'buildSW',
     buildSW: {
       swSrc: 'sw/sw.js',
@@ -447,25 +383,12 @@ export default defineNuxtConfig({
         __REGAL_ENABLED__: REGAL_ENABLED,
         __REGAL_LIBRARY_SRC__: REGAL_LIBRARY_SRC,
       }),
-      // The module's defaults only pick up the build-meta JSON under `nuxt generate`;
-      // the app shell, chunks and fonts have to be listed to be precached. Only
-      // woff2 (the latin subsets main.css imports), never the woff fallbacks;
-      // the icons the manifest names, not the larger ones nothing loads offline.
-      // Only the root HTML is needed offline: controlled app navigations use the worker's shell.
-      // Nuxt still generates the other route HTML files for uncontrolled requests on Pages.
+      // The module's defaults only pick up the build-meta JSON under `nuxt generate`; the app shell, chunks and fonts have to be listed to be precached. Only woff2 (the latin subsets main.css imports), never woff fallbacks; the icons the manifest names, not larger ones nothing loads offline.
+      // Only the root HTML is needed offline: controlled app navigations use the worker's shell. Nuxt still generates the other route HTML files for uncontrolled requests on Pages.
       globPatterns: ['**/*.{js,css,woff2}', 'index.html', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg'],
-      // The icon URLs carry ?v= to make browsers refetch a redrawn icon; the precache holds them without it.
-      // The icon URLs carry ?v=; the worker's precache ignores the parameter (sw/sw.js, precacheAndRoute).
-      // The barcode decoder (a script chunk and a 0.9 MB module) is not part of the app shell: it is
-      // fetched when the scanner first opens, and kept by a runtime cache (sw/runtime-caching.ts).
-      // Nor is Regal (the owner's shelf, #23): its chunk and styles, its fonts and its model are
-      // fetched when the shelf first opens, and kept by the caches below. The reel chunk of a friend's "You both read"
-      // (`regal-reel`, ~285 KB br) is left out of the precache on purpose too, and kept warm across releases only for
-      // members who used it (plugins/regal-reel-warm.client.ts): a precache entry is every member's download at every update.
-      // Nor is the ebook reader (components/reader, foliate-js, the sanitizer: the `reader` chunk and its
-      // styles): the app fetches it ahead for a member who has an ebook (data/reader/prefetch.ts) and the
-      // cache keeps it, so a book opened before opens offline too.
-      // Nor is the real Realtime client (`realtime`, the import job's live feed): it is fetched while a job of hers is live.
+      // The icon URLs carry ?v= to make browsers refetch a redrawn icon; the precache holds them without it (sw/sw.js, precacheAndRoute). The barcode decoder (script chunk and 0.9 MB module) is not app shell: fetched when the scanner first opens, kept by a runtime cache (sw/runtime-caching.ts).
+      // Nor is Regal (owner's shelf, #23): chunk and styles, fonts and model fetched when the shelf first opens, kept by the caches below. The reel chunk of a friend's "You both read" (`regal-reel`, ~285 KB br) is left out on purpose too, kept warm across releases only for members who used it (plugins/regal-reel-warm.client.ts): a precache entry is every member's download at every update.
+      // Nor is the ebook reader (components/reader, foliate-js, sanitizer: the `reader` chunk and styles): fetched ahead for a member with an ebook (data/reader/prefetch.ts) and kept, so a book opened before opens offline too. Nor the real Realtime client (`realtime`, the import job's live feed): fetched while a job of hers is live.
       globIgnores: ['**/_payload.json', '**/200.html', '**/404.html', '**/zxing*.js', '**/zxing_reader*.wasm', '**/_nuxt/sentry.*.js', '**/ebook-reader*.js', '**/ebook-reader*.css', '**/realtime.*.js', '**/comicWorker-*.js', ...comicAssets().globIgnores, ...regalAssets().globIgnores],
     },
     devOptions: { enabled: false },

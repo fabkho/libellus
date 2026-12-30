@@ -1,10 +1,6 @@
 /**
- * The routes the app went through and when (performance time), so a report can
- * name the screen something happened on rather than the one the app is on when
- * it is reported (plugins/vitals.client.ts: a layout shift on the Library is
- * reported as the page goes away, maybe from a Book). Routes by their pattern
- * (`/book/:key`), never a Book's id. Framework-free and small: it runs from the
- * start, while the rest of the vitals code waits until the app is idle.
+ * The routes the app went through and when (performance time), so a report can name the screen something happened on rather than the one the app is on when it is reported (plugins/vitals.client.ts: a layout shift on the Library is reported as the page goes away, maybe from a Book).
+ * Routes by their pattern (`/book/:key`), never a Book's id. Framework-free and small: it runs from the start, while the rest of the vitals code waits until the app is idle.
  */
 
 /** The route patterns the app went through, with when (performance time), to name where a culprit happened. */

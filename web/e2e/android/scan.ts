@@ -1,24 +1,18 @@
 /**
- * Real-device check of the barcode scanner (#92): Chrome on the Android emulator,
- * driven over adb and the Chrome DevTools protocol (docs/TESTING.md). Not part
- * of CI and not a Playwright test.
+ * Real-device check of the barcode scanner (#92): Chrome on Android emulator, adb + Chrome DevTools
+ * protocol (docs/TESTING.md). Not CI or Playwright.
  *
  *   pnpm tsx e2e/android/scan.ts --base http://localhost:3102 --out /tmp/libellus-92 --serial emulator-5554
  *
- * What is real: Chrome's own `BarcodeDetector` (it must report `ean_13`, or the
- * camera button is rightly hidden), the camera permission prompt, `getUserMedia`
- * and the emulator's camera (`hw.camera.back=emulated`: a moving test scene, no
- * barcode in it), real taps. The emulator's camera cannot be pointed at a book,
- * so the barcode comes in two other ways, both through Chrome's real detector:
- *   1. a still image of an EAN-13 (drawn in the page from the bars' encoding)
- *      handed to `BarcodeDetector.detect()` directly: what the detector reads;
- *   2. the scanner's own pipeline fed by a `getUserMedia` stood in for by a
- *      canvas stream that shows that image: the real <video>, the real detector
- *      loop, the haptic tick, the lookup and the navigation to the book page.
- * The camera permission is granted by hand the first time (the script stops and
- * says so, or taps "Allow while visiting the site" with --allow).
+ * Real: Chrome's `BarcodeDetector` (must report `ean_13` or camera button is rightly hidden), camera
+ * permission prompt, `getUserMedia`, emulated back camera (moving test scene, no barcode), real taps.
  *
- * The first run signs a fresh test member up (address on the test domain).
+ * Emulator camera cannot point at a book, so barcode comes two ways through the real detector:
+ * 1. still EAN-13 drawn in page handed to `BarcodeDetector.detect()`; 2. scanner pipeline fed by canvas
+ * `getUserMedia` stream showing that image: real video, detector loop, haptic tick, lookup, Book page.
+ *
+ * Camera permission must be granted by hand first (script stops and says so, or taps "Allow while
+ * visiting the site" with --allow). First run signs a fresh test member up on the test domain.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -31,6 +25,17 @@ import { openLibraryAnswer } from '../../tests/support/openLibrary'
 import { signUpMember } from '../../tests/support/member'
 import { emailCooldown, readMailedCode, stack } from '../../tests/support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
+type BarcodeDetectorLike = {
+  getSupportedFormats(): Promise<string[]>
+  new (options: { formats: string[] }): { detect(source: CanvasImageSource): Promise<{ rawValue: string; format: string }[]> }
+}
+type ScanWindow = Window & { BarcodeDetector: BarcodeDetectorLike; __ticks: number[] }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3102' },
@@ -39,12 +44,12 @@ const { values: args } = parseArgs({
     allow: { type: 'boolean', default: false },
   },
 })
-const OUT = args.out!
+const OUT = need(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
-const adb = (...command: string[]) => execFileSync(ADB, ['-s', args.serial!, ...command], { maxBuffer: 64 * 1024 * 1024 })
+const adb = (...command: string[]) => execFileSync(ADB, ['-s', need(args.serial), ...command], { maxBuffer: 64 * 1024 * 1024 })
 const shell = (command: string) => adb('shell', command).toString()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const ISBN = '9783641264864' // Piranesi, German edition: recorded (tests/fixtures)
@@ -56,7 +61,7 @@ async function screenshot(name: string) {
 
 /** A real finger on an element: the page's origin from one calibration tap (see smoke.ts). */
 async function tapReal(page: Page, testid: string) {
-  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number) as [number, number]
+  const [w, h] = need(shell('wm size').match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number) as [number, number]
   const at = { x: Math.round(w / 2), y: Math.round(h / 2) }
   const seen = page.evaluate(
     () =>
@@ -65,7 +70,7 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: need(event.touches[0]).clientX, y: need(event.touches[0]).clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -115,14 +120,14 @@ const DRAW_EAN13 = `(isbn) => {
 
 async function main() {
   const apiPort = new URL(stack.url).port
-  for (const port of [new URL(args.base!).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(need(args.base)).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
 
   const browser = await chromium.connectOverCDP('http://localhost:9333')
   // Several tabs may be open: the one on screen is the visible one.
   let page: Page | undefined
   for (const candidate of browser.contexts().flatMap((context) => context.pages()))
-    if (candidate.url().startsWith(args.base!) && (await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false))) page = candidate
+    if (candidate.url().startsWith(need(args.base)) && (await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false))) page = candidate
   console.log('tab', page?.url())
   if (!page) throw new Error('No Chrome tab open: open Chrome on the device first.')
   await page.context().addInitScript('window.__name = (fn) => fn')
@@ -142,7 +147,7 @@ async function main() {
   await page.waitForLoadState('networkidle')
   const support = await page.evaluate(async () => ({
     hasDetector: 'BarcodeDetector' in window,
-    formats: 'BarcodeDetector' in window ? await (window as any).BarcodeDetector.getSupportedFormats() : [],
+    formats: 'BarcodeDetector' in window ? await (window as ScanWindow).BarcodeDetector.getSupportedFormats() : [],
     hasCamera: Boolean(navigator.mediaDevices?.getUserMedia),
     vibrate: typeof navigator.vibrate,
     ua: navigator.userAgent,
@@ -152,9 +157,9 @@ async function main() {
   // 2. A still image of the barcode, read by Chrome's detector.
   const read = await page.evaluate(async ({ draw, isbn }) => {
     const canvas = (0, eval)(draw)(isbn)
-    const detector = new (window as any).BarcodeDetector({ formats: ['ean_13'] })
+    const detector = new (window as ScanWindow).BarcodeDetector({ formats: ['ean_13'] })
     const found = await detector.detect(canvas)
-    return found.map((code: any) => ({ rawValue: code.rawValue, format: code.format }))
+    return found.map((code) => ({ rawValue: code.rawValue, format: code.format }))
   }, { draw: DRAW_EAN13, isbn: ISBN })
   console.log('still image read by BarcodeDetector', JSON.stringify(read))
 
@@ -184,7 +189,7 @@ async function main() {
     // The prompt is photographed above. Answering it with a tap is unreliable (its place moves with the
     // toolbar, and a dismissed prompt is remembered: three Backs and Chrome blocks the site), so it is
     // answered over the DevTools protocol, the way a member's "Allow while visiting the site" would.
-    const origin = new URL(args.base!).origin
+    const origin = new URL(need(args.base)).origin
     await (await browser.newBrowserCDPSession()).send('Browser.setPermission', { permission: { name: 'videoCapture' }, setting: 'granted', origin } as never)
     await page.getByTestId('scan.close').click()
     await sleep(500)
@@ -208,7 +213,7 @@ async function main() {
     const canvas = (0, eval)(draw)(isbn)
     const frame = document.createElement('canvas')
     frame.width = 720; frame.height = 540
-    const c = frame.getContext('2d')!
+    const c = need(frame.getContext('2d'))
     const paint = () => {
       c.fillStyle = '#222'; c.fillRect(0, 0, 720, 540)
       const scale = 0.9 * 720 / canvas.width
@@ -216,7 +221,7 @@ async function main() {
     }
     paint(); setInterval(paint, 80)
     const stream = frame.captureStream(15)
-    const ticks: number[] = ((window as any).__ticks = [])
+    const ticks: number[] = ((window as ScanWindow).__ticks = [])
     const vibrate = navigator.vibrate.bind(navigator)
     navigator.vibrate = (p: VibratePattern) => (ticks.push(p as number), vibrate(p))
     navigator.mediaDevices.getUserMedia = async () => stream
@@ -229,7 +234,7 @@ async function main() {
   await page.getByTestId('book.title').waitFor()
   await sleep(800)
   console.log('decoder requests (none: the native reader was used)', JSON.stringify(decoderRequests))
-  console.log('book page', page.url(), await page.getByTestId('book.title').innerText(), 'ticks', JSON.stringify(await page.evaluate(() => (window as any).__ticks)))
+  console.log('book page', page.url(), await page.getByTestId('book.title').innerText(), 'ticks', JSON.stringify(await page.evaluate(() => (window as ScanWindow).__ticks)))
   await screenshot('6-book-page')
   await browser.close()
 }

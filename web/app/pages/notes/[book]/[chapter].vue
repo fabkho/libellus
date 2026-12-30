@@ -1,29 +1,11 @@
 <script setup lang="ts">
-// A chapter of a Book's Notes (docs/plans/book-notes.md parts 2.3, 2.5, 5; docs/parity.md, *Notes, a chapter*, *Notes, visibility*): the buddy read's thread screen, built from the same
-// base components (`UiChatThread`, `UiBubble`, `UiComposer`, one reaction bar a bubble), filled with the notes of one chapter that she may see (stores/notes.ts): optimistic sends that wait
-// in the queue, day separators, runs by author, earlier pages on scrolling up, a quote and a swipe to answer. What a note adds to a buddy read's message is its **audience**:
-// - **marks**: a globe and "Everyone" in the bubble's sender line of a public note (others' and hers), a lock and "Only me" under her private one, nothing for Friends. While the owner's switch for
-//   Everyone is off a public note counts as a friends' note: no globe, and her own says "Everyone · paused" in its action bar.
-// - **the split send button** (`UiComposer` `sendOptions`, @fabkho/ui 0.13): the tab beside send opens the menu Only me · Friends · Everyone (two items without the switch; a reply's wider levels are off, with the reason), the
-//   tab itself shows the chosen audience only as its icon (+ a chevron), the button its glyph and tone, and the words live in the menu and in the accessible names, all before anything is sent, so nothing about it can fold away with the keyboard. A new note starts at the level the device
-//   remembers (Only me or Friends); Everyone is for one note, the button returns to the remembered level after it is sent, and the one quiet line "Visible to all members of BetterReads, with your
-//   name and photo. Just this note." stands over the capsule while it is on Everyone. A reply starts at the narrower of its parent's level and the remembered one and cannot be wider than the note it answers.
-// - **the action bar**: the six reactions, Reply, Copy; on her note **Who can see this** and **Delete**; on another's **Report** (the sheet of the buddy read, to the owner) and **Block {name}**.
-// - **quotes**: the server's word: the author and first words, "A note you can't see" for a note she may not read, "Note removed" for a tombstone, "Voice message", "Photo", "GIF" or "Spoiler" for those notes.
-// - **the rail** (docs/plans/composer-rail.md): the always-present row above the capsule with page-reference chips, Photo, GIF and Spoiler (`components/notes/NotesComposerRail.vue`); the field itself untouched. The new-note composer only; the edit bar has none.
-// - **voice notes** (docs/parity.md, *Notes, a chapter*): the microphone is offered **only at Only me or Friends** (`voiceMaxMs`, gated by the audience: at Everyone it is gone, and the audience row is not
-//   there while the microphone is live, so it cannot be changed under a recording; a recording that reaches `sendVoice` at another audience is never posted, it is dropped with a word). A recording is a
-//   note of its own at that audience, stored in the private bucket first and posted after (the same line, the same offline behaviour as a buddy read's voice message, stores/notes.ts); it is drawn by the
-//   base's `UiVoiceBubble` with the note's level like her text notes. **Nothing is signed or fetched when the thread loads**: the play button's press is taken here first (`voicePress`, capture
-//   phase) and asks the store for a URL of five minutes the first time; one voice at a time (the base's player); leaving the thread silences it. Only the note's viewers see a voice note and hear it.
-// **The veil** (the app's, as in a buddy read): a chapter that is not open to her (her chapter has not reached it and she has not opened it anyway) is not read at all: this page shows the quiet
-// "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her chapter does not move) asks the database for it. A text, photo or GIF note can carry a Spoiler veil, revealed on the device.
-// Read when it opens, when the app comes back to the front and on Refresh: no Realtime (tests/notes-entry.test.ts).
+// A chapter of a Book's Notes (docs/plans/book-notes.md parts 2.3, 2.5, 5; docs/parity.md, *Notes, a chapter*, *Notes, visibility*): the buddy read's thread screen from the same base components (`UiChatThread`, `UiBubble`, `UiComposer`, one reaction bar a bubble), filled with the notes of one chapter she may see (stores/notes.ts): optimistic sends queued, day separators, runs by author, earlier pages on scrolling up, quote and swipe to answer.
+// Audience: a globe and "Everyone" in the sender line of a public note (a public note with the owner's switch off counts as Friends, her own then saying "Everyone · paused" in its action bar), a lock and "Only me" under her private one, nothing for Friends. The split send button (`UiComposer` `sendOptions`, @fabkho/ui 0.13) opens Only me · Friends · Everyone (two items without the switch; a reply's wider levels off with the reason), its tab showing the audience only by icon (+ chevron), the button by glyph and tone, the words in the menu and accessible names, so nothing folds away with the keyboard. A new note starts at the remembered level (Only me or Friends); Everyone is for one note, returning afterwards, with "Visible to all members of BetterReads, with your name and photo. Just this note." over the capsule. A reply starts at the narrower of its parent's level and the remembered one and cannot be wider than the note it answers.
+// Action bar: six reactions, Reply, Copy; on her note **Who can see this** and **Delete**; on another's **Report** and **Block {name}**. Quotes are the server's word ("A note you can't see", "Note removed", "Voice message", "Photo", "GIF", "Spoiler"). Rail (docs/plans/composer-rail.md): the always-present row above the capsule with page-reference chips, Photo, GIF and Spoiler (components/notes/NotesComposerRail.vue), new-note composer only. Voice notes (docs/parity.md, *Notes, a chapter*): the microphone is offered only at Only me or Friends (`voiceMaxMs`, gated by the audience, the audience row not there while it is live; a recording reaching `sendVoice` at another audience is dropped with a word), stored in the private bucket first and posted after (stores/notes.ts), drawn by `UiVoiceBubble` with the note's level; **nothing is signed or fetched on load** — the play press is taken here first (`voicePress`, capture phase) and asks the store for a five-minute URL the first time, one voice at a time, leaving silences it, only the note's viewers hear it. **The veil**: a chapter not open to her is not read at all — the page shows the quiet "hidden" screen with "Show anyway", and only her yes (a peek kept on this device; her chapter does not move) asks the database; a text, photo or GIF note can carry a Spoiler veil revealed on the device. Read when it opens, on return to the front and on Refresh: no Realtime (tests/notes-entry.test.ts).
 import type { BarAction } from '#layers/ui/app/components/ui/ReactionBar.vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { revealThread } from '~/utils/threadReveal'
 import { isRetryableNoteError, NOTE_EMOJI, type NoteQuote } from '~/data/notes'
-import type { ReportReason } from '~/data/buddyReads'
 import { isBookId, isChapterSegment, notesPath } from '~/utils/notesRoute'
 import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
@@ -124,7 +106,7 @@ const screen = useThreadScreen(
   }),
   {
     emojis: NOTE_EMOJI,
-    likeEmoji: NOTE_EMOJI[0]!,
+    likeEmoji: NOTE_EMOJI[0] ?? '',
     canLike: () => true,
     canWrite: () => true,
     quoteWords: () => quoteWords.value,
@@ -140,10 +122,14 @@ const screen = useThreadScreen(
   },
 )
 
-const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, quoteFor, replyChip, retry, discard, react, answer, actionsOf, action, deleteOpen, deleteBusy, deleteError, deleteText, confirmDelete, reportId, reportOpen, report, onPress: voicePress, status, error, showOpen, showAnyway, back, refresh } = screen
+const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, quoteFor, replyChip, retry, discard, react, answer, actionsOf, action, deleteOpen, deleteBusy, deleteError, deleteText, confirmDelete, reportId, reportOpen, onPress: voicePress, status, error, showOpen, showAnyway, back, refresh } = screen
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
-const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!
+const noteOf = (item: { key: string }): NoteItem => {
+  const found = byKey.value.get(item.key)
+  if (!found) throw new Error(`no note ${item.key}`)
+  return found
+}
 
 /** The Spoiler chip's per-draft flag (the rail's toggle): sent with the next note and off again after; the page is one per thread, so a thread change resets it too. */
 const spoiler = ref(false)
@@ -170,7 +156,10 @@ async function photoPicked(event: Event) {
   const file = input.files?.[0] ?? null
   input.value = ''
   if (!file) return
-  const sent = await store.sendPhoto(room.value!.id, chapter.value!.id, file, level.value, {
+  const roomId = room.value?.id
+  const chapterId = chapter.value?.id
+  if (!roomId || !chapterId) return
+  const sent = await store.sendPhoto(roomId, chapterId, file, level.value, {
     replyTo: replyTo.value?.id ?? null,
     quote: quoteOfNote(replyTo.value),
     spoiler: spoiler.value,
@@ -191,7 +180,10 @@ const gifFeeds = computed(() => ({ trending: t('notes.gif.trending'), booktok: t
 async function pickGif(gif: GifItem) {
   if (!gifOpen.value) return
   gifOpen.value = false
-  const sent = await store.sendGif(room.value!.id, chapter.value!.id, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
+  const roomId = room.value?.id
+  const chapterId = chapter.value?.id
+  if (!roomId || !chapterId) return
+  const sent = await store.sendGif(roomId, chapterId, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
     replyTo: replyTo.value?.id ?? null,
     quote: quoteOfNote(replyTo.value),
     spoiler: spoiler.value,
@@ -441,10 +433,7 @@ async function confirmBlock() {
 // the front (this page has no channel): the screen mounts all of it and releases it when the page goes.
 screen.start()
 // What this page asks besides its thread: the Book (its title over the thread) and the Everyone switch.
-// The reveal (docs/MOTION.md, "A chapter's notes"; utils/threadReveal.ts): a thread the store already held is
-// drawn in its first frame, so it is revealed then — one motion for the whole thread, in place, never a
-// per-message cascade (six notes and forty take the same `standard`). A thread that had to be read is left to
-// the motion its own arrival plays, and a reload therefore still shows the skeletons.
+// The reveal (docs/MOTION.md, "A chapter's notes"; utils/threadReveal.ts): a thread the store already held is drawn in its first frame, so it is revealed then — one motion for the whole thread, in place, never a per-message cascade (six notes and forty take the same `standard`). A thread that had to be read is left to the motion its own arrival plays, so a reload still shows the skeletons.
 onMounted(() => {
   if (!screen.revealed.value) return
   const reduced = prefersReducedMotion()
@@ -464,20 +453,64 @@ onMounted(() => {
 
 <template>
   <!-- Not a chapter of this Book's notes (any more): one quiet answer. -->
-  <div v-if="missing" class="relative min-h-dvh" data-testid="notes.thread.missing">
-    <UiTopBar :back-label="t('notes.thread.back')" back-testid="notes.thread.back" @back="back" />
-    <FriendsNote heading :title="t('notes.missingTitle')" :text="t('notes.missingText')">
-      <UiButton tone="secondary" size="md" :to="notesPath(bookId)" data-testid="notes.thread.missingBook">{{ t('notes.toNotes') }}</UiButton>
+  <div
+    v-if="missing"
+    class="relative min-h-dvh"
+    data-testid="notes.thread.missing"
+  >
+    <UiTopBar
+      :back-label="t('notes.thread.back')"
+      back-testid="notes.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="t('notes.missingTitle')"
+      :text="t('notes.missingText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        :to="notesPath(bookId)"
+        data-testid="notes.thread.missingBook"
+      >
+        {{ t('notes.toNotes') }}
+      </UiButton>
     </FriendsNote>
   </div>
 
   <!-- A veiled chapter: nothing of it is read. The number, why, and the one way in. -->
-  <div v-else-if="view?.veiled" class="relative min-h-dvh" data-testid="notes.thread.veiled">
-    <UiTopBar :back-label="t('notes.thread.back')" back-testid="notes.thread.back" @back="back" />
-    <FriendsNote heading :title="isEnd ? t('notes.thread.veiledEnd') : t('notes.thread.veiledTitle', { n: chapter?.position ?? '' })" :text="t('notes.thread.veiledText')">
-      <UiButton tone="secondary" size="md" data-testid="notes.thread.showAnyway" @click="showOpen = true">{{ t('notes.showAnyway.action') }}</UiButton>
+  <div
+    v-else-if="view?.veiled"
+    class="relative min-h-dvh"
+    data-testid="notes.thread.veiled"
+  >
+    <UiTopBar
+      :back-label="t('notes.thread.back')"
+      back-testid="notes.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="isEnd ? t('notes.thread.veiledEnd') : t('notes.thread.veiledTitle', { n: chapter?.position ?? '' })"
+      :text="t('notes.thread.veiledText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="notes.thread.showAnyway"
+        @click="showOpen = true"
+      >
+        {{ t('notes.showAnyway.action') }}
+      </UiButton>
     </FriendsNote>
-    <RoomShowAnyway v-model:open="showOpen" prefix="notes.showAnyway" :number="chapter?.position ?? ''" :end="isEnd" @show="showAnyway" />
+    <RoomShowAnyway
+      v-model:open="showOpen"
+      prefix="notes.showAnyway"
+      :number="chapter?.position ?? ''"
+      :end="isEnd"
+      @show="showAnyway"
+    />
   </div>
 
   <UiChatThread
@@ -500,25 +533,49 @@ onMounted(() => {
     @click.capture="voicePress"
   >
     <template #top>
-      <UiRoundButton class="pointer-events-auto" icon="back" :label="t('notes.thread.back')" data-testid="notes.thread.back" @click="back" />
+      <UiRoundButton
+        class="pointer-events-auto"
+        icon="back"
+        :label="t('notes.thread.back')"
+        data-testid="notes.thread.back"
+        @click="back"
+      />
       <h1
         class="absolute left-1/2 w-max -translate-x-1/2 text-center text-body font-medium wrap-anywhere"
         style="max-width: calc(100% - 2 * (var(--spacing-inset) + var(--size-touch) + var(--spacing-sm)))"
         data-testid="notes.thread.title"
       >
-        {{ title }}<span v-if="book" class="figures block text-caption font-normal text-ink-muted" data-testid="notes.thread.book">{{ book.title }}</span>
+        {{ title }}<span
+          v-if="book"
+          class="figures block text-caption font-normal text-ink-muted"
+          data-testid="notes.thread.book"
+        >{{ book.title }}</span>
       </h1>
-      <UiRoundButton class="pointer-events-auto" icon="repeat" :label="t('notes.thread.refresh')" :disabled="!online" data-testid="notes.thread.refresh" @click="refresh" />
+      <UiRoundButton
+        class="pointer-events-auto"
+        icon="repeat"
+        :label="t('notes.thread.refresh')"
+        :disabled="!online"
+        data-testid="notes.thread.refresh"
+        @click="refresh"
+      />
     </template>
 
     <template #head>
-      <p class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted" data-testid="notes.thread.empty">
+      <p
+        class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted"
+        data-testid="notes.thread.empty"
+      >
         {{ isEnd ? t('notes.thread.emptyEnd') : t('notes.thread.empty', { n: chapter?.position ?? '' }) }}
       </p>
     </template>
 
     <template #message="{ item, signed, endsRun, reacting, placement, highlight, openReactions, closeReactions }">
-      <p v-if="item.kind === 'system'" class="px-md py-xs text-center text-caption text-ink-faint italic" data-testid="notesThread.removed">
+      <p
+        v-if="item.kind === 'system'"
+        class="px-md py-xs text-center text-caption text-ink-faint italic"
+        data-testid="notesThread.removed"
+      >
         {{ noteOf(item).moderated ? t('notes.thread.moderated') : t('notes.thread.removed') }}
       </p>
       <UiBubble
@@ -558,15 +615,31 @@ onMounted(() => {
             :class="item.mine && 'justify-end'"
             data-testid="notesThread.sender"
           >
-            <span v-if="named && sender" data-testid="notesThread.name">{{ sender }}</span>
-            <span v-if="noteOf(item).effectiveVisibility === 'public'" class="inline-flex items-center gap-xxs" data-testid="notesThread.public">
-              <UiIcon name="globe" :size="14" /><span>{{ t('notes.level.public') }}</span>
+            <span
+              v-if="named && sender"
+              data-testid="notesThread.name"
+            >{{ sender }}</span>
+            <span
+              v-if="noteOf(item).effectiveVisibility === 'public'"
+              class="inline-flex items-center gap-xxs"
+              data-testid="notesThread.public"
+            >
+              <UiIcon
+                name="globe"
+                :size="14"
+              /><span>{{ t('notes.level.public') }}</span>
             </span>
           </p>
         </template>
         <!-- A quote with an id is the base's. One without says what it is in the app's words: "A note you can't see" (no name, no jump), or the tombstone's. Both branches live in components/notes/Quote.vue: the body slot below draws the same quote above a note that holds a reference. -->
         <template #quote="{ quote, mine, tap }">
-          <NotesQuote v-if="quote" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />
+          <NotesQuote
+            v-if="quote"
+            :quote="quote"
+            :mine="mine"
+            testid="notesThread"
+            @tap="tap"
+          />
         </template>
         <!-- A page or line reference in a note is a chip (utils/pageRefs.ts, components/notes/PageRef.vue; the owner's direction A of
              docs/prototypes/page-refs/chips.html): the note keeps the body it was written in, and the chip only draws what he typed.
@@ -581,17 +654,33 @@ onMounted(() => {
              invisible/inert wrapper and Show anyway button), and the custom card takes over once it is revealed.
              The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for the message's
              key and whether it is still veiled; everything drawn inside is the slot's own `bodyItem`. -->
-        <template v-if="chipsOf.get(item.key) && !veiledOf(item)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+        <template
+          v-if="chipsOf.get(item.key) && !veiledOf(item)"
+          #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }"
+        >
           <div
             class="relative rounded-lg px-inset py-sm text-body"
             :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
             data-testid="notesThread.bubble"
           >
-            <NotesQuote v-if="bodyQuote" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />
+            <NotesQuote
+              v-if="bodyQuote"
+              :quote="bodyQuote"
+              :mine="bodyItem.mine"
+              testid="notesThread"
+              @tap="tapQuote"
+            />
             <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
             <span class="block break-words whitespace-pre-wrap">
-              <template v-for="segment in chipsOf.get(bodyItem.key) ?? []" :key="segment.start">
-                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />
+              <template
+                v-for="segment in chipsOf.get(bodyItem.key) ?? []"
+                :key="segment.start"
+              >
+                <NotesPageRef
+                  v-if="segment.kind === 'ref'"
+                  :page-ref="segment.ref"
+                  data-testid="notesThread.pageRef"
+                />
                 <template v-else>{{ segment.text }}</template>
               </template>
             </span>
@@ -605,14 +694,35 @@ onMounted(() => {
           v-if="item.delivery === 'failed' || (item.mine && noteOf(item).visibility === 'private') || noteOf(item).editedAt"
           #meta="{ time, showTime }"
         >
-          <time :datetime="item.createdAt" class="px-xs pt-xs text-caption text-ink-faint tabular-nums" :class="showTime ? '' : 'sr-only'">{{ time }}</time>
+          <time
+            :datetime="item.createdAt"
+            class="px-xs pt-xs text-caption text-ink-faint tabular-nums"
+            :class="showTime ? '' : 'sr-only'"
+          >{{ time }}</time>
           <!-- Her note was rewritten (`editedAt`): the caption says so, for anybody who may read it. -->
-          <p v-if="noteOf(item).editedAt" class="px-xs text-caption text-ink-faint" data-testid="notesThread.edited">{{ t('notes.thread.edited') }}</p>
-          <p v-if="item.mine && noteOf(item).visibility === 'private'" class="flex items-center justify-end gap-xxs px-xs pt-xs text-caption text-ink-faint" data-testid="notesThread.private">
-            <UiIcon name="lock" :size="14" /><span>{{ t('notes.level.private') }}</span>
+          <p
+            v-if="noteOf(item).editedAt"
+            class="px-xs text-caption text-ink-faint"
+            data-testid="notesThread.edited"
+          >
+            {{ t('notes.thread.edited') }}
+          </p>
+          <p
+            v-if="item.mine && noteOf(item).visibility === 'private'"
+            class="flex items-center justify-end gap-xxs px-xs pt-xs text-caption text-ink-faint"
+            data-testid="notesThread.private"
+          >
+            <UiIcon
+              name="lock"
+              :size="14"
+            /><span>{{ t('notes.level.private') }}</span>
           </p>
           <template v-if="item.delivery === 'failed'">
-            <p class="max-w-[78%] px-xs pt-xs text-right text-caption text-error" role="status" data-testid="notesThread.failed">
+            <p
+              class="max-w-[78%] px-xs pt-xs text-right text-caption text-error"
+              role="status"
+              data-testid="notesThread.failed"
+            >
               {{ item.error }} {{ item.permanent ? t('notes.thread.notSentFinal') : t('uiText.chat.retryHint') }}
             </p>
             <div class="flex justify-end gap-xs">
@@ -642,8 +752,17 @@ onMounted(() => {
 
     <template #composer>
       <!-- She is rewriting one of her notes: the capsule is that note's field, and the thread's own composer waits behind it. -->
-      <div v-if="editing" class="edit-bar" data-testid="notesThread.edit">
-        <p v-if="editError" class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-error" role="status" data-testid="notesThread.editError">
+      <div
+        v-if="editing"
+        class="edit-bar"
+        data-testid="notesThread.edit"
+      >
+        <p
+          v-if="editError"
+          class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-error"
+          role="status"
+          data-testid="notesThread.editError"
+        >
           {{ t('notes.thread.editFailed') }} {{ t(noteErrorKey(editError)) }}
         </p>
         <UiComposer
@@ -659,7 +778,12 @@ onMounted(() => {
           @dismiss-note="cancelEdit"
         />
         <div class="edit-actions">
-          <button type="button" class="min-h-(--size-touch) px-sm text-caption text-ink-muted" data-testid="notesThread.editCancel" @click="cancelEdit">
+          <button
+            type="button"
+            class="min-h-(--size-touch) px-sm text-caption text-ink-muted"
+            data-testid="notesThread.editCancel"
+            @click="cancelEdit"
+          >
             {{ t('common.cancel') }}
           </button>
           <button
@@ -673,10 +797,26 @@ onMounted(() => {
           </button>
         </div>
       </div>
-      <div v-else ref="composerDock">
+      <div
+        v-else
+        ref="composerDock"
+      >
         <!-- The line over the capsule while the note is on Everyone: it describes the state, it does not nag (no sheet, no dialog). -->
-        <p v-if="level === 'public'" class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-ink-muted" role="status" data-testid="notes.level.notice">{{ t('notes.level.publicNotice') }}</p>
-        <NotesComposerRail v-model:draft="text" v-model:spoiler="spoiler" :gif-open="gifOpen" @photo="pickPhoto" @gif="gifOpen = true" />
+        <p
+          v-if="level === 'public'"
+          class="mx-auto max-w-prose px-xl pb-xs text-center text-footnote text-ink-muted"
+          role="status"
+          data-testid="notes.level.notice"
+        >
+          {{ t('notes.level.publicNotice') }}
+        </p>
+        <NotesComposerRail
+          v-model:draft="text"
+          v-model:spoiler="spoiler"
+          :gif-open="gifOpen"
+          @photo="pickPhoto"
+          @gif="gifOpen = true"
+        />
         <UiComposer
           v-model="text"
           v-model:send-as="sendAs"
@@ -717,7 +857,13 @@ onMounted(() => {
       testid="notes.thread.block"
       @confirm="confirmBlock"
     />
-    <RoomReportSheet v-model:open="reportOpen" prefix="notes.report" :message-id="reportId" :send="reportNote" :error-key="(code) => noteErrorKey(code as NoteErrorCode)" />
+    <RoomReportSheet
+      v-model:open="reportOpen"
+      prefix="notes.report"
+      :message-id="reportId"
+      :send="reportNote"
+      :error-key="(code) => noteErrorKey(code as NoteErrorCode)"
+    />
     <NotesVisibilitySheet
       v-if="room && chapter"
       v-model:open="levelOpen"
@@ -731,7 +877,17 @@ onMounted(() => {
 
   <!-- The rail's chips open these three: the hidden file input behind Photo, the GIF palette (KLIPY through `klipy-gif`), and the
        full-screen viewer a photo or a GIF opens (a photo only once its URL is signed). -->
-  <input ref="photoInput" type="file" :accept="PHOTO_ACCEPT" class="sr-only" tabindex="-1" aria-hidden="true" :aria-label="t('notes.rail.photoLabel')" data-testid="notesThread.photoInput" @change="photoPicked" />
+  <input
+    ref="photoInput"
+    type="file"
+    :accept="PHOTO_ACCEPT"
+    class="sr-only"
+    tabindex="-1"
+    aria-hidden="true"
+    :aria-label="t('notes.rail.photoLabel')"
+    data-testid="notesThread.photoInput"
+    @change="photoPicked"
+  >
   <NotesGifPicker
     v-model:open="gifOpen"
     :dock="composerDock"

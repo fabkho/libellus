@@ -1,22 +1,7 @@
 <script setup lang="ts">
-// Search in the book (#131 phase 2), as the app searches (grown out of the
-// printed page's capsule, or out of the classic bottom bar, the magnifier
-// flying in from its top bar): D's upside-down
-// palette at the bottom, the page behind it blurred and veiled, the query row
-// at the thumb and the places above it — the next one after where you are
-// right by the query, the rest further up, those before you after a "From the
-// beginning" rule. A tap on a place goes there (outlined in the lamp colour)
-// and the palette turns back into the capsule.
-//
-// The palette is the app's (components/shell/SearchOverlay.vue): the same
-// parts and tokens, and the same morph — the palette is laid out at its open
-// size from the first frame, a clip-path grows from the capsule's outline to
-// the palette's, the magnifier flies from the capsule into the query row, the
-// veil and the surface fade in; one Web Animations timeline per direction, so a
-// close takes over from an opening wherever it is (and back). Reduce Motion:
-// a cross-fade in place. SearchOverlay's palette is wired to the catalogue's
-// store and the tab bar's Home and Library, so this is a faithful copy; the
-// two could become one UiPalette later.
+// Book search (#131 phase 2), grown from printed page's capsule or classic bottom bar (magnifier flies from top bar): upside-down palette at bottom, page blurred/veiled, query row at thumb, places in results order around current page ("From the beginning" rule), tap jumps there and palette returns to capsule.
+// Palette matches app's SearchOverlay.vue: same parts/tokens/morph (laid out open size, clip-path from capsule, magnifier flies in, veil/surface fade, one WAAPI timeline per direction so close takes over; Reduce Motion cross-fade).
+// SearchOverlay's palette is wired to catalogue store and tab bar Home/Library, so this is a faithful copy; could later become one UiPalette.
 import { durationToken, easingToken, prefersReducedMotion, timeAt } from '#layers/ui/app/utils/motion'
 import { paletteLift } from '#layers/ui/app/utils/keyboard'
 import { SEARCH_DEBOUNCE_MS } from '~/data/search'
@@ -46,15 +31,8 @@ function close() {
 }
 useBackDismiss(open, close)
 
-// ------------------------------------------------------------ the search
-//
-// One book answers in well under a second, so there is no loading state (a
-// state that shows for a few frames is a flicker, owner's call after round 3).
-// What says "looking" is only the palette's lamp hairline: it starts sweeping
-// along the divider with the first keystroke, keeps going through the typing
-// pause and the search, and fades out once the answer is there. Places on
-// screen dim to 60 % while a newer query is on its way, and its places replace
-// them in place; no glide, no rows rising in.
+// One book answers in well under a second, so no loading state (owner's call after round 3: flicker).
+// Palette's lamp hairline says "looking": sweeps divider from first keystroke, through typing pause and search, fades on answer; places dim to 60 % while newer query runs and are replaced in place (no glide/rows rising).
 
 const query = ref('')
 const hits = ref<SearchHit[]>([])
@@ -115,7 +93,7 @@ watch(query, (q) => {
   // The hairline starts with the keystroke, not when the typing pause is over.
   busy.value = true
   if (hits.value.length || searched.value) outdated.value = true
-  timer = setTimeout(() => search(text), SEARCH_DEBOUNCE_MS)
+  timer = setTimeout(() => { void search(text) }, SEARCH_DEBOUNCE_MS)
 })
 
 /** What the room shows: the idle line until a query has been answered once, then its places (or none). */
@@ -170,7 +148,7 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
   const icon = document.querySelector<HTMLElement>('[data-reader-morph="search"] svg')
   const glyphIcon = glyph.value?.querySelector('svg')
   // Opened without the capsule (from selected words): fade in place.
-  if (!capsule || !icon || !capsule.offsetParent || !body.value || !palette.value || !glyphIcon) {
+  if (!capsule || !icon || !capsule.offsetParent || !body.value || !palette.value || !glyph.value || !glyphIcon) {
     return [
       [veil.value, veilFrames],
       [palette.value, fade(0, 1, 0)],
@@ -245,7 +223,7 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
       glyph.value,
       [
         { transform: `translate(${travel.x}px, ${travel.y}px) scale(${travel.scale})`, color: getComputedStyle(icon).color, offset: 0 },
-        { transform: 'none', color: getComputedStyle(glyph.value!).color, offset: 1 },
+        { transform: 'none', color: getComputedStyle(glyph.value).color, offset: 1 },
       ],
     ],
     ...others.map((el) => [el, fade(1, 0, 0).map((f, i) => (i === 1 ? { ...f, opacity: 0, offset: 0.25 } : f))] as [HTMLElement, Keyframe[]]),
@@ -378,13 +356,35 @@ function pick(hit: SearchHit) {
       data-testid="readerSearch"
       v-on="handlers"
     >
-      <div ref="shade" class="pointer-events-none absolute inset-0 rounded-xl shadow-palette" aria-hidden="true" />
-      <div ref="body" class="relative flex flex-col overflow-hidden rounded-xl">
-        <div ref="plate" class="absolute inset-0 rounded-xl bg-surface-raised edge" aria-hidden="true" />
+      <div
+        ref="shade"
+        class="pointer-events-none absolute inset-0 rounded-xl shadow-palette"
+        aria-hidden="true"
+      />
+      <div
+        ref="body"
+        class="relative flex flex-col overflow-hidden rounded-xl"
+      >
+        <div
+          ref="plate"
+          class="absolute inset-0 rounded-xl bg-surface-raised edge"
+          aria-hidden="true"
+        />
 
-        <div ref="results" class="relative flex flex-col justify-end">
-          <div class="relative flex min-h-0 flex-col" aria-live="polite" data-testid="readerSearch.results">
-            <p v-if="state === 'idle'" class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="readerSearch.idle">
+        <div
+          ref="results"
+          class="relative flex flex-col justify-end"
+        >
+          <div
+            class="relative flex min-h-0 flex-col"
+            aria-live="polite"
+            data-testid="readerSearch.results"
+          >
+            <p
+              v-if="state === 'idle'"
+              class="px-lg py-lg text-center text-caption text-ink-faint"
+              data-testid="readerSearch.idle"
+            >
               {{ t('reader.find.idle') }}
             </p>
 
@@ -396,7 +396,10 @@ function pick(hit: SearchHit) {
               :aria-busy="outdated"
               data-no-swipe
             >
-              <li v-for="(hit, i) in ordered.ahead" :key="`a${i}${hit.cfi}`">
+              <li
+                v-for="(hit, i) in ordered.ahead"
+                :key="`a${i}${hit.cfi}`"
+              >
                 <button
                   type="button"
                   class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
@@ -407,37 +410,80 @@ function pick(hit: SearchHit) {
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
-              <li v-if="ordered.behind.length" class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs" aria-hidden="true">
+              <li
+                v-if="ordered.behind.length"
+                class="eyebrow flex items-center gap-sm px-md pt-sm pb-xs"
+                aria-hidden="true"
+              >
                 <span class="h-(--stroke-hairline) flex-1 bg-hairline" />{{ t('reader.find.fromStart') }}<span class="h-(--stroke-hairline) flex-1 bg-hairline" />
               </li>
-              <li v-for="(hit, i) in ordered.behind" :key="`b${i}${hit.cfi}`">
-                <button type="button" class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong" data-testid="readerSearch.hit" @click="pick(hit)">
+              <li
+                v-for="(hit, i) in ordered.behind"
+                :key="`b${i}${hit.cfi}`"
+              >
+                <button
+                  type="button"
+                  class="hit block w-full px-md py-ms text-left hover:bg-fill active:bg-fill-strong"
+                  data-testid="readerSearch.hit"
+                  @click="pick(hit)"
+                >
                   <span class="eyebrow block">{{ hit.chapter }}</span>
                   <span class="excerpt book-title mt-xxs block text-subhead text-ink-muted">{{ hit.pre }}<mark>{{ hit.match }}</mark>{{ hit.post }}</span>
                 </button>
               </li>
               <!-- Last in a reversed list: the far end, padded below the fade. -->
-              <li class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint" data-testid="readerSearch.count">
+              <li
+                class="figures px-md pt-xxl pb-xs text-center text-meta text-ink-faint"
+                data-testid="readerSearch.count"
+              >
                 {{ t(searching ? 'reader.find.countSoFar' : 'reader.find.count', { count: hits.length }, hits.length) }}
               </li>
             </ol>
 
-            <div v-else-if="state === 'none'" class="px-ml pt-ml pb-md transition-opacity duration-(--duration-standard) ease-standard" :class="outdated && 'opacity-60'" data-testid="readerSearch.none">
-              <p class="text-callout font-medium">{{ t('reader.find.none') }}</p>
-              <p class="mt-xs text-subhead text-ink-muted">{{ t('reader.find.noneDetail', { query: searched }) }}</p>
-              <p class="mt-md text-subhead text-ink-faint">{{ t('reader.find.noneHint') }}</p>
+            <div
+              v-else-if="state === 'none'"
+              class="px-ml pt-ml pb-md transition-opacity duration-(--duration-standard) ease-standard"
+              :class="outdated && 'opacity-60'"
+              data-testid="readerSearch.none"
+            >
+              <p class="text-callout font-medium">
+                {{ t('reader.find.none') }}
+              </p>
+              <p class="mt-xs text-subhead text-ink-muted">
+                {{ t('reader.find.noneDetail', { query: searched }) }}
+              </p>
+              <p class="mt-md text-subhead text-ink-faint">
+                {{ t('reader.find.noneHint') }}
+              </p>
             </div>
           </div>
           <!-- Looking (from the first keystroke until the answer is in): the lamp hairline sweeps above the query. -->
           <Transition name="sweep">
-            <span v-if="busy" class="sweep" aria-hidden="true" data-testid="readerSearch.sweep" />
+            <span
+              v-if="busy"
+              class="sweep"
+              aria-hidden="true"
+              data-testid="readerSearch.sweep"
+            />
           </Transition>
-          <div class="h-(--stroke-hairline) shrink-0 bg-hairline" aria-hidden="true" />
+          <div
+            class="h-(--stroke-hairline) shrink-0 bg-hairline"
+            aria-hidden="true"
+          />
         </div>
 
         <div class="relative flex h-(--size-query) shrink-0 items-center gap-sm pr-inset pl-md">
-          <span ref="glyph" class="glyph flex shrink-0 text-accent"><UiIcon name="search" :size="19" /></span>
-          <div ref="field" class="flex min-w-0 flex-1 items-center gap-sm">
+          <span
+            ref="glyph"
+            class="glyph flex shrink-0 text-accent"
+          ><UiIcon
+            name="search"
+            :size="19"
+          /></span>
+          <div
+            ref="field"
+            class="flex min-w-0 flex-1 items-center gap-sm"
+          >
             <input
               ref="input"
               v-model="query"
@@ -453,7 +499,7 @@ function pick(hit: SearchHit) {
               class="min-w-0 flex-1 bg-transparent text-callout text-ink caret-accent outline-none placeholder:text-ink-faint [&::-webkit-search-cancel-button]:hidden"
               data-testid="readerSearch.query"
               @keydown.enter.prevent="(outdated = hits.length > 0), search(query.trim())"
-            />
+            >
             <button
               v-if="query"
               type="button"
@@ -463,12 +509,28 @@ function pick(hit: SearchHit) {
               @pointerdown.prevent
               @click="query = ''"
             >
-              <UiIcon name="close" :size="13" bold />
+              <UiIcon
+                name="close"
+                :size="13"
+                bold
+              />
             </button>
           </div>
-          <div ref="trail" class="flex shrink-0 items-center gap-sm">
-            <span class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
-            <button type="button" class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted" data-testid="readerSearch.cancel" @pointerdown.prevent @click="close">
+          <div
+            ref="trail"
+            class="flex shrink-0 items-center gap-sm"
+          >
+            <span
+              class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted"
+              data-testid="readerSearch.cancel"
+              @pointerdown.prevent
+              @click="close"
+            >
               {{ t('common.cancel') }}
             </button>
           </div>

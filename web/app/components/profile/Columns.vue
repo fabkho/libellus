@@ -1,18 +1,6 @@
 <script setup lang="ts">
-// A small column chart (issue #78): books per month of a year, or per year.
-// One column per value, its count over it, its label under it; the `lit`
-// column (this month, this year) in the lamp colour, the others ink, quiet.
-// A column with books is a button (a month opens its books, a year its
-// review); an empty one is a dot on the line. The chart is always the same
-// height, whatever the counts: switching years only moves the bars, never
-// what is under the chart.
-//
-// While the reading record loads (`columns` null) the chart stands at its
-// height with `placeholders` quiet bars in the loading wave, each rising and
-// falling a little after the one before it, and the labels' line kept empty
-// (only the bars stand in); when the counts come, every bar grows from where
-// the wave left it to its own height (docs/MOTION.md, Loading), and the
-// counts and labels arrive over them.
+// A small column chart (issue #78): books per month of a year, or per year — one column per value with its count over it and label under it, the `lit` column (this month, this year) in the lamp colour, the others quiet ink; a column with books is a button (a month opens its books, a year its review), an empty one a dot on the line.
+// Always the same height whatever the counts, so switching years only moves the bars, never what is under the chart. While the reading record loads (`columns` null) it stands at that height with `placeholders` quiet bars in the loading wave, the labels' line kept empty; when counts come every bar grows from where the wave left it to its own height, counts and labels arriving over them (docs/MOTION.md, Loading).
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 const props = withDefaults(
@@ -72,11 +60,23 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="flex items-stretch gap-xs" :data-testid="testid">
+  <div
+    ref="root"
+    class="flex items-stretch gap-xs"
+    :data-testid="testid"
+  >
     <template v-if="!columns">
-      <span v-for="i in placeholders" :key="i" class="flex min-w-0 flex-1 flex-col items-center gap-xs py-xxs" aria-hidden="true">
+      <span
+        v-for="i in placeholders"
+        :key="i"
+        class="flex min-w-0 flex-1 flex-col items-center gap-xs py-xxs"
+        aria-hidden="true"
+      >
         <span class="track w-full">
-          <span class="bar waving" :style="{ '--wave': ((i - 1) / placeholders) * 0.8 }" />
+          <span
+            class="bar waving"
+            :style="{ '--wave': ((i - 1) / placeholders) * 0.8 }"
+          />
         </span>
         <span class="label" />
       </span>
@@ -97,15 +97,28 @@ watch(
         @click="!still && $emit('pick', column.key)"
       >
         <!-- A fixed track: the count rides on top of its bar inside it. -->
-        <span class="track w-full" :style="{ '--h': barScale(column.count) }">
-          <span class="count figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]">{{ column.count ? count(column.count) : '' }}</span>
-          <span class="bar" :class="{ lit: column.key === lit, none: !column.count }" />
+        <span
+          class="track w-full"
+          :style="{ '--h': barScale(column.count) }"
+        >
+          <span
+            class="count figures text-meta"
+            :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-muted', { arrive: arriving }]"
+          >{{ column.count ? count(column.count) : '' }}</span>
+          <span
+            class="bar"
+            :class="{ lit: column.key === lit, none: !column.count }"
+          />
         </span>
         <!-- A space between the count and the label: drawn with nothing between them (the bar holds no text) they
              read as one word ("138" for one book in week 38), which the column's name cannot contain. A flex item
              of white space alone is not rendered, so the column stays as it is. -->
         {{ ' ' }}
-        <span class="figures text-meta" :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-faint', { arrive: arriving }]" aria-hidden="true">{{ column.label }}</span>
+        <span
+          class="figures text-meta"
+          :class="[column.key === lit ? 'text-accent-ink' : 'text-ink-faint', { arrive: arriving }]"
+          aria-hidden="true"
+        >{{ column.label }}</span>
       </component>
     </template>
   </div>

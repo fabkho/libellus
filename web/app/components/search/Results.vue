@@ -1,23 +1,6 @@
 <script setup lang="ts">
-// What the search palette shows above its query (the overlay's default slot):
-// one list, best match at the bottom next to the query, the weaker ones
-// climbing away from the thumb and fading out at the top. Where a result
-// comes from is never shown (owner decision on #6): one field, one list that
-// fills as the sources answer, and one quiet loading state until the first
-// answer brings something.
-//
-// States: idle (nothing typed yet) · loading (no results yet) · results
-// (dimmed while a newer query is on its way) · no results · failed (no source
-// could answer). Offline the member's own Library answers instead (#15), and
-// one quiet line says so where the hint would be.
-// Her own Books the query is about come first, as a small group "In your
-// Library" next to the query (#131, `search.own`), at once and before any
-// source answers; the results the sources found follow without them. Opened by
-// Find book (`search.linking`), a tap picks a result for the ebook file
-// instead of opening its page (`pick`). Opened by a Collection's + (`search.target`), the + of a row
-// puts that Book on the Collection (one already on it shows a check) and the palette stays open for the
-// next one; the lines that would hint at searching name the Collection, and say that a Book new to the
-// Library goes onto Want to read.
+// What the search palette shows above its query (the overlay's default slot): one list, best match at the bottom next to the query, weaker results climbing away and fading at the top. Source is never shown (owner decision #6): one field, one list filling as sources answer, one quiet loading state until the first answer. States: idle, loading, results (dimmed while a newer query is pending), no results, failed (no source answered); offline the member's own Library answers (#15) with a quiet line where the hint would be.
+// Her own Books the query is about come first as a small group "In your Library" next to the query (#131, `search.own`), at once and before any source answers; source results follow without them. Find book (`search.linking`) makes a tap pick a result for the ebook file (`pick`) instead of opening its page. A Collection's + (`search.target`) makes a row's + add the Book (already on it shows a check) and keeps the palette open for the next; hints name the Collection and say a Book new to the Library goes onto Want to read.
 import { parseIsbn } from '~/data/books'
 import { useEbooksStore } from '~/stores/ebooks'
 import { useLibraryStore } from '~/stores/library'
@@ -25,7 +8,7 @@ import { useCollectionsStore } from '~/stores/collections'
 import { useManualStore } from '~/stores/manual'
 import { useSearchStore, type SearchHit } from '~/stores/search'
 import { OWN_GROUP_INITIAL, ownGroupShown, SEARCH_DEBOUNCE_MS } from '~/data/search'
-import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { durationToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -51,7 +34,7 @@ function pick(hit: SearchHit) {
 }
 
 /** Her entries as the group shows them (read when search opened). */
-const ownEntries = () => search.own.map((hit) => hit.entry!)
+const ownEntries = () => search.own.flatMap((hit) => (hit.entry ? [hit.entry] : []))
 
 // Aimed at a Collection (its + opened search): the Books already on it, and the adds on their way.
 const targetName = computed(() => search.target?.name ?? null)
@@ -129,11 +112,7 @@ const state = computed(() => {
   return 'none'
 })
 
-// Between loading and results (or back) the palette changes height, and it
-// grows from the query upwards: the room glides to its new height over
-// `standard` instead of jumping, the loading state fading out where it stood
-// and the first rows rising in over it (docs/MOTION.md, Search loading). With
-// Reduce Motion the height just changes.
+// Between loading and results the palette changes height and grows from the query upwards: the room glides to its new height over `standard` while the loading state fades out and the first rows rise in (docs/MOTION.md, Search loading); with Reduce Motion the height just changes.
 /**
  * How long a search waits before it shows a loading state at all: the typing
  * pause before a query goes out plus `quick`, so an answer that comes straight
@@ -183,14 +162,25 @@ watch(
 
 <template>
   <!-- Fills the palette's room, its content at the bottom (usePaletteRoom.ts): an answer never moves what is on screen. -->
-  <div class="relative flex min-h-0 flex-1 flex-col justify-end" aria-live="polite" data-room>
-    <p v-if="state === 'idle'" class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="search.empty">
+  <div
+    class="relative flex min-h-0 flex-1 flex-col justify-end"
+    aria-live="polite"
+    data-room
+  >
+    <p
+      v-if="state === 'idle'"
+      class="px-lg py-lg text-center text-caption text-ink-faint"
+      data-testid="search.empty"
+    >
       {{ targetName ? t('search.emptyTarget', { name: targetName }) : t('search.empty') }}
     </p>
 
     <!-- Leaves over the results arriving where it stood (see .loading-leave-active). -->
     <Transition name="loading">
-      <SearchLoading v-if="state === 'loading'" :style="{ '--loading-wait': `${loadingWait}ms` }" />
+      <SearchLoading
+        v-if="state === 'loading'"
+        :style="{ '--loading-wait': `${loadingWait}ms` }"
+      />
     </Transition>
 
     <ol
@@ -207,13 +197,17 @@ watch(
         Her own Books first ("In your Library"), nearest the query: in a reversed list the group is
         the first item, its best match at its bottom and its label at its top, over the other results.
       -->
-      <li v-if="search.own.length" class="own" data-testid="search.own">
+      <li
+        v-if="search.own.length"
+        class="own"
+        data-testid="search.own"
+      >
         <div class="flex flex-col-reverse">
           <SearchResultRow
             v-for="(hit, index) in shownOwn"
             :key="hit.key"
-            :hit="hit"
             :ref="nearby.observe"
+            :hit="hit"
             :data-near-key="hit.key"
             :linking="search.linking"
             :target="targetName"
@@ -234,9 +228,17 @@ watch(
             data-testid="search.ownAll"
             @click="allOwn = true"
           >
-            {{ t('search.showAll', { count: search.own.length }) }}<UiIcon name="down" :size="13" />
+            {{ t('search.showAll', { count: search.own.length }) }}<UiIcon
+              name="down"
+              :size="13"
+            />
           </button>
-          <h3 class="eyebrow px-md pt-ms pb-xxs" data-testid="search.ownLabel">{{ t('search.inLibrary') }}</h3>
+          <h3
+            class="eyebrow px-md pt-ms pb-xxs"
+            data-testid="search.ownLabel"
+          >
+            {{ t('search.inLibrary') }}
+          </h3>
         </div>
       </li>
       <li
@@ -262,39 +264,100 @@ watch(
         Last in a reversed list: at its far end, above the weakest match. The list fades out over its
         first `xl` (see .list), so a line here starts below the fade, not under it.
       -->
-      <li v-if="search.fromLibrary" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.offline">
+      <li
+        v-if="search.fromLibrary"
+        class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint"
+        data-testid="search.offline"
+      >
         {{ t('search.offlineNote') }}
       </li>
-      <li v-else-if="targetName" class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint" data-testid="search.targetNote">
+      <li
+        v-else-if="targetName"
+        class="px-md pt-xxl pb-xs text-center text-footnote text-ink-faint"
+        data-testid="search.targetNote"
+      >
         {{ t('search.targetNote', { name: targetName }) }}
       </li>
-      <li v-else-if="!isbnQuery" class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint" data-testid="search.hint">
-        <UiIcon name="book" :size="20" />
+      <li
+        v-else-if="!isbnQuery"
+        class="edition-hint flex flex-col items-center gap-sm px-lg text-center text-caption text-ink-faint"
+        data-testid="search.hint"
+      >
+        <UiIcon
+          name="book"
+          :size="20"
+        />
         <p>{{ t('search.hint') }}</p>
       </li>
     </ol>
-    <p v-if="addError" class="px-md py-xs text-center text-caption text-error" role="alert" data-testid="search.addError">
+    <p
+      v-if="addError"
+      class="px-md py-xs text-center text-caption text-error"
+      role="alert"
+      data-testid="search.addError"
+    >
       {{ t(`collections.error.${addError}`) }}
     </p>
 
-    <div v-else-if="state === 'none' && search.fromLibrary" class="px-ml pt-ml pb-md" data-testid="search.noResults">
-      <p class="text-callout font-medium">{{ t('search.noResultsTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.offlineNoResults', { query: search.answered }) }}</p>
-      <p class="mt-md text-footnote text-ink-faint" data-testid="search.offline">{{ t('search.offlineNote') }}</p>
+    <div
+      v-else-if="state === 'none' && search.fromLibrary"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.noResults"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.noResultsTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.offlineNoResults', { query: search.answered }) }}
+      </p>
+      <p
+        class="mt-md text-footnote text-ink-faint"
+        data-testid="search.offline"
+      >
+        {{ t('search.offlineNote') }}
+      </p>
     </div>
 
-    <div v-else-if="state === 'none'" class="px-ml pt-ml pb-md" data-testid="search.noResults">
-      <p class="text-callout font-medium">{{ t('search.noResultsTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.noResults', { query: search.answered }) }}</p>
-      <p class="mt-md text-subhead text-ink-faint">{{ t('search.noResultsHint') }}</p>
-      <UiButton tone="quiet" block class="mt-ml" :offline="!online" data-testid="search.addManually" @click="manual.open(search.answered)">
-        <UiIcon name="pencil" :size="17" />{{ t('search.addManually') }}
+    <div
+      v-else-if="state === 'none'"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.noResults"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.noResultsTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.noResults', { query: search.answered }) }}
+      </p>
+      <p class="mt-md text-subhead text-ink-faint">
+        {{ t('search.noResultsHint') }}
+      </p>
+      <UiButton
+        tone="quiet"
+        block
+        class="mt-ml"
+        :offline="!online"
+        data-testid="search.addManually"
+        @click="manual.open(search.answered)"
+      >
+        <UiIcon
+          name="pencil"
+          :size="17"
+        />{{ t('search.addManually') }}
       </UiButton>
     </div>
 
-    <div v-else-if="state === 'failed'" class="px-ml pt-ml pb-md" data-testid="search.failed">
-      <p class="text-callout font-medium">{{ t('search.failedTitle') }}</p>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('search.failed') }}</p>
+    <div
+      v-else-if="state === 'failed'"
+      class="px-ml pt-ml pb-md"
+      data-testid="search.failed"
+    >
+      <p class="text-callout font-medium">
+        {{ t('search.failedTitle') }}
+      </p>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('search.failed') }}
+      </p>
     </div>
   </div>
 </template>

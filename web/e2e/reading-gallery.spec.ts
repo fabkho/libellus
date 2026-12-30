@@ -1,10 +1,14 @@
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { catalogueEdition } from '../tests/support/buddy'
-import en from '../i18n/locales/en.json' with { type: 'json' }
 import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { signedIn, signedInAsOwner } from './support'
+
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
 
 test('the owner can update and undo the selected read, then switch to Depth and wrap around', async ({ page }) => {
   test.slow()
@@ -14,7 +18,7 @@ test('the owner can update and undo the selected read, then switch to Depth and 
   const ids: string[] = []
   try {
     for (const [i, title] of ['Orchard', 'Moonrise', 'Paper Moon and the Sea of Stars'].entries()) {
-      const entry = (await library.addToLibrary(catalogueEdition(title), { status: 'reading', startedOn: addDays(isoDay(), -i) })).data!
+      const entry = defined((await library.addToLibrary(catalogueEdition(title), { status: 'reading', startedOn: addDays(isoDay(), -i) })).data)
       ids.push(entry.id)
       expect((await library.updateProgress(entry.id, { page: 30 * (i + 1) })).error).toBeNull()
     }

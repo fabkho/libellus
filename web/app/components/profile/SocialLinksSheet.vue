@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// Profile links (WP-22; the Settings Share group's Profile links row, components/profile/Sharing.vue): her profiles on other
-// platforms, one field per platform (Goodreads, Reado, YouTube, Instagram, TikTok). She types a handle or pastes
-// the platform's own profile link; only the handle is kept (utils/socialLinks.ts reads it, the database checks it
-// again), never a free address, and the app builds every outgoing link itself. A field that is not a handle of
-// its platform is refused under the field, in words that say what that platform takes. Emptying a field, or its
-// ✕, removes the link. Who sees them is a segmented choice: Followers (the default), Everyone, Only me, with one
-// line under it saying what the chosen one means. Save at the top right writes all of it (stores/profileLinks.ts)
-// and is disabled offline, where it says "Offline". Hers to change alone; others see them as she allows
-// (components/friends/MemberHero.vue).
+// Profile links (WP-22; Settings Share group's row, components/profile/Sharing.vue): one field per platform (Goodreads, Reado, YouTube, Instagram, TikTok); she types a handle or pastes a profile link, only the handle is kept (utils/socialLinks.ts reads it, the database checks it again), never a free address, and the app builds outgoing links. Unrecognised handles are refused under the field in that platform's words; emptying a field or its ✕ removes it. Visibility choice is Followers (default), Everyone, Only me with a line explaining it; Save writes all (stores/profileLinks.ts) and is disabled offline saying "Offline"; hers to change alone, others see what she allows (components/friends/MemberHero.vue).
 import { draftsToLinks, type ProfileLinkDrafts } from '~/data/profileLinks'
 import { useProfileLinksStore } from '~/stores/profileLinks'
 import { DEFAULT_LINK_VISIBILITY, LINK_VISIBILITIES, SOCIAL_PLATFORMS, cleanSocialHandle, type LinkVisibility, type SocialPlatform } from '~/utils/socialLinks'
@@ -86,28 +78,39 @@ const baseId = useId()
     :action-disabled="links.saving || !changed || !online"
     @action="save()"
   >
-    <form novalidate class="flex flex-col gap-lg pt-xs pb-lg" @submit.prevent="save()">
-      <p class="text-footnote text-ink-faint">{{ t('socialLinks.intro') }}</p>
+    <form
+      novalidate
+      class="flex flex-col gap-lg pt-xs pb-lg"
+      @submit.prevent="save()"
+    >
+      <p class="text-footnote text-ink-faint">
+        {{ t('socialLinks.intro') }}
+      </p>
 
-      <div v-for="spec in SOCIAL_PLATFORMS" :key="spec.id" class="flex items-end gap-xs" :data-testid="`socialLinks.${spec.id}.item`">
+      <div
+        v-for="spec in SOCIAL_PLATFORMS"
+        :key="spec.id"
+        class="flex items-end gap-xs"
+        :data-testid="`socialLinks.${spec.id}.item`"
+      >
         <div class="min-w-0 flex-1">
-        <UiField
-          :id="`${baseId}-${spec.id}`"
-          v-model="drafts[spec.id]"
-          :label="spec.name"
-          :error="problems[spec.id] ? t(`socialLinks.invalid.${spec.id}`) : null"
-          :error-testid="`socialLinks.${spec.id}.error`"
-          type="text"
-          :inputmode="spec.inputmode === 'url' ? 'url' : 'text'"
-          autocapitalize="off"
-          autocorrect="off"
-          autocomplete="off"
-          spellcheck="false"
-          :maxlength="spec.maxlength"
-          :placeholder="t('socialLinks.placeholder', { prefix: spec.prefix, example: spec.example })"
-          :data-testid="`socialLinks.${spec.id}`"
-          @update:model-value="problems[spec.id] = false"
-        />
+          <UiField
+            :id="`${baseId}-${spec.id}`"
+            v-model="drafts[spec.id]"
+            :label="spec.name"
+            :error="problems[spec.id] ? t(`socialLinks.invalid.${spec.id}`) : null"
+            :error-testid="`socialLinks.${spec.id}.error`"
+            type="text"
+            :inputmode="spec.inputmode === 'url' ? 'url' : 'text'"
+            autocapitalize="off"
+            autocorrect="off"
+            autocomplete="off"
+            spellcheck="false"
+            :maxlength="spec.maxlength"
+            :placeholder="t('socialLinks.placeholder', { prefix: spec.prefix, example: spec.example })"
+            :data-testid="`socialLinks.${spec.id}`"
+            @update:model-value="problems[spec.id] = false"
+          />
         </div>
         <button
           v-if="drafts[spec.id]"
@@ -118,17 +121,38 @@ const baseId = useId()
           :data-testid="`socialLinks.${spec.id}.remove`"
           @click="clear(spec.id)"
         >
-          <UiIcon name="close" :size="18" />
+          <UiIcon
+            name="close"
+            :size="18"
+          />
         </button>
       </div>
 
       <div class="flex flex-col gap-sm">
         <span class="eyebrow">{{ t('socialLinks.visibility.label') }}</span>
-        <UiSegmented v-model="visibility" :options="options" :label="t('socialLinks.visibility.label')" testid="socialLinks.visibility" />
-        <p class="text-footnote text-ink-faint" aria-live="polite" data-testid="socialLinks.visibilityHint">{{ t(`socialLinks.visibility.hint.${visibility}`) }}</p>
+        <UiSegmented
+          v-model="visibility"
+          :options="options"
+          :label="t('socialLinks.visibility.label')"
+          testid="socialLinks.visibility"
+        />
+        <p
+          class="text-footnote text-ink-faint"
+          aria-live="polite"
+          data-testid="socialLinks.visibilityHint"
+        >
+          {{ t(`socialLinks.visibility.hint.${visibility}`) }}
+        </p>
       </div>
 
-      <p v-if="saveError" class="text-footnote text-error" role="alert" data-testid="socialLinks.error">{{ saveError }}</p>
+      <p
+        v-if="saveError"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="socialLinks.error"
+      >
+        {{ saveError }}
+      </p>
     </form>
   </UiSheet>
 </template>

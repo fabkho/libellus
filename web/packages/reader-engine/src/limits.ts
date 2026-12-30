@@ -58,7 +58,7 @@ export const MAX_METADATA_STRING_LENGTH = 512
 export const MAX_METADATA_ARRAY_LENGTH = 16
 export const MAX_MANIFEST_BYTES = 256 * 1024
 
-export interface ReaderLimits {
+export type ReaderLimits = {
   workerSliceBytes: number
   maxFileBytes: number
   stagingHeadroomBytes: number
@@ -112,7 +112,7 @@ export const PROVISIONAL_LIMITS: Readonly<ReaderLimits> = Object.freeze({
 /** Merge partial overrides over the provisional defaults without mutating them. */
 export function resolveReaderLimits(overrides: Partial<ReaderLimits> = {}): ReaderLimits {
   const resolved: ReaderLimits = { ...PROVISIONAL_LIMITS }
-  for (const key of Object.keys(resolved) as Array<keyof ReaderLimits>) {
+  for (const key of Object.keys(resolved) as (keyof ReaderLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0) throw new RangeError(`invalid reader limit: ${key}`)
@@ -133,7 +133,7 @@ export function stagingHeadroomBytes(quotaBytes: number, limits: ReaderLimits = 
   return Math.max(limits.stagingHeadroomBytes, lowQuotaFloor)
 }
 
-export interface StagingAdmissionInput {
+export type StagingAdmissionInput = {
   fileBytes: number
   /** Size of the copy being replaced; counted until the retire transaction commits (S1). */
   oldCopyBytes?: number
@@ -141,7 +141,7 @@ export interface StagingAdmissionInput {
   usageBytes?: number
 }
 
-export interface StagingAdmissionResult {
+export type StagingAdmissionResult = {
   admitted: boolean
   freeBytes: number
   requiredBytes: number

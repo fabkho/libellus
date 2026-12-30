@@ -36,15 +36,15 @@ function fakeNotes(over: Partial<NotesThreadStore> = {}) {
     threads: {} as NotesThreadStore['threads'],
     loadPage: spy<[string], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
     openThread: spy<[string, string], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
-    closeThread: spy<[string, string], void>(undefined),
+    closeThread: spy<[string, string], undefined>(undefined),
     refresh: spy<[string, string | null], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
     loadOlder: spy<[string, string], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
-    peek: spy<[string, string], void>(undefined),
+    peek: spy<[string, string], undefined>(undefined),
     previewOf: spy<[string | null], string | null>(null),
     send: spy<[string, string, string, string, { replyTo: string | null; quote: unknown }], Promise<{ ok: boolean; error?: NoteErrorCode }>>(Promise.resolve({ ok: true })),
     sendVoice: spy<[string, string, PreparedVoice, { replyTo: string | null; quote: unknown }], Promise<{ ok: boolean; error?: NoteErrorCode }>>(Promise.resolve({ ok: true })),
     retry: spy<[string, string, string], Promise<void>>(Promise.resolve()),
-    discard: spy<[string, string, string], void>(undefined),
+    discard: spy<[string, string, string], undefined>(undefined),
     react: spy<[string, string, string, string], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
     deleteNote: spy<[string, string, string], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
     report: spy<[string, string, string | null], Promise<NoteErrorCode | null>>(Promise.resolve(null)),
@@ -79,15 +79,15 @@ function fakeBuddy(over: Partial<BuddyThreadStore> = {}) {
     messagesOf: spy<[string, string | null], unknown[]>([]),
     load: spy<[string], Promise<BuddyErrorCode | null>>(Promise.resolve(null)),
     openThread: spy<[string, string | null], Promise<BuddyErrorCode | null>>(Promise.resolve(null)),
-    closeThread: spy<[string, string | null], void>(undefined),
+    closeThread: spy<[string, string | null], undefined>(undefined),
     loadOlder: spy<[string, string | null], Promise<BuddyErrorCode | null>>(Promise.resolve(null)),
-    peek: spy<[string], void>(undefined),
+    peek: spy<[string], undefined>(undefined),
     retain: vi.fn(async () => () => void releases.push(1)),
     previewOf: spy<[string | null], string | null>(null),
     send: spy<[string, string | null, string, { replyTo: string | null }], Promise<{ ok: boolean; error?: BuddyErrorCode }>>(Promise.resolve({ ok: true })),
     sendVoice: spy<[string, string | null, PreparedVoice, { replyTo: string | null }], Promise<{ ok: boolean; error?: BuddyErrorCode }>>(Promise.resolve({ ok: true })),
     retry: spy<[string, string | null, string], Promise<void>>(Promise.resolve()),
-    discard: spy<[string, string | null, string], void>(undefined),
+    discard: spy<[string, string | null, string], undefined>(undefined),
     react: spy<[string, string | null, string, string], Promise<BuddyErrorCode | null>>(Promise.resolve(null)),
     deleteMessage: spy<[string, string | null, string], Promise<BuddyErrorCode | null>>(Promise.resolve(null)),
     report: spy<[string, string, string | null], Promise<{ error: BuddyErrorCode | null }>>(Promise.resolve({ error: null })),
@@ -113,7 +113,7 @@ function fakeBuddy(over: Partial<BuddyThreadStore> = {}) {
   return { store, deps, adapter: buddyThreadAdapter(deps), section, releases }
 }
 
-const call = <T>(calls: T[]) => calls.at(-1)!
+const call = <T>(calls: T[]) => need(calls.at(-1))
 
 describe('the Notes adapter', () => {
   it('addresses every call to its own room and chapter, never to a Section it was not given', async () => {
@@ -252,3 +252,8 @@ describe('the buddy read adapter', () => {
     expect(computed(() => adapter.nameOf('nobody')).value).toBeNull()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -1,26 +1,20 @@
 /**
- * The R2 bridge between Regal's row selection API (R1, fabkho/regal f159dea)
- * and Libellus' owner-gated Book detail sheet (N1, `composables/useBookDetail.ts`).
+ * The R2 bridge between Regal's row selection API (R1, fabkho/regal f159dea) and Libellus'
+ * owner-gated Book detail sheet (N1, `composables/useBookDetail.ts`).
  *
- * Plain data and structural types only: no Three, no TresJS and no Regal
- * layer import, so this module and the default sheet stay out of the Regal chunks and
- * the adapter can be unit-tested without the private layer. The shapes below
- * mirror R1's `app/utils/row/selection.ts` contract (`RowSelection`, its
- * measure snapshot and invalidation reasons); a Regal build passes them through
- * `shelf/Row.vue` unchanged.
+ * Plain data/structural types only: no Three, TresJS or Regal layer import, so this and the default
+ * sheet stay out of Regal chunks and tests need no private layer. Shapes mirror R1's
+ * `app/utils/row/selection.ts` (`RowSelection`, measure snapshot, invalidation reasons); a Regal build
+ * passes them through `shelf/Row.vue` unchanged.
  *
- * The delegate runs synchronously before Regal's own pick, breakout, history or
- * focus. It only consumes an activation for a verified Book target from the
- * row's own authorized source (`MemberShelfBookSheet.targets`) and only while
- * the N1 controller would really open the sheet (owner rollout, phone width,
- * not a standalone Book page). Anything else returns false, keeping Regal's
- * legacy row behaviour for non-owners, wide screens, inaccessible items and
- * rows that did not opt in.
+ * Delegate runs synchronously before Regal's pick/breakout/history/focus, consuming an activation only
+ * for a verified Book target from the row's authorized source (`MemberShelfBookSheet.targets`) and
+ * only while N1 would open (owner rollout, phone width, not standalone Book page); else returns false
+ * and Regal's legacy row behaviour stays (non-owners, wide screens, inaccessible items, non-opt-in rows).
  *
- * A held selection is captured with its measure snapshot before hiding the
- * mesh and freezing the row; the handle travels on `BookOpen.shelf` (the typed
- * contract M1/M2 build on). Release is idempotent and happens when the sheet
- * closes, when opening falls back/ignores, on invalidation, and on unmount.
+ * A held selection captures its measure snapshot before hiding the mesh/freezing the row; handle
+ * travels on `BookOpen.shelf` (typed contract M1/M2). Release is idempotent: on sheet close, fallback/
+ * ignore, invalidation and unmount.
  */
 import type { MemberShelfBookSheet } from '~/data/memberShelf'
 import { parseBookTarget } from './bookSheet'
@@ -33,7 +27,7 @@ export type ShelfRowInvalidation = 'context-lost' | 'removed' | 'source-changed'
 export type ShelfRowUnavailableReason = 'no-webgl' | 'error' | 'context-lost'
 
 /** A box in viewport CSS px (getBoundingClientRect origin, page scroll included). */
-export interface ShelfRowRect {
+export type ShelfRowRect = {
   left: number
   top: number
   width: number
@@ -49,7 +43,7 @@ export type ShelfRowFace = 'front' | 'back' | 'spine' | 'fore' | 'head' | 'tail'
 export type ShelfRowCorners = Record<ShelfRowFace, [ShelfRowPoint, ShelfRowPoint, ShelfRowPoint, ShelfRowPoint]>
 
 /** The camera's view offset when broken out (null in the card). */
-export interface ShelfRowViewOffset {
+export type ShelfRowViewOffset = {
   fullWidth: number
   fullHeight: number
   x: number
@@ -59,7 +53,7 @@ export interface ShelfRowViewOffset {
 }
 
 /** Plain-data projection of the actual row mesh at measure time; stale after any invalidation. */
-export interface ShelfRowSelectionMeasure {
+export type ShelfRowSelectionMeasure = {
   bookId: string
   face: 'front' | 'back'
   rect: ShelfRowRect
@@ -90,7 +84,7 @@ export interface ShelfRowSelectionMeasure {
 }
 
 /** The activation Regal hands its delegate (R1 `RowSelection`, structurally). */
-export interface ShelfRowSelection {
+export type ShelfRowSelection = {
   id: string
   /** The row Book's own visible fields (Regal hands its Library Book through unchanged); never private data. */
   book: {
@@ -127,7 +121,7 @@ export type ShelfRowSelectionDelegate = (selection: ShelfRowSelection) => boolea
  * plain-data contract (M1/M2), never a Three object or a Regal selection leak.
  * `initial` is the snapshot taken before hold; `measure()` is the live reading.
  */
-export interface ShelfRowBookHandle {
+export type ShelfRowBookHandle = {
   readonly kind: 'shelf-row'
   readonly bookId: string
   readonly origin: MemberShelfBookSheet['origin']
@@ -141,26 +135,26 @@ export interface ShelfRowBookHandle {
   readonly onInvalidate: (listener: (reason: ShelfRowInvalidation) => void) => () => void
 }
 
-export interface ShelfRowBookHostContext {
+export type ShelfRowBookHostContext = {
   origin: MemberShelfBookSheet['origin']
   trigger: HTMLElement | null
   shelf?: ShelfRowBookHandle
 }
 
 /** The subset of the N1 Book detail controller the row bridge calls. */
-export interface ShelfRowBookHost {
+export type ShelfRowBookHost = {
   canOpen: (to: string) => boolean
   openBook: (to: string, context: ShelfRowBookHostContext) => Promise<unknown>
 }
 
-export interface ShelfRowBridgeOptions {
+export type ShelfRowBridgeOptions = {
   /** The row's explicit opt-in configuration; null/undefined leaves Regal's default activation untouched. */
   sheet: () => MemberShelfBookSheet | null | undefined
   /** The shell's Book detail controller (`useBookDetail()`), or null outside the signed-in shell. */
   controller: () => ShelfRowBookHost | null
 }
 
-export interface ShelfRowBridge {
+export type ShelfRowBridge = {
   selection: ShelfRowSelectionDelegate
   /** The currently held handle, or null. */
   held: () => ShelfRowBookHandle | null

@@ -48,7 +48,7 @@ function book(title: string, author: string, isbn13: string | null = null): Book
 async function shelve(member: TestMember, books: BookSnapshot[]): Promise<LibraryEntry[]> {
   const library = createLibrary(member.client)
   const entries: LibraryEntry[] = []
-  for (const snapshot of books) entries.push((await library.addToLibrary(snapshot, { status: 'want_to_read' })).data!)
+  for (const snapshot of books) entries.push(need((await library.addToLibrary(snapshot, { status: 'want_to_read' })).data))
   return entries
 }
 
@@ -89,7 +89,7 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
   const member = await signedIn(page)
   const [moby] = await shelve(member, [book('Moby-Dick', 'Herman Melville')])
 
-  await openBook(page, moby!)
+  await openBook(page, need(moby))
   await expect(page.getByTestId('book.ebook')).toHaveCount(0)
   await openOptions(page)
   await expect(page.getByTestId('bookOptions.ebookRow')).toContainText(en.bookOptions.addEbook)
@@ -100,11 +100,11 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
 
   // The Library's row carries the quiet mark.
   await goto(page, '/library')
-  const row = page.getByTestId('library.entry').filter({ hasText: moby!.book.title })
+  const row = page.getByTestId('library.entry').filter({ hasText: need(moby).book.title })
   await expect(row.getByTestId('library.ebookMark')).toBeVisible()
 
   // Unlink, behind its question: the copy goes, the Book stays.
-  await openBook(page, moby!)
+  await openBook(page, need(moby))
   await openOptions(page)
   await page.getByTestId('bookOptions.unlinkEbook').click()
   await expect(page.getByTestId('unlinkEbook')).toContainText('pg2701.epub')
@@ -123,3 +123,8 @@ test('Add ebook links a picked EPUB to the Book; the Library marks it; Unlink de
   await expect(page).toHaveURL(/\/sign-in$/)
   expect(await copies(page)).toEqual([])
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -36,7 +36,7 @@ export const COMIC_MANIFEST_MARKER = '__LIBELLUS_COMIC_MANIFEST__'
 
 export type ComicAssetKind = 'code' | 'worker' | 'style' | 'cmap' | 'font' | 'icc' | 'wasm'
 
-export interface ComicAssetFile {
+export type ComicAssetFile = {
   /** Same-origin absolute path, e.g. `/_nuxt/comic-pdf.AbCd1234.js` or `/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap`. */
   readonly path: string
   readonly group: ComicAssetGroupId
@@ -50,7 +50,7 @@ export interface ComicAssetFile {
   readonly sha256?: string
 }
 
-export interface ComicAssetGroup {
+export type ComicAssetGroup = {
   readonly id: ComicAssetGroupId
   /** Build/helper revision key: cache names are per group and revision. */
   readonly revision: string
@@ -60,7 +60,7 @@ export interface ComicAssetGroup {
   readonly bytes: number
 }
 
-export interface ComicAssetsManifest {
+export type ComicAssetsManifest = {
   readonly version: 1
   readonly buildId: string
   readonly pdfHelperRevision: string
@@ -175,7 +175,7 @@ export function comicAssetLocations(format: ComicFormat, origin: string, current
 
 export function comicGroupForModule(id: string | null | undefined): ComicAssetGroupId | null {
   if (!id) return null
-  const clean = id.split('?', 1)[0]!.replaceAll('\\', '/')
+  const clean = (id.split('?', 1)[0] ?? '').replaceAll('\\', '/')
   if (/\/packages\/reader-engine\/src\/formats\/pdf(?:\/|$)/.test(clean)) return 'pdf'
   if (/\/(?:node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?)?pdfjs-dist\//.test(clean)) return 'pdf'
   if (/\/app\/(?:components\/)?comics\//.test(clean)) return 'shared'
@@ -188,7 +188,7 @@ export function comicGroupForModule(id: string | null | undefined): ComicAssetGr
 /** Comic implementation modules (not the tiny pure contracts/geometry/limits root). */
 export function isComicImplementationModule(id: string | null | undefined): boolean {
   if (!id) return false
-  const clean = id.split('?', 1)[0]!.replaceAll('\\', '/')
+  const clean = (id.split('?', 1)[0] ?? '').replaceAll('\\', '/')
   return /\/packages\/reader-engine\/src\/formats\//.test(clean) ||
     /\/(?:node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?)?pdfjs-dist\//.test(clean) ||
     /\/app\/(?:components\/)?comics\//.test(clean) ||
@@ -223,13 +223,13 @@ export function comicAssets() {
   }
 }
 
-export interface ComicRuntimeRouteOptions {
+export type ComicRuntimeRouteOptions = {
   cacheName: string
   expiration: { maxEntries: number; maxAgeSeconds: number; purgeOnQuotaError: boolean }
   comic: true
 }
 
-export interface ComicRuntimeRoute {
+export type ComicRuntimeRoute = {
   urlPattern: (context: { url: URL; request?: Request }) => boolean
   handler: 'CacheFirst'
   options: ComicRuntimeRouteOptions
@@ -300,7 +300,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string | null> {
 
 function htmlLikeBytes(bytes: Uint8Array): boolean {
   let start = 0
-  while (start < bytes.length && bytes[start]! <= 0x20) start++
+  while (start < bytes.length && (bytes[start] ?? 0) <= 0x20) start++
   return bytes[start] === 0x3c // '<'
 }
 
@@ -335,13 +335,13 @@ export async function verifyComicAssetResponse(
   if (!bytes.length) return false
   if (file && file.bytes > 0 && bytes.length !== file.bytes) return false
   const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? ''
-  const first = bytes[0]!
+  const first = bytes[0] ?? 0
   if (ext === 'js' || ext === 'css') {
     if (htmlLikeBytes(bytes)) return false
   } else if (ext === 'wasm') {
     if (!(bytes.length >= 4 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d)) return false
   } else if (ext === 'ttf') {
-    const magic = first << 24 | bytes[1]! << 16 | bytes[2]! << 8 | bytes[3]!
+    const magic = (first << 24) | ((bytes[1] ?? 0) << 16) | ((bytes[2] ?? 0) << 8) | (bytes[3] ?? 0)
     if (!(magic === 0x00010000 || magic === 0x4f54544f || magic === 0x74727565)) return false
   } else if (ext === 'pfb' || ext === 'bcmap' || ext === 'icc') {
     // Binary helpers start with control/high bytes (bcmap 0x02, pfb 0x01, icc size 0x00); an HTML/text 200 starts '<' or printable ASCII.

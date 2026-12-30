@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// A member's avatar, from the card the social answers carry (data/socialShapes.ts, MemberCard): the
-// initials of her name in the ring (a card without a name: the first letter of "A reader"), and
-// her photo over them once there is one. The one place that draws another member's avatar: the
-// feed's rows, the batch fan, People and a member's page all come here, so the photo (U7) arrives
-// in all of them at once. Drawing only, like UiAvatar; the link or button around it carries the label.
+// Member avatar from MemberCard (data/socialShapes.ts): initials in the ring (card without a name: first letter of "A reader"), photo over them once present.
+// One place drawing another member's avatar (feed rows, batch fan, People, member page); drawing only like UiAvatar; surrounding link/button carries the label.
 import type { MemberCard } from '~/data/socialShapes'
 import { useMemberPhotosStore } from '~/stores/memberPhotos'
 
@@ -22,5 +19,9 @@ const initials = computed(() => {
 
 <template>
   <!-- `data-member-avatar`: the avatar that flies into her page's hero (plugins/author-transition.client.ts). -->
-  <UiAvatar :initials="initials" :photo="photo" data-member-avatar />
+  <UiAvatar
+    :initials="initials"
+    :photo="photo"
+    data-member-avatar
+  />
 </template>

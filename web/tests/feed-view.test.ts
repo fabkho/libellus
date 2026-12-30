@@ -13,6 +13,11 @@ import {
   withoutMember,
 } from '@/utils/feedView'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * What the feed page and Home's friends decide before they draw (social v1, U5): the day's words, which
  * empty state, how a refresh joins the pages already loaded, the verbs, the copy's time.
@@ -114,7 +119,7 @@ describe('a refresh and the pages already loaded', () => {
 
   it('an entry that went (hidden, switched off) within the fresh page goes', () => {
     const first = page('a', FEED_PAGE, 200)
-    const gone = first[3]!
+    const gone = defined(first[3])
     const fresh = [...first.filter((e) => e !== gone), entry('z', 200 - FEED_PAGE)]
     const merged = mergeFirstPage(first, fresh)
     expect(merged.some((e) => e.id === gone.id)).toBe(false)
@@ -126,7 +131,7 @@ describe('a refresh and the pages already loaded', () => {
 
   it('an older page is added after the ones she has, without any she already has', () => {
     const have = page('a', 3, 100)
-    const next = [have[2]!, entry('b0', 50)]
+    const next = [defined(have[2]), entry('b0', 50)]
     expect(appendPage(have, next).map((e) => e.id)).toEqual(['a0', 'a1', 'a2', 'b0'])
   })
 })
@@ -201,7 +206,7 @@ describe('a review that follows its finish', () => {
     book: book(bookId),
     review: kind === 'finished' || kind === 'reviewed' ? 'Quiet and strange.' : null,
   })
-  const day = (entries: FeedEntry[]) => feedDays(withoutDoubledReviews(entries), (at) => at.slice(0, 10))[0]!.rows
+  const day = (entries: FeedEntry[]) => defined(feedDays(withoutDoubledReviews(entries), (at) => at.slice(0, 10))[0]).rows
 
   it('shows one row when both the finish and the review are loaded', () => {
     const rows = day([of('r', 20, 'reviewed', 'home'), of('f', 10, 'finished', 'home')])

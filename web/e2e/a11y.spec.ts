@@ -12,16 +12,8 @@ import { endFromBook, expectAccessible, goto, openProfile, openSettings, recorde
 import { seedFeatureIntroSeen } from './support/feature-intro'
 
 /**
- * Accessibility (docs/ACCESSIBILITY.md): axe-core over the screens and sheets of the critical paths
- * (the way in, Home and the search, a Book with Start, Update progress, Finish and Add, the Library,
- * the Profile and Settings), in the dark room and in the light one (`expectAccessible` scans both; the design's own
- * room is dark, so a test starts there), on a phone (412 × 915, the Pixel the Android checks use). The ebook
- * reader, in its three rooms, is scanned in e2e/reader.spec.ts (it needs Chromium). A serious or critical violation fails the flow; the
- * moderate and minor ones are printed, not failed (the DevTools' Nuxt a11y tab
- * shows them while developing). The scan is `expectAccessible` (e2e/support.ts);
- * a violation that is known and cannot be fixed here goes in its ALLOWED with the
- * reason, never by turning a rule off for a whole screen. The public reading page, its Book cards
- * and the waitlist form are scanned in e2e/reading-page.spec.ts.
+ * Accessibility (docs/ACCESSIBILITY.md): axe-core over the screens and sheets of the critical paths (the way in, Home and the search, a Book with Start, Update progress, Finish and Add, the Library, the Profile and Settings), in the dark room and in the light one (`expectAccessible` scans both; the design's own room is dark, so a test starts there), on a phone (412 × 915, the Pixel the Android checks use).
+ * The ebook reader, in its three rooms, is scanned in e2e/reader.spec.ts (it needs Chromium). A serious or critical violation fails the flow; the moderate and minor ones are printed, not failed (the DevTools' Nuxt a11y tab shows them while developing). The scan is `expectAccessible` (e2e/support.ts); a violation that is known and cannot be fixed here goes in its ALLOWED with the reason, never by turning a rule off for a whole screen. The public reading page, its Book cards and the waitlist form are scanned in e2e/reading-page.spec.ts.
  */
 
 function book(title: string, author: string, pages: number | null): BookSnapshot {
@@ -64,12 +56,12 @@ async function linkedAuthor(name: string, books: { book: { id: string; title: st
       `insert into public.works (openlibrary_key, title, first_year, kind, editions, fetched_at) values ($1, $2, 1966, 'novel', $3::jsonb, now()) returning id`,
       [key('W'), title, JSON.stringify(edition)],
     )
-    await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [w!.id, author!.id])
-    if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, w!.id])
+    await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [must(w).id, must(author).id])
+    if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, must(w).id])
   }
   for (const entry of books) {
     await work(entry.book.title, entry.book.id)
-    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [entry.book.id, author!.id])
+    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [entry.book.id, must(author).id])
   }
   for (const title of more) await work(runTitle(title))
 }
@@ -78,7 +70,7 @@ async function linkedAuthor(name: string, books: { book: { id: string; title: st
 async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   const library = createLibrary(client)
   const add = async (snapshot: BookSnapshot, reads: [string, string, number | null, ('finished' | 'abandoned')?][]) => {
-    const entry = (await library.addToLibrary(snapshot)).data!
+    const entry = must((await library.addToLibrary(snapshot)).data)
     for (const [started, ended, rating, outcome = 'finished'] of reads) {
       await sql('insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating) values ($1, $2, $3, $4, $5)', [
         entry.id,
@@ -108,7 +100,7 @@ async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   const eden = await add(book('East of Eden', 'John Steinbeck', 608), [])
   await library.startReading(eden.id, addDays(isoDay(), -2))
   const [read] = await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1', [eden.id])
-  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [read!.id, isoDay()])
+  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [must(read).id, isoDay()])
   await page.reload()
   await expect(page.getByTestId('home.title')).toBeVisible()
 }
@@ -242,26 +234,26 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await untilStill(page)
 
     // The page's own read is held until the scans are done: the page is what it is while it waits.
-    let release = () => {}
+    let release = () => undefined
     const held = new Promise<void>((resolve) => (release = resolve))
     await page.route(/\/rest\/v1\//, async (route) => {
       await held
-      await route.continue().catch(() => {})
+      await route.continue().catch(() => undefined)
     })
     // From Home: the card's title, cover and series are the hero; authors, the action and the description wait.
     await page.getByTestId('home.nextLink').first().click()
-    await expect(page.getByTestId('book.title')).toHaveText(next!.next)
+    await expect(page.getByTestId('book.title')).toHaveText(must(next).next)
     await expect(page.getByTestId('book.actionsLoading')).toBeVisible()
     await expect(page.getByTestId('book.loadingStatus')).toHaveText('Loading the book…')
     await expectAccessible(page, 'a Book opening from its card')
 
     // Opened cold: nothing known of it, the page's shape in placeholders.
-    await page.goto(`/book/isbn-${next!.isbn13}`)
+    await page.goto(`/book/isbn-${must(next).isbn13}`)
     await expect(page.getByTestId('book.loading')).toBeVisible()
     await expect(page.getByTestId('book.actionsLoading')).toBeVisible()
     await expectAccessible(page, 'a Book opened cold, still loading')
     release()
-    await expect(page.getByTestId('book.title')).toHaveText(next!.next)
+    await expect(page.getByTestId('book.title')).toHaveText(must(next).next)
     await expect(page.getByTestId('book.add')).toBeVisible()
   })
 
@@ -338,7 +330,7 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     // Her own finish, liked by Ida (Home's likes row, and the likers sheet).
     await createLibrary(anna.client).addToLibrary(book('The Dispossessed', 'Ursula K. Le Guin', 387), { status: 'finished', startedOn: addDays(today, -6), endedOn: addDays(today, -1), rating: 20, review: 'Walls, and what is behind them.' })
     const [read] = await sql<{ id: string }>(`select s.id from public.reading_sessions s join public.library_entries e on e.id = s.entry_id where e.member_id = $1`, [anna.id])
-    expect((await ida.client.rpc('like', { p_session: read!.id })).error).toBeNull()
+    expect((await ida.client.rpc('like', { p_session: must(read).id })).error).toBeNull()
     // Settled, whatever the settle window is now (the social flow sets it to zero while it runs): shown to Anna at once.
     await sql(`update public.activity set visible_at = now() - interval '1 second' where member_id = any($1)`, [[ida.id, cleo.id, anna.id]])
     expect((await ben.client.rpc('set_private', { p_private: true })).error).toBeNull()
@@ -419,7 +411,7 @@ test.describe('accessibility, readers', { tag: '@full' }, () => {
       openLibraryWorkKey: work,
     })
     const today = isoDay()
-    const mine = (await createLibrary(anna.client).addToLibrary(edition('Piranesi'), { status: 'want_to_read' })).data!
+    const mine = must((await createLibrary(anna.client).addToLibrary(edition('Piranesi'), { status: 'want_to_read' })).data)
     // Six readers she follows: a finished read with a review (a spoiler one among them), a plain finish, one reading, one wanting.
     const states = [
       { status: 'finished', review: 'A house of tides and statues.', spoilers: true },
@@ -552,7 +544,7 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await shelveBook(friend, snapshot, 'reading')
     await befriend(member, friend)
     const room = await makeChapters(member, bookId, 12)
-    const chapterOf = (n: number) => room.chapters.find((c) => c.position === n)!.id
+    const chapterOf = (n: number) => must(room.chapters.find((c) => c.position === n)).id
     await notesOf(member).setChapter(room.id, 3)
     await writeNote(friend, room, chapterOf(3), 'A friend’s note for the scan', 'friends')
     await writeNote(member, room, chapterOf(3), 'Only mine, for the scan', 'private')
@@ -592,7 +584,7 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await page.getByTestId('notesThread.input').fill('a word')
     await expect(page.getByTestId('notesThread.send')).toHaveAttribute('aria-label', `${en.uiText.chat.composer.send} · ${en.notes.level.friends}`)
     for (const control of [tab, page.getByTestId('notesThread.send')]) {
-      const box = (await control.boundingBox())!
+      const box = must((await control.boundingBox()))
       expect(box.height).toBeGreaterThanOrEqual(40)
       expect(box.width).toBeGreaterThanOrEqual(40)
     }
@@ -634,3 +626,8 @@ test.describe('accessibility, notes', { tag: '@full' }, () => {
     await expectAccessible(page, 'the Book page with its Notes section and the pair it sits in')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

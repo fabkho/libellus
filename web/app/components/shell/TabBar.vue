@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// D's tab bar: a small floating capsule of icons (Home, Library, Friends while it is on, Search), the content running
-// on underneath with nothing behind it (no fade, no scroll edge: the capsule's
-// own glass, edge and shadow set it apart). Home, Library and Friends are pages;
-// Search is not — it opens the search palette over the page you are on
-// (stores/search.ts), and the capsule itself turns into that palette
-// (docs/MOTION.md, Search morph): while it does, this bar stays where it is
-// under the veil and the overlay flies its own Search icon, so this one hides;
-// once the palette is open it has taken the bar's place (useSearchChrome).
-// The current tab is full ink with a lamp-coloured dot; the others recede.
-// Labels are for assistive tech (and the tests). `data-morph` marks what the
-// overlay measures to start from, and the tabs it keeps out of the Search
-// icon's way.
-//
-// On a page long enough to be worth it the bar slides away while the member
-// reads down and comes back on a short scroll up, at the top and at the end of
-// the page; a page only a little longer than the screen keeps it (useHideOnScroll,
-// docs/MOTION.md, Tab bar away). Never while search, a
-// sheet or a field is in play, with Reduce Motion on, nor once focus is in the
-// bar (a screen reader or keyboard reaching it brings it back): search opening
-// snaps it back to its place first, without a transition, so the morph always
-// grows out of the capsule where it rests.
+// D's floating tab bar: glass capsule of icons (Home, Library, Friends when on, Search) over content with no backing; Home/Library/Friends are pages, Search opens palette over current page (stores/search.ts) and capsule morphs into it (docs/MOTION.md "Search morph"; bar hides under veil while overlay flies its icon, then palette takes its place, useSearchChrome).
+// Current tab full ink + lamp dot; labels for AT/tests; `data-morph` marks overlay measurement anchors and tabs kept out of Search icon's way.
+// Slides away scrolling down and returns on short scroll up/top/end when page is long enough (useHideOnScroll; docs/MOTION.md "Tab bar away"); never during search/sheet/field, Reduce Motion, or focus in bar (search opening snaps it back first without transition).
 import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSearchStore } from '~/stores/search'
 import { TABS, type Tab } from '~/utils/friendsTab'
@@ -34,12 +16,10 @@ const modal = useModalShown()
 
 const { hidden: scrolledAway, reveal } = useHideOnScroll(() => !search.isOpen && chrome.value === 'tabs' && !modal.value)
 /**
- * Whether the bar is out of the way, and whether it belongs where it is at once (`utils/tabBar.ts`). A
- * screen that fills the room (`immersive`: Your shelf, a Book's chapter of Notes, a buddy read's thread)
- * draws it away from its first frame instead of sliding it away over the new page's own first frames: entered
- * from a tab, the bar left across the thread's composer for the length of `exit` — a flash of the old chrome
- * over the new screen — while the same screen entered from a reload showed nothing of the kind
- * (docs/MOTION.md, "Tab bar away").
+ * Whether the bar is out of the way, and whether it belongs where it is at once (`utils/tabBar.ts`).
+ * Immersive screens (Your shelf, a Book's chapter of Notes, a buddy read's thread) draw it away from
+ * the first frame instead of sliding it across the thread's composer (a flash of old chrome) when
+ * entered from a tab; reloaded screens showed none of it (docs/MOTION.md, "Tab bar away").
  */
 const bar = computed(() =>
   barOnScreen({ immersive: Boolean(route.meta.immersive), scrolledAway: scrolledAway.value, searchOpen: search.isOpen, morphing: chrome.value !== 'tabs' }),
@@ -50,10 +30,8 @@ const bar = computed(() =>
 const friendsTab = useFriendsTabStore()
 const shown = (tab: Tab) => friendsTab.tabs.some((visible) => visible.key === tab.key)
 
-// The Friends tab's slot keeps its place in the row; turning it off lands the capsule narrower and
-// the tabs beside it inward. The capsule's surface is laid out at that narrower width at once and
-// scaled from the old width about its centre, so the width moves by a transform (standard) and the
-// rest box stays the capsule's own (glass, edge, shadow and radii untouched). Reduce Motion: a swap.
+// Friends tab's slot keeps its place; turning it off narrows the capsule and pulls tabs inward.
+// The surface is laid out at narrower width at once and scaled from old width about centre, so width moves by transform (`standard`) and the rest box stays the capsule's own (glass/edge/shadow/radii untouched). Reduce Motion: swap.
 const surface = useTemplateRef<HTMLElement>('surface')
 let surfaceWidth = 0
 let surfaceMotion: Animation | null = null
@@ -109,8 +87,16 @@ function tapped(event: MouseEvent, to: string) {
   >
     <!-- The capsule's surface: the visual capsule and what the search morph measures, its own box
          at rest (full or three tabs wide) and scaled only while the Friends tab turns on or off. -->
-    <span ref="surface" class="surface glass edge shadow-float rounded-pill" data-morph="capsule" aria-hidden="true" />
-    <template v-for="tab in TABS" :key="tab.key">
+    <span
+      ref="surface"
+      class="surface glass edge shadow-float rounded-pill"
+      data-morph="capsule"
+      aria-hidden="true"
+    />
+    <template
+      v-for="tab in TABS"
+      :key="tab.key"
+    >
       <!-- Every tab keeps its 72 px slot; the Friends tab comes and goes inside its own under a fade,
            and the tab bar's translate moves the visible tabs to their places for the setting. -->
       <span class="slot">
@@ -126,9 +112,16 @@ function tapped(event: MouseEvent, to: string) {
             :data-testid="`shell.tab.${tab.key}`"
             @click="tapped($event, tab.to)"
           >
-            <UiIcon :name="tab.icon" :bold="current(tab.to)" />
+            <UiIcon
+              :name="tab.icon"
+              :bold="current(tab.to)"
+            />
             <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
-            <span class="dot" :class="current(tab.to) ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
+            <span
+              class="dot"
+              :class="current(tab.to) ? 'opacity-100' : 'opacity-0'"
+              aria-hidden="true"
+            />
           </NuxtLink>
         </Transition>
       </span>
@@ -142,7 +135,11 @@ function tapped(event: MouseEvent, to: string) {
       data-testid="shell.tab.search"
       @click="search.open()"
     >
-      <UiIcon name="search" :class="chrome !== 'tabs' && 'invisible'" data-morph="search" />
+      <UiIcon
+        name="search"
+        :class="chrome !== 'tabs' && 'invisible'"
+        data-morph="search"
+      />
       <span class="sr-only">{{ t('tabs.search') }}</span>
     </button>
   </nav>

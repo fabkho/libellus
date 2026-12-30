@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { bookOpenHref, bookSheetAllowed, parseBookTarget, type BookOpen } from '../app/utils/bookSheet'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import { bookPathOf, linkOf } from '../app/utils/memberProfile'
@@ -131,26 +132,34 @@ describe('N3 discovery controller behavior', () => {
   it('replaces Book A with Book B as one 2D request (fresh id, no stale ?with=), and edition replace keeps ?with=', async () => {
     const { controller, load } = setup()
     await controller.openBook(bookWith(BOOK_A, FRIEND), { origin: 'standard' })
-    const firstId = controller.request.value!.id
-    expect(controller.request.value!.withMember).toBe(FRIEND)
+    const opened = controller.request.value
+    if (!opened) throw new Error('Fixture failed: no request')
+    const firstId = opened.id
+    expect(opened.withMember).toBe(FRIEND)
     // Series/author WorkRow taps another Book while the first is open: one detail layer, fresh request id.
     expect(await controller.openBook(`/book/${BOOK_B}`, { origin: 'standard' })).toBe('opened')
-    expect(controller.request.value!.id).not.toBe(firstId)
+    const next = controller.request.value
+    if (!next) throw new Error('Fixture failed: no request')
+    expect(next.id).not.toBe(firstId)
     expect(controller.request.value).toMatchObject({ key: BOOK_B, href: `/book/${BOOK_B}`, origin: 'standard' })
-    expect(controller.request.value!.withMember).toBeUndefined()
+    expect(next.withMember).toBeUndefined()
     expect(load).toHaveBeenCalledTimes(1)
     // Same target is a no-op; an edition change keeps the same request id and the supported query.
     expect(await controller.openBook(`/book/${BOOK_B}`, { origin: 'standard' })).toBe('ignored')
     await controller.openBook(bookWith(BOOK_A, FRIEND), { origin: 'standard' })
-    const editionId = controller.request.value!.id
+    const edition = controller.request.value
+    if (!edition) throw new Error('Fixture failed: no request')
+    const editionId = edition.id
     controller.replaceKey(BOOK_B)
     expect(controller.request.value).toMatchObject({ id: editionId, key: BOOK_B, href: `/book/${BOOK_B}?with=${FRIEND}` })
   })
 
   it('uses 2D standard origin for both-read reel open, never a shelf/3D origin', async () => {
     const { controller } = setup()
-    expect(await controller.openBook(bookPathOf({ id: BOOK_A, manual: false })!, { origin: 'standard' })).toBe('opened')
-    expect(controller.request.value!.origin).toBe('standard')
+    const bookPath = bookPathOf({ id: BOOK_A, manual: false })
+    if (!bookPath) throw new Error('Fixture failed: no book path')
+    expect(await controller.openBook(bookPath, { origin: 'standard' })).toBe('opened')
+    expect(controller.request.value?.origin).toBe('standard')
   })
 
   it('keeps legacy page navigation for non-owner, wide, unsupported query, standalone Book and failed lazy chunk', async () => {
@@ -209,7 +218,7 @@ describe('N3 discovery converted activation source contracts', () => {
     expect(read('components/home/FriendsRow.vue')).toContain("single ? BookLink : 'button'")
     expect(read('components/home/FriendsRow.vue')).toContain('@press="single && books.prefetch(single.id, single)"')
     expect(read('components/friends/FeedRow.vue').match(/<BookLink/g)?.length).toBe(2)
-    expect(read('components/friends/MemberBookLink.vue')).toContain('<BookLink v-if="to" :to="to"')
+    expect(squash(read('components/friends/MemberBookLink.vue'))).toContain(squash('<BookLink v-if="to" :to="to"'))
     expect(read('components/friends/MemberBookLink.vue')).toContain('@press="books.prefetch(book.id)"')
     expect(read('components/friends/WantToReadButton.vue')).toContain('<BookLink')
     expect(read('components/friends/BuddySuggestions.vue')).toContain(':to="row.to"')
@@ -252,7 +261,7 @@ describe('N3 discovery converted activation source contracts', () => {
     expect(ebooks).not.toContain('v-on="flightOf(')
     expect(ebooks).toContain(':to="entry ? `/book/${entry.book.id}` : `/book/${record.bookId}`"')
     const note = read('components/ebooks/LinkNote.vue')
-    expect(note).toContain('<BookLink :to="`/book/${shown.bookId}`"')
+    expect(squash(note)).toContain(squash('<BookLink :to="`/book/${shown.bookId}`"'))
     expect(note).toContain(':flight="false"')
     expect(note).not.toContain('<NuxtLink')
 

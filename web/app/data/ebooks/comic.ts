@@ -99,12 +99,12 @@ export function comicError(code: ReaderErrorCode, detail?: string): ReaderError 
 
 export function isComicError(error: unknown, code?: ReaderErrorCode): error is ReaderError {
   const candidate = error as Partial<ReaderError> | null
-  return Boolean(candidate) && candidate!.name === 'ReaderError' && typeof candidate!.code === 'string' && (code === undefined || candidate!.code === code)
+  return candidate != null && candidate.name === 'ReaderError' && typeof candidate.code === 'string' && (code === undefined || candidate.code === code)
 }
 
 export function isComicRecord(value: unknown): value is ComicRecord {
   const record = value as Partial<ComicRecord> | null
-  return Boolean(record) && record!.kind === COMIC_RECORD_KIND && typeof record!.memberId === 'string'
+  return record != null && record.kind === COMIC_RECORD_KIND && typeof record.memberId === 'string'
 }
 
 /** Unknown record kinds/schemas are left untouched and never interpreted. */

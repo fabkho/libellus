@@ -1,14 +1,11 @@
 /**
  * The status bar under a sheet's scrim (docs/parity.md, Sheets; issue A6).
  *
- * In the installed app on Android (`display: standalone`) the system draws the
- * status bar outside the web viewport and colours it from the `theme-color`
- * tags. A scrim is a translucent layer *inside* the viewport and cannot paint
- * into that bar, so with a sheet open the page dims and the bar does not. While
- * a layer (sheet, confirmation) is open the bar takes the colour it would have
- * if the scrim reached it: the scrim laid over the colour the tag has now, once
- * per open layer (a confirmation over a sheet dims twice, as the page does).
- * Closing the last layer gives every tag back what it had.
+ * In the installed Android app (`display: standalone`) the system draws the status bar outside the
+ * viewport and colours it from the `theme-color` tags; an in-viewport scrim cannot paint into it. While a
+ * layer (sheet, confirmation) is open, the bar takes the colour the scrim would give it: the scrim laid
+ * over the tag's current colour, once per open layer (a confirmation over a sheet dims twice). Closing
+ * the last layer restores every tag.
  *
  * Framework-free so Vitest pins it in plain Node. The tags are read and written
  * directly, as the reader's room does (Reader.vue, takeOverTheme): the head
@@ -37,7 +34,8 @@ export function parseColor(input: string): Rgba | null {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(text)
   if (hex) {
     // A short form is one digit a channel, alpha included; doubling each digit is what makes it rgba.
-    const digits = hex[1]!.length <= 4 ? [...hex[1]!].map((d) => d + d).join('') : hex[1]!
+    const group = hex[1] ?? ''
+    const digits = group.length <= 4 ? [...group].map((d) => d + d).join('') : group
     const n = parseInt(digits, 16)
     return digits.length === 8
       ? { r: (n >>> 24) & 255, g: (n >>> 16) & 255, b: (n >>> 8) & 255, a: (n & 255) / 255 }
@@ -45,7 +43,7 @@ export function parseColor(input: string): Rgba | null {
   }
   const fn = /^rgba?\(\s*([^)]*?)\s*\)$/.exec(text)
   if (!fn) return null
-  const parts = fn[1]!.split(/\s*[,/]\s*|\s+/).filter(Boolean)
+  const parts = (fn[1] ?? '').split(/\s*[,/]\s*|\s+/).filter(Boolean)
   if (parts.length !== 3 && parts.length !== 4) return null
   const channel = (part: string) => (part.endsWith('%') ? (parseFloat(part) / 100) * 255 : parseFloat(part))
   const [r, g, b] = parts.slice(0, 3).map(channel) as [number, number, number]
@@ -102,8 +100,7 @@ export function createStatusBarDim(doc: DimDocument, scrim: () => string) {
       depth += 1
       if (depth === 1) {
         const tags = doc.querySelectorAll('meta[name="theme-color"]')
-        for (let i = 0; i < tags.length; i++) {
-          const tag = tags[i]!
+        for (const tag of tags) {
           const before = tag.getAttribute('content')
           if (before) held.push({ tag, before, showing: before })
         }

@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Book links (issue #116): the instance's links first, then the member's own, each list in its order
-// (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show
-// at once, left-aligned with the block. In the page frame they wrap onto as many rows as they need
-// (docs/plans/book-hero-metadata.md); in the sheet frame they stay on one horizontally scrollable row
-// with a quiet edge fade (scrollbar hidden), keeping Goodreads, Open Library and every configured link.
-// In the page frame they keep the quiet dotted row of the store's links alone.
-//
-// In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open
-// Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every
-// link the instance or she configured stays below them, unchanged (never replaced by name, never dropped).
-// Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is
-// known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open
-// in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
+// Book links (issue #116): the instance's links first, then the member's own, each list in its order (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show at once, left-aligned with the block and wrapping onto as many rows as they need (docs/plans/book-hero-metadata.md). In the page frame they
+// keep the quiet dotted row of the store's links alone.  In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every link the instance or she configured stays below them, unchanged (never replaced
+// by name, never dropped). Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
 import type { Book, BookSnapshot } from '~/data/books'
 import { goodreadsIsbn, goodreadsUrl } from '~/data/goodreads'
 import type { BookLink } from '~/data/linkTemplates'
@@ -99,7 +89,11 @@ watch(links, () => void nextTick(() => {
 </script>
 
 <template>
-  <nav v-if="links.length" :aria-label="t('book.links.label')" data-testid="book.links">
+  <nav
+    v-if="links.length"
+    :aria-label="t('book.links.label')"
+    data-testid="book.links"
+  >
     <ul
       ref="list"
       class="flex items-center"
@@ -108,8 +102,17 @@ watch(links, () => void nextTick(() => {
       :data-fade-end="frame === 'sheet' && edges.end ? '' : undefined"
       @scroll.passive="measureEdges"
     >
-      <li v-for="(link, i) in links" :key="`${i}-${link.href}`" class="flex items-center" :class="frame !== 'sheet' && 'gap-x-sm'">
-        <span v-if="frame !== 'sheet' && i > 0" class="dot text-ink-ghost" aria-hidden="true" />
+      <li
+        v-for="(link, i) in links"
+        :key="`${i}-${link.href}`"
+        class="flex items-center"
+        :class="frame !== 'sheet' && 'gap-x-sm'"
+      >
+        <span
+          v-if="frame !== 'sheet' && i > 0"
+          class="dot text-ink-ghost"
+          aria-hidden="true"
+        />
         <a
           :href="link.href"
           target="_blank"
@@ -117,7 +120,12 @@ watch(links, () => void nextTick(() => {
           class="link text-ink-muted"
           :class="frame === 'sheet' && 'sheet-link'"
           data-testid="book.link"
-        >{{ link.label }}<UiIcon v-if="frame === 'sheet'" class="-rotate-45" name="arrow" :size="14" /></a>
+        >{{ link.label }}<UiIcon
+          v-if="frame === 'sheet'"
+          class="-rotate-45"
+          name="arrow"
+          :size="14"
+        /></a>
       </li>
     </ul>
   </nav>

@@ -1,18 +1,13 @@
 /**
  * Bounded PDFDataRangeTransport over LocalBytes.
  *
- * Every PDF.js range request reads exactly one bounded slice of the local file:
- * - single request <= limits.pdfRangeMaxRequestBytes
- * - in-flight reads <= limits.pdfRangeMaxInFlight (extra requests queue)
- * - cumulative requested bytes <= limits.pdfRangeTotalBytesCap
- * - offsets validated; invalid ranges, read errors and caps abort with typed ReaderError
- * - abort/cancel clears the queue and suppresses late responses
+ * Every PDF.js range request reads exactly one bounded slice of the local file: single request <= limits.pdfRangeMaxRequestBytes; in-flight reads <= limits.pdfRangeMaxInFlight (extra requests queue); cumulative requested bytes <= limits.pdfRangeTotalBytesCap; offsets validated and invalid ranges, read errors and caps abort with typed ReaderError; abort/cancel clears the queue and suppresses late responses.
  */
 import type { ReaderLimits } from '../../limits'
 import type { LocalBytes, RangeStats, ReaderError } from '../../types'
 import { isReaderError, readerError } from './errors'
 
-export interface PdfRangeBase {
+export type PdfRangeBase = {
   onDataRange(begin: number, chunk: Uint8Array | null): void
   abort(): void
 }
@@ -23,14 +18,14 @@ export type PdfRangeBaseCtor = new (
   progressiveDone?: boolean,
 ) => PdfRangeBase
 
-export interface PdfRangeTransportOptions {
+export type PdfRangeTransportOptions = {
   limits: ReaderLimits
   signal?: AbortSignal
   onStats?: (stats: RangeStats) => void
   onError?: (error: ReaderError) => void
 }
 
-export interface PdfRangeTransportHandle {
+export type PdfRangeTransportHandle = {
   readonly transport: PdfRangeBase
   stats(): RangeStats
   isAborted(): boolean
@@ -66,7 +61,7 @@ export function createPdfRangeTransport(
     errors: 0,
   }
 
-  const queue: Array<() => void> = []
+  const queue: (() => void)[] = []
   const abortController = new AbortController()
   let active = 0
   let aborted = false
@@ -77,7 +72,6 @@ export function createPdfRangeTransport(
     options.onStats?.(snapshot())
   }
 
-  let base: PdfRangeBase
 
   const abortWith = (error: ReaderError | null) => {
     if (aborted) return
@@ -106,7 +100,8 @@ export function createPdfRangeTransport(
 
   const pump = () => {
     while (!aborted && !closed && active < maxInFlight && queue.length > 0) {
-      const start = queue.shift()!
+      const start = queue.shift()
+      if (!start) break
       active += 1
       stats.inFlightPeak = Math.max(stats.inFlightPeak, active)
       start()
@@ -172,7 +167,7 @@ export function createPdfRangeTransport(
     }
   }
 
-  base = new LocalBytesRangeTransport(size, null, true)
+  const base: PdfRangeBase = new LocalBytesRangeTransport(size, null, true)
 
   if (options.signal) {
     if (options.signal.aborted) onSignalAbort()

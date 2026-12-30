@@ -11,18 +11,18 @@ import type { ComicMetadata, ReadingDirection } from '../../types'
 import type { ZipResource } from '../zip/resource'
 import { isReaderError, raceWithSignal, readerError } from './errors'
 
-export interface ComicInfoHintsResult {
+export type ComicInfoHintsResult = {
   readonly direction?: ReadingDirection
   readonly coverPage?: number
   readonly widePages?: readonly number[]
 }
 
-export interface ComicInfoResult {
+export type ComicInfoResult = {
   readonly metadata: ComicMetadata
   readonly hints: ComicInfoHintsResult
 }
 
-export interface ComicInfoOptions {
+export type ComicInfoOptions = {
   readonly pageCount: number
   readonly maxStringLength: number
   readonly maxArrayLength: number
@@ -89,7 +89,7 @@ function decodeXmlText(input: string): string | null {
   return result
 }
 
-interface ParsedTag {
+type ParsedTag = {
   readonly closing: boolean
   readonly selfClosing: boolean
   readonly name: string
@@ -100,14 +100,14 @@ function parseTag(raw: string): ParsedTag | null {
   let position = 0
   const len = raw.length
   const isSpace = (ch: string) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r'
-  while (position < len && isSpace(raw[position]!)) position += 1
+  while (position < len && isSpace(raw.charAt(position))) position += 1
   let closing = false
   if (raw[position] === '/') {
     closing = true
     position += 1
   }
   const nameStart = position
-  while (position < len && !isSpace(raw[position]!) && raw[position] !== '/' && raw[position] !== '=') position += 1
+  while (position < len && !isSpace(raw.charAt(position)) && raw[position] !== '/' && raw[position] !== '=') position += 1
   const rawName = raw.slice(nameStart, position)
   if (!rawName || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(rawName)) return null
   const name = localName(rawName)
@@ -115,26 +115,25 @@ function parseTag(raw: string): ParsedTag | null {
   let selfClosing = false
   let attrCount = 0
   while (position < len) {
-    while (position < len && isSpace(raw[position]!)) position += 1
+    while (position < len && isSpace(raw.charAt(position))) position += 1
     if (position >= len) break
-    const ch = raw[position]!
+    const ch = raw.charAt(position)
     if (ch === '/') {
       if (position !== len - 1) return null
       selfClosing = true
-      position += 1
       break
     }
     if (closing) return null
     const attrStart = position
-    while (position < len && !isSpace(raw[position]!) && raw[position] !== '=' && raw[position] !== '/' && raw[position] !== '>') {
+    while (position < len && !isSpace(raw.charAt(position)) && raw[position] !== '=' && raw[position] !== '/' && raw[position] !== '>') {
       position += 1
     }
     const rawAttr = raw.slice(attrStart, position)
     if (!rawAttr || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(rawAttr)) return null
-    while (position < len && isSpace(raw[position]!)) position += 1
+    while (position < len && isSpace(raw.charAt(position))) position += 1
     if (raw[position] !== '=') return null
     position += 1
-    while (position < len && isSpace(raw[position]!)) position += 1
+    while (position < len && isSpace(raw.charAt(position))) position += 1
     const quote = raw[position]
     if (quote !== '"' && quote !== "'") return null
     position += 1
@@ -154,7 +153,12 @@ function parseTag(raw: string): ParsedTag | null {
 }
 
 function clampText(input: string, maxLength: number): string {
-  const cleaned = input.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').trim()
+  let replaced = ''
+  for (const ch of input) {
+    const code = ch.charCodeAt(0)
+    replaced += code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127 ? ' ' : ch
+  }
+  const cleaned = replaced.trim()
   if (maxLength <= 0) return ''
   if (cleaned.length <= maxLength) return cleaned
   let out = ''
@@ -188,7 +192,7 @@ function parseBoolean(value: string | undefined): boolean | undefined {
   return undefined
 }
 
-interface RawPage {
+type RawPage = {
   readonly index: number | null
   readonly doublePage: boolean | undefined
   readonly width: number | undefined
@@ -248,7 +252,7 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
   const directionRaw: string[] = []
   let declaredPageCount: number | undefined
   const rawPages: RawPage[] = []
-  const stack: Array<{ name: string; text: string }> = []
+  const stack: { name: string; text: string }[] = []
   let rootSeen = false
   let rootClosed = false
   let nodeCount = 0
@@ -260,7 +264,8 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
       if (raw.trim().length > 0) malformed = true
       return
     }
-    const top = stack[stack.length - 1]!
+    const top = stack.at(-1)
+    if (!top) return
     if (top.text.length < maxElementText) {
       const remaining = maxElementText - top.text.length
       top.text += raw.length > remaining ? raw.slice(0, remaining) : raw
@@ -338,7 +343,7 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
     let j = lt + 1
     let quote: string | null = null
     while (j < source.length) {
-      const ch = source[j]!
+      const ch = source.charAt(j)
       if (quote !== null) {
         if (ch === quote) quote = null
       } else if (ch === '"' || ch === "'") {
@@ -355,7 +360,8 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
 
     if (parsed.closing) {
       if (stack.length === 0) return null
-      const open = stack.pop()!
+      const open = stack.pop()
+      if (!open) return null
       if (open.name !== parsed.name) return null
       finishOpenElement(open.name, open.text)
       continue
@@ -377,7 +383,8 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
     }
     stack.push({ name: parsed.name, text: '' })
     if (parsed.selfClosing) {
-      const open = stack.pop()!
+      const open = stack.pop()
+      if (!open) return null
       finishOpenElement(open.name, open.text)
     }
   }
@@ -386,18 +393,23 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
 
   const maxString = Math.max(1, options.maxStringLength)
   const maxArray = Math.max(1, options.maxArrayLength)
+  const clamped = (name: string): string => {
+    const value = fields.get(name)
+    return value === undefined ? '' : clampText(value, maxString)
+  }
   const metadata: ComicMetadata = {}
-  const title = fields.has('title') ? clampText(fields.get('title')!, maxString) : ''
+  const title = clamped('title')
   if (title.length > 0) (metadata as { title?: string }).title = title
-  const series = fields.has('series') ? clampText(fields.get('series')!, maxString) : ''
+  const series = clamped('series')
   if (series.length > 0) (metadata as { series?: string }).series = series
-  const number = fields.has('number') ? clampText(fields.get('number')!, maxString) : ''
+  const number = clamped('number')
   if (number.length > 0) (metadata as { number?: string }).number = number
-  const publisher = fields.has('publisher') ? clampText(fields.get('publisher')!, maxString) : ''
+  const publisher = clamped('publisher')
   if (publisher.length > 0) (metadata as { publisher?: string }).publisher = publisher
-  if (fields.has('writers')) {
+  const rawWriters = fields.get('writers')
+  if (rawWriters !== undefined) {
     const writers: string[] = []
-    for (const part of fields.get('writers')!.split(/[,\n]/)) {
+    for (const part of rawWriters.split(/[,\n]/)) {
       const name = clampText(part, maxString)
       if (name.length > 0) writers.push(name)
       if (writers.length >= maxArray) break
@@ -411,7 +423,7 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
     const normalized = normalizeDirectionValue(raw)
     if (normalized === 'ltr' || normalized === 'rtl') directions.add(normalized)
   }
-  if (directions.size === 1) direction = [...directions][0]!
+  if (directions.size === 1) direction = [...directions][0]
   // Conflicting authored directions are ignored (undefined); never guessed.
 
   const pageRefsTrustworthy = declaredPageCount === undefined || declaredPageCount === options.pageCount
@@ -439,7 +451,7 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
         raw.width !== undefined && raw.height !== undefined && raw.width > 0 && raw.height > 0 && raw.width > raw.height
       if (doublePage || landscape) wide.push(index)
     }
-    if (coverIndices.size === 1) coverPage = [...coverIndices][0]!
+    if (coverIndices.size === 1) coverPage = [...coverIndices][0]
     if (wide.length > 0) widePages = wide.sort((a, b) => a - b)
   }
 
@@ -459,7 +471,8 @@ export async function readComicInfo(
 ): Promise<ComicInfoResult | null> {
   // Absent metadata is normal; multiple candidates are ambiguous and ignored safely.
   if (comicInfoPaths.length !== 1) return null
-  const path = comicInfoPaths[0]!
+  const [path] = comicInfoPaths
+  if (!path) return null
   const entry = resource.entry(path)
   if (!entry || entry.directory) return null
   if (entry.uncompressedSize <= 0 || entry.uncompressedSize > options.maxComicInfoBytes) return null

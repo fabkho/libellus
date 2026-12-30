@@ -13,51 +13,20 @@ import { isbnLanguage, toIsbn13, type ReadLanguage } from './readingTracker'
  *
  * ## What the export is (verified against two real exports, 2026-10-11)
  *
- * It holds no title, author or cover anywhere. A book is either
- *   - an ISBN (`readingJournal`, 326 of the 375 books of the larger account;
- *     the others are Kindle ASINs, `B0…`), or
- *   - a 64-hex `p_id` (the shelves in `userObject.lists`, `newJournal`,
- *     `customBooks`, `posts`), which cannot be turned into an ISBN from the
- *     export alone.
- * Only the ISBN-keyed books can become BetterReads Books in stage 1 (the title
- * comes from the ISBN lookup the app's search already has). A `p_id` is
- * attached to an ISBN only on hard evidence (`bridgePIds`): the ISBN printed
- * on the shelf item (`source.extra`), or a dated reading event that exists
- * both in `newJournal` (p_id) and `readingJournal` (ISBN), the same
- * millisecond and page, unique to one ISBN. Everything else is reported, loudly
- * (`report.unattachable`) and left for stage 2 (the p_id → ISBN bridge through
- * Reado's own API, which needs a credential the owner does not have yet).
+ * It holds no title, author or cover anywhere. A book is either an ISBN (`readingJournal`, 326 of 375 in the larger account; others are Kindle ASINs, `B0…`), or a 64-hex `p_id` (userObject.lists, newJournal, customBooks, posts), which cannot be turned into an ISBN from the export alone.
+ * Only ISBN-keyed books can become Books in stage 1 (title from the ISBN lookup the app's search has). A `p_id` attaches to an ISBN only on hard evidence (`bridgePIds`): the ISBN printed
+ * on the shelf item (`source.extra`), or a dated reading event present in both `newJournal` (p_id) and `readingJournal` (ISBN), at the same millisecond and page, unique to one ISBN.
+ * Everything else is reported, loudly (`report.unattachable`), and left for stage 2 (the p_id → ISBN bridge via Reado's own API, which needs a credential the owner does not have yet).
  *
  * ## The rules, in order
  *
- * 1. Shelves (`userObject.lists`): `_read`, `_reading`, `_stack`, `_wishlist`,
- *    `_aborted` are Statuses; `_favorites` and every custom list (`2025`,
- *    `Ebook TBR`, …) are Collections. A book only on custom lists is Want to
- *    read. `updatedAt` on a shelf item is when it was added or re-sorted, never
- *    a reading date: it only decides the day the entry was added.
- * 2. Reads come from the typed events (`START`, `COMPLETE`, `ABORT`) of the
- *    ISBN-keyed journal and, for an attached `p_id`, of `newJournal` (which
- *    reaches to 2026; the journal ends 2024). Equal events are one. A `START`
- *    opens a read, `COMPLETE` closes it finished, `ABORT` closes it abandoned
- *    (DNF, ending on its day); a second `START` of an open read is the same read.
- *    The day is the day in the device's time zone when the event carries its
- *    offset, else its UTC day (the journal's noon-UTC stamps are dates).
- * 3. A book with a read but no finish: on `_reading` it is Currently reading;
- *    on `_read`, or with a rating, it is a finished read with the start day and
- *    no end; on `_stack`/`_wishlist` Want to read; with no shelf at all it is a
- *    `START` and nothing else, which the 2023 imports wrote for books never
- *    read — left out by default (`startedOnly: 'skip'`), reported, and
- *    `startedOnly: 'want'` makes them Want to read.
- * 4. A book on `_read` with no event at all is a finished read with no days;
- *    one on `_reading` without any start day cannot be Currently reading (a
- *    read needs a start) and is Want to read, reported.
- * 5. Ratings are Reado stars in half steps (1–5) → BetterReads quarters, exactly:
- *    4.5 stars → 18 (the Fable import's rule, fable.ts `ratingQuarters`).
- *    Journal rating first, then the `customBooks` rating, then the review's.
- *    Only a finished read keeps one. A review (`posts.message`) of an attached
- *    `p_id` is the review of its last closed read.
- * 6. `_aborted` is empty in both exports; the `ABORT` events (`aborted: 'dnf'`
- *    by default, `'skip'` leaves them out) are the only DNFs.
+ * 1. Shelves (`userObject.lists`): `_read`, `_reading`, `_stack`, `_wishlist`, `_aborted` are Statuses; `_favorites` and every custom list (`2025`, `Ebook TBR`, …) are Collections. A book only on custom lists is Want to read; `updatedAt` is when it was added or re-sorted, never a reading date.
+ * 2. Reads come from typed events (`START`, `COMPLETE`, `ABORT`) of the ISBN-keyed journal and, for an attached `p_id`, of `newJournal` (reaches to 2026; journal ends 2024); equal events are one. `START` opens a read, `COMPLETE` closes it finished, `ABORT` closes it abandoned (DNF, ending on its day); a second `START` is the same read.
+ *    The day is the device's time zone when the event carries an offset, else its UTC day (the journal's noon-UTC stamps are dates).
+ * 3. A book with a read but no finish: on `_reading` Currently reading; on `_read` or with a rating a finished read with start day and no end; on `_stack`/`_wishlist` Want to read; no shelf: a lone `START` from the 2023 imports, left out by default (`startedOnly: 'skip'`), reported; `startedOnly: 'want'` makes them Want to read.
+ * 4. A book on `_read` with no event is a finished read with no days; one on `_reading` without a start day cannot be Currently reading and is Want to read, reported.
+ * 5. Ratings are Reado stars in half steps (1–5) → BetterReads quarters, exactly: 4.5 stars → 18 (fable.ts `ratingQuarters`). Journal rating first, then `customBooks`, then the review's; only a finished read keeps one. A review (`posts.message`) of an attached `p_id` is the review of its last closed read.
+ * 6. `_aborted` is empty in both exports; the `ABORT` events (`aborted: 'dnf'` by default, `'skip'` leaves them out) are the only DNFs.
  *
  * Every entry and session carries a key in its own space — `reado:isbn:<isbn13>`
  * for the entry and its first read (`#2`, `#3` for later reads) — which the
@@ -100,7 +69,7 @@ export class NotAReadoExportError extends Error {
 
 export type EventType = 'START' | 'COMPLETE' | 'ABORT'
 
-export interface ReadoListItem {
+export type ReadoListItem = {
   pId: string
   /** The ISBN-13 the item carries in `source.extra`, when it does. */
   isbn13: string | null
@@ -108,7 +77,7 @@ export interface ReadoListItem {
   updatedAt: string | null
 }
 
-export interface ReadoJournalEvent {
+export type ReadoJournalEvent = {
   at: string
   /** Null for a progress entry (pages read on a day), which stage 1 does not carry. */
   type: EventType | null
@@ -116,7 +85,7 @@ export interface ReadoJournalEvent {
 }
 
 /** One book of the ISBN-keyed `readingJournal`; the same ISBN in several of its collections is merged by the mapping. */
-export interface ReadoJournalBook {
+export type ReadoJournalBook = {
   /** The key as the export has it: an ISBN-13, an ISBN-10, a Kindle ASIN. */
   id: string
   pageCount: number | null
@@ -127,7 +96,7 @@ export interface ReadoJournalBook {
 }
 
 /** One entry of `newJournal`, by `p_id`; deleted ones are dropped by the parser and counted. */
-export interface ReadoEvent {
+export type ReadoEvent = {
   pId: string
   at: string
   type: EventType | null
@@ -136,14 +105,14 @@ export interface ReadoEvent {
   timezoneOffset: number | null
 }
 
-export interface ReadoCustomBook {
+export type ReadoCustomBook = {
   /** Most records of the larger account carry none: they cannot be attached to anything. */
   pId: string | null
   rating: number | null
   updatedAt: string | null
 }
 
-export interface ReadoPost {
+export type ReadoPost = {
   pId: string
   rating: number | null
   message: string | null
@@ -151,7 +120,7 @@ export interface ReadoPost {
 }
 
 /** The few keys of the export the import reads; the rest (notifications, followers, tokens, …) is never looked at. */
-export interface ReadoExport {
+export type ReadoExport = {
   generatedAt: string | null
   /** In the export's order, which is the shelf's order. */
   lists: Record<string, ReadoListItem[]>
@@ -274,7 +243,7 @@ const REVIEW_MAX = 10_000
 
 // ------------------------------------------------------------- the p_id bridge
 
-export interface Bridge {
+export type Bridge = {
   /** p_id → ISBN-13, only where the evidence is hard. */
   isbnOf: Map<string, string>
   /** What attached each one. */
@@ -321,8 +290,10 @@ export function bridgePIds(exp: ReadoExport): Bridge {
   const fromJournal = new Map<string, Set<string>>()
   for (const event of exp.events) {
     const isbns = at.get(`${event.at}|${event.pages ?? ''}`)
-    if (isbns?.size !== 1) continue
-    fromJournal.set(event.pId, (fromJournal.get(event.pId) ?? new Set()).add([...isbns][0]!))
+    if (!isbns || isbns.size !== 1) continue
+    const isbn = [...isbns][0]
+    if (isbn === undefined) continue
+    fromJournal.set(event.pId, (fromJournal.get(event.pId) ?? new Set()).add(isbn))
   }
 
   const claimed = new Map<string, string[]>()
@@ -331,8 +302,9 @@ export function bridgePIds(exp: ReadoExport): Bridge {
       ambiguous.add(pId)
       continue
     }
-    const [isbn13] = isbns
-    isbnOf.set(pId, isbn13!)
+    const isbn13 = [...isbns][0]
+    if (isbn13 === undefined) continue
+    isbnOf.set(pId, isbn13)
     via.set(pId, 'list')
     const other = fromJournal.get(pId)
     if (other && ![...other].every((value) => value === isbn13)) disagreements.add(pId)
@@ -343,8 +315,9 @@ export function bridgePIds(exp: ReadoExport): Bridge {
       ambiguous.add(pId)
       continue
     }
-    const [isbn13] = isbns
-    claimed.set(isbn13!, [...(claimed.get(isbn13!) ?? []), pId])
+    const isbn13 = [...isbns][0]
+    if (isbn13 === undefined) continue
+    claimed.set(isbn13, [...(claimed.get(isbn13) ?? []), pId])
   }
   for (const [isbn13, pIds] of claimed) {
     // A shelf item that names the ISBN settles it; two journal-only p_ids do not.
@@ -363,7 +336,7 @@ export function bridgePIds(exp: ReadoExport): Bridge {
 
 // ------------------------------------------------------------------ the plan
 
-export interface ReadoOptions {
+export type ReadoOptions = {
   /** A `START` and nothing else, on no shelf: left out, or Want to read. */
   startedOnly?: 'skip' | 'want'
   /** An `ABORT` event: a DNF session, or left out (the book is then Want to read). */
@@ -373,7 +346,7 @@ export interface ReadoOptions {
 }
 
 /** What a book is, before its title is known: the plan of one ISBN-keyed entry. */
-export interface ReadoBook {
+export type ReadoBook = {
   /** `reado:isbn:<isbn13>`. */
   key: string
   isbn13: string
@@ -392,7 +365,7 @@ export interface ReadoBook {
   status: EntryStatus
 }
 
-export interface ReadoCollection {
+export type ReadoCollection = {
   name: string
   /** The list it comes from. */
   list: string
@@ -400,7 +373,7 @@ export interface ReadoCollection {
   keys: string[]
 }
 
-export interface UnattachedPId {
+export type UnattachedPId = {
   pId: string
   lists: string[]
   finishedOn: string | null
@@ -410,7 +383,7 @@ export interface UnattachedPId {
   progressEntries: number
 }
 
-export interface ReadoReport {
+export type ReadoReport = {
   generatedAt: string | null
   lists: Record<string, { items: number; attached: number; unattached: number }>
   journal: { records: number; books: number; isbn13: number; asin: number; unreadable: string[] }
@@ -439,7 +412,7 @@ export interface ReadoReport {
   }
 }
 
-export interface ReadoPlan {
+export type ReadoPlan = {
   books: ReadoBook[]
   collections: ReadoCollection[]
   report: ReadoReport
@@ -462,7 +435,7 @@ export function collectionName(listName: string): string | null {
   return normaliseName(listName.replace(/^_+/, '')).slice(0, 80) || null
 }
 
-interface Stamped {
+type Stamped = {
   type: EventType
   at: string
   day: string | null
@@ -474,7 +447,8 @@ function typedEvents(journal: ReadoJournalBook[], events: ReadoEvent[]): Stamped
   const add = (type: EventType, at: string, offset: number | null) => {
     const key = `${type}|${at}`
     const zoned = offset !== null
-    if (found.has(key) && (found.get(key)!.zoned || !zoned)) return
+    const previous = found.get(key)
+    if (previous && (previous.zoned || !zoned)) return
     found.set(key, { type, at, day: dayOf(at, offset), zoned })
   }
   for (const book of journal) for (const event of book.events) if (event.type) add(event.type, event.at, null)
@@ -485,7 +459,7 @@ function typedEvents(journal: ReadoJournalBook[], events: ReadoEvent[]): Stamped
     .map(({ type, at, day }) => ({ type, at, day }))
 }
 
-interface Read {
+type Read = {
   startedOn: string | null
   endedOn: string | null
   outcome: SessionOutcome | null
@@ -516,7 +490,10 @@ function readsOf(events: readonly Stamped[]): Read[] {
 }
 
 const lastIndex = <T>(items: readonly T[], test: (item: T) => boolean) => {
-  for (let index = items.length - 1; index >= 0; index--) if (test(items[index]!)) return index
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index]
+    if (item !== undefined && test(item)) return index
+  }
   return -1
 }
 
@@ -568,15 +545,17 @@ export function mapReadoExport(exp: ReadoExport, options: ReadoOptions = {}): Re
   const shelf = <T>(map: Map<string, Set<T>>, isbn13: string, value: T) => map.set(isbn13, (map.get(isbn13) ?? new Set<T>()).add(value))
   const lists: ReadoReport['lists'] = {}
   for (const [name, items] of Object.entries(exp.lists)) {
-    lists[name] = { items: items.length, attached: 0, unattached: 0 }
+    const list = { items: items.length, attached: 0, unattached: 0 }
+    lists[name] = list
     for (const item of items) {
       const isbn13 = bridge.isbnOf.get(item.pId)
       if (!isbn13) {
-        lists[name]!.unattached++
+        list.unattached++
         continue
       }
-      lists[name]!.attached++
-      if (name in STATUS_LISTS) shelf(shelvesOf, isbn13, STATUS_LISTS[name]!)
+      list.attached++
+      const status = name in STATUS_LISTS ? STATUS_LISTS[name] : undefined
+      if (status !== undefined) shelf(shelvesOf, isbn13, status)
       shelf(listsOf, isbn13, name)
       const added = item.updatedAt ? dayOf(item.updatedAt) : null
       if (added) addedDays.set(isbn13, [...(addedDays.get(isbn13) ?? []), added])
@@ -638,11 +617,13 @@ export function mapReadoExport(exp: ReadoExport, options: ReadoOptions = {}): Re
       }
     } else if (open && shelves.has('reading')) {
       // Read before, being read again.
-      if (open.startedOn && (!closed.at(-1)?.endedOn || open.startedOn >= closed.at(-1)!.endedOn!)) planned.push(open)
+      const endedOn = closed.at(-1)?.endedOn
+      if (open.startedOn && (!endedOn || open.startedOn >= endedOn)) planned.push(open)
     }
 
     const sessions: ImportSession[] = planned.map((read, index) => {
-      let { startedOn, endedOn } = read
+      const { endedOn } = read
+      let { startedOn } = read
       if (startedOn && endedOn && endedOn < startedOn) {
         note(`ended ${endedOn} before it started ${startedOn}; start day left out`)
         startedOn = null

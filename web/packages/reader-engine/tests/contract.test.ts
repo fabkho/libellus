@@ -53,7 +53,7 @@ const close = (actual: number, expected: number, epsilon = 1e-9) => {
 
 const expectMatrix = (actual: number[], expected: number[], epsilon = 1e-9) => {
   expect(actual).toHaveLength(expected.length)
-  expected.forEach((value, index) => close(actual[index]!, value, epsilon))
+  expected.forEach((value, index) => close(must(actual[index]), value, epsilon))
 }
 
 describe('package exports', () => {
@@ -102,8 +102,8 @@ describe('package exports', () => {
     }
     expect(manifest.pageCount).toBe(2)
     expect(bytes.size).toBe(10)
-    expect(imageSet.images[0]!.handle).toBe('opaque-1')
-    const lease = { page: 0, cancel: () => {}, release: () => {} } as Pick<PageRenderLease, 'page' | 'cancel' | 'release'>
+    expect(must(imageSet.images[0]).handle).toBe('opaque-1')
+    const lease = { page: 0, cancel: () => undefined, release: () => undefined } as Pick<PageRenderLease, 'page' | 'cancel' | 'release'>
     expect(typeof lease.release).toBe('function')
     const readiness: ReaderReadiness = { state: 'missing_copy', copyPresent: false, offlineReady: false }
     expect(readiness.state).toBe('missing_copy')
@@ -206,7 +206,7 @@ describe('viewport fit, zoom, rotation, DPR and canvas caps', () => {
       })
       const width = rotatedPage.sourceWidth
       const height = rotatedPage.sourceHeight
-      const corners: Array<[number, number]> = [
+      const corners: [number, number][] = [
         [0, 0],
         [width, 0],
         [width, height],
@@ -272,18 +272,18 @@ describe('spread layout and geometry', () => {
   it('keeps the cover alone, supports offset pairing, and places pages by direction', () => {
     const ltr = buildSpreads({ pageCount: 5, direction: 'ltr' })
     expect(ltr.spreads.map((spread) => spread.pages)).toEqual([[0], [1, 2], [3, 4]])
-    expect(ltr.spreads[0]!.placement).toEqual({ left: 0, right: null })
-    expect(ltr.spreads[1]!.placement).toEqual({ left: 1, right: 2 })
+    expect(must(ltr.spreads[0]).placement).toEqual({ left: 0, right: null })
+    expect(must(ltr.spreads[1]).placement).toEqual({ left: 1, right: 2 })
     expect(ltr.spreadOfPage).toEqual([0, 1, 1, 2, 2])
 
     const rtl = buildSpreads({ pageCount: 5, direction: 'rtl' })
     expect(rtl.spreads.map((spread) => spread.pages)).toEqual([[0], [1, 2], [3, 4]])
-    expect(rtl.spreads[1]!.placement).toEqual({ left: 2, right: 1 })
+    expect(must(rtl.spreads[1]).placement).toEqual({ left: 2, right: 1 })
     expect(rtl.spreadOfPage).toEqual(ltr.spreadOfPage)
 
     const coverless = buildSpreads({ pageCount: 5, direction: 'rtl', pairing: 'offset' })
     expect(coverless.spreads.map((spread) => spread.pages)).toEqual([[0, 1], [2, 3], [4]])
-    expect(coverless.spreads[0]!.placement).toEqual({ left: 1, right: 0 })
+    expect(must(coverless.spreads[0]).placement).toEqual({ left: 1, right: 0 })
 
     const override = buildSpreads({ pageCount: 4, direction: 'ltr', pairing: 'offset', coverOffset: 0 })
     expect(override.spreads.map((spread) => spread.pages)).toEqual([[0], [1, 2], [3]])
@@ -292,7 +292,7 @@ describe('spread layout and geometry', () => {
   it('isolates wide pages and places every logical page exactly once', () => {
     const layout = buildSpreads({ pageCount: 6, direction: 'rtl', wide: [2] })
     expect(layout.spreads.map((spread) => spread.pages)).toEqual([[0], [1], [2], [3, 4], [5]])
-    expect(layout.spreads[2]!.placement).toEqual({ left: null, right: 2 })
+    expect(must(layout.spreads[2]).placement).toEqual({ left: null, right: 2 })
     expect(layout.spreadOfPage).toEqual([0, 1, 2, 3, 3, 4])
     const flattened = layout.spreads.flatMap((spread) => spread.pages)
     expect([...flattened].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
@@ -308,27 +308,27 @@ describe('spread layout and geometry', () => {
     const request = { viewportWidth: 360, viewportHeight: 640, fit: 'page' as const, dpr: 1 }
     const ltrLayout = buildSpreads({ pageCount: 3, direction: 'ltr' })
     const rtlLayout = buildSpreads({ pageCount: 3, direction: 'rtl' })
-    const ltrSpread = spreadGeometry(pages, ltrLayout.spreads[1]!, 'ltr', request)
-    const rtlSpread = spreadGeometry(pages, rtlLayout.spreads[1]!, 'rtl', request)
+    const ltrSpread = spreadGeometry(pages, must(ltrLayout.spreads[1]), 'ltr', request)
+    const rtlSpread = spreadGeometry(pages, must(rtlLayout.spreads[1]), 'rtl', request)
     expect(ltrSpread.halves.map((half) => half.page)).toEqual([1, 2])
     expect(rtlSpread.halves.map((half) => half.page)).toEqual([1, 2])
-    close(ltrSpread.halves[0]!.x, 0) // page 1 fills the left half at its fit scale
-    close(ltrSpread.halves[1]!.x, 180)
-    close(rtlSpread.halves[0]!.x, 180) // first logical page sits right in RTL
-    close(rtlSpread.halves[1]!.x, 0)
-    close(ltrSpread.halves[0]!.width, 180)
-    close(ltrSpread.halves[0]!.height, 270)
+    close(must(ltrSpread.halves[0]).x, 0) // page 1 fills the left half at its fit scale
+    close(must(ltrSpread.halves[1]).x, 180)
+    close(must(rtlSpread.halves[0]).x, 180) // first logical page sits right in RTL
+    close(must(rtlSpread.halves[1]).x, 0)
+    close(must(ltrSpread.halves[0]).width, 180)
+    close(must(ltrSpread.halves[0]).height, 270)
     for (const half of [...ltrSpread.halves, ...rtlSpread.halves]) {
       expectMatrix(multiply(half.transform, invert(half.transform)), [1, 0, 0, 1, 0, 0], 1e-6)
       expect(half.x).toBeGreaterThanOrEqual(0)
       expect(half.x + half.width).toBeLessThanOrEqual(request.viewportWidth + 1e-9)
     }
 
-    const single = spreadGeometry(pages, ltrLayout.spreads[0]!, 'ltr', request)
+    const single = spreadGeometry(pages, must(ltrLayout.spreads[0]), 'ltr', request)
     expect(single.halves).toHaveLength(1)
-    close(single.halves[0]!.x, 0)
-    close(single.halves[0]!.width, 360)
-    close(single.halves[0]!.height, 540)
+    close(must(single.halves[0]).x, 0)
+    close(must(single.halves[0]).width, 360)
+    close(must(single.halves[0]).height, 540)
   })
 })
 
@@ -391,3 +391,8 @@ describe('provisional limits and policy helpers', () => {
     expect(replacing.admitted).toBe(false)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

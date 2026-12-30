@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createFeedback, buildContext } from '../app/data/feedback'
 import { signUpMember } from '../tests/support/member'
@@ -6,6 +6,11 @@ import { sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { expectAccessible, openSettings, signedIn, signedInAsOwner, untilStill } from './support'
+
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
 
 /**
  * Contact (docs/parity.md, Contact): from the Account group on Settings a member writes a bug, a feature
@@ -54,8 +59,8 @@ test('a member sends a bug from Settings and is thanked', async ({ page }) => {
 
   const [row] = await rowsOf(member.id)
   expect(row).toMatchObject({ kind: 'bug', body: text.trim(), handled_at: null })
-  expect(row!.context).toMatchObject({ route: '/profile/settings', displayMode: 'browser', online: true })
-  expect(Object.keys(row!.context).sort()).toEqual(['appVersion', 'displayMode', 'locale', 'online', 'platform', 'route', 'screen', 'userAgent'])
+  expect(need(row).context).toMatchObject({ route: '/profile/settings', displayMode: 'browser', online: true })
+  expect(Object.keys(need(row).context).sort()).toEqual(['appVersion', 'displayMode', 'locale', 'online', 'platform', 'route', 'screen', 'userAgent'])
 
   // Done closes it; the next opening is a new message.
   await page.getByTestId('contact.doneAction').click()
@@ -156,9 +161,9 @@ test('the owner reads what was sent, as text, and marks it handled', async ({ pa
 
   await item.getByTestId('feedback.handled').click()
   await expect(item.getByTestId('feedback.handled')).toHaveText(en.feedback.handled)
-  await expect.poll(async () => (await rowsOf(writer.id))[0]!.handled_at).not.toBeNull()
+  await expect.poll(async () => need((await rowsOf(writer.id))[0]).handled_at).not.toBeNull()
   await item.getByTestId('feedback.handled').click()
   await expect(item.getByTestId('feedback.handled')).toHaveText(en.feedback.markHandled)
-  await expect.poll(async () => (await rowsOf(writer.id))[0]!.handled_at).toBeNull()
+  await expect.poll(async () => need((await rowsOf(writer.id))[0]).handled_at).toBeNull()
   expect(id).toBeTruthy()
 })

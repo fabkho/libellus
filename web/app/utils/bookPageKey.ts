@@ -21,7 +21,8 @@ export function bookPageOf(key: string): string {
 export function followEdition(from: string, to: string) {
   if (from === to) return
   firsts.set(to, bookPageOf(from))
-  if (firsts.size > KEPT) firsts.delete(firsts.keys().next().value!)
+  const oldest = firsts.keys().next().value
+  if (firsts.size > KEPT && oldest !== undefined) firsts.delete(oldest)
 }
 
 /** Nuxt's page key for `/book/<key>` (definePageMeta): one per book page, through its edition changes. */

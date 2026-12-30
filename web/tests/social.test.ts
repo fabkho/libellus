@@ -51,25 +51,25 @@ const ALL_ON = { reading: true, want: true, finished: true, ratings: true, revie
 describe('her social settings', () => {
   it('start public with every section on and a 22-character link, which followLink turns into an address', async () => {
     const { adaSocial } = await twoMembers()
-    const mine = (await adaSocial.mine()).data!
+    const mine = must((await adaSocial.mine()).data)
     expect(mine).toEqual({ private: false, sections: ALL_ON, link: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/), requests: 0 })
     expect(followLink('https://libellus.app', mine.link)).toBe(`https://libellus.app/f/${mine.link}`)
-    expect((await adaSocial.mine()).data!.link).toBe(mine.link)
+    expect(must((await adaSocial.mine()).data).link).toBe(mine.link)
   })
 
   it('switch private and sections, and a renewed link replaces the old one', async () => {
     const { adaSocial, benSocial } = await twoMembers()
     expect((await adaSocial.setPrivate(true)).error).toBeNull()
-    const first = (await adaSocial.mine()).data!
+    const first = must((await adaSocial.mine()).data)
 
-    const sections = (await adaSocial.setSections({ reviews: false, year: false })).data!
+    const sections = must((await adaSocial.setSections({ reviews: false, year: false })).data)
     expect(sections.sections).toEqual({ ...ALL_ON, reviews: false, year: false })
     expect(sections.private).toBe(true)
 
-    expect((await adaSocial.setPrivate(false)).data!.private).toBe(false)
-    expect((await adaSocial.mine()).data!.sections.reviews).toBe(false)
+    expect(must((await adaSocial.setPrivate(false)).data).private).toBe(false)
+    expect(must((await adaSocial.mine()).data).sections.reviews).toBe(false)
 
-    const renewed = (await adaSocial.renewLink()).data!
+    const renewed = must((await adaSocial.renewLink()).data)
     expect(renewed.link).not.toBe(first.link)
     expect((await benSocial.target(first.link)).data).toBeNull()
     expect((await benSocial.target(renewed.link)).data).not.toBeNull()
@@ -82,34 +82,34 @@ describe('following', () => {
   it('goes from her link to a request, her answer, and her profile with the finished Book', async () => {
     const { ada, ben, adaSocial, benSocial } = await twoMembers()
     expect((await adaSocial.setPrivate(true)).error).toBeNull()
-    const finished = (
+    const finished = must((
       await createLibrary(ada.client).addToLibrary(book('Finished Well'), { status: 'finished', startedOn: isoDay(), endedOn: isoDay(), rating: 18 })
-    ).data!
-    const link = (await adaSocial.mine()).data!.link
+    ).data)
+    const link = must((await adaSocial.mine()).data).link
 
-    const target = (await benSocial.target(link)).data!
+    const target = must((await benSocial.target(link)).data)
     expect(target.state).toBe('none')
     expect(target.private).toBe(true)
     expect(target.member.id).toBe(ada.id)
     expect(JSON.stringify(target)).not.toContain(ada.email)
 
     expect((await benSocial.follow(ada.id)).data).toBe('requested')
-    expect((await benSocial.target(link)).data!.state).toBe('requested')
-    expect((await benSocial.people()).data!.requested.map((c) => c.id)).toEqual([ada.id])
+    expect(must((await benSocial.target(link)).data).state).toBe('requested')
+    expect(must((await benSocial.people()).data).requested.map((c) => c.id)).toEqual([ada.id])
     expect((await benSocial.profile(ada.id)).data).toMatchObject({ visible: false, state: 'requested' })
-    expect((await adaSocial.mine()).data!.requests).toBe(1)
+    expect(must((await adaSocial.mine()).data).requests).toBe(1)
 
-    const people = (await adaSocial.people()).data!
+    const people = must((await adaSocial.people()).data)
     expect(people.requests).toHaveLength(1)
     expect(people.requests[0]).toMatchObject({ id: ben.id, askedAt: expect.any(String) })
     expect(Number.isNaN(Date.parse(people.requests[0].askedAt))).toBe(false)
 
     expect((await adaSocial.answer(ben.id, true)).error).toBeNull()
-    expect((await adaSocial.people()).data!.requests).toEqual([])
-    expect((await adaSocial.people()).data!.followers).toEqual([expect.objectContaining({ id: ben.id, followsBack: false })])
-    expect((await benSocial.people()).data!.following.map((c) => c.id)).toEqual([ada.id])
+    expect(must((await adaSocial.people()).data).requests).toEqual([])
+    expect(must((await adaSocial.people()).data).followers).toEqual([expect.objectContaining({ id: ben.id, followsBack: false })])
+    expect(must((await benSocial.people()).data).following.map((c) => c.id)).toEqual([ada.id])
 
-    const profile = (await benSocial.profile(ada.id)).data!
+    const profile = must((await benSocial.profile(ada.id)).data)
     expect(profile.visible).toBe(true)
     if (!profile.visible) throw new Error('unreachable')
     expect(profile.state).toBe('following')
@@ -131,32 +131,32 @@ describe('following', () => {
     await adaSocial.setPrivate(false)
     expect((await benSocial.follow(ada.id)).data).toBe('following')
     expect((await benSocial.profile(ada.id)).data).toMatchObject({ visible: true, state: 'following', private: false })
-    expect((await adaSocial.people()).data!.followers.map((c) => c.id)).toEqual([ben.id])
+    expect(must((await adaSocial.people()).data).followers.map((c) => c.id)).toEqual([ben.id])
 
     expect((await adaSocial.removeFollower(ben.id)).error).toBeNull()
-    expect((await adaSocial.people()).data!.followers).toEqual([])
+    expect(must((await adaSocial.people()).data).followers).toEqual([])
 
     expect((await benSocial.follow(ada.id)).data).toBe('following')
     expect((await benSocial.unfollow(ada.id)).error).toBeNull()
-    expect((await benSocial.people()).data!.following).toEqual([])
+    expect(must((await benSocial.people()).data).following).toEqual([])
 
     await adaSocial.setPrivate(true)
     expect((await benSocial.follow(ada.id)).error).toBe('not_found')
-    expect((await benSocial.target((await adaSocial.mine()).data!.link)).data).not.toBeNull()
+    expect((await benSocial.target(must((await adaSocial.mine()).data).link)).data).not.toBeNull()
     expect((await benSocial.follow(ada.id)).data).toBe('requested')
     expect((await benSocial.withdraw(ada.id)).error).toBeNull()
-    expect((await adaSocial.people()).data!.requests).toEqual([])
+    expect(must((await adaSocial.people()).data).requests).toEqual([])
   })
 
   it("lists her whole Want to read for a follower, and a stranger's profile is null", async () => {
     const { ada, adaSocial, benSocial } = await twoMembers()
     const library = createLibrary(ada.client)
-    const first = (await library.addToLibrary(book('Wanted First'))).data!
-    const second = (await library.addToLibrary(book('Wanted Second'))).data!
+    const first = must((await library.addToLibrary(book('Wanted First'))).data)
+    const second = must((await library.addToLibrary(book('Wanted Second'))).data)
     await adaSocial.setPrivate(false)
     await benSocial.follow(ada.id)
 
-    const want = (await benSocial.want(ada.id)).data!
+    const want = must((await benSocial.want(ada.id)).data)
     expect(want.map((w) => w.book.id).sort()).toEqual([first.book.id, second.book.id].sort())
     expect(want[0].addedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
@@ -178,16 +178,16 @@ describe('her people in pages', () => {
     expect((await benSocial.setPrivate(true)).error).toBeNull()
     expect((await adaSocial.follow(ben.id)).data).toBe('requested')
 
-    const people = (await adaSocial.people()).data!
+    const people = must((await adaSocial.people()).data)
     expect(people.followers).toEqual([expect.objectContaining({ id: ben.id, followsBack: false, at: expect.any(String) })])
-    expect(Number.isNaN(Date.parse(people.followers[0]!.at))).toBe(false)
-    const mine = (await benSocial.people()).data!
+    expect(Number.isNaN(Date.parse(must(people.followers[0]).at))).toBe(false)
+    const mine = must((await benSocial.people()).data)
     expect(mine.following).toEqual([expect.objectContaining({ id: ada.id, followsYou: false })])
     expect(mine.followingIds).toEqual([ada.id])
 
-    expect(await adaSocial.peoplePage('followers', { at: people.followers[0]!.at, id: ben.id })).toEqual({ data: [], error: null })
-    expect((await adaSocial.peoplePage('followers', { at: '2000-01-01T00:00:00Z', id: ben.id })).data!.map((c) => c.id)).toEqual([])
-    expect((await adaSocial.peoplePage('followers', { at: '2999-01-01T00:00:00Z', id: ben.id })).data!.map((c) => c.id)).toEqual([ben.id])
+    expect(await adaSocial.peoplePage('followers', { at: must(people.followers[0]).at, id: ben.id })).toEqual({ data: [], error: null })
+    expect(must((await adaSocial.peoplePage('followers', { at: '2000-01-01T00:00:00Z', id: ben.id })).data).map((c) => c.id)).toEqual([])
+    expect(must((await adaSocial.peoplePage('followers', { at: '2999-01-01T00:00:00Z', id: ben.id })).data).map((c) => c.id)).toEqual([ben.id])
   })
 
   it('refuses a list that is not Following or Followers, and a page offline', async () => {
@@ -195,7 +195,7 @@ describe('her people in pages', () => {
     expect((await ada.client.rpc('my_people_page', { p_list: 'requests' })).error).toMatchObject({ message: 'people_list_invalid' })
     const offline = createSocial(ada.client, { online: () => false })
     expect(await offline.peoplePage('followers', { at: '2999-01-01T00:00:00Z', id: ada.id })).toEqual({ data: null, error: 'offline' })
-    expect((await adaSocial.people()).data!.followers).toEqual([])
+    expect(must((await adaSocial.people()).data).followers).toEqual([])
   })
 })
 
@@ -203,16 +203,16 @@ describe('blocking', () => {
   it('lists the blocked member, and her link answers null for him', async () => {
     const { ada, ben, adaSocial, benSocial } = await twoMembers()
     expect((await adaSocial.setPrivate(true)).error).toBeNull()
-    const link = (await adaSocial.mine()).data!.link
+    const link = must((await adaSocial.mine()).data).link
     expect((await benSocial.target(link)).data).not.toBeNull()
     expect((await benSocial.follow(ada.id)).data).toBe('requested')
 
     expect((await adaSocial.block(ben.id)).error).toBeNull()
-    expect((await adaSocial.blocked()).data!.map((c) => c.id)).toEqual([ben.id])
+    expect(must((await adaSocial.blocked()).data).map((c) => c.id)).toEqual([ben.id])
     expect((await benSocial.target(link)).data).toBeNull()
     expect((await benSocial.follow(ada.id)).error).toBe('not_found')
-    expect((await adaSocial.people()).data!.requests).toEqual([])
-    expect((await benSocial.people()).data!.requested).toEqual([])
+    expect(must((await adaSocial.people()).data).requests).toEqual([])
+    expect(must((await benSocial.people()).data).requested).toEqual([])
 
     expect((await adaSocial.unblock(ben.id)).error).toBeNull()
     expect((await adaSocial.blocked()).data).toEqual([])
@@ -248,7 +248,7 @@ describe('refusals', () => {
     expect(hidden.error).toMatchObject({ message: 'entry_not_found', code: 'PT404' })
 
     // Thirty follow calls an hour: a private member asked again and again is the cheapest way to count them.
-    await adaSocial.target((await benSocial.mine()).data!.link)
+    await adaSocial.target(must((await benSocial.mine()).data).link)
     for (let call = 0; call < 30; call++) expect((await adaSocial.follow(ben.id)).error).toBeNull()
     const limited = await ada.client.rpc('follow', { p_member: ben.id })
     expect(limited.status).toBe(429)
@@ -311,3 +311,8 @@ describe('offline', () => {
     expect(await createSocial(refused as never, { online: () => true }).follow(randomUUID())).toEqual({ data: null, error: 'follow_self' })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

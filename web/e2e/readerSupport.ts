@@ -37,7 +37,7 @@ function book(title: string, status: 'reading' | 'want_to_read'): { snapshot: Bo
 export async function shelve(member: TestMember, title: string, status: 'reading' | 'want_to_read'): Promise<LibraryEntry> {
   const { snapshot } = book(title, status)
   const added = await createLibrary(member.client).addToLibrary(snapshot, { status, startedOn: status === 'reading' ? addDays(isoDay(), -1) : null })
-  return added.data!
+  return must(added.data)
 }
 
 /** The Book's page with Metamorphosis (or another EPUB) linked to it (Add ebook in the options sheet). */
@@ -59,4 +59,9 @@ export async function openReader(page: Page) {
   const reader = page.getByTestId('reader')
   await expect(reader).toHaveAttribute('data-ready', 'true', { timeout: 15_000 })
   return reader
+}
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
 }

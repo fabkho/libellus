@@ -1,27 +1,7 @@
 <script setup lang="ts">
-// An author's page (#167): the hero (portrait, name, life dates, genres, the
-// Wikipedia intro with its credits), then her works, one entry per work,
-// grouped: each series in reading order ("Book 3"), then the works in no series
-// split by what they are — the novels, the novellas, then the rest (collections,
-// non-fiction, works without a place and works without a kind). A work says its
-// kind beside its year. Each work
-// shows her status or "+ Want to read" and opens its Book's page. Opened by
-// any of the author's keys (Wikidata item, Open Library id, uuid) from the
-// Book page's author line and from a list row's. A pushed screen in the tabs
-// layout; it opens from the device's copy where there is one (offline too)
-// and refreshes behind it; the first opening stands in placeholders of its
-// shape, replaced whole when the page comes.
-//
-// The order is the server's, never sorted here: `author_page` is asked for
-// `p_order = 'most-read'` (data/enrich/authors.ts), so a standalone group draws the
-// works people want to read most first, and this page does not re-sort them.
-// `newestFirst` is not used here at all; it still sorts the Book page's "More from
-// the author" teaser, which says what she wrote last and is not this page's order.
-//
-// The hero's genre chips filter the works below (C5b): a pressed chip shows only
-// the works whose genres include it, several pressed chips are an OR, and none
-// pressed shows everything. The state is the page's own and goes away with it;
-// the predicate and the filter are `utils/authorPage.ts`, tested in plain Node.
+// An author's page (#167): the hero (portrait, name, life dates, genres, the Wikipedia intro with its credits), then her works, one entry per work, grouped: each series in reading order ("Book 3"), then works in no series split by kind — novels, novellas, then the rest (collections, non-fiction, works without place or kind) — each with kind beside year, her status or "+ Want to read", opening its Book's page.
+// Opened by any of the author's keys (Wikidata item, Open Library id, uuid) from the Book page's author line and a list row's; a pushed screen in the tabs layout, it opens from the device's copy where there is one (offline too) and refreshes behind it; the first opening stands in placeholders of its shape, replaced whole when the page comes. The order is the server's (`author_page` asked for `p_order = 'most-read'`, data/enrich/authors.ts), never sorted here; `newestFirst` is unused here and still sorts the Book page's "More from the author" teaser.
+// The hero's genre chips filter the works below (C5b): one pressed chip shows only works whose genres include it, several are an OR, none shows everything; the state is the page's own and goes away with it, and the predicate and filter are `utils/authorPage.ts`, tested in plain Node.
 import type { GenreId } from '~/data/enrich'
 import type { WorkCard } from '~/data/enrich'
 import { useAuthorsStore } from '~/stores/authors'
@@ -119,31 +99,90 @@ function back() {
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="author">
-    <UiTopBar :back-label="t('author.back')" back-testid="author.back" @back="back" />
+  <div
+    class="relative min-h-dvh"
+    data-testid="author"
+  >
+    <UiTopBar
+      :back-label="t('author.back')"
+      back-testid="author.back"
+      @back="back"
+    />
 
     <template v-if="page || loading">
-      <AuthorHero :author="author" :genres="page?.genres ?? []" :active="activeGenres" :arriving="arriving" @toggle="toggleGenre" />
+      <AuthorHero
+        :author="author"
+        :genres="page?.genres ?? []"
+        :active="activeGenres"
+        :arriving="arriving"
+        @toggle="toggleGenre"
+      />
 
-      <div v-if="page" class="relative px-ml" :class="{ arrive: arriving }">
+      <div
+        v-if="page"
+        class="relative px-ml"
+        :class="{ arrive: arriving }"
+      >
         <!-- What the chips leave, and the way back to everything: one line, a polite status, so the change below is heard
              and nothing above it moves (the Library's own filter says its count the same way). -->
-        <div v-if="activeGenres.length" class="flex min-h-(--size-touch) items-center justify-between gap-md" data-testid="author.filter">
-          <p class="figures min-w-0 truncate text-caption text-ink-faint" role="status" data-testid="author.filterCount">{{ filterStatus }}</p>
-          <UiButton tone="plain" size="sm" class="shrink-0" data-testid="author.filterClear" @click="activeGenres = []">{{ t('author.filterClear') }}</UiButton>
+        <div
+          v-if="activeGenres.length"
+          class="flex min-h-(--size-touch) items-center justify-between gap-md"
+          data-testid="author.filter"
+        >
+          <p
+            class="figures min-w-0 truncate text-caption text-ink-faint"
+            role="status"
+            data-testid="author.filterCount"
+          >
+            {{ filterStatus }}
+          </p>
+          <UiButton
+            tone="plain"
+            size="sm"
+            class="shrink-0"
+            data-testid="author.filterClear"
+            @click="activeGenres = []"
+          >
+            {{ t('author.filterClear') }}
+          </UiButton>
         </div>
 
-        <p v-if="activeGenres.length && !groups.length" class="pt-xl text-center text-subhead text-ink-muted" data-testid="author.filterEmpty">{{ t('author.filterEmpty') }}</p>
+        <p
+          v-if="activeGenres.length && !groups.length"
+          class="pt-xl text-center text-subhead text-ink-muted"
+          data-testid="author.filterEmpty"
+        >
+          {{ t('author.filterEmpty') }}
+        </p>
 
-        <section v-for="(group, g) in groups" :key="group.id" class="pt-xl" :data-testid="group.places ? 'author.series' : `author.${group.id}`">
+        <section
+          v-for="(group, g) in groups"
+          :key="group.id"
+          class="pt-xl"
+          :data-testid="group.places ? 'author.series' : `author.${group.id}`"
+        >
           <div class="flex min-h-(--size-touch) items-end justify-between gap-md pb-xs">
             <h2 class="min-w-0">
-              <span v-if="group.parent" class="eyebrow block text-ink-faint" data-testid="author.seriesParent">{{ group.parent }}</span>
-              <span class="eyebrow block" data-testid="author.groupTitle">{{ group.title }}</span>
+              <span
+                v-if="group.parent"
+                class="eyebrow block text-ink-faint"
+                data-testid="author.seriesParent"
+              >{{ group.parent }}</span>
+              <span
+                class="eyebrow block"
+                data-testid="author.groupTitle"
+              >{{ group.title }}</span>
             </h2>
-            <span class="eyebrow shrink-0 text-ink-faint" data-testid="author.groupCount">{{ t('author.count', { count: group.works.length }, group.works.length) }}</span>
+            <span
+              class="eyebrow shrink-0 text-ink-faint"
+              data-testid="author.groupCount"
+            >{{ t('author.count', { count: group.works.length }, group.works.length) }}</span>
           </div>
-          <component :is="group.places ? 'ol' : 'ul'" :aria-label="group.title">
+          <component
+            :is="group.places ? 'ol' : 'ul'"
+            :aria-label="group.title"
+          >
             <AuthorWorkRow
               v-for="(work, index) in shown(group)"
               :key="work.workId ?? work.entry?.entryId ?? `${work.title}-${index}`"
@@ -164,32 +203,77 @@ function back() {
             @click="opened.add(group.id)"
           >
             {{ t('author.showAll', { count: group.works.length }) }}
-            <UiIcon name="down" :size="13" />
+            <UiIcon
+              name="down"
+              :size="13"
+            />
           </button>
         </section>
 
-        <p v-if="!groups.length && !activeGenres.length" class="pt-xl text-center text-subhead text-ink-muted" data-testid="author.noWorks">{{ t('author.noWorks') }}</p>
+        <p
+          v-if="!groups.length && !activeGenres.length"
+          class="pt-xl text-center text-subhead text-ink-muted"
+          data-testid="author.noWorks"
+        >
+          {{ t('author.noWorks') }}
+        </p>
       </div>
 
       <!-- The works, in placeholders, under the hero's: replaced whole with the page. -->
-      <div v-else class="relative px-ml pt-xl" aria-hidden="true" data-testid="author.loading">
+      <div
+        v-else
+        class="relative px-ml pt-xl"
+        aria-hidden="true"
+        data-testid="author.loading"
+      >
         <span class="line eyebrow-line w-1/3"><span class="skeleton wave w-full" /></span>
-        <span v-for="i in 4" :key="i" class="flex items-center gap-inset py-sm">
-          <span class="cover skeleton wave" :style="{ '--wave': i * 0.12 }" />
+        <span
+          v-for="i in 4"
+          :key="i"
+          class="flex items-center gap-inset py-sm"
+        >
+          <span
+            class="cover skeleton wave"
+            :style="{ '--wave': i * 0.12 }"
+          />
           <span class="flex flex-1 flex-col gap-xs">
-            <span class="line body-line w-2/3"><span class="skeleton wave w-full" :style="{ '--wave': i * 0.12 + 0.05 }" /></span>
-            <span class="line meta-line w-1/4"><span class="skeleton wave w-full" :style="{ '--wave': i * 0.12 + 0.1 }" /></span>
+            <span class="line body-line w-2/3"><span
+              class="skeleton wave w-full"
+              :style="{ '--wave': i * 0.12 + 0.05 }"
+            /></span>
+            <span class="line meta-line w-1/4"><span
+              class="skeleton wave w-full"
+              :style="{ '--wave': i * 0.12 + 0.1 }"
+            /></span>
           </span>
         </span>
         <span class="sr-only">{{ t('author.loading') }}</span>
       </div>
     </template>
 
-    <div v-else class="relative px-ml pt-xxl text-center" data-testid="author.missing">
-      <p class="book-title text-headline">{{ t(`author.${state?.phase === 'missing' ? 'missing' : state?.phase === 'offline' ? 'offline' : 'error'}Title`) }}</p>
-      <p class="mt-sm text-subhead text-ink-muted">{{ t(`author.${state?.phase === 'missing' ? 'missing' : state?.phase === 'offline' ? 'offline' : 'error'}`) }}</p>
-      <div v-if="state?.phase === 'error'" class="mt-lg flex justify-center">
-        <UiButton tone="secondary" size="md" data-testid="author.retry" @click="authors.load(key)">{{ t('author.retry') }}</UiButton>
+    <div
+      v-else
+      class="relative px-ml pt-xxl text-center"
+      data-testid="author.missing"
+    >
+      <p class="book-title text-headline">
+        {{ t(`author.${state?.phase === 'missing' ? 'missing' : state?.phase === 'offline' ? 'offline' : 'error'}Title`) }}
+      </p>
+      <p class="mt-sm text-subhead text-ink-muted">
+        {{ t(`author.${state?.phase === 'missing' ? 'missing' : state?.phase === 'offline' ? 'offline' : 'error'}`) }}
+      </p>
+      <div
+        v-if="state?.phase === 'error'"
+        class="mt-lg flex justify-center"
+      >
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="author.retry"
+          @click="authors.load(key)"
+        >
+          {{ t('author.retry') }}
+        </UiButton>
       </div>
     </div>
   </div>

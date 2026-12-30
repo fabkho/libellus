@@ -18,7 +18,7 @@ export const SERVER_WAIT_MS = 800
 export const HIGHLIGHTS_POLL_MS = 60_000
 
 /** The timers, the page's visibility and the connection, as this module needs them. */
-export interface SessionTimers {
+export type SessionTimers = {
   set: (fn: () => void, ms: number) => unknown
   clear: (handle: unknown) => void
   interval: (fn: () => void, ms: number) => unknown

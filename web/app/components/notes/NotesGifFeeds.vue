@@ -10,8 +10,17 @@ const uiText = useUiText()
 </script>
 
 <template>
-  <div class="topics relative isolate flex rounded-pill" role="radiogroup" :aria-label="uiText.chat.gifPicker.feedsLabel" data-testid="notesThread.gif.gifFeeds">
-    <label v-for="topic in topics" :key="topic" class="topic relative flex items-center justify-center rounded-pill text-caption font-medium text-ink-muted">
+  <div
+    class="topics relative isolate flex rounded-pill"
+    role="radiogroup"
+    :aria-label="uiText.chat.gifPicker.feedsLabel"
+    data-testid="notesThread.gif.gifFeeds"
+  >
+    <label
+      v-for="topic in topics"
+      :key="topic"
+      class="topic relative flex items-center justify-center rounded-pill text-caption font-medium text-ink-muted"
+    >
       <input
         type="radio"
         class="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -22,11 +31,29 @@ const uiText = useUiText()
         :data-testid="topic === 'trending' ? 'notesThread.gif.gifFeed' : 'notesThread.gif.gifFeed.booktok'"
         :data-feed="topic"
         @change="emit('choose', topic)"
-      />
-      <svg v-if="topic === 'trending'" class="glyph" width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      >
+      <svg
+        v-if="topic === 'trending'"
+        class="glyph"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="1.9"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <path d="m2 17 7-7 4 4 9-9m-7 0h7v7" />
       </svg>
-      <UiIcon v-else class="glyph" name="book" :size="14" bold />
+      <UiIcon
+        v-else
+        class="glyph"
+        name="book"
+        :size="14"
+        bold
+      />
       {{ labels[topic] }}
     </label>
   </div>

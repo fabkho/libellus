@@ -49,7 +49,7 @@ export function useNotesGifSearch(open: Readonly<Ref<boolean>>, search: GifSearc
     }
     // Invalidate the previous search as soon as typing starts, not after the debounce.
     status.value = 'loading'
-    const timer = q ? setTimeout(load, 400) : undefined
+    const timer = q ? setTimeout(() => { void load() }, 400) : undefined
     if (!q) void load()
     onCleanup(() => {
       clearTimeout(timer)

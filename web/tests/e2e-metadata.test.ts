@@ -3,7 +3,7 @@ import { hasMetadata as layerHasMetadata } from '#layers/chat/app/utils/photo'
 import { hasMetadata as e2eHasMetadata } from '../e2e/support/metadata'
 
 /** The Playwright copy is only an oracle for stored bytes; these samples pin it to the shared implementation. */
-const bytes = (...parts: Array<number[] | string>) => new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? [...part].map((c) => c.charCodeAt(0)) : part)))
+const bytes = (...parts: (number[] | string)[]) => new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? [...part].map((c) => c.charCodeAt(0)) : part)))
 const be32 = (n: number) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]
 const le32 = (n: number) => [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]
 

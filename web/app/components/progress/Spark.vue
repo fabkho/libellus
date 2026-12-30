@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// How a read went day by day (issue #68, direction D, from C's chart): one bar a
-// day, oldest at the left, today at the right in the lamp colour; a day without
-// reading is a dot on the line. Small on Home's card (two weeks, beside the
-// pace); large on the book page (three weeks) with the day letters under it.
-// The bars are scaled to the read's best day in view. Decorative on the card
-// (the pace beside it says it in words); on the book page an image with `label`.
+// How a read went day by day (issue #68, direction D): one bar per day, oldest left, today right in the lamp colour, a day without reading a dot; small on Home's card (two weeks beside the pace) and large on the book page (three weeks with day letters). Bars scale to the best day in view; decorative on the card (the pace says it in words), on the book page an image with `label`.
 import type { DayAmount } from '~/data/progressDays'
 import { parseDay } from '~/utils/dates'
 import { dateFormat } from '~/utils/intl'
@@ -39,9 +34,23 @@ const bars = computed(() => {
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"
   >
-    <span v-for="bar in bars" :key="bar.day" class="col" :data-amount="bar.amount">
-      <span class="bar" :class="{ today: bar.today, none: !bar.amount }" :style="{ '--h': bar.height }" />
-      <span v-if="size === 'lg'" class="letter figures" :class="bar.today ? 'text-accent' : 'text-ink-ghost'" aria-hidden="true">{{ bar.letter }}</span>
+    <span
+      v-for="bar in bars"
+      :key="bar.day"
+      class="col"
+      :data-amount="bar.amount"
+    >
+      <span
+        class="bar"
+        :class="{ today: bar.today, none: !bar.amount }"
+        :style="{ '--h': bar.height }"
+      />
+      <span
+        v-if="size === 'lg'"
+        class="letter figures"
+        :class="bar.today ? 'text-accent' : 'text-ink-ghost'"
+        aria-hidden="true"
+      >{{ bar.letter }}</span>
     </span>
   </div>
 </template>

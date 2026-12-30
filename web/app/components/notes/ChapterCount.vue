@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// "How many chapters does this book have?" (docs/plans/book-notes.md part 2.2, 5; docs/parity.md, *Notes page*): the one question the Notes page asks while nobody has made the Book's
-// chapters. A number field with − and + (1–300, empty at first, the numeric keyboard), **Make N chapters**, and the footnote that the list is shared and can grow. `submit`
-// is the page's: it answers a refusal's code or null. Somebody else was first (`chapters_already_set`): the page simply shows their list, so this is gone and no word is said.
-// Nothing is sent offline (the button says Offline).
+// "How many chapters does this book have?" (docs/plans/book-notes.md part 2.2, 5; docs/parity.md *Notes page*): asked while the Book has no chapters.
+// Number field with −/+ (1–300, empty, numeric keyboard), **Make N chapters**, shared-list footnote; `submit` answers refusal code or null; `chapters_already_set` just shows their list.
+// Offline sends nothing (button says Offline).
 import { CHAPTERS_MAX, type NoteErrorCode } from '~/data/notes'
 import { noteErrorKey } from '~/utils/notes'
 
@@ -39,11 +38,27 @@ async function make() {
 </script>
 
 <template>
-  <form class="flex flex-col gap-md px-xl pt-lg" novalidate data-testid="notes.count" @submit.prevent="make">
-    <h1 class="book-title text-center text-headline text-balance" data-testid="notes.count.title">{{ t('notes.count.title') }}</h1>
+  <form
+    class="flex flex-col gap-md px-xl pt-lg"
+    novalidate
+    data-testid="notes.count"
+    @submit.prevent="make"
+  >
+    <h1
+      class="book-title text-center text-headline text-balance"
+      data-testid="notes.count.title"
+    >
+      {{ t('notes.count.title') }}
+    </h1>
 
     <div class="flex items-end gap-sm">
-      <UiRoundButton icon="minus" :label="t('notes.count.less')" :disabled="(count ?? 0) <= 1" data-testid="notes.count.less" @click="step(-1)" />
+      <UiRoundButton
+        icon="minus"
+        :label="t('notes.count.less')"
+        :disabled="(count ?? 0) <= 1"
+        data-testid="notes.count.less"
+        @click="step(-1)"
+      />
       <div class="min-w-0 flex-1">
         <UiField
           id="notes-count"
@@ -57,14 +72,43 @@ async function make() {
           data-testid="notes.count.field"
         />
       </div>
-      <UiRoundButton icon="plus" :label="t('notes.count.more')" :disabled="(count ?? 0) >= CHAPTERS_MAX" data-testid="notes.count.more" @click="step(1)" />
+      <UiRoundButton
+        icon="plus"
+        :label="t('notes.count.more')"
+        :disabled="(count ?? 0) >= CHAPTERS_MAX"
+        data-testid="notes.count.more"
+        @click="step(1)"
+      />
     </div>
 
-    <UiButton type="submit" block :disabled="count === null || busy" :offline="!online" data-testid="notes.count.make">
+    <UiButton
+      type="submit"
+      block
+      :disabled="count === null || busy"
+      :offline="!online"
+      data-testid="notes.count.make"
+    >
       {{ count === null ? t('notes.count.makeNone') : t('notes.count.make', { n: count }, count) }}
     </UiButton>
-    <p class="text-center text-footnote text-ink-muted" data-testid="notes.count.shared">{{ t('notes.count.shared') }}</p>
-    <p class="text-center text-footnote text-ink-faint" data-testid="notes.count.prologue">{{ t('notes.count.prologue') }}</p>
-    <p v-if="error" class="text-center text-footnote text-error" role="alert" data-testid="notes.count.error">{{ t(noteErrorKey(error)) }}</p>
+    <p
+      class="text-center text-footnote text-ink-muted"
+      data-testid="notes.count.shared"
+    >
+      {{ t('notes.count.shared') }}
+    </p>
+    <p
+      class="text-center text-footnote text-ink-faint"
+      data-testid="notes.count.prologue"
+    >
+      {{ t('notes.count.prologue') }}
+    </p>
+    <p
+      v-if="error"
+      class="text-center text-footnote text-error"
+      role="alert"
+      data-testid="notes.count.error"
+    >
+      {{ t(noteErrorKey(error)) }}
+    </p>
   </form>
 </template>

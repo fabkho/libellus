@@ -32,12 +32,10 @@ export const useBookStore = defineStore('book', () => {
   const pages = reactive(new Map<string, BookPage>())
   const loading = new Map<string, Promise<void>>()
   /**
-   * The cover the row a page was opened from showed, by page key (a work's row on an author page, in a
-   * series or in More from the author: `seedCover`). A Book that is not in the Catalogue yet is what a
-   * source says of it, and a source asked again may name another picture of the same edition (Apple's
-   * artwork by ISBN, where the row showed Open Library's): the page shows the row's (null: the
-   * Placeholder it showed), so the two never differ (docs/plans/covers-consistency.md). A Catalogue
-   * Book is shown as stored: the row showed that one too (`work_card`).
+   * The cover the row a page was opened from showed (`seedCover`), by page key (an author page, a series or More
+   * from the author). A Book not yet in the Catalogue may be re-sourced to another picture of the same edition, so
+   * the page shows the row's (null: the Placeholder it showed), keeping the two consistent
+   * (docs/plans/covers-consistency.md). A Catalogue Book is shown as stored (`work_card`).
    */
   const rowCovers = new Map<string, string | null>()
 

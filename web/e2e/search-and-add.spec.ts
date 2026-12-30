@@ -4,6 +4,8 @@ import { sql } from '../tests/support/stack'
 import { recordedApple, signedIn, untilStill } from './support'
 import { test } from './fixtures'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The first end-to-end path (#6): search Apple Books, open a result, add it,
  * find it in Library → Want to read. Apple answers from the recordings
@@ -45,7 +47,7 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   await expect(page.getByTestId('search.resultTitle').first()).toHaveText('Piranesi')
   // Both rows read in one look: the list may still re-render between two.
   const [best, second] = await results.evaluateAll((rows) => rows.slice(0, 2).map((row) => row.getBoundingClientRect().top))
-  expect(best).toBeGreaterThan(second!)
+  expect(best).toBeGreaterThan(must(second))
   await expect(page).toHaveURL(/\/library$/)
 
   // Tapping the result opens its book page and closes the search.
@@ -73,9 +75,9 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
        join public.books b on b.id = e.book_id where e.member_id = $1`,
     [member.id],
   )
-  expect(stored!.cover_url).toMatch(/\/600x900bb\.jpg$/)
-  expect(stored!.cover_thumbhash).toBeTruthy()
-  expect(stored!.cover_dominant).toMatch(/^#[0-9a-f]{6}$/)
+  expect(stored?.cover_url).toMatch(/\/600x900bb\.jpg$/)
+  expect(stored?.cover_thumbhash).toBeTruthy()
+  expect(stored?.cover_dominant).toMatch(/^#[0-9a-f]{6}$/)
 
   // Back to the Library, where it waits on Want to read.
   await page.getByTestId('book.back').click()
@@ -98,10 +100,8 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   await expect(page.getByTestId('library.entryTitle')).toHaveCount(2)
   await expect(page.getByTestId('library.entryTitle').last()).toHaveText('Piranesi')
 
-  // Going back keeps the place: the Library is kept alive and its scroll
-  // position restored (a short screen, so two Books scroll). Once the second
-  // Book has opened its room: it comes in after the sheet has left, and a
-  // scroll measured mid-way is not where the page ends.
+  // Going back keeps the place: Library stays alive and restores scroll (short screen, two Books scroll).
+  // Second Book opens its room after the sheet leaves; a scroll measured mid-way is not the page end.
   await untilStill(page)
   await page.setViewportSize({ width: 393, height: 360 })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))

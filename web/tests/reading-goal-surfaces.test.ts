@@ -72,7 +72,11 @@ describe('Home reading goal surfaces', () => {
 })
 
 describe('reading goal copy', () => {
-  const read = (locale: string) => JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as Record<string, any>
+  type GoalCopy = {
+    home: { stats: { weekly: string }; tallyGoal: { progress: string; met: string } }
+    readingGoal: { title: string; weeklyLabel: string; yearlyLabel: string; on: string; off: string }
+  }
+  const read = (locale: string) => JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as GoalCopy
 
   it.each(['en', 'de'])('has plural forms for the new Home and settings copy in %s', (locale) => {
     const copy = read(locale)

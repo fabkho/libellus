@@ -8,13 +8,17 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { test } from './fixtures'
 import { expectAccessible, recordedApple, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * Her page count in the Edit read sheet (issue #60): the sheet that fixes a finished read's dates,
- * Rating and review carries the count that counts for the entry (`pageCountOf`: her override, else the
- * edition's), and what she types there is her own — `library_entries.page_count_override` through
- * `set_read_total`, never the shared edition's `books.page_count` and never a recorded read. The
- * read's own edit goes first (`update_session`, which has no page count); the count is a second call
- * (`stores/history.ts`, `confirmEdit`), and tests/edit-session-total.test.ts holds that order.
+ * Her page count in the Edit read sheet (issue #60): the sheet fixing a finished read's dates, Rating
+ * and review carries the count that counts (`pageCountOf`: override, else edition). What she types is
+ * `library_entries.page_count_override` through `set_read_total`, never shared `books.page_count` or a
+ * recorded read. Read's own edit goes first (`update_session`, no page count); count is a second call
+ * (`stores/history.ts`, `confirmEdit`); tests/edit-session-total.test.ts holds that order.
  */
 test.beforeEach(async ({ page }) => {
   await recordedApple(page)
@@ -174,7 +178,7 @@ for (const size of SIZES) {
       test.use({ colorScheme: theme, viewport: size.viewport })
 
       test('the Edit read sheet with her page count', async ({ page }) => {
-        await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), ['libellus-theme', theme])
+        await page.addInitScript(([key, value]) => localStorage.setItem(defined(key), defined(value)), ['libellus-theme', theme])
         mkdirSync(OUT, { recursive: true })
         const run = `${size.name}-${theme}`
         await finishedRead(page)

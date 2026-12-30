@@ -18,10 +18,9 @@
  * as on a first visit; the `sw` rows let it install first and keep the precache/runtime cache (a returning
  * member). Run it against the build before and after a change (`--label`) to compare.
  */
-import { createClient } from '@supabase/supabase-js'
 import type { BrowserContext, Page } from '@playwright/test'
 import { buildEpub, METAMORPHOSIS_GUTENBERG } from '../tests/support/epub'
-import { launch, memberSession, newContext, PROFILES, throttle } from './browser'
+import { launch, memberSession, PROFILES, throttle } from './browser'
 import { appUrl } from './env'
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
@@ -29,11 +28,18 @@ const arg = (name: string, fallback: string) => {
   const at = process.argv.indexOf(`--${name}`)
   return at < 0 ? fallback : (process.argv[at + 1] ?? fallback)
 }
-const profile = PROFILES[arg('profile', 'slow4g-4x')]!
+const profileName = arg('profile', 'slow4g-4x')
+const profile = PROFILES[profileName]
+if (!profile) throw new Error(`Unknown profile: ${profileName}`)
 const runs = Number(arg('runs', '3'))
 const label = arg('label', 'build')
 const base = appUrl('chromium')
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+const median = (xs: number[]) => {
+  const sorted = [...xs].sort((a, b) => a - b)
+  const mid = sorted[Math.floor(sorted.length / 2)]
+  if (mid === undefined) throw new Error('median of empty list')
+  return mid
+}
 
 type Case = { name: string; sw: boolean; wait: 'chunks' | 'button' | 'off' | 'dropped' }
 const CASES: Case[] = [
@@ -58,7 +64,8 @@ async function prepare(sw: boolean): Promise<{ context: BrowserContext; book: st
   await page.goto(`${base}/library`)
   const card = page.locator('[data-testid="library.wantToRead"] a[href^="/book/"]').first()
   await card.waitFor({ timeout: 60_000 })
-  const href = (await card.getAttribute('href'))!
+  const href = await card.getAttribute('href')
+  if (!href) throw new Error('Library card has no href')
   await page.goto(`${base}${href}`)
   await page.getByTestId('book.title').waitFor()
   await page.getByTestId('book.options').click()
@@ -113,7 +120,7 @@ async function measure(c: Case, context: BrowserContext, book: string) {
   await page.getByTestId('book.read').waitFor({ timeout: 60_000 })
   if (c.wait === 'chunks') {
     // Prefetched: every chunk of the reader is in (builds without a `reader` chunk have no wait to do).
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /ebook-reader|\/reader\./.test(e.name)) || false, null, { timeout: 30_000 }).catch(() => {})
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /ebook-reader|\/reader\./.test(e.name)) || false, null, { timeout: 30_000 }).catch(() => { /* noop */ })
     await page.waitForTimeout(2500)
   }
   if (c.wait === 'dropped') {
@@ -143,6 +150,6 @@ for (const c of CASES) {
     await context.close()
   }
   const loaders = [...new Set(rows.flatMap((r) => r.loaders))]
-  console.log(c.name.padEnd(26), String(Math.round(median(rows.map((r) => r.layer)))).padStart(11), String(Math.round(median(rows.map((r) => r.ready)))).padStart(8), ' ', (loaders.length ? loaders.join(',') : 'none').padEnd(12), median(rows.map((r) => r.fetchedAtTap)), 'files;', rows.at(-1)!.fetched.join(', ') || '-')
+  console.log(c.name.padEnd(26), String(Math.round(median(rows.map((r) => r.layer)))).padStart(11), String(Math.round(median(rows.map((r) => r.ready)))).padStart(8), ' ', (loaders.length ? loaders.join(',') : 'none').padEnd(12), median(rows.map((r) => r.fetchedAtTap)), 'files;', rows.at(-1)?.fetched.join(', ') || '-')
 }
 await browser.close()

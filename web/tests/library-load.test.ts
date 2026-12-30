@@ -3,15 +3,11 @@ import { computed, reactive, readonly, ref, shallowReactive, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * The Library store's load, one at a time. Home loads the Library each time it is shown again,
- * so every Book page closed back into Home asked for the whole Library anew, whether or not the
- * last ask had come back. On a slow connection with a few hundred Books the reads piled up faster
- * than they came in (55 at once after a dozen round-trips: e2e/perf/flight-soak.spec.ts) and
- * starved the Book page's own reads until the pile had drained. A load asked while one is on its
- * way now starts none of its own: one more follows the one on its way, for all that asked.
- *
- * The store runs as in Nuxt, its auto-imports stood in for; the Library's reads answer when the
- * test lets them.
+ * Library store's load, one at a time. Home reloads Library each time shown again, so every Book page
+ * closed into Home asked for whole Library anew. On slow connection with hundreds of Books reads piled
+ * up (55 at once after a dozen round-trips: e2e/perf/flight-soak.spec.ts) and starved Book page reads.
+ * A load asked while one is in flight starts none; one more follows for all that asked. Store runs as
+ * in Nuxt with auto-imports stood in; Library reads answer when test lets them.
  */
 
 const online = ref(true)

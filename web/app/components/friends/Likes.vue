@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The heart of one finished read, wired (social v2a): LikeButton with what the row says (`likes`, `liked`) and
-// the store's tap (stores/likes.ts: the result shows at once, the database's answer replaces it, a refusal takes
-// it back and the line says so). Nothing for a row that is no finished read of another member (`sessionId`
-// null) or a Manual book, which a follower cannot open. The error line is `role=alert`, under the row's text
-// (`errorLine`: whether the row draws it, so a row with two of these draws it once).
-// Props: `row` (`sessionId`, `likes`, `liked`), `name` and `owner` (the member whose read it is: her id, so her hearts go
-// when she leaves the friends), `title`, `testid`. Test ids: `<testid>`, `<testid>.count`, `<testid>.error`.
+// The heart of one finished read, wired (social v2a): LikeButton with `likes`/`liked` and the store's tap
+// (stores/likes.ts: result shows at once, database answer replaces it, refusal takes it back and says so). Nothing
+// for a non-finished read of another or a Manual book. Error line role=alert (`errorLine`). Props: row, name, owner, title, testid.
 import { useLikesStore } from '~/stores/likes'
 import { likeable } from '~/utils/likes'
 
@@ -16,7 +12,7 @@ const props = withDefaults(
 
 const likes = useLikesStore()
 const online = useOnline()
-const session = computed(() => (likeable(props.row) ? props.row.sessionId! : null))
+const session = computed(() => (likeable(props.row) ? (props.row.sessionId ?? null) : null))
 const shown = computed(() => (session.value ? likes.face(session.value, { likes: props.row.likes ?? 0, liked: props.row.liked ?? false }) : null))
 
 function toggle() {

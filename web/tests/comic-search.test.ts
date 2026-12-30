@@ -11,7 +11,7 @@ import {
   type ComicSearchHit,
 } from '@/components/comics/search'
 
-interface FakePage {
+type FakePage = {
   text?: string | null
   error?: boolean
 }
@@ -65,7 +65,7 @@ function makeDocument(pages: FakePage[], options: { describeDelay?: Promise<void
         },
       }
     },
-    async close() {},
+    async close() { /* no-op */ },
   }
   return { document, stats }
 }
@@ -81,7 +81,7 @@ describe('comic search over page text layers', () => {
     expect(result.aborted).toBe(false)
     expect(result.hasText).toBe(true)
     expect(result.hits).toHaveLength(1)
-    const hit = result.hits[0]!
+    const hit = need(result.hits[0])
     expect(hit.page).toBe(0)
     expect(hit.match).toBe('Needle in THEREFORE haystack')
     expect(hit.pre.length).toBeLessThanOrEqual(COMIC_SEARCH_EXCERPT_BEFORE + 1)
@@ -138,7 +138,7 @@ describe('comic search over page text layers', () => {
       async preparePage() {
         throw new Error('unused')
       },
-      async close() {},
+      async close() { /* no-op */ },
     }
     const withoutPrepareText = await searchComicDocument(plain, 'lamp')
     expect(withoutPrepareText).toMatchObject({ hits: [], hasText: false, searched: true, aborted: false })
@@ -187,10 +187,15 @@ describe('comic search over page text layers', () => {
     ]
     const ordered = orderComicHits(hits, 2)
     expect(ordered.ahead.map((hit) => hit.page)).toEqual([2, 2, 3])
-    expect(ordered.ahead[0]!.pre).toBe('')
-    expect(ordered.ahead[1]!.pre).toBe('again ')
+    expect(need(ordered.ahead[0]).pre).toBe('')
+    expect(need(ordered.ahead[1]).pre).toBe('again ')
     expect(ordered.behind.map((hit) => hit.page)).toEqual([0, 1])
     expect(orderComicHits(hits, 0).behind).toEqual([])
     expect(orderComicHits(hits, 9).ahead).toEqual([])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CollectionSummary } from '@/data/collections'
 import { createFreshness } from '@/utils/fresh'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * Refetch gating beyond Home and Library (perf, after #255): the Profile's record, the genres and the
- * Collections' list are not asked for again within the freshness window of their last answer
- * (`load({ ifStale })`, utils/fresh.ts), and a change of the member's own forgets that at once. The
- * stores run as in Nuxt, with the auto-imports they use stood in for, a repository that counts its
- * calls and a Library store that only says what changed (the real one is covered in
- * tests/library-fresh.test.ts, `change signals`).
+ * Refetch gating beyond Home and Library (perf, after #255): the Profile's record, genres and Collections' list are not asked for again within the freshness window of their last answer (`load({ ifStale })`, utils/fresh.ts), and a change of the member's own forgets that at once. Stores run as in Nuxt with auto-imports stood in for, a repository counting its calls and a Library store that only says what changed (the real one is covered in tests/library-fresh.test.ts, `change signals`).
  */
 
 const WINDOW = 60_000
@@ -113,7 +113,7 @@ vi.mock('~/data/collections', async (original) => ({
 }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
 vi.mock('~/stores/library', () => ({ useLibraryStore: () => libraryStub }))
-vi.mock('~/stores/libraryView', () => ({ useLibraryViewStore: () => ({ provideGenres: () => {} }) }))
+vi.mock('~/stores/libraryView', () => ({ useLibraryViewStore: () => ({ provideGenres: () => undefined }) }))
 vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ repository: () => ({}) }) }))
 /** What the sync store tells the others (`stores/sync.ts`): `pending`, the write queue, and `holds` — whether a write waits to sync — which a test can turn on. */
 const syncStub = { pending: 0, waiting: false, queue: { open: () => false }, holds: () => syncStub.waiting }
@@ -129,7 +129,7 @@ function stubNuxt() {
   vi.stubGlobal('useBackend', () => ({}))
   vi.stubGlobal('useOnline', () => online)
   vi.stubGlobal('isOnline', () => online.value)
-  vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, length: 0, key: () => null } })
+  vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined, length: 0, key: () => null } })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)
@@ -202,15 +202,15 @@ describe('the Profile\'s record (stores/stats.ts)', () => {
   it('a change while the read is on its way is not hidden by that read: it asks once more, and shows the newer answer', async () => {
     const stats = await store()
     const finished = { ...emptyRecord(), reading: 0, wantToRead: 0 }
-    let answers: ((value: unknown) => void)[] = []
+    const answers: ((value: unknown) => void)[] = []
     recordAnswer = () => new Promise((resolve) => answers.push(resolve))
     const first = stats.load({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     libraryStub.changes++
-    answers[0]!({ data: { ...finished, wantToRead: 1 }, error: null })
+    defined(answers[0])({ data: { ...finished, wantToRead: 1 }, error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.record).toBe(2)
-    answers[1]!({ data: { ...finished, wantToRead: 2 }, error: null })
+    defined(answers[1])({ data: { ...finished, wantToRead: 2 }, error: null })
     await first
     expect(stats.record?.wantToRead).toBe(2)
     // The second read was asked after the change: it stands.
@@ -315,10 +315,10 @@ describe('her genres (stores/genres.ts)', () => {
     const first = genres.load({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     libraryStub.roster++
-    answers[0]!({ data: [], error: null })
+    defined(answers[0])({ data: [], error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.genres).toBe(2)
-    answers[1]!({ data: [{ entryId: 'e9', bookId: 'b9', genres: ['crime'], overridden: false }], error: null })
+    defined(answers[1])({ data: [{ entryId: 'e9', bookId: 'b9', genres: ['crime'], overridden: false }], error: null })
     await first
     expect(genres.ofEntry('e9')).toEqual(['crime'])
   })
@@ -362,7 +362,7 @@ describe('the Collections\' list (stores/collections.ts)', () => {
     expect(calls.list).toBe(1)
 
     expect(await collections.rename('c1', 'Renamed')).toBeNull()
-    expect(collections.list[0]!.name).toBe('Renamed')
+    expect(defined(collections.list[0]).name).toBe('Renamed')
     await collections.loadList({ ifStale: true })
     expect(calls.list).toBe(2)
     await collections.loadList({ ifStale: true })
@@ -376,10 +376,10 @@ describe('the Collections\' list (stores/collections.ts)', () => {
     const first = collections.loadList({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     const forced = collections.loadList()
-    answers[0]!({ data: [summary('old')], error: null })
+    defined(answers[0])({ data: [summary('old')], error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.list).toBe(2)
-    answers[1]!({ data: [summary('new')], error: null })
+    defined(answers[1])({ data: [summary('new')], error: null })
     await Promise.all([first, forced])
     expect(collections.list.map((c) => c.id)).toEqual(['new'])
   })

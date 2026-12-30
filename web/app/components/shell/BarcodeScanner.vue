@@ -1,29 +1,7 @@
 <script setup lang="ts">
-// The barcode scanner (issue #92): a full-screen camera view opened from the
-// search overlay's query row, only on browsers that can read an EAN-13 (Chrome
-// on Android). It is always night, like a photo viewer: the stage and its
-// controls take the dark tokens whatever the theme is (`data-theme="dark"`).
-//
-// The back camera fills the screen behind a framing guide; a book's barcode
-// found inside (utils/barcode.ts: an ISBN-13, or an ISBN-10 converted) ticks the
-// phone, and the scanner looks the ISBN up like a typed one (search store,
-// `findByIsbn`): a Book found opens its Book (the owner-gated detail sheet
-// over Search for an eligible owner, the page otherwise, after the scanner
-// closes and the camera is released), nothing found
-// (or no connection, or no source answering) opens the search with the ISBN as
-// the query, so the member can add it by hand.
-//
-// States: asking (the permission prompt is up) · scanning · denied (explains,
-// and closes) · no camera. Offline the scan still works; it says the Library
-// is all that can be searched. Closed by its ✕, Escape, the system Back
-// (the UI base's useBackDismiss), a change of page, or the app going to the background —
-// and then the camera is off: every track is stopped. Reduce Motion: the scan
-// line holds still.
-//
-// With `pick` (a sheet's ISBN field: Change edition's "My edition isn't
-// listed") the scanner only reads: the ISBN found goes to `pick` and the
-// scanner closes, nothing is looked up. It is then a layer of its own over the
-// sheet (the UI base's useModalLayer), and Escape closes only the scanner.
+// The barcode scanner (issue #92): a full-screen camera view opened from the search overlay's query row, only on browsers that can read an EAN-13 (Chrome on Android); always night, taking the dark tokens whatever the theme (`data-theme="dark"`). The back camera fills the screen behind a framing guide; a book's barcode found inside (utils/barcode.ts: ISBN-13, or ISBN-10 converted) ticks the phone and the scanner looks the ISBN up like a typed one (search store, `findByIsbn`): a Book found opens its Book (owner-gated detail sheet over Search for an eligible owner, the page otherwise, after the scanner closes and the camera is released); nothing found (or no connection, or no source answering) opens search with the ISBN as the query so she can add it by hand.
+// States: asking (the permission prompt is up) · scanning · denied (explains and closes) · no camera. Offline the scan still works and says the Library is all that can be searched. Closed by its ✕, Escape, the system Back (useBackDismiss), a change of page, or the app going to the background — then the camera is off, every track stopped. Reduce Motion: the scan line holds still.
+// With `pick` (a sheet's ISBN field: Change edition's "My edition isn't listed") the scanner only reads: the ISBN found goes to `pick` and it closes, nothing looked up; it is then a layer of its own over the sheet (useModalLayer), and Escape closes only the scanner.
 import { tick } from '#layers/ui/app/utils/haptics'
 import { useBookDetail } from '~/composables/useBookDetail'
 import { useSearchStore } from '~/stores/search'
@@ -140,98 +118,159 @@ const blocked = computed(() => ['denied', 'none'].includes(scanner.state.value))
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!pick">
-  <div
-    v-if="open"
-    ref="stage"
-    tabindex="-1"
-    data-theme="dark"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="t('search.scan.title')"
-    class="stage fixed inset-0 z-80 flex flex-col overflow-hidden bg-surface-stage text-ink"
-    data-testid="scan.overlay"
+  <Teleport
+    to="body"
+    :disabled="!pick"
   >
-    <video
-      v-show="scanner.state.value === 'scanning'"
-      ref="video"
-      class="absolute inset-0 size-full object-cover"
-      autoplay
-      muted
-      playsinline
-      aria-hidden="true"
-      data-testid="scan.video"
-    />
-
-    <header class="bar-top safe-x relative flex items-center justify-between px-screen">
-      <UiRoundButton icon="close" :label="t('search.scan.close')" data-testid="scan.close" @click="close" />
-      <span class="eyebrow text-ink-muted">{{ t('search.scan.title') }}</span>
-      <UiRoundButton
-        v-if="scanner.torchSupported.value"
-        icon="torch"
-        :label="scanner.torchOn.value ? t('search.scan.torchOff') : t('search.scan.torchOn')"
-        :aria-pressed="scanner.torchOn.value"
-        class="torch"
-        :class="scanner.torchOn.value && 'text-accent!'"
-        data-testid="scan.torch"
-        @click="scanner.toggleTorch()"
+    <div
+      v-if="open"
+      ref="stage"
+      tabindex="-1"
+      data-theme="dark"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('search.scan.title')"
+      class="stage fixed inset-0 z-80 flex flex-col overflow-hidden bg-surface-stage text-ink"
+      data-testid="scan.overlay"
+    >
+      <video
+        v-show="scanner.state.value === 'scanning'"
+        ref="video"
+        class="absolute inset-0 size-full object-cover"
+        autoplay
+        muted
+        playsinline
+        aria-hidden="true"
+        data-testid="scan.video"
       />
-      <span v-else class="size-(--size-touch)" aria-hidden="true" />
-    </header>
 
-    <main class="safe-x relative flex flex-1 flex-col items-center justify-center gap-lg px-xl">
-      <template v-if="scanner.state.value === 'scanning' || looking">
-        <div class="frame relative aspect-3/2 w-full max-w-(--size-menu)" aria-hidden="true" data-testid="scan.frame">
-          <span class="corner corner-tl" />
-          <span class="corner corner-tr" />
-          <span class="corner corner-bl" />
-          <span class="corner corner-br" />
-          <span v-if="!looking" class="scan-track"><span class="line" /></span>
-        </div>
-        <p
-          v-if="looking"
-          class="figures rounded-pill bg-scrim px-ms py-xs text-callout text-ink"
-          role="status"
-          data-testid="scan.looking"
+      <header class="bar-top safe-x relative flex items-center justify-between px-screen">
+        <UiRoundButton
+          icon="close"
+          :label="t('search.scan.close')"
+          data-testid="scan.close"
+          @click="close"
+        />
+        <span class="eyebrow text-ink-muted">{{ t('search.scan.title') }}</span>
+        <UiRoundButton
+          v-if="scanner.torchSupported.value"
+          icon="torch"
+          :label="scanner.torchOn.value ? t('search.scan.torchOff') : t('search.scan.torchOn')"
+          :aria-pressed="scanner.torchOn.value"
+          class="torch"
+          :class="scanner.torchOn.value && 'text-accent!'"
+          data-testid="scan.torch"
+          @click="scanner.toggleTorch()"
+        />
+        <span
+          v-else
+          class="size-(--size-touch)"
+          aria-hidden="true"
+        />
+      </header>
+
+      <main class="safe-x relative flex flex-1 flex-col items-center justify-center gap-lg px-xl">
+        <template v-if="scanner.state.value === 'scanning' || looking">
+          <div
+            class="frame relative aspect-3/2 w-full max-w-(--size-menu)"
+            aria-hidden="true"
+            data-testid="scan.frame"
+          >
+            <span class="corner corner-tl" />
+            <span class="corner corner-tr" />
+            <span class="corner corner-bl" />
+            <span class="corner corner-br" />
+            <span
+              v-if="!looking"
+              class="scan-track"
+            ><span class="line" /></span>
+          </div>
+          <p
+            v-if="looking"
+            class="figures rounded-pill bg-scrim px-ms py-xs text-callout text-ink"
+            role="status"
+            data-testid="scan.looking"
+          >
+            {{ t('search.scan.looking', { isbn: looking }) }}
+          </p>
+          <p
+            v-else-if="notBook"
+            class="rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink"
+            role="status"
+            data-testid="scan.notBook"
+          >
+            {{ t('search.scan.notBook') }}
+          </p>
+          <p
+            v-else
+            class="max-w-(--size-menu) rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink"
+            data-testid="scan.hint"
+          >
+            {{ t('search.scan.hint') }}
+          </p>
+        </template>
+
+        <div
+          v-else-if="scanner.state.value === 'asking'"
+          class="flex flex-col items-center gap-sm text-center"
+          data-testid="scan.asking"
         >
-          {{ t('search.scan.looking', { isbn: looking }) }}
-        </p>
-        <p v-else-if="notBook" class="rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink" role="status" data-testid="scan.notBook">
-          {{ t('search.scan.notBook') }}
-        </p>
-        <p v-else class="max-w-(--size-menu) rounded-pill bg-scrim px-ms py-xs text-center text-caption text-ink" data-testid="scan.hint">
-          {{ t('search.scan.hint') }}
-        </p>
-      </template>
+          <UiIcon
+            name="camera"
+            :size="32"
+            class="text-ink-muted"
+          />
+          <h2 class="text-headline">
+            {{ t('search.scan.askingTitle') }}
+          </h2>
+          <p class="max-w-(--size-menu) text-body text-ink-muted">
+            {{ t('search.scan.asking') }}
+          </p>
+        </div>
 
-      <div v-else-if="scanner.state.value === 'asking'" class="flex flex-col items-center gap-sm text-center" data-testid="scan.asking">
-        <UiIcon name="camera" :size="32" class="text-ink-muted" />
-        <h2 class="text-headline">{{ t('search.scan.askingTitle') }}</h2>
-        <p class="max-w-(--size-menu) text-body text-ink-muted">{{ t('search.scan.asking') }}</p>
-      </div>
+        <div
+          v-else-if="blocked"
+          class="flex flex-col items-center gap-ms text-center"
+          data-testid="scan.blocked"
+        >
+          <UiIcon
+            name="slash"
+            :size="32"
+            class="text-ink-muted"
+          />
+          <h2
+            class="text-headline"
+            :data-testid="scanner.state.value === 'denied' ? 'scan.denied' : 'scan.none'"
+          >
+            {{ scanner.state.value === 'denied' ? t('search.scan.deniedTitle') : t('search.scan.noneTitle') }}
+          </h2>
+          <p class="max-w-(--size-menu) text-body text-ink-muted">
+            {{ scanner.state.value === 'denied' ? t('search.scan.denied') : t('search.scan.none') }}
+          </p>
+          <UiButton
+            tone="secondary"
+            size="md"
+            data-testid="scan.dismiss"
+            @click="close"
+          >
+            {{ t('search.scan.dismiss') }}
+          </UiButton>
+        </div>
+      </main>
 
-      <div v-else-if="blocked" class="flex flex-col items-center gap-ms text-center" data-testid="scan.blocked">
-        <UiIcon name="slash" :size="32" class="text-ink-muted" />
-        <h2 class="text-headline" :data-testid="scanner.state.value === 'denied' ? 'scan.denied' : 'scan.none'">
-          {{ scanner.state.value === 'denied' ? t('search.scan.deniedTitle') : t('search.scan.noneTitle') }}
-        </h2>
-        <p class="max-w-(--size-menu) text-body text-ink-muted">
-          {{ scanner.state.value === 'denied' ? t('search.scan.denied') : t('search.scan.none') }}
+      <footer class="safe-bottom safe-x relative flex min-h-(--size-touch) items-start justify-center px-screen pb-lg">
+        <p
+          v-if="!online"
+          class="flex items-center gap-xs rounded-pill bg-fill-strong px-ms py-xs text-caption text-ink-muted"
+          data-testid="scan.offline"
+        >
+          <UiIcon
+            name="offline"
+            :size="14"
+          />{{ t('search.scan.offline') }}
         </p>
-        <UiButton tone="secondary" size="md" data-testid="scan.dismiss" @click="close">{{ t('search.scan.dismiss') }}</UiButton>
-      </div>
-    </main>
-
-    <footer class="safe-bottom safe-x relative flex min-h-(--size-touch) items-start justify-center px-screen pb-lg">
-      <p
-        v-if="!online"
-        class="flex items-center gap-xs rounded-pill bg-fill-strong px-ms py-xs text-caption text-ink-muted"
-        data-testid="scan.offline"
-      >
-        <UiIcon name="offline" :size="14" />{{ t('search.scan.offline') }}
-      </p>
-    </footer>
-  </div>
+      </footer>
+    </div>
   </Teleport>
 </template>
 

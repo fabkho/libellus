@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// One input, not six. Six boxes break iOS autofill and paste: the keyboard's
-// code suggestion fills a single field with autocomplete="one-time-code", and
-// the cells below are only a drawing of it (docs/parity.md, Verify).
-//
-// The input stays a real, visible field — transparent, not hidden — because a
-// hidden one gets no code suggestion.
+// Six boxes break iOS autofill and paste: the keyboard's one-time-code suggestion fills
+// this one real, transparent (not hidden) input, and the cells below only draw it
+// (docs/parity.md, Verify). A hidden input gets no code suggestion.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{ id: string; length?: number; invalid?: boolean }>(), {
@@ -27,7 +24,10 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div class="relative">
-    <div class="flex gap-sm" aria-hidden="true">
+    <div
+      class="flex gap-sm"
+      aria-hidden="true"
+    >
       <span
         v-for="cell in length"
         :key="cell"
@@ -35,7 +35,10 @@ defineExpose({ focus: () => input.value?.focus() })
         :class="invalid ? 'border-error' : active(cell - 1) ? 'border-accent bg-accent-soft' : 'border-hairline'"
       >
         {{ digits[cell - 1] }}
-        <span v-if="active(cell - 1)" class="caret absolute h-lg w-(--stroke-focus) rounded-pill bg-accent" />
+        <span
+          v-if="active(cell - 1)"
+          class="caret absolute h-lg w-(--stroke-focus) rounded-pill bg-accent"
+        />
       </span>
     </div>
 
@@ -56,7 +59,7 @@ defineExpose({ focus: () => input.value?.focus() })
       class="absolute inset-0 h-full w-full bg-transparent text-center text-title text-transparent caret-transparent outline-none"
       @focus="focused = true"
       @blur="focused = false"
-    />
+    >
   </div>
 </template>
 

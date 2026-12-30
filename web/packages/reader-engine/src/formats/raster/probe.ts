@@ -13,7 +13,7 @@ export type RasterFormat = 'jpeg' | 'png' | 'webp'
 export type RasterMimeType = 'image/jpeg' | 'image/png' | 'image/webp'
 export type ExifOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
-export interface RasterProbe {
+export type RasterProbe = {
   readonly format: RasterFormat
   readonly mimeType: RasterMimeType
   /** Encoded byte size of the whole image (not just the header prefix). */
@@ -33,7 +33,7 @@ export interface RasterProbe {
   readonly decodedBytes: number
 }
 
-export interface RasterProbeOptions {
+export type RasterProbeOptions = {
   /** Resolved or partial raster limits; resolved over provisional defaults. */
   readonly limits?: Partial<RasterLimits>
   readonly signal?: AbortSignal
@@ -85,32 +85,32 @@ function isPrefixOf(bytes: Uint8Array, signature: readonly number[]): boolean {
 }
 
 function u16be(bytes: Uint8Array, offset: number): number {
-  return ((bytes[offset]! << 8) | bytes[offset + 1]!) >>> 0
+  return (((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0)) >>> 0
 }
 
 function u32be(bytes: Uint8Array, offset: number): number {
   return (
-    ((bytes[offset]! << 24) | (bytes[offset + 1]! << 16) | (bytes[offset + 2]! << 8) | bytes[offset + 3]!) >>> 0
+    (((bytes[offset] ?? 0) << 24) | ((bytes[offset + 1] ?? 0) << 16) | ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0)) >>> 0
   )
 }
 
 function u16le(bytes: Uint8Array, offset: number): number {
-  return (bytes[offset]! | (bytes[offset + 1]! << 8)) >>> 0
+  return ((bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)) >>> 0
 }
 
 function u32le(bytes: Uint8Array, offset: number): number {
   return (
-    (bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16) | (bytes[offset + 3]! << 24)) >>> 0
+    ((bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8) | ((bytes[offset + 2] ?? 0) << 16) | ((bytes[offset + 3] ?? 0) << 24)) >>> 0
   )
 }
 
 function u24le(bytes: Uint8Array, offset: number): number {
-  return (bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16)) >>> 0
+  return ((bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8) | ((bytes[offset + 2] ?? 0) << 16)) >>> 0
 }
 
 function ascii(bytes: Uint8Array, offset: number, length: number): string {
   let text = ''
-  for (let i = 0; i < length; i += 1) text += String.fromCharCode(bytes[offset + i]!)
+  for (let i = 0; i < length; i += 1) text += String.fromCharCode(bytes[offset + i] ?? 0)
   return text
 }
 
@@ -220,8 +220,8 @@ function parseJpeg(view: BoundedBytes, limits: RasterLimits): RasterProbe {
     if (bytes[position] !== 0xff) throw rasterError('corrupt', 'jpeg-marker')
     while (position < view.totalSize && position < bytes.length && bytes[position] === 0xff) position += 1
     view.require(position + 1, 'jpeg-truncated')
-    if (bytes[position] === undefined) throw rasterError('corrupt', 'jpeg-marker')
-    const marker = bytes[position]!
+    const marker = bytes[position]
+    if (marker === undefined) throw rasterError('corrupt', 'jpeg-marker')
     position += 1
     if (marker === 0x00) throw rasterError('corrupt', 'jpeg-marker')
     if (marker === 0xd9) {
@@ -243,11 +243,11 @@ function parseJpeg(view: BoundedBytes, limits: RasterLimits): RasterProbe {
       if (sawFrame) throw rasterError('corrupt', 'jpeg-frame')
       if (length < 8) throw rasterError('corrupt', 'jpeg-frame')
       view.require(dataStart + 6, 'jpeg-truncated')
-      const precision = bytes[dataStart]!
+      const precision = bytes[dataStart] ?? 0
       if (precision !== 8) throw rasterError('unsupported', 'jpeg-precision')
       height = u16be(bytes, dataStart + 1)
       width = u16be(bytes, dataStart + 3)
-      const components = bytes[dataStart + 5]!
+      const components = bytes[dataStart + 5] ?? 0
       if (components < 1 || components > 4) throw rasterError('corrupt', 'jpeg-frame')
       if (width === 0 || height === 0) throw rasterError('unsupported', 'jpeg-dnl')
       checkDimensions(width, height, limits)
@@ -301,7 +301,7 @@ const PNG_CRC_TABLE = (() => {
 function pngCrc32(bytes: Uint8Array, start: number, end: number): number {
   let crc = 0xffffffff
   for (let i = start; i < end; i += 1) {
-    crc = PNG_CRC_TABLE[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8)
+    crc = (PNG_CRC_TABLE[(crc ^ (bytes[i] ?? 0)) & 0xff] ?? 0) ^ (crc >>> 8)
   }
   return (crc ^ 0xffffffff) >>> 0
 }
@@ -346,11 +346,11 @@ function parsePng(view: BoundedBytes, limits: RasterLimits): RasterProbe {
       view.require(dataEnd + 4, 'png-header')
       width = u32be(bytes, dataStart)
       height = u32be(bytes, dataStart + 4)
-      const bitDepth = bytes[dataStart + 8]!
-      const colorType = bytes[dataStart + 9]!
-      const compression = bytes[dataStart + 10]!
-      const filter = bytes[dataStart + 11]!
-      const interlace = bytes[dataStart + 12]!
+      const bitDepth = bytes[dataStart + 8] ?? 0
+      const colorType = bytes[dataStart + 9] ?? 0
+      const compression = bytes[dataStart + 10] ?? 0
+      const filter = bytes[dataStart + 11] ?? 0
+      const interlace = bytes[dataStart + 12] ?? 0
       if (width === 0 || height === 0) throw rasterError('corrupt', 'png-dimensions')
       if (!validPngColorDepth(colorType, bitDepth) || compression !== 0 || filter !== 0 || interlace > 1) {
         throw rasterError('corrupt', 'png-header')
@@ -416,7 +416,7 @@ function parseWebp(view: BoundedBytes, limits: RasterLimits): RasterProbe {
     if (fourcc === 'VP8X') {
       if (size < 10) throw rasterError('corrupt', 'webp-header')
       view.require(dataStart + 10, 'webp-header')
-      const flags = bytes[dataStart]!
+      const flags = bytes[dataStart] ?? 0
       if ((flags & 0x02) !== 0) throw rasterError('unsupported', 'animated')
       width = 1 + u24le(bytes, dataStart + 4)
       height = 1 + u24le(bytes, dataStart + 7)

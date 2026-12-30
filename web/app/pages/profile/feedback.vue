@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Feedback, for the instance's owner: what members sent from Settings → Account → Contact (a bug, a feature request,
-// something else), newest first, thirty at a time (Show older). Reached from Settings' Owner group (its Feedback row); only
-// the owner's account has it (stores/feedback.ts), and for anyone else the address is a page that doesn't
-// exist (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses
-// them as well (`not_owner`).
-//
-// A pushed screen in the tab layout, built like the Waitlist: the round back and a Refresh button in the bar,
-// the large title, how many are open and how many are handled, then one block a message: its kind as a
-// badge, who wrote it (first name and address, or "A member") and when (relative), the text, Device details
-// (collapsed: what the app attached) and Mark handled (or Handled, which opens it again). A message is TEXT,
-// always: it is shown as plain text with its line breaks and never read as markup. Nothing yet: D's empty
-// state. The list cannot be loaded: why, and Try again (a load that fails keeps the messages on screen).
-// Writes are disabled and say Offline while the device is (#15).
+// Feedback for instance owner: what members sent from Settings → Account → Contact (bug/feature/other), newest first, 30 at a time (Show older). From Settings Owner group; only owner account sees it (stores/feedback.ts); others get 404 (`validate`) and server refuses (`not_owner`).
+// Pushed screen in tab layout, built like Waitlist: round back, Refresh in bar, large title, open/handled counts, then one block per message: kind badge, author (name+address or "A member") and relative time, text, collapsed Device details, Mark handled (or Handled reopens). Message always plain text, never markup.
+// Empty: D's empty state; load failure: reason + Try again (existing messages stay). Writes disabled and say Offline when offline (#15).
 import { relativeTime } from '~/utils/relativeTime'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import { useFeedbackStore } from '~/stores/feedback'
@@ -112,7 +102,11 @@ async function toggle(item: FeedbackItem) {
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('feedback.back')" back-testid="feedback.back" @back="back">
+    <UiTopBar
+      :back-label="t('feedback.back')"
+      back-testid="feedback.back"
+      @back="back"
+    >
       <template #trailing>
         <UiRoundButton
           icon="repeat"
@@ -126,21 +120,48 @@ async function toggle(item: FeedbackItem) {
     </UiTopBar>
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="feedback.title">{{ t('feedback.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('feedback.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="feedback.title"
+      >
+        {{ t('feedback.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('feedback.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
       <template v-if="items.length">
-        <p class="figures text-subhead text-ink-muted" role="status" data-testid="feedback.summary">
+        <p
+          class="figures text-subhead text-ink-muted"
+          role="status"
+          data-testid="feedback.summary"
+        >
           {{ t('feedback.summary', { open: count(openItems.length), handled: count(items.length - openItems.length) }) }}
         </p>
 
-        <ul class="flex flex-col divide-y divide-hairline" data-testid="feedback.list">
-          <li v-for="item in items" :key="item.id" class="flex flex-col gap-sm py-md" :data-handled="item.handledAt ? '' : undefined" data-testid="feedback.item">
+        <ul
+          class="flex flex-col divide-y divide-hairline"
+          data-testid="feedback.list"
+        >
+          <li
+            v-for="item in items"
+            :key="item.id"
+            class="flex flex-col gap-sm py-md"
+            :data-handled="item.handledAt ? '' : undefined"
+            data-testid="feedback.item"
+          >
             <div class="flex flex-wrap items-center gap-sm">
-              <span class="figures rounded-pill bg-fill px-sm text-meta text-ink-muted" :data-kind="item.kind" data-testid="feedback.kind">{{ t(`contact.kind.${item.kind}`) }}</span>
-              <span class="figures text-meta text-ink-faint" data-testid="feedback.when">{{ when(item) }}</span>
+              <span
+                class="figures rounded-pill bg-fill px-sm text-meta text-ink-muted"
+                :data-kind="item.kind"
+                data-testid="feedback.kind"
+              >{{ t(`contact.kind.${item.kind}`) }}</span>
+              <span
+                class="figures text-meta text-ink-faint"
+                data-testid="feedback.when"
+              >{{ when(item) }}</span>
               <span
                 v-if="item.delivery"
                 class="figures text-meta"
@@ -160,13 +181,43 @@ async function toggle(item: FeedbackItem) {
                 <template v-else>{{ deliveryText(item) }}</template>
               </span>
             </div>
-            <p class="text-footnote wrap-anywhere text-ink-muted" data-testid="feedback.who">{{ who(item) }}</p>
-            <p class="text-body wrap-anywhere whitespace-pre-wrap" :class="item.handledAt ? 'text-ink-muted' : 'text-ink'" data-testid="feedback.text">{{ item.text }}</p>
-            <p v-if="noteOf(item) && levelOf(item)" class="text-footnote text-ink-muted" data-testid="feedback.noteLevel">{{ t('feedback.removeNote.level', { level: t(`notes.level.${levelOf(item)}`) }) }}</p>
-            <details class="text-footnote text-ink-muted" data-testid="feedback.details">
-              <summary class="min-h-(--size-touch) cursor-pointer py-sm" data-testid="feedback.detailsToggle">{{ t('feedback.details') }}</summary>
+            <p
+              class="text-footnote wrap-anywhere text-ink-muted"
+              data-testid="feedback.who"
+            >
+              {{ who(item) }}
+            </p>
+            <p
+              class="text-body wrap-anywhere whitespace-pre-wrap"
+              :class="item.handledAt ? 'text-ink-muted' : 'text-ink'"
+              data-testid="feedback.text"
+            >
+              {{ item.text }}
+            </p>
+            <p
+              v-if="noteOf(item) && levelOf(item)"
+              class="text-footnote text-ink-muted"
+              data-testid="feedback.noteLevel"
+            >
+              {{ t('feedback.removeNote.level', { level: t(`notes.level.${levelOf(item)}`) }) }}
+            </p>
+            <details
+              class="text-footnote text-ink-muted"
+              data-testid="feedback.details"
+            >
+              <summary
+                class="min-h-(--size-touch) cursor-pointer py-sm"
+                data-testid="feedback.detailsToggle"
+              >
+                {{ t('feedback.details') }}
+              </summary>
               <ul class="figures flex flex-col gap-xxs pb-sm text-meta wrap-anywhere text-ink-faint">
-                <li v-for="line in details(item)" :key="line">{{ line }}</li>
+                <li
+                  v-for="line in details(item)"
+                  :key="line"
+                >
+                  {{ line }}
+                </li>
               </ul>
             </details>
             <div class="flex flex-wrap gap-sm">
@@ -178,30 +229,86 @@ async function toggle(item: FeedbackItem) {
                 data-testid="feedback.handled"
                 @click="toggle(item)"
               >
-                <UiIcon v-if="item.handledAt" name="check" :size="14" />{{ item.handledAt ? t('feedback.handled') : t('feedback.markHandled') }}
+                <UiIcon
+                  v-if="item.handledAt"
+                  name="check"
+                  :size="14"
+                />{{ item.handledAt ? t('feedback.handled') : t('feedback.markHandled') }}
               </UiButton>
-              <UiButton v-if="noteOf(item) && !store.removedNotes.has(noteOf(item)!)" tone="secondary" size="sm" :offline="!online" data-testid="feedback.removeNote" @click="askRemove(item)">
-                <UiIcon name="trash" :size="14" />{{ t('feedback.removeNote.action') }}
+              <UiButton
+                v-if="noteOf(item) && !store.removedNotes.has(noteOf(item)!)"
+                tone="secondary"
+                size="sm"
+                :offline="!online"
+                data-testid="feedback.removeNote"
+                @click="askRemove(item)"
+              >
+                <UiIcon
+                  name="trash"
+                  :size="14"
+                />{{ t('feedback.removeNote.action') }}
               </UiButton>
-              <p v-else-if="noteOf(item)" class="self-center text-footnote text-ink-muted" role="status" data-testid="feedback.noteRemoved">{{ t('feedback.removeNote.done') }}</p>
+              <p
+                v-else-if="noteOf(item)"
+                class="self-center text-footnote text-ink-muted"
+                role="status"
+                data-testid="feedback.noteRemoved"
+              >
+                {{ t('feedback.removeNote.done') }}
+              </p>
             </div>
           </li>
         </ul>
 
-        <UiButton v-if="store.more" tone="secondary" size="md" class="self-start" :disabled="store.loadingMore" :offline="!online" data-testid="feedback.more" @click="store.loadMore()">
+        <UiButton
+          v-if="store.more"
+          tone="secondary"
+          size="md"
+          class="self-start"
+          :disabled="store.loadingMore"
+          :offline="!online"
+          data-testid="feedback.more"
+          @click="store.loadMore()"
+        >
           {{ store.loadingMore ? t('feedback.loadingMore') : t('feedback.more') }}
         </UiButton>
       </template>
 
-      <p v-if="store.writeError" class="text-footnote text-error" role="alert" data-testid="feedback.writeError">
+      <p
+        v-if="store.writeError"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="feedback.writeError"
+      >
         {{ store.writeError === 'offline' ? t('feedback.offline') : t('feedback.writeError') }}
       </p>
 
-      <UiEmptyState v-if="empty" screen="feedback" :title="t('feedback.empty.title')" :text="t('feedback.empty.text')" compact />
+      <UiEmptyState
+        v-if="empty"
+        screen="feedback"
+        :title="t('feedback.empty.title')"
+        :text="t('feedback.empty.text')"
+        compact
+      />
 
-      <div v-else-if="failed" class="flex flex-col items-start gap-md" role="alert" data-testid="feedback.loadFailed">
-        <p class="text-subhead text-ink-muted">{{ store.loadError === 'offline' ? t('feedback.offline') : t('feedback.loadError') }}</p>
-        <UiButton tone="secondary" size="md" :offline="!online" data-testid="feedback.retry" @click="store.load()">{{ t('feedback.retry') }}</UiButton>
+      <div
+        v-else-if="failed"
+        class="flex flex-col items-start gap-md"
+        role="alert"
+        data-testid="feedback.loadFailed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ store.loadError === 'offline' ? t('feedback.offline') : t('feedback.loadError') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          :offline="!online"
+          data-testid="feedback.retry"
+          @click="store.load()"
+        >
+          {{ t('feedback.retry') }}
+        </UiButton>
       </div>
     </div>
 
@@ -217,7 +324,14 @@ async function toggle(item: FeedbackItem) {
       testid="feedback.removeNote.confirm"
       @confirm="confirmRemove"
     >
-      <UiField id="feedback-remove-reason" v-model="removeReason" :label="t('feedback.removeNote.reason')" :hint="t('feedback.removeNote.reasonHint')" autocomplete="off" data-testid="feedback.removeNote.reason" />
+      <UiField
+        id="feedback-remove-reason"
+        v-model="removeReason"
+        :label="t('feedback.removeNote.reason')"
+        :hint="t('feedback.removeNote.reasonHint')"
+        autocomplete="off"
+        data-testid="feedback.removeNote.reason"
+      />
     </UiConfirm>
   </div>
 </template>

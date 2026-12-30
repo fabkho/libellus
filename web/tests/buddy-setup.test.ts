@@ -16,6 +16,8 @@ import {
   type SetupPlan,
 } from '@/utils/buddySetup'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /** The setup sheet's rules (components/together/SetupSheet.vue): Sections from the chat layer's arithmetic, what is wrong with a draft, which entries follow a read. */
 const label = (r: { from: number; to: number }) => `Section ${r.from === r.to ? r.from : `${r.from}–${r.to}`}`
 const WHOLE = 'The whole book'
@@ -26,7 +28,7 @@ const draft = (over: Partial<SetupDraft> = {}): SetupDraft => ({ bookId: 'book-1
 
 describe('Sections by count, through the layer', () => {
   it('makes one Section for each part and the whole book last, ending at k / N', () => {
-    const made = sectionsOf(count(5), label, WHOLE)!
+    const made = must(sectionsOf(count(5), label, WHOLE))
     expect(made.from).toBe('count')
     expect(made.pageCount).toBeNull()
     expect(made.sections.map((s) => [s.kind, s.label, s.toFraction])).toEqual([
@@ -42,20 +44,20 @@ describe('Sections by count, through the layer', () => {
 
   it('stores a fraction to four places, strictly rising, for any count up to 100', () => {
     for (const n of [1, 3, 7, 30, 31, 33, 64, 99, 100]) {
-      const sections = sectionsOf(count(n), label, WHOLE)!.sections
+      const sections = sectionsOf(count(n), label, WHOLE)?.sections
       expect(sections).toHaveLength(n + 1)
       for (const s of sections) expect(Math.round(s.toFraction * 10000) / 10000).toBe(s.toFraction)
-      sections.slice(0, n).forEach((s, i, all) => i && expect(s.toFraction).toBeGreaterThan(all[i - 1]!.toFraction))
+      sections.slice(0, n).forEach((s, i, all) => i && expect(s.toFraction).toBeGreaterThan(all[i - 1]?.toFraction))
       expect(sections.at(-1)).toMatchObject({ kind: 'end', toFraction: 1 })
     }
   })
 
   it('groups above 30: 2 or 3 parts to a Section, the last one shorter, the label the range', () => {
-    const two = sectionsOf(count(61, 2), label, WHOLE)!.sections
+    const two = sectionsOf(count(61, 2), label, WHOLE)?.sections
     expect(two).toHaveLength(32)
     expect(two[0]).toMatchObject({ label: 'Section 1–2', toFraction: Math.round((2 / 61) * 10000) / 10000 })
     expect(two[30]).toMatchObject({ label: 'Section 61', toFraction: 1 })
-    const three = sectionsOf(count(60, 3), label, WHOLE)!.sections
+    const three = sectionsOf(count(60, 3), label, WHOLE)?.sections
     expect(three).toHaveLength(21)
     expect(three[19]).toMatchObject({ label: 'Section 58–60', toFraction: 1 })
   })
@@ -81,7 +83,7 @@ describe('Sections by count, through the layer', () => {
 
 describe('Sections by pages, through the layer', () => {
   it('makes parts of so many pages with their pages, each ending at end page / page count', () => {
-    const made = sectionsOf(pages(272, 100), label, WHOLE)!
+    const made = must(sectionsOf(pages(272, 100), label, WHOLE))
     expect(made.from).toBe('pages')
     expect(made.pageCount).toBe(272)
     expect(made.sections.map((s) => [s.kind, s.startPage, s.endPage, s.toFraction])).toEqual([
@@ -93,8 +95,8 @@ describe('Sections by pages, through the layer', () => {
   })
 
   it('hands the parts over page after page, as the database asks (each starts where the one before ended)', () => {
-    const sections = sectionsOf(pages(608), label, WHOLE)!.sections
-    sections.slice(1, -1).forEach((s, i) => expect(s.startPage).toBe(sections[i]!.endPage! + 1))
+    const sections = sectionsOf(pages(608), label, WHOLE)?.sections
+    sections.slice(1, -1).forEach((s, i) => expect(s.startPage).toBe(must(sections[i]?.endPage) + 1))
     expect(partsIn(pages(608))).toEqual(planByPages(608, 50))
   })
 

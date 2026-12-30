@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// One Library entry in a list (D's library-want and library-finished rows):
-// small cover, serif title, author, and a mono meta line — when it was added
-// (Want to read), or its Rating and the day it was finished (Finished; "Not
-// rated" when there is none; no year, the list is grouped by it). A Book whose
-// latest read was abandoned is dimmed (D's `dnf` row) and says "Not finished"
-// The row's link is the book sheet's first opt-in path (components/book/Link.vue):
-// the Book opens in the shell's sheet for an eligible member, the normal page
-// otherwise (and for every non-opt-in member). A Book whose ebook is on this device has a quiet
-// mark beside its author (#131, EbooksMark). Where the Book has a linked
-// author (#167) the name is underlined like a link and a tap on it (the name
-// itself, not the row's width) opens the author's page (UiPressLink's
-// `data-press-to`); the rest of the row opens the Book.
+// One Library entry row (D's library-want/finished): small cover, serif title, author, mono meta line (added date, or Rating + finish day; "Not rated", no year).
+// Abandoned latest read dimmed, says "Not finished". Link uses book-sheet first opt-in path (book/Link.vue); eligible members get shell sheet, others normal page. Device ebook shows EbooksMark (#131).
+// Linked author (#167) name underlined and taps to author page (UiPressLink `data-press-to`); rest of row opens Book.
 import type { LibraryEntry } from '~/data/library'
 import { useAuthorsStore } from '~/stores/authors'
 import { useBookStore } from '~/stores/book'
@@ -56,7 +47,11 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
         :class="notFinished && 'dimmed'"
       />
       <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-        <span class="book-title title-wrap text-body-large" :class="notFinished && 'text-ink-muted'" data-testid="library.entryTitle">{{ title }}</span>
+        <span
+          class="book-title title-wrap text-body-large"
+          :class="notFinished && 'text-ink-muted'"
+          data-testid="library.entryTitle"
+        >{{ title }}</span>
         <span class="flex min-w-0 items-center gap-xs">
           <span
             class="truncate text-caption"
@@ -64,20 +59,47 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
             :data-press-to="authorKey ? `/author/${authorKey}` : undefined"
             data-testid="library.entryAuthor"
           >{{ author }}</span>
-          <EbooksMark :entry="entry" testid="library.ebookMark" />
+          <EbooksMark
+            :entry="entry"
+            testid="library.ebookMark"
+          />
         </span>
-        <span v-if="notFinished" class="figures mt-xxs flex items-center gap-xs text-meta text-ink-faint" data-testid="library.entryNotFinished">
-          <UiIcon name="slash" :size="11" />
+        <span
+          v-if="notFinished"
+          class="figures mt-xxs flex items-center gap-xs text-meta text-ink-faint"
+          data-testid="library.entryNotFinished"
+        >
+          <UiIcon
+            name="slash"
+            :size="11"
+          />
           {{ latest?.endedOn ? t('library.notFinishedOn', { date: formatDay(latest.endedOn, { year: false }) }) : t('status.notFinished') }}
         </span>
-        <span v-else-if="entry.status === 'finished'" class="figures mt-xxs flex items-center gap-sm text-meta text-ink-faint">
-          <UiStars v-if="latest?.rating" :quarters="latest.rating" data-testid="library.entryRating" />
-          <span v-else class="text-ink-faint" data-testid="library.entryUnrated">{{ t('rating.none') }}</span>
+        <span
+          v-else-if="entry.status === 'finished'"
+          class="figures mt-xxs flex items-center gap-sm text-meta text-ink-faint"
+        >
+          <UiStars
+            v-if="latest?.rating"
+            :quarters="latest.rating"
+            data-testid="library.entryRating"
+          />
+          <span
+            v-else
+            class="text-ink-faint"
+            data-testid="library.entryUnrated"
+          >{{ t('rating.none') }}</span>
           <template v-if="latest?.endedOn">
-            <span class="dot" aria-hidden="true" /><span data-testid="library.entryEnded">{{ formatDay(latest.endedOn, { year: false }) }}</span>
+            <span
+              class="dot"
+              aria-hidden="true"
+            /><span data-testid="library.entryEnded">{{ formatDay(latest.endedOn, { year: false }) }}</span>
           </template>
         </span>
-        <span v-else class="figures mt-xxs text-meta text-ink-faint">{{ t('library.added', { date: added }) }}</span>
+        <span
+          v-else
+          class="figures mt-xxs text-meta text-ink-faint"
+        >{{ t('library.added', { date: added }) }}</span>
       </span>
     </BookLink>
     <!-- Beside the row's link, not in it: a button inside a link is not a thing. Centred on the cover's lower edge (the cover is centred in the row). -->

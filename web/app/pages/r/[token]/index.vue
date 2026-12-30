@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// A member's public reading page (issue #171), for anyone with its link,
-// signed in or not (the auth middleware lets `/r/…` through). What it shows is
-// what the database publishes for the token (stores/readingPage.ts) and only
-// the sections she turned on, in this order: Currently reading, this year's
-// figures and month row, Favourites, Recently finished (her Ratings, and the
-// reviews she shared), her shelf. Every Book opens its card. Her shelf is the
-// owner's 3D row (Regal, from the published library file, lazy like the
-// Profile's card; the `regal` chunk is fetched only when this section shows)
-// and a row of covers for anyone else. A dead link (turned off, a new link
-// made, never was) is "This page isn't here", and the Pages Function in front
-// answers it with a 404 too (web/functions/r/[[path]].js). No sign-in, no tab
-// bar, the viewer's own light or dark (the theme rule: her stored choice, else
-// the device's), out of search engines, and at its end the waitlist form.
+// Member's public reading page (#171), for anyone with link, signed in or not (auth middleware lets `/r/…` through): shows what database publishes for token (stores/readingPage.ts), only enabled sections in order (Currently reading, this year's figures/month row, Favourites, Recently finished with Ratings/shared reviews, shelf).
+// Every Book opens its card. Owner's shelf is 3D Regal row (published library file, lazy like Profile's card, `regal` chunk fetched only when shown); others get cover row. Dead link = "This page isn't here", Pages Function returns 404 too (web/functions/r/[[path]].js).
+// No sign-in/tab bar; viewer's own light/dark (her stored choice else device), no search engines, waitlist form at end.
 import { yearFigures } from '~/data/readingPage'
 import { useReadingPageStore } from '~/stores/readingPage'
 
@@ -56,53 +46,166 @@ const light = computed(() => (reading.value[0] ?? finished.value[0] ?? favourite
 </script>
 
 <template>
-  <main class="relative mx-auto min-h-dvh w-full max-w-(--size-max-content) safe-x" data-flight="page" data-testid="readingPage">
+  <main
+    class="relative mx-auto min-h-dvh w-full max-w-(--size-max-content) safe-x"
+    data-flight="page"
+    data-testid="readingPage"
+  >
     <UiAmbient :colors="light" />
     <div class="screen-inset relative flex min-h-dvh flex-col px-screen">
-      <p class="pt-lg font-serif text-callout lowercase italic text-ink-muted">{{ t('app.name') }}</p>
+      <p class="pt-lg font-serif text-callout lowercase italic text-ink-muted">
+        {{ t('app.name') }}
+      </p>
 
-      <div v-if="store.pageState === 'loading'" class="flex flex-1 items-center justify-center" role="status" data-testid="readingPage.loading">
-        <p class="text-subhead text-ink-muted">{{ t('readingPage.loading') }}</p>
+      <div
+        v-if="store.pageState === 'loading'"
+        class="flex flex-1 items-center justify-center"
+        role="status"
+        data-testid="readingPage.loading"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ t('readingPage.loading') }}
+        </p>
       </div>
 
-      <div v-else-if="store.pageState === 'missing'" class="flex flex-1 flex-col justify-center gap-sm py-xxl" data-testid="readingPage.missing">
-        <h1 class="book-title text-title">{{ t('readingPage.missing.title') }}</h1>
-        <p class="text-body text-ink-muted">{{ t('readingPage.missing.text') }}</p>
+      <div
+        v-else-if="store.pageState === 'missing'"
+        class="flex flex-1 flex-col justify-center gap-sm py-xxl"
+        data-testid="readingPage.missing"
+      >
+        <h1 class="book-title text-title">
+          {{ t('readingPage.missing.title') }}
+        </h1>
+        <p class="text-body text-ink-muted">
+          {{ t('readingPage.missing.text') }}
+        </p>
       </div>
 
-      <div v-else-if="store.pageState !== 'ready'" class="flex flex-1 flex-col items-center justify-center gap-md text-center" role="status" data-testid="readingPage.error">
-        <h1 class="sr-only">{{ t('readingPage.titleNone') }}</h1>
-        <p class="text-subhead text-ink-muted">{{ store.pageState === 'offline' ? t('readingPage.offline') : t('readingPage.error') }}</p>
-        <UiButton v-if="store.pageState === 'error'" tone="secondary" size="md" data-testid="readingPage.retry" @click="store.loadPage(token)">{{ t('readingPage.retry') }}</UiButton>
+      <div
+        v-else-if="store.pageState !== 'ready'"
+        class="flex flex-1 flex-col items-center justify-center gap-md text-center"
+        role="status"
+        data-testid="readingPage.error"
+      >
+        <h1 class="sr-only">
+          {{ t('readingPage.titleNone') }}
+        </h1>
+        <p class="text-subhead text-ink-muted">
+          {{ store.pageState === 'offline' ? t('readingPage.offline') : t('readingPage.error') }}
+        </p>
+        <UiButton
+          v-if="store.pageState === 'error'"
+          tone="secondary"
+          size="md"
+          data-testid="readingPage.retry"
+          @click="store.loadPage(token)"
+        >
+          {{ t('readingPage.retry') }}
+        </UiButton>
       </div>
 
       <template v-else-if="page">
-        <h1 class="book-title pt-xs pb-xl text-large-title text-balance" data-testid="readingPage.title">{{ heading }}</h1>
+        <h1
+          class="book-title pt-xs pb-xl text-large-title text-balance"
+          data-testid="readingPage.title"
+        >
+          {{ heading }}
+        </h1>
 
         <div class="flex flex-col gap-xxl">
-          <section v-if="reading.length" aria-labelledby="reading-now" class="flex flex-col gap-md" data-testid="readingPage.reading">
-            <h2 id="reading-now" class="eyebrow">{{ t('readingPage.reading') }}</h2>
-            <ReadingCoverRow :items="reading" :token="token" testid="readingPage.readingRow" />
+          <section
+            v-if="reading.length"
+            aria-labelledby="reading-now"
+            class="flex flex-col gap-md"
+            data-testid="readingPage.reading"
+          >
+            <h2
+              id="reading-now"
+              class="eyebrow"
+            >
+              {{ t('readingPage.reading') }}
+            </h2>
+            <ReadingCoverRow
+              :items="reading"
+              :token="token"
+              testid="readingPage.readingRow"
+            />
           </section>
 
-          <section v-if="year" aria-labelledby="reading-year" class="flex flex-col gap-md" data-testid="readingPage.year">
-            <h2 id="reading-year" class="eyebrow">{{ t('readingPage.year', { year: year.year }) }}</h2>
-            <ProfileFigures still :figures="year" />
-            <ProfileColumns still :columns="columns" :lit="year.year === thisYear ? thisMonth : null" testid="readingPage.months" />
+          <section
+            v-if="year"
+            aria-labelledby="reading-year"
+            class="flex flex-col gap-md"
+            data-testid="readingPage.year"
+          >
+            <h2
+              id="reading-year"
+              class="eyebrow"
+            >
+              {{ t('readingPage.year', { year: year.year }) }}
+            </h2>
+            <ProfileFigures
+              still
+              :figures="year"
+            />
+            <ProfileColumns
+              still
+              :columns="columns"
+              :lit="year.year === thisYear ? thisMonth : null"
+              testid="readingPage.months"
+            />
           </section>
 
-          <section v-if="favourites.length" aria-labelledby="reading-favourites" class="flex flex-col gap-md" data-testid="readingPage.favourites">
-            <h2 id="reading-favourites" class="eyebrow">{{ t('readingPage.favourites') }}</h2>
-            <ReadingCoverRow :items="favourites" :token="token" testid="readingPage.favouritesRow" />
+          <section
+            v-if="favourites.length"
+            aria-labelledby="reading-favourites"
+            class="flex flex-col gap-md"
+            data-testid="readingPage.favourites"
+          >
+            <h2
+              id="reading-favourites"
+              class="eyebrow"
+            >
+              {{ t('readingPage.favourites') }}
+            </h2>
+            <ReadingCoverRow
+              :items="favourites"
+              :token="token"
+              testid="readingPage.favouritesRow"
+            />
           </section>
 
-          <section v-if="finished.length" aria-labelledby="reading-finished" class="flex flex-col gap-sm" data-testid="readingPage.finishedSection">
-            <h2 id="reading-finished" class="eyebrow">{{ t('readingPage.finished') }}</h2>
-            <ReadingFinishedList :items="finished" :token="token" :name="name" />
+          <section
+            v-if="finished.length"
+            aria-labelledby="reading-finished"
+            class="flex flex-col gap-sm"
+            data-testid="readingPage.finishedSection"
+          >
+            <h2
+              id="reading-finished"
+              class="eyebrow"
+            >
+              {{ t('readingPage.finished') }}
+            </h2>
+            <ReadingFinishedList
+              :items="finished"
+              :token="token"
+              :name="name"
+            />
           </section>
 
-          <section v-if="regal || shelfBooks.length" aria-labelledby="reading-shelf" class="flex flex-col gap-md" data-testid="readingPage.shelf">
-            <h2 id="reading-shelf" class="eyebrow">{{ name ? t('readingPage.shelf', { name }) : t('readingPage.shelfNone') }}</h2>
+          <section
+            v-if="regal || shelfBooks.length"
+            aria-labelledby="reading-shelf"
+            class="flex flex-col gap-md"
+            data-testid="readingPage.shelf"
+          >
+            <h2
+              id="reading-shelf"
+              class="eyebrow"
+            >
+              {{ name ? t('readingPage.shelf', { name }) : t('readingPage.shelfNone') }}
+            </h2>
             <ShelfRowCard
               v-if="regal"
               published
@@ -110,14 +213,30 @@ const light = computed(() => (reading.value[0] ?? finished.value[0] ?? favourite
               :label="name ? t('readingPage.shelfRowLabel', { name }) : t('readingPage.shelfRowLabelNone')"
               data-testid="readingPage.shelfRow"
             />
-            <ReadingCoverRow v-else :items="shelfBooks" :token="token" compact testid="readingPage.shelfCovers" />
+            <ReadingCoverRow
+              v-else
+              :items="shelfBooks"
+              :token="token"
+              compact
+              testid="readingPage.shelfCovers"
+            />
           </section>
 
-          <p v-if="empty" class="text-subhead text-ink-muted" data-testid="readingPage.empty">{{ t('readingPage.nothing') }}</p>
+          <p
+            v-if="empty"
+            class="text-subhead text-ink-muted"
+            data-testid="readingPage.empty"
+          >
+            {{ t('readingPage.nothing') }}
+          </p>
         </div>
       </template>
 
-      <ReadingFooter v-if="store.pageState !== 'loading'" :token="token" class="mt-auto" />
+      <ReadingFooter
+        v-if="store.pageState !== 'loading'"
+        :token="token"
+        class="mt-auto"
+      />
     </div>
   </main>
 </template>

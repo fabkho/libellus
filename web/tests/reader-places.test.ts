@@ -6,12 +6,10 @@ import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The reader's place kept server-side (issue #131, phase 2), through the
- * repository against the local stack, as real signed-in members: a place saved
- * on one device is read back on another, a save older than the stored one never
- * wins, a member sees none of another's places, and a save offline is refused
- * before anything is sent. Test Books carry the run tag and a fresh Apple id;
- * a member's places go with her when the run is swept.
+ * The reader's place kept server-side (issue #131 phase 2) through the repository against the local stack
+ * as real signed-in members: a place saved on one device is read back on another, an older save never
+ * wins, a member sees none of another's places, and an offline save is refused before anything is sent.
+ * Test Books carry the run tag and a fresh Apple id; a member's places go with her when swept.
  */
 
 const CFI = 'epubcfi(/6/14[chap05]!/4/2/2[p17]:0)'
@@ -45,7 +43,7 @@ function book(title: string): BookSnapshot {
 /** A member with one Book in her Library, and the repository under test. */
 async function reader(title = 'The Dispossessed') {
   const member = await signUpMember()
-  const entry = (await createLibrary(member.client).addToLibrary(book(title))).data!
+  const entry = must((await createLibrary(member.client).addToLibrary(book(title))).data)
   return { member, entryId: entry.id, places: createReaderPlaces(member.client) }
 }
 
@@ -61,7 +59,7 @@ describe('her place in a book', () => {
     // What another device of hers reads when it opens the same Book.
     const read = await places.get(entryId)
     expect(read).toEqual({ data: saved.data, error: null })
-    expect(Date.parse(read.data!.updatedAt)).toBeLessThanOrEqual(Date.now())
+    expect(Date.parse(must(read.data).updatedAt)).toBeLessThanOrEqual(Date.now())
   })
 
   it('moves on as she reads, and never backwards', async () => {
@@ -121,3 +119,8 @@ describe('her place in a book', () => {
     expect(error?.message).toContain('place_invalid')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

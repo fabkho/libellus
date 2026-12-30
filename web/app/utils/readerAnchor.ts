@@ -1,15 +1,10 @@
 /**
- * The reader's opening and closing flight measures the real hero cover on the
- * Book page or inside the Book sheet: the live `[data-cover]` element and its
- * loaded image, never a clone. If that cover is unavailable — missing, flipped
- * to the back face, held hidden for another flight, 3D-only (no DOM cover), or
- * outside the visible scrollport/viewport (the sheet body scrolled past the
- * hero) — the reader falls back to its own fade. `stillCovers()` is called by
- * the reader just before this measurement so a leaning cover is flat first.
+ * The reader's opening and closing flight measures the real hero cover on the Book page or inside the Book sheet: the live `[data-cover]` element and its loaded image, never a clone. If that cover is unavailable — missing, flipped to the back face, held hidden for another flight, 3D-only (no DOM cover), or outside the visible scrollport/viewport (the sheet body scrolled past the hero) — the reader falls back to its own fade.
+ * `stillCovers()` is called by the reader just before this measurement so a leaning cover is flat first.
  */
 import type { Box } from '~/utils/flight'
 
-export interface ReaderHeroAnchor {
+export type ReaderHeroAnchor = {
   /** The live cover element (`[data-cover]`) the flight starts and ends at. */
   el: HTMLElement
   img: HTMLImageElement
@@ -17,7 +12,7 @@ export interface ReaderHeroAnchor {
   box: Box
 }
 
-export interface ReaderHeroViewport {
+export type ReaderHeroViewport = {
   left: number
   top: number
   right: number

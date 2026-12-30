@@ -32,7 +32,12 @@ function fixture(dir: string, name: string): Uint8Array {
   return new Uint8Array(fs.readFileSync(path.join(dir, name)))
 }
 
-function memoryBytes(bytes: Uint8Array, calls: Array<[number, number]> = []): LocalBytes {
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}
+
+function memoryBytes(bytes: Uint8Array, calls: [number, number][] = []): LocalBytes {
   return {
     size: bytes.length,
     async slice(start, end, signal) {
@@ -78,7 +83,7 @@ function codeOf(fn: () => unknown): string {
   throw new Error('expected a ReaderError')
 }
 
-interface FakeBitmap {
+type FakeBitmap = {
   width: number
   height: number
   close: ReturnType<typeof vi.fn>
@@ -137,7 +142,7 @@ describe('image-set ordering and validation', () => {
     expect(manifest.pages?.map((page) => page.handle)).toEqual(
       orderedImageSetHandles(set, 'natural'),
     )
-    const named: Array<[string, string]> = [
+    const named: [string, string][] = [
       ['page10.png', 'h-10'],
       ['page2.jpg', 'h-2'],
       ['page02.png', 'h-02'],
@@ -505,7 +510,7 @@ describe('image-set page document: geometry, render lease, cancellation and clos
     expect(codedBitmap.close).toHaveBeenCalledTimes(1)
     await withoutCanvas.close()
 
-    const drawn: Array<[number, number]> = []
+    const drawn: [number, number][] = []
     const context2d = {
       setTransform: vi.fn(),
       drawImage: vi.fn((_image: unknown, x: number, y: number) => drawn.push([x, y])),
@@ -603,7 +608,10 @@ describe('image-set ordered framing for local copy digest hooks', () => {
     const reversed = await createImageSetAdapter({ ordering: 'reverse' }).inspect(set, context)
     expect(imageSetOrderFrame(reversed)).not.toEqual(frame)
     expect(() => imageSetOrderFrame({ ...manifest, pages: undefined } as typeof manifest)).toThrow()
-    expect(() => imageSetOrderFrame({ ...manifest, pages: [manifest.pages![1]!, manifest.pages![0]!] })).toThrow()
+    expect(() => {
+      const pages = need(manifest.pages)
+      imageSetOrderFrame({ ...manifest, pages: [need(pages[1]), need(pages[0])] })
+    }).toThrow()
   })
 })
 
@@ -631,7 +639,7 @@ describe('image-set adapter package boundary', () => {
     for (const name of sources) {
       const text = fs.readFileSync(path.join(sourceDir, name), 'utf8')
       for (const match of text.matchAll(/from ['"]([^'"]+)['"]/g)) {
-        expect(match[1]!.startsWith('.')).toBe(true)
+        expect(need(match[1]).startsWith('.')).toBe(true)
         expect(match[1]).not.toMatch(/formats\/(pdf|zip|raster\/index)/)
       }
     }

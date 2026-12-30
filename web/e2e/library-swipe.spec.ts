@@ -5,12 +5,13 @@ import { catalogueEdition } from '../tests/support/buddy'
 import { expect, test } from './fixtures'
 import { goto, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * The Library's horizontal swipe between its three Status tabs (pages/library.vue,
- * utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the
- * ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions
- * still work; the filter/sort pills outside the surface still open their sheets and a swipe
- * over the list under a sheet does nothing; a swipe does not also open the row it ended on.
+ * The Library's horizontal swipe between its three Status tabs (pages/library.vue, utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions still work; the filter/sort pills outside the surface still open their sheets and a swipe over the list under a sheet does nothing; a swipe does not also open the row it ended on.
  * The pure thresholds are in web/tests/library-swipe.test.ts.
  */
 
@@ -18,7 +19,7 @@ const TOUCH = { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, 
 
 /** A finger swipe over `target`: pointer down, a few moves, up (the touch pointer events one finger gives). */
 async function swipe(target: Locator, dx: number, dy = 0) {
-  const box = (await target.boundingBox())!
+  const box = defined(await target.boundingBox())
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   await target.dispatchEvent('pointerdown', { ...TOUCH, clientX: x, clientY: y, buttons: 1 })
@@ -38,17 +39,17 @@ test('a finger swipes between the Library tabs, clamped at the ends, while taps,
     for (let i = 0; i < 8; i++) {
       const added = await library.addToLibrary(catalogueEdition(`Want ${i}`), { status: 'want_to_read' })
       expect(added.error).toBeNull()
-      ids.push(added.data!.id)
+      ids.push(defined(added.data).id)
     }
     for (let i = 0; i < 2; i++) {
       const added = await library.addToLibrary(catalogueEdition(`Reading ${i}`), { status: 'reading', startedOn: addDays(today, -i) })
       expect(added.error).toBeNull()
-      ids.push(added.data!.id)
+      ids.push(defined(added.data).id)
     }
     for (let i = 0; i < 2; i++) {
       const added = await library.addToLibrary(catalogueEdition(`Finished ${i}`), { status: 'finished', startedOn: addDays(today, -10), endedOn: addDays(today, -i) })
       expect(added.error).toBeNull()
-      ids.push(added.data!.id)
+      ids.push(defined(added.data).id)
     }
 
     await goto(page, '/library')

@@ -1,32 +1,14 @@
-// What's new (docs/OPERATIONS.md, "Releases"): the build reads the release's
-// version from version.txt and its part of CHANGELOG.md (both written by
-// release-please at the repository root) and embeds only that part
-// (nuxt.config.ts, appConfig.release). Plain TypeScript, run by the Nuxt config
-// at build time and by Vitest.
-//
-// A release's part of the changelog, as release-please writes it:
-//
-//   ## [1.9.0](https://github.com/…/compare/v1.8.0...v1.9.0) (2026-11-02)
-//
-//   ### ⚠ BREAKING CHANGES
-//   * …
-//
-//   ### Features
-//   * **reader:** highlights sync between devices ([#140](…)) ([1a2b3c4](…))
-//
-// Members read sentences, not commits: the scope, the links and any leftover
-// `type:` prefix go, the first letter is raised. Only the sections a member
-// cares about are kept (new things, fixes, speed, what changed); docs, tests,
-// CI and chores are left out even when a changelog has them.
+// What's new (docs/OPERATIONS.md, "Releases"): the build reads the release's version from version.txt and its part of CHANGELOG.md (both written by release-please at the repository root) and embeds only that part (nuxt.config.ts, appConfig.release). Plain TypeScript, run by the Nuxt config at build time and by Vitest.
+// Members read sentences, not commits: from release-please's `## [1.9.0]` section, the scope, links and any leftover `type:` prefix go and the first letter is raised; only sections a member cares about are kept (new things, fixes, speed, what changed), docs, tests, CI and chores left out even when a changelog has them.
 
 export type ReleaseSectionKind = 'breaking' | 'features' | 'fixes' | 'performance'
 
-export interface ReleaseSection {
+export type ReleaseSection = {
   kind: ReleaseSectionKind
   items: string[]
 }
 
-export interface ReleaseNotes {
+export type ReleaseNotes = {
   /** The release, `1.9.0`; empty when the build had no version.txt. */
   version: string
   /** Its date as the changelog has it (`2026-11-02`), or empty. */
@@ -100,19 +82,22 @@ export function releaseNotes(changelog: string, version: string): ReleaseNotes {
     if (!inRelease) continue
     const section = /^###\s+(.+)$/.exec(line)
     if (section) {
-      kind = sectionKind(section[1]!)
+      kind = sectionKind(section[1] ?? '')
       continue
     }
     const bullet = /^[*-]\s+(.+)$/.exec(line)
     if (!bullet || !kind) continue
-    const item = friendlyItem(bullet[1]!)
+    const item = friendlyItem(bullet[1] ?? '')
     if (!item) continue
     const list = items.get(kind) ?? []
     if (!list.includes(item)) list.push(item)
     items.set(kind, list)
   }
 
-  notes.sections = SECTION_ORDER.filter((k) => items.has(k)).map((k) => ({ kind: k, items: items.get(k)! }))
+  notes.sections = SECTION_ORDER.flatMap((k) => {
+    const list = items.get(k)
+    return list ? [{ kind: k, items: list }] : []
+  })
   return notes
 }
 

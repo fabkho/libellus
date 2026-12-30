@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// The buddy read row on a Book's page (docs/parity.md, *Buddy read, the Book page action*; V4, docs/plans/book-actions.md): **the second half of the
-// pair**, under the Notes rows and below the Book's About text, on every Book page, in her Library or not — not a button in the action area any more
-// (the action area keeps the reading actions and nothing else). It reads her buddy list (`my_buddy_reads()`, once when the page opens, through the
-// small store stores/buddyInvites.ts: no chat layer, no Realtime) and says one of three things:
-// - she is in an active read of this Book: **Open the buddy read** (the whole row a link to its room), the unread count in a pill, and "N readers · Section 4"
-//   as the row's one line of summary;
-// - she is not: **Read together**, which opens the setup sheet (Sections, invitations, the link). The Book not in her Library is added as Currently
-//   reading when she creates the read (the sheet says so), and nothing is added if she cancels. The row has no summary line until there is a read;
-// - a Manual book (her own record: it has no work to read together): the row **disabled**, with the one line why under it.
-// The setup sheet (and with it the big store and the chat layer) is built when she first presses the row, not with the page; the page row has no
-// caption, while the Book detail sheet frame draws `together.entry.hint` under Read together (`together.entry.adds` stays in the setup sheet).
-//
-// Props: `book` (the page's Book), `entry` (her Library entry of it, or null), `withMember` (the friend a
-// "Potential buddy reads" cover named, `?with=`, passed explicitly by the page/body; nothing read from the route). Test ids: `book.together` (the section), `book.together.start`,
-// `book.together.open`, `book.together.summary`, `book.together.unavailable`, and the sheet's own (`buddySetup`).
+// The buddy read row on a Book's page (docs/parity.md, *Buddy read, the Book page action*; V4, docs/plans/book-actions.md): **the second half of the pair**, under the Notes rows and below the Book's About text, on every Book page, in her Library or not — not a button in the action area any more (the action area keeps the reading actions and nothing else). It reads her buddy list (`my_buddy_reads()`, once when the page opens, through the small store stores/buddyInvites.ts: no chat layer, no Realtime) and says one of three things: - she is in an active read of this Book: **Open the buddy read** (the
+// whole row a link to its room), the unread count in a pill, and "N readers · Section 4" as the row's one line of summary; - she is not: **Read together**, which opens the setup sheet (Sections, invitations, the link). The Book not in her Library is added as Currently reading when she creates the read (the sheet says so), and nothing is added if she cancels. The row has no summary line until there is a read; - a Manual book (her own record: it has no work to read together): the row **disabled**, with the one line why under it. The setup sheet (and with it the big store and the chat layer) is built w
+// hen she first presses the row, not with the page; the page row has no caption, while the Book detail sheet frame draws `together.entry.hint` under Read together (`together.entry.adds` stays in the setup sheet).  Props: `book` (the page's Book), `entry` (her Library entry of it, or null), `withMember` (the friend a "Potential buddy reads" cover named, `?with=`, passed explicitly by the page/body; nothing read from the route). Test ids: `book.together` (the section), `book.together.start`, `book.together.open`, `book.together.summary`, `book.together.unavailable`, and the sheet's own (`buddySetup`).
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
@@ -60,15 +48,32 @@ onMounted(() => void invites.load({ force: true }))
       class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.together.open"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.openRoom') }}</span>
-        <span class="row-detail block text-subhead text-ink-muted wrap-anywhere" data-testid="book.together.summary">
+        <span
+          class="row-detail block text-subhead text-ink-muted wrap-anywhere"
+          data-testid="book.together.summary"
+        >
           {{ readers }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ whereText }}
         </span>
       </span>
-      <TogetherUnreadBadge :count="read.unread" :label="t('together.entry.unread', { count: read.unread })" />
-      <UiIcon name="chevron" :size="15" bold class="row-chevron text-ink-ghost" />
+      <TogetherUnreadBadge
+        :count="read.unread"
+        :label="t('together.entry.unread', { count: read.unread })"
+      />
+      <UiIcon
+        name="chevron"
+        :size="15"
+        bold
+        class="row-chevron text-ink-ghost"
+      />
     </NuxtLink>
     <button
       v-else-if="row?.kind === 'start'"
@@ -78,12 +83,23 @@ onMounted(() => void invites.load({ force: true }))
       data-testid="book.together.start"
       @click="start"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.start') }}</span>
         <span class="sheet-only-detail row-detail hidden text-ink-muted">{{ t('together.entry.invite') }}</span>
       </span>
-      <UiIcon name="chevron" :size="15" bold class="row-chevron text-ink-ghost" />
+      <UiIcon
+        name="chevron"
+        :size="15"
+        bold
+        class="row-chevron text-ink-ghost"
+      />
     </button>
     <button
       v-else-if="row?.kind === 'unavailable'"
@@ -93,12 +109,31 @@ onMounted(() => void invites.load({ force: true }))
       aria-describedby="book-together-why"
       data-testid="book.together.start"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body text-ink-faint">{{ t('together.entry.start') }}</span>
       </span>
     </button>
-    <p v-if="row?.kind === 'unavailable'" id="book-together-why" class="row-why px-inset pb-sm text-caption text-ink-muted" data-testid="book.together.unavailable">{{ t('together.entry.unavailable') }}</p>
-    <LazyTogetherSetupSheet v-if="asked" v-model:open="open" :entry="entry" :book="book" :friend="friend" />
+    <p
+      v-if="row?.kind === 'unavailable'"
+      id="book-together-why"
+      class="row-why px-inset pb-sm text-caption text-ink-muted"
+      data-testid="book.together.unavailable"
+    >
+      {{ t('together.entry.unavailable') }}
+    </p>
+    <LazyTogetherSetupSheet
+      v-if="asked"
+      v-model:open="open"
+      :entry="entry"
+      :book="book"
+      :friend="friend"
+    />
   </section>
 </template>

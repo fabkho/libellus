@@ -55,7 +55,7 @@ function press(key: string, { detail = 1, play = true }: { detail?: number; play
   const host = { dataset: { key } }
   const button = { closest: (selector: string) => (selector === '[data-key]' ? host : null) }
   const target = play ? { closest: () => button } : { closest: () => null }
-  return { detail, target, stopPropagation: () => {}, preventDefault: () => {} } as unknown as MouseEvent
+  return { detail, target, stopPropagation: () => { /* noop */ }, preventDefault: () => { /* noop */ } } as unknown as MouseEvent
 }
 
 function setup(over: Partial<VoicePressOptions> = {}) {

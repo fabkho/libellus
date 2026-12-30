@@ -8,27 +8,15 @@ import { IMPORT_KEY_PREFIX, type ImportEntry, type ImportSession } from '../../a
  * Reading sessions. Idempotent: everything is found again by its source keys,
  * so running it twice changes nothing the second time.
  *
- * - Books by their Catalogue keys, ISBN-13 first, then Apple's or OpenLibrary's
- *   id, the way `add_to_library` finds them; an existing Book is used as it is
- *   (the first snapshot is kept), only a missing cover is filled in. A Book with
- *   no key at all cannot be in the Catalogue: it becomes the member's Manual
- *   book, private to them.
- * - Entries by `import_key` (`fable:<tracker id>`, `reado:isbn:<isbn13>`); an entry the member already
- *   made in the app for the same Book is adopted rather than doubled. When the
- *   overrides move a record to another edition, its entry moves with it —
- *   unless the member changed the entry's edition in the app (#41,
- *   `edition_changed_at`): her choice stands, and the record's Book is neither
- *   looked up nor made again, so a rerun never moves the entry back.
- * - Sessions by `import_key` within their entry: changed fields are updated,
- *   imported sessions no longer in the plan are deleted, sessions made in the
- *   app (no key) are never touched. The Status follows from the database's
- *   trigger, never from here.
+ * - Books by Catalogue keys, ISBN-13 first then Apple's or OpenLibrary's id, as `add_to_library` finds them; an existing Book is used as is (first snapshot kept), only a missing cover filled in. A Book with no key cannot be in the Catalogue: it becomes the member's Manual book, private to them.
+ * - Entries by `import_key` (`fable:<tracker id>`, `reado:isbn:<isbn13>`); an entry the member already made in the app for the same Book is adopted not doubled. When overrides move a record to another edition, its entry moves too — unless the member changed the entry's edition in the app (#41, `edition_changed_at`): her choice stands, and the record's Book is neither looked up nor made again, so a rerun never moves it back.
+ * - Sessions by `import_key` within their entry: changed fields are updated, imported sessions no longer in the plan are deleted, sessions made in the app (no key) are never touched. The Status follows from the database's trigger, never from here.
  *
  * The client is handed in, like every repository's: a service-role client for
  * the local stack or (#18) the hosted project, a test's client in the suite.
  */
 
-export interface WriteOptions {
+export type WriteOptions = {
   /** Read everything, write nothing: the counts say what a real run would do. */
   dryRun?: boolean
   /** Delete this member's imported entries whose record is no longer in the plan. */
@@ -39,7 +27,7 @@ export interface WriteOptions {
   log?: (line: string) => void
 }
 
-export interface WriteResult {
+export type WriteResult = {
   books: { created: number; reused: number; coverFilled: number; manual: number }
   entries: {
     created: number
@@ -115,7 +103,7 @@ export async function writeImport(
   entries: readonly ImportEntry[],
   options: WriteOptions = {},
 ): Promise<WriteResult> {
-  const { dryRun = false, log = () => {}, keyPrefix = IMPORT_KEY_PREFIX } = options
+  const { dryRun = false, log = () => { /* no-op */ }, keyPrefix = IMPORT_KEY_PREFIX } = options
   const result: WriteResult = {
     books: { created: 0, reused: 0, coverFilled: 0, manual: 0 },
     entries: { created: 0, adopted: 0, moved: 0, unchanged: 0, memberEdition: 0, stale: [], pruned: 0 },
@@ -270,7 +258,7 @@ export async function writeImport(
 
     // Gone from the plan first, so a corrected read never meets its old self.
     for (const row of existing) {
-      if (wanted.has(row.import_key!)) continue
+      if (row.import_key !== null && wanted.has(row.import_key)) continue
       result.sessions.deleted++
       if (!dryRun) check(await client.from('reading_sessions').delete().eq('id', row.id), 'Deleting a stale session')
     }
@@ -322,8 +310,8 @@ export async function writeImport(
     'Reading the imported entries',
   ) as EntryRow[]
   for (const row of imported) {
-    if (planned.has(row.import_key!)) continue
-    result.entries.stale.push(row.import_key!)
+    if (row.import_key !== null && planned.has(row.import_key)) continue
+    if (row.import_key !== null) result.entries.stale.push(row.import_key)
     if (options.prune) {
       result.entries.pruned++
       if (!dryRun) check(await client.from('library_entries').delete().eq('id', row.id), 'Pruning a stale entry')

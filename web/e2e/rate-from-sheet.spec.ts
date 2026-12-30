@@ -10,12 +10,8 @@ import { test } from './fixtures'
 import { expectAccessible, openProfile, recordedApple, signedIn, untilStill } from './support'
 
 /**
- * Rating a Book from the unrated sheet (issue #14, part 2): "3 not rated yet" opens the sheet, every
- * row carries five stars named by its Book, a rating takes the row out of the list (the figures
- * behind the sheet follow at once), Undo for 5 s takes it back, and rated the last of them away the
- * sheet says "Everything rated". The Library is the real local stack; the Books are made through the
- * repository so they have the page counts the recorded Apple answers lack. The Rating's write and
- * its offline queue are tests/rate-from-sheet.test.ts; this is the flow.
+ * Rating a Book from the unrated sheet (issue #14, part 2): "3 not rated yet" opens the sheet, every row carries five stars named by its Book, a rating takes the row out of the list (the figures behind the sheet follow at once), Undo for 5 s takes it back, and rated the last of them away the sheet says "Everything rated".
+ * The Library is the real local stack; the Books are made through the repository so they have the page counts the recorded Apple answers lack. The Rating's write and its offline queue are tests/rate-from-sheet.test.ts; this is the flow.
  */
 test.beforeEach(async ({ page }) => {
   await recordedApple(page)
@@ -183,7 +179,9 @@ for (const size of SIZES) {
       test.use({ colorScheme: theme, viewport: size.viewport })
 
       test('the sheet, a Rating and its Undo, and everything rated', async ({ page }) => {
-        await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), ['libellus-theme', theme])
+        await page.addInitScript(([key, value]) => {
+          if (typeof key === 'string' && typeof value === 'string') localStorage.setItem(key, value)
+        }, ['libellus-theme', theme])
         mkdirSync(OUT, { recursive: true })
         const run = `${size.name}-${theme}`
         await threeUnrated(page)

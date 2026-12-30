@@ -55,25 +55,56 @@ const sheetRating = computed(() =>
 </script>
 
 <template>
-  <div class="metadata w-full" :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }">
+  <div
+    class="metadata w-full"
+    :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }"
+  >
     <template v-if="frame === 'sheet'">
       <div :class="{ 'sheet-series-slot': sheetSeries }">
-        <SeriesLine :book-id="catalogueId" :entry="entry" :preview="preview?.series ?? null" :frame="frame" />
+        <SeriesLine
+          :book-id="catalogueId"
+          :entry="entry"
+          :preview="preview?.series ?? null"
+          :frame="frame"
+        />
       </div>
       <div :class="{ 'sheet-chips': sheetRating || sheetGenres }">
-        <BookGoodreads v-if="book" :book="book" :frame="frame" />
-        <BookGenres v-if="book" :book="book" :entry="entry" :frame="frame" />
+        <BookGoodreads
+          v-if="book"
+          :book="book"
+          :frame="frame"
+        />
+        <BookGenres
+          v-if="book"
+          :book="book"
+          :entry="entry"
+          :frame="frame"
+        />
       </div>
     </template>
     <template v-else>
       <div :class="{ 'genres-slot': reserveGenres }">
         <div class="series-slot">
-          <SeriesLine :book-id="catalogueId" :entry="entry" :preview="preview?.series ?? null" :frame="frame" />
+          <SeriesLine
+            :book-id="catalogueId"
+            :entry="entry"
+            :preview="preview?.series ?? null"
+            :frame="frame"
+          />
         </div>
-        <BookGenres v-if="book" :book="book" :entry="entry" :frame="frame" />
+        <BookGenres
+          v-if="book"
+          :book="book"
+          :entry="entry"
+          :frame="frame"
+        />
       </div>
       <div :class="{ 'rating-slot': reserveRating }">
-        <BookGoodreads v-if="book" :book="book" :frame="frame" />
+        <BookGoodreads
+          v-if="book"
+          :book="book"
+          :frame="frame"
+        />
       </div>
     </template>
   </div>

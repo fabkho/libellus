@@ -2,24 +2,21 @@ import { readsBetween, yearsOf, type StatsRead, type StatsYear } from './stats'
 import { addDays, daysBetween, mondayOf, weekNumberOf } from '../utils/dates'
 
 /**
- * The Profile's chart (WP-08, backlog #11b/#11c): which window of her reading the columns show and how it steps,
- * worked out here, framework-free, so a native client draws the same columns.
+ * The Profile's chart (WP-08, backlog #11b/#11c): which window of her reading the columns show and how
+ * it steps, framework-free so a native client draws the same columns.
  *
- * The chart follows the year pills (the `scope`):
- * - **All**: the overview, one column per year she finished a read in (the Months half of the capsule, "All years"). It sits after
- *   the newest year on the capsule's line of time: ‹ goes from it to the newest year, › is nothing. Weeks picked under All open
- *   on the newest year's newest window and move the pill to that year (`switchMode`).
- * - **A year, Months**: the twelve months of that year; ‹ › step to the neighbouring pill (older: the next year with a
- *   finished read, as the pills list them; newer: the next year, or All after the newest), which moves the pill with it.
- * - **A year, Weeks**: the columns are `WEEKS_SHOWN` ISO weeks (Monday first), the windows laid out from the one
- *   today sits in, back; ‹ › step one whole window but stay on the windows that touch the selected year (the first
- *   and the last may reach into its neighbours), so the chart never contradicts the pill. Another year's pill puts
- *   the window on the nearest one that touches it.
- * - Both ends stop: no window before the one holding her first finish (taken from her reads, not from a nominal
- *   date) and none after today's.
- * - A read counts in the window its end date (`endedOn`) falls in; one without an end date counts in none.
- *   Days are the member's own calendar days (`YYYY-MM-DD`, no time zone), so the buckets never shift with the
- *   device's zone or daylight saving.
+ * Follows the year pills (`scope`): **All** shows one column per year she finished a read (Months
+ * half, "All years"), sits after the newest year on the capsule's line: ‹ goes to newest year, › none;
+ * weeks picked under All open on newest year's newest window and move the pill (`switchMode`).
+ *
+ * **A year, Months**: its twelve months; ‹ › step to neighbouring pill (older: next year with a
+ * finished read; newer: next year, or All after newest), moving the pill too.
+ *
+ * **A year, Weeks**: `WEEKS_SHOWN` ISO weeks (Monday first), windows laid from today's week back; ‹ ›
+ * step one whole window but stay among windows touching the selected year; another year's pill puts
+ * the window on the nearest one touching it. Ends stop: none before first finish (from reads, not
+ * nominal date), none after today. Reads count in window of `endedOn` (undated = none); days are the
+ * member's own calendar days (`YYYY-MM-DD`, no time zone), so buckets never shift by device DST.
  */
 
 /** How many weeks one window holds: a quarter. */
@@ -146,7 +143,11 @@ export function canStep(range: ChartRange, bounds: ChartBounds, scope: ChartScop
  */
 export function stepRange(range: ChartRange, bounds: ChartBounds, scope: ChartScope, direction: -1 | 1): { range: ChartRange; year: StatsYear } {
   if (!canStep(range, bounds, scope, direction)) return { range, year: scope.year }
-  if (scope.year === 'all' || range.mode === 'months') return { range, year: stepYear(scope, direction)! }
+  if (scope.year === 'all' || range.mode === 'months') {
+    const year = stepYear(scope, direction)
+    if (year === null) return { range, year: scope.year }
+    return { range, year }
+  }
   return { range: { ...range, weekStart: addDays(range.weekStart, 7 * WEEKS_SHOWN * direction) }, year: scope.year }
 }
 
@@ -183,10 +184,10 @@ export function litColumn(columns: readonly ChartColumn[], today: string): numbe
 /** What sits under the chart: the books of the window, their pages (reads without a count leave out) and the mean Rating in quarters. */
 export function windowFigures(columns: readonly ChartColumn[]): { books: number; pages: number; average: number | null } {
   const reads = columns.flatMap((c) => c.reads)
-  const rated = reads.filter((r) => r.rating !== null)
+  const ratings = reads.flatMap((r) => (r.rating === null ? [] : [r.rating]))
   return {
     books: reads.length,
     pages: reads.reduce((sum, r) => sum + (r.pages ?? 0), 0),
-    average: rated.length ? rated.reduce((sum, r) => sum + r.rating!, 0) / rated.length : null,
+    average: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : null,
   }
 }

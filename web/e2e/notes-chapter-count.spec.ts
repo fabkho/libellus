@@ -12,7 +12,11 @@ import { goto, signedIn } from './support'
  * (supabase/tests/book_notes_rules_test.sql), the sheet's refusals Vitest's (tests/chapter-count-sheet.test.ts).
  */
 
-const sub = (count: number) => en.notes.page.sub.split(' | ')[1]!.replace('{count}', String(count))
+const sub = (count: number) => {
+  const [, second] = en.notes.page.sub.split(' | ')
+  if (second === undefined) throw new Error('notes.page.sub has no count variant')
+  return second.replace('{count}', String(count))
+}
 const rows = (page: Page) => page.getByTestId('notes.chapter.row')
 
 test('Ida types 20 chapters for a Book of 7 and corrects it through the menu and its sheet', async ({ page }) => {
@@ -44,14 +48,16 @@ test('Ida types 20 chapters for a Book of 7 and corrects it through the menu and
   await expect(rows(page)).toHaveCount(8)
   await expect(page.getByTestId('notes.sub')).toHaveText(sub(7))
   // The Book's own page follows too (the count the sheet wrote, read back through the repository).
-  expect((await notesOf(member).page(bookId)).data!.room!.chapterCount).toBe(7)
+  expect((await notesOf(member).page(bookId)).data?.room?.chapterCount).toBe(7)
 })
 
 test('a Book whose chapter holds a note has no count row in the menu at all', async ({ page }) => {
   const member = await signedIn(page)
   const bookId = await shelveBook(member, sharedBook('Chapter Count With A Note'), 'reading')
   const room = await makeChapters(member, bookId, 12)
-  await writeNote(member, room, room.chapters.find((c) => c.position === 4)!.id, 'A note, so the count is not hers to change', 'private')
+  const fourth = room.chapters.find((c) => c.position === 4)
+  if (!fourth) throw new Error('Fixture failed: no fourth chapter')
+  await writeNote(member, room, fourth.id, 'A note, so the count is not hers to change', 'private')
 
   await goto(page, `/notes/${bookId}`)
   await expect(rows(page)).toHaveCount(13)

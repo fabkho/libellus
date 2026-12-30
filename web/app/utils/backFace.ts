@@ -81,7 +81,7 @@ function readTag(text: string, start: number): TagToken {
   }
   let name = ''
   while (i < n) {
-    const ch = text[i]!
+    const ch = text.charAt(i)
     if (ch === '>' || ch === '/' || isPlainSpace(ch) || ch === '<') break
     name += ch.toLowerCase()
     i++
@@ -89,7 +89,7 @@ function readTag(text: string, start: number): TagToken {
   // Attributes: `>` inside quotes does not end the tag, and an unquoted `<` restarts the token.
   let quote = ''
   while (i < n) {
-    const ch = text[i]!
+    const ch = text.charAt(i)
     if (quote) {
       if (ch === quote) quote = ''
     } else if (isQuote(ch)) {
@@ -110,7 +110,7 @@ function skipDeclaration(text: string, start: number): number {
   let i = start
   let quote = ''
   while (i < n) {
-    const ch = text[i]!
+    const ch = text.charAt(i)
     if (quote) {
       if (ch === quote) quote = ''
     } else if (isQuote(ch)) quote = ch
@@ -127,7 +127,7 @@ function htmlText(text: string): string {
   let out = ''
   let i = 0
   while (i < n) {
-    const ch = text[i]!
+    const ch = text.charAt(i)
     if (ch !== '<') {
       out += ch
       i++

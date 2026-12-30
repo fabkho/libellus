@@ -12,7 +12,7 @@ import type { ExifOrientation } from './probe'
 
 export type RasterCoverMimeType = 'image/jpeg' | 'image/webp'
 
-export interface RasterCoverRuntime {
+export type RasterCoverRuntime = {
   createCanvas(width: number, height: number): OffscreenCanvas | HTMLCanvasElement
   encode(
     canvas: OffscreenCanvas | HTMLCanvasElement,
@@ -56,7 +56,7 @@ export function createBrowserRasterCoverRuntime(): RasterCoverRuntime {
   }
 }
 
-export interface RasterCoverOptions {
+export type RasterCoverOptions = {
   readonly mimeType?: RasterCoverMimeType
   readonly quality?: number
   readonly signal?: AbortSignal
@@ -65,13 +65,13 @@ export interface RasterCoverOptions {
   readonly limits?: Partial<RasterLimits>
 }
 
-export interface RasterCoverSize {
+export type RasterCoverSize = {
   readonly width: number
   readonly height: number
   readonly scale: number
 }
 
-export interface RasterCover {
+export type RasterCover = {
   readonly blob: Blob
   readonly width: number
   readonly height: number
@@ -82,7 +82,7 @@ export interface RasterCover {
 function mergeLimits(base: RasterLimits, overrides: Partial<RasterLimits> | undefined): RasterLimits {
   if (!overrides) return base
   const merged: Partial<RasterLimits> = { ...base }
-  for (const key of Object.keys(overrides) as Array<keyof RasterLimits>) {
+  for (const key of Object.keys(overrides) as (keyof RasterLimits)[]) {
     const value = overrides[key]
     if (value !== undefined) merged[key] = value
   }

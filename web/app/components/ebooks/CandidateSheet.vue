@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Which Book a waiting ebook file is (issue #131): matching found several
-// Books in the Library that fit (two editions of one title), or a title
-// without its author. The sheet shows the file (its own cover, title and
-// author), then the candidates as rows with their covers; a tap links the
-// file to that Book (one file per Book: one linked before is replaced).
+// Which Book a waiting ebook file is (issue #131): matching found several Library Books that fit (e.g. two
+// editions), or a title without its author. Shows the file (its cover, title, author), then the candidates as rows;
+// a tap links the file to that Book (one file per Book: one linked before is replaced).
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { LibraryEntry } from '~/data/library'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
@@ -43,11 +41,26 @@ function pick(entry: LibraryEntry) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('ebooks.chooseSheet.title')" testid="ebookCandidates">
-    <div v-if="record" class="pt-xs pb-sm">
-      <UiBookLine :title="isComicFile(record) ? comicTitle : fileTitle(record.metadata) ?? record.name" :authors="isComicFile(record) ? [...(record.metadata.writers ?? []), ...(record.metadata.creators ?? [])] : fileAuthors(record.metadata)" :src="ebooks.coverOf(record)" whole />
+  <UiSheet
+    v-model:open="open"
+    :title="t('ebooks.chooseSheet.title')"
+    testid="ebookCandidates"
+  >
+    <div
+      v-if="record"
+      class="pt-xs pb-sm"
+    >
+      <UiBookLine
+        :title="isComicFile(record) ? comicTitle : fileTitle(record.metadata) ?? record.name"
+        :authors="isComicFile(record) ? [...(record.metadata.writers ?? []), ...(record.metadata.creators ?? [])] : fileAuthors(record.metadata)"
+        :src="ebooks.coverOf(record)"
+        whole
+      />
       <ul class="mt-xs flex flex-col">
-        <li v-for="entry in candidates" :key="entry.id">
+        <li
+          v-for="entry in candidates"
+          :key="entry.id"
+        >
           <button
             type="button"
             class="flex min-h-(--size-touch) w-full items-center gap-inset rounded-md py-sm text-left active:bg-fill-strong"
@@ -68,7 +81,12 @@ function pick(entry: LibraryEntry) {
               <span class="truncate text-caption text-ink-muted">{{ formatAuthors(entry.book.authors, t('common.etAl')) }}</span>
               <span class="figures text-meta text-ink-faint">{{ [entry.book.year, entry.book.publisher].filter(Boolean).join(' · ') }}</span>
             </span>
-            <UiIcon name="chevron" :size="15" bold class="text-ink-ghost" />
+            <UiIcon
+              name="chevron"
+              :size="15"
+              bold
+              class="text-ink-ghost"
+            />
           </button>
         </li>
       </ul>

@@ -3,21 +3,14 @@ import { test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
-import { addDays, isoDay } from '../app/utils/dates'
+import { isoDay } from '../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { keepShell } from './offlineShell'
 import { goto, openSettings, recordedApple, signedIn } from './support'
 
 /**
- * Save offline, sync later (#93). The member updates her progress without a
- * connection: the card shows it at once, a quiet chip says it waits to sync, a
- * reload (still offline) keeps both, and once the connection is back it reaches
- * the database by itself and the chip goes. A change the database refuses on
- * sync (the read was ended on another device meanwhile) is undone on screen and
- * stays as a failure she can read and dismiss.
- *
- * Chromium with the files the page loaded kept for offline (`keepShell`), as in
- * delete-account-offline.spec.ts.
+ * Save offline, sync later (#93). The member updates progress without a connection: the card shows it at once, a quiet chip says it waits to sync, an offline reload keeps both, and once reconnected it reaches the database itself and the chip goes. A change the database refuses on sync (the read was ended on another device meanwhile) is undone on screen and stays as a failure she can read and dismiss.
+ * Chromium with the page's loaded files kept for offline (`keepShell`), as in delete-account-offline.spec.ts.
  */
 test.use({
   browserName: 'chromium',
@@ -65,7 +58,7 @@ const waiting = (count: number) => en.sync.chip.replace('{count}', String(count)
 
 test('progress saved offline survives a reload and syncs once the connection is back', async ({ page, baseURL }) => {
   await recordedApple(page)
-  const network = await keepShell(page, baseURL!)
+  const network = await keepShell(page, must(baseURL))
   const member = await signedIn(page)
   await createLibrary(member.client).addToLibrary(book('The Tidal Clock'), { status: 'reading', startedOn: isoDay() })
   await goto(page, '/')
@@ -86,7 +79,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   await expect(page.getByTestId('home.progressValue')).toHaveText('64')
   await expect(page.getByTestId('shell.syncLabel')).toHaveText(waiting(1))
   await expect(page.getByTestId('home.stats')).toHaveCount(0)
-  expect((await readOf(member.email, 'The Tidal Clock'))[0]!.progress_page).toBeNull()
+  expect(must((await readOf(member.email, 'The Tidal Clock'))[0]).progress_page).toBeNull()
 
   // Opened again, still offline: the change and the chip are still there.
   await page.reload()
@@ -104,7 +97,7 @@ test('progress saved offline survives a reload and syncs once the connection is 
   // Back online: it syncs by itself, the chip goes, the card keeps the value.
   await network.goOnline()
   await expect(page.getByTestId('shell.sync')).toBeHidden()
-  await expect.poll(async () => (await readOf(member.email, 'The Tidal Clock'))[0]!.progress_page).toBe(64)
+  await expect.poll(async () => must((await readOf(member.email, 'The Tidal Clock'))[0]).progress_page).toBe(64)
   await expect(page.getByTestId('home.progressValue')).toHaveText('64')
   await expect(page.getByTestId('home.stats')).toHaveText('64 pages logged today')
 })
@@ -124,7 +117,7 @@ const outboxDatabases = (page: import('@playwright/test').Page) =>
 
 test('signing out with changes waiting asks first; offline only "Sign out anyway" is offered, and it drops them', async ({ page, baseURL }) => {
   await recordedApple(page)
-  const network = await keepShell(page, baseURL!)
+  const network = await keepShell(page, must(baseURL))
   // Through the screens: the sign-in page's code is then among the files kept, and it is where
   // signing out offline lands (an installed app has it from its service worker's precache).
   const member = await signedIn(page, { throughTheScreens: true })
@@ -142,8 +135,8 @@ test('signing out with changes waiting asks first; offline only "Sign out anyway
 
   await openSettings(page)
   await page.getByTestId('profile.signOut').click()
-  await expect(page.getByTestId('signOutUnsynced.title')).toHaveText(en.profile.signOutUnsynced.title.split(' | ')[0]!.replace('{count}', '1'))
-  await expect(page.getByTestId('signOutUnsynced.text')).toHaveText(en.profile.signOutUnsynced.text.split(' | ')[0]!)
+  await expect(page.getByTestId('signOutUnsynced.title')).toHaveText(must(en.profile.signOutUnsynced.title.split(' | ')[0]).replace('{count}', '1'))
+  await expect(page.getByTestId('signOutUnsynced.text')).toHaveText(must(en.profile.signOutUnsynced.text.split(' | ')[0]))
   // Offline there is nothing to sync with.
   await expect(page.getByTestId('signOutUnsynced.alternative')).toBeHidden()
   await expect(page.getByTestId('signOutUnsynced.confirm')).toHaveText(en.profile.signOutUnsynced.signOut)
@@ -159,7 +152,7 @@ test('signing out with changes waiting asks first; offline only "Sign out anyway
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect.poll(() => outboxDatabases(page)).toEqual([])
   await network.goOnline()
-  expect((await readOf(member.email, 'Salt Letters'))[0]!.progress_page).toBeNull()
+  expect(must((await readOf(member.email, 'Salt Letters'))[0]).progress_page).toBeNull()
 })
 
 test('"Sync first" sends the waiting changes, then signs out; if they cannot go, it says so', async ({ page }) => {
@@ -188,11 +181,16 @@ test('"Sync first" sends the waiting changes, then signs out; if they cannot go,
   await page.getByTestId('signOutUnsynced.alternative').click()
   await expect(page.getByTestId('signOutUnsynced.error')).toHaveText(en.profile.signOutUnsynced.failed)
   await expect(page.getByTestId('signOutUnsynced')).toBeVisible()
-  expect((await readOf(member.email, 'Glass Orchard'))[0]!.progress_page).toBeNull()
+  expect(must((await readOf(member.email, 'Glass Orchard'))[0]).progress_page).toBeNull()
 
   // It gets through now: synced, then signed out.
   await page.unroute('**/rest/v1/rpc/sync_write')
   await page.getByTestId('signOutUnsynced.alternative').click()
   await expect(page).toHaveURL(/\/sign-in$/)
-  expect((await readOf(member.email, 'Glass Orchard'))[0]!.progress_page).toBe(72)
+  expect(must((await readOf(member.email, 'Glass Orchard'))[0]).progress_page).toBe(72)
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

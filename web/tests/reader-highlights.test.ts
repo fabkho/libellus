@@ -25,12 +25,7 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The reader's highlights kept server-side (issue #131): the rules that merge
- * the device's list with the server's (last write wins per id, tombstones,
- * another copy of the book), the write that waits in the outbox offline, and
- * the whole trip through the repository and `sync_write` against the local
- * stack as real signed-in members: a highlight made on one phone is read back
- * by another, a removal wins over an older edit, nobody sees another member's.
+ * The reader's highlights kept server-side (issue #131): the rules that merge the device's list with the server's (last write wins per id, tombstones, another copy of the book), the write that waits in the outbox offline, and the whole trip through the repository and `sync_write` against the local stack as real signed-in members: a highlight made on one phone is read back by another, a removal wins over an older edit, nobody sees another member's.
  */
 
 const HASH_A = 'aa11bb22cc33dd44ee55ff6677889900aa11bb22cc33dd44ee55ff6677889900'
@@ -96,7 +91,7 @@ describe('merging the device with the server', () => {
     const olderEdit = local({ id, color: 'rose', updatedAt: iso(8), sent: false })
     const [afterRemoval] = mergeHighlights([olderEdit], [removed], NOW)
     expect(afterRemoval?.deletedAt).not.toBeNull()
-    expect(placedOn([afterRemoval!], HASH_A)).toEqual([])
+    expect(placedOn([need(afterRemoval)], HASH_A)).toEqual([])
 
     const laterEdit = local({ id, color: 'rose', updatedAt: iso(2), sent: false })
     const [back] = mergeHighlights([laterEdit], [removed], NOW)
@@ -151,35 +146,35 @@ describe('what the member does on a copy', () => {
 
   it('recolours the live highlight over the same range as a newer change of the same id', () => {
     const [first] = withHighlight([], 'entry-1', HASH_A, highlight, NOW, newId)
-    const list = withHighlight([markSent([first!], first!.id, first!.updatedAt)[0]!], 'entry-1', HASH_A, { ...highlight, color: 'rose' }, new Date(NOW.getTime() + 5000), newId)
+    const list = withHighlight([need(markSent([need(first)], need(first).id, need(first).updatedAt)[0])], 'entry-1', HASH_A, { ...highlight, color: 'rose' }, new Date(NOW.getTime() + 5000), newId)
     expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ id: first!.id, color: 'rose', sent: false, createdAt: first!.createdAt })
-    expect(Date.parse(list[0]!.updatedAt)).toBeGreaterThan(Date.parse(first!.updatedAt))
+    expect(list[0]).toMatchObject({ id: need(first).id, color: 'rose', sent: false, createdAt: need(first).createdAt })
+    expect(Date.parse(need(list[0]).updatedAt)).toBeGreaterThan(Date.parse(need(first).updatedAt))
   })
 
   it('removes as a tombstone with none of the words, newer than what it replaces, even on a clock that stepped back', () => {
     const made = local({ updatedAt: iso(-10), sent: true })
     const [removed] = withoutHighlight([made], HASH_A, CFI, NOW)
     expect(removed).toMatchObject({ id: made.id, text: '', note: null, sent: false })
-    expect(removed!.deletedAt).toBe(removed!.updatedAt)
-    expect(Date.parse(removed!.updatedAt)).toBeGreaterThan(Date.parse(made.updatedAt))
+    expect(need(removed).deletedAt).toBe(need(removed).updatedAt)
+    expect(Date.parse(need(removed).updatedAt)).toBeGreaterThan(Date.parse(made.updatedAt))
     // Nothing to remove over another copy's range.
     expect(withoutHighlight([made], HASH_B, CFI, NOW)[0]).toEqual(made)
   })
 
   it('makes a new highlight over a range whose last one was removed, not the old one back', () => {
     const [gone] = withoutHighlight([local()], HASH_A, CFI, NOW)
-    const list = withHighlight([gone!], 'entry-1', HASH_A, highlight, NOW, newId)
+    const list = withHighlight([need(gone)], 'entry-1', HASH_A, highlight, NOW, newId)
     expect(list).toHaveLength(2)
     expect(list.filter((h) => h.deletedAt === null)).toHaveLength(1)
-    expect(list.find((h) => h.deletedAt === null)?.id).not.toBe(gone!.id)
+    expect(list.find((h) => h.deletedAt === null)?.id).not.toBe(need(gone).id)
   })
 
   it('removes one of another copy by its id', () => {
     const there = local({ fileHash: HASH_B })
     const [removed] = withoutHighlightId([there], there.id, NOW)
     expect(removed).toMatchObject({ text: '', sent: false })
-    expect(removed!.deletedAt).not.toBeNull()
+    expect(need(removed).deletedAt).not.toBeNull()
   })
 
   it('stamps after the last change of the same highlight', () => {
@@ -190,9 +185,9 @@ describe('what the member does on a copy', () => {
 
   it('marks a change handed over only if no newer one was made meanwhile', () => {
     const [h] = withHighlight([], 'entry-1', HASH_A, highlight, NOW, newId)
-    const [changed] = withHighlight([h!], 'entry-1', HASH_A, { ...highlight, color: 'sky' }, new Date(NOW.getTime() + 1000), newId)
-    expect(markSent([changed!], h!.id, h!.updatedAt)[0]?.sent).toBe(false)
-    expect(markSent([changed!], h!.id, changed!.updatedAt)[0]?.sent).toBe(true)
+    const [changed] = withHighlight([need(h)], 'entry-1', HASH_A, { ...highlight, color: 'sky' }, new Date(NOW.getTime() + 1000), newId)
+    expect(markSent([need(changed)], need(h).id, need(h).updatedAt)[0]?.sent).toBe(false)
+    expect(markSent([need(changed)], need(h).id, need(changed).updatedAt)[0]?.sent).toBe(true)
   })
 })
 
@@ -286,7 +281,7 @@ async function phoneOf(member: TestMember, entryId: string, storage = memoryOutb
 
 async function readerWithEntry(title = 'Dune') {
   const member = await signUpMember()
-  const entry = (await createLibrary(member.client).addToLibrary(book(title))).data!
+  const entry = need((await createLibrary(member.client).addToLibrary(book(title))).data)
   return { member, entryId: entry.id }
 }
 
@@ -296,24 +291,24 @@ describe('highlights through the database', () => {
     const phoneA = await phoneOf(member, entryId)
     const [made] = withHighlight([], entryId, HASH_A, { cfi: CFI, color: 'sky', text: 'Fear is the mind-killer', index: 3 }, new Date(), newId)
 
-    await phoneA.outbox.add(highlightWrite(made!, 'Dune'))
+    await phoneA.outbox.add(highlightWrite(need(made), 'Dune'))
     expect(await phoneA.outbox.flush()).toMatchObject({ waiting: 0, refused: [] })
 
     // Another phone, nothing on it, signed in as the same member.
     const phoneB = await phoneOf(member, entryId)
     const read = await phoneB.repo.list(entryId)
     expect(read.error).toBeNull()
-    expect(read.data).toEqual([expect.objectContaining({ id: made!.id, entryId, fileHash: HASH_A, cfi: CFI, index: 3, color: 'sky', text: 'Fear is the mind-killer', deletedAt: null })])
-    expect(placedOn(mergeHighlights([], read.data!), HASH_A)).toHaveLength(1)
-    expect(fromAnotherCopy(mergeHighlights([], read.data!), HASH_B)).toHaveLength(1)
+    expect(read.data).toEqual([expect.objectContaining({ id: need(made).id, entryId, fileHash: HASH_A, cfi: CFI, index: 3, color: 'sky', text: 'Fear is the mind-killer', deletedAt: null })])
+    expect(placedOn(mergeHighlights([], need(read.data)), HASH_A)).toHaveLength(1)
+    expect(fromAnotherCopy(mergeHighlights([], need(read.data)), HASH_B)).toHaveLength(1)
 
     // Phone B removes it; phone A, which had it, learns of the tombstone.
-    const [gone] = withoutHighlight(mergeHighlights([], read.data!), HASH_A, CFI, new Date(Date.now() + 1000))
-    await phoneB.outbox.add(highlightWrite(gone!, 'Dune'))
+    const [gone] = withoutHighlight(mergeHighlights([], need(read.data)), HASH_A, CFI, new Date(Date.now() + 1000))
+    await phoneB.outbox.add(highlightWrite(need(gone), 'Dune'))
     await phoneB.outbox.flush()
     const again = await phoneA.repo.list(entryId)
-    expect(again.data).toEqual([expect.objectContaining({ id: made!.id, text: '', deletedAt: expect.any(String) })])
-    expect(placedOn(mergeHighlights([{ ...made!, sent: true }], again.data!), HASH_A)).toEqual([])
+    expect(again.data).toEqual([expect.objectContaining({ id: need(made).id, text: '', deletedAt: expect.any(String) })])
+    expect(placedOn(mergeHighlights([{ ...need(made), sent: true }], need(again.data)), HASH_A)).toEqual([])
   })
 
   it('applies a write once however often it is sent, and an older change never replaces a newer one', async () => {
@@ -344,8 +339,8 @@ describe('highlights through the database', () => {
     const long = remote({ entryId, id: newId(), text: 'é'.repeat(1500), createdAt: new Date(Date.now() - 5000).toISOString(), updatedAt: new Date(Date.now() - 5000).toISOString() })
     await phone.outbox.add(highlightWrite(long, 'Solaris'))
     await phone.outbox.flush()
-    const [stored] = (await phone.repo.list(entryId)).data!
-    expect(Array.from(stored!.text)).toHaveLength(EXCERPT_MAX)
+    const [stored] = need((await phone.repo.list(entryId)).data)
+    expect(Array.from(need(stored).text)).toHaveLength(EXCERPT_MAX)
 
     // Even a client that sends words with a removal leaves none behind.
     const removed = await member.client.rpc('save_reader_highlight', {
@@ -389,3 +384,8 @@ describe('highlights through the database', () => {
     expect(await createReaderHighlights(member.client, { online: () => false }).list(entryId)).toEqual({ data: null, error: 'offline' })
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

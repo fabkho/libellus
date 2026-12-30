@@ -238,7 +238,7 @@ describe('the outbox asks whether anything answers before it sends', () => {
     const first = await outbox.flush()
     expect(sent).toBe(0)
     expect(first).toMatchObject({ waiting: 1, taken: [], retryAt: clock + backoff(1) })
-    clock = first.retryAt!
+    clock = need(first.retryAt)
     expect((await outbox.flush()).retryAt).toBe(clock + backoff(2))
     expect(outbox.items()).toHaveLength(1)
     // The write itself was never tried, so it never counts a failed attempt.
@@ -269,3 +269,8 @@ describe('the outbox asks whether anything answers before it sends', () => {
     expect(asked).toBe(0)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 
 /**
  * The Book detail sections (B2): the body's actions, About and progress pieces are
@@ -44,8 +45,8 @@ describe('extracted Book detail sections', () => {
       expect(actions, id).toContain(`data-testid="${id}"`)
     }
     expect(actions).toContain(':data-testid="notFinished ? \'book.startAgain\' : \'book.readAgain\'"')
-    expect(actions).toContain('<BookProgress v-if="entry?.status === \'reading\'" :entry="entry" :view="view" />')
-    expect(actions).toContain('<BookEbook v-if="entry" :entry="entry"')
+    expect(squash(actions)).toContain(squash('<BookProgress v-if="entry?.status === \'reading\'" :entry="entry" :view="view" />'))
+    expect(squash(actions)).toContain(squash('<BookEbook v-if="entry" :entry="entry"'))
     expect(actions).toContain(':offline="addOffline"')
     expect(actions).toMatch(/library\.openAdd\(props\.book\)|library\.openAdd\(book\)/)
     expect(actions).toContain('reading.openStart(props.entry)')
@@ -69,13 +70,13 @@ describe('extracted Book detail sections', () => {
     expect(about).toContain('aboutArriving: boolean')
     expect(about).toContain('bookKey: string')
     expect(about).not.toMatch(/\buseRoute\(|\buseRouter\(|route\.query/)
-    expect(about).toContain('<section v-if="description" ref="aboutEl"')
+    expect(squash(about)).toContain(squash('<section v-if="description" ref="aboutEl"'))
     expect(about).toContain('data-testid="book.about"')
     expect(about).toContain('data-testid="book.description"')
     expect(about).toContain('data-testid="book.more"')
     expect(about).toContain('data-testid="book.aboutLoading"')
-    expect(about).toContain('<BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />')
-    expect(about).toContain('<BookMeta v-else-if="book" class="relative px-ml mt-ms" :book="book" :entry="entry" />')
+    expect(squash(about)).toContain(squash('<BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />'))
+    expect(squash(about)).toContain(squash('<BookMeta v-else-if="book" class="relative px-ml mt-ms" :book="book" :entry="entry" />'))
     expect(about).toContain(':class="long && !expanded && \'clamped\'"')
     expect(about).toMatch(/const long = computed\(\(\) => props\.description\.length > 320 \|\| props\.description\.split\('\\n'\)\.length > 5\)/)
     expect(about).toMatch(/const expanded = ref\(false\)\s*watch\(\(\) => props\.bookKey, \(\) => \(expanded\.value = false\)\)/)
@@ -109,9 +110,9 @@ describe('extracted Book detail sections', () => {
       '<BookMoreFromAuthor',
       'data-testid="book.missing"',
     ]
-    const at = (needle: string) => body.indexOf(needle)
+    const at = (needle: string) => squash(body).indexOf(squash(needle))
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1)
-    for (let i = 1; i < order.length; i++) expect(at(order[i]!), order[i]).toBeGreaterThan(at(order[i - 1]!))
+    for (let i = 1; i < order.length; i++) expect(at(must(order[i])), order[i]).toBeGreaterThan(at(must(order[i - 1])))
     expect(page).toContain(':page-key="routeKey"')
     expect(page).toContain('frame="page"')
     expect(page).toContain('@replace-key="replaceKey"')
@@ -126,13 +127,13 @@ describe('extracted Book detail sections', () => {
 
   it('renders the progress wrapper as summary then detail, end to end', () => {
     expect(progress).toContain('data-testid="book.progress"')
-    const summaryAt = progress.indexOf('<BookProgressSummary')
-    const detailAt = progress.indexOf('<BookProgressDetail')
+    const summaryAt = squash(progress).indexOf('<BookProgressSummary')
+    const detailAt = squash(progress).indexOf('<BookProgressDetail')
     expect(summaryAt).toBeGreaterThan(-1)
     expect(detailAt).toBeGreaterThan(summaryAt)
-    expect(progress).toContain(':entry="entry" :view="view"')
+    expect(squash(progress)).toContain(squash(':entry="entry" :view="view"'))
     expect(progress).not.toContain('useReadingDays(')
-    expect(actions).toContain('<BookProgress v-if="entry?.status === \'reading\'" :entry="entry" :view="view" />')
+    expect(squash(actions)).toContain(squash('<BookProgress v-if="entry?.status === \'reading\'" :entry="entry" :view="view" />'))
   })
 
   it('keeps the progress summary meter, figures, editable total and accessibility exactly', () => {
@@ -174,7 +175,7 @@ describe('extracted Book detail sections', () => {
     expect(detail).toContain("t('book.progress.chartLabel', { count: 21, amount: amountWords(chart.value.reduce((sum, d) => sum + d.amount, 0)) })")
     expect(detail).toContain(':show="shown === \'days\' || awaitingDays"')
     expect(detail).toContain('class="chart-space skeleton wave"')
-    expect(detail).toContain('<ProgressSpark v-else :class="{ arrive: arriving }" :amounts="chart" size="lg" :label="chartLabel" data-testid="book.progressChart" />')
+    expect(squash(detail)).toContain(squash('<ProgressSpark v-else :class="{ arrive: arriving }" :amounts="chart" size="lg" :label="chartLabel" data-testid="book.progressChart" />'))
     expect(detail).toContain('data-testid="book.lastTime"')
     expect(detail).toContain("t('book.progress.atEndLine')")
     expect(detail).toContain(':show="atEnd || !!lastTime || awaitingLastTime"')
@@ -291,3 +292,8 @@ describe('edition change with explicit refs and coordinate root', () => {
     expect(about).toContain('defineExpose({ about: aboutEl })')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

@@ -1,41 +1,13 @@
 /**
- * The Reado import (stage 1): the Reado app's own data export into one member's
- * Library, once per account, idempotently. The sibling of `import-fable.ts`.
+ * The Reado import (stage 1): the Reado app's own data export into one member's Library, once per account, idempotently. The sibling of `import-fable.ts`.
  *
  *   pnpm import:reado --from <export.json> --email <member> [options]
  *   pnpm import:reado --from <export.json> --plan          # map only: counts and the report
  *
- * Options:
- *   --from <file.json>    the export (Reado → the iOS app's data export, schemaVersion 1). Required.
- *                         The file is the owner's private data: never put it in the repo.
- *   --email <address>     the member to import into (must exist)
- *   --target local|hosted local (default): the stack `supabase status` reports.
- *                         hosted: $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY,
- *                         and --confirm-host <host> must name the URL's host
- *   --dry-run             read the target, write nothing, print what would change
- *   --plan                map only: no target, no lookups
- *   --started-only skip|want
- *                         a START and nothing else, on no shelf: left out (default)
- *                         or Want to read
- *   --aborted dnf|skip    an ABORT event: a DNF session (default) or left out
- *   --no-collections      do not make Collections of the custom lists and favourites
- *   --no-covers           titles only: no cover lookups (the Book keeps the cover
- *                         its ISBN lookup found)
- *   --prune               delete this member's `reado:` entries the export no longer has
- *                         (do not combine two accounts in one member with this)
- *   --offline             no lookups at all: only what .data/ already knows
- *   --refresh             look every ISBN and cover up again, ignoring .data/
- *
- * The pipeline: read the export (app/data/import/reado.ts, pure, tested) → map
- * it → look up each ISBN's edition for its title (scripts/reado/editions.ts,
- * the barcode lookup the app has) and its cover (scripts/fable/covers.ts) →
- * write as the service role (scripts/fable/write.ts, then
- * scripts/reado/collections.ts). Real data stays out of git: the caches and the
- * report live in the repo's `.data/`, which is ignored.
- *
- * What it cannot import is reported, not hidden: every book the export names
- * only by `p_id` (see the header of app/data/import/reado.ts) is counted by
- * reason at the end and written to the report, for stage 2.
+ * Options: `--from <file.json>` (the export, schemaVersion 1, required; the owner's private data, never put it in the repo), `--email <address>` (the member to import into), `--target local|hosted` (local: the stack `supabase status` reports; hosted: $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY and --confirm-host <host> naming the URL's host), `--dry-run`, `--plan`, `--started-only skip|want` (a START and nothing else, on no shelf: left out by default or Want to read), `--aborted dnf|skip` (an ABORT event: a DNF session by default or left out), `--no-collections`, `--no-covers` (titles only: no cover lookups, the Book keeps the cover its ISBN lookup found), `--prune` (delete this member's `reado:` entries the export no longer has; do not combine two accounts in one member with this), `--offline` (only what .data/ already knows) and `--refresh` (look every ISBN and cover up again, ignoring .data/).
+ * The pipeline: read the export (app/data/import/reado.ts, pure, tested) → map it → look up each ISBN's edition for its title (scripts/reado/editions.ts, the barcode lookup the app has) and its cover (scripts/fable/covers.ts) → write as the service role (scripts/fable/write.ts, then scripts/reado/collections.ts).
+ * Real data stays out of git: the caches and the report live in the repo's `.data/`, which is ignored.
+ * What it cannot import is reported, not hidden: every book the export names only by `p_id` (see the header of app/data/import/reado.ts) is counted by reason at the end and written to the report, for stage 2.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -173,7 +145,10 @@ async function main() {
   })
   if (noEdition.length) console.log(`  ! ${noEdition.length} ISBN books have no title and are not written: ${noEdition.slice(0, 5).map((book) => book.isbn13).join(', ')}${noEdition.length > 5 ? ', …' : ''}`)
 
-  let entries = plan.books.flatMap((book) => (editions.found.has(book.isbn13) ? [toImportEntry(book, editions.found.get(book.isbn13)!)] : []))
+  let entries = plan.books.flatMap((book) => {
+    const found = editions.found.get(book.isbn13)
+    return found ? [toImportEntry(book, found)] : []
+  })
   if (!args['no-covers']) {
     const looked = await lookUpEntries(entries, {
       cachePath: join(dataDir, 'lookups.json'),

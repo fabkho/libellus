@@ -41,7 +41,7 @@ export async function shelveReading(member: TestMember, title: string, pageCount
     status: 'reading',
     startedOn: addDays(isoDay(), -1),
   })
-  const entry = added.data!
+  const entry = must(added.data)
   if (progressPage !== null) {
     await sql('update public.reading_sessions set progress_page = $2, progress_updated_at = now() where entry_id = $1 and outcome is null', [entry.id, progressPage])
   }
@@ -130,10 +130,10 @@ export const recordShell = (email: string, title: string) =>
   )
 
 export const progressReceipts = async (memberId: string) =>
-  (await sql<{ count: number }>(
+  must((await sql<{ count: number }>(
     `select count(*)::int as count from public.synced_writes where member_id = $1 and action = 'update_progress'`,
     [memberId],
-  ))[0]!.count
+  ))[0]).count
 
 export const placeKey = (memberId: string, entryId: string) => `libellus.comic.place.${memberId}.${entryId}`
 
@@ -146,9 +146,9 @@ export async function outboxFor(page: Page, memberId: string) {
       request.onerror = () => reject(request.error)
     })
     try {
-      const record = await new Promise<{ items?: Array<{ id: string; action: string; args?: Record<string, unknown> }> } | undefined>((resolve, reject) => {
+      const record = await new Promise<{ items?: { id: string; action: string; args?: Record<string, unknown> }[] } | undefined>((resolve, reject) => {
         const request = db.transaction('outbox', 'readonly').objectStore('outbox').get(id)
-        request.onsuccess = () => resolve(request.result as { items?: Array<{ id: string; action: string; args?: Record<string, unknown> }> } | undefined)
+        request.onsuccess = () => resolve(request.result as { items?: { id: string; action: string; args?: Record<string, unknown> }[] } | undefined)
         request.onerror = () => reject(request.error)
       })
       return record?.items ?? []
@@ -175,9 +175,9 @@ export async function comicRecords(page: Page) {
       request.onerror = () => reject(request.error)
     })
     try {
-      const records = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+      const records = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
         const request = db.transaction('ebooks', 'readonly').objectStore('ebooks').getAll()
-        request.onsuccess = () => resolve(request.result as Array<Record<string, unknown>>)
+        request.onsuccess = () => resolve(request.result as Record<string, unknown>[])
         request.onerror = () => reject(request.error)
       })
       return records.filter((record) => record?.kind === 'comic')
@@ -208,10 +208,7 @@ export async function localFiles(page: Page): Promise<string[]> {
 }
 
 export async function clearComicCaches(page: Page) {
-  // Opening a Book schedules its lazy comic group warm on idle (`onIdle(..., { timeout: 1500 })`),
-  // and linking a format warms it at once. Let the 1.5 s idle callback and any warm it starts settle
-  // before deleting, so a late warm cannot reopen an empty cache after the clear; then require every
-  // `libellus-comic-*` cache to stay gone for a quiet period, clearing again if one appears.
+  // Opening a Book schedules its lazy comic group warm on idle (`onIdle(..., { timeout: 1500 })`), and linking a format warms it at once. Let the 1.5 s idle callback and any warm settle before deleting, so a late warm cannot reopen an empty cache after the clear; then require every `libellus-comic-*` cache to stay gone for a quiet period, clearing again if one appears.
   await page.waitForTimeout(2_000)
   const remaining = () =>
     page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith('libellus-comic-')))
@@ -261,7 +258,7 @@ export function builtComicManifest(swUrl: URL = new URL('../.output-e2e/public/s
   const sw = readFileSync(fileURLToPath(swUrl), 'utf8')
   const match = /`(\{"version":1,"buildId":.*?\})`/.exec(sw)
   if (!match) throw new Error('No comic manifest in the built sw.js')
-  return JSON.parse(match[1]!) as {
+  return JSON.parse(must(match[1])) as {
     version: number
     buildId: string
     groups: Record<string, { id: string; revision: string; cacheName: string; files: string[]; bytes: number }>
@@ -293,4 +290,9 @@ export async function deleteComicCacheEntries(page: Page, paths: string[]) {
       }
     }
   }, paths)
+}
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
 }

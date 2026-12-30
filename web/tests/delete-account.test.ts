@@ -11,12 +11,8 @@ import { signUpMember } from './support/member'
 import { accountExists, authUserExists, createInviteCode, newClient, resetInviteChecks, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Deleting the account (issue #101) through the data layer, against the local
- * stack, as a real signed-in member: `deleteAccount` removes the sign-in and
- * everything the member owns, refuses offline before anything is sent, leaves
- * other members and the shared Catalogue alone, ends the session on the device,
- * and the address can only come back with a new invite. What the session store
- * does on top (the device forgets the member) is `clearLocalData` here.
+ * Deleting the account (issue #101) through the data layer, against the local stack, as a real signed-in member: `deleteAccount` removes the sign-in and everything the member owns, refuses offline before anything is sent, leaves other members and the shared Catalogue alone, ends the session on the device, and the address can only come back with a new invite.
+ * What the session store does on top (the device forgets the member) is `clearLocalData` here.
  */
 
 function browserStorage(): SessionStorage & DeviceStorage & { keys: () => string[] } {
@@ -59,7 +55,7 @@ function catalogueBook(title: string, appleId: string): BookSnapshot {
 }
 
 async function count(query: string, id: string): Promise<number> {
-  return Number((await sql<{ n: string }>(query, [id]))[0]!.n)
+  return Number(need((await sql<{ n: string }>(query, [id]))[0]).n)
 }
 
 describe('deleteAccount', () => {
@@ -88,7 +84,7 @@ describe('deleteAccount', () => {
     const shelf = await createCollections(ida.client).create('Mine')
     expect(shelf.error).toBeNull()
     expect(await count('select count(*) n from public.library_entries where member_id = $1', ida.id)).toBe(2)
-    const sharedBookId = added.data!.book.id
+    const sharedBookId = need(added.data).book.id
 
     const result = await createAuth(ida.client).deleteAccount()
 
@@ -120,7 +116,7 @@ describe('deleteAccount', () => {
 
     expect(await authUserExists(max.email)).toBe(true)
     const kept = await createLibrary(max.client).entries('want_to_read')
-    expect(kept.data?.map((entry) => entry.id)).toContain(maxEntry.data!.id)
+    expect(kept.data?.map((entry) => entry.id)).toContain(need(maxEntry.data).id)
   })
 
   it('does not hand the invite back: the address comes back only with a new one', async () => {
@@ -133,7 +129,7 @@ describe('deleteAccount', () => {
 
     expect((await createAuth(ida.client).deleteAccount()).error).toBeNull()
 
-    expect((await sql<{ uses: number }>('select uses from public.invite_codes where code = $1::citext', [code]))[0]!.uses).toBe(1)
+    expect(need((await sql<{ uses: number }>('select uses from public.invite_codes where code = $1::citext', [code]))[0]).uses).toBe(1)
     const again = createAuth(newClient())
     // Signing in finds nobody on the address…
     expect(await again.requestCode(ida.email)).toEqual({ kind: 'unknownEmail' })
@@ -164,3 +160,8 @@ describe('what the device forgets afterwards', () => {
     expect(storage.keys()).toEqual(['libellus-theme'])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

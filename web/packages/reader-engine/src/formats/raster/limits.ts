@@ -26,7 +26,7 @@ export const RASTER_MAX_COVER_SIDE = 1024
 export const RASTER_MAX_COVER_PIXELS = 1_048_576
 export const RASTER_MAX_COVER_BYTES = 2 * MiB
 
-export interface RasterLimits {
+export type RasterLimits = {
   maxImageBytes: number
   maxHeaderBytes: number
   maxSourceSide: number
@@ -51,7 +51,7 @@ export const DEFAULT_RASTER_LIMITS: Readonly<RasterLimits> = Object.freeze({
   maxCoverBytes: RASTER_MAX_COVER_BYTES,
 })
 
-const INTEGER_KEYS: ReadonlyArray<keyof RasterLimits> = [
+const INTEGER_KEYS: readonly (keyof RasterLimits)[] = [
   'maxImageBytes',
   'maxHeaderBytes',
   'maxSourceSide',
@@ -66,7 +66,7 @@ const INTEGER_KEYS: ReadonlyArray<keyof RasterLimits> = [
 /** Merge partial overrides over provisional defaults without mutating `DEFAULT_RASTER_LIMITS`. */
 export function resolveRasterLimits(overrides: Partial<RasterLimits> = {}): RasterLimits {
   const resolved: RasterLimits = { ...DEFAULT_RASTER_LIMITS }
-  for (const key of Object.keys(resolved) as Array<keyof RasterLimits>) {
+  for (const key of Object.keys(resolved) as (keyof RasterLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0) throw new RangeError(`invalid raster limit: ${key}`)

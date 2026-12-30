@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// The reading history on the book page (D's book-finished timeline; issue
-// #11): every read of the Book as a thin thread, newest first. A node for each
-// (lit for the one being read), its name — "First read", "Second read", or
-// "Reading now" — the outcome (Finished, Not finished), the Rating as stars,
-// the days it ran and how many (counted inclusively, as everywhere: "day 13"
-// for the read in progress, "13 days" for a finished one, "1 day" for a read
-// that began and ended on one day, which also shows one date), then its review (or the reason it was put
-// down) in the serif. Edit opens the Edit sheet for that read. The block
-// reads the history itself and again whenever the entry changes (a finish,
-// an abandon, a read again, an edit elsewhere on the page).
+// Reading history on the book page (#11): every read as a thin thread, newest first; named node ("First read"/"Second read"/"Reading now"), outcome, stars, inclusive days ("day 13", "13 days", "1 day" with one date), then review or put-down reason in serif.
+// Edit opens Edit sheet for that read. Reads history itself and refreshes when the entry changes (finish, abandon, read again, edit elsewhere on page).
 import type { LibraryEntry, ReadingSession } from '~/data/library'
 import { useHistoryStore } from '~/stores/history'
 
@@ -50,9 +42,10 @@ function dates(read: ReadingSession): string {
 
 /** How long the read ran, both ends counted: "day 13" while it is open (as the status line says), "13 days" once closed. Unknown when a day is missing. */
 function days(read: ReadingSession): string {
-  if (!read.startedOn || (read.outcome && !read.endedOn)) return ''
+  if (!read.startedOn) return ''
   if (!read.outcome) return t('history.day', { day: dayOfRead(read.startedOn) })
-  const count = daysSpanned(read.startedOn, read.endedOn!)
+  if (!read.endedOn) return ''
+  const count = daysSpanned(read.startedOn, read.endedOn)
   return t('history.days', { count }, count)
 }
 
@@ -62,12 +55,27 @@ function outcome(read: ReadingSession): string {
 </script>
 
 <template>
-  <section v-if="reads?.length" class="relative px-ml pt-xl" data-testid="history">
+  <section
+    v-if="reads?.length"
+    class="relative px-ml pt-xl"
+    data-testid="history"
+  >
     <div class="mb-md flex items-center justify-between">
-      <h2 class="eyebrow" data-testid="history.title">{{ t('history.title') }}</h2>
-      <span class="eyebrow text-ink-faint" data-testid="history.count">{{ t('history.count', { count: reads.length }, reads.length) }}</span>
+      <h2
+        class="eyebrow"
+        data-testid="history.title"
+      >
+        {{ t('history.title') }}
+      </h2>
+      <span
+        class="eyebrow text-ink-faint"
+        data-testid="history.count"
+      >{{ t('history.count', { count: reads.length }, reads.length) }}</span>
     </div>
-    <ol class="timeline flex flex-col gap-ml" data-testid="history.list">
+    <ol
+      class="timeline flex flex-col gap-ml"
+      data-testid="history.list"
+    >
       <li
         v-for="(read, index) in reads"
         :key="read.id"
@@ -75,19 +83,43 @@ function outcome(read: ReadingSession): string {
         :class="!read.outcome && 'open'"
         data-testid="history.session"
       >
-        <span class="node absolute" aria-hidden="true" />
+        <span
+          class="node absolute"
+          aria-hidden="true"
+        />
         <div class="flex items-center justify-between gap-ms">
           <p class="flex min-w-0 items-baseline gap-sm">
-            <span class="truncate text-body font-medium" data-testid="history.name">{{ name(read, index) }}</span>
-            <span v-if="read.outcome" class="flex shrink-0 items-center gap-xs text-meta text-ink-faint" data-testid="history.outcome">
-              <UiIcon v-if="read.outcome === 'abandoned'" name="slash" :size="12" />{{ outcome(read) }}
+            <span
+              class="truncate text-body font-medium"
+              data-testid="history.name"
+            >{{ name(read, index) }}</span>
+            <span
+              v-if="read.outcome"
+              class="flex shrink-0 items-center gap-xs text-meta text-ink-faint"
+              data-testid="history.outcome"
+            >
+              <UiIcon
+                v-if="read.outcome === 'abandoned'"
+                name="slash"
+                :size="12"
+              />{{ outcome(read) }}
             </span>
           </p>
-          <UiStars v-if="read.rating" :quarters="read.rating" size="sm" data-testid="history.rating" />
+          <UiStars
+            v-if="read.rating"
+            :quarters="read.rating"
+            size="sm"
+            data-testid="history.rating"
+          />
         </div>
         <div class="flex items-center justify-between gap-ms">
-          <p class="figures text-meta text-ink-faint" data-testid="history.dates">
-            {{ dates(read) }}<template v-if="days(read)"> · <span data-testid="history.days">{{ days(read) }}</span></template>
+          <p
+            class="figures text-meta text-ink-faint"
+            data-testid="history.dates"
+          >
+            {{ dates(read) }}<template v-if="days(read)">
+              · <span data-testid="history.days">{{ days(read) }}</span>
+            </template>
           </p>
           <button
             type="button"
@@ -99,12 +131,26 @@ function outcome(read: ReadingSession): string {
             {{ t('history.edit') }}
           </button>
         </div>
-        <UiClampText v-if="read.review" class="mt-xs font-serif text-callout text-ink-muted italic" :text="read.review" testid="history.review" />
-        <UiClampText v-else-if="read.abandonReason" class="mt-xs font-serif text-callout text-ink-muted italic" :text="read.abandonReason" testid="history.reason" />
+        <UiClampText
+          v-if="read.review"
+          class="mt-xs font-serif text-callout text-ink-muted italic"
+          :text="read.review"
+          testid="history.review"
+        />
+        <UiClampText
+          v-else-if="read.abandonReason"
+          class="mt-xs font-serif text-callout text-ink-muted italic"
+          :text="read.abandonReason"
+          testid="history.reason"
+        />
       </li>
     </ol>
   </section>
-  <p v-else-if="history.loadError && !reads" class="relative px-ml pt-xl text-caption text-ink-faint" data-testid="history.error">
+  <p
+    v-else-if="history.loadError && !reads"
+    class="relative px-ml pt-xl text-caption text-ink-faint"
+    data-testid="history.error"
+  >
     {{ t('history.loadError') }}
   </p>
 </template>

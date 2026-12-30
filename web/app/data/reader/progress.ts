@@ -5,18 +5,15 @@
  * where there is none — written through the existing progress path
  * (`updateProgress`, the outbox while offline).
  *
- * - **Forward only:** reading back over an earlier chapter never lowers it;
- *   only the member does that, explicitly (Update progress on the book page).
- * - Written once the member has rested on a place for `idleMs`, at most once per
- *   `minIntervalMs`, and at once when the reader closes.
- * - Not for opening the book, nor for a look-up (Contents, Search, the slider):
- *   the writer only listens once the member reads on (`reading()`).
+ * - **Forward only:** reading back over an earlier chapter never lowers it; only the member does that, explicitly (Update progress on the book page).
+ * - Written once the member has rested on a place for `idleMs`, at most once per `minIntervalMs`, and at once when the reader closes.
+ * - Not for opening the book, nor for a look-up (Contents, Search, the slider): the writer only listens once the member reads on (`reading()`).
  *
  * Framework-free: timers come in, so Vitest drives it with fake ones.
  */
 import type { ProgressValue } from '../progress'
 
-export interface ProgressPolicy {
+export type ProgressPolicy = {
   idleMs: number
   minIntervalMs: number
 }

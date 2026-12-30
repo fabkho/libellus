@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The small menu of one series on Home's "Next in your series" (#167), opened by the
-// "..." of its row: Mute series. It is the app's small-menu pattern, a plain `UiSheet`
-// with a group of rows (as a Collection's options). Muting hides the whole series
-// (never single books) and is online only, like her series corrections: offline the
-// row is disabled and says "Offline"; a refusal stays here with its reason. It closes
-// once the server has answered, and the row then leaves its list with the list's motion.
+// One series' menu on Home's "Next in your series" (#167), opened by row "...": Mute series in a small UiSheet row group (Collection options pattern).
+// Mute hides whole series (never single books), online only like series corrections: offline disabled says "Offline", refusal stays with reason.
+// Closes once server answers; row then leaves its list with list motion.
 import type { StartedSeries } from '~/data/enrich'
 import { useSeriesStore } from '~/stores/series'
 
@@ -28,7 +25,11 @@ async function mute() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="item?.series.name ?? ''" testid="homeSeriesMenu">
+  <UiSheet
+    v-model:open="open"
+    :title="item?.series.name ?? ''"
+    testid="homeSeriesMenu"
+  >
     <div class="pt-xs pb-sm">
       <UiRowGroup>
         <UiRow
@@ -41,8 +42,17 @@ async function mute() {
           @click="mute"
         />
       </UiRowGroup>
-      <p class="mt-ms px-xs text-caption text-ink-faint">{{ t('series.muteHint') }}</p>
-      <p v-if="failure" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="homeSeriesMenu.error">{{ failure }}</p>
+      <p class="mt-ms px-xs text-caption text-ink-faint">
+        {{ t('series.muteHint') }}
+      </p>
+      <p
+        v-if="failure"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="homeSeriesMenu.error"
+      >
+        {{ failure }}
+      </p>
     </div>
   </UiSheet>
 </template>

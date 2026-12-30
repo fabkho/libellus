@@ -1,25 +1,14 @@
 /**
- * Whether two titles name one book, loosely: the shared rule behind every title-based search of the app (the
- * Goodreads cover search in `supabase/functions/goodreads-rating`, the import's `isSameWork`,
- * data/import/editions.ts). Pure, and no imports of its own: Deno (the function imports this file), Node and the
- * browser all run it, like `dnbRecord.ts`.
+ * Whether two titles name one book, loosely: the shared rule behind every title-based search of the app (the Goodreads cover search in `supabase/functions/goodreads-rating`, the import's `isSameWork`, data/import/editions.ts). Pure, and no imports of its own: Deno (the function imports this file), Node and the browser all run it, like `dnbRecord.ts`.
  *
- * Search engines word a title differently than a file does: a credit appended ("A Jingle Bell Mingle by Julie
- * Murphy and Sierra Simone"), a word more or less ("A Fall to Forgive" / "A Fall to Forgive You"), a series aside
- * ("Title (Series, #2)"), `&` for "and", accents, a volume mark. `fuzzyTitleMatch` accepts those, and only those:
+ * Search engines word a title differently than a file does: a credit appended ("A Jingle Bell Mingle by Julie Murphy and Sierra Simone"), a word more or less ("A Fall to Forgive" / "A Fall to Forgive You"), a series aside ("Title (Series, #2)"), `&` for "and", accents, a volume mark. `fuzzyTitleMatch` accepts those, and only those:
  *
- *  - never without the author: it takes `authorMatches`, the caller's verdict on the surname, and answers false
- *    when that is false (a title alone is too weak);
- *  - never another volume: two named volumes must be equal, and an unnamed side only stands for the first
- *    ("Series" is the first book's title as often as not, never the third's);
- *  - never a book about the book (summary, study guide, workbook, journal…);
- *  - never a book that merely begins like it, or is about it: the shorter title must say something (three
- *    words), and what the longer one adds is one word after it (not a number or a companion's word) or a little word
- *    before it ("The"); "World of Ember of Salt" is not "Ember of Salt".
+ * - never without the author: it takes `authorMatches`, the caller's verdict on the surname, and answers false when that is false (a title alone is too weak);
+ * - never another volume: two named volumes must be equal, and an unnamed side only stands for the first ("Series" is the first book's title as often as not, never the third's);
+ * - never a book about the book (summary, study guide, workbook, journal…);
+ * - never a book that merely begins like it, or is about it: the shorter title must say something (three words), and what the longer one adds is one word after it (not a number or a companion's word) or a little word before it ("The"); "World of Ember of Salt" is not "Ember of Salt".
  *
- * Of the forms a title is known by (whole; before a dash or colon; after it) the whole of the one is compared
- * with the whole of the other, and a part of the one only with the whole of the other: two volumes that share a
- * series prefix ("Harbour Lights - Cold Water" / "Harbour Lights - Warm Sand") never meet through it.
+ * Of the forms a title is known by (whole; before a dash or colon; after it) the whole of the one is compared with the whole of the other, and a part of the one only with the whole of the other: two volumes that share a series prefix ("Harbour Lights - Cold Water" / "Harbour Lights - Warm Sand") never meet through it.
  */
 
 export const NUMBER_WORDS: Record<string, string> = {
@@ -36,7 +25,7 @@ export const NUMBER_WORDS: Record<string, string> = {
 export function volumeOf(title: string): string | null {
   const match = /\b(?:volume|vol|band|bd|teil|book|buch|part|tome)\.?\s*(\d{1,3}|[a-zäöü]+)\b/i.exec(title.replace(/#/g, ' '))
   if (!match) return null
-  const word = match[1]!.toLowerCase()
+  const word = (match[1] ?? '').toLowerCase()
   return /^\d+$/.test(word) ? String(Number(word)) : (NUMBER_WORDS[word] ?? null)
 }
 
@@ -51,12 +40,14 @@ export const sameVolume = (a: string, b: string): boolean => {
 export const COMPANION = /\b(?:summary|summaries|zusammenfassung|study guide|workbook|sparknotes|cliffsnotes|analysis of)\b/i
 
 /** Lower case, accents gone, `&` as "and", punctuation and spaces collapsed to single spaces. */
+const FOLDED: Record<string, string> = { ł: 'l', đ: 'd', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe' }
+
 export function normaliseTitle(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[łđøßæœ]/g, (c) => ({ ł: 'l', đ: 'd', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe' })[c]!)
+    .replace(/[łđøßæœ]/g, (c) => FOLDED[c] ?? c)
     .replace(/&/g, ' and ')
     .replace(/['’`]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -150,7 +141,8 @@ function close(a: string[], b: string[]): boolean {
     // Ember of Salt", "The Art of …" are books about it) and never more.
     if (!extra.length) return false
     if (at === 'start') return extra.length <= 2 && extra.every((word) => STOP.has(word))
-    return extra.length === 1 && !/^(?:\d+|ii|iii|iv|vi|vii|viii|ix|x)$/.test(extra[0]!) && !COMPANION_WORDS.has(extra[0]!)
+    const word = extra[0]
+    return extra.length === 1 && word !== undefined && !/^(?:\d+|ii|iii|iv|vi|vii|viii|ix|x)$/.test(word) && !COMPANION_WORDS.has(word)
   }
   // Else a high overlap: the same telling words but one (a little word more or less never counts).
   const ours = telling(short)

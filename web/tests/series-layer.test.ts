@@ -4,12 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { inheritLayerHref } from '#layers/ui/app/utils/layerHistory'
 
 /**
- * Series inside the Book layer stack (L1 nested): the series sheet lives in
- * the hero (series/Line), so a Book sheet close, a Book replacement (new body
- * request id; plan Book B from A closes any child Series first) or an edition
- * change (new metadata key) unmounts it without a route change. Its store-held
- * sheet/edit must close rather than reopen inside the next Book; it inherits
- * the Book layer's address override so Back closes Series before Book.
+ * Series inside the Book layer stack (L1 nested): the series sheet lives in the hero (series/Line), so a Book sheet close, a Book replacement (new body request id; plan Book B from A closes any child Series first) or an edition change (new metadata key) unmounts it without a route change. Its store-held sheet/edit must close rather than reopen inside the next Book; it inherits the Book layer's address override so Back closes Series before Book.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')

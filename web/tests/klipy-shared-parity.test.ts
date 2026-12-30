@@ -1,14 +1,18 @@
 /**
- * The Edge Function's KLIPY copy stays equal to the chat layer's (supabase/functions/_shared/klipy.ts
- * is copied from `@fabkho/chat/app/utils/klipy.ts`: Deno cannot import the app's pinned package, and
- * the function must parse KLIPY's answers exactly as the picker's client does). The constants are
- * compared directly, the parsing on the same bodies — a copy that drifts fails here, not in a member's
- * picker. What the server must NOT have is asserted too: no client half (createKlipy), no public key
- * in a path helper, no customer_id, no share ping.
+ * The Edge Function's KLIPY copy stays equal to the chat layer's (supabase/functions/_shared/klipy.ts is
+ * copied from `@fabkho/chat/app/utils/klipy.ts`: Deno cannot import the app's pinned package, and it must
+ * parse answers exactly as the picker's client does). Constants compared directly, parsing on the same
+ * bodies; drift fails here, not in a member's picker. Also asserts the server has no client half
+ * (createKlipy), no public key in a path helper, no customer_id, no share ping.
  */
 import { describe, expect, it } from 'vitest'
 import * as layer from '#layers/chat/app/utils/klipy'
 import * as shared from '../../supabase/functions/_shared/klipy'
+
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
 
 const rendition = (url: string, width: unknown, height: unknown) => ({ url, width, height })
 
@@ -81,7 +85,7 @@ describe('the shared KLIPY copy', () => {
       items: [layer.toGif(FULL), layer.toGif(OFF_HOST), layer.toGif(STRING_SIZES)],
       next: 3,
     })
-    expect(shared.toPage(pages[1])!.next).toBeNull()
+    expect(defined(shared.toPage(pages[1])).next).toBeNull()
   })
 
   it('carries no client half: no createKlipy, no key-in-path helper, no customer id, no share ping', () => {

@@ -1,15 +1,5 @@
-// Finding and applying a new release of the installed app (docs/parity.md, "App update"). Plain
-// TypeScript with everything it touches handed in, so Vitest runs it in Node with a stand-in service
-// worker registration; the store (stores/appUpdate.ts) and the plugin (plugins/app-update.client.ts)
-// put the real browser behind it.
-//
-// Two independent signals say "there is a new version":
-//  1. a service worker that has installed and waits (`registration.waiting`) — what actually has the
-//     new files, and what "Update now" activates;
-//  2. the build id the server deploys now (`/_nuxt/builds/latest.json`) differing from the one this page
-//     was built with. A plain `fetch`, so it does not depend on service worker lifecycle events, which an
-//     installed iPhone app resumes without (no navigation, no new check). It also tells the page when the
-//     browser's own worker check has not run yet; a hit forces `registration.update()` anyway.
+// Finding and applying a new release of the installed app (docs/parity.md, "App update"). Plain TypeScript with everything it touches handed in, so Vitest runs it in Node with a stand-in service worker registration; the store (stores/appUpdate.ts) and the plugin (plugins/app-update.client.ts) put the real browser behind it.
+// Two independent signals say "there is a new version": (1) a service worker that has installed and waits (`registration.waiting`) — what actually has the new files, and what "Update now" activates; (2) the build id the server deploys now (`/_nuxt/builds/latest.json`) differing from the one this page was built with. A plain `fetch`, so it does not depend on service worker lifecycle events, which an installed iPhone app resumes without (no navigation, no new check); it also tells the page when the browser's own worker check has not run yet, and a hit forces `registration.update()` anyway.
 
 import { describeError, isChunkError } from '../data/errorLog'
 
@@ -22,14 +12,14 @@ export const INSTALL_WAIT_MS = 15_000
 /** The app waits this long for the new controller before requesting its one reload. */
 export const RELOAD_FALLBACK_MS = 4_000
 
-export interface WorkerLike {
+export type WorkerLike = {
   state: string
   addEventListener(type: 'statechange', listener: () => void): void
   removeEventListener(type: 'statechange', listener: () => void): void
 }
 
 /** What of a `ServiceWorkerRegistration` the logic needs. */
-export interface RegistrationLike {
+export type RegistrationLike = {
   update(): Promise<unknown>
   readonly waiting: WorkerLike | null
   readonly installing: WorkerLike | null
@@ -38,7 +28,7 @@ export interface RegistrationLike {
 }
 
 /** What of `navigator.serviceWorker` the registration lookup needs. */
-export interface ServiceWorkerContainerLike {
+export type ServiceWorkerContainerLike = {
   readonly controller: unknown
   getRegistration?(scope?: string): Promise<RegistrationLike | undefined>
   readonly ready: Promise<RegistrationLike>
@@ -91,11 +81,11 @@ export async function resolveServiceWorkerRegistration(
 }
 
 /** The shape of the Nuxt hooks the PWA module calls around registration. */
-export interface NuxtHooksLike {
+export type NuxtHooksLike = {
   hook(name: string, handler: (payload?: unknown) => void): void
 }
 
-export interface ServiceWorkerHookHandlers {
+export type ServiceWorkerHookHandlers = {
   onRegistered?: (registration: RegistrationLike) => void
   onActivated?: (registration?: RegistrationLike) => void
 }
@@ -145,7 +135,7 @@ export function dueForForegroundCheck(now: number, lastCheckAt: number | null, g
 }
 
 
-export interface UpdateCheck {
+export type UpdateCheck = {
   /** A new worker has installed and waits for her go. */
   waiting: boolean
   /** The server deploys another build than the one running. */
@@ -154,7 +144,7 @@ export interface UpdateCheck {
   failed: boolean
 }
 
-export interface CheckDeps {
+export type CheckDeps = {
   /** The page's registration; none in dev, in a browser without service workers, or before it registered. */
   registration: RegistrationLike | null | undefined
   /** The build id the server deploys now; null when it cannot be read. */
@@ -219,7 +209,7 @@ export async function checkForUpdate(deps: CheckDeps): Promise<UpdateCheck> {
   }
 }
 
-export interface ApplyDeps {
+export type ApplyDeps = {
   registration: RegistrationLike | null | undefined
   /** Re-reads the registration after a look (the hook or navigator may have supplied it then). */
   resolveRegistration?: () => Promise<RegistrationLike | undefined>
@@ -263,26 +253,14 @@ export async function applyUpdate(deps: ApplyDeps): Promise<boolean> {
   return false
 }
 
-// ------------------------------------------------------------------ a lazy chunk gone after a deploy
-//
-// A page that kept running across a deploy still names the old build's hashed chunks. A lazy import of
-// a chunk that was not precached (Regal, the reader, zxing, the Realtime client) then fails, as a 404 or
-// the shell's HTML in a script's place. The app cannot bring the old file back; it can install the
-// waiting worker and reload into the build that has its files. This path is shared by the places that
-// catch such a failure (composables/useChunkRecovery.ts) and the `app:chunkError` hook
-// (plugins/app-update.client.ts), and reuses the build identity and worker checks above.
-//
-// Rules: never for an offline/transient failure or with no newer build/worker known; never for telemetry
-// (a Sentry SDK chunk must not reload the app); at most one automatic attempt per build and location (a
-// reload loop guard, kept on the device so a reload of the same old shell does not try again); and with
-// a sheet, reader or text field open it waits for the member (`offer`), so unsaved input is not reloaded
-// away. Nothing is cleared or unregistered: the caches, the device copy and the offline outbox stay.
+// A lazy chunk gone after a deploy: a page that kept running across a deploy still names the old build's hashed chunks; a lazy import of a chunk that was not precached (Regal, the reader, zxing, the Realtime client) then fails, as a 404 or the shell's HTML in a script's place. The app cannot bring the old file back; it can install the waiting worker and reload into the build that has its files. Shared by the places that catch such a failure (composables/useChunkRecovery.ts) and the `app:chunkError` hook (plugins/app-update.client.ts), reusing the build identity and worker checks above.
+// Rules: never for an offline/transient failure or with no newer build/worker known; never for telemetry (a Sentry SDK chunk must not reload the app); at most one automatic attempt per build and location (a reload loop guard kept on the device so a reload of the same old shell does not try again); and with a sheet, reader or text field open it waits for the member (`offer`), so unsaved input is not reloaded away. Nothing is cleared or unregistered: the caches, the device copy and the offline outbox stay.
 
 /** Where one build's automatic chunk-recovery attempts are remembered (`localStorage` in the app). */
 export const CHUNK_ATTEMPTS_KEY = 'libellus.chunkUpdateAttempts'
 
 /** The storage the attempt record uses (`localStorage`); the store adds an in-memory fallback. */
-export interface ChunkAttemptStorage {
+export type ChunkAttemptStorage = {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
 }
@@ -304,7 +282,7 @@ export function isTelemetryChunkError(message: string): boolean {
 
 export type ChunkRecoveryDecision = 'ignore' | 'offer' | 'update'
 
-export interface ChunkRecoveryFacts {
+export type ChunkRecoveryFacts = {
   /** A lazy chunk of this build could not be loaded. */
   chunkError: boolean
   /** The failure is the telemetry SDK's chunk. */
@@ -355,7 +333,7 @@ export function chunkAttempts(raw: string | null, buildId: string): string[] {
 /** Whether this build and location already had its automatic attempt. */
 export function hasChunkAttempt(storage: ChunkAttemptStorage | null, buildId: string, location: string): boolean {
   if (!storage) return false
-  let raw: string | null = null
+  let raw: string | null
   try {
     raw = storage.getItem(CHUNK_ATTEMPTS_KEY)
   } catch {
@@ -367,7 +345,7 @@ export function hasChunkAttempt(storage: ChunkAttemptStorage | null, buildId: st
 /** Remembers one attempt for `buildId` and `location`, keeping no record of older builds. */
 export function markChunkAttempt(storage: ChunkAttemptStorage | null, buildId: string, location: string): void {
   if (!storage || !buildId) return
-  let raw: string | null = null
+  let raw: string | null
   try {
     raw = storage.getItem(CHUNK_ATTEMPTS_KEY)
   } catch {
@@ -384,7 +362,7 @@ export function markChunkAttempt(storage: ChunkAttemptStorage | null, buildId: s
 
 export type ChunkRecoveryOutcome = 'ignore' | 'offer' | 'updating'
 
-export interface ChunkRecoveryDeps {
+export type ChunkRecoveryDeps = {
   /** Where in the app the failure happened (the route pattern); the unit of the one automatic attempt. */
   location: string
   runningBuildId: string

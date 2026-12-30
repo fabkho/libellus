@@ -5,30 +5,22 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 /**
  * The genres stored for a Book are what its signals resolve to (docs/plans/genres.md, PR 1).
  *
- * Every later slice of Tags claims "no Book's genres moved". This is the test that claim gets
- * checked against: for a Book that has a stored `book_enrichment.signals` array *and* a
- * `book_genres` row, `mapGenres` over the stored signals must reproduce exactly the genre ids
- * stored today, in the order stored. `rank` 1..3 is the mapping's own output order: both
- * writers (`enrich_save` and `enrich_save_genres`) insert
- * `mapGenres(...).map((g, index) => ({ ...g, rank: index + 1 }))`, so the stored rows are
- * genuinely ordered and the comparison is an ordered list, not a set.
+ * Every later slice of Tags claims "no Book's genres moved"; this checks that for a Book with stored
+ * `book_enrichment.signals` *and* a `book_genres` row: `mapGenres` over stored signals must reproduce
+ * exactly the stored genre ids in stored order. `rank` 1..3 is `mapGenres`'s output order (both
+ * `enrich_save` and `enrich_save_genres` insert `mapGenres(...).map((g, index) => ({ ...g, rank: index + 1 }))`),
+ * so the comparison is an ordered list, not a set.
  *
- * What it deliberately says nothing about: the enriched Books with **no** `book_genres` row.
- * In production there are 386 of them (`docs/plans/genres.md`, "the 386"), and their emptiness
- * is correct output rather than a gap — 204 have an empty `signals` array, and 182 hold signals
- * that map onto none of the twenty, so `mapGenres` keeps nothing above `THRESHOLD` and writes
- * no row. Asserting emptiness for those would pin a coincidence of today's data, since the 182
- * may legitimately gain a genre as the vocabulary grows. This file therefore walks the Books
- * that *have* a row and is silent about the rest.
+ * Deliberately silent about enriched Books with **no** `book_genres` row: 386 in production
+ * (docs/plans/genres.md, "the 386"), emptiness is correct output — 204 have empty `signals`, 182 map
+ * onto none of the twenty. Asserting emptiness would pin a coincidence of today's data, as the 182 may
+ * gain a genre as the vocabulary grows. This file walks the Books that *have* a row.
  *
- * Where the Books come from: the signals are the `enrich` function's own recordings
- * (`supabase/functions/enrich/fixtures`, replayed through `enrichBook` once to capture what it
- * stored), so the vectors below are real shapes — 96 Open Library subjects on one Book, Apple's
- * umbrella shelves on another, a Book that is one Wikidata item and nothing else — rather than a
- * handful of tidy signals. The **stored** genres are pinned here as literals, not recomputed at
- * seed time: seeding `book_genres` from `mapGenres` would make the assertion compare `mapGenres`
- * with itself. They are written to the database through `enrich_save`, the same function that
- * writes them in production, so the rows this test reads back have the shape production's have.
+ * Books come from the `enrich` function's recordings (supabase/functions/enrich/fixtures, replayed
+ * through `enrichBook` once to capture what it stored), so vectors are real shapes — 96 Open Library
+ * subjects on one Book, Apple's umbrella shelves, a lone Wikidata item — not tidy signals. **Stored**
+ * genres are pinned as literals, not recomputed at seed time (else `mapGenres` compared with itself),
+ * and written through `enrich_save`, the production writer, so read-back rows match production's shape.
  */
 
 /** A Book's stored enrichment, as `enrich_save`'s payload carries it. */
@@ -283,11 +275,9 @@ const FIXTURES: Fixture[] = [
       { genre: 'fantasy', source: 'wikidata', confidence: 1, rank: 1 },
     ],
   },
-  // Google Books, and only Google: a Book the other three sources could not place. Its signal's
-  // `value` is already one of the twenty ids (the raw BISAC categories are never kept), so
-  // `mapGenres` has to read it as an id rather than look it up as an alias. Two signals, two
-  // genres, both from `google`, which is what makes the ordered comparison meaningful here.
-  // 2 signals, 2 genres stored.
+  // Google Books, and only Google: a Book the other three couldn't place. Its signal `value` is already
+  // one of the twenty ids (raw BISAC never kept), so `mapGenres` reads it as an id, not an alias lookup.
+  // Two signals, two genres (both from `google`); 2 signals, 2 genres stored.
   {
     name: 'google-only',
     signals: [
@@ -314,7 +304,7 @@ async function seed(fixture: Fixture): Promise<string> {
      values ($1, $2, 'apple', $3, $4) returning id`,
     [runTitle(fixture.name), ['A Test Author'], uniqueAppleId(), TEST_PUBLISHER],
   )
-  const id = book!.id
+  const id = must(book).id
   seeded.push(id)
   await sql('select public.enrich_save($1::jsonb)', [{
     book: {
@@ -343,7 +333,7 @@ async function stored(bookId: string) {
     [bookId],
   )
   return {
-    signals: enrichment!.signals,
+    signals: must(enrichment).signals,
     genreIds: rows.map((row) => row.genre_id),
     bySource: rows.map((row) => ({ genre: row.genre_id, source: row.source })),
   }
@@ -357,10 +347,9 @@ describe('the genres stored for a Book', () => {
   it('are exactly what its stored signals resolve to, for every Book that has a row', async () => {
     for (const fixture of FIXTURES) await seed(fixture)
 
-    // Every Book in the stack with signals worth resolving *and* a stored genre row: the
-    // population the claim is about. Not just the fixtures above — if another file left a Book
-    // whose stored genres disagree with its signals, that is a real disagreement and this test
-    // is the place it shows up.
+    // Every Book in the stack with signals worth resolving *and* a stored genre row: the population the
+    // claim is about. Not just fixtures above — another file's disagreeing Book is a real disagreement
+    // and shows up here.
     const books = await sql<{ id: string; title: string }>(
       `select b.id, b.title
          from public.book_enrichment be
@@ -418,8 +407,13 @@ describe('the genres stored for a Book', () => {
     const google = FIXTURES.find((fixture) => fixture.signals.some((signal) => signal.source === 'google'))
     expect(google, 'a fixture whose signals come from Google').toBeDefined()
 
-    const held = await stored(seeded[FIXTURES.indexOf(google!)]!)
+    const held = await stored(must(seeded[FIXTURES.indexOf(must(google))]))
     expect(held.signals.filter((signal) => signal.source === 'google').length).toBeGreaterThan(0)
     expect(mapGenres(held.signals).map((entry) => entry.genre)).toEqual(held.genreIds)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

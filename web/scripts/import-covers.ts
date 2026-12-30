@@ -1,10 +1,6 @@
 /**
- * Measures the import's cover fill (data/coverFill.ts) against an export on the local stack: the
- * file's rows are looked up through the same repository the import screen uses (live Apple Books,
- * Open Library, the Catalogue), and the fill runs as it does in the app: rows without a cover are
- * queued as their edition arrives, the search lane is held until the first pass is over, then the
- * run waits for the fill to settle. Prints counts only, never a title or an ISBN, so the output may
- * go into an issue; nothing of the file is written anywhere.
+ * Measures the import's cover fill (data/coverFill.ts) against an export on the local stack: the file's rows are looked up through the same repository the import screen uses (live Apple Books, Open Library, the Catalogue), and the fill runs as it does in the app (rows without a cover queued as their edition arrives, the search lane held until the first pass is over, then waits for the fill to settle).
+ * Prints counts only, never a title or an ISBN, so the output may go into an issue; nothing of the file is written anywhere.
  *
  *   SUPABASE_URL=… SUPABASE_ANON_KEY=… SUPABASE_DB_URL=… MAILPIT_URL=… \
  *     pnpm tsx scripts/import-covers.ts <export.csv> [--mode before|after] [--budget-seconds 300]
@@ -15,14 +11,10 @@
  * does not find the first's Books.
  *
  * What it reports:
- *   - identified rows (matched to an edition, or named by an ISBN in the file) and how many of them
- *     came out of the lookup without a cover (`before`) and are still without one after the fill (`after`)
- *   - "Needs a look" as the import screen counted it before (a match without a cover, any row from the
- *     file) and as it counts it now, before and after the fill
- *   - seconds: the lookup, and the fill's time after the lookup ended (in the app it overlaps the preview)
+ *   - identified rows (matched to an edition, or named by an ISBN in the file) and how many came out of the lookup without a cover (before) and are still without one after the fill (after)
+ *   - "Needs a look" as the import screen counted it before (a match without a cover, any row from the file) and now, before and after the fill; seconds: the lookup, and the fill's time after the lookup ended (in the app it overlaps the preview)
  *   - requests per host in the lookup and in the fill, refusals per host, what each source found
- *   - after the write: her entries and Books by cover (none, Open Library, Apple), without ISBN, pages,
- *     language, description (counts of Books in her Library)
+ *   - after the write: her entries and Books by cover (none, Open Library, Apple), without ISBN, pages, language, description (counts of Books in her Library)
  *
  * Only the local stack: the member is `import-covers-<run>-<random>@libellus.test` and is removed after.
  */
@@ -140,9 +132,9 @@ const fill = createCoverFill({
   },
 })
 
-function wantCover(index: number) {
-  const book = books[index]!
-  const edition = editions[index]!
+function wantCover(index: number, edition: Edition) {
+  const book = books[index]
+  if (!book) throw new Error('import-covers: index out of range')
   const wanted = !edition.unsure && !('id' in edition.book) && edition.book.source !== 'manual' && !hasCover(edition)
   if (mode === 'before') return
   if (wanted) fill.add({ key: book.key, row: book, book: edition.book, alternatives: edition.alternatives })
@@ -154,7 +146,7 @@ await repository.match(books, {
   onEdition(index, edition) {
     editions[index] = edition
     lookedUp[index] = edition
-    wantCover(index)
+    wantCover(index, edition)
   },
 })
 fill.holdSearch(false)
@@ -168,24 +160,28 @@ const afterLookup = snapshot()
 
 // ------------------------------------------------------------------ the write, as Import writes it
 
-const rows: ImportRow[] = books.map((book, index) => ({
-  key: book.key,
-  title: book.title,
-  authors: book.authors,
-  status: book.status,
-  session: book.session,
-  extraReads: book.extraReads,
-  earlierReads: book.earlierReads,
-  pageCount: book.pageCount,
-  otherKeys: book.otherKeys,
-  addedOn: book.addedOn,
-  collections: book.shelves,
-  book: editions[index]!.book,
-  coverFrom: editions[index]!.coverFrom ?? null,
-}))
+const rows: ImportRow[] = books.map((book, index) => {
+  const edition = editions[index]
+  if (!edition) throw new Error(`import-covers: no edition for book ${book.key}`)
+  return {
+    key: book.key,
+    title: book.title,
+    authors: book.authors,
+    status: book.status,
+    session: book.session,
+    extraReads: book.extraReads,
+    earlierReads: book.earlierReads,
+    pageCount: book.pageCount,
+    otherKeys: book.otherKeys,
+    addedOn: book.addedOn,
+    collections: book.shelves,
+    book: edition.book,
+    coverFrom: edition.coverFrom ?? null,
+  }
+})
 const writeStart = performance.now()
 const written = await repository.write(rows, {
-  onWritten: () => {},
+  onWritten: () => { /* no-op */ },
   refresh: (row) => {
     const edition = editions[books.findIndex((book) => book.key === row.key)]
     return edition ? { ...row, book: edition.book, coverFrom: edition.coverFrom ?? null } : row
@@ -215,7 +211,8 @@ const [library] = await sql<Record<string, number>>(
 
 type Look = { listed: boolean; look: boolean }
 const lookOf = (index: number, edition: Edition, rule: 'before' | 'now'): Look => {
-  const book = books[index]!
+  const book = books[index]
+  if (!book) throw new Error('import-covers: index out of range')
   const matched = Boolean(edition.via) && edition.book.source !== 'import'
   const verdict = matched ? 'matched' : 'fromFile'
   const listed = verdict === 'fromFile' || (matched && (edition.via === 'title' || !edition.book.coverUrl)) || book.problems.length > 0
@@ -236,8 +233,9 @@ let needsLookAfter = 0
 let listedRows = 0
 let queued = 0
 books.forEach((book, index) => {
-  const before = lookedUp[index]!
-  const after = editions[index]!
+  const before = lookedUp[index]
+  const after = editions[index]
+  if (!before || !after) throw new Error('import-covers: missing lookup result')
   if (identified(before, book.isbn13)) {
     identifiedRows++
     if (!hasCover(before)) withoutCoverBefore++

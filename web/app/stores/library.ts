@@ -116,15 +116,11 @@ export const useLibraryStore = defineStore('library', () => {
   let following: Promise<void> | null = null
 
   /**
-   * Asks for the three lists and shows them. One at a time: a screen that comes
-   * back while a load is on its way (Home, each time a Book page is closed) does
-   * not start another; one more load follows the one on its way, for all that
-   * asked meanwhile, so every ask is answered by lists asked for after it.
-   * Without that each return to Home started its own read of the whole Library,
-   * and on a slow connection they piled up faster than they came in: 55 at once
-   * after a dozen round-trips with 400 Books (e2e/perf/flight-soak.spec.ts),
-   * sharing the bandwidth with the Book page's own reads, whose writes-as-POST
-   * then timed out and put the app offline until the pile had drained.
+   * Asks for the three lists and shows them. One load at a time: a screen returning while a load is on its
+   * way (Home, each Book page closed) starts no other; one more follows for all asked meanwhile, so every
+   * ask is answered by lists asked after it. Without it each return read the whole Library and piled up
+   * (55 at once after a dozen round-trips with 400 Books, e2e/perf/flight-soak.spec.ts), starving Book pages
+   * whose writes-as-POST timed out and put the app offline until the pile drained.
    */
   function load({ ifStale = false }: { ifStale?: boolean } = {}): Promise<void> {
     if (ifStale) {
@@ -179,8 +175,14 @@ export const useLibraryStore = defineStore('library', () => {
     // What the lists on screen know that the new ones do not (a snapshot's description, an older copy's).
     keepDescriptionsOf(STATUSES.flatMap((status) => lists[status]))
     // The writes still waiting, laid over what the database has (issue #93).
+    const loadedLists = results.map((result) => {
+      if (result.data === null) throw new Error('library list missing data')
+      return result.data
+    })
+    const [want_to_read, reading, finished] = loadedLists
+    if (!want_to_read || !reading || !finished) throw new Error('library status missing')
     const merged = applyWrites(
-      { want_to_read: results[0]!.data!, reading: results[1]!.data!, finished: results[2]!.data! },
+      { want_to_read, reading, finished },
       sync.items,
     )
     // What did not change stays the object it was, and a list that did not change the
@@ -202,12 +204,10 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /**
-   * After a read replaced the lists: what the screens learned from the entries that are gone
-   * (a write the database refused, an add whose entry now has the database's id) they learn
-   * again. The pages and search's results forget a gone entry; one that took its place
-   * (the same Book, now with the database's ids) is what they show from here, under the page
-   * key the other one was reached by. So a refused add leaves no mark on its result, no page
-   * keeping an entry that is not there, and a synced one is the entry the database has.
+   * After a read replaced the lists: what screens learned from entries that are gone (a refused write, an
+   * add now with the database's id) they learn again. Pages and search forget a gone entry; its replacement
+   * (same Book, database ids) is shown here under the key the other was reached by. So a refused add leaves
+   * no mark, no page keeps an entry that is not there, and a synced one is the database's entry.
    */
   function reconcile(before: LibraryEntry[]) {
     const now = STATUSES.flatMap((status) => lists[status])

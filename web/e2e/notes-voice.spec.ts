@@ -7,15 +7,17 @@ import { NOTE_VOICE_BUCKET } from '../app/data/noteVoice'
 import { finger, objectInBucket, runVoiceSweep, watchBucket } from './buddyVoice'
 import { expectAccessible, goto, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * Voice notes, for her own notes at Only me or Friends (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a
- * generated tone: WebKit cannot fake one). Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is on the split send button at **Only me
- * and Friends** (Everyone is a text note's audience and is gone — the button shows Send — and back again); a recording is a note of her own at that audience, stored in the private bucket
- * `note-voice`; after a reload nothing of the sound is asked of the bucket until she presses play (then one URL is signed, and the sound is fetched); Anna sees no note of a private one,
- * no count and no sound and asks the bucket for nothing, and reads and hears a Friends one; the sheet offers Only me and Friends and says why not Everyone (the database refuses Everyone too);
- * deleting it leaves a tombstone, queues the object, and once the sweep has run (the Edge Function's work) it is not in the bucket. Then a hold of the microphone, a send without a
- * connection that fails and is sent again by a tap, and the scan of the thread. The rules behind each step are pgTAP's (supabase/tests/notes_private_voice_test.sql) and
- * Vitest's (tests/notes-voice*.test.ts); this is the screens joined up.
+ * Voice notes, for her own notes at Only me or Friends (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a generated tone: WebKit cannot fake one).
+ * Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is on the split send button at **Only me and Friends** (Everyone is a text note's audience and is gone — the button shows Send — and back); a recording is a note of her own at that audience in private bucket `note-voice`.
+ * After reload nothing of the sound is asked of the bucket until play (then one URL signed, sound fetched); Anna sees no note/count/sound of a private one and asks the bucket for nothing, but reads and hears a Friends one; the sheet says why not Everyone (DB refuses it too).
+ * Deleting leaves a tombstone, queues the object, and once the sweep runs (Edge Function's work) it is gone. Then a hold of the microphone, a send without connection failing and resent by tap, and the thread scan.
+ * Rules are pgTAP's (supabase/tests/notes_private_voice_test.sql) and Vitest's (tests/notes-voice*.test.ts); this is the screens joined up.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */
@@ -91,7 +93,7 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
     await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 5)
-    const first = room.chapters.find((c) => c.position === 1)!
+    const first = defined(room.chapters.find((c) => c.position === 1))
     const thread = `/notes/${bookId}/1`
     // Something of Ida's that Anna may see, so a thread with a note in it is told from an empty one.
     await writeNote(idaMember, room, first.id, 'A note for friends, in words', 'friends')
@@ -142,10 +144,10 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     const [stored] = await voiceRows(idaMember.id)
     // What the browser records in: audio/mp4 (Chrome 126+) or audio/webm; the object is named after her, the room and the send.
     expect(stored).toMatchObject({ kind: 'voice', visibility: 'private', deleted_at: null })
-    expect(['audio/mp4', 'audio/webm']).toContain(stored!.voice_mime)
-    expect(stored!.voice_object).toMatch(new RegExp(`^${idaMember.id}/${room.id}/[0-9a-f-]{36}\\.(m4a|webm)$`))
-    expect(stored!.voice_duration_ms).toBeGreaterThan(1_900)
-    expect(await objectInBucket(stored!.voice_object!, NOTE_VOICE_BUCKET)).toBe(true)
+    expect(['audio/mp4', 'audio/webm']).toContain(defined(stored).voice_mime)
+    expect(defined(stored).voice_object).toMatch(new RegExp(`^${idaMember.id}/${room.id}/[0-9a-f-]{36}\\.(m4a|webm)$`))
+    expect(defined(stored).voice_duration_ms).toBeGreaterThan(1_900)
+    expect(await objectInBucket(defined(defined(stored).voice_object), NOTE_VOICE_BUCKET)).toBe(true)
     // The audience is back to what it was: the recording did not change it, and the note it made is Only me.
     await expectLevel(ida, 'private')
 
@@ -175,10 +177,10 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     await expect(voices(anna)).toHaveCount(0)
     await expect(anna.getByTestId('notesThread.bubble')).toHaveCount(1)
     await expect(anna.getByTestId('notesThread.private')).toHaveCount(0)
-    const annaPage = (await notesOf(annaMember).page(bookId)).data!.room!.chapters.find((c) => c.id === first.id)!
+    const annaPage = defined(defined(defined((await notesOf(annaMember).page(bookId)).data).room).chapters.find((c) => c.id === first.id))
     expect(annaPage.count).toBe(1)
-    expect((await notesOf(annaMember).voiceUrl(stored!.voice_object!)).error).toBeTruthy()
-    expect((await notesOf(annaMember).setVisibility(stored!.id, 'friends')).error).toBe('not_found')
+    expect((await notesOf(annaMember).voiceUrl(defined(defined(stored).voice_object))).error).toBeTruthy()
+    expect((await notesOf(annaMember).setVisibility(defined(stored).id, 'friends')).error).toBe('not_found')
     await goto(anna, `/notes/${bookId}`)
     await expect(anna.getByTestId('notes.chapter.row').first()).toBeVisible()
     expect(annaAsked).toEqual([])
@@ -194,24 +196,24 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     await expect(ida.getByTestId('notes.visibilitySheet.voiceOnly')).toHaveText(en.notes.visibilitySheet.voiceOnly)
     await ida.getByTestId('notes.visibilitySheet.action').click()
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
-    expect((await notesOf(idaMember).setVisibility(stored!.id, 'public')).error).toBe('voice_private_only')
-    expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('private')
+    expect((await notesOf(idaMember).setVisibility(defined(stored).id, 'public')).error).toBe('voice_private_only')
+    expect(defined((await voiceRows(idaMember.id))[0]).visibility).toBe('private')
 
     // Friends: Anna reads it and hears it — and once it is Only me again, neither.
     await bar(ida, voices(ida).first(), 'visibility')
     await ida.getByTestId('notes.visibilitySheet.friends').click()
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
-    expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('friends')
+    expect(defined((await voiceRows(idaMember.id))[0]).visibility).toBe('friends')
     await goto(anna, thread)
     await expect(anna.getByTestId('notesThread.screen')).toHaveAttribute('data-status', 'ready')
     await expect(anna.getByTestId('notesThread.bubble')).toHaveCount(1)
     await expect(voices(anna)).toHaveCount(1)
     await expect(voices(anna)).toBeVisible()
-    expect((await notesOf(annaMember).voiceUrl(stored!.voice_object!)).error).toBeNull()
+    expect((await notesOf(annaMember).voiceUrl(defined(defined(stored).voice_object))).error).toBeNull()
     await bar(ida, voices(ida).first(), 'visibility')
     await ida.getByTestId('notes.visibilitySheet.private').click()
     await expect(ida.getByTestId('notes.visibilitySheet')).toBeHidden()
-    expect((await voiceRows(idaMember.id))[0]!.visibility).toBe('private')
+    expect(defined((await voiceRows(idaMember.id))[0]).visibility).toBe('private')
     await anna.getByTestId('notes.thread.refresh').click()
     await anna.waitForTimeout(1_000)
     await expect(voices(anna)).toHaveCount(0)
@@ -231,12 +233,12 @@ test('Ida records a private voice note: the microphone is there at Only me and F
     await expect(voices(ida)).toHaveCount(0)
     const [gone] = await voiceRows(idaMember.id)
     expect(gone).toMatchObject({ voice_object: null, voice_mime: null, voice_duration_ms: null })
-    expect(gone!.deleted_at).not.toBeNull()
-    expect(await sql(`select 1 from private.buddy_voice_trash where bucket = 'note-voice' and path = $1`, [stored!.voice_object])).toHaveLength(1)
-    expect(await objectInBucket(stored!.voice_object!, NOTE_VOICE_BUCKET)).toBe(true)
+    expect(defined(gone).deleted_at).not.toBeNull()
+    expect(await sql(`select 1 from private.buddy_voice_trash where bucket = 'note-voice' and path = $1`, [defined(stored).voice_object])).toHaveLength(1)
+    expect(await objectInBucket(defined(defined(stored).voice_object), NOTE_VOICE_BUCKET)).toBe(true)
     await runVoiceSweep()
-    expect(await objectInBucket(stored!.voice_object!, NOTE_VOICE_BUCKET)).toBe(false)
-    expect(await sql(`select 1 from private.buddy_voice_trash where bucket = 'note-voice' and path = $1`, [stored!.voice_object])).toHaveLength(0)
+    expect(await objectInBucket(defined(defined(stored).voice_object), NOTE_VOICE_BUCKET)).toBe(false)
+    expect(await sql(`select 1 from private.buddy_voice_trash where bucket = 'note-voice' and path = $1`, [defined(stored).voice_object])).toHaveLength(0)
     expect(idaAsked.length).toBeGreaterThan(0)
   } finally {
     await context.close()
@@ -248,7 +250,7 @@ test('hold the microphone to record: let go sends one private voice note, slide 
   const idaMember = await signedIn(ida)
   const bookId = await shelveBook(idaMember, sharedBook('The Voice Hold Flow'), 'reading')
   const room = await makeChapters(idaMember, bookId, 3)
-  const first = room.chapters.find((c) => c.position === 1)!
+  const first = defined(room.chapters.find((c) => c.position === 1))
   const mine = await writeNote(idaMember, room, first.id, 'A private thought of mine', 'private')
   await writeNote(idaMember, room, first.id, 'A friends note of mine', 'friends')
   await goto(ida, `/notes/${bookId}/1`)
@@ -337,10 +339,9 @@ test('a send without a connection is told plainly, waits for a tap and is stored
 /**
  * The soft keyboard through a whole recording (@fabkho/ui 0.13.2). A desktop browser has no system keyboard, so it is emulated the
  * way the base reads one: the layout viewport shrinks under the tallest height this width was seen at (291 px, the keyboard the
- * docs' shots draw). What is asserted is what that reading drives and what the DOM shows: the capsule still says `data-keyboard`
- * and still stands on the emulated keyboard, the field stays mounted and focused (`document.activeElement`) through the hold, the
- * lock and the send — an unmounted field sends no blur, but it would take the keyboard with it — and only a cancel blurs it. The
- * system keyboard itself is a real device's (docs/TESTING.md).
+ * docs' shots draw). Asserts what that reading drives and what the DOM shows: the capsule still says `data-keyboard` and stands
+ * on the emulated keyboard, the field stays mounted and focused (`document.activeElement`) through hold, lock and send — an
+ * unmounted field sends no blur but would take the keyboard with it — and only a cancel blurs it. The system keyboard is a real device's.
  */
 test('the field keeps the keyboard through a whole voice note: hold, lock and send leave it mounted and focused, and only a cancel closes it @full', { tag: '@full' }, async ({ page: ida }) => {
   test.setTimeout(120_000)
@@ -367,13 +368,13 @@ test('the field keeps the keyboard through a whole voice note: hold, lock and se
   }
 
   // The keyboard up: the field takes the focus at the page's own height (the reading's tallest), then the layout viewport shrinks by the keyboard's 291 px.
-  const tall = ida.viewportSize()!
+  const tall = defined(ida.viewportSize())
   await input.click()
   await expect(input).toBeFocused()
   await ida.setViewportSize({ width: tall.width, height: tall.height - 291 })
   await expect(capsule).toHaveAttribute('data-keyboard', 'true')
   const onKeyboard = async (where: string) => {
-    const box = (await capsule.boundingBox())!
+    const box = defined(await capsule.boundingBox())
     expect(box.y + box.height, where).toBeLessThanOrEqual(tall.height - 291 + 1)
   }
   await onKeyboard('the capsule at rest, on the emulated keyboard')

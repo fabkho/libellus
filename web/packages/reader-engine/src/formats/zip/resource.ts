@@ -25,7 +25,7 @@ const LOCAL_EXTENSION_MAX = 65535 + 65535
 /** Bound one raw Deflate push so fflate's worst-case per-push expansion stays a small constant. */
 const DEFLATE_MAX_INPUT_CHUNK = 8 * 1024
 
-export interface ZipReadStats {
+export type ZipReadStats = {
   /** Calls made to LocalBytes.slice (probe + headers + payload chunks). */
   requests: number
   /** Bytes requested from LocalBytes (all slices, including tail/headers/central directory). */
@@ -50,7 +50,7 @@ export interface ZipReadStats {
   errors: number
 }
 
-export interface ZipOpenOptions {
+export type ZipOpenOptions = {
   /** Optional per-resource ZIP limit overrides (merged over defaults and `readerLimits`). */
   limits?: Partial<ZipLimits>
   /** Resolved C1 reader limits (only `maxFileBytes` is consumed here by default). */
@@ -61,13 +61,13 @@ export interface ZipOpenOptions {
   onStats?: (stats: ZipReadStats) => void
 }
 
-export interface ZipReadOptions {
+export type ZipReadOptions = {
   signal?: AbortSignal
   /** Per-read output cap in bytes (defaults to the resolved maxEntryBytes; never above it). */
   maxBytes?: number
 }
 
-export interface ZipEntryStreamStats {
+export type ZipEntryStreamStats = {
   readonly path: string
   readonly bytes: number
   readonly chunks: number
@@ -75,7 +75,7 @@ export interface ZipEntryStreamStats {
   readonly crc32: number
 }
 
-export interface ZipResource {
+export type ZipResource = {
   readonly size: number
   readonly limits: ZipLimits
   readonly entries: readonly ZipEntry[]
@@ -253,11 +253,11 @@ class ZipResourceImpl implements ZipResource {
   }
 
   private linkSignal(userSignal: AbortSignal | undefined): { signal: AbortSignal; dispose(): void } {
-    if (!userSignal) return { signal: this.controller.signal, dispose: () => {} }
+    if (!userSignal) return { signal: this.controller.signal, dispose: () => { /* no-op */ } }
     if (this.controller.signal.aborted || userSignal.aborted) {
       const already = new AbortController()
       already.abort()
-      return { signal: already.signal, dispose: () => {} }
+      return { signal: already.signal, dispose: () => { /* no-op */ } }
     }
     const controller = new AbortController()
     const onAbort = () => controller.abort()

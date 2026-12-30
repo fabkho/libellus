@@ -109,12 +109,14 @@ export function coverSizes(size: CoverSize): string {
  * where it is stored (data/covers.ts), not each place that shows it.
  */
 export function coverChain(url: string | null | undefined, size: CoverSize): string[] {
+  if (!url) return []
   const own = coverSrc(url, size)
   if (!own) return []
-  const direct = [...new Set([own, coverSrc(own, 'xl')!, coverSrc(own, 'sm')!])]
+  const ownSizes = [own, coverSrc(own, 'xl'), coverSrc(own, 'sm')].filter((src): src is string => src !== null)
+  const direct = [...new Set(ownSizes)]
   // Asked through our cache: its answer first, and when the cache is down (a 502, a host without the Function) the host's own
   // addresses, the same artwork, so the cache is never the reason a cover is missing.
-  return unproxied(url!) !== url ? [...new Set([coverSrc(url, size, true)!, ...direct])] : direct
+  return unproxied(url) !== url ? [...new Set([coverSrc(url, size, true), ...direct].filter((src): src is string => src !== null))] : direct
 }
 
 /** One of our own copies (`/c/<key>/<width>`, utils/coverRef.ts, utils/ownCoverPath.ts), whatever the origin. */

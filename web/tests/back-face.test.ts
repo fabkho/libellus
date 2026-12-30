@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { backFaceFields, backIsbn13, cleanBackDescription, MAX_BACK_DESCRIPTION } from '../app/utils/backFace'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The pure back-cover rules shared by the book page's hero flip (`BackCover.vue`) and the
  * member shelf's library document (`data/memberShelf.ts`): one ISBN rule, one blurb cleanup,
@@ -69,14 +71,14 @@ describe('cleanBackDescription', () => {
   it('caps long blurbs at a sentence boundary, never mid-word, at most MAX_BACK_DESCRIPTION', () => {
     const sentence = 'The house goes on and on, room after room, without end. '
     const long = sentence.repeat(Math.ceil((MAX_BACK_DESCRIPTION + 400) / sentence.length))
-    const cleaned = cleanBackDescription(long)!
+    const cleaned = must(cleanBackDescription(long))
     expect(cleaned.length).toBeLessThanOrEqual(MAX_BACK_DESCRIPTION)
     expect(cleaned.endsWith('end.')).toBe(true)
   })
 
   it('falls back to a word boundary when there is no sentence end', () => {
     const long = 'word '.repeat(400).trim()
-    const cleaned = cleanBackDescription(long)!
+    const cleaned = must(cleanBackDescription(long))
     expect(cleaned.length).toBeLessThanOrEqual(MAX_BACK_DESCRIPTION)
     expect(cleaned.endsWith('word')).toBe(true)
   })

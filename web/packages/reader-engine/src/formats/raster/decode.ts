@@ -17,7 +17,7 @@ import {
   type RasterSource,
 } from './probe'
 
-export interface RasterDecodeRuntime {
+export type RasterDecodeRuntime = {
   createImageBitmap(blob: Blob, options: ImageBitmapOptions): Promise<ImageBitmap>
 }
 
@@ -37,7 +37,7 @@ export function createBrowserRasterDecodeRuntime(): RasterDecodeRuntime {
   }
 }
 
-export interface RasterDecodeLease {
+export type RasterDecodeLease = {
   readonly id: number
   readonly probe: RasterProbe
   /** Upright display dimensions after applying `orientation` to `bitmap`. */
@@ -61,26 +61,26 @@ export interface RasterDecodeLease {
   cancel(): void
 }
 
-export interface RasterDecodeOptions {
+export type RasterDecodeOptions = {
   readonly signal?: AbortSignal
   /** Optional already-validated probe for the same source bytes. */
   readonly probe?: RasterProbe
   readonly runtime?: RasterDecodeRuntime
 }
 
-export interface RasterDecodeManagerOptions {
+export type RasterDecodeManagerOptions = {
   readonly limits?: Partial<RasterLimits>
   readonly runtime?: RasterDecodeRuntime
 }
 
-export interface RasterDecodeManagerStats {
+export type RasterDecodeManagerStats = {
   readonly activeCount: number
   readonly activeBytes: number
   readonly maxActiveDecodes: number
   readonly maxDecodedBytes: number
 }
 
-export interface RasterDecodeManager {
+export type RasterDecodeManager = {
   readonly limits: RasterLimits
   readonly activeCount: number
   readonly activeBytes: number
@@ -92,7 +92,7 @@ export interface RasterDecodeManager {
 
 type SlotState = 'decoding' | 'active' | 'released'
 
-interface DecodeSlot {
+type DecodeSlot = {
   readonly id: number
   readonly probe: RasterProbe
   readonly byteSize: number
@@ -269,9 +269,8 @@ export function createRasterDecodeManager(options: RasterDecodeManagerOptions = 
     return slot
   }
 
-  function makeLease(slot: DecodeSlot): RasterDecodeLease {
+  function makeLease(slot: DecodeSlot, bitmap: ImageBitmap): RasterDecodeLease {
     const probe = slot.probe
-    const bitmap = slot.bitmap!
     const coded = bitmap.width === probe.width && bitmap.height === probe.height
     const orientation = coded ? probe.orientation : 1
     let released = false
@@ -354,7 +353,7 @@ export function createRasterDecodeManager(options: RasterDecodeManagerOptions = 
       slot.state = 'active'
       slot.detachCaller?.()
       slot.detachCaller = undefined
-      return makeLease(slot)
+      return makeLease(slot, bitmap)
     } catch (error) {
       const cancelled = closed || Boolean(signal?.aborted) || slot.state === 'released' || slot.controller.signal.aborted
       if (slot.state !== 'released') releaseSlot(slot)

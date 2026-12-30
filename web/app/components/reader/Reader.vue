@@ -1,28 +1,13 @@
 <script setup lang="ts">
-// The built-in reader (#131 phase 2), opened by Read now on a Book's page for
-// the EPUB linked to it on this device (phase 1). Full screen over the app (a
-// modal layer: the app behind is inert, Back closes it); the book in its own
-// room — sepia by default, light or dark — on this layer and, once it covers
-// the screen, on the document and the status bar, so its sheets wear it too.
-//
-// Two styles, a setting of the device (Aa, or the Profile's Classic reader):
-// the printed page (default: a folio at the foot, a small glass capsule on a
-// tap in the middle, a page slider grown out of the capsule, a calm fade to
-// turn) and the classic one (a bar at the top and one at the bottom, the page
-// sliding under the finger). Either reads in pages or scrolls a chapter at a
-// time (the scroll's own bars). The rest is shared: the cover flies from the
-// book page into the book's cover page and back; the Aa sheet; Contents with a
-// slider; search in the app's palette; selected words → Translate, Define,
-// Copy, Search, four highlight colours; the end of the book with Finish; Start
-// reading for a Want to read Book (the app's own sheets); progress written by
-// itself, forward only; the place kept on the device and server-side; the
-// screen kept on; Reduce Motion (docs/MOTION.md, Reader).
+// Built-in reader (#131 phase 2) for the EPUB linked on this device, full-screen as a modal layer; the app
+// behind is inert and Back closes it. Its room (sepia default, light/dark) colours layer, document and status bar.
+// Two styles (printed/classic), pages or chapter scroll; cover flight, Aa, contents, search, highlights, Finish, forward-only progress, place on device/server, screen kept on; docs/MOTION.md.
 import type { EbookRecord } from '~/data/ebooks/ebooks'
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction } from '~/data/progress'
 import { isDefinable } from '~/data/reader/lookup'
 import { progressAt } from '~/data/reader/progress'
-import { MARGINS, type ReaderTheme } from '~/data/reader/settings'
+import { MARGINS, type ReaderSettings, type ReaderTheme } from '~/data/reader/settings'
 import type { Highlight, HighlightColor } from '~/data/reader/device'
 import { REST, fitBox, poseOf, ratioOf, readerCoverCopy } from '~/utils/readerFlight'
 import { stillCovers } from '#layers/ui/app/utils/coverTilt'
@@ -46,6 +31,9 @@ const reading = useReadingStore()
 const ebooks = useEbooksStore()
 const online = useOnline()
 const settings = reader.settings
+function applySettings(next: ReaderSettings) {
+  Object.assign(settings, next)
+}
 
 /** The entry as the Library holds it now: progress and status move while the book is open. */
 const entryNow = computed(() => reader.current(props.entry.id) ?? props.entry)
@@ -113,11 +101,9 @@ watch(mode, async (now, before) => {
   if (before === 'c' || now === 'c') paintMargins()
 })
 
-// The reader is a modal layer: the app behind it is inert, Back closes it
-// (after its own chrome, end page, slider and menu, which open later and are
-// on top), and focus comes back to Read now.
-// Mounted closed and opened after mount (`useOpenOnMount` pattern, like a sheet) so the base actually
-// registers the layer: its rules run from an open watcher, not for a layer born open.
+// The reader is a modal layer: app behind inert, Back closes it (after its chrome, end page, slider and
+// menu, which open later on top), focus returns to Read now. Mounted closed then opened (useOpenOnMount)
+// so the base registers the layer; its rules run from an open watcher, not a layer born open.
 const open = ref(false)
 const { level, isTop } = useModalLayer(open, { elements: () => [root.value, flyLayer.value], initialFocus: () => root.value, close: () => void close() })
 useBackDismiss(endShown, () => (endShown.value = false))
@@ -153,7 +139,7 @@ const layout = computed<Layout>(() => {
 })
 
 function colors(): PageColors {
-  const style = getComputedStyle(root.value!)
+  const style = getComputedStyle(root.value ?? document.documentElement)
   const read = (name: string) => style.getPropertyValue(`--color-${name}`).trim()
   return {
     surface: read('surface'),
@@ -198,7 +184,7 @@ function takeOverTheme() {
   }
   html.dataset.readerOpen = '1'
   html.dataset.theme = theme.value
-  const surface = getComputedStyle(root.value!).getPropertyValue('--color-surface').trim()
+  const surface = getComputedStyle(root.value ?? document.documentElement).getPropertyValue('--color-surface').trim()
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = surface
 }
 function giveBackTheme() {
@@ -444,7 +430,7 @@ watch(scrubbing, (on) => {
   scrubOrigin.value = on && loc.value ? { cfi: loc.value.cfi, fraction: loc.value.fraction } : null
 })
 const chapterStarts = computed(() =>
-  (engine.value?.toc ?? []).filter((item) => item.depth === 0 && item.fraction !== null).map((item) => ({ fraction: item.fraction!, label: item.label })),
+  (engine.value?.toc ?? []).flatMap((item) => (item.depth === 0 && item.fraction !== null ? [{ fraction: item.fraction, label: item.label }] : [])),
 )
 function onScrub(fraction: number) {
   endShown.value = false
@@ -646,8 +632,10 @@ function coverOnPage(): Box | null {
   if (!doc) return null
   const images = doc.querySelectorAll('img, svg image')
   if (images.length !== 1 || (doc.body?.textContent ?? '').trim().length > 40) return null
+  const image = images[0]
+  if (!image) return null
   const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
-  const rect = images[0]!.getBoundingClientRect()
+  const rect = image.getBoundingClientRect()
   if (!frame || !rect.width) return null
   return { left: frame.left + rect.left, top: frame.top + rect.top, width: rect.width, height: rect.height }
 }
@@ -665,8 +653,9 @@ function heroRadius(): number {
 }
 
 async function openFlight(engineReady: Promise<ReaderEngine | null>) {
-  const layer = root.value!
-  const pageEl = page.value!
+  const layer = root.value
+  const pageEl = page.value
+  if (!layer || !pageEl) throw new Error('reader is not mounted')
   const hero = reduced.value ? null : heroImage()
   if (!hero) {
     // Reduce Motion (or no usable hero cover): the reader cross-fades in over the book page.
@@ -687,7 +676,9 @@ async function openFlight(engineReady: Promise<ReaderEngine | null>) {
   try {
     const ratio = await ratioOf(hero.src)
     let target = fitBox(pageArea(), ratio)
-    copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+    const fly = flyLayer.value
+    if (!fly) throw new Error('reader flight layer missing')
+    copy = readerCoverCopy(fly, hero.src, target)
     hero.el.style.visibility = 'hidden'
     hidden = hero.el
     pageEl.style.opacity = '0'
@@ -748,7 +739,9 @@ async function close() {
     if (layer && pageEl && hero) {
       const ratio = await ratioOf(hero.src)
       const target = coverOnPage() ?? fitBox(pageArea(), ratio)
-      copy = readerCoverCopy(flyLayer.value!, hero.src, target)
+      const fly = flyLayer.value
+      if (!fly) throw new Error('reader flight layer missing')
+      copy = readerCoverCopy(fly, hero.src, target)
       hero.el.style.visibility = 'hidden'
       hidden = hero.el
       const easing = easingToken('standard')
@@ -786,7 +779,7 @@ async function applyWake() {
   }
 }
 function releaseWake() {
-  void wakeSentinel?.release().catch(() => {})
+  void wakeSentinel?.release().catch(() => { /* no-op */ })
   wakeSentinel = null
 }
 watch(() => settings.keepAwake, applyWake)
@@ -823,7 +816,9 @@ onMounted(async () => {
       return null
     }
     const { openReader } = await import('~/reader/engine')
-    const opened = await openReader(host.value!, new File([file], props.record.name || 'book.epub', { type: 'application/epub+zip' }), {
+    const hostEl = host.value
+    if (!hostEl) throw new Error('reader host missing')
+    const opened = await openReader(hostEl, new File([file], props.record.name || 'book.epub', { type: 'application/epub+zip' }), {
       handlers: {
         relocate: onRelocate,
         tap: (x) => onTap(x),
@@ -921,20 +916,55 @@ function nextChapter() {
       :data-fraction="loc ? loc.fraction.toFixed(3) : undefined"
       :data-chapter="loc?.sectionIndex"
     >
-      <span ref="probe" class="bar-top safe-bottom pointer-events-none fixed top-0 left-0 opacity-0" aria-hidden="true" />
+      <span
+        ref="probe"
+        class="bar-top safe-bottom pointer-events-none fixed top-0 left-0 opacity-0"
+        aria-hidden="true"
+      />
       <!-- The page turns and the controls, for a screen reader and a keyboard: the capsule only comes with a tap in the
            middle, and a page turns with a tap at its edge or a swipe (WCAG 2.5.1). Out of sight until one has the focus. -->
-      <div role="group" :aria-label="t('reader.assist.label')" data-testid="reader.assist">
-        <button type="button" class="assist" :aria-expanded="chrome && ready" data-testid="reader.assist.controls" @click="toggleControls">
+      <div
+        role="group"
+        :aria-label="t('reader.assist.label')"
+        data-testid="reader.assist"
+      >
+        <button
+          type="button"
+          class="assist"
+          :aria-expanded="chrome && ready"
+          data-testid="reader.assist.controls"
+          @click="toggleControls"
+        >
           {{ t('reader.assist.controls') }}
         </button>
         <template v-if="mode !== 'b'">
-          <button type="button" class="assist" data-testid="reader.assist.previous" @click="turn(-1)">{{ t('reader.assist.previous') }}</button>
-          <button type="button" class="assist" data-testid="reader.assist.next" @click="turn(1)">{{ t('reader.assist.next') }}</button>
+          <button
+            type="button"
+            class="assist"
+            data-testid="reader.assist.previous"
+            @click="turn(-1)"
+          >
+            {{ t('reader.assist.previous') }}
+          </button>
+          <button
+            type="button"
+            class="assist"
+            data-testid="reader.assist.next"
+            @click="turn(1)"
+          >
+            {{ t('reader.assist.next') }}
+          </button>
         </template>
       </div>
-      <div ref="page" class="absolute inset-0">
-        <div ref="host" class="page-host absolute inset-x-0" data-testid="reader.page" />
+      <div
+        ref="page"
+        class="absolute inset-0"
+      >
+        <div
+          ref="host"
+          class="page-host absolute inset-x-0"
+          data-testid="reader.page"
+        />
       </div>
 
       <ReaderChromeClassic
@@ -983,7 +1013,11 @@ function nextChapter() {
       />
 
       <!-- The reader's own selection (touch screens): a lamp wash over the words and two handles to stretch it. -->
-      <div v-if="selection?.custom" class="pointer-events-none absolute inset-0 z-20" data-testid="reader.selection">
+      <div
+        v-if="selection?.custom"
+        class="pointer-events-none absolute inset-0 z-20"
+        data-testid="reader.selection"
+      >
         <span
           v-for="(r, i) in selection.rects"
           :key="i"
@@ -1007,7 +1041,13 @@ function nextChapter() {
           @pointerup="onHandleUp"
           @pointercancel="onHandleUp"
         >
-          <span class="stem" aria-hidden="true" /><span class="knob" aria-hidden="true" />
+          <span
+            class="stem"
+            aria-hidden="true"
+          /><span
+            class="knob"
+            aria-hidden="true"
+          />
         </button>
       </div>
 
@@ -1022,19 +1062,47 @@ function nextChapter() {
         @remove="onRemove"
       />
       <Transition name="toast">
-        <p v-if="toast" class="toast figures pointer-events-none fixed inset-x-0 z-40 flex justify-center" role="status">
+        <p
+          v-if="toast"
+          class="toast figures pointer-events-none fixed inset-x-0 z-40 flex justify-center"
+          role="status"
+        >
           <span class="rounded-pill bg-ink px-md py-xs text-meta text-on-ink shadow-float">{{ toast }}</span>
         </p>
       </Transition>
 
-      <ReaderEndOfBook :shown="endShown" :book="book" :finished="finishedHere" @finish="finish" @back="endShown = false" @close="close" />
+      <ReaderEndOfBook
+        :shown="endShown"
+        :book="book"
+        :finished="finishedHere"
+        @finish="finish"
+        @back="endShown = false"
+        @close="close"
+      />
 
-      <div v-if="failed" class="absolute inset-0 flex flex-col items-center justify-center gap-lg px-xl text-center" data-testid="reader.failed">
-        <p class="text-subhead text-ink-muted">{{ t(failed === 'missing' ? 'reader.missing' : 'reader.failed') }}</p>
-        <UiButton tone="secondary" size="md" data-testid="reader.failedBack" @click="close">{{ t('reader.back') }}</UiButton>
+      <div
+        v-if="failed"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-lg px-xl text-center"
+        data-testid="reader.failed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ t(failed === 'missing' ? 'reader.missing' : 'reader.failed') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="reader.failedBack"
+          @click="close"
+        >
+          {{ t('reader.back') }}
+        </UiButton>
       </div>
 
-      <ReaderTypeSheet v-model:open="typeOpen" :settings="settings" />
+      <ReaderTypeSheet
+        v-model:open="typeOpen"
+        :settings="settings"
+        @update:settings="applySettings"
+      />
       <ReaderContentsSheet
         v-model:open="contentsOpen"
         :toc="engine?.toc ?? []"
@@ -1046,8 +1114,20 @@ function nextChapter() {
         @remove-highlight="(id: string) => reader.removeHighlightById(props.entry.id, id)"
         @scrub="(f: number) => ((contentsOpen = false), onScrub(f))"
       />
-      <ReaderTranslateSheet v-model:open="translateOpen" :text="sheetText" :from="engine?.language ?? 'en'" :online="online" @define="swapLookup('define')" />
-      <ReaderDefineSheet v-model:open="defineOpen" :text="sheetText" :language="engine?.language ?? 'en'" :online="online" @translate="swapLookup('translate')" />
+      <ReaderTranslateSheet
+        v-model:open="translateOpen"
+        :text="sheetText"
+        :from="engine?.language ?? 'en'"
+        :online="online"
+        @define="swapLookup('define')"
+      />
+      <ReaderDefineSheet
+        v-model:open="defineOpen"
+        :text="sheetText"
+        :language="engine?.language ?? 'en'"
+        :online="online"
+        @translate="swapLookup('translate')"
+      />
       <ReaderSearch
         v-model:open="paletteOpen"
         :engine="engine"
@@ -1060,7 +1140,12 @@ function nextChapter() {
       />
     </div>
     <!-- Outside the reader's layer, so the cover keeps its opacity while the room fades in and out under it. -->
-    <div ref="flyLayer" class="pointer-events-none fixed inset-0" :style="{ zIndex: layerFlightZ(level) }" aria-hidden="true" />
+    <div
+      ref="flyLayer"
+      class="pointer-events-none fixed inset-0"
+      :style="{ zIndex: layerFlightZ(level) }"
+      aria-hidden="true"
+    />
   </Teleport>
 </template>
 

@@ -1,42 +1,15 @@
 <script setup lang="ts">
-// A thread of a buddy read (docs/plans/buddy-read-shared.md part B, 4 and parts 5.4, 7; docs/parity.md, "Buddy read: a thread"): the room's
-// ("Before we start", `/together/<id>/room`), a Section's or "The whole book"'s (`/together/<id>/<section id>`). The base's chat screen
-// (`UiChatThread`, `UiBubble`, `UiComposer`, one reaction bar a bubble) filled with the store's messages (stores/buddyRead.ts): optimistic
-// sends that wait in the queue, live arrivals, day separators, earlier pages on scrolling up, a quote and a swipe to answer, and in the
-// reaction bar Copy, Delete (her own, or any as the host) and Report (somebody else's: one reason, an optional note, to the owner).
-//
-// **The veil** (part 5.4): a Section her marker has not reached, and she has not opened anyway, is not read at all: this page shows the
-// quiet "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her Section does not move) loads it. An open
-// Section she reads ahead of her marker carries a banner that says so. There are no spoiler marks on single comments (a Section is opened to be read);
-// a deleted one reads "Message removed". Archived: read-only, said in the composer's place.
-//
-// **The gestures** (the base's `UiBubble`, as Trappist's chat has them): a double tap (a double click) on another member's message puts the
-// first reaction of the bar, ❤️, on it and takes it back the second time; a long press (a right click, or the bubble's own React button, which is
-// the single-tap way) opens the bar with the reactions, Reply, Report and Delete; a swipe to the right, or Reply in the bar, answers it, and the
-// quote over the answer jumps to the original on a tap. All of it works on a voice bubble too (e2e/buddy-voice.spec.ts, e2e/buddy-gestures.spec.ts).
-//
-// **Voice messages** (docs/parity.md, "Buddy read, a thread"): the composer's microphone (`voiceMaxMs`; the base's recorder: a tap starts, send or
-// ✕ ends it) hands a finished recording to the store (`sendVoice`: a bubble at once, the sound stored in the private bucket, then posted through
-// the same line as a text); a voice row is the base's `UiVoiceBubble` (play, waveform, time). **Nothing is signed or fetched when the thread
-// loads**: the play button's press is taken here first (`voicePress`, in the capture phase) and asks the store for a URL of five minutes the first
-// time she plays that message; the base's own press runs for her own recording (played from the device's copy), a failed send and the double tap
-// on the card. One voice at a time (the base's player), and leaving the thread silences it.
-//
-// Accessibility: the base's thread is a labelled list with a polite status for a message that arrives (not for the first load, not for
-// her own), which stands in for `role="log"` (a log with a status says everything twice); every long press has the bubble's own React
-// button and every double tap its bar, so a reaction never needs more than a tap; the recorder's buttons, the play button and the bar are
-// real buttons of 44 px with labels and announced states; Reduce Motion cuts the base's motion; the page reflows at 200 % text (the base's
-// chat screen is fixed to the viewport).
-import type { BarAction } from '#layers/ui/app/components/ui/ReactionBar.vue'
+// A buddy read thread (docs/plans/buddy-read-shared.md part B, 4, 5.4, 7; docs/parity.md): room ("Before we start", `/together/<id>/room`), Section or whole book (`/together/<id>/<section id>`). Base chat screen (UiChatThread/Bubble/Composer, one reaction bar per bubble) filled from stores/buddyRead.ts: optimistic queued sends, live arrivals, day separators, earlier pages on scroll-up, quote/swipe reply, reaction bar Copy, Delete (own or host) and Report (others: reason + optional note to owner).
+// The veil (part 5.4): a Section her marker has not reached and she has not opened anyway is not read at all: quiet "hidden" screen with "Show anyway", only her yes (peek kept on device; her Section unchanged) loads it. Reading ahead carries a banner; no spoiler marks on single comments; deleted reads "Message removed"; archived is read-only, said in composer place.
+// Gestures (base UiBubble, as Trappist chat): double tap/click on another member's message toggles first reaction ❤️; long press/right click/bubble React button opens bar with reactions, Reply, Report, Delete; swipe right or Reply answers, quote jumps to original on tap; works on voice bubbles too (e2e/buddy-voice.spec.ts, e2e/buddy-gestures.spec.ts). Voice (docs/parity.md): composer microphone (`voiceMaxMs`; tap starts, send/✕ ends) hands recording to store (`sendVoice`: bubble at once, sound in private bucket, then posted as text); voice row is UiVoiceBubble; nothing signed/fetched at load — capture-phase `voicePress` asks a 5-min URL first play (kept 4); base press for own recording, failed send, double tap; one voice at a time, leaving silences it. Accessibility: labelled list + polite status for arrivals (not first load/own) instead of role="log"; long press has React button, double tap its bar; 44px labelled buttons; Reduce Motion cuts motion; reflows at 200% text.
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
-import { threadKey } from '#layers/chat/app/utils/thread'
-import { BUDDY_EMOJI, type BuddyErrorCode, type ReportReason } from '~/data/buddyReads'
+import { BUDDY_EMOJI, type BuddyErrorCode } from '~/data/buddyReads'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
 import { isReadId, isSectionSegment, roomPath, sectionOfSegment } from '~/utils/buddyRoute'
 import { buddyErrorKey } from '~/utils/buddyRead'
 import { sectionTitle } from '~/utils/buddySectionTitle'
 import { isRetryableBuddyError } from '~/data/buddyReads'
-import { sameAuthorRun, type ThreadItem } from '~/utils/roomThread'
+import { sameAuthorRun } from '~/utils/roomThread'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { useThreadScreen } from '~/composables/useThreadScreen'
 import { revealThread } from '~/utils/threadReveal'
@@ -80,6 +53,8 @@ const missing = computed(() => (!read.value && (error.value === 'not_found' || s
 // ------------------------------------------------------------------ the thread screen
 
 const EMOJIS = BUDDY_EMOJI
+const likeEmoji = EMOJIS[0]
+if (!likeEmoji) throw new Error('BUDDY_EMOJI is empty')
 const quoteWords = computed(() => ({ deleted: t('uiText.chat.reply.deleted'), someone: t('member.someone'), you: t('uiText.chat.reply.you'), voice: t('uiText.chat.reply.voice') }))
 const voicePlayer = useVoicePlayer()
 
@@ -110,7 +85,7 @@ const screen = useThreadScreen(
   }),
   {
     emojis: EMOJIS,
-    likeEmoji: EMOJIS[0]!,
+    likeEmoji,
     canLike: () => !archived.value,
     canWrite: () => !archived.value,
     quoteWords: () => quoteWords.value,
@@ -201,20 +176,63 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
 
 <template>
   <!-- Not in it (any more), or not a Section of it: one quiet answer. -->
-  <div v-if="missing" class="relative min-h-dvh" data-testid="together.thread.missing">
-    <UiTopBar :back-label="t('together.thread.back')" back-testid="together.thread.back" @back="back" />
-    <FriendsNote heading :title="t('together.missingTitle')" :text="t('together.missingText')">
-      <UiButton tone="secondary" size="md" data-testid="together.thread.missingHome" @click="navigateTo('/')">{{ t('together.home') }}</UiButton>
+  <div
+    v-if="missing"
+    class="relative min-h-dvh"
+    data-testid="together.thread.missing"
+  >
+    <UiTopBar
+      :back-label="t('together.thread.back')"
+      back-testid="together.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="t('together.missingTitle')"
+      :text="t('together.missingText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="together.thread.missingHome"
+        @click="navigateTo('/')"
+      >
+        {{ t('together.home') }}
+      </UiButton>
     </FriendsNote>
   </div>
 
   <!-- A veiled Section: nothing of it is read. The number, why, and the one way in. -->
-  <div v-else-if="view?.veiled" class="relative min-h-dvh" data-testid="together.thread.veiled">
-    <UiTopBar :back-label="t('together.thread.back')" back-testid="together.thread.back" @back="back" />
-    <FriendsNote heading :title="chapter?.kind === 'end' ? t('together.thread.veiledEnd') : t('together.thread.veiledTitle', { n: chapter?.position ?? '' })" :text="t('together.thread.veiledText')">
-      <UiButton tone="secondary" size="md" data-testid="together.thread.showAnyway" @click="showOpen = true">{{ t('together.showAnyway.action') }}</UiButton>
+  <div
+    v-else-if="view?.veiled"
+    class="relative min-h-dvh"
+    data-testid="together.thread.veiled"
+  >
+    <UiTopBar
+      :back-label="t('together.thread.back')"
+      back-testid="together.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="chapter?.kind === 'end' ? t('together.thread.veiledEnd') : t('together.thread.veiledTitle', { n: chapter?.position ?? '' })"
+      :text="t('together.thread.veiledText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="together.thread.showAnyway"
+        @click="showOpen = true"
+      >
+        {{ t('together.showAnyway.action') }}
+      </UiButton>
     </FriendsNote>
-    <RoomShowAnyway v-model:open="showOpen" :number="chapter?.position ?? ''" :end="chapter?.kind === 'end'" @show="showAnyway" />
+    <RoomShowAnyway
+      v-model:open="showOpen"
+      :number="chapter?.position ?? ''"
+      :end="chapter?.kind === 'end'"
+      @show="showAnyway"
+    />
   </div>
 
   <UiChatThread
@@ -238,31 +256,66 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
     @click.capture="voicePress"
   >
     <template #top>
-      <UiRoundButton class="pointer-events-auto" icon="back" :label="t('together.thread.back')" data-testid="together.thread.back" @click="back" />
+      <UiRoundButton
+        class="pointer-events-auto"
+        icon="back"
+        :label="t('together.thread.back')"
+        data-testid="together.thread.back"
+        @click="back"
+      />
       <h1
         class="absolute left-1/2 w-max -translate-x-1/2 text-center text-body font-medium wrap-anywhere"
         style="max-width: calc(100% - 2 * (var(--spacing-inset) + var(--size-touch) + var(--spacing-sm)))"
         data-testid="together.thread.title"
       >
-        {{ title }}<span v-if="range" class="figures block text-caption font-normal text-ink-muted" data-testid="together.thread.range">{{ range }}</span>
+        {{ title }}<span
+          v-if="range"
+          class="figures block text-caption font-normal text-ink-muted"
+          data-testid="together.thread.range"
+        >{{ range }}</span>
       </h1>
       <span />
     </template>
 
-    <template v-if="ahead || paused" #banner>
-      <p v-if="ahead" class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted" data-testid="together.thread.ahead">{{ t('together.thread.ahead') }}</p>
+    <template
+      v-if="ahead || paused"
+      #banner
+    >
+      <p
+        v-if="ahead"
+        class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted"
+        data-testid="together.thread.ahead"
+      >
+        {{ t('together.thread.ahead') }}
+      </p>
       <!-- The Free plan's connection limit says nothing: the channel just never goes live. Said quietly; the store reads what was missed every 25 s meanwhile. -->
-      <p v-if="paused" class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted" role="status" data-testid="together.thread.paused">{{ t('together.thread.paused') }}</p>
+      <p
+        v-if="paused"
+        class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted"
+        role="status"
+        data-testid="together.thread.paused"
+      >
+        {{ t('together.thread.paused') }}
+      </p>
     </template>
 
     <template #head>
-      <p class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted" data-testid="together.thread.empty">
+      <p
+        class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted"
+        data-testid="together.thread.empty"
+      >
         {{ sectionId === null ? t('together.thread.emptyRoom') : t('together.thread.empty') }}
       </p>
     </template>
 
     <template #message="{ item, signed, endsRun, reacting, placement, highlight, openReactions, closeReactions }">
-      <p v-if="item.kind === 'system'" class="px-md py-xs text-center text-caption text-ink-faint italic" data-testid="buddyThread.removed">{{ t('together.thread.removed') }}</p>
+      <p
+        v-if="item.kind === 'system'"
+        class="px-md py-xs text-center text-caption text-ink-faint italic"
+        data-testid="buddyThread.removed"
+      >
+        {{ t('together.thread.removed') }}
+      </p>
       <UiBubble
         v-else
         :item="item"
@@ -304,26 +357,54 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
              the base draws their body itself.
              The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for nothing but the message's
              key; everything drawn inside is the slot's own `bodyItem`. -->
-        <template v-if="chipsOf.get(item.key)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+        <template
+          v-if="chipsOf.get(item.key)"
+          #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }"
+        >
           <div
             class="relative rounded-lg px-inset py-sm text-body"
             :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
             data-testid="buddyThread.bubble"
           >
-            <UiQuote v-if="bodyQuote" class="mb-xs" :quote="bodyQuote" :mine="bodyItem.mine" testid="buddyThread" @tap="tapQuote" />
+            <UiQuote
+              v-if="bodyQuote"
+              class="mb-xs"
+              :quote="bodyQuote"
+              :mine="bodyItem.mine"
+              testid="buddyThread"
+              @tap="tapQuote"
+            />
             <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
             <span class="block break-words whitespace-pre-wrap">
-              <template v-for="segment in chipsOf.get(bodyItem.key) ?? []" :key="segment.start">
-                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="buddyThread.pageRef" />
+              <template
+                v-for="segment in chipsOf.get(bodyItem.key) ?? []"
+                :key="segment.start"
+              >
+                <NotesPageRef
+                  v-if="segment.kind === 'ref'"
+                  :page-ref="segment.ref"
+                  data-testid="buddyThread.pageRef"
+                />
                 <template v-else>{{ segment.text }}</template>
               </template>
             </span>
           </div>
         </template>
         <!-- A message that was refused: why, "Try again" unless nothing can change it (removed, blocked, archived, invalid), and "Delete" for good. -->
-        <template v-if="item.delivery === 'failed'" #meta="{ time, showTime }">
-          <time :datetime="item.createdAt" class="px-xs pt-xs text-caption text-ink-faint tabular-nums" :class="showTime ? '' : 'sr-only'">{{ time }}</time>
-          <p class="max-w-[78%] px-xs pt-xs text-right text-caption text-error" role="status" data-testid="buddyThread.failed">
+        <template
+          v-if="item.delivery === 'failed'"
+          #meta="{ time, showTime }"
+        >
+          <time
+            :datetime="item.createdAt"
+            class="px-xs pt-xs text-caption text-ink-faint tabular-nums"
+            :class="showTime ? '' : 'sr-only'"
+          >{{ time }}</time>
+          <p
+            class="max-w-[78%] px-xs pt-xs text-right text-caption text-error"
+            role="status"
+            data-testid="buddyThread.failed"
+          >
             {{ item.error }} {{ item.permanent ? t('together.thread.notSentFinal') : t('uiText.chat.retryHint') }}
           </p>
           <div class="flex justify-end gap-xs">
@@ -377,7 +458,12 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
       testid="together.thread.delete"
       @confirm="confirmDelete"
     />
-    <RoomReportSheet v-model:open="reportOpen" :message-id="reportId" :send="reportMessage" :error-key="(code) => buddyErrorKey(code as BuddyErrorCode)" />
+    <RoomReportSheet
+      v-model:open="reportOpen"
+      :message-id="reportId"
+      :send="reportMessage"
+      :error-key="(code) => buddyErrorKey(code as BuddyErrorCode)"
+    />
   </UiChatThread>
 </template>
 

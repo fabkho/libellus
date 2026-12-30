@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Book links (issue #116; the Settings Share group's Book links row, components/profile/Sharing.vue): the member's
-// own list of links a Book's page offers her, each a label and an address with placeholders
-// ({isbn}, {isbn10}, {title}, {author}) filled from the Book. In her order: the first is the
-// page's link, the rest wait behind More (components/book/Links.vue). Up and Down move a link,
-// Remove takes it out, Add link puts an empty one at the end; Save at the top right writes the
-// whole list (stores/linkTemplates.ts), empty rows left out, and is refused with the reason
-// under the field that is wrong. Hers alone: nobody else sees them. Offline Save says so.
+// Book links (issue #116; Settings Share group): her own ordered list of templates ({isbn}, {isbn10},
+// {title}, {author}); first is the page's link, rest behind More. Up/Down/Remove/Add; Save writes the whole
+// list (stores/linkTemplates.ts), empty rows out, refusal under the wrong field. Offline Save says so.
 import {
   LINK_LABEL_MAX,
   LINK_PLACEHOLDERS,
@@ -54,7 +50,8 @@ function move(index: number, by: -1 | 1) {
   if (to < 0 || to >= drafts.value.length) return
   const list = [...drafts.value]
   const [draft] = list.splice(index, 1)
-  list.splice(to, 0, draft!)
+  if (!draft) return
+  list.splice(to, 0, draft)
   drafts.value = list
 }
 
@@ -97,15 +94,29 @@ const baseId = useId()
     :action-disabled="links.saving || !changed || !online"
     @action="save()"
   >
-    <form novalidate class="flex flex-col gap-md pt-xs pb-lg" @submit.prevent="save()">
-      <p class="text-footnote text-ink-faint">{{ t('links.intro') }}</p>
+    <form
+      novalidate
+      class="flex flex-col gap-md pt-xs pb-lg"
+      @submit.prevent="save()"
+    >
+      <p class="text-footnote text-ink-faint">
+        {{ t('links.intro') }}
+      </p>
       <p class="text-footnote text-ink-faint">
         {{ t('links.placeholders') }}
         <span class="figures text-ink-muted">{{ placeholders.join(' ') }}</span>
       </p>
 
-      <ol class="flex flex-col gap-lg" data-testid="links.list">
-        <li v-for="(draft, index) in drafts" :key="draft.key" class="flex flex-col gap-sm" data-testid="links.item">
+      <ol
+        class="flex flex-col gap-lg"
+        data-testid="links.list"
+      >
+        <li
+          v-for="(draft, index) in drafts"
+          :key="draft.key"
+          class="flex flex-col gap-sm"
+          data-testid="links.item"
+        >
           <div class="flex items-center justify-between gap-sm">
             <span class="eyebrow">{{ index === 0 ? t('links.first') : t('links.position', { n: index + 1 }) }}</span>
             <span class="flex items-center">
@@ -117,7 +128,11 @@ const baseId = useId()
                 data-testid="links.up"
                 @click="move(index, -1)"
               >
-                <UiIcon name="down" :size="18" class="up" />
+                <UiIcon
+                  name="down"
+                  :size="18"
+                  class="up"
+                />
               </button>
               <button
                 type="button"
@@ -127,7 +142,10 @@ const baseId = useId()
                 data-testid="links.down"
                 @click="move(index, 1)"
               >
-                <UiIcon name="down" :size="18" />
+                <UiIcon
+                  name="down"
+                  :size="18"
+                />
               </button>
               <button
                 type="button"
@@ -136,7 +154,10 @@ const baseId = useId()
                 data-testid="links.remove"
                 @click="remove(index)"
               >
-                <UiIcon name="close" :size="18" />
+                <UiIcon
+                  name="close"
+                  :size="18"
+                />
               </button>
             </span>
           </div>
@@ -170,7 +191,13 @@ const baseId = useId()
         </li>
       </ol>
 
-      <p v-if="!drafts.length" class="text-subhead text-ink-muted" data-testid="links.empty">{{ t('links.empty') }}</p>
+      <p
+        v-if="!drafts.length"
+        class="text-subhead text-ink-muted"
+        data-testid="links.empty"
+      >
+        {{ t('links.empty') }}
+      </p>
 
       <UiButton
         tone="secondary"
@@ -180,10 +207,20 @@ const baseId = useId()
         data-testid="links.add"
         @click="add()"
       >
-        <UiIcon name="plus" :size="18" />{{ t('links.add') }}
+        <UiIcon
+          name="plus"
+          :size="18"
+        />{{ t('links.add') }}
       </UiButton>
 
-      <p v-if="saveError" class="text-footnote text-error" role="alert" data-testid="links.error">{{ saveError }}</p>
+      <p
+        v-if="saveError"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="links.error"
+      >
+        {{ saveError }}
+      </p>
     </form>
   </UiSheet>
 </template>

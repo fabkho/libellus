@@ -17,19 +17,19 @@ import { isCanceledError, safeComicError, type ComicSurfaceError } from './surfa
 /** Default decoded-surface budget (~96 MiB) for retained and prefetched page surfaces. */
 export const DEFAULT_MAX_DECODED_BYTES = 96 * 1024 * 1024
 
-export interface ComicRenderTarget {
+export type ComicRenderTarget = {
   readonly ordinal: number
   readonly request: PageRenderRequest
   /** Visible (pinned) pages are never evicted by the decoded-byte budget; prefetched neighbours are. Defaults true. */
   readonly visible?: boolean
 }
 
-export interface ComicSetWindowOptions {
+export type ComicSetWindowOptions = {
   /** Ordinals whose already-prepared leases stay alive until the next window/commit (no blank flash on turns). */
   readonly retain?: readonly number[]
 }
 
-export interface ComicRenderState {
+export type ComicRenderState = {
   readonly generation: number
   readonly targets: readonly number[]
   readonly leases: readonly number[]
@@ -45,7 +45,7 @@ export interface ComicRenderState {
   readonly decodedBytes: number
 }
 
-export interface ComicRenderCoordinator {
+export type ComicRenderCoordinator = {
   readonly generation: number
   setWindow(targets: readonly ComicRenderTarget[], options?: ComicSetWindowOptions): void
   leaseOf(ordinal: number): PageRenderLease | null
@@ -58,7 +58,7 @@ export interface ComicRenderCoordinator {
   close(): Promise<void>
 }
 
-interface Task {
+type Task = {
   ordinal: number
   key: string
   request: PageRenderRequest
@@ -67,7 +67,7 @@ interface Task {
   generation: number
 }
 
-interface LeaseEntry {
+type LeaseEntry = {
   lease: PageRenderLease
   key: string
   generation: number
@@ -76,14 +76,14 @@ interface LeaseEntry {
   order: number
 }
 
-interface DesiredEntry {
+type DesiredEntry = {
   request: PageRenderRequest
   key: string
   generation: number
   visible: boolean
 }
 
-interface InternalOptions {
+type InternalOptions = {
   document: PageDocument
   maxConcurrent?: number
   maxDecodedBytes?: number
@@ -126,8 +126,8 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
   const tasks = new Set<Task>()
   const activeTasks = new Map<number, Task>()
   const queue: Task[] = []
-  const flushWaiters: Array<() => void> = []
-  const visibleWaiters: Array<() => void> = []
+  const flushWaiters: (() => void)[] = []
+  const visibleWaiters: (() => void)[] = []
   /** Failed requests by ordinal, so a first-open wait resolves and a prefetch error only surfaces when it becomes visible. */
   const failed = new Map<number, { key: string; error: ComicSurfaceError; reported: boolean }>()
   let generation = 0
@@ -308,7 +308,8 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
   const pump = () => {
     if (closed) return
     while (tasks.size < maxConcurrent && queue.length) {
-      const next = queue.shift()!
+      const next = queue.shift()
+      if (!next) break
       if (next.canceled) continue
       runTask(next)
     }

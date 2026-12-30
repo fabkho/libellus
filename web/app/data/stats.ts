@@ -8,20 +8,13 @@ import { amountOf, dayFromRow, unitOf } from './progressDays'
 import { addDays, daysSpanned } from '../utils/dates'
 
 /**
- * The member's reading in figures (issue #78, the Profile and its years in
- * review). Everything is read from the tables that exist: one query for the
- * closed reads with their Books, two counts, and the days of progress
- * (`reading_progress_days`, issue #68) of the last weeks. The figures are
- * worked out here, framework-free, so a native client computes the same ones
- * from the same rows. Nothing is written.
+ * The member's reading in figures (issue #78, the Profile and its years in review). Everything comes from existing tables: one query for closed reads with their Books, two counts, the last weeks' progress days (`reading_progress_days`, issue #68).
+ * Figures are worked out here, framework-free, so a native client computes the same ones from the same rows. Nothing is written.
  *
  * The rules every figure follows:
- * - A year is the year a read ended, re-reads included, like *Read in <year>*.
- *   A finished read logged without an end date counts in All, in no year.
- * - The pages of a read are the member's own total for the entry (issue #60),
- *   else the edition's; a Book with neither counts as a read "without a count".
- * - Days from start to finish count both ends (`daysSpanned`); a read without
- *   both dates has none.
+ * - A year is the year a read ended, re-reads included, like *Read in <year>*. A finished read logged without an end date counts in All, in no year.
+ * - The pages of a read are the member's own total for the entry (issue #60), else the edition's; a Book with neither counts as a read "without a count".
+ * - Days from start to finish count both ends (`daysSpanned`); a read without both dates has none.
  * - Ratings are quarter stars 1–20; a whole-star row takes 4.75 as four.
  */
 
@@ -231,7 +224,7 @@ export function finishedIn(reads: readonly StatsRead[], year: StatsYear): StatsR
 export function readsInMonth(reads: readonly StatsRead[], year: number, month: number): StatsRead[] {
   const prefix = `${year}-${String(month).padStart(2, '0')}`
   return finishedIn(reads, year)
-    .filter((r) => r.endedOn!.startsWith(prefix))
+    .filter((r) => r.endedOn?.startsWith(prefix))
     .reverse()
 }
 
@@ -247,9 +240,13 @@ export function readsInWeek(reads: readonly StatsRead[], monday: string): StatsR
 
 /** The finished reads rated in one whole-star row, best rated first, then newest. */
 export function readsWithStars(reads: readonly StatsRead[], year: StatsYear, star: number): StatsRead[] {
-  return finishedIn(reads, year)
-    .filter((r) => r.rating !== null && starOf(r.rating) === star)
-    .sort((a, b) => b.rating! - a.rating! || (b.endedOn ?? '').localeCompare(a.endedOn ?? ''))
+  const rated: { read: StatsRead; rating: number }[] = []
+  for (const read of finishedIn(reads, year)) {
+    if (read.rating !== null && starOf(read.rating) === star) rated.push({ read, rating: read.rating })
+  }
+  return rated
+    .sort((a, b) => b.rating - a.rating || (b.read.endedOn ?? '').localeCompare(a.read.endedOn ?? ''))
+    .map(({ read }) => read)
 }
 
 /**
@@ -312,7 +309,20 @@ function median(values: number[]): number | null {
   if (!values.length) return null
   const sorted = [...values].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2)
+  const upper = sorted.at(mid)
+  if (sorted.length % 2) return upper ?? null
+  const lower = sorted.at(mid - 1)
+  return lower === undefined || upper === undefined ? null : Math.round((lower + upper) / 2)
+}
+
+function sortedBy(reads: readonly StatsRead[], key: (read: StatsRead) => number | null): StatsRead[] {
+  return reads
+    .flatMap((read) => {
+      const value = key(read)
+      return value === null ? [] : [{ read, value }]
+    })
+    .sort((a, b) => a.value - b.value)
+    .map(({ read }) => read)
 }
 
 /**
@@ -320,7 +330,10 @@ function median(values: number[]): number | null {
  * once, by its newest read), falling back to the single top-rated read when there is none.
  */
 function favouritesOf(rated: readonly StatsRead[], fives = false): StatsRead[] {
-  const best = [...rated].sort((a, b) => b.rating! - a.rating! || (b.endedOn ?? '').localeCompare(a.endedOn ?? ''))
+  const best = rated
+    .flatMap((r) => (r.rating === null ? [] : [{ read: r, rating: r.rating }]))
+    .sort((a, b) => b.rating - a.rating || (b.read.endedOn ?? '').localeCompare(a.read.endedOn ?? ''))
+    .map(({ read }) => read)
   if (!fives) return best
   const top = best.filter((r) => r.rating === FIVE_STARS)
   if (!top.length) return best.slice(0, 1)
@@ -331,8 +344,10 @@ function favouritesOf(rated: readonly StatsRead[], fives = false): StatsRead[] {
 export function figuresOf(reads: readonly StatsRead[], year: StatsYear): YearFigures {
   const finished = finishedIn(reads, year)
   const rated = finished.filter((r) => r.rating !== null)
-  const timed = finished.filter((r) => r.days !== null).sort((a, b) => a.days! - b.days!)
-  const paged = finished.filter((r) => r.pages !== null).sort((a, b) => a.pages! - b.pages!)
+  const timed = sortedBy(finished, (r) => r.days)
+  const paged = sortedBy(finished, (r) => r.pages)
+  const ratings = finished.flatMap((r) => (r.rating === null ? [] : [r.rating]))
+  const pages = finished.flatMap((r) => (r.pages === null ? [] : [r.pages]))
 
   const byAuthor = new Map<string, StatsRead[]>()
   for (const read of finished) {
@@ -342,11 +357,11 @@ export function figuresOf(reads: readonly StatsRead[], year: StatsYear): YearFig
   const authors = [...byAuthor.entries()]
     .filter(([, list]) => list.length > 1)
     .map(([name, list]) => {
-      const withRating = list.filter((r) => r.rating !== null)
+      const listRatings = list.flatMap((r) => (r.rating === null ? [] : [r.rating]))
       return {
         name,
         count: list.length,
-        rating: withRating.length ? withRating.reduce((sum, r) => sum + r.rating!, 0) / withRating.length : null,
+        rating: listRatings.length ? listRatings.reduce((sum, rating) => sum + rating, 0) / listRatings.length : null,
         books: [...new Map(list.map((r) => [r.book.id, r.book])).values()],
       }
     })
@@ -360,14 +375,14 @@ export function figuresOf(reads: readonly StatsRead[], year: StatsYear): YearFig
   return {
     year,
     books: finished.length,
-    pages: paged.reduce((sum, r) => sum + r.pages!, 0),
+    pages: pages.reduce((sum, p) => sum + p, 0),
     pagesMissing: readsWithoutPages(reads, year).length,
     rated: rated.length,
     unrated: finished.length - rated.length,
-    average: rated.length ? rated.reduce((sum, r) => sum + r.rating!, 0) / rated.length : null,
-    byStar: [5, 4, 3, 2, 1].map((star) => ({ star, count: rated.filter((r) => starOf(r.rating!) === star).length })),
+    average: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : null,
+    byStar: [5, 4, 3, 2, 1].map((star) => ({ star, count: ratings.filter((rating) => starOf(rating) === star).length })),
     columns,
-    medianDays: median(timed.map((r) => r.days!)),
+    medianDays: median(timed.flatMap((r) => (r.days === null ? [] : [r.days]))),
     quickest: timed[0] ?? null,
     slowest: timed.at(-1) ?? null,
     longest: paged.at(-1) ?? null,

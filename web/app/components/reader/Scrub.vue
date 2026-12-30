@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The progress line, as a control: D's hairline (UiProgress: the lamp for what
-// is read, a faint rule for the rest), 44 px of touch around it. Drag along it
-// and a mono bubble says the page; let go to jump there. A small tick marks the
-// page saved in BetterReads. A native range input underneath, so the keyboard and
-// assistive tech get a slider for free. A light tick per page passed (Android).
+// Progress line control: D's hairline (UiProgress: lamp read, faint rule rest), 44 px touch; drag shows mono page bubble, release jumps; tick marks saved page.
+// Native range input underneath gives keyboard/assistive slider; light tick per page passed (Android).
 import { stepTick } from '#layers/ui/app/utils/haptics'
 
 const props = defineProps<{ fraction: number; pages: number | null; saved: number | null }>()
@@ -35,13 +32,29 @@ function onChange(event: Event) {
 </script>
 
 <template>
-  <div class="scrub relative h-(--size-touch) w-full" :style="{ '--f': shown, '--s': saved ?? -1 }">
-    <span class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+  <div
+    class="scrub relative h-(--size-touch) w-full"
+    :style="{ '--f': shown, '--s': saved ?? -1 }"
+  >
+    <span
+      class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong"
+      aria-hidden="true"
+    >
       <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
-      <span v-if="saved !== null" class="tick absolute top-1/2 bg-ink-faint" />
+      <span
+        v-if="saved !== null"
+        class="tick absolute top-1/2 bg-ink-faint"
+      />
     </span>
-    <span class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent" :class="dragging !== null && 'on'" aria-hidden="true" />
-    <span v-if="dragging !== null" class="bubble figures pointer-events-none absolute rounded-pill bg-ink px-sm text-meta text-on-ink">{{ placeOf(dragging) }}</span>
+    <span
+      class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent"
+      :class="dragging !== null && 'on'"
+      aria-hidden="true"
+    />
+    <span
+      v-if="dragging !== null"
+      class="bubble figures pointer-events-none absolute rounded-pill bg-ink px-sm text-meta text-on-ink"
+    >{{ placeOf(dragging) }}</span>
     <input
       type="range"
       class="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -53,7 +66,7 @@ function onChange(event: Event) {
       data-testid="reader.scrub"
       @input="onInput"
       @change="onChange"
-    />
+    >
   </div>
 </template>
 

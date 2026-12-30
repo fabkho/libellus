@@ -25,7 +25,7 @@ export type Fetch = typeof fetch
  */
 export type LookupError = 'offline' | 'quota' | 'failed' | 'empty' | 'same'
 
-export interface Translation {
+export type Translation = {
   text: string
   /** Who translated: the browser itself, or the service. */
   provider: 'device' | 'service'
@@ -33,15 +33,15 @@ export interface Translation {
   detected?: string
 }
 
-export interface Sense {
+export type Sense = {
   definition: string
   examples: string[]
 }
-export interface Entry {
+export type Entry = {
   partOfSpeech: string
   senses: Sense[]
 }
-export interface Definition {
+export type Definition = {
   word: string
   language: string
   entries: Entry[]
@@ -107,7 +107,7 @@ export const TARGET_LANGUAGES = ['de', 'en', 'fr', 'es', 'it', 'nl', 'pt'] as co
 
 /** The target the device asks for first: its own language, unless that is the book's (then German, or English for a German book). */
 export function defaultTarget(deviceLanguage: string, bookLanguage: string): string {
-  const device = (deviceLanguage || 'en').split('-')[0]!.toLowerCase()
+  const device = ((deviceLanguage || 'en').split('-')[0] ?? '').toLowerCase()
   if (device !== bookLanguage) return device
   return bookLanguage === 'de' ? 'en' : 'de'
 }
@@ -154,7 +154,7 @@ export async function translate(
   const target = baseLanguage(to) || to
   if (source && baseLanguage(source) === target) return { data: { text, provider: 'device' }, error: null }
   // On-device needs a known source; an unknown one goes to the service, which finds it out.
-  const local = source ? await onDevice(device, text, source.split('-')[0]!, target) : null
+  const local = source ? await onDevice(device, text, source.split('-')[0] ?? '', target) : null
   if (local) return { data: { text: local, provider: 'device' }, error: null }
   if (!online()) return { data: null, error: 'offline' }
   const out: string[] = []
@@ -240,7 +240,7 @@ export async function define(
       const body = (await response.json()) as Record<string, { partOfSpeech: string; definitions: { definition: string; examples?: string[] }[] }[]>
       const lang = body[language] ? language : body.en ? 'en' : Object.keys(body)[0]
       if (!lang) continue
-      const entries = body[lang]!.map((e) => ({
+      const entries = (body[lang] ?? []).map((e) => ({
         partOfSpeech: e.partOfSpeech,
         senses: e.definitions
           .map((d) => ({ definition: plain(d.definition), examples: (d.examples ?? []).map(plain).filter(Boolean).slice(0, 1) }))

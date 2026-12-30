@@ -12,7 +12,7 @@ export type FitMode = 'page' | 'width' | 'none' | 'zoom'
 export type Matrix = [number, number, number, number, number, number]
 
 /** Page bounds after intrinsic rotation, in CSS px at scale 1 (1 PDF pt = 1 CSS px, userUnit applied). */
-export interface PageGeometry {
+export type PageGeometry = {
   /** Zero-based logical page ordinal in source order. */
   ordinal: number
   /** Source view box as reported by the page: [xMin, yMin, xMax, yMax] in source user space. */
@@ -26,7 +26,7 @@ export interface PageGeometry {
   aspect: number
 }
 
-export interface ViewportRequest {
+export type ViewportRequest = {
   viewportWidth: number
   viewportHeight: number
   fit: FitMode
@@ -42,7 +42,7 @@ export interface ViewportRequest {
   maxCanvasPixels?: number
 }
 
-export interface ViewportGeometry {
+export type ViewportGeometry = {
   /** CSS box of the displayed page. */
   cssWidth: number
   cssHeight: number
@@ -207,7 +207,7 @@ export function computeViewport(geometry: PageGeometry, request: ViewportRequest
   }
 }
 
-export interface SpreadOptions {
+export type SpreadOptions = {
   pageCount: number
   direction: ReadingDirection
   /** 'cover' leaves page 0 alone (default); 'offset' pairs from the offset parity. */
@@ -218,7 +218,7 @@ export interface SpreadOptions {
   wide?: readonly number[]
 }
 
-export interface Spread {
+export type Spread = {
   index: number
   /** Logical reading order within the spread (first page read first). */
   pages: number[]
@@ -226,7 +226,7 @@ export interface Spread {
   placement: { left: number | null; right: number | null }
 }
 
-export interface SpreadLayout {
+export type SpreadLayout = {
   spreads: Spread[]
   /** Logical ordinal -> spread index. */
   spreadOfPage: number[]
@@ -258,20 +258,22 @@ export function buildSpreads(options: SpreadOptions): SpreadLayout {
     }
     const index = spreads.length
     for (const spreadPage of pages) spreadOfPage[spreadPage] = index
-    const placement =
-      pages.length === 1
-        ? direction === 'rtl'
-          ? { left: null, right: pages[0]! }
-          : { left: pages[0]!, right: null }
-        : direction === 'rtl'
-          ? { left: pages[1]!, right: pages[0]! }
-          : { left: pages[0]!, right: pages[1]! }
+    const first = pages[0]
+    if (first === undefined) throw new Error('empty spread')
+    let placement
+    if (pages.length === 1) {
+      placement = direction === 'rtl' ? { left: null, right: first } : { left: first, right: null }
+    } else {
+      const second = pages[1]
+      if (second === undefined) throw new Error('incomplete spread')
+      placement = direction === 'rtl' ? { left: second, right: first } : { left: first, right: second }
+    }
     spreads.push({ index, pages, placement })
   }
   return { spreads, spreadOfPage, direction }
 }
 
-export interface SpreadHalf {
+export type SpreadHalf = {
   page: number
   x: number
   width: number
@@ -289,7 +291,8 @@ export function spreadGeometry(
   const halfWidth = request.viewportWidth / (spread.pages.length === 2 ? 2 : 1)
   const halves: SpreadHalf[] = []
   for (let i = 0; i < spread.pages.length; i += 1) {
-    const page = spread.pages[i]!
+    const page = spread.pages[i]
+    if (page === undefined) throw new Error('missing page geometry')
     const geometry = pages[page]
     if (!geometry) throw new Error('missing page geometry')
     const viewport = computeViewport(geometry, {

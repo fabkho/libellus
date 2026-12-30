@@ -348,15 +348,8 @@ export function createEbooks({
   const setFolder = (value: EbookFolder | null) => records.putFolder(memberId, value)
 
   /**
-   * Looks through the picked folder (and its subfolders) for EPUBs and takes in
-   * the ones the device does not have yet. Every file's size and last change are
-   * looked at (`getFile`, without reading it): a file at a known place with the
-   * same size and last change, whose copy is here, is skipped unread; one at
-   * an unknown place with a known file's name, size and last change is that
-   * file, moved; anything else is read and fingerprinted (`add`), which also
-   * finds a known file under another name, takes in a file replaced at the
-   * same place and writes an evicted copy again. The caller has the
-   * permission already (a scan asks for it on the member's tap).
+   * Looks through the picked folder (and its subfolders) for EPUBs and takes in the ones the device does not have yet. Every file's size and last change are looked at (`getFile`, without reading it): a file at a known place with the same size and last change, whose copy is here, is skipped unread; one at an unknown place with a known file's name, size and last change is that file, moved; anything else is read and fingerprinted (`add`), which also finds a known file under another name, takes in a file replaced at the same place and writes an evicted copy again.
+   * The caller has the permission already (a scan asks for it on the member's tap).
    */
   async function scan(
     root: FileSystemDirectoryHandle,
@@ -367,7 +360,7 @@ export function createEbooks({
     for await (const item of epubsIn(root)) found.push(item)
     const before = await records.list(memberId)
     const gone = await missing(before)
-    const byPath = new Map(before.filter((r) => r.folderPath).map((r) => [r.folderPath!, r]))
+    const byPath = new Map(before.flatMap((r) => (r.folderPath ? [[r.folderPath, r] as const] : [])))
     const results: Added[] = []
     let done = 0
     onProgress?.(done, found.length)
@@ -379,9 +372,10 @@ export function createEbooks({
         results.push({ ok: false, name: path, error: 'storage' })
       }
       if (file) {
-        const same = (r: EbookRecord) => !gone.has(r.id) && r.size === file!.size && r.lastModified === file!.lastModified
+        const current = file
+        const same = (r: EbookRecord) => !gone.has(r.id) && r.size === current.size && r.lastModified === current.lastModified
         const atPath = byPath.get(path)
-        const moved = atPath && same(atPath) ? null : before.find((r) => same(r) && r.name === file!.name)
+        const moved = atPath && same(atPath) ? null : before.find((r) => same(r) && r.name === current.name)
         if (atPath && same(atPath)) {
           results.push(await again(atPath, entries))
         } else if (moved) {
@@ -400,13 +394,7 @@ export function createEbooks({
   }
 
   /**
-   * A known file a scan skips unread: one read by an older reading of the
-   * package document (`EPUB_READER_VERSION`) is read again from its copy, and
-   * a waiting one is matched again, so a fix to reading or matching reaches the
-   * files taken in before it on the next Scan. A linked file stays linked and an
-   * ignored (or replaced) one stays ignored: the record is the file's (its
-   * fingerprint), whatever its name or place; only a link whose entry left the
-   * Library waits again.
+   * A known file a scan skips unread: one read by an older reading of the package document (`EPUB_READER_VERSION`) is read again from its copy, and a waiting one is matched again, so a fix to reading or matching reaches the files taken in before it on the next Scan. A linked file stays linked and an ignored (or replaced) one stays ignored: the record is the file's (its fingerprint), whatever its name or place; only a link whose entry left the Library waits again.
    */
   async function again(record: EbookRecord, entries: readonly LibraryEntry[]): Promise<Added> {
     if (record.state === 'ignored') return { ok: true, record, duplicate: true }

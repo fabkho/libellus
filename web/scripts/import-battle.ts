@@ -1,11 +1,6 @@
 /**
- * Measures the import (issue #111) against a real Goodreads or Hardcover export on the
- * local stack: a fresh test member, the file through the same repository the
- * import screen uses (live Apple Books, OpenLibrary and the Catalogue), the
- * rows written through `import_books`, the same file again, and what ended up
- * in her Library. Prints counts only, never a title, so the output may go into
- * an issue; `--rows <file>` writes the per-row detail (titles included) to a
- * file of your choosing, which stays out of git.
+ * Measures the import (issue #111) against a real Goodreads or Hardcover export on the local stack: a fresh test member, the file through the same repository the import screen uses (live Apple Books, OpenLibrary and the Catalogue), the rows written through `import_books`, the same file again, and what ended up in her Library.
+ * Prints counts only, never a title, so the output may go into an issue; `--rows <file>` writes the per-row detail (titles included) to a file of your choosing, which stays out of git.
  *
  *   pnpm tsx scripts/import-battle.ts <export.csv> [--rows /tmp/rows.json] [--keep]
  *
@@ -13,9 +8,7 @@
  *   --rows <file>   per-row detail (picked edition vs. the file) as JSON
  *   --keep          keep the test member and her Books (default: removed by id)
  *
- * Only the local stack: the member is `import-battle-<run>-<random>@libellus.test`
- * and is removed by her id afterwards, with the Catalogue Books her import made
- * that nobody else holds.
+ * Only the local stack: the member is `import-battle-<run>-<random>@libellus.test` and is removed by her id afterwards, with the Catalogue Books her import made that nobody else holds.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -98,13 +91,13 @@ const rows: ImportRow[] = parsed.books.map((book, index) => ({
   addedOn: book.addedOn,
   // Every shelf kept, as the preview offers them.
   collections: book.shelves,
-  book: editions[index]!.book,
-  coverFrom: editions[index]!.coverFrom ?? null,
+  book: editions[index]?.book,
+  coverFrom: editions[index]?.coverFrom ?? null,
 }))
 const writeStart = performance.now()
-const written = await repository.write(rows, { onWritten: () => {} })
+const written = await repository.write(rows, { onWritten: () => { /* noop */ } })
 const writeSeconds = seconds(writeStart)
-const again = await repository.write(rows, { onWritten: () => {} })
+const again = await repository.write(rows, { onWritten: () => { /* noop */ } })
 
 const tally = (outcomes: RowOutcome[] | null) => {
   const counts: Record<string, number> = {}
@@ -160,7 +153,8 @@ type RowReport = Record<string, unknown>
 const perRow: RowReport[] = []
 const edition = { isbnInFile: 0, exact: 0, exactFromFile: 0, coverLent: 0, otherEditionSameWork: 0, byTitle: 0, byTitleSameIsbn: 0, fromFile: 0, unsure: 0, pagesWithin10: 0, pagesKnown: 0 }
 parsed.books.forEach((book: ImportBook, index) => {
-  const found = editions[index]!
+  const found = editions[index]
+  if (!found) throw new Error('missing edition')
   const picked = found.book
   if (book.isbn13) edition.isbnInFile++
   if (!found.via && book.isbn13 && digits(picked.isbn13) === book.isbn13) edition.exactFromFile++
@@ -190,7 +184,7 @@ parsed.books.forEach((book: ImportBook, index) => {
 
 const shelves = countByStatus(parsed.books)
 const report = {
-  file: file.split('/').pop()!.replace(/[^a-z0-9._-]/gi, '_'),
+  file: file.split('/').pop()?.replace(/[^a-z0-9._-]/gi, '_'),
   rowsRead: parsed.books.length + parsed.skipped.length,
   books: parsed.books.length,
   skipped: parsed.skipped.length,

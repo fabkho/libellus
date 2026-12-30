@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// Update progress (issues #39, #68; design round #65, direction D): opened by
-// Update on Home's card and Update progress on the book page. Save sits in the
-// title row. The Book; the number wheel between − and + (drag or flick it, tap
-// its centre to type; components/progress/Wheel.vue); under it "of 608 ✎", the
-// page count that counts, which turns the same wheel into the member's own total
-// (issue #60: an ebook's pages follow the font size) until Done hands back, with
-// how far the wheel has moved ("+24") and Pages | Percent when the Book has a page
-// count. A Book without one counts in percent, with "Count in pages" to give it
-// one. Last, how the read ends: a group of two rows — Finish (lit, the Finish sheet) and DNF
-// (outline, the DNF sheet), the book page carrying neither — and under it, Today only, a quiet
-// destructive Stop reading action (a confirm first; it removes the read and its progress through
-// `delete_session`, saving nothing first). Finish and DNF save the progress first; a refusal stays
-// in the sheet and Save tries again.
-//
-// Progress on an earlier day (plan docs/plans/backdated-progress.md §3): "Today · Yesterday · Pick a day…" under the
-// Book switch the sheet to a day she forgot to update (`reading.progressDay`). The title names the day, "Between
-// Fri · p. 170 and Sun · p. 188" takes the place of Last time (the range the wheel may move in), the wheel opens on
-// where the day ended (or where the day before did) and runs only inside that range, "+8" counts from the day's
-// start, and a quiet line says what else changes. The total, Finish / DNF and Stop reading are Today's: they end or remove the read today.
-// A day that has an entry can be removed here, behind a confirm. A polite status says the day and its range, because
-// a changed dialog title is not read again.
+// Update progress (#39, #68; direction D; backdated day in docs/plans/backdated-progress.md §3, docs/parity.md):
+// wheel for page/percent, "of N ✎" own total, Finish/DNF (book page carries neither) and Today's confirm-first
+// Stop reading (`delete_session`, saves nothing). The day switch limits the wheel; Finish/DNF save first; retry here.
 import { PAGE_CEILING, pageCountOf, progressOf, progressValueOf, type ProgressMode } from '~/data/progress'
 import { amountOf, effectOf, unitOf, valueIn, type DayContext } from '~/data/progressDays'
 import { dayRangeOf, offersDays } from '~/data/progressDayView'
@@ -275,16 +257,32 @@ watch(
       />
 
       <!-- What she read last time, over the wheel; on an earlier day, the range the wheel may move in. -->
-      <p v-if="range" class="figures grid min-h-(--size-touch) content-center py-xs text-meta text-ink-faint" data-testid="progress.range">
+      <p
+        v-if="range"
+        class="figures grid min-h-(--size-touch) content-center py-xs text-meta text-ink-faint"
+        data-testid="progress.range"
+      >
         <span><span class="eyebrow mr-sm">{{ range.label }}</span>{{ range.line }}</span>
       </p>
-      <p v-else-if="!editingTotal && !earlier && lastTime" class="figures flex min-h-(--size-touch) items-center truncate text-meta text-ink-faint" data-testid="progress.lastTime">
+      <p
+        v-else-if="!editingTotal && !earlier && lastTime"
+        class="figures flex min-h-(--size-touch) items-center truncate text-meta text-ink-faint"
+        data-testid="progress.lastTime"
+      >
         <span class="eyebrow mr-sm">{{ t('book.progress.lastTime') }}</span>{{ t('book.progress.lastTimeLine', { day: dayWords(lastTime.day), amount: amountWords(lastTime.amount) }) }}
       </p>
 
       <!-- The total wheel says what it is for, and the way back to the edition's. -->
-      <div v-if="editingTotal" class="flex min-h-(--size-touch) items-center justify-between gap-ms">
-        <p class="eyebrow text-accent-ink" data-testid="progress.totalTitle">{{ t('book.progress.totalTitle') }}</p>
+      <div
+        v-if="editingTotal"
+        class="flex min-h-(--size-touch) items-center justify-between gap-ms"
+      >
+        <p
+          class="eyebrow text-accent-ink"
+          data-testid="progress.totalTitle"
+        >
+          {{ t('book.progress.totalTitle') }}
+        </p>
         <UiButton
           v-if="reading.progressTotal !== null"
           tone="plain"
@@ -310,7 +308,10 @@ watch(
           @pointercancel="minus.stop"
           @click="minus.once"
         >
-          <span class="minus" aria-hidden="true" />
+          <span
+            class="minus"
+            aria-hidden="true"
+          />
         </button>
         <div class="min-w-0 flex-1">
           <ProgressWheel
@@ -345,12 +346,18 @@ watch(
           @pointercancel="plus.stop"
           @click="plus.once"
         >
-          <UiIcon name="plus" :size="18" />
+          <UiIcon
+            name="plus"
+            :size="18"
+          />
         </button>
       </div>
 
       <!-- Under the wheel: of how many (the way to her own total), what this adds, and the unit. -->
-      <div v-if="!editingTotal" class="mt-xs flex min-h-(--size-touch) items-center justify-between gap-sm">
+      <div
+        v-if="!editingTotal"
+        class="mt-xs flex min-h-(--size-touch) items-center justify-between gap-sm"
+      >
         <span class="flex min-w-0 items-center gap-sm">
           <button
             v-if="!earlier && !inPercent"
@@ -361,7 +368,11 @@ watch(
             data-testid="progress.total"
             @click="reading.editProgressTotal()"
           >
-            {{ t('book.progress.totalOf', { count: n(pageCount ?? 0) }) }}<UiIcon name="pencil" :size="12" class="ml-xs inline text-ink-faint" />
+            {{ t('book.progress.totalOf', { count: n(pageCount ?? 0) }) }}<UiIcon
+              name="pencil"
+              :size="12"
+              class="ml-xs inline text-ink-faint"
+            />
           </button>
           <button
             v-else-if="!earlier && !pageCount"
@@ -382,7 +393,12 @@ watch(
             {{ delta }}
           </span>
         </span>
-        <div v-if="pageCount" role="group" :aria-label="t('book.progress.modeLabel')" class="flex shrink-0 gap-xs">
+        <div
+          v-if="pageCount"
+          role="group"
+          :aria-label="t('book.progress.modeLabel')"
+          class="flex shrink-0 gap-xs"
+        >
           <button
             v-for="mode in MODES"
             :key="mode"
@@ -398,17 +414,30 @@ watch(
           </button>
         </div>
       </div>
-      <p v-else class="mt-xs min-h-(--size-touch) px-md text-center text-caption text-ink-faint" data-testid="progress.totalHint">
+      <p
+        v-else
+        class="mt-xs min-h-(--size-touch) px-md text-center text-caption text-ink-faint"
+        data-testid="progress.totalHint"
+      >
         {{ t('book.progress.totalHint') }}
       </p>
 
       <!-- How the read ends, both behind a save of where she is: Finish (the Finish sheet, lit) and
            under it DNF (the DNF sheet, outline). One group of two rows, their buttons one width. -->
-      <div v-if="!editingTotal && !earlier" class="mt-sm grid grid-cols-[1fr_auto] overflow-hidden rounded-md bg-fill edge-faint">
-        <div class="end col-span-2 grid grid-cols-subgrid items-center gap-ms px-inset py-ms" data-testid="progress.finishRow">
+      <div
+        v-if="!editingTotal && !earlier"
+        class="mt-sm grid grid-cols-[1fr_auto] overflow-hidden rounded-md bg-fill edge-faint"
+      >
+        <div
+          class="end col-span-2 grid grid-cols-subgrid items-center gap-ms px-inset py-ms"
+          data-testid="progress.finishRow"
+        >
           <span class="flex min-w-0 flex-col gap-xxs">
             <span class="text-body">{{ t('book.progress.finishedIt') }}</span>
-            <span class="text-caption text-ink-faint" data-testid="progress.finishHint">
+            <span
+              class="text-caption text-ink-faint"
+              data-testid="progress.finishHint"
+            >
               {{ reading.progressAtEnd ? t('book.progress.reached') : t('book.progress.finishHint') }}
             </span>
           </span>
@@ -419,23 +448,45 @@ watch(
             data-testid="progress.finish"
             @click="reading.finishFromProgress()"
           >
-            <UiIcon name="check" :size="14" bold />{{ t('book.finish') }}
+            <UiIcon
+              name="check"
+              :size="14"
+              bold
+            />{{ t('book.finish') }}
           </UiButton>
         </div>
-        <div class="end col-span-2 grid grid-cols-subgrid items-center gap-ms px-inset py-ms" data-testid="progress.abandonRow">
+        <div
+          class="end col-span-2 grid grid-cols-subgrid items-center gap-ms px-inset py-ms"
+          data-testid="progress.abandonRow"
+        >
           <span class="flex min-w-0 flex-col gap-xxs">
             <span class="text-body">{{ t('book.progress.notFinishing') }}</span>
-            <span class="text-caption text-ink-faint" data-testid="progress.abandonHint">{{ t('book.progress.abandonHint') }}</span>
+            <span
+              class="text-caption text-ink-faint"
+              data-testid="progress.abandonHint"
+            >{{ t('book.progress.abandonHint') }}</span>
           </span>
-          <UiButton tone="secondary" size="sm" :disabled="reading.progressBusy" data-testid="progress.abandon" @click="reading.abandonFromProgress()">
-            <UiIcon name="slash" :size="14" />{{ t('book.abandon') }}
+          <UiButton
+            tone="secondary"
+            size="sm"
+            :disabled="reading.progressBusy"
+            data-testid="progress.abandon"
+            @click="reading.abandonFromProgress()"
+          >
+            <UiIcon
+              name="slash"
+              :size="14"
+            />{{ t('book.abandon') }}
           </UiButton>
         </div>
       </div>
 
       <!-- Stop reading (Today only), outside the group: quiet destructive text with the stop icon and a 44 pt
            target. It asks first (UiConfirm) and removes the read and its progress without saving the wheel. -->
-      <div v-if="!editingTotal && !earlier" class="mt-xs flex justify-center">
+      <div
+        v-if="!editingTotal && !earlier"
+        class="mt-xs flex justify-center"
+      >
         <button
           type="button"
           class="stop-action inline-flex min-h-(--size-touch) items-center justify-center gap-xs rounded-pill px-ms text-body font-medium text-error disabled:opacity-50"
@@ -456,33 +507,67 @@ watch(
               class="shrink-0"
               style="stroke-width: var(--stroke-icon)"
             >
-              <circle cx="12" cy="12" r="8" />
+              <circle
+                cx="12"
+                cy="12"
+                r="8"
+              />
               <path d="M9 9l6 6" />
               <path d="M15 9l-6 6" />
             </svg>
             {{ t('book.progress.stopAction') }}
           </template>
           <template v-else>
-            <UiIcon name="offline" :size="14" />{{ t('common.offline') }}
+            <UiIcon
+              name="offline"
+              :size="14"
+            />{{ t('common.offline') }}
           </template>
         </button>
       </div>
       <!-- What saving does beyond the day: the polite live region stays, its line comes and goes. -->
-      <div role="status" aria-live="polite" data-testid="progress.effect">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="progress.effect"
+      >
         <UiReveal :show="Boolean(effect)">
-          <p class="px-xs pt-xs text-caption text-ink-faint">{{ effect }}</p>
+          <p class="px-xs pt-xs text-caption text-ink-faint">
+            {{ effect }}
+          </p>
         </UiReveal>
       </div>
       <!-- The day's own words and range, said once when it changes: a changed dialog title is not read again. -->
-      <p class="sr-only" role="status" aria-live="polite" data-testid="progress.announce">{{ range?.status }}</p>
+      <p
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+        data-testid="progress.announce"
+      >
+        {{ range?.status }}
+      </p>
 
-      <div v-if="earlier && hasEntry" class="mt-md">
-        <UiButton block tone="danger" :disabled="reading.progressBusy" data-testid="progress.remove" @click="askRemove">
+      <div
+        v-if="earlier && hasEntry"
+        class="mt-md"
+      >
+        <UiButton
+          block
+          tone="danger"
+          :disabled="reading.progressBusy"
+          data-testid="progress.remove"
+          @click="askRemove"
+        >
           {{ t('book.progress.dayRemove') }}
         </UiButton>
       </div>
 
-      <p v-if="reading.progressError && !confirming && !stopConfirming" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="progress.failure">
+      <p
+        v-if="reading.progressError && !confirming && !stopConfirming"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="progress.failure"
+      >
         {{ t(`library.error.${reading.progressError}`) }}
       </p>
       <div class="h-sm" />

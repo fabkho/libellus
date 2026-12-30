@@ -60,8 +60,10 @@ const PATH = /^\/c\/([0-9a-f]{32})\/([1-9][0-9]{1,3})$/
 export function parseOwnCoverPath(pathname: string): { key: string; width: number } | null {
   const match = PATH.exec(pathname)
   if (!match) return null
+  const key = match[1]
+  if (!key) return null
   const width = Number(match[2])
-  return isOwnCoverWidth(width) ? { key: match[1]!, width } : null
+  return isOwnCoverWidth(width) ? { key, width } : null
 }
 
 /**

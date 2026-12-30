@@ -1,26 +1,9 @@
 /**
- * Serves the static build (`pnpm generate`, `.output/public`) to a device that
- * cannot be driven by Playwright: the iOS Simulator's Safari (docs/TESTING.md,
- * barcode scanner). Not part of CI.
- *
- *   pnpm tsx e2e/ios/scan-harness.ts --port 3102
- *
- * It signs a fresh test member up on the local stack and plants her session in
- * the page's localStorage (the Simulator has no way to type a mailed code), then
- * serves the app as it is built. The page is the real app; only two things are
- * added to the HTML, a script that
- *  - in mode `still`, stands in for the camera, which the Simulator does not have:
- *    `getUserMedia` answers with a canvas stream that shows a picture of a book's
- *    barcode (tests/fixtures/barcode), so the real <video>, the real WebAssembly
- *    decoder, the real loop and the real lookup run on frames. Mode `real`
- *    leaves the browser's own `getUserMedia` alone (the Simulator has no camera: it
- *    never answers, so the view stays on "Allow the camera");
- *  - reports what the page does to `/__log` (printed here), and, with
- *    `?auto=scan`, opens the search and taps the camera button once the app is up.
- * The mode is chosen in the address, `?mode=still|real|none|denied` (`none` and `denied`
- * make `getUserMedia` fail the way a phone without a camera, or one where the member said
- * no, does): the app is served from the service worker's copy after the first load, so the
- * server cannot decide it.
+ * Serves static build (`pnpm generate`, `.output/public`) to a device Playwright cannot drive: iOS
+ * Simulator Safari (docs/TESTING.md barcode scanner); not CI. Run `pnpm tsx e2e/ios/scan-harness.ts --port 3102`.
+ * Signs a fresh test member on local stack and plants session in localStorage (Simulator can't type mailed code), then serves the real built app. Only HTML additions:
+ * - a script: mode `still` stands in for missing camera (`getUserMedia` canvas stream showing `tests/fixtures/barcode` image, so real video/WASM decoder/loop/lookup run on frames; `real` leaves browser getUserMedia alone; `none`/`denied` fail like no camera/denied); reports actions to `/__log` (printed), and `?auto=scan` opens search + taps camera button once app up.
+ * Mode is chosen in `?mode=still|real|none|denied`: after first load service worker serves app, so server cannot decide it.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -28,6 +11,11 @@ import { extname, join, normalize } from 'node:path'
 import { parseArgs } from 'node:util'
 import { signUpMember } from '../../tests/support/member'
 import { memoryStorage } from '../../tests/support/stack'
+
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
 
 const { values: args } = parseArgs({
   options: {
@@ -49,7 +37,7 @@ if (!Object.keys(session).length) throw new Error('No session was stored: the cl
 console.log('member', member.email)
 
 const mode = 'still'
-const picture = readFileSync(args.picture!)
+const picture = readFileSync(defined(args.picture))
 
 const script = () => `
 (() => {
@@ -107,8 +95,8 @@ createServer((request, response) => {
     return void response.end('ok')
   }
   if (url.pathname === '/__picture.jpg') return void response.writeHead(200, { 'content-type': 'image/jpeg' }).end(picture)
-  let file = join(args.root!, normalize(url.pathname))
-  if (!existsSync(file) || statSync(file).isDirectory()) file = existsSync(join(file, 'index.html')) && statSync(file).isDirectory() ? join(file, 'index.html') : join(args.root!, 'index.html')
+  let file = join(defined(args.root), normalize(url.pathname))
+  if (!existsSync(file) || statSync(file).isDirectory()) file = existsSync(join(file, 'index.html')) && statSync(file).isDirectory() ? join(file, 'index.html') : join(defined(args.root), 'index.html')
   const type = TYPES[extname(file)] ?? 'application/octet-stream'
   let body: Buffer | string = readFileSync(file)
   if (type.startsWith('text/html')) body = body.toString().replace('<head>', `<head><script>${script()}</script>`)

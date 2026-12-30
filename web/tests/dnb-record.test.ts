@@ -12,7 +12,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/dnb/${name}.x
 describe('reading a record', () => {
   it('maps an ISBN hit: title, authors without the translator, ISBN-13, publisher, year, language, pages', () => {
     const [record] = parseDnb(fixture('isbn-bergman'))
-    const book = editionFromRecord(record!)
+    const book = editionFromRecord(must(record))
     expect(book).toMatchObject({
       title: 'Die Toten, die niemand vermisst: ein Fall für Sebastian Bergman ; Kriminalroman',
       authors: ['Michael Hjorth', 'Hans Rosenfeldt'],
@@ -27,8 +27,8 @@ describe('reading a record', () => {
 
   it('has no edition for a record without an ISBN-13, and none for a reading', () => {
     const [record] = parseDnb(fixture('isbn-bergman'))
-    expect(editionFromRecord({ ...record!, isbn13s: [] })).toBeNull()
-    expect(editionFromRecord({ ...record!, rawTitle: 'Der Schwarm : vollständige Lesung / Frank Schätzing' })).toBeNull()
+    expect(editionFromRecord({ ...must(record), isbn13s: [] })).toBeNull()
+    expect(editionFromRecord({ ...must(record), rawTitle: 'Der Schwarm : vollständige Lesung / Frank Schätzing' })).toBeNull()
   })
 
   it('answers nothing for an ISBN it does not know', () => {
@@ -82,3 +82,8 @@ describe('asking', () => {
     expect(editions.every((edition) => !edition || !/lesung|hörbuch/i.test(edition.title))).toBe(true)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

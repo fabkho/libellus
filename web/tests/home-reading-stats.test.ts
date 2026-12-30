@@ -33,11 +33,11 @@ it('reads the private goal and today’s exact pages together; does not queue go
 
   const entry = await library.addToLibrary(dayBook('Daily progress', 300), { status: 'reading', startedOn: today })
   expect(entry.error).toBeNull()
-  expect((await library.updateProgress(entry.data!.id, { page: 15 }, undefined, today)).error).toBeNull()
+  expect((await library.updateProgress(must(entry.data).id, { page: 15 }, undefined, today)).error).toBeNull()
   expect(await stats.today(today)).toEqual({ ...empty, pagesToday: 15, pagesThisWeek: 15, streakDays: 1, goalPages: 30 })
   const switched = await library.addToLibrary(dayBook('Mixed units', 300), { status: 'reading', startedOn: today })
   expect(switched.error).toBeNull()
-  const idOfSwitch = switched.data!.id
+  const idOfSwitch = must(switched.data).id
   expect((await library.updateProgress(idOfSwitch, { percent: 10 }, undefined, today)).error).toBeNull()
   expect((await library.updateProgress(idOfSwitch, { page: 30 }, undefined, today)).error).toBeNull()
   expect(await stats.today(today)).toEqual({ ...empty, pagesToday: 15, pagesThisWeek: 15, streakDays: 1, goalPages: 30 })
@@ -63,7 +63,7 @@ it('counts explicit day edits but not conversions, and restores credit when a pr
   const yesterday = addDays(today, -1)
   const entry = await library.addToLibrary(dayBook('Edited progress', 300), { status: 'reading', startedOn: yesterday })
   expect(entry.error).toBeNull()
-  const id = entry.data!.id
+  const id = must(entry.data).id
   const pages = async (day: string) => (await stats.today(day))?.pagesToday
 
   expect((await library.setProgressDay(id, yesterday, { percent: 5 })).error).toBeNull()
@@ -113,7 +113,7 @@ it('reports pages this calendar week and finished books this year alongside the 
 
   const entry = await library.addToLibrary(dayBook('Weekly progress', 300), { status: 'reading', startedOn: monday })
   expect(entry.error).toBeNull()
-  const readId = entry.data!.id
+  const readId = must(entry.data).id
   expect((await library.setProgressDay(readId, monday, { page: 10 })).error).toBeNull()
   if (today !== monday) expect((await library.setProgressDay(readId, today, { page: 25 })).error).toBeNull()
   const expectedDaily = today === monday ? 10 : 15
@@ -123,6 +123,11 @@ it('reports pages this calendar week and finished books this year alongside the 
 
   const finished = await library.addToLibrary(dayBook('Finished this year', 120), { status: 'reading', startedOn: today })
   expect(finished.error).toBeNull()
-  expect((await library.finish(finished.data!.id, { endedOn: today })).error).toBeNull()
+  expect((await library.finish(must(finished.data).id, { endedOn: today })).error).toBeNull()
   expect(await stats.today(today)).toMatchObject({ finishedToday: 1, booksThisYear: 1, goalYearlyBooks: 2 })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

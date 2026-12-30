@@ -16,14 +16,11 @@
  * Formats, as the platforms state them (checked 2026-10-28; the stricter of the platform's rule and the safe
  * subset the app is sure of):
  *
- *   instagram  1-30 of a-z 0-9 . _ ; no leading, trailing or doubled dot  -> instagram.com/<handle>/
- *   tiktok     2-24 of a-z 0-9 . _ ; no trailing dot                      -> tiktok.com/@<handle>
- *   youtube    `@handle`, 3-30 of a-z 0-9 . _ - , or a channel id `UC` + 22 of A-Za-z0-9_-
- *                                                                          -> youtube.com/@<handle> | /channel/<id>
- *   goodreads  the number in goodreads.com/user/show/<id>, 1-12 digits     -> goodreads.com/user/show/<id>
- *   reado      2-30 of A-Za-z0-9 . _ ; as typed                           -> reado.app/en/profile/<handle>
- *              (Reado's own username rules are not published; its public profile pages live under
- *              reado.app/<locale>/profile/<name>, `en` is the one seen in its sitemap and search results)
+ *   instagram  1-30 of a-z 0-9 . _ ; no leading/trailing/doubled dot  -> instagram.com/<handle>/
+ *   tiktok     2-24 of a-z 0-9 . _ ; no trailing dot                 -> tiktok.com/@<handle>
+ *   youtube    `@handle` 3-30 of a-z 0-9 . _ -, or channel id `UC` + 22 of A-Za-z0-9_- -> youtube.com/@<handle> | /channel/<id>
+ *   goodreads  number in goodreads.com/user/show/<id>, 1-12 digits   -> goodreads.com/user/show/<id>
+ *   reado      2-30 of A-Za-z0-9 . _ ; as typed -> reado.app/en/profile/<handle> (Reado rules unpublished; public pages live under reado.app/<locale>/profile/<name>, `en` seen in sitemap/search)
  *
  * Instagram, TikTok and YouTube ignore case, so their handles are stored lower-case. The letters are checked
  * as typed, in ASCII, before any case folding, so a look-alike (the Kelvin sign, a Cyrillic а) is refused and
@@ -109,7 +106,7 @@ export const SOCIAL_PLATFORMS: readonly SocialPlatformSpec[] = [
     },
     // /en/profile/<name>, /de/profile/<name>, or /profile/<name>.
     fromPath: (segments) => {
-      const rest = segments.length >= 3 && /^[a-z]{2}$/i.test(segments[0]!) ? segments.slice(1) : segments
+      const rest = segments.length >= 3 && /^[a-z]{2}$/i.test(segments[0] ?? '') ? segments.slice(1) : segments
       const [first, second] = rest
       if (first !== 'profile' || !second) return null
       return READO.test(second) ? second : null
@@ -195,7 +192,9 @@ export function isLinkVisibility(value: unknown): value is LinkVisibility {
 }
 
 export function socialPlatform(id: SocialPlatform): SocialPlatformSpec {
-  return SPEC.get(id)!
+  const spec = SPEC.get(id)
+  if (!spec) throw new Error(`Unknown social platform: ${id}`)
+  return spec
 }
 
 /** Whitespace the field trims, as the database does (space, tab, CR, LF). */

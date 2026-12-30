@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// What stands under the Book in front of "You both read" (poster and reel alike): two glass pills, hers (her avatar
-// and her rating) and yours, then the Book's title and author. A pill is absent when its rating is: hers where she
-// shows no ratings (`hers.rating` null), yours where you gave none. Pills are drawn here by Libellus from its own
-// `BothRead`, never by Regal: the reel's `#tooltip` slot places this under the front Book, the poster puts it under
-// its own. Always the same height (see the template). Drawing only; the section hands in the item, her card and her name. `link`: the title and author are a
-// link to the Book's page (the still, which has no events of its own, and where the caption is what a tap can reach).
+// What stands under the Book in front of "You both read" (poster and reel alike): two glass pills, hers (avatar and rating) and yours, then title and author; a pill is absent when its rating is (hers when `hers.rating` is null, yours when none given). Drawn by Libellus from its own `BothRead`, never Regal; the reel's `#tooltip` slot places it under the front Book, the poster under its own; always the same height. Drawing only; `link` makes title and author a link to the Book (the still's only tap target).
 import type { BothRead, MemberCard } from '~/data/socialShapes'
 import { useAvatarStore } from '~/stores/avatar'
 import { useSessionStore } from '~/stores/session'
@@ -30,24 +25,78 @@ onMounted(() => void avatar.load())
   <!-- A fixed height (main.css, `--both-read-caption-height`): the pills' row is there for every Book (empty without a
        rating), room for the title on two lines (a longer one is cut with …) and the author on one, the text from the
        top of it, so the card under it never changes size as the Books come and go. -->
-  <div class="flex h-(--both-read-caption-height) flex-col items-center gap-sm overflow-hidden text-center" data-testid="member.bothRead.caption">
+  <div
+    class="flex h-(--both-read-caption-height) flex-col items-center gap-sm overflow-hidden text-center"
+    data-testid="member.bothRead.caption"
+  >
     <div class="flex h-(--both-read-pills-height) shrink-0 items-center justify-center gap-xl">
       <template v-if="item.hers.rating || item.mine.rating">
-        <span v-if="item.hers.rating && card" class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint" role="img" :aria-label="hers" data-testid="member.bothRead.hers">
-          <FriendsAvatar :card="card" aria-hidden="true" />
-          <UiIcon name="star" :size="16" class="text-accent" aria-hidden="true" />
-          <span class="figures text-subhead" aria-hidden="true">{{ ratingText(item.hers.rating) }}</span>
+        <span
+          v-if="item.hers.rating && card"
+          class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint"
+          role="img"
+          :aria-label="hers"
+          data-testid="member.bothRead.hers"
+        >
+          <FriendsAvatar
+            :card="card"
+            aria-hidden="true"
+          />
+          <UiIcon
+            name="star"
+            :size="16"
+            class="text-accent"
+            aria-hidden="true"
+          />
+          <span
+            class="figures text-subhead"
+            aria-hidden="true"
+          >{{ ratingText(item.hers.rating) }}</span>
         </span>
-        <span v-if="item.mine.rating" class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint" role="img" :aria-label="mine" data-testid="member.bothRead.mine">
-          <UiAvatar :initials="myInitials" :photo="avatar.small" aria-hidden="true" />
-          <UiIcon name="star" :size="16" class="text-accent" aria-hidden="true" />
-          <span class="figures text-subhead" aria-hidden="true">{{ ratingText(item.mine.rating) }}</span>
+        <span
+          v-if="item.mine.rating"
+          class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint"
+          role="img"
+          :aria-label="mine"
+          data-testid="member.bothRead.mine"
+        >
+          <UiAvatar
+            :initials="myInitials"
+            :photo="avatar.small"
+            aria-hidden="true"
+          />
+          <UiIcon
+            name="star"
+            :size="16"
+            class="text-accent"
+            aria-hidden="true"
+          />
+          <span
+            class="figures text-subhead"
+            aria-hidden="true"
+          >{{ ratingText(item.mine.rating) }}</span>
         </span>
       </template>
     </div>
-    <component :is="to ? BookLink : 'div'" :to="to ?? undefined" :flight="false" class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen" :class="to && 'pointer-events-auto'">
-      <p class="book-title line-clamp-2 text-headline text-balance" data-testid="member.bothRead.title">{{ shown.title }}</p>
-      <p v-if="shown.authors.length" class="truncate text-subhead text-ink-muted">{{ shown.authors.join(', ') }}</p>
+    <component
+      :is="to ? BookLink : 'div'"
+      :to="to ?? undefined"
+      :flight="false"
+      class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen"
+      :class="to && 'pointer-events-auto'"
+    >
+      <p
+        class="book-title line-clamp-2 text-headline text-balance"
+        data-testid="member.bothRead.title"
+      >
+        {{ shown.title }}
+      </p>
+      <p
+        v-if="shown.authors.length"
+        class="truncate text-subhead text-ink-muted"
+      >
+        {{ shown.authors.join(', ') }}
+      </p>
     </component>
   </div>
 </template>

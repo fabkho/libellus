@@ -108,12 +108,8 @@ type CentralEntry = { name: string; originalSize: number; compressedSize: number
  * declared size against the DEFLATE compression bound even for entries the filter skips, so a header that lies about its size
  * would be refused as invalid before the import's limits could see it; the limits need those declared sizes raw.
  *
- * A zip64 extra field (0x0001) is read whenever one of an entry's 32-bit fields is the sentinel (0xFFFFFFFF, or 0xFFFF for the
- * disk): its values come in the spec's order — uncompressed size, compressed size, local header offset, disk start — and only
- * the sentinels' own. The Dec 2026 export carries such an extra on every entry while its end record stays ordinary; a full
- * zip64 archive (a zip64 end record and its locator) reads the same. An archive split over disks, a sentinel without the value
- * behind it, an encrypted entry, a method other than store or deflate, and an offset out of the file are all refused: the
- * caller tells them as `unreadable`.
+ * A zip64 extra field (0x0001) is read whenever an entry's 32-bit field is the sentinel (0xFFFFFFFF, or 0xFFFF for disk): its values come in spec order — uncompressed size, compressed size, local header offset, disk start — and only for sentinels. The Dec 2026 export carries one on every entry while its end record stays ordinary; a full zip64 archive (end record and locator) reads the same.
+ * Split disks, a sentinel without its value, an encrypted entry, a method other than store or deflate, and an offset out of the file are refused: the caller tells them as `unreadable`.
  */
 function centralDirectory(bytes: Uint8Array): CentralEntry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -198,13 +194,7 @@ function centralDirectory(bytes: Uint8Array): CentralEntry[] {
 }
 
 /**
- * The entries named, inflated one at a time into buffers of their declared sizes (the limits checked them already):
- * an entry that really holds more is refused (`unreadable`) the moment it passes its declared size, one that holds
- * less just ends short (measured, tests/import-hardcover-zip.test.ts) — so memory never exceeds the declared sizes
- * either way. Each entry is taken at the local header its central record points at: the header must carry the same
- * name, and only its name and extra field are skipped before the data. Store copies are bounded by the declared
- * size the same way; deflate runs through `DecompressionStream` ('deflate-raw'), which the platforms keep off the
- * main thread, and never into a buffer a header could lie about.
+ * The entries named, inflated one at a time into buffers of their declared sizes (the limits checked them already): an entry holding more is refused (`unreadable`) the moment it passes its declared size, one holding less just ends short (measured, tests/import-hardcover-zip.test.ts), so memory never exceeds the declared sizes either way. Each entry is taken at the local header its central record points at: the header must carry the same name, and only its name and extra field are skipped before the data. Store copies are bounded by the declared size the same way; deflate runs through `DecompressionStream` ('deflate-raw'), off the main thread, and never into a buffer a header could lie about.
  */
 async function extract(bytes: Uint8Array, entries: readonly CentralEntry[], names: readonly string[]): Promise<Record<string, Uint8Array>> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -322,20 +312,25 @@ export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExpo
     )
   }
   const files = await read(NEEDED)
+  const rowsOf = (source: Record<string, Rec[]>, file: string): Rec[] => {
+    const rows = source[file]
+    if (!rows) throw new HardcoverZipError('zipMissing', [`${file}.json`])
+    return rows
+  }
 
   // 4. Only when a book has no contributors cached, the credits behind them (the manifest's own total still bounds the two).
   const exp: HardcoverExport = {
     manifest: { userId: whole(manifest.user_id) },
-    userBooks: files.user_books!,
-    userBookReads: files.user_book_reads!,
-    books: files.books!,
-    editions: files.editions!,
-    lists: files.lists!,
-    listBooks: files.list_books!,
-    bookSeries: files.book_series!,
-    series: files.series!,
-    publishers: files.publishers!,
-    languages: files.languages!,
+    userBooks: rowsOf(files, 'user_books'),
+    userBookReads: rowsOf(files, 'user_book_reads'),
+    books: rowsOf(files, 'books'),
+    editions: rowsOf(files, 'editions'),
+    lists: rowsOf(files, 'lists'),
+    listBooks: rowsOf(files, 'list_books'),
+    bookSeries: rowsOf(files, 'book_series'),
+    series: rowsOf(files, 'series'),
+    publishers: rowsOf(files, 'publishers'),
+    languages: rowsOf(files, 'languages'),
     contributions: [],
     authors: [],
   }
@@ -343,8 +338,8 @@ export async function readHardcoverZip(bytes: Uint8Array): Promise<HardcoverExpo
   if (fallback.length === FALLBACK.length && needsCredits(exp)) {
     check([...NEEDED, ...FALLBACK])
     const more = await read(FALLBACK)
-    exp.contributions = more.contributions!
-    exp.authors = more.authors!
+    exp.contributions = rowsOf(more, 'contributions')
+    exp.authors = rowsOf(more, 'authors')
   }
   return exp
 }
@@ -460,7 +455,10 @@ function needsCredits(exp: HardcoverExport): boolean {
 
 /** The export's records indexed for the mapping. */
 function indexOf(exp: HardcoverExport) {
-  const byId = (rows: Rec[]) => new Map(rows.flatMap((rec) => (whole(rec.id) === null ? [] : [[whole(rec.id)!, rec] as const])))
+  const byId = (rows: Rec[]) => new Map(rows.flatMap((rec) => {
+    const id = whole(rec.id)
+    return id === null ? [] : [[id, rec] as const]
+  }))
   const group = (rows: Rec[], key: string) => {
     const map = new Map<number, Rec[]>()
     for (const rec of rows) {
@@ -522,16 +520,18 @@ function seriesOf(index: Index, bookId: number): string | null {
   const links = index.seriesOf.get(bookId) ?? []
   const link = links.find((one) => one.featured === true) ?? links[0]
   const series = link ? index.series.get(whole(link.series_id) ?? -1) : null
-  return series ? seriesWithPosition(text(series.name), decimal(link!.position)) : null
+  if (!link || !series) return null
+  return seriesWithPosition(text(series.name), decimal(link.position))
 }
 
 /** The edition of a row: the first candidate that is an edition of this book. */
 function pickEdition(index: Index, bookId: number, candidates: readonly (number | null)[]): Edition | null {
   for (const id of candidates) {
-    const rec = id === null ? undefined : index.editions.get(id)
+    if (id === null) continue
+    const rec = index.editions.get(id)
     // An edition keyed to no book cannot be confirmed as this row's: a malformed export record must not attach its
     // ISBN, pages or language to the wrong book before the lookup runs.
-    if (rec && whole(rec.book_id) === bookId) return { rec, id: id! }
+    if (rec && whole(rec.book_id) === bookId) return { rec, id }
   }
   return null
 }
@@ -583,10 +583,14 @@ function readLists(exp: HardcoverExport, owner: number | null, today: string): L
       const rank = (one: { entry: Rec; index: number }) => whole(one.entry.position) ?? Number.POSITIVE_INFINITY
       const added = (one: { entry: Rec }) => text(one.entry.date_added)
       entries.sort((a, b) => (rank(a) === rank(b) ? added(a).localeCompare(added(b)) || a.index - b.index : rank(a) < rank(b) ? -1 : 1))
-      ranked.set(name, [...(ranked.get(name) ?? []), ...entries.map(({ entry }) => whole(entry.book_id)!)])
+      ranked.set(name, [...(ranked.get(name) ?? []), ...entries.flatMap(({ entry }) => {
+        const bookId = whole(entry.book_id)
+        return bookId === null ? [] : [bookId]
+      })])
     }
     for (const { entry } of entries) {
-      const book = whole(entry.book_id)!
+      const book = whole(entry.book_id)
+      if (book === null) continue
       const on = byBook.get(book) ?? []
       if (!on.includes(name)) byBook.set(book, [...on, name])
       const day = importDay(text(entry.date_added), today)
@@ -778,8 +782,9 @@ function mapEntry(index: Index, lists: Lists, entry: Rec, number: number, today:
   } else if (shelf === 'Currently Reading' || shelf === 'Paused') {
     status = 'reading'
     if (shelf === 'Paused') problems.push({ code: 'paused' })
-    session = { startedOn: open?.startedOn ?? addedOn ?? today, endedOn: null, outcome: null, rating: null, review: null, progress: progress(open) }
-    earlierReads = pastReads(reads.filter((read) => read !== open && read.finished && (!read.endedOn || read.endedOn <= session!.startedOn!)))
+    const startedOn = open?.startedOn ?? addedOn ?? today
+    session = { startedOn, endedOn: null, outcome: null, rating: null, review: null, progress: progress(open) }
+    earlierReads = pastReads(reads.filter((read) => read !== open && read.finished && (!read.endedOn || read.endedOn <= startedOn)))
     if (rating !== null || review) problems.push({ code: 'notFinishedRating' })
   } else {
     status = 'want_to_read'

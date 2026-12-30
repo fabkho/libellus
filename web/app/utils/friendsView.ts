@@ -4,18 +4,14 @@ import { feedBatchKey, feedVerbKey } from './feedView'
 
 /**
  * What Home's "Your friends" decides before it draws (social v1, U8): which finished Book gets the
- * card, and what is left for the list, one row per member. Pure, so the tests pin it and a native
- * port copies it. The input is the feed store's loaded entries, newest first.
+ * card, and what is left for the list, one row per member. Pure, tests pin it and a native port
+ * copies it. Input is the feed store's loaded entries, newest first.
  *
- * - The card is the newest `finished` or `reviewed` entry that is a row of its own (not folded into
- *   a batch of three or more), at most `CARD_DAYS` old. None: no card.
- * - The card's finish leaves the list, and so does the same member's other finish or review of the
- *   same Book (a review is written after the finish: both are one fact to the reader). Her other
- *   activity still makes her row. What is left is batched again (`feedDays`), since a batch that
- *   lost a member of its three may be none any more.
- * - The list groups the rows by member, ordered by each member's newest row; a row holds at most
- *   `FRIENDS_PHRASES` of her newest events (two single entries of one verb are one phrase with both titles), the day is her newest event's, the covers are those of
- *   the Books her phrases name (at most `FRIENDS_COVERS`). At most `FRIENDS_MEMBERS` rows.
+ * Card: newest `finished`/`reviewed` row of its own (not in a batch of 3+), at most `CARD_DAYS` old,
+ * else none; its finish and same member's other finish/review of same Book leave the list, her other
+ * activity stays, leftovers re-batched (`feedDays`). List: rows grouped by member in newest-row order;
+ * each has at most `FRIENDS_PHRASES` newest events (two single entries of one verb merge), newest day,
+ * covers from named phrases (max `FRIENDS_COVERS`); at most `FRIENDS_MEMBERS` rows.
  */
 
 /** The days back a finish is still "this week's". */

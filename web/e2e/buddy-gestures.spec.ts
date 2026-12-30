@@ -3,19 +3,13 @@ import { expect, test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { BUDDY_EMOJI } from '../app/data/buddyReads'
 import { buddyOf, follows, joinRead, startRead } from '../tests/support/buddy'
-import type { TestMember } from '../tests/support/member'
 import { sql } from '../tests/support/stack'
 import { longPress, seedVoice, watchBucket } from './buddyVoice'
 import { expectAccessible, goto, signedIn, untilStill } from './support'
 
 /**
- * The message gestures of a buddy read thread, in the real thread and on a phone (WebKit, a touch screen, Reduce Motion on), as Trappist's chat has them:
- * a **double tap** on another member's message puts ❤️ on it and the next takes it back (a double click does the same with a mouse); a **long press** (and a
- * right click, and the bubble's own React button, which is the single-tap way) opens the bar with the six reactions, one reaction a member and message (a
- * new one replaces hers, the same one again removes it); **Reply** from the bar and a **swipe** to the right answer a message, the quote stands over the
- * answer and a tap on it jumps to the original. All of it on a text message and on a voice message (a double tap on its card likes and does not play; on its
- * play button, where the first tap plays, the second inside the window likes and silences it). The reactions are the database's (one row a member and
- * message), the second member sees them live.
+ * The message gestures of a buddy read thread, in the real thread and on a phone (WebKit, a touch screen, Reduce Motion on): a **double tap** on another member's message puts ❤️ on it and the next takes it back (a double click does the same with a mouse); a **long press** (and a right click, and the bubble's own React button, the single-tap way) opens the bar with the six reactions, one per member and message (a new one replaces hers, the same one again removes it); **Reply** from the bar and a **swipe** to the right answer a message, with the quote over the answer and a tap on it jumping to the original.
+ * All of it on a text message and on a voice message (a double tap on its card likes and does not play; on its play button, where the first tap plays, the second inside the window likes and silences it). The reactions are the database's (one row a member and message), the second member sees them live.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */
@@ -30,7 +24,8 @@ const reactionsOn = async (readId: string) =>
 
 /** Two quick taps of a finger on `target` (inside the 300 ms the base counts a double tap in). */
 async function doubleTap(page: Page, target: Locator) {
-  const box = (await target.boundingBox())!
+  const box = await target.boundingBox()
+  if (!box) throw new Error('no bounding box')
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   await page.touchscreen.tap(x, y)
@@ -39,7 +34,8 @@ async function doubleTap(page: Page, target: Locator) {
 
 /** A swipe to the right over `target`, as a touch: down, a few moves, up (the pointer events of one finger). */
 async function swipeRight(target: Locator, distance = 110) {
-  const box = (await target.boundingBox())!
+  const box = await target.boundingBox()
+  if (!box) throw new Error('no bounding box')
   const y = box.y + box.height / 2
   const x = box.x + 40
   const touch = { pointerType: 'touch', pointerId: 11, isPrimary: true, button: 0, bubbles: true }
@@ -56,10 +52,13 @@ async function pair(page: Page, browser: import('@playwright/test').Browser) {
   await Promise.all([ida, benMember].map((member, i) => sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, i ? 'Ben' : 'Ida'])))
   await follows(ida, benMember)
   const made = await startRead(ida, { title: 'The Gesture Flow', parts: 2, link: true })
-  await joinRead(benMember, made.linkToken!)
+  if (!made.linkToken) throw new Error('Fixture failed: no link token')
+  await joinRead(benMember, made.linkToken)
   for (const member of [ida, benMember]) expect((await buddyOf(member).setHand(made.id, 1)).error).toBeNull()
-  const [first] = (await buddyOf(ida).read(made.id)).data!.chapters
-  return { context, ben, ida, benMember, made, section: first!.id, thread: `/together/${made.id}/${first!.id}` }
+  const read = (await buddyOf(ida).read(made.id)).data
+  const [first] = read?.chapters ?? []
+  if (!first) throw new Error('Fixture failed: no chapter')
+  return { context, ben, ida, benMember, made, section: first.id, thread: `/together/${made.id}/${first.id}` }
 }
 
 test('double tap, long press, right click and the React button, Reply and a swipe work in the real thread, on a text and a voice message @full', { tag: '@full' }, async ({ page: ida, browser }) => {

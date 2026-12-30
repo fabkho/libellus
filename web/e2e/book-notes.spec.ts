@@ -36,8 +36,30 @@ async function members(browser: import('@playwright/test').Browser, ida: Page, o
   const rest = []
   for (const p of pages) rest.push(await signedIn(p))
   await named(idaMember, 'Ida')
-  await Promise.all(rest.map((m, i) => named(m, others[i]!)))
+  await Promise.all(rest.map((m, i) => {
+    const name = others[i]
+    if (name === undefined) throw new Error('Fixture failed: no name')
+    return named(m, name)
+  }))
   return { context: { close: () => Promise.all(contexts.map((c) => c.close())) }, idaMember, pages, members: rest }
+}
+
+/** A value the fixture surely carries, or a clear failure instead of a silent undefined. */
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`Fixture failed: no ${what}`)
+  return value
+}
+
+const variant = (text: string, index = 1) => {
+  const part = text.split(' | ')[index]
+  if (part === undefined) throw new Error(`no variant ${index} in ${text}`)
+  return part
+}
+
+const chapterId = (room: Awaited<ReturnType<typeof makeChapters>>, position: number) => {
+  const found = room.chapters.find((c) => c.position === position)
+  if (!found) throw new Error(`Fixture failed: no chapter ${position}`)
+  return found.id
 }
 
 const switchOn = (on: boolean) => sql('update private.notes_settings set public_enabled = $1, updated_at = now()', [on])
@@ -81,7 +103,9 @@ async function write(page: Page, words: string) {
 // The migration ships Everyone off (production turns it on at release): the flows turn it on, the one about the pause turns it off, and the switch is put back as it was.
 let switchWas = false
 test.beforeAll(async () => {
-  switchWas = (await sql<{ public_enabled: boolean }>('select public_enabled from private.notes_settings'))[0]!.public_enabled
+  const [settings] = await sql<{ public_enabled: boolean }>('select public_enabled from private.notes_settings')
+  if (!settings) throw new Error('Fixture failed: no notes settings')
+  switchWas = settings.public_enabled
   await switchOn(true)
 })
 test.afterAll(async () => {
@@ -90,13 +114,14 @@ test.afterAll(async () => {
 
 test('Ida makes the chapters and writes to her friends, Anna sees them veiled until Show anyway and answers @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember] } = await members(browser, ida, ['Anna'])
+  const { context, idaMember, pages, members: [rawAnna] } = await members(browser, ida, ['Anna'])
+  const annaMember = required(rawAnna, 'Anna')
   const [anna] = pages as [Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Notes Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'want_to_read')
+    await shelveBook(annaMember, snapshot, 'want_to_read')
 
     // 1 · Ida: a Book with no chapters asks how many; 43 makes 43 threads and the whole book.
     await goto(ida, `/book/${bookId}`)
@@ -107,7 +132,7 @@ test('Ida makes the chapters and writes to her friends, Anna sees them veiled un
     await expect(ida.getByTestId('notes.count.title')).toHaveText(en.notes.count.title)
     await expect(ida.getByTestId('notes.count.make')).toBeDisabled()
     await ida.getByTestId('notes.count.field').fill('43')
-    await expect(ida.getByTestId('notes.count.make')).toHaveText(en.notes.count.make.split(' | ')[1]!.replace('{n}', '43'))
+    await expect(ida.getByTestId('notes.count.make')).toHaveText(variant(en.notes.count.make).replace('{n}', '43'))
     await ida.getByTestId('notes.count.make').click()
     await expect(ida.getByTestId('notes.chapter.row')).toHaveCount(44)
     await expect(ida.getByTestId('notes.sub')).toContainText('43')
@@ -132,7 +157,7 @@ test('Ida makes the chapters and writes to her friends, Anna sees them veiled un
     // 2 · Anna (Want to read, no chapter yet): her Book page says what her friend wrote, in numbers.
     await goto(anna, `/book/${bookId}`)
     await expect(anna.getByTestId('book.notes.friends')).toContainText('Ida')
-    await expect(anna.getByTestId('book.notes.friends')).toContainText(en.notes.section.notes.split(' | ')[0]!.replace('{count}', '1'))
+    await expect(anna.getByTestId('book.notes.friends')).toContainText(variant(en.notes.section.notes, 0).replace('{count}', '1'))
     await expect(anna.getByTestId('book.notes.friends')).toContainText(en.notes.section.chapter.replace('{n}', '5'))
     await expect(anna.getByTestId('book.notes.public')).toHaveCount(0)
     expect(await anna.content()).not.toContain('Salt, then the pears')
@@ -174,17 +199,19 @@ test('Ida makes the chapters and writes to her friends, Anna sees them veiled un
 
 test('Only me stays Ida’s, Everyone reaches a member she does not know, a quote of a note he cannot see says so, and narrowing takes it back @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember, moMember] } = await members(browser, ida, ['Anna', 'Mo'])
+  const { context, idaMember, pages, members: [rawAnna, rawMo] } = await members(browser, ida, ['Anna', 'Mo'])
+  const annaMember = required(rawAnna, 'Anna')
+  const moMember = required(rawMo, 'Mo')
   const [anna, mo] = pages as [Page, Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Levels Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'reading')
+    await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 10)
-    const five = room.chapters.find((c) => c.position === 5)!.id
+    const five = chapterId(room, 5)
     await notesOf(idaMember).setChapter(room.id, 5)
-    await notesOf(annaMember!).setChapter(room.id, 5)
+    await notesOf(annaMember).setChapter(room.id, 5)
 
     // 3 · An Only me note: a lock under it for Ida; Anna sees neither the note nor a count of it.
     await goto(ida, `/notes/${bookId}/5`)
@@ -211,11 +238,11 @@ test('Only me stays Ida’s, Everyone reaches a member she does not know, a quot
     await expect(ida.getByTestId('notesThread.message').filter({ hasText: 'The orchard map' }).getByTestId('notesThread.public')).toBeVisible()
     // Friends again for the next ones.
     await chooseLevel(ida, 'friends')
-    await writeNote(annaMember!, room, five, 'Anna writes for friends', 'friends')
+    await writeNote(annaMember, room, five, 'Anna writes for friends', 'friends')
 
     // 4 · Mo: no relation. The Book page shows a Public row, his Notes page chapter 5 veiled; Show anyway: Ida's public note with a globe, nothing else.
     await goto(mo, `/book/${bookId}`)
-    await expect(mo.getByTestId('book.notes.public')).toContainText(en.notes.section.publicLine.replace('{notes}', en.notes.section.notes.split(' | ')[0]!.replace('{count}', '1')).replace('{members}', en.notes.section.members.split(' | ')[0]!.replace('{count}', '1')))
+    await expect(mo.getByTestId('book.notes.public')).toContainText(en.notes.section.publicLine.replace('{notes}', variant(en.notes.section.notes, 0).replace('{count}', '1')).replace('{members}', variant(en.notes.section.members, 0).replace('{count}', '1')))
     await expect(mo.getByTestId('book.notes.friends')).toHaveCount(0)
     await mo.getByTestId('book.notes.public').click()
     await expect(row(mo, 5)).toHaveAttribute('data-veiled', 'true')
@@ -231,8 +258,8 @@ test('Only me stays Ida’s, Everyone reaches a member she does not know, a quot
     await expect(mo.getByTestId('notes.change')).toHaveCount(0)
 
     // A reply of Ida’s to a public note of Anna’s that Mo has blocked: Mo sees the reply and "A note you can't see" where the quote is.
-    const annaPublic = await writeNote(annaMember!, room, five, 'Anna says it to everyone', 'public')
-    expect((await moMember!.client.rpc('block', { p_member: annaMember!.id })).error).toBeNull()
+    const annaPublic = await writeNote(annaMember, room, five, 'Anna says it to everyone', 'public')
+    expect((await moMember.client.rpc('block', { p_member: annaMember.id })).error).toBeNull()
     await writeNote(idaMember, room, five, 'Ida answers Anna in public', 'public', annaPublic.id)
     await goto(mo, `/notes/${bookId}/5`)
     // The chapter stays open on his phone: he opened it anyway before.
@@ -256,17 +283,19 @@ test('Only me stays Ida’s, Everyone reaches a member she does not know, a quot
 
 test('with Everyone paused the menu has two choices, a public note counts as Friends’ and the Public row is gone @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember, moMember] } = await members(browser, ida, ['Anna', 'Mo'])
+  const { context, idaMember, pages, members: [rawAnna, rawMo] } = await members(browser, ida, ['Anna', 'Mo'])
+  const annaMember = required(rawAnna, 'Anna')
+  const moMember = required(rawMo, 'Mo')
   const [anna, mo] = pages as [Page, Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Switch Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'reading')
-    await shelveBook(moMember!, snapshot, 'reading')
+    await shelveBook(annaMember, snapshot, 'reading')
+    await shelveBook(moMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 6)
-    const two = room.chapters.find((c) => c.position === 2)!.id
-    for (const m of [idaMember, annaMember!, moMember!]) await notesOf(m).setChapter(room.id, 3)
+    const two = chapterId(room, 2)
+    for (const m of [idaMember, annaMember, moMember]) await notesOf(m).setChapter(room.id, 3)
     await writeNote(idaMember, room, two, 'Said to everyone before the pause', 'public')
 
     // On: three segments, Mo sees the note and the Public row.
@@ -306,7 +335,8 @@ test('with Everyone paused the menu has two choices, a public note counts as Fri
 
 test('Mo reports a public note, the owner removes it from the inbox and it reads “Removed by the moderator” for all; a block hides both sides @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [moMember] } = await members(browser, ida, ['Mo'])
+  const { context, idaMember, pages, members: [rawMo] } = await members(browser, ida, ['Mo'])
+  const moMember = required(rawMo, 'Mo')
   // The shard's stack is shared and swept once, not between attempts: an earlier attempt's report would
   // make the inbox row ambiguous on a retry, and its error would hide this run's real one.
   await sql(`delete from public.feedback where kind = 'report' and body like $1`, ['%It is an advertisement%'])
@@ -315,9 +345,9 @@ test('Mo reports a public note, the owner removes it from the inbox and it reads
   try {
     const snapshot = sharedBook('The Moderation Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(moMember!, snapshot, 'reading')
+    await shelveBook(moMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 4)
-    const one = room.chapters.find((c) => c.position === 1)!.id
+    const one = chapterId(room, 1)
     await writeNote(idaMember, room, one, 'Something Mo reports', 'public')
 
     // 7 · Mo reports it from its action bar: one reason, a few words.
@@ -353,7 +383,7 @@ test('Mo reports a public note, the owner removes it from the inbox and it reads
 
     // 8 · A block, from a note: Mo blocks Ida; neither sees the other's notes any more.
     await writeNote(idaMember, room, one, 'Ida writes in public again', 'public')
-    await writeNote(moMember!, room, one, 'Mo writes in public too', 'public')
+    await writeNote(moMember, room, one, 'Mo writes in public too', 'public')
     await goto(mo, `/notes/${bookId}/1`)
     await expect(bubble(mo, 'Ida writes in public again')).toBeVisible()
     await bar(mo, 'Ida writes in public again', 'block')
@@ -372,17 +402,18 @@ test('Mo reports a public note, the owner removes it from the inbox and it reads
 
 test('the audience lives in the send button: it is there and unchanged while the field has the keyboard and after it lets go, each choice is posted as chosen, a reply is never wider than its note @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember] } = await members(browser, ida, ['Anna'])
+  const { context, idaMember, pages, members: [rawAnna] } = await members(browser, ida, ['Anna'])
+  const annaMember = required(rawAnna, 'Anna')
   const [anna] = pages as [Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Button Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'reading')
+    await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 6)
-    const three = room.chapters.find((c) => c.position === 3)!.id
-    for (const m of [idaMember, annaMember!]) await notesOf(m).setChapter(room.id, 4)
-    await writeNote(annaMember!, room, three, 'Anna says it to friends', 'friends')
+    const three = chapterId(room, 3)
+    for (const m of [idaMember, annaMember]) await notesOf(m).setChapter(room.id, 4)
+    await writeNote(annaMember, room, three, 'Anna says it to friends', 'friends')
     const visibilityOf = async (words: string) => (await sql<{ visibility: string; spoiler: boolean }>('select visibility, spoiler from public.room_messages where body = $1', [words]))[0]
 
     await goto(ida, `/notes/${bookId}/3`)
@@ -473,16 +504,21 @@ test('the audience lives in the send button: it is there and unchanged while the
 
 test('she edits one of her own notes in place: the field holds it, Save rewrites it for every reader and says “edited”, Cancel leaves it @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember] } = await members(browser, ida, ['Anna'])
+  const { context, idaMember, pages, members: [rawAnna] } = await members(browser, ida, ['Anna'])
+  const annaMember = required(rawAnna, 'Anna')
   const [anna] = pages as [Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Edit Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'reading')
+    await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 3)
-    for (const m of [idaMember, annaMember!]) await notesOf(m).setChapter(room.id, 2)
-    const row = async (words: string) => (await sql<{ id: string; body: string; edited_at: string | null }>('select id, body, edited_at from public.room_messages where body = $1', [words]))[0]
+    for (const m of [idaMember, annaMember]) await notesOf(m).setChapter(room.id, 2)
+    const row = async (words: string) => {
+      const [found] = await sql<{ id: string; body: string; edited_at: string | null }>('select id, body, edited_at from public.room_messages where body = $1', [words])
+      if (!found) throw new Error(`Fixture failed: no row for ${words}`)
+      return found
+    }
 
     await goto(ida, `/notes/${bookId}/2`)
     await write(ida, 'Ida thoguht so')
@@ -498,7 +534,7 @@ test('she edits one of her own notes in place: the field holds it, Save rewrites
     await expect(ida.getByTestId('notesThread.edit.input')).toHaveCount(0)
     await expect(bubble(ida, 'Ida thoguht so')).toBeVisible()
     await expect(ida.getByTestId('notesThread.edited')).toHaveCount(0)
-    await expect.poll(async () => (await row('Ida thoguht so'))!.edited_at).toBeNull()
+    await expect.poll(async () => (await row('Ida thoguht so')).edited_at).toBeNull()
 
     // Save rewrites it: the bubble says the new words and carries the caption; the stored row keeps its id and gets its stamp.
     const before = await row('Ida thoguht so')
@@ -509,8 +545,8 @@ test('she edits one of her own notes in place: the field holds it, Save rewrites
     await expect(ida.getByTestId('notesThread.message').filter({ hasText: 'Ida thought so' }).getByTestId('notesThread.edited')).toBeVisible()
     await expect(ida.getByTestId('notesThread.edit.input')).toHaveCount(0)
     expect(await ida.content()).not.toContain('Ida thoguht so')
-    await expect.poll(async () => (await row('Ida thought so'))!.id).toBe(before!.id)
-    await expect.poll(async () => (await row('Ida thought so'))!.edited_at).not.toBeNull()
+    await expect.poll(async () => (await row('Ida thought so')).id).toBe(before.id)
+    await expect.poll(async () => (await row('Ida thought so')).edited_at).not.toBeNull()
 
     // Anna reads the corrected words and says they were edited; the note stayed where and as it was.
     await goto(anna, `/notes/${bookId}/2`)
@@ -533,18 +569,19 @@ test('she edits one of her own notes in place: the field holds it, Save rewrites
 
 test('the Notes page and a chapter pass axe in the dark room, and in German at 360 px nothing overflows @full', { tag: '@full' }, async ({ page: ida, browser }) => {
   test.slow()
-  const { context, idaMember, pages, members: [annaMember] } = await members(browser, ida, ['Anna'])
+  const { context, idaMember, pages, members: [rawAnna] } = await members(browser, ida, ['Anna'])
+  const annaMember = required(rawAnna, 'Anna')
   const [anna] = pages as [Page]
   try {
-    await befriend(idaMember, annaMember!)
+    await befriend(idaMember, annaMember)
     const snapshot = sharedBook('The Scan Flow')
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
-    await shelveBook(annaMember!, snapshot, 'reading')
+    await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 43)
-    const five = room.chapters.find((c) => c.position === 5)!.id
+    const five = chapterId(room, 5)
     await notesOf(idaMember).setChapter(room.id, 5)
-    await writeNote(annaMember!, room, five, 'Anna’s note for friends', 'friends')
-    await writeNote(annaMember!, room, five, 'Anna’s note for everyone, a longer one that has to wrap over more than one line on a small phone', 'public')
+    await writeNote(annaMember, room, five, 'Anna’s note for friends', 'friends')
+    await writeNote(annaMember, room, five, 'Anna’s note for everyone, a longer one that has to wrap over more than one line on a small phone', 'public')
     await writeNote(idaMember, room, five, 'Mine alone', 'private')
 
     await goto(ida, `/book/${bookId}`)
@@ -574,8 +611,9 @@ test('the Notes page and a chapter pass axe in the dark room, and in German at 3
     await expect(ida.getByTestId('notes.level.notice')).toHaveText(de.notes.level.publicNotice)
     await expectNoSideScroll(ida, 'a chapter in German with Everyone chosen')
     const box = await ida.getByTestId('notesThread.split').boundingBox()
-    expect(box!.x).toBeGreaterThanOrEqual(0)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+    if (!box) throw new Error('Fixture failed: no split button box')
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(360)
     // The Book page's rows (V4: Notes and Read together under About) in German at 360 px neither wrap off the screen nor push it sideways.
     await goto(ida, `/book/${bookId}`)
     await expect(ida.getByTestId('book.notes.section')).toContainText(de.notes.section.friends)

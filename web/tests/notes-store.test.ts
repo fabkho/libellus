@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PhotoError } from '#layers/chat/app/utils/photo'
 import { NOTE_PHOTO_BUCKET, notePhotoPath, PHOTO_QUEUE_MAX_AGE_MS } from '~/data/noteMedia'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const preparePhotoMock = vi.hoisted(() => vi.fn())
 vi.mock('#layers/chat/app/utils/photo', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#layers/chat/app/utils/photo')>()
@@ -204,7 +206,7 @@ describe('paging a chapter whose notes share one instant', () => {
     expect(new Set(ids).size).toBe(130)
     // The thread reads in the database's order, oldest first: the instant, then the id.
     expect(ids).toEqual(server.rows.map((r) => r.id).sort())
-    expect(notes.threads[`${ROOM}#${CH}`]!.more).toBe(false)
+    expect(notes.threads[`${ROOM}#${CH}`]?.more).toBe(false)
 
     const [first, second, third] = asked()
     // The first page asks for what it always did: no cursor, so no p_before_id for a database that has not got it yet.
@@ -243,7 +245,7 @@ describe('paging a chapter whose notes share one instant', () => {
     server.rows = Array.from({ length: 3 }, (_, i) => ({ id: pad(i + 1), createdAt: INSTANT }))
     const notes = await store()
     await notes.openThread(ROOM, CH)
-    expect(notes.threads[`${ROOM}#${CH}`]!.more).toBe(false)
+    expect(notes.threads[`${ROOM}#${CH}`]?.more).toBe(false)
     const before = asked().length
     await notes.loadOlder(ROOM, CH)
     expect(asked()).toHaveLength(before)
@@ -272,10 +274,10 @@ describe('photo and GIF sends', () => {
     release()
     await settle()
     expect(server.uploads).toHaveLength(1)
-    const upload = server.uploads[0]!
+    const upload = must(server.uploads[0])
     expect(upload).toMatchObject({ bucket: NOTE_PHOTO_BUCKET, path, type: 'image/jpeg' })
     expect(upload.blob.type).toBe('image/jpeg')
-    expect(await upload.blob.text()).toBe(await server.prepared!.text())
+    expect(await upload.blob.text()).toBe(await server.prepared?.text())
     expect(upload.blob).not.toBe(original)
     expect(server.calls.find((c) => c.fn === 'post_note_photo')?.args).toEqual({
       p_room: ROOM,
@@ -321,7 +323,7 @@ describe('photo and GIF sends', () => {
     await notes.retry(ROOM, CH, clientId)
     await settle()
     expect(server.uploads).toHaveLength(1)
-    expect(await server.uploads[0]!.blob.text()).toBe(await server.prepared!.text())
+    expect(await server.uploads[0]?.blob.text()).toBe(await server.prepared?.text())
     expect(notes.messagesOf(ROOM, CH)[0]).toMatchObject({ clientId, state: 'sent', kind: 'photo' })
 
     online.value = false
@@ -369,7 +371,7 @@ describe('photo and GIF sends', () => {
     await Promise.all([first, second])
     server.signGate = null
     expect(server.signed.filter((p) => p === path)).toHaveLength(1)
-    expect(notes.messagesOf(ROOM, CH)[0]!.media).toMatchObject({ url: `https://stack/sign/${path}?token=1` })
+    expect(notes.messagesOf(ROOM, CH)[0]?.media).toMatchObject({ url: `https://stack/sign/${path}?token=1` })
 
     const failed = await notes.sendPhoto(ROOM, CH, pickedPhoto(), 'friends')
     const failedId = failed.ok ? failed.clientId : ''
@@ -378,7 +380,7 @@ describe('photo and GIF sends', () => {
     server.signError = { message: 'gone' }
     const answer = await notes.signPhoto(ROOM, CH, failedPath)
     expect(answer.error).not.toBeNull()
-    expect(notes.messagesOf(ROOM, CH).find((m) => m.clientId === failedId)!.media).toMatchObject({ url: null, unavailable: true })
+    expect(notes.messagesOf(ROOM, CH).find((m) => m.clientId === failedId)?.media).toMatchObject({ url: null, unavailable: true })
   })
 
   it('sends a GIF with its spoiler and refuses a bad URL or dimensions before the wire', async () => {

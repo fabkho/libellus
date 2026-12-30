@@ -58,7 +58,7 @@ describe('addToLibrary with a Status', () => {
       status: 'reading',
       latestSession: { startedOn: addDays(today, -4), endedOn: null, outcome: null, rating: null, review: null },
     })
-    expect((await library.entries('reading')).data!.map((e) => e.id)).toEqual([entry!.id])
+    expect(need((await library.entries('reading')).data).map((e) => e.id)).toEqual([need(entry).id])
     expect((await library.entries('want_to_read')).data).toEqual([])
   })
 
@@ -85,7 +85,7 @@ describe('addToLibrary with a Status', () => {
         review: 'Slow, then all at once.',
       },
     })
-    expect((await library.entries('finished')).data!.map((e) => e.id)).toEqual([entry!.id])
+    expect(need((await library.entries('finished')).data).map((e) => e.id)).toEqual([need(entry).id])
   })
 
   it('needs only the end day for a Finished read', async () => {
@@ -97,7 +97,7 @@ describe('addToLibrary with a Status', () => {
     })
 
     expect(error).toBeNull()
-    expect(entry!.latestSession).toMatchObject({ startedOn: null, endedOn: '2015-06-01', rating: null, review: null })
+    expect(need(entry).latestSession).toMatchObject({ startedOn: null, endedOn: '2015-06-01', rating: null, review: null })
   })
 
   it('still adds to Want to read by default, with no session', async () => {
@@ -128,7 +128,7 @@ describe('addToLibrary with a Status', () => {
     for (const [options, code] of refusals) {
       const snapshot = book('Refused')
       expect(await library.addToLibrary(snapshot, options), JSON.stringify(options)).toEqual({ data: null, error: code })
-      expect((await library.catalogueBook({ appleId: snapshot.appleId! })).data).toBeNull()
+      expect((await library.catalogueBook({ appleId: need(snapshot.appleId) })).data).toBeNull()
     }
     for (const status of ['want_to_read', 'reading', 'finished'] as const) {
       expect((await library.entries(status)).data).toEqual([])
@@ -184,7 +184,7 @@ describe('addManualBook with a Status', () => {
       status: 'finished',
       latestSession: { startedOn: '2019-07-01', endedOn: '2019-07-20', outcome: 'finished', rating: 17, review: 'Unvergesslich.' },
     })
-    expect((await createLibrary(member.client).entries('finished')).data!.map((e) => e.id)).toEqual([entry!.id])
+    expect(need((await createLibrary(member.client).entries('finished')).data).map((e) => e.id)).toEqual([need(entry).id])
   })
 
   it('adds a Manual book to Want to read when no Status is given', async () => {
@@ -270,3 +270,8 @@ describe('the Add sheets\' draft', () => {
     expect(on({ status: 'finished', startedOn: '2026-09-01', endedOn: '2026-09-01' })).toBeNull()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

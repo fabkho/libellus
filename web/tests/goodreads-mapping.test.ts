@@ -4,13 +4,14 @@ import { bookFromRow, isSameWork, titleQuery, volumeOf } from '@/data/import/edi
 import { goodreadsKey, parseGoodreads } from '@/data/import/goodreads'
 import { countByStatus, importDay, isbnPair, MissingColumnsError, type ImportBook } from '@/data/import/rows'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * The pure step of the Goodreads import (#40): a library export → books,
- * Statuses and sessions. The fixtures (tests/fixtures/goodreads) are synthetic
- * rows in the structure of real exports: a BOM, `="…"` ISBNs, quoted fields
- * with commas, quotes and line breaks, HTML reviews, series in titles, a
- * custom shelf, a duplicate and an empty row; `newer_export.csv` has no
- * Average Rating column and CRLF line ends, as newer exports do.
+ * The pure step of the Goodreads import (#40): a library export → books, Statuses and sessions. The fixtures (tests/fixtures/goodreads) are synthetic rows in the structure of real exports: a BOM, `="…"` ISBNs, quoted fields with commas, quotes and line breaks, HTML reviews, series in titles, a custom shelf, a duplicate and an empty row.
+ * `newer_export.csv` has no Average Rating column and CRLF line ends, as newer exports do.
  */
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/goodreads/${name}`, import.meta.url), 'utf8')
@@ -116,7 +117,7 @@ describe('parseGoodreads', () => {
       ['goodreads:1001', 'The Lantern Keeper', 'finished', 16],
       ['goodreads:1002', 'Salt and Paper', 'finished', null],
     ])
-    expect(newer.books[0]!.session!.review).toBe('Loved it.\n\nSlow start, but the ending, "oh", the ending.')
+    expect(defined(defined(newer.books[0]).session).review).toBe('Loved it.\n\nSlow start, but the ending, "oh", the ending.')
   })
 
   it('refuses a file that is not a Goodreads export', () => {

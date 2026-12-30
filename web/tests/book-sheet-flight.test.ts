@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import {
   createShelfBookFlight,
   usesShelfFlightMotion,
@@ -35,14 +36,10 @@ import { friendMemberShelfBookSheet } from '../app/data/memberShelf'
 import { LAYER_FLIGHT_OFFSET, LAYER_PANEL_BASE, LAYER_SCRIM_BASE, LAYER_STEP, layerFlightZ, layerSurfaceZ } from '../app/utils/readerLayer'
 import type { BookOpen } from '../app/utils/bookSheet'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
- * M2 measured flight: deterministic motion-on tests for the Book sheet's
- * shelf flight controller (open 600 ms handoff, reverse 170 ms scrolled body
- * then 480 ms return, Back mid-open from the current rendered pose, cancel /
- * invalidation / image error / edition / viewport / reduced motion downgrades,
- * repeat opens, cleanup in finally, 2D fallback and handle release order), plus
- * source contracts for DetailSheet, DetailBody and the composable. No pixel or
- * screenshot claim.
+ * M2 measured flight: deterministic motion-on tests for the Book sheet's shelf flight controller (open 600 ms handoff, reverse 170 ms scrolled body then 480 ms return, Back mid-open from the current rendered pose, cancel/invalidation/image error/edition/viewport/reduced-motion downgrades, repeat opens, cleanup in finally, 2D fallback and handle release order), plus source contracts for DetailSheet, DetailBody and the composable. No pixel or screenshot claim.
  */
 
 const web = process.cwd()
@@ -114,7 +111,7 @@ const VOLUME_DATA: ShelfVolumeData = {
 
 const webRead = (path: string) => readFileSync(join(web, path), 'utf8')
 
-interface MockWindow {
+type MockWindow = {
   innerWidth: number
   innerHeight: number
   reduced: boolean
@@ -184,7 +181,7 @@ function rectDom(rect: { left: number; top: number; width: number; height: numbe
   } as DOMRect
 }
 
-interface Clock {
+type Clock = {
   now: number
   step: (ms: number) => void
   pending: () => number
@@ -217,7 +214,7 @@ function makeEnv(win: MockWindow, body: HTMLElement) {
   const timerQueue = new Map<number, { callback: () => void; ms: number }>()
   let nextTimer = 1
   const timerDurations: number[] = []
-  const animations: Array<{ element: HTMLElement; frames: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean }> = []
+  const animations: { element: HTMLElement; frames: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean }[] = []
   const movers = new Set<() => boolean>()
   let moversDisposed = 0
   const env: Partial<ShelfFlightEnv> = {
@@ -286,7 +283,7 @@ async function flushMicro(): Promise<void> {
   for (let i = 0; i < 8; i++) await Promise.resolve()
 }
 
-interface HarnessOptions {
+type HarnessOptions = {
   reduced?: boolean
   handle?: boolean
   measure?: ShelfRowSelectionMeasure | null
@@ -501,7 +498,7 @@ describe('measured flight open and handoff', () => {
 
     expect(h.controller.mode()).toBe('3d')
     expect(h.states.at(-1)).toEqual({ mode: '3d', volume: { face: 'front' } })
-    const layer = h.cloneLayers()[0]!
+    const layer = must(h.cloneLayers()[0])
     expect(layer.getAttribute('aria-hidden')).toBe('true')
     expect(layer.hasAttribute('inert')).toBe(true)
     expect(layer.style.pointerEvents).toBe('none')
@@ -513,17 +510,17 @@ describe('measured flight open and handoff', () => {
     expect(h.clone()).not.toBeNull()
 
     const start = shelfFlightFrame(measureOf(), 'front', TARGET, 0)
-    expect(h.clone()!.style.transform).toBe(start!.css)
-    expect(h.clone()!.style.left).toBe(`${TARGET.left}px`)
-    expect(h.clone()!.style.top).toBe(`${TARGET.top}px`)
-    expect(h.clone()!.style.width).toBe(`${TARGET.width}px`)
-    expect(h.clone()!.style.height).toBe(`${TARGET.height}px`)
-    expect(h.cloneVolume()!.style.getPropertyValue('--volume-turn')).toBe('0deg')
+    expect(h.clone()?.style.transform).toBe(start?.css)
+    expect(h.clone()?.style.left).toBe(`${TARGET.left}px`)
+    expect(h.clone()?.style.top).toBe(`${TARGET.top}px`)
+    expect(h.clone()?.style.width).toBe(`${TARGET.width}px`)
+    expect(h.clone()?.style.height).toBe(`${TARGET.height}px`)
+    expect(h.cloneVolume()?.style.getPropertyValue('--volume-turn')).toBe('0deg')
 
     // Mid-open (~300 ms): the clone pose, panel rise and scrim share one clock.
     h.clock.step(300)
     const half = shelfFlightFrame(measureOf(), 'front', TARGET, 0.5)
-    expect(h.clone()!.style.transform).toBe(half!.css)
+    expect(h.clone()?.style.transform).toBe(half?.css)
     expect(h.panel.style.transform).toBe('translateY(50%)')
     expect(h.scrim.style.opacity).toBe('0.5')
     expect(h.cloneLayers()).toHaveLength(1)
@@ -566,7 +563,7 @@ describe('measured flight open and handoff', () => {
     expect(reduced.states.every((state) => state.volume === null)).toBe(true)
     expect(reduced.animations.length).toBeGreaterThanOrEqual(2)
     expect(reduced.animations.every((anim) => anim.options.duration === SHELF_FADE_MS)).toBe(true)
-    expect(reduced.animations.find((anim) => anim.element === reduced.panel)!.frames[0]!.transform).toBe(`translateY(${SHELF_FADE_TRAVEL_PX}px)`)
+    expect(reduced.animations.find((anim) => anim.element === reduced.panel)?.frames[0]?.transform).toBe(`translateY(${SHELF_FADE_TRAVEL_PX}px)`)
     expect(reduced.calls.filter((call) => call === 'release')).toHaveLength(1)
     expect(enterReduced.doneCalls).toBe(1)
     expect(reduced.animations.every((anim) => anim.cancelled)).toBe(true)
@@ -634,10 +631,10 @@ describe('return, Back mid-open and downgrades', () => {
     expect(h.cloneLayers()).toHaveLength(1)
     expect(h.heroCover.style.visibility).toBe('hidden')
     const reverseStart = shelfFlightFrame(measureOf(), 'front', TARGET, 1)
-    expect(h.clone()!.style.transform).toBe(reverseStart!.css === 'none' ? '' : reverseStart!.css)
+    expect(h.clone()?.style.transform).toBe(reverseStart?.css === 'none' ? '' : reverseStart?.css)
     h.clock.step(SHELF_RETURN_MS / 2)
     const middle = shelfFlightFrame(measureOf(), 'front', TARGET, 0.5)
-    expect(h.clone()!.style.transform).toBe(middle!.css)
+    expect(h.clone()?.style.transform).toBe(middle?.css)
     expect(h.panel.style.transform).toBe('translateY(50%)')
     expect(h.scrim.style.opacity).toBe('0.5')
     h.clock.step(SHELF_RETURN_MS / 2)
@@ -681,8 +678,8 @@ describe('return, Back mid-open and downgrades', () => {
     h.clock.step(300)
     expect(h.controller.phase()).toBe('opening')
     const poseAtBack = shelfFlightFrame(measureOf(), 'front', TARGET, 0.5)
-    expect(h.clone()!.style.transform).toBe(poseAtBack!.css)
-    const cloneLayer = h.cloneLayers()[0]!
+    expect(h.clone()?.style.transform).toBe(poseAtBack?.css)
+    const cloneLayer = must(h.cloneLayers()[0])
     // Back mid-open: the enter transition is cancelled from its current rendered pose.
     h.state.open = false
     enter.abort()
@@ -697,7 +694,7 @@ describe('return, Back mid-open and downgrades', () => {
     expect(h.heroCover.style.visibility).toBe('hidden')
     h.clock.step(SHELF_RETURN_MS / 2)
     const quarter = shelfFlightFrame(measureOf(), 'front', TARGET, 0.25)
-    expect(h.clone()!.style.transform).toBe(quarter!.css)
+    expect(h.clone()?.style.transform).toBe(quarter?.css)
     h.clock.step(SHELF_RETURN_MS / 2)
     await leavePromise
     expect(leave.doneCalls).toBe(1)
@@ -721,11 +718,11 @@ describe('return, Back mid-open and downgrades', () => {
     const leave = h.makeCtx('leave')
     const leavePromise = h.controller.leave(leave.ctx)
     await flushMicro()
-    expect(h.cloneVolume()!.style.getPropertyValue('--volume-turn')).toBe('140deg')
-    expect(h.cloneVolume()!.style.getPropertyValue('--volume-tilt')).toBe('6deg')
+    expect(h.cloneVolume()?.style.getPropertyValue('--volume-turn')).toBe('140deg')
+    expect(h.cloneVolume()?.style.getPropertyValue('--volume-tilt')).toBe('6deg')
     h.clock.step(SHELF_RETURN_MS / 2)
-    expect(h.cloneVolume()!.style.getPropertyValue('--volume-turn')).toBe('160deg')
-    expect(h.cloneVolume()!.style.getPropertyValue('--volume-tilt')).toBe('3deg')
+    expect(h.cloneVolume()?.style.getPropertyValue('--volume-turn')).toBe('160deg')
+    expect(h.cloneVolume()?.style.getPropertyValue('--volume-tilt')).toBe('3deg')
     h.clock.step(SHELF_RETURN_MS / 2)
     await leavePromise
     expect(h.cloneLayers()).toHaveLength(0)
@@ -733,7 +730,7 @@ describe('return, Back mid-open and downgrades', () => {
   })
 
   it('downgrades to the 2D fade when the source is missing or changed at close, cancelling with no flight', async () => {
-    const causes: Array<[string, (h: ReturnType<typeof makeHarness>) => void]> = [
+    const causes: [string, (h: ReturnType<typeof makeHarness>) => void][] = [
       ['missing', (h) => (h.measureRef.value = null)],
       ['changed book', (h) => (h.measureRef.value = measureOf({ bookId: OTHER }))],
       ['clipped', (h) => (h.measureRef.value = measureOf({ clip: { left: 0, top: 0, width: 8, height: 8 } }))],
@@ -762,13 +759,13 @@ describe('return, Back mid-open and downgrades', () => {
   })
 
   it('aborts mid-open on an edition swap, image error, invalidation, viewport or motion change and reveals the 2D hero', async () => {
-    const causes: Array<{ name: string; start: (h: ReturnType<typeof makeHarness>) => void; reason: string }> = [
+    const causes: { name: string; start: (h: ReturnType<typeof makeHarness>) => void; reason: string }[] = [
       { name: 'edition', reason: 'edition-changed', start: (h) => h.controller.abort('edition-changed') },
       {
         name: 'image',
         reason: 'image-error',
         start: (h) => {
-          const img = h.clone()!.querySelector('img')!
+          const img = must(h.clone()?.querySelector('img'))
           img.dispatchEvent(new Event('error'))
         },
       },
@@ -790,7 +787,7 @@ describe('return, Back mid-open and downgrades', () => {
       await promise
       expect(h.controller.mode(), cause.name).toBe('2d')
       expect(h.cloneLayers(), cause.name).toHaveLength(0)
-      expect(h.states.at(-1)!.volume, cause.name).toBeNull()
+      expect(h.states.at(-1)?.volume, cause.name).toBeNull()
       expect(h.heroCover.style.visibility, cause.name).toBe('')
       expect(enter.doneCalls, cause.name).toBe(1)
       expect(h.calls.filter((call) => call === 'release'), cause.name).toHaveLength(1)
@@ -823,7 +820,7 @@ describe('return, Back mid-open and downgrades', () => {
       else liveImg.dispatchEvent(new Event('error'))
       await flushMicro()
       expect(h.controller.mode(), trigger).toBe('2d')
-      expect(h.states.at(-1)!.volume, trigger).toBeNull()
+      expect(h.states.at(-1)?.volume, trigger).toBeNull()
       expect(h.cloneLayers(), trigger).toHaveLength(0)
       expect(h.win.count('resize'), trigger).toBe(0)
       expect(h.calls.filter((call) => call === 'release'), trigger).toHaveLength(1)
@@ -1044,7 +1041,7 @@ describe('cold verified row handoff', () => {
     expect(h.heroCover.style.visibility).toBe('')
     // The delayed read now arrives; the open hero stays and the bridge keeps its handle until close.
     h.state.bookLoaded = true
-    resolveOpening!('opened')
+    resolveOpening?.('opened')
     await flushMicro()
     expect(bridge.held()).not.toBeNull()
     bridge.release()
@@ -1112,7 +1109,7 @@ describe('Navigation abort and ordered flight layer rank', () => {
       h.flushTimers()
       if (leavePromise) await leavePromise
       expect(h.cloneLayers(), stage).toHaveLength(0)
-      expect(h.states.at(-1)!.volume, stage).toBeNull()
+      expect(must(h.states.at(-1)).volume, stage).toBeNull()
       expect(h.calls.filter((call) => call === 'release'), stage).toHaveLength(stage === 'open' ? 1 : 2)
       expect(h.listeners.size, stage).toBe(0)
       expect(h.win.count('resize'), stage).toBe(0)
@@ -1128,7 +1125,7 @@ describe('Navigation abort and ordered flight layer rank', () => {
         expect(h.cloneLayers()).toHaveLength(0)
         expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
       } else {
-        expect(leave!.doneCalls).toBe(1)
+        expect(must(leave).doneCalls).toBe(1)
       }
       expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS), stage).toBe(true)
       expect(h.movers.size, stage).toBe(0)
@@ -1235,7 +1232,7 @@ describe('M2 wiring source contracts', () => {
     expect(body).toContain("v-if=\"volume && frame === 'sheet'\"")
     expect(body).toContain(':face="volume.face"')
     expect(body).toContain('@update:face="emit(\'volumeFace\', $event)"')
-    expect(body).toContain('<slot name="cover" v-bind="coverSlotProps">')
+    expect(squash(body)).toContain(squash('<slot name="cover" v-bind="coverSlotProps">'))
     expect(body).toContain('<UiFlipCover')
     expect(body).toContain('bookId,')
     expect(body).toContain('volumeData,')

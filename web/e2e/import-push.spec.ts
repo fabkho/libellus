@@ -6,6 +6,11 @@ import { clearImportWorld, lockImportWorld, sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, goto, signedIn } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * "Notify me when it's done" on the import page (Web Push, stores/importPush.ts, docs/parity.md): offered once her job is live, never
  * before; the browser's permission is asked on her tap and not on load; then "We'll notify you" (with a way to turn it off), the browser's
@@ -44,18 +49,18 @@ async function pushBrowser(page: Page, { permission = 'default', answer = 'grant
       const counts = ((window as unknown as { __push: { asked: number; subscribed: number } }).__push = { asked: 0, subscribed: 0 })
       if (installed) Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
       const permissionNow = () => store.getItem('fake-push.permission') ?? permission
-      class FakeNotification {
-        static get permission() {
+      const FakeNotification = {
+        get permission() {
           return permissionNow()
-        }
-        static async requestPermission() {
+        },
+        async requestPermission() {
           counts.asked++
           if (permissionNow() === 'default') store.setItem('fake-push.permission', answer)
           return permissionNow()
-        }
+        },
       }
       Object.defineProperty(window, 'Notification', { value: FakeNotification, configurable: true, writable: true })
-      Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true, writable: true })
+      Object.defineProperty(window, 'PushManager', { value: function PushManager() { /* noop */ }, configurable: true, writable: true })
       const subscription = () => {
         const endpoint = store.getItem('fake-push.subscription')
         if (!endpoint) return null
@@ -140,7 +145,7 @@ test('the button comes with the job, asks nothing until she taps, then says she 
   expect(await asked(page)).toEqual({ asked: 1, subscribed: 1 })
   const saved = await subscriptions(member.id)
   expect(saved).toHaveLength(1)
-  expect(saved[0]!.endpoint).toMatch(/^https:\/\/push\.example\.test\/send\//)
+  expect(need(saved[0]).endpoint).toMatch(/^https:\/\/push\.example\.test\/send\//)
   await expectAccessible(page, 'import running, notify on')
   await shot(page, 'notify-on')
 

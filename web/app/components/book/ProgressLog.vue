@@ -1,23 +1,7 @@
 <script setup lang="ts">
-// The reading log of a Book being read, on its page under the actions (issue
-// #68, direction D): every day that read something, newest first, as a row:
-// the day ("Yesterday", "Fri", "3 Oct"), how much in the lamp colour ("+24",
-// "+5 %"; a day that went back, "−6", in the quiet ink) and where it ended
-// ("p. 212", "44 %"). The last 14 days show, *See all* opens the rest in place;
-// history starts with #68, so a read without any day of progress shows no log.
-// It opens in with the figures once the first save has booked a day (issue #79).
-//
-// Cover light (sheet frame): the lower card also carries what the page's reading
-// card had of the read — the four figures with the editable total, the 21-day
-// chart and last time/end — above the log, from the same useReadingDays view.
-// A value with no day yet still shows those figures and the chart, while the log
-// rows and Add day wait for their first day as before.
-//
-// Progress on an earlier day (docs/plans/backdated-progress.md §3.3): a row is a
-// button that opens the Update progress sheet on that day (edit it, or remove it),
-// and *Add day* in the head opens it on the newest day without an entry. Both leave
-// the sheet to the store (`openProgress(entry, { day })`); focus goes back to the
-// row or to Add day when the sheet closes (the row is gone after a Remove).
+// The reading log of a Book being read, on its page under the actions (issue #68, direction D): every day that read something, newest first, as a row: the day ("Yesterday", "Fri", "3 Oct"), how much in the lamp colour ("+24", "+5 %"; a day that went back, "−6", in the quiet ink) and where it ended ("p. 212", "44 %"). The last 14 days show, *See all* opens the rest in place; history starts with #68, so a read without any day of p
+// rogress shows no log. It opens in with the figures once the first save has booked a day (issue #79).  Cover light (sheet frame): the lower card also carries what the page's reading card had of the read — the four figures with the editable total, the 21-day chart and last time/end — above the log, from the same useReadingDays view. A value with no day yet still shows those figures and the chart, while the log rows and Add day w
+// ait for their first day as before.  Progress on an earlier day (docs/plans/backdated-progress.md §3.3): a row is a button that opens the Update progress sheet on that day (edit it, or remove it), and *Add day* in the head opens it on the newest day without an entry. Both leave the sheet to the store (`openProgress(entry, { day })`); focus goes back to the row or to Add day when the sheet closes (the row is gone after a Remove).
 import type { LibraryEntry } from '~/data/library'
 import type { ReadingDays } from '~/composables/useReadingDays'
 import { addDayOf, logRowsOf, type LogRow } from '~/data/progressDayView'
@@ -101,10 +85,15 @@ async function seeAll() {
 </script>
 
 <template>
-  <UiReveal :show="logShow" data-testid="book.readingLog">
+  <UiReveal
+    :show="logShow"
+    data-testid="book.readingLog"
+  >
     <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
       <div class="relative mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
-        <h2 class="eyebrow">{{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}</h2>
+        <h2 class="eyebrow">
+          {{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}
+        </h2>
         <button
           v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
           ref="add"
@@ -116,15 +105,32 @@ async function seeAll() {
           data-testid="book.logAdd"
           @click="openOn($event, addDay)"
         >
-          <UiIcon name="plus" :size="frame === 'sheet' ? 16 : 14" bold />
-          <span v-if="frame === 'sheet'" class="sr-only">{{ t('book.progress.logAdd') }}</span>
-          <template v-else>{{ t('book.progress.logAdd') }}</template>
+          <UiIcon
+            name="plus"
+            :size="frame === 'sheet' ? 16 : 14"
+            bold
+          />
+          <span
+            v-if="frame === 'sheet'"
+            class="sr-only"
+          >{{ t('book.progress.logAdd') }}</span>
+          <template v-else>
+            {{ t('book.progress.logAdd') }}
+          </template>
         </button>
       </div>
       <template v-if="frame === 'sheet'">
         <div class="sheet-log-stats">
-          <BookProgressSummary :entry="entry" :view="view" frame="sheet" :show-meter="false" />
-          <BookProgressDetail :entry="entry" :view="view" />
+          <BookProgressSummary
+            :entry="entry"
+            :view="view"
+            frame="sheet"
+            :show-meter="false"
+          />
+          <BookProgressDetail
+            :entry="entry"
+            :view="view"
+          />
         </div>
       </template>
       <template v-if="logView.rows.length > 0">
@@ -142,13 +148,23 @@ async function seeAll() {
             data-testid="book.logDay"
             @click="openOn($event, row.day, true)"
           >
-            <span :class="row.back ? 'text-ink-faint' : 'text-accent-ink'" data-testid="book.logAmount">{{ amountText(row) }}</span>
+            <span
+              :class="row.back ? 'text-ink-faint' : 'text-accent-ink'"
+              data-testid="book.logAmount"
+            >{{ amountText(row) }}</span>
             <!-- A space between the two, not drawn in a flex row, but in the row's text: the name says what the row shows ("Sat +18 p. 188"). -->
             {{ ' ' }}
-            <span v-if="row.end !== null" class="text-ink-faint" data-testid="book.logEnd">{{ endText(row.end) }}</span>
+            <span
+              v-if="row.end !== null"
+              class="text-ink-faint"
+              data-testid="book.logEnd"
+            >{{ endText(row.end) }}</span>
           </UiRow>
         </UiRowGroup>
-        <div v-if="logView.more > 0" class="mt-sm flex justify-end">
+        <div
+          v-if="logView.more > 0"
+          class="mt-sm flex justify-end"
+        >
           <UiSeeAll
             :aria-label="t('book.progress.logSeeAllLabel', { count: logView.rows.length + logView.more })"
             data-testid="book.logAll"

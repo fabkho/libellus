@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { nextTick, ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import {
   bookOpenHref,
   bookSheetAllowed,
@@ -13,6 +14,8 @@ import {
   type BookOpen,
 } from '../app/utils/bookSheet'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
+
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
  * The Book detail sheet host (N1): target/intent parsing, owner rollout gate,
@@ -154,18 +157,18 @@ describe('Book detail sheet controller', () => {
 
     // Same target while open: no-op, same request id.
     expect(await controller.openBook(`/book/${BOOK_A}?with=${FRIEND}`)).toBe('ignored')
-    expect(controller.request.value!.id).toBe('req-1')
+    expect(controller.request.value?.id).toBe('req-1')
 
     // A different Book gets a fresh request (and body), reusing the loaded chunk.
     expect(await controller.openBook(`/book/${BOOK_B}`)).toBe('opened')
-    expect(controller.request.value!.id).not.toBe('req-1')
-    expect(controller.request.value!.key).toBe(BOOK_B)
-    expect(controller.request.value!.href).toBe(`/book/${BOOK_B}`)
+    expect(controller.request.value?.id).not.toBe('req-1')
+    expect(controller.request.value?.key).toBe(BOOK_B)
+    expect(controller.request.value?.href).toBe(`/book/${BOOK_B}`)
     expect(load).toHaveBeenCalledTimes(1)
 
     // Edition change: same request id, new key and layer address (with the supported query kept).
     expect(await controller.openBook(`/book/${BOOK_A}?with=${FRIEND}`)).toBe('opened')
-    const id = controller.request.value!.id
+    const id = controller.request.value?.id
     controller.replaceKey(BOOK_B)
     expect(controller.request.value).toMatchObject({
       id,
@@ -175,7 +178,7 @@ describe('Book detail sheet controller', () => {
     expect(controller.open.value).toBe(true)
     // An invalid key is ignored.
     controller.replaceKey('not-a-key')
-    expect(controller.request.value!.key).toBe(BOOK_B)
+    expect(controller.request.value?.key).toBe(BOOK_B)
     trigger.remove()
   })
 
@@ -190,7 +193,7 @@ describe('Book detail sheet controller', () => {
     expect(controller.request.value?.id).toBe('req-1')
     // A closed layer ignores edition changes.
     controller.replaceKey(BOOK_B)
-    expect(controller.request.value!.key).toBe(BOOK_A)
+    expect(controller.request.value?.key).toBe(BOOK_A)
     expect(restored).toHaveLength(0)
     controller.afterLeave()
     expect(controller.request.value).toBeNull()
@@ -322,9 +325,9 @@ describe('Book detail sheet controller', () => {
 describe('focus return after leave', () => {
   it('focuses the connected trigger with preventScroll, falls back to the stable heading and leaves another control alone', () => {
     document.body.innerHTML = '<main><h1 data-testid="library.title">Library</h1></main>'
-    const heading = document.querySelector<HTMLElement>('h1')!
+    const heading = must(document.querySelector<HTMLElement>('h1'))
     const trigger = document.createElement('a')
-    document.querySelector('main')!.append(trigger)
+    document.querySelector('main')?.append(trigger)
     const focus = vi.fn()
     trigger.focus = focus
     restoreBookFocus(trigger)
@@ -337,7 +340,7 @@ describe('focus return after leave', () => {
 
     // Another active layer/control took focus: do not steal it.
     const button = document.createElement('button')
-    document.querySelector('main')!.append(button)
+    document.querySelector('main')?.append(button)
     button.focus()
     expect(document.activeElement).toBe(button)
     const spy = vi.fn()
@@ -412,10 +415,9 @@ describe('Book sheet host source contract', () => {
   })
 
   it('Link wraps UiPressLink with take/preload, forwards attrs and events, and never arms the page flight for a handled sheet', () => {
-    expect(link).toContain('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">')
-    expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link, forceSheet: props.sheet })')
-    expect(link).toContain('controller.preload(to, { forceSheet: props.sheet })')
-    expect(link).toContain("controller?.canOpen(props.to, { forceSheet: props.sheet })")
+    expect(squash(link)).toContain(squash('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">'))
+    expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link })')
+    expect(link).toContain('controller.preload(to)')
     expect(link).toContain("defineOptions({ inheritAttrs: false })")
     expect(link).toContain('if (!props.flight || handled()) return')
     expect(link).toContain("emit('press', link)")
@@ -438,7 +440,7 @@ describe('Book sheet host source contract', () => {
     expect(body).toContain('layersAbove?: Readonly<Ref<boolean>>')
     expect(body).toContain('layersAbove: props.layersAbove')
     expect(body).toContain("const headingTag = computed(() => (props.frame === 'sheet' ? 'h2' : 'h1'))")
-    expect(body).toContain('<component :is="headingTag"')
+    expect(squash(body)).toContain(squash('<component :is="headingTag"'))
   })
 
   it('the runtime config records the single owner-gated rollout flag, defaulting to owner', () => {

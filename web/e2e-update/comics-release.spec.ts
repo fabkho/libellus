@@ -29,12 +29,11 @@ import { recordedApple, signedIn } from '../e2e/support'
 import type { LibraryEntry } from '../app/data/library'
 
 /**
- * Manga V1 two-build service-worker gate, Chromium, on two real generated static
- * builds A -> B served atomically on one loopback origin by the Pages-like server.
- * Build A and B are made with `pnpm e2e:build`, A moved to `.output-e2e-update-a`
- * and B kept in `.output-e2e` (docs/TESTING.md, "PWA update two-build gate"). The
- * fixture overlays Build A's retained `_nuxt` JS/CSS/WASM files onto B like Pages'
- * asset carry (docs/HOSTING.md, "Recent assets across deploys").
+ * Manga V1 two-build service-worker gate, Chromium, on two real generated static builds A -> B served
+ * atomically on one loopback origin by the Pages-like server. Built with `pnpm e2e:build`, A moved to
+ * `.output-e2e-update-a`, B kept in `.output-e2e` (docs/TESTING.md, "PWA update two-build gate").
+ * Fixture overlays Build A's retained `_nuxt` JS/CSS/WASM files onto B like Pages' asset carry
+ * (docs/HOSTING.md, "Recent assets across deploys").
  *
  *   cd web
  *   rm -rf .output-e2e-update-a && mv .output-e2e .output-e2e-update-a
@@ -93,13 +92,13 @@ async function carryOldAssets(from: string, to: string): Promise<void> {
 }
 
 const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: Page) => Promise<void> } }>({
-  deploy: async ({ baseURL, context }, use) => {
+  deploy: async ({ baseURL }, use) => {
     const ids = await Promise.all([buildId(buildA), buildId(buildB)])
     expect(ids[0]).not.toBe(ids[1])
     const dir = await mkdtemp(join(tmpdir(), 'libellus-pwa-update-comics-'))
     const live = join(dir, 'live')
     const overlay = join(dir, 'build-b-with-retained-a')
-    const port = new URL(baseURL!).port
+    const port = new URL(must(baseURL)).port
     let server: ReturnType<typeof spawn> | undefined
     try {
       // B plus the hashed `_nuxt` files Pages asset carry keeps from A.
@@ -114,7 +113,7 @@ const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: 
       await new Promise<void>((ready, reject) => {
         child.once('error', reject)
         child.once('exit', (code) => reject(new Error(`Update fixture exited (${code})`)))
-        child.stdout!.once('data', () => ready())
+        must(child.stdout).once('data', () => ready())
       })
       await use({
         ids,
@@ -122,7 +121,11 @@ const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: 
           const next = join(dir, 'next')
           await symlink(overlay, next, 'dir')
           await rename(next, live)
-          await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update().then(() => undefined))
+          await page.evaluate(async () => {
+            const registration = await navigator.serviceWorker.getRegistration()
+            if (!registration) throw new Error('No service worker registration')
+            await registration.update()
+          })
         },
       })
     } finally {
@@ -175,7 +178,7 @@ test('old A pages load cold PDF after B deploy while B waits; B activates after 
   await linkFormat(pageA, pdfEntry)
   const manifestA = builtComicManifest(new URL('../.output-e2e-update-a/public/sw.js', import.meta.url))
   const before = await comicCacheState(pageA)
-  expect(Object.keys(before).sort()).toEqual(['shared', 'pdf'].map((group) => manifestA.groups[group]!.cacheName).sort())
+  expect(Object.keys(before).sort()).toEqual(['shared', 'pdf'].map((group) => must(manifestA.groups[group]).cacheName).sort())
   await openBook(pageA, pdfEntry)
   await openComic(pageA, 3)
   await showControls(pageA)
@@ -239,7 +242,7 @@ test('old A pages load cold PDF after B deploy while B waits; B activates after 
   for (const name of Object.keys(after)) expect(Object.values(manifestB.groups).some((group) => group.cacheName === name)).toBe(true)
   // Old A comic caches are pruned by B's activate cleanup.
   for (const group of Object.values(manifestA.groups)) {
-    if (group.cacheName !== manifestB.groups[group.id]!.cacheName) expect(after).not.toHaveProperty(group.cacheName)
+    if (group.cacheName !== must(manifestB.groups[group.id]).cacheName) expect(after).not.toHaveProperty(group.cacheName)
   }
 
   await openBook(fresh, pdfEntry)
@@ -252,3 +255,8 @@ test('old A pages load cold PDF after B deploy while B waits; B activates after 
   expect((await comicRecords(fresh)).filter((record) => record.state === 'linked')).toHaveLength(1)
   expect((await localFiles(fresh)).some((path) => path.includes('/comics/objects/'))).toBe(true)
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

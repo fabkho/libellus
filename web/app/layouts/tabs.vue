@@ -1,30 +1,7 @@
 <script setup lang="ts">
-// The signed-in shell: the page's header with the avatar, the page, D's
-// floating tab bar, and the search overlay that opens over all of it. A phone
-// layout first; on a wide screen the same layout sits in a centred column.
-//
-// Each tab page names its header in its page meta:
-//   definePageMeta({ layout: 'tabs', screen: 'home', titleSize: 'title', dated: true, greeting: true })
-// `screen` is the test-ID prefix and the copy key (`<screen>.title`). `tab: 'friends'` marks a page that is
-// a tab only while its setting is on (middleware/friends-tab.global.ts decides `pushed` for each visit).
-// A pushed screen (`pushed: true`, the book page) draws its own top bar over
-// its cover's light instead of the header, edge to edge; the tab bar and
-// search stay, so search works from every page (the bar steps away while any
-// page scrolls down, ShellTabBar / useHideOnScroll). Pushed screens live in this
-// layout too, so going to one and back keeps the tab pages alive.
-//
-// The top scroll edge: the installed app draws under a transparent status bar
-// (viewport-fit=cover), so what scrolls up there runs under the clock. A thin
-// veil of the room colour keeps the clock legible: solid behind the status bar,
-// fading out `ms` below it — no blur, and nothing under a pushed screen's top
-// bar (its round buttons stand on their own). Where there is no status bar to
-// clear (a browser tab, the installed Android app: the inset is 0) it is only
-// that short fade at the top edge. It shows only once something has scrolled
-// under it (a book's light at the top of its page stays clear) and never takes
-// a tap (#62: the blurred band reaching under the top bar read too heavy).
-//
-// `main`, with the header in it, is the page (`data-flight="page"`): what fades when a
-// cover flies into a book page and back (ShellBookFlight, docs/MOTION.md).
+// Signed-in shell: header with avatar, page, D's floating tab bar, search overlay; phone layout first, centred column on wide screens.
+// Tab pages name header in page meta (`definePageMeta({ layout:'tabs', screen, titleSize, dated, greeting })`); `screen` is test-ID/copy prefix, `tab:'friends'` is tab only when setting on (friends-tab middleware); pushed screens draw own top bar edge to edge, keep tab bar/search, stay alive going back (search works from every page; bar steps away while page scrolls down).
+// Top scroll edge: thin room-colour veil once content scrolls under clock (solid behind status bar, fading `ms` below; none under pushed top bar; shows only after scroll; never takes tap #62). `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
 import PageReveal from '~/components/shell/PageReveal.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
 import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
@@ -44,10 +21,8 @@ const library = useLibraryStore()
 const manual = useManualStore()
 const reading = useReadingStore()
 const search = useSearchStore()
-// The shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every
-// Book link in the shell; the lazy sheet itself is mounted outside the page slot, alongside the other sheets, only
-// when it opens (the `component` is loaded on its first open/prewarm, never with the shell). The owner rollout gate
-// and layer/history live in the controller and the base UiSheet.
+// Shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every Book link in shell; lazy sheet mounted outside page slot with other sheets, only when open (loaded on first open/prewarm, never with shell).
+// Owner rollout gate and layer/history live in the controller and base UiSheet.
 const bookDetail = provideBookDetail()
 const {
   component: bookSheetComponent,
@@ -76,13 +51,8 @@ const abandonMounted = useMountedOnce(() => reading.abandoning)
 const whatsNewMounted = useMountedOnce(() => whatsNew.open.value)
 const screen = computed(() => String(route.meta.screen ?? 'home'))
 const pushed = computed(() => Boolean(route.meta.pushed))
-// The one-time feature intros (copy/featureIntro.ts, composables/useFeatureIntro.ts): shown once per intro id for this
-// member and device on Home, once the session and Home's Library are ready, only for a fully set up member (at least
-// one Book in her Library) whose account is at least a day old, not over a launch shortcut (route query) and never
-// while What's new (manual only, from Settings) or any other sheet is on screen. Home's intros queue in release order
-// (the reading-stats intro first, then Customization): only the first unseen one opens, and a dismissal or action
-// holds the rest until the next launch so two sheets never chain in one visit. A new intro id is unseen once even
-// where an older intro id is already set. A missing or invalid account date fails closed.
+// One-time feature intros (copy/featureIntro.ts, composables/useFeatureIntro.ts): once per intro id on Home after session/Library ready, only for fully set-up member (>=1 Book) with account >=1 day old, not over launch shortcut, never while What's new or another sheet shows.
+// Home's intros queue in release order; only first unseen opens and dismissal/action holds rest until next launch (no chained sheets). New intro id is unseen even with older ids set; missing/invalid account date fails closed.
 const featureIntro = useFeatureIntro()
 const modalShown = useModalShown()
 const introOpen = ref(false)
@@ -182,17 +152,41 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
          back from a pushed screen (which has none) to a tab never moves it down by the header's height,
          which the browser counted as a layout shift of the whole page (Collections → Back: 0.12). A
          header of its own for each tab, for the same reason: Home's (with its date) is taller. -->
-    <main class="clear-tab-bar flex-1" :class="!pushed && 'px-screen'" data-flight="page">
+    <main
+      class="clear-tab-bar flex-1"
+      :class="!pushed && 'px-screen'"
+      data-flight="page"
+    >
       <PageReveal>
         <!-- The header is in `main`, not above it: `main` stays at the top whichever page shows, so going
              back from a pushed screen (which has none) to a tab never moves it down by the header's height,
              which the browser counted as a layout shift of the whole page (Collections → Back: 0.12). A
              header of its own for each tab, for the same reason: Home's (with its date) is taller. -->
-        <ShellHeader v-if="!pushed" :key="screen" :screen="screen" :title="title" :size="titleSize" :eyebrow="eyebrow" class="-mx-screen pb-lg">
-          <template v-if="headerAction" #actions>
-            <UiRoundButton :icon="headerAction.icon" :label="t(headerAction.label)" :data-testid="headerAction.testid" data-page-reveal-item @click="navigateTo(headerAction.to)" />
+        <ShellHeader
+          v-if="!pushed"
+          :key="screen"
+          :screen="screen"
+          :title="title"
+          :size="titleSize"
+          :eyebrow="eyebrow"
+          class="-mx-screen pb-lg"
+        >
+          <template
+            v-if="headerAction"
+            #actions
+          >
+            <UiRoundButton
+              :icon="headerAction.icon"
+              :label="t(headerAction.label)"
+              :data-testid="headerAction.testid"
+              data-page-reveal-item
+              @click="navigateTo(headerAction.to)"
+            />
           </template>
-          <template v-if="screen === 'home'" #below-title>
+          <template
+            v-if="screen === 'home'"
+            #below-title
+          >
             <HomeReadingStats :now="now" />
           </template>
         </ShellHeader>
@@ -217,7 +211,13 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     <LazyBookProgressSheet v-if="progressMounted" />
     <LazyBookAbandonSheet v-if="abandonMounted" />
     <LazyShellWhatsNewSheet v-if="whatsNewMounted" />
-    <LazyShellFeatureIntroSheet v-if="introMounted && memberId && featureIntroDef" v-model:open="introOpen" :intro="featureIntroDef" @dismiss="dismissFeatureIntro" @action="followFeatureIntro" />
+    <LazyShellFeatureIntroSheet
+      v-if="introMounted && memberId && featureIntroDef"
+      v-model:open="introOpen"
+      :intro="featureIntroDef"
+      @dismiss="dismissFeatureIntro"
+      @action="followFeatureIntro"
+    />
     <component
       :is="bookSheetComponent"
       v-if="bookSheetComponent && bookSheetRequest"

@@ -132,7 +132,7 @@ describe('the names of the set', () => {
     // PageRef.vue words its label from exactly these; the util says the announcement's names from the same ones. If one side grows a
     // key the other must too, or the strip starts calling a reference by a name the chip does not use.
     const source = (path: string) => readFileSync(new URL(`../app/${path}`, import.meta.url), 'utf8')
-    const keysOf = (code: string) => [...new Set([...code.matchAll(/'notes\.pageRef\.(\w+)'/g)].map((match) => match[1]!))].sort()
+    const keysOf = (code: string) => [...new Set([...code.matchAll(/'notes\.pageRef\.(\w+)'/g)].map((match) => match[1] ?? ''))].sort()
     const chip = keysOf(source('components/notes/PageRef.vue'))
     const announce = keysOf(source('utils/pageRefAnnounce.ts'))
     expect(announce).toEqual(chip)

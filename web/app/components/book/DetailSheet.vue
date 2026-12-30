@@ -1,18 +1,7 @@
 <script setup lang="ts">
-// The Book sheet owns the moving panel, header and Cover light. The shared
-// body owns the untransformed landing box and the content below it. Only a
-// measured shelf activation supplies the live volume and coordinated motion.
-//
-// Props `request: BookOpen` and `open: boolean`; emits `update:open(false)`,
-// `afterLeave` and `replaceKey(key)`. The sheet owns the base `UiSheet`
-// presentation (standard fixed header, close ✕, `+` Add to collection and `⋯`
-// Options from the body's exposed commands), the layer address
-// (`layerHref=request.href`, validated by the base history owner), and keeps the
-// request/body until the sheet has fully left. It mounts closed and opens after
-// mount (`useOpenOnMount`), so the lazy component never misses the layer/focus
-// watchers. The body is keyed by the request id: an edition change replaces the
-// address of the same request without remounting the body; a different Book
-// gets a fresh request and body.
+// The Book sheet owns the moving panel, header and Cover light. The shared body owns the untransformed landing box and the content below it. Only a measured shelf activation supplies the live volume and coordinated motion.  Props `request: BookOpen` and `open: boolean`; emits `update:open(false)`, `afterLea
+// ve` and `replaceKey(key)`. The sheet owns the base `UiSheet` presentation (standard fixed header, close ✕, `+` Add to collection and `⋯` Options from the body's exposed commands), the layer address (`layerHref=request.href`, validated by the base history owner), and keeps the request/body until the sheet h
+// as fully left. It mounts closed and opens after mount (`useOpenOnMount`), so the lazy component never misses the layer/focus watchers. The body is keyed by the request id: an edition change replaces the address of the same request without remounting the body; a different Book gets a fresh request and body.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
@@ -73,10 +62,10 @@ onMounted(async () => {
   if (!everOpened) emit('afterLeave')
 })
 
-interface SheetBodyHost extends BookDetailHost {
+type SheetBodyHost = {
   bookId?: string | null
   volumeData?: ShelfVolumeData | null
-}
+} & BookDetailHost
 
 const body = useTemplateRef<SheetBodyHost>('body')
 const bodyEl = ref<HTMLElement | null>(null)
@@ -293,7 +282,9 @@ onBeforeUnmount(() => disposeFlight())
     @ready="onReady"
     @after-leave="onAfterLeave"
   >
-    <template #title>{{ title || t('common.sheet') }}</template>
+    <template #title>
+      {{ title || t('common.sheet') }}
+    </template>
     <template #actions>
       <UiRoundButton
         v-if="body?.collectionsAvailable"

@@ -1,39 +1,16 @@
 /**
- * The reader's persistence lifecycle (#131 phase 2), in one place: what the
- * component that draws the book should not have to hold itself.
+ * The reader's persistence lifecycle (#131 phase 2), in one place: what the component that draws the book should not have to hold itself.
  *
- * Four things move together while a book is open, and each of them is a small
- * machine of its own:
+ * Four things move together while a book is open, each a small machine of its own:
+ * - **The progress writer** (`data/reader/progress.ts`): the place becomes progress, forward only, after resting on it — and not for opening the book nor for a look-up (Contents, Search, the slider), only once the member reads on (`readsOn`).
+ * - **The place**: the device's copy on every page (`leavePlace`'s dual write), the server's 5 s after the last turn and at once on closing.
+ * - **The opening place and the opening highlights**: each waits at most 800 ms for the server, so the book never waits for the network. The highlights are drawn as the device's list says (and the server's, when it arrives), reconciled whenever that list changes, and read again every minute while the page is visible, when the app comes back to the foreground and when the connection returns (`followHighlights`).
  *
- * - **The progress writer** (`data/reader/progress.ts`): the place becomes
- *   progress, forward only, after resting on it — and not for opening the book
- *   nor for a look-up (Contents, Search, the slider), only once the member reads
- *   on (`readsOn`).
- * - **The place**: the device's copy on every page (`leavePlace`'s dual write),
- *   the server's 5 s after the last turn and at once on closing.
- * - **The opening place and the opening highlights**: each waits at most 800 ms
- *   for the server, so the book never waits for the network.
- * - **The highlights**: drawn as the device's list says (and the server's, when
- *   it arrives), reconciled whenever that list changes, and read again every
- *   minute while the page is visible, when the app comes back to the
- *   foreground and when the connection returns (`followHighlights`).
+ * Closing writes what is left at once — `leavePlace(now: true)` and `writer.flush()` — on the close, and on the component's unmount. A missed flush loses a member's place, so those two calls must never be reordered behind a transition: `close()` does them before anything animates, `release()` is what an unmounted reader runs.
  *
- * Closing writes what is left at once — `leavePlace(now: true)` and
- * `writer.flush()` — on the close, and on the component's unmount. A missed
- * flush loses a member's place, so those two calls are the one thing here that
- * must never be reordered behind a transition: `close()` does them before
- * anything animates, `release()` is what an unmounted reader runs.
+ * What is **not** here: the reader's gestures. The tap zones, the swipe and the wheel policy, the overscroll pulls, the long press and the tap-suppress timings stay in `components/reader/Reader.vue`, where the frames and the pointer events are; the edge-tap regression there is the app's worst phone bug and this composable has no business in it.
  *
- * What is **not** here: the reader's gestures. The tap zones, the swipe and
- * the wheel policy, the overscroll pulls, the long press and the tap-suppress
- * timings stay in `components/reader/Reader.vue`, where the frames and the
- * pointer events are; the edge-tap regression there is the app's worst phone bug
- * and this composable has no business in it.
- *
- * The store (`stores/reader.ts`) keeps the records: settings, progress, the
- * places and the highlights; this only orders the calls. Everything it touches
- * comes in as an argument, so the lifecycle is legible (and a native reader can
- * follow it) without reading the component.
+ * The store (`stores/reader.ts`) keeps the records: settings, progress, the places and the highlights; this only orders the calls. Everything it touches comes in as an argument, so the lifecycle is legible (and a native reader can follow it) without reading the component.
  */
 import { readonly, ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import type { ProgressValue } from '~/data/progress'
@@ -43,7 +20,7 @@ import type { Relocation } from '~/data/reader/relocation'
 import { withinServerWait } from '~/data/reader/session'
 
 /** What the reader gives the session about the book it has open. */
-export interface ReaderSessionOptions {
+export type ReaderSessionOptions = {
   entryId: () => string
   /** The fingerprint of the copy on this device: a CFI means something only in the file it was taken in. */
   fileHash: () => string
@@ -68,7 +45,7 @@ export interface ReaderSessionOptions {
 }
 
 /** The engine's highlights, as the session reconciles and the component draws them. */
-export interface ReaderSession {
+export type ReaderSession = {
   writer: ProgressWriter
   /** Where the reader is now (the engine's own relocation), as the chrome reads it. */
   loc: Readonly<Ref<Relocation | null>>

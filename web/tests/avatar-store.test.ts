@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const session = reactive<{ member: { id: string } | null }>({ member: { id: 'ada' } })
 let kept: unknown = null
-const cache = { read: async () => kept, write: async () => {} }
+const cache = { read: async () => kept, write: async () => { /* noop */ } }
 let saved = { data: { path: 'ada/new.webp' }, error: null as null | string }
 vi.mock('~/data/avatar', async (original) => ({
   ...(await original<typeof import('~/data/avatar')>()),

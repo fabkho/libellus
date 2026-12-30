@@ -122,7 +122,7 @@ export async function signedIn(
   if (!throughTheScreens) await handSession(page, kept)
   if (!importHint) {
     await page.addInitScript(
-      ([key, id]) => localStorage.setItem(key!, JSON.stringify({ ...JSON.parse(localStorage.getItem(key!) ?? '{}'), [id!]: 'imported' })),
+      ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
       [IMPORT_HINT_KEY, member.id],
     )
   }
@@ -180,7 +180,7 @@ export async function signedInAsOwner(page: Page) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()))
   }, INSTALL_HINT_KEY)
   await page.addInitScript(
-    ([key, id]) => localStorage.setItem(key!, JSON.stringify({ ...JSON.parse(localStorage.getItem(key!) ?? '{}'), [id!]: 'imported' })),
+    ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
     [IMPORT_HINT_KEY, owner.id],
   )
   const { kept, storage } = sessionStorageInMemory()
@@ -334,7 +334,8 @@ export async function settledBox(locator: Locator) {
       { intervals: [100] },
     )
     .toBe(true)
-  return last!
+  if (!last) throw new Error('the element never had a box')
+  return last
 }
 
 /**
@@ -448,14 +449,12 @@ export async function expectAccessible(page: Page, where: string) {
 }
 
 async function scan(page: Page, where: string) {
-  // Lists fade in over `standard` after they have their room; axe reads colours as drawn. Endless
-  // animations (a caret, the loading shimmer) never finish and are not waited for.
-  // Until none is left, not only the first lot: under Reduce Motion a transition that declares its
-  // properties takes 1 ms, and a switched theme's colours go down through Regal's panels a level a frame.
+  // Lists fade in over `standard` once they have room; axe reads colours as drawn. Endless animations (caret, loading shimmer) never finish and are not waited for.
+  // Wait until none is left, not just the first lot: under Reduce Motion a transition declaring properties takes 1 ms, and a switched theme's colours cascade through Regal panels a level per frame.
   await page.evaluate(async () => {
     const running = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
     for (let round = 0; round < 100 && running().length; round++) {
-      await Promise.all(running().map((a) => a.finished.catch(() => {})))
+      await Promise.all(running().map((a) => a.finished.catch(() => { /* no-op */ })))
       await new Promise(requestAnimationFrame)
     }
   })

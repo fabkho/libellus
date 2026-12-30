@@ -18,7 +18,7 @@ export default defineNuxtPlugin({
       depth,
       (count) => {
         while (releases.length < count) releases.push(dimStatusBar())
-        while (releases.length > count) releases.pop()!()
+        while (releases.length > count) releases.pop()?.()
       },
       { flush: 'sync' },
     )

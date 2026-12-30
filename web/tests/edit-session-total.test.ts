@@ -64,12 +64,12 @@ vi.mock('~/stores/library', () => ({
     roster: 0,
     readInYear: null,
     library: () => repository,
-    entryChanged: () => {},
-    loadReadInYear: async () => {},
+    entryChanged: () => { /* noop */ },
+    loadReadInYear: async () => { /* noop */ },
   }),
 }))
-vi.mock('~/stores/book', () => ({ useBookStore: () => ({ dropEntry: () => {} }) }))
-vi.mock('~/stores/collections', () => ({ useCollectionsStore: () => ({ entryRemoved: () => {} }) }))
+vi.mock('~/stores/book', () => ({ useBookStore: () => ({ dropEntry: () => { /* noop */ } }) }))
+vi.mock('~/stores/collections', () => ({ useCollectionsStore: () => ({ entryRemoved: () => { /* noop */ } }) }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => ({ holds: () => false }) }))
 vi.mock('~/stores/stats', () => ({ useStatsStore: () => ({ setTotal }) }))

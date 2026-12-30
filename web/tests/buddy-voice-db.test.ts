@@ -7,6 +7,8 @@ import { buddyOf, joinRead, startRead } from './support/buddy'
 import { signUpMember, type TestMember } from './support/member'
 import { serviceRoleKey, sql, stack } from './support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Voice messages through the repository and the real Storage API on the local stack (data/buddyVoice.ts and the voice calls of data/buddyReads.ts; the
  * rules are pgTAP's, supabase/tests/buddy_voice_test.sql). What this keeps: a recording is stored under her own folder and posted, another member of
@@ -47,15 +49,15 @@ async function say(member: TestMember, over: { sectionId?: string | null; replyT
   expect(stored.error).toBeNull()
   const sent = await repo.sendVoice({ readId: read.id, sectionId: over.sectionId === undefined ? section : over.sectionId, clientId, media: { mime: 'audio/mp4', durationMs: 2_000, peaks: [10, 50, 100, 40] }, replyTo: over.replyTo })
   expect(sent.error).toBeNull()
-  return { clientId, path: stored.data!, message: sent.data! }
+  return { clientId, path: must(stored.data), message: must(sent.data) }
 }
 
 beforeAll(async () => {
   service = createClient(stack.url, serviceRoleKey(), { auth: { persistSession: false, autoRefreshToken: false } })
   ;[host, ben, cy, dee, outsider] = await Promise.all([signUpMember(), signUpMember(), signUpMember(), signUpMember(), signUpMember()])
   read = await startRead(host, { title: 'Voice Flow', parts: 2 })
-  for (const member of [ben, cy, dee]) await joinRead(member, read.linkToken!)
-  section = (await buddyOf(host).read(read.id)).data!.chapters[0]!.id
+  for (const member of [ben, cy, dee]) await joinRead(member, must(read.linkToken))
+  section = (await buddyOf(host).read(read.id)).data?.chapters[0]?.id
 })
 
 afterAll(async () => {
@@ -124,9 +126,9 @@ describe('the type the object is stored with', () => {
       `select metadata ->> 'mimetype' as mimetype, metadata ->> 'cacheControl' as cache from storage.objects where bucket_id = 'buddy-voice' and name = $1`,
       [stored.data],
     )
-    expect(object!.mimetype).toBe('audio/webm')
+    expect(object?.mimetype).toBe('audio/webm')
     // A deleted recording must not stay in a browser's cache.
-    expect(object!.cache).toBe('max-age=0')
+    expect(object?.cache).toBe('max-age=0')
     // And the post is accepted (the database compares the type without its parameters in any case).
     const sent = await repo.sendVoice({ readId: read.id, sectionId: section, clientId, media: { mime: 'audio/webm', durationMs: 2_000, peaks: [] } })
     expect(sent.error).toBeNull()
@@ -145,18 +147,18 @@ describe('hearing it', () => {
   it('gives a member of the read a URL that lives five minutes and plays the bytes that were recorded; the page of the thread carries none', async () => {
     const { path, message } = await say(host)
     const page = await buddyOf(ben).messages(read.id, section)
-    const row = page.data!.items.find((m) => m.id === message.id)!
+    const row = must(page.data?.items.find((m) => m.id === message.id))
     expect(row.voice?.path).toBe(path)
     expect(JSON.stringify(row)).not.toMatch(/https?:|token/)
     const signed = await buddyOf(ben).voiceUrl(path)
     expect(signed.error).toBeNull()
-    const url = new URL(signed.data!)
+    const url = new URL(must(signed.data))
     expect(url.pathname).toContain('/object/sign/buddy-voice/')
-    const claims = JSON.parse(Buffer.from(url.searchParams.get('token')!.split('.')[1]!, 'base64url').toString()) as { exp: number; iat?: number }
+    const claims = JSON.parse(Buffer.from(must(url.searchParams.get('token')?.split('.')[1]), 'base64url').toString()) as { exp: number; iat?: number }
     const lives = claims.exp - Math.floor(Date.now() / 1000)
     expect(lives).toBeGreaterThan(VOICE_URL_SECONDS - 30)
     expect(lives).toBeLessThanOrEqual(VOICE_URL_SECONDS)
-    const response = await fetch(signed.data!)
+    const response = await fetch(must(signed.data))
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('audio/mp4')
     expect(Buffer.from(await response.arrayBuffer()).equals(M4A)).toBe(true)
@@ -182,7 +184,7 @@ describe('hearing it', () => {
 
   it('gives a member blocked with the author nothing, both ways, and the others still hear her', async () => {
     const blocker = await signUpMember()
-    await joinRead(blocker, read.linkToken!)
+    await joinRead(blocker, must(read.linkToken))
     const { path } = await say(host)
     expect((await buddyOf(blocker).voiceUrl(path)).error).toBeNull()
     expect((await blocker.client.rpc('block', { p_member: host.id })).error).toBeNull()
@@ -203,7 +205,7 @@ describe('no audio outlives its message', () => {
     const { path, message } = await say(ben)
     expect(await objectThere(path)).toBe(true)
     expect((await buddyOf(ben).deleteMessage(message.id)).error).toBeNull()
-    const page = (await buddyOf(cy).messages(read.id, section)).data!.items.find((m) => m.id === message.id)!
+    const page = must((await buddyOf(cy).messages(read.id, section)).data?.items.find((m) => m.id === message.id))
     expect(page).toMatchObject({ kind: 'text', body: '', voice: null, media: null })
     expect((await buddyOf(cy).voiceUrl(path)).error).toBeTruthy()
     await runSweep()
@@ -220,13 +222,13 @@ describe('no audio outlives its message', () => {
 
   it('removes the recordings of a member who leaves choosing to delete her messages, and keeps those of one who does not', async () => {
     const leaver = await signUpMember()
-    await joinRead(leaver, read.linkToken!)
+    await joinRead(leaver, must(read.linkToken))
     const mine = await say(leaver)
     expect((await buddyOf(leaver).leave(read.id, true)).error).toBeNull()
     await runSweep()
     expect(await objectThere(mine.path)).toBe(false)
     const stays = await signUpMember()
-    await joinRead(stays, read.linkToken!)
+    await joinRead(stays, must(read.linkToken))
     const kept = await say(stays)
     expect((await buddyOf(stays).leave(read.id, false)).error).toBeNull()
     await runSweep()
@@ -235,7 +237,7 @@ describe('no audio outlives its message', () => {
 
   it('removes the recordings of an account that is deleted', async () => {
     const goner = await signUpMember()
-    await joinRead(goner, read.linkToken!)
+    await joinRead(goner, must(read.linkToken))
     const mine = await say(goner)
     expect((await goner.client.rpc('delete_my_account')).error).toBeNull()
     await runSweep()
@@ -246,8 +248,8 @@ describe('no audio outlives its message', () => {
     const clientId = crypto.randomUUID()
     const stored = await buddyOf(ben).uploadVoice(read.id, ben.id, clientId, asBlob(M4A, 'audio/mp4'), 'audio/mp4')
     await runSweep()
-    expect(await objectThere(stored.data!)).toBe(true)
+    expect(await objectThere(must(stored.data))).toBe(true)
     const grace = await service.rpc('buddy_voice_sweep_batch', { p_limit: 500, p_grace: '0 seconds' })
-    expect((grace.data as string[]).includes(stored.data!)).toBe(true)
+    expect((grace.data as string[]).includes(must(stored.data))).toBe(true)
   })
 })

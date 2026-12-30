@@ -1,17 +1,7 @@
 /**
- * The page never moves sideways, on a real device: Chrome on the Android
- * emulator, driven over adb and the DevTools protocol like `smoke.ts`
- * (docs/TESTING.md). On every main screen it writes down whether the document is
- * wider than the viewport (`scrollWidth` against `clientWidth`, and the visual
- * viewport's offset) and which elements stick out; on the Profile it puts a real
- * finger on the page and swipes it sideways (the page must stay), then on the
- * year cards and on Regal's row (they must scroll). Not part of CI.
- *
+ * The page never moves sideways, on a real device: Chrome on the Android emulator, driven over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). On every main screen it writes down whether the document is wider than the viewport (`scrollWidth` against `clientWidth`, and the visual viewport's offset) and which elements stick out; on the Profile it puts a real finger on the page and swipes it sideways (the page must stay), then on the year cards and on Regal's row (they must scroll). Not part of CI.
  *   pnpm tsx e2e/android/scroll-x.ts --base http://localhost:3128 --email <the owner's address>
- *
- * The app must be served with NUXT_PUBLIC_SHELF_OWNER_ID set to that member's id
- * (the Profile then shows the shelf row). Screenshots (`scroll-x-<step>.jpg`, whole
- * screen, at most 1000 px high) and the measurements (`scroll-x.json`) go to `--out`.
+ * The app must be served with NUXT_PUBLIC_SHELF_OWNER_ID set to that member's id (the Profile then shows the shelf row). Screenshots (`scroll-x-<step>.jpg`, whole screen, at most 1000 px high) and the measurements (`scroll-x.json`) go to `--out`.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -30,7 +20,9 @@ async function codeAfter(email: string, previous: string | undefined) {
     const id = await newestMail(email)
     if (id && id !== previous) {
       const { Text } = (await (await fetch(`${stack.mailUrl}/api/v1/message/${id}`)).json()) as { Text: string }
-      return Text.match(/\b(\d{6})\b/)![1]!
+      const code = /\b(\d{6})\b/.exec(Text)?.[1]
+      if (!code) throw new Error(`No code in the mail: ${Text}`)
+      return code
     }
     await sleep(300)
   }
@@ -48,7 +40,9 @@ const { values: args } = parseArgs({
     serial: { type: 'string' },
   },
 })
-const OUT = args.out!
+const BASE = args.base ?? 'http://localhost:3128'
+const EMAIL = args.email ?? 'dev@libellus.local'
+const OUT = args.out ?? '/tmp/libellus-scroll-x'
 mkdirSync(OUT, { recursive: true })
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
@@ -64,8 +58,10 @@ type Origin = { x: number; y: number; dpr: number }
 
 /** Where the page's (0, 0) is on the screen, in device pixels: a calibration tap the page swallows. */
 async function pageOrigin(page: Page, yDevice: number): Promise<Origin> {
-  const [width] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number)
-  const at = { x: Math.round(width! / 2), y: yDevice }
+  const size = /(\d+)x(\d+)\s*$/.exec(shell('wm size'))
+  const width = Number(size?.[1])
+  if (!Number.isFinite(width)) throw new Error('wm size gave no width')
+  const at = { x: Math.round(width / 2), y: yDevice }
   const seen = page.evaluate(
     () =>
       new Promise<{ x: number; y: number; dpr: number }>((resolve) => {
@@ -73,7 +69,8 @@ async function pageOrigin(page: Page, yDevice: number): Promise<Origin> {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          const touch = event.touches[0]
+          if (touch) resolve({ x: touch.clientX, y: touch.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -124,7 +121,7 @@ const probe = (page: Page) =>
   })
 
 async function main() {
-  for (const port of [new URL(args.base!).port, new URL(stack.url).port]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(BASE).port, new URL(stack.url).port]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
   shell(`am start -a android.intent.action.VIEW -d ${args.base}/ com.android.chrome`)
   await sleep(2500)
@@ -133,7 +130,7 @@ async function main() {
   const page = browser
     .contexts()
     .flatMap((context) => context.pages())
-    .filter((p) => p.url().startsWith(args.base!))
+    .filter((p) => p.url().startsWith(BASE))
     .at(-1)
   if (!page) throw new Error(`No Chrome tab on ${args.base}`)
   await page.bringToFront()
@@ -152,15 +149,15 @@ async function main() {
   )
 
   await page.goto(`${args.base}/`)
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => { /* no-op */ })
   if (/\/(sign-in|verify)$/.test(page.url())) {
     await page.goto(`${args.base}/sign-in`)
     await emailCooldown()
-    const before = await newestMail(args.email!)
-    await page.getByTestId('signIn.email').fill(args.email!)
+    const before = await newestMail(EMAIL)
+    await page.getByTestId('signIn.email').fill(EMAIL)
     await page.getByTestId('signIn.submit').click()
     await page.waitForURL(/\/verify$/)
-    await page.getByTestId('verify.code').fill(await codeAfter(args.email!, before))
+    await page.getByTestId('verify.code').fill(await codeAfter(EMAIL, before))
     await page.getByTestId('home.title').waitFor()
   }
 
@@ -180,7 +177,7 @@ async function main() {
   await measure('home')
   await page.goto(`${args.base}/library`)
   await measure('library')
-  await page.getByTestId('shell.tab.search').first().click().catch(() => {})
+  await page.getByTestId('shell.tab.search').first().click().catch(() => { /* no-op */ })
   await measure('search')
   await page.keyboard.press('Escape')
   await page.goto(`${args.base}/profile`)
@@ -209,7 +206,8 @@ async function main() {
   if (await cards.count()) {
     await cards.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await sleep(800)
-    const box = (await cards.boundingBox())!
+    const box = await cards.boundingBox()
+    if (!box) throw new Error('no year cards box')
     const o = await pageOrigin(page, 700)
     const scroller = cards.locator('xpath=.//div[contains(@class,"overflow-x-auto")]').first()
     const start = await scroller.evaluate((el) => el.scrollLeft)
@@ -226,7 +224,8 @@ async function main() {
   const row = page.getByTestId('profile.shelfRow')
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await sleep(1000)
-  const box = (await row.boundingBox())!
+  const box = await row.boundingBox()
+  if (!box) throw new Error('no shelf row box')
   const o = await pageOrigin(page, 400)
   const before = await row.locator('.row-card__scroller').evaluate((el) => el.scrollLeft)
   swipe(o, [box.x + box.width * 0.2, box.y + box.height / 2], [box.x + box.width * 0.85, box.y + box.height / 2], 300)
@@ -242,7 +241,8 @@ async function main() {
   await sleep(1000)
   for (const way of ['system-back', 'done'] as const) {
     const o2 = await pageOrigin(page, 400)
-    const card = (await row.boundingBox())!
+    const card = await row.boundingBox()
+    if (!card) throw new Error('no row card box')
     shell(`input tap ${device(o2, [card.x + card.width / 2, card.y + card.height / 2])}`)
     await sleep(2500)
     await measure(`profile-book-out-${way}`)

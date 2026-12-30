@@ -16,12 +16,8 @@ import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Reading history and removing (issue #11) through the repository, against the
- * local stack, as real signed-in members: every read of an entry, an edit with
- * the rules of creating the read, deleting one read (the only one returns the
- * entry to Want to read) and removing the entry with its reads and its places
- * on Collections. The pure checks the Edit sheet runs first have their own
- * block at the end.
+ * Reading history and removing (issue #11) through the repository, against the local stack, as real signed-in members: every read of an entry, an edit with the rules of creating the read, deleting one read (the only one returns the entry to Want to read) and removing the entry with its reads and its places on Collections.
+ * The pure checks the Edit sheet runs first have their own block at the end.
  */
 
 function book(title: string): BookSnapshot {
@@ -58,9 +54,9 @@ async function finishedBook(title = 'Piranesi') {
     rating: 15,
     review: 'A house of statues.',
   })
-  const entry = added.data!
-  const [read] = (await library.sessions(entry.id)).data!
-  return { member, library, entry, read: read! }
+  const entry = need(added.data)
+  const [read] = need((await library.sessions(entry.id)).data)
+  return { member, library, entry, read: need(read) }
 }
 
 /** The edit that leaves a read as it is, to change one thing at a time. */
@@ -69,7 +65,7 @@ function edit(read: ReadingSession, changes: Partial<SessionEdit> = {}): Session
 }
 
 async function status(library: Library, entry: LibraryEntry) {
-  return (await library.entry(entry.id)).data!.status
+  return need((await library.entry(entry.id)).data).status
 }
 
 describe('the history of an entry', () => {
@@ -81,8 +77,8 @@ describe('the history of an entry', () => {
 
     expect(error).toBeNull()
     expect(reads).toHaveLength(2)
-    expect(reads![0]).toMatchObject({ outcome: null, startedOn: addDays(today, -1), endedOn: null })
-    expect(reads![1]).toMatchObject({
+    expect(need(reads)[0]).toMatchObject({ outcome: null, startedOn: addDays(today, -1), endedOn: null })
+    expect(need(reads)[1]).toMatchObject({
       id: read.id,
       outcome: 'finished',
       startedOn: addDays(today, -10),
@@ -105,7 +101,7 @@ describe('the history of an entry', () => {
     const library = createLibrary(member.client)
     const { data: entry } = await library.addToLibrary(book('Emma'))
 
-    expect(await library.sessions(entry!.id)).toEqual({ data: [], error: null })
+    expect(await library.sessions(need(entry).id)).toEqual({ data: [], error: null })
   })
 })
 
@@ -133,24 +129,24 @@ describe('update a session', () => {
 
     const { data } = await library.updateSession(entry.id, read, edit(read, { startedOn: '', rating: null, review: '  ' }))
 
-    expect(data!.latestSession).toMatchObject({ startedOn: null, rating: null, review: null, outcome: 'finished' })
+    expect(need(data).latestSession).toMatchObject({ startedOn: null, rating: null, review: null, outcome: 'finished' })
   })
 
   it('moves the start of the read in progress, and only that', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
     const { data: added } = await library.addToLibrary(book('Dune'))
-    await library.startReading(added!.id, addDays(today, -2))
-    const [open] = (await library.sessions(added!.id)).data!
+    await library.startReading(need(added).id, addDays(today, -2))
+    const [open] = need((await library.sessions(need(added).id)).data)
 
-    const { data, error } = await library.updateSession(added!.id, open!, edit(open!, { startedOn: addDays(today, -6) }))
+    const { data, error } = await library.updateSession(need(added).id, need(open), edit(need(open), { startedOn: addDays(today, -6) }))
 
     expect(error).toBeNull()
     expect(data).toMatchObject({ status: 'reading', latestSession: { startedOn: addDays(today, -6), outcome: null } })
     // What an open read cannot have is not sent, whatever the sheet holds.
-    const stuffed = await library.updateSession(added!.id, open!, edit(open!, { endedOn: today, rating: 12, review: 'Early.' }))
-    expect(stuffed.data!.latestSession).toMatchObject({ endedOn: null, rating: null, review: null, outcome: null })
-    expect(await library.updateSession(added!.id, open!, edit(open!, { startedOn: '' }))).toEqual({
+    const stuffed = await library.updateSession(need(added).id, need(open), edit(need(open), { endedOn: today, rating: 12, review: 'Early.' }))
+    expect(need(stuffed.data).latestSession).toMatchObject({ endedOn: null, rating: null, review: null, outcome: null })
+    expect(await library.updateSession(need(added).id, need(open), edit(need(open), { startedOn: '' }))).toEqual({
       data: null,
       error: 'date_invalid',
     })
@@ -160,14 +156,14 @@ describe('update a session', () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
     const { data: added } = await library.addToLibrary(book('Ubik'))
-    await library.startReading(added!.id, addDays(today, -9))
-    await library.abandon(added!.id, { endedOn: addDays(today, -4), reason: 'Too strange.' })
-    const [read] = (await library.sessions(added!.id)).data!
+    await library.startReading(need(added).id, addDays(today, -9))
+    await library.abandon(need(added).id, { endedOn: addDays(today, -4), reason: 'Too strange.' })
+    const [read] = need((await library.sessions(need(added).id)).data)
 
     const { data, error } = await library.updateSession(
-      added!.id,
-      read!,
-      edit(read!, { endedOn: addDays(today, -5), abandonReason: '  Lost the thread.  ', rating: 20, review: 'Nope.' }),
+      need(added).id,
+      need(read),
+      edit(need(read), { endedOn: addDays(today, -5), abandonReason: '  Lost the thread.  ', rating: 20, review: 'Nope.' }),
     )
 
     expect(error).toBeNull()
@@ -213,7 +209,7 @@ describe('update a session', () => {
       data: null,
       error: 'session_not_found',
     })
-    expect((await library.sessions(entry.id)).data![0]).toEqual(read)
+    expect(need((await library.sessions(entry.id)).data)[0]).toEqual(read)
   })
 
   it('files the entry under the end day it now has', async () => {
@@ -221,14 +217,14 @@ describe('update a session', () => {
 
     await library.updateSession(entry.id, read, edit(read, { startedOn: '', endedOn: addDays(today, -30) }))
 
-    const finished = (await library.entries('finished')).data!
-    expect(finished.find((e) => e.id === entry.id)!.latestSession!.endedOn).toBe(addDays(today, -30))
+    const finished = need((await library.entries('finished')).data)
+    expect(need(need(finished.find((e) => e.id === entry.id)).latestSession).endedOn).toBe(addDays(today, -30))
   })
 
   it('counts in "Read in <year>" by the end day it now has', async () => {
     const { library, entry, read } = await finishedBook()
     const year = Number(today.slice(0, 4))
-    const before = (await library.readInYear(year)).data!
+    const before = need((await library.readInYear(year)).data)
 
     await library.updateSession(entry.id, read, edit(read, { startedOn: '', endedOn: `${year - 1}-06-01` }))
 
@@ -245,24 +241,24 @@ describe('delete a session', () => {
     expect(error).toBeNull()
     expect(data).toMatchObject({ id: entry.id, status: 'want_to_read', latestSession: null })
     expect((await library.sessions(entry.id)).data).toEqual([])
-    expect((await library.entries('want_to_read')).data!.map((e) => e.id)).toContain(entry.id)
-    expect((await library.entries('finished')).data!.map((e) => e.id)).not.toContain(entry.id)
+    expect(need((await library.entries('want_to_read')).data).map((e) => e.id)).toContain(entry.id)
+    expect(need((await library.entries('finished')).data).map((e) => e.id)).not.toContain(entry.id)
   })
 
   it('returns a Book being read to Want to read: the start logged by accident', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
     const { data: added } = await library.addToLibrary(book('Dune'))
-    await library.startReading(added!.id, today)
-    const [open] = (await library.sessions(added!.id)).data!
+    await library.startReading(need(added).id, today)
+    const [open] = need((await library.sessions(need(added).id)).data)
 
-    expect((await library.deleteSession(added!.id, open!.id)).data!.status).toBe('want_to_read')
+    expect(need((await library.deleteSession(need(added).id, need(open).id)).data).status).toBe('want_to_read')
   })
 
   it('lets the entry follow the reads it has left', async () => {
     const { library, entry, read } = await finishedBook()
     await library.readAgain(entry.id, addDays(today, -1))
-    const open = (await library.sessions(entry.id)).data![0]!
+    const open = need(need((await library.sessions(entry.id)).data)[0])
 
     // The open read goes: the earlier, finished one decides again.
     const afterOpen = await library.deleteSession(entry.id, open.id)
@@ -296,10 +292,10 @@ describe('remove from the Library', () => {
     const { data: other } = await library.addToLibrary(book('Hyperion'))
     await library.readAgain(entry.id, addDays(today, -1))
     const collections = createCollections(member.client)
-    const houses = (await collections.create('Houses')).data!
-    const statues = (await collections.create('Statues')).data!
+    const houses = need((await collections.create('Houses')).data)
+    const statues = need((await collections.create('Statues')).data)
     await collections.addEntry(houses.id, entry.book)
-    await collections.addEntry(houses.id, other!.book)
+    await collections.addEntry(houses.id, need(other).book)
     await collections.addEntry(statues.id, entry.book)
 
     expect(await library.removeFromLibrary(entry.id)).toEqual({ data: null, error: null })
@@ -309,13 +305,13 @@ describe('remove from the Library', () => {
     expect((await library.sessions(entry.id)).data).toEqual([])
     expect((await collections.memberships(entry.id)).data).toEqual([])
     // The Collections stay, with what else is on them.
-    const kept = (await collections.list()).data!
-    expect(kept.find((c) => c.id === houses.id)!.count).toBe(1)
-    expect(kept.find((c) => c.id === statues.id)!.count).toBe(0)
-    expect((await collections.get(houses.id)).data!.entries.map((e) => e.id)).toEqual([other!.id])
+    const kept = need((await collections.list()).data)
+    expect(need(kept.find((c) => c.id === houses.id)).count).toBe(1)
+    expect(need(kept.find((c) => c.id === statues.id)).count).toBe(0)
+    expect(need((await collections.get(houses.id)).data).entries.map((e) => e.id)).toEqual([need(other).id])
     // Not in any list, and the Book is still the Catalogue's.
     for (const status of ['want_to_read', 'reading', 'finished'] as const) {
-      expect((await library.entries(status)).data!.map((e) => e.id)).not.toContain(entry.id)
+      expect(need((await library.entries(status)).data).map((e) => e.id)).not.toContain(entry.id)
     }
     expect((await library.book(entry.book.id)).data).toMatchObject({ id: entry.book.id })
   })
@@ -328,13 +324,13 @@ describe('remove from the Library', () => {
 
     expect(again.error).toBeNull()
     expect(again.data).toMatchObject({ status: 'want_to_read', latestSession: null })
-    expect(again.data!.id).not.toBe(entry.id)
+    expect(need(again.data).id).not.toBe(entry.id)
   })
 
   it('does not count its finished reads in "Read in <year>" any more', async () => {
     const { library, entry } = await finishedBook()
     const year = Number(today.slice(0, 4))
-    const before = (await library.readInYear(year)).data!
+    const before = need((await library.readInYear(year)).data)
 
     await library.removeFromLibrary(entry.id)
 
@@ -419,3 +415,8 @@ describe('sorting reads', () => {
     expect(sorted.map((r) => r.id)).toEqual(['open', 'new', 'no-start', 'old', 'undated'])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

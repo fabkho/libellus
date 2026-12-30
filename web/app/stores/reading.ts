@@ -470,7 +470,8 @@ export const useReadingStore = defineStore('reading', () => {
 
   /** Save on an earlier day: where she ended it, through `set_progress_day`; nothing new just closes the sheet. */
   async function confirmProgressDay(entry: LibraryEntry, repo: NonNullable<ReturnType<typeof library.library>>): Promise<LibraryEntry | null> {
-    const day = progressDay.value!
+    const day = progressDay.value
+    if (!day) return null
     const bounds = progressBounds.value
     // Nothing new: the day ends where it does, or (no row) where it began (a day that reads nothing has no row).
     if (bounds && progressValue.value === (bounds.end ?? bounds.lo)) {

@@ -335,7 +335,7 @@ export async function readMailedCode(email: string, nth = 1, timeoutMs = 10_000)
       const response = await fetch(`${stack.mailUrl}/api/v1/message/${latest.ID}`)
       const body = (await response.json()) as { Text: string }
       const match = body.Text.match(/\b(\d{6})\b/)
-      if (match) return match[1]!
+      if (match?.[1]) return match[1]
       throw new Error(`No six-digit code in the mail to ${email}: ${body.Text}`)
     }
     await sleep(200)

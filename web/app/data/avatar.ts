@@ -111,7 +111,8 @@ function jpegSegments(bytes: Uint8Array): { segments: Segment[]; rest: number } 
   const segments: Segment[] = []
   let i = 2
   while (i + 4 <= bytes.length && bytes[i] === 0xff) {
-    const marker = bytes[i + 1]!
+    const marker = bytes[i + 1]
+    if (marker === undefined) break
     if (marker === 0xff) {
       i += 1
       continue
@@ -123,7 +124,7 @@ function jpegSegments(bytes: Uint8Array): { segments: Segment[]; rest: number } 
       i += 2
       continue
     }
-    const end = i + 2 + ((bytes[i + 2]! << 8) | bytes[i + 3]!)
+    const end = i + 2 + (((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0))
     segments.push({ start: i, end: Math.min(end, bytes.length), kind: jpegSegmentKind(marker, bytes, i) })
     i = end
   }
@@ -154,7 +155,12 @@ const WEBP_METADATA: Record<string, MetadataKind> = { EXIF: 'exif', 'XMP ': 'xmp
 /** The metadata a JPEG or WebP file carries, in the order it comes; empty for anything else. */
 export function metadataIn(bytes: Uint8Array): MetadataKind[] {
   if (isJpeg(bytes)) return jpegSegments(bytes).segments.flatMap((s) => (s.kind ? [s.kind] : []))
-  if (isWebp(bytes)) return webpChunks(bytes).flatMap((c) => (WEBP_METADATA[c.id] ? [WEBP_METADATA[c.id]!] : []))
+  if (isWebp(bytes)) {
+    return webpChunks(bytes).flatMap((c) => {
+      const kind = WEBP_METADATA[c.id]
+      return kind ? [kind] : []
+    })
+  }
   return []
 }
 
@@ -179,7 +185,11 @@ export function stripMetadata(bytes: Uint8Array): Uint8Array {
     view.setUint32(4, out.length - 8, true)
     const vp8x = webpChunks(out).find((c) => c.id === 'VP8X')
     // VP8X's flags: ICC 0x20, EXIF 0x08, XMP 0x04.
-    if (vp8x) out[vp8x.start + 8]! &= ~(0x20 | 0x08 | 0x04)
+    if (vp8x) {
+      const at = vp8x.start + 8
+      const flags = out[at]
+      if (flags !== undefined) out[at] = flags & ~(0x20 | 0x08 | 0x04)
+    }
     return out
   }
   return bytes
@@ -296,7 +306,10 @@ export function createAvatar(client: SupabaseClient, { online = () => true }: { 
       const [large, small] = await Promise.all([bucket().download(path), bucket().download(smallAvatarPath(path))])
       const failed = large.error ?? small.error
       if (failed) return { data: null, error: mapError(failed as Failure) }
-      return { data: { large: large.data!, small: small.data! }, error: null }
+      const largeData = large.data
+      const smallData = small.data
+      if (!largeData || !smallData) return { data: null, error: 'offline' }
+      return { data: { large: largeData, small: smallData }, error: null }
     },
 
     async save(files) {

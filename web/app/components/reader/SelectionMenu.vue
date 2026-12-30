@@ -1,14 +1,10 @@
 <script setup lang="ts">
-// What selected words (or a tapped highlight) can do: Translate, Define, Copy,
-// Search, and the four highlight colours (plus Remove on a highlight), in an
-// ink bubble by the words with its tail pointing at them — above them, as the
-// reader draws its own selection and Android's Copy / Share bar never shows
-// (Reader.vue); below them only where there is no room above. (Owner's pick
-// after round 2: the bubble is the only menu; dock and peek were dropped.)
+// What selected words (or a tapped highlight) can do: Translate, Define, Copy, Search, and the four highlight colours (plus Remove on a highlight), in an ink bubble by the words with its tail pointing at them.
+// Above them, as the reader draws its own selection and Android's Copy / Share bar never shows (Reader.vue); below them only where there is no room above. (Owner's pick after round 2: the bubble is the only menu; dock and peek were dropped.)
 import { HIGHLIGHT_COLORS, type HighlightColor } from '~/data/reader/device'
 import type { Box } from '~/reader/engine'
 
-export interface MenuTarget {
+export type MenuTarget = {
   text: string
   rect: Box
   first: Box
@@ -82,10 +78,16 @@ const ACTIONS = ['translate', 'define', 'copy', 'search'] as const
           :data-testid="`reader.menu.${a}`"
           @click="$emit(a)"
         >
-          <UiIcon :name="a" :size="20" />{{ t(`reader.menu.${a}`) }}
+          <UiIcon
+            :name="a"
+            :size="20"
+          />{{ t(`reader.menu.${a}`) }}
         </button>
       </div>
-      <div class="rule mx-xs" aria-hidden="true" />
+      <div
+        class="rule mx-xs"
+        aria-hidden="true"
+      />
       <div class="flex items-center justify-between px-xs">
         <span class="flex">
           <button
@@ -99,13 +101,29 @@ const ACTIONS = ['translate', 'define', 'copy', 'search'] as const
             :data-testid="`reader.menu.color.${h}`"
             @click="$emit('color', h)"
           >
-            <span class="swatch" :class="target.color === h && 'on'" :style="{ background: `var(--color-highlight-${h})` }" />
+            <span
+              class="swatch"
+              :class="target.color === h && 'on'"
+              :style="{ background: `var(--color-highlight-${h})` }"
+            />
           </button>
         </span>
-        <button v-if="target.color" type="button" class="flex min-h-(--size-touch) items-center gap-xs px-xs text-caption" data-testid="reader.menu.remove" @click="$emit('remove')">
-          <UiIcon name="trash" :size="16" />{{ t('reader.menu.remove') }}
+        <button
+          v-if="target.color"
+          type="button"
+          class="flex min-h-(--size-touch) items-center gap-xs px-xs text-caption"
+          data-testid="reader.menu.remove"
+          @click="$emit('remove')"
+        >
+          <UiIcon
+            name="trash"
+            :size="16"
+          />{{ t('reader.menu.remove') }}
         </button>
-        <span v-else class="pr-xs text-meta opacity-60">{{ t('reader.menu.highlight') }}</span>
+        <span
+          v-else
+          class="pr-xs text-meta opacity-60"
+        >{{ t('reader.menu.highlight') }}</span>
       </div>
     </div>
   </Transition>

@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// A buddy read's room (docs/plans/buddy-read-shared.md part B, 3 and parts 5.4, 5.5; docs/parity.md, "Buddy read: the room"): one Book read
-// by 2 to 12 members, lit by its cover. From the top: the hero (the cover, the Book, "with Anna, Ben and Lea"), the track (one bar, every
-// member's avatar in her Section: nothing finer than a Section is ever shown), "Where are you?", then the threads as rows: "Before we
-// start" (the room, always open), the Sections and "The whole book" last. A Section her marker has not reached is **veiled**: the row
-// shows its number, the count and that it is hidden, never its title, the people in it or a new-message dot, and opening it asks
-// first ("Show it anyway?", the answer is kept on this device as a peek, her Section does not move). The ⋯ has "Where are you?" and,
-// for the host, Finish and Archive; Invite, Readers (Remove, Leave) are the setup work's sheets (components/together/{InviteSheet,MembersSheet}.vue, in the menu's slot).
-//
-// The screen `retain`s the store's live channel while it is open and lets it go when it closes; a change of a Section,
-// a member or the status arrives live and the read is read again. Offline: what was read stays, writes say Offline.
+// A buddy read room (docs/plans/buddy-read-shared.md part B, §3, parts 5.4/5.5; docs/parity.md): hero, track
+// and threads (Before we start, Sections, The whole book). Sections past her marker stay veiled (number only,
+// "Show it anyway?" keeps a device peek). Retains live channel while open; offline keeps the read, writes say Offline.
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import { isReadId, threadPath } from '~/utils/buddyRoute'
 import { roomRows, titleSaysNumber, type RoomRow } from '~/utils/buddyRoom'
@@ -165,33 +158,91 @@ const alone = computed(() => read.value?.status === 'active' && (read.value.memb
 </script>
 
 <template>
-  <div class="relative min-h-dvh pb-xl" data-testid="together">
+  <div
+    class="relative min-h-dvh pb-xl"
+    data-testid="together"
+  >
     <UiAmbient :colors="book?.coverColors ?? null" />
-    <UiTopBar :back-label="t('together.back')" back-testid="together.back" @back="back">
-      <template v-if="read" #trailing>
-        <UiRoundButton icon="more" :label="t('together.menu.label')" data-testid="together.more" @click="menuOpen = true" />
+    <UiTopBar
+      :back-label="t('together.back')"
+      back-testid="together.back"
+      @back="back"
+    >
+      <template
+        v-if="read"
+        #trailing
+      >
+        <UiRoundButton
+          icon="more"
+          :label="t('together.menu.label')"
+          data-testid="together.more"
+          @click="menuOpen = true"
+        />
       </template>
     </UiTopBar>
 
-    <p class="sr-only" role="status" data-testid="together.status">{{ said }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      data-testid="together.status"
+    >
+      {{ said }}
+    </p>
 
     <!-- She is not in it (any more), or there is no such read: one answer for both. -->
-    <FriendsNote v-if="missing" heading :title="t('together.missingTitle')" :text="t('together.missingText')" data-testid="together.missing">
-      <UiButton tone="secondary" size="md" data-testid="together.missingHome" @click="navigateTo('/')">{{ t('together.home') }}</UiButton>
+    <FriendsNote
+      v-if="missing"
+      heading
+      :title="t('together.missingTitle')"
+      :text="t('together.missingText')"
+      data-testid="together.missing"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="together.missingHome"
+        @click="navigateTo('/')"
+      >
+        {{ t('together.home') }}
+      </UiButton>
     </FriendsNote>
 
-    <FriendsNote v-else-if="failed" heading :text="error === 'offline' ? t('together.offline') : t(buddyErrorKey(error!))" data-testid="together.loadError">
-      <UiButton v-if="error !== 'offline'" tone="secondary" size="md" data-testid="together.retry" @click="load">{{ t('together.retry') }}</UiButton>
+    <FriendsNote
+      v-else-if="failed"
+      heading
+      :text="error === 'offline' ? t('together.offline') : t(buddyErrorKey(error!))"
+      data-testid="together.loadError"
+    >
+      <UiButton
+        v-if="error !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="together.retry"
+        @click="load"
+      >
+        {{ t('together.retry') }}
+      </UiButton>
     </FriendsNote>
 
     <!-- The first answer on its way: the hero's place is held, nothing moves when it comes. -->
-    <section v-else-if="!read" class="relative flex flex-col items-center px-xl pt-sm" aria-busy="true" aria-hidden="true">
+    <section
+      v-else-if="!read"
+      class="relative flex flex-col items-center px-xl pt-sm"
+      aria-busy="true"
+      aria-hidden="true"
+    >
       <span class="skeleton wave cover-hold rounded-cover" />
-      <span class="line mt-ml w-2/3"><span class="skeleton wave w-full" :style="{ '--wave': 0.05 }" /></span>
+      <span class="line mt-ml w-2/3"><span
+        class="skeleton wave w-full"
+        :style="{ '--wave': 0.05 }"
+      /></span>
     </section>
 
     <template v-else>
-      <section class="relative flex flex-col items-center px-xl pt-sm text-center" data-testid="together.hero">
+      <section
+        class="relative flex flex-col items-center px-xl pt-sm text-center"
+        data-testid="together.hero"
+      >
         <UiCover
           v-if="book"
           decorative
@@ -204,22 +255,63 @@ const alone = computed(() => read.value?.status === 'active' && (read.value.memb
           glow
           eager
         />
-        <h1 class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere" data-testid="together.title">{{ book?.title }}</h1>
-        <p v-if="book?.authors.length" class="mt-xs max-w-full text-subhead text-ink-muted wrap-anywhere">{{ book.authors.join(t('common.listSeparator')) }}</p>
-        <p v-if="withNames" class="mt-sm max-w-full text-subhead text-ink-muted wrap-anywhere" data-testid="together.with">{{ withNames }}</p>
-        <p v-if="statusLine" class="eyebrow mt-sm" data-testid="together.statusLine">{{ statusLine }}</p>
+        <h1
+          class="book-title mt-ml max-w-full text-headline text-balance wrap-anywhere"
+          data-testid="together.title"
+        >
+          {{ book?.title }}
+        </h1>
+        <p
+          v-if="book?.authors.length"
+          class="mt-xs max-w-full text-subhead text-ink-muted wrap-anywhere"
+        >
+          {{ book.authors.join(t('common.listSeparator')) }}
+        </p>
+        <p
+          v-if="withNames"
+          class="mt-sm max-w-full text-subhead text-ink-muted wrap-anywhere"
+          data-testid="together.with"
+        >
+          {{ withNames }}
+        </p>
+        <p
+          v-if="statusLine"
+          class="eyebrow mt-sm"
+          data-testid="together.statusLine"
+        >
+          {{ statusLine }}
+        </p>
       </section>
 
       <div class="relative flex flex-col gap-lg px-screen pt-lg">
-        <p v-if="alone" class="text-center text-subhead text-ink-muted" data-testid="together.alone">{{ t('together.alone') }}</p>
+        <p
+          v-if="alone"
+          class="text-center text-subhead text-ink-muted"
+          data-testid="together.alone"
+        >
+          {{ t('together.alone') }}
+        </p>
 
-        <TogetherTrack :read="read" :me="me" @marker="markerOpen = true" />
+        <TogetherTrack
+          :read="read"
+          :me="me"
+          @marker="markerOpen = true"
+        />
 
         <section aria-labelledby="together-sections">
-          <h2 id="together-sections" class="eyebrow mb-sm px-inset">{{ t('together.sectionsTitle') }}</h2>
+          <h2
+            id="together-sections"
+            class="eyebrow mb-sm px-inset"
+          >
+            {{ t('together.sectionsTitle') }}
+          </h2>
           <UiRowGroup>
             <ul data-testid="together.rows">
-              <li v-for="row in rows" :key="row.segment" class="border-hairline not-first:border-t">
+              <li
+                v-for="row in rows"
+                :key="row.segment"
+                class="border-hairline not-first:border-t"
+              >
                 <UiThreadRow
                   :number="row.number"
                   :label="rowLabel(row)"
@@ -235,12 +327,22 @@ const alone = computed(() => read.value?.status === 'active' && (read.value.memb
               </li>
             </ul>
           </UiRowGroup>
-          <p class="mt-sm px-inset text-footnote text-ink-faint">{{ t('together.veilHint') }}</p>
+          <p class="mt-sm px-inset text-footnote text-ink-faint">
+            {{ t('together.veilHint') }}
+          </p>
         </section>
       </div>
 
-      <TogetherMarkerSheet v-model:open="markerOpen" :read="read" />
-      <TogetherRoomMenu v-model:open="menuOpen" :read="read" @marker="markerOpen = true" @done="done">
+      <TogetherMarkerSheet
+        v-model:open="markerOpen"
+        :read="read"
+      />
+      <TogetherRoomMenu
+        v-model:open="menuOpen"
+        :read="read"
+        @marker="markerOpen = true"
+        @done="done"
+      >
         <!-- Who is in, who may be invited, and the way out (W3: the members, invite and leave sheets). -->
         <template #members>
           <UiRowGroup>
@@ -252,18 +354,35 @@ const alone = computed(() => read.value?.status === 'active' && (read.value.memb
               data-testid="together.menu.invite"
               @click="(menuOpen = false), (inviteOpen = true)"
             />
-            <UiRow as="button" icon="people" :label="t('together.menu.members')" data-testid="together.menu.members" @click="(menuOpen = false), (membersOpen = true)" />
+            <UiRow
+              as="button"
+              icon="people"
+              :label="t('together.menu.members')"
+              data-testid="together.menu.members"
+              @click="(menuOpen = false), (membersOpen = true)"
+            />
           </UiRowGroup>
         </template>
       </TogetherRoomMenu>
-
     </template>
 
     <!-- Outside the read's own branch: leaving forgets the read, and the sheet must still be there to tell the page (`left`). -->
-    <TogetherInviteSheet v-model:open="inviteOpen" :read-id="id" />
-    <TogetherMembersSheet v-model:open="membersOpen" :read-id="id" @left="leftTheRead" />
+    <TogetherInviteSheet
+      v-model:open="inviteOpen"
+      :read-id="id"
+    />
+    <TogetherMembersSheet
+      v-model:open="membersOpen"
+      :read-id="id"
+      @left="leftTheRead"
+    />
 
-    <RoomShowAnyway v-model:open="confirmOpen" :number="asking?.number ?? ''" :end="asking?.kind === 'end'" @show="showAnyway" />
+    <RoomShowAnyway
+      v-model:open="confirmOpen"
+      :number="asking?.number ?? ''"
+      :end="asking?.kind === 'end'"
+      @show="showAnyway"
+    />
   </div>
 </template>
 

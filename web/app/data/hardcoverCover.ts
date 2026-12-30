@@ -1,16 +1,16 @@
 /**
- * The one address Hardcover's covers have (docs/plans/hardcover-zip.md, "Covers from Hardcover"): a fixed, allowlisted
- * public host, like `i.gr-assets.com`, never a member's. A Hardcover "everything" zip names a cover per book and edition
- * (`cached_image.url`); the device keeps it as the row's `coverHint`, and every later gate asks this module whether the
- * address is the host's own: the import job (a row's payload is the member's to write, so it is checked again there), the
- * `/cover` cache (`utils/coverSize.ts`), the cover-store function (its own copy of the rule, `plan.ts`, kept in step by a
- * test) and the database (`private.cover_allowed`, 20261112010000).
+ * The one address Hardcover's covers have (docs/plans/hardcover-zip.md, "Covers from Hardcover"): a
+ * fixed allowlisted public host, like `i.gr-assets.com`, never a member's. A Hardcover export names
+ * a cover per book/edition (`cached_image.url`); device keeps it as `coverHint`, and every later gate
+ * asks this module whether the address is the host's own: import job, `/cover` cache
+ * (`utils/coverSize.ts`), cover-store function (`plan.ts`, test-synced) and database (`private.cover_allowed`, 20261112010000).
  *
- * Owner decision (31 Oct 2026): these covers are not shown to visitors or on shared or public pages, and show inside the app. `private.cover_shown` is false for the
- * host, so the Book JSON of a reading page, `/r/`, the feed and a profile carries no address and no key; `isHardcoverCover`
- * is the same rule for the code that holds an address and draws it for a visitor (the `/r/` function's preview image).
+ * Owner decision (31 Oct 2026): these covers are not shown to visitors or shared/public pages, only inside
+ * the app. `private.cover_shown` is false for the host, so Book JSON of `/r/`, feed and profile
+ * carries no address/key; `isHardcoverCover` is the same rule for code holding an address for a visitor
+ * (the `/r/` preview image).
  *
- * Framework-free and without imports: the Pages Functions and the Deno functions load it as well.
+ * Framework-free and without imports: Pages Functions and Deno functions load it too.
  */
 
 /** The host, and the only one. */

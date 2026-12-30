@@ -13,14 +13,10 @@ import {
 } from '@/data/avatar'
 import { signUpMember } from './support/member'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
- * The photos of the members in her friends (social v1, U7). The pure part first:
- * what the device does with a member's record given her card (`memberPhotoPlan`
- * and the minute's wait after a failed download), which is all the store
- * decides that is not IndexedDB-bound. Then the bucket, as real members: Ada's
- * photo is hers alone until Ben is connected to her (here: he opened her
- * follow link), and then he can download both files through the same
- * repository the store uses.
+ * The photos of the members in her friends (social v1, U7). Pure part first: what the device does with a member's record given her card (`memberPhotoPlan` and the minute's wait after a failed download), all the store decides that is not IndexedDB-bound. Then the bucket as real members: Ada's photo is hers alone until Ben is connected to her (here: he opened her follow link), and then he can download both files through the same repository the store uses.
  */
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer())
@@ -105,7 +101,7 @@ describe("another member's photo in the bucket", () => {
     const files = await photoFiles()
     const saved = await createAvatar(ada.client).save(files)
     expect(saved.error).toBeNull()
-    const path = saved.data!.path!
+    const path = must(saved.data?.path)
 
     expect((await ada.client.rpc('set_private', { p_private: true })).error).toBeNull()
     const bens = createAvatar(ben.client)
@@ -120,8 +116,8 @@ describe("another member's photo in the bucket", () => {
 
     const downloaded = await bens.download(path)
     expect(downloaded.error).toBeNull()
-    expect(await bytesOf(downloaded.data!.large)).toEqual(await bytesOf(files.large))
-    expect(await bytesOf(downloaded.data!.small)).toEqual(await bytesOf(files.small))
+    expect(await bytesOf(downloaded.data?.large)).toEqual(await bytesOf(files.large))
+    expect(await bytesOf(downloaded.data?.small)).toEqual(await bytesOf(files.small))
 
     // Still hers to change: Ben can neither list her folder's files for writing nor remove them.
     expect((await ben.client.storage.from('avatars').remove([path])).data ?? []).toEqual([])

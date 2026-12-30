@@ -64,12 +64,12 @@ const repository = {
   },
   descriptions: async (ids: readonly string[]) => {
     calls.descriptions.push([...ids])
-    return { data: new Map(ids.filter((id) => catalogue.has(id)).map((id) => [id, catalogue.get(id)!] as const)), error: null }
+    return { data: new Map(ids.filter((id) => catalogue.has(id)).map((id) => [id, catalogue.get(id) ?? null] as const)), error: null }
   },
 }
 vi.mock('~/data/library', async (original) => ({ ...(await original<typeof import('~/data/library')>()), createLibrary: () => repository }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada', email: 'ada@x.test' } }) }))
-vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => {}, markRemoved: () => {}, reset: () => {}, repository: () => ({}) }) }))
+vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => { /* no-op */ }, markRemoved: () => { /* no-op */ }, reset: () => { /* no-op */ }, repository: () => ({}) }) }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => ({ items: [], queue: { open: () => false } }) }))
 
 function memoryLocalStorage() {
@@ -96,8 +96,8 @@ async function store() {
   vi.stubGlobal('useBackend', () => ({}))
   vi.stubGlobal('useOnline', () => online)
   vi.stubGlobal('isOnline', () => online.value)
-  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} })
-  vi.stubGlobal('document', { addEventListener: () => {}, visibilityState: 'visible' })
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => { /* no-op */ } })
+  vi.stubGlobal('document', { addEventListener: () => { /* no-op */ }, visibilityState: 'visible' })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)
@@ -221,7 +221,7 @@ describe('descriptions', () => {
     expect(calls.descriptions).toEqual([[BOOK_A, BOOK_B]])
     expect(library.descriptionOf(book(BOOK_A))).toBe('About A.')
     expect(library.descriptionOf(book(BOOK_B))).toBeNull()
-    expect(JSON.parse(storage.getItem(DEVICE_DESCRIPTIONS_KEY)!).data.descriptions).toEqual({ [BOOK_A]: 'About A.', [BOOK_B]: '' })
+    expect(JSON.parse(must(storage.getItem(DEVICE_DESCRIPTIONS_KEY))).data.descriptions).toEqual({ [BOOK_A]: 'About A.', [BOOK_B]: '' })
 
     // Nothing missing: nothing asked. A Book added since is the only one asked for.
     await library.load()
@@ -334,3 +334,8 @@ describe('change signals', () => {
     expect(library.roster).toBe(at.roster + 1)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

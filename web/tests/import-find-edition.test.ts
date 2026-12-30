@@ -7,14 +7,11 @@ import type { ImportBook } from '@/data/import/rows'
 import type { SearchOutcome } from '@/data/search'
 
 /**
- * The lookup one import row goes through (data/bookImport.ts: `findEdition`,
- * `reviewOf`, `needsLook`), on fakes: the sources answer as each case says,
- * nothing is asked of the network and no member's data is involved. The rows
- * are invented ("Bleak House"/"Charles Dickens", "Moby Dick"/"Herman
- * Melville"), their ISBNs invented 979s with a real check digit (as
- * tests/goodreads-import.test.ts's `uniqueIsbn`). A source's answer is a
- * SearchOutcome-shaped object with its `editions` (search.ts) and the sources
- * that did not answer (`unanswered`).
+ * Lookup one import row goes through (data/bookImport.ts: `findEdition`, `reviewOf`, `needsLook`), on
+ * fakes: sources answer as each case says; nothing touches network or member data. Rows are invented
+ * ("Bleak House"/"Charles Dickens", "Moby Dick"/"Herman Melville"); ISBNs invented 979s with real check
+ * digits (as tests/goodreads-import.test.ts `uniqueIsbn`). Source answer is SearchOutcome-shaped with
+ * `editions` (search.ts) and unanswered sources (`unanswered`).
  */
 
 /** An invented ISBN-13 of the 979 range, its check digit computed. */

@@ -1,14 +1,9 @@
 /**
- * Starts the reader's ahead-of-first-open fetch for a member with an openable
- * ebook on this device (data/reader/prefetch.ts, plugins/reader-prefetch.client.ts):
- * a short wait after the shell paints, then idle work. One watcher in its own
- * effect scope: a member change, sign-out or stop cancels the pending timer and
- * the queued idle callback, so a signed-out member never warms the reader and
- * an idle callback never fires after teardown. Route changes do not re-arm it.
+ * Starts the reader's ahead-of-first-open fetch for a member with an openable ebook on this device (data/reader/prefetch.ts, plugins/reader-prefetch.client.ts): a short wait after the shell paints, then idle work. One watcher in its own effect scope: a member change, sign-out or stop cancels the pending timer and queued idle callback, so a signed-out member never warms the reader and no idle callback fires after teardown. Route changes do not re-arm it.
  */
 import { effectScope, watch } from 'vue'
 
-export interface ReaderPrefetchWarmupOptions {
+export type ReaderPrefetchWarmupOptions = {
   /** The signed-in member id (null / undefined when signed out). */
   memberId: () => string | null | undefined
   /** Whether this member has a linked ebook whose copy is on the device (reads the device snapshot). */

@@ -95,7 +95,7 @@ export function notesThreadAdapter(deps: NotesThreadDeps): ThreadScreenAdapter<N
     openThread: () => store.openThread(deps.roomId(), deps.chapterId()),
     closeThread: () => store.closeThread(deps.roomId(), deps.chapterId()),
     refresh: () => store.refresh(deps.bookId(), deps.chapterId()),
-    loadOlder: () => store.loadOlder(deps.roomId(), deps.chapterId()).then(() => {}),
+    loadOlder: () => store.loadOlder(deps.roomId(), deps.chapterId()).then(() => undefined),
     peek: () => store.peek(deps.roomId(), deps.chapterId()),
     backTo: deps.backTo,
     send: async (body, extra) => {

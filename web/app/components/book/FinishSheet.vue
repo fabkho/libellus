@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// Finish reading (D's finish-sheet; issue #7): opened from a Currently reading
-// Book's page or its card in the Library. The Book; the day it was finished
-// (today unless picked, never in the future, never before the read started);
-// the quarter-star Rating, optional; a review, optional; the one action. While
-// it runs the button says so; a failure stays in the sheet with its reason and
-// the button tries again. Cancelling keeps what was chosen for the next time
-// the same Book's sheet opens. Under the Book, how the read went (issue #68):
-// "Read in 12 days · 51 pages a day", from its start to the day it is finished on.
-// When the write lands, a burst of lamp sparks at the tap answers it (UiSparkBurst; docs/MOTION.md,
-// "Finish spark"), over the sheet as it falls away; a refused finish gets none.
+// Finish reading (#7) from a Currently reading Book: finish day (today unless picked; never future or before start), optional quarter-star Rating and review, one action.
+// While saving the button says so; failure stays with reason and retries; cancel keeps the choice for this Book's next open. Under the Book, "Read in N days · N pages a day" (#68).
+// Once written, UiSparkBurst at the tap (docs/MOTION.md "Finish spark") over the closing sheet; a refused finish gets none.
 import { REVIEW_MAX_LENGTH } from '~/data/library'
 import { pageCountOf } from '~/data/progress'
 import { readSummaryOf } from '~/data/progressDays'
@@ -79,7 +72,11 @@ async function finish(event: MouseEvent) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('finish.title')" testid="finish">
+  <UiSheet
+    v-model:open="open"
+    :title="t('finish.title')"
+    testid="finish"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -88,7 +85,13 @@ async function finish(event: MouseEvent) {
         :thumbhash="entry.book.coverThumbhash"
         :colors="entry.book.coverColors"
       />
-      <p v-if="summary" class="figures mb-md text-meta text-ink-faint" data-testid="finish.summary">{{ summary }}</p>
+      <p
+        v-if="summary"
+        class="figures mb-md text-meta text-ink-faint"
+        data-testid="finish.summary"
+      >
+        {{ summary }}
+      </p>
 
       <UiRowGroup>
         <UiDateRow
@@ -103,7 +106,12 @@ async function finish(event: MouseEvent) {
         />
       </UiRowGroup>
 
-      <UiRatingInput v-model="reading.rating" class="mt-md" :disabled="reading.finishBusy" testid="finish.rating" />
+      <UiRatingInput
+        v-model="reading.rating"
+        class="mt-md"
+        :disabled="reading.finishBusy"
+        testid="finish.rating"
+      />
 
       <div class="mt-lg">
         <UiTextArea
@@ -117,18 +125,37 @@ async function finish(event: MouseEvent) {
           data-testid="finish.review"
         >
           <template #footer>
-            <BookSpoilerSwitch v-model="reading.reviewSpoilers" :disabled="reading.finishBusy" testid="finish.spoilers" />
+            <BookSpoilerSwitch
+              v-model="reading.reviewSpoilers"
+              :disabled="reading.finishBusy"
+              testid="finish.spoilers"
+            />
           </template>
         </UiTextArea>
       </div>
 
-      <p v-if="reading.finishError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="finish.error">
+      <p
+        v-if="reading.finishError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="finish.error"
+      >
         {{ t(`library.error.${reading.finishError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.finishBusy" :aria-busy="reading.finishBusy" data-testid="finish.submit" @click="finish">
-          <UiIcon name="check" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.finishBusy"
+          :aria-busy="reading.finishBusy"
+          data-testid="finish.submit"
+          @click="finish"
+        >
+          <UiIcon
+            name="check"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

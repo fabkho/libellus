@@ -1,13 +1,7 @@
 /**
- * Your shelf on a real device (#23): Chrome on the Android emulator, driven
- * over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). Real
- * fingers (`adb shell input`) on Regal's row in the Profile's card: a swipe
- * sideways through it, a vertical swipe over it that must scroll the page, a
- * tap that opens a Book: the Profile's opted-in row opens the shared Book
- * detail sheet (M2 flight, live DetailVolume in the hero, no clone left after
- * handoff), a tap turns the live volume, the system Back and the header ✕ put
- * it back without leaving the page; the year in review's row did not opt in
- * and keeps Regal's breakout with its Done. Not part of CI.
+ * Your shelf on a real device (#23): Chrome on the Android emulator, driven over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). Real fingers (`adb shell input`) on Regal's row in the Profile's card:
+ * a sideways swipe, a vertical swipe that must scroll the page, a tap opening the Profile's opted-in row's shared Book detail sheet (M2 flight, live DetailVolume in the hero, no clone left after handoff), a tap turning the live volume;
+ * system Back and the header ✕ put it back without leaving the page; the year in review's row did not opt in and keeps Regal's breakout with its Done. Not part of CI.
  *
  *   pnpm tsx e2e/android/shelf.ts --base http://localhost:3121 --email <the owner's address>
  *
@@ -25,6 +19,8 @@ import { chromium, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { emailCooldown, mailCount, readMailedCode, stack } from '../../tests/support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3121' },
@@ -34,7 +30,7 @@ const { values: args } = parseArgs({
     serial: { type: 'string' },
   },
 })
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
@@ -55,8 +51,8 @@ type Origin = { x: number; y: number; dpr: number }
  * shelf it goes where no Book is: `yDevice`, the empty room above the pile).
  */
 async function pageOrigin(page: Page, yDevice?: number): Promise<Origin> {
-  const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number)
-  const at = { x: Math.round(width! / 2), y: yDevice ?? Math.round(height! / 2) }
+  const [width, height] = must(shell('wm size').match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number)
+  const at = { x: Math.round(must(width) / 2), y: yDevice ?? Math.round(must(height) / 2) }
   const seen = page.evaluate(
     () =>
       new Promise<{ x: number; y: number; dpr: number }>((resolve) => {
@@ -64,7 +60,7 @@ async function pageOrigin(page: Page, yDevice?: number): Promise<Origin> {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: event.touches[0]?.clientX, y: event.touches[0]?.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -78,11 +74,6 @@ async function pageOrigin(page: Page, yDevice?: number): Promise<Origin> {
 const device = (o: Origin, [x, y]: [number, number]) => `${Math.round(o.x + x * o.dpr)} ${Math.round(o.y + y * o.dpr)}`
 /** A real finger at a point of the page (CSS pixels). */
 const tapAt = (o: Origin, at: [number, number]) => shell(`input tap ${device(o, at)}`)
-async function tapTestId(page: Page, o: Origin, testid: string) {
-  const box = await page.getByTestId(testid).first().boundingBox()
-  if (!box) throw new Error(`${testid} is not on screen`)
-  tapAt(o, [box.x + box.width / 2, box.y + box.height / 2])
-}
 /** A real flick from one point to another (CSS pixels), over `ms`. */
 const swipe = (o: Origin, from: [number, number], to: [number, number], ms = 250) => shell(`input swipe ${device(o, from)} ${device(o, to)} ${ms}`)
 
@@ -112,7 +103,7 @@ const rowState = (page: Page, testid: string) =>
   }, testid)
 
 async function main() {
-  for (const port of [new URL(args.base!).port, new URL(stack.url).port]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(must(args.base)).port, new URL(stack.url).port]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
   shell(`am start -a android.intent.action.VIEW -d ${args.base}/ com.android.chrome`)
   await sleep(2500)
@@ -122,7 +113,7 @@ async function main() {
   const page = browser
     .contexts()
     .flatMap((context) => context.pages())
-    .filter((p) => p.url().startsWith(args.base!))
+    .filter((p) => p.url().startsWith(must(args.base)))
     .at(-1)
   if (!page) throw new Error(`No Chrome tab on ${args.base}`)
   await page.bringToFront()
@@ -131,14 +122,14 @@ async function main() {
   await page.evaluate(keepNames)
 
   await page.goto(`${args.base}/`)
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => { /* noop */ })
   if (page.url().includes('/sign-in')) {
     await emailCooldown()
-    const before = await mailCount(args.email!)
-    await page.getByTestId('signIn.email').fill(args.email!)
+    const before = await mailCount(must(args.email))
+    await page.getByTestId('signIn.email').fill(must(args.email))
     await page.getByTestId('signIn.submit').click()
     await page.waitForURL(/\/verify$/)
-    await page.getByTestId('verify.code').fill(await readMailedCode(args.email!, before + 1))
+    await page.getByTestId('verify.code').fill(await readMailedCode(must(args.email), before + 1))
     await page.getByTestId('home.title').waitFor()
   }
 
@@ -156,7 +147,7 @@ async function main() {
     await page.locator(`[data-testid="${testid}"][data-ready]`).waitFor({ timeout: 60_000 })
     await sleep(3000)
     await step(`${prefix}`, testid)
-    const box = () => page.getByTestId(testid).boundingBox().then((b) => b!)
+    const box = () => page.getByTestId(testid).boundingBox().then((b) => must(b))
     // The calibration tap lands above the card (centred on the screen), on the page; again after
     // anything that may have moved Chrome's toolbar.
     const calibrate = () => pageOrigin(page, 400)

@@ -3,6 +3,8 @@ import { computed, reactive, readonly, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MemberProfile } from '../app/data/socialShapes'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /** The member profile store follows a change of relation at once (social v1, gate 2, M4), with the auto-imports stood in. */
 
 /**
@@ -57,7 +59,7 @@ vi.mock('~/stores/social', () => ({
     memberFinished: async (_id: string, after: Page['next'] = null) => {
       finishedCalls.push(after)
       if (finishedGate) await finishedGate
-      return finishedAnswers.length > 0 ? finishedAnswers.shift()! : { data: null, error: null }
+      return finishedAnswers.length > 0 ? must(finishedAnswers.shift()) : { data: null, error: null }
     },
   }),
 }))
@@ -441,7 +443,7 @@ describe("her whole finished history, a page at a time (her shelf's Stack)", () 
   })
 
   it('asks for one page at a time, however many scrolls ask at once', async () => {
-    let release = () => {}
+    let release = () => { /* no-op */ }
     finishedGate = new Promise<void>((resolve) => (release = resolve))
     finishedAnswers = [{ data: page(2, 1, 3, { day: '2026-01-01', at: '2026-01-01T00:00:00Z', entry: 'b2' }), error: null }]
     const members = await store()

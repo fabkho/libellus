@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// Contents (#131 phase 2): the book's table of contents as a sheet; the page
-// stays where it is under it. At the top the Book (small cover, title), where
-// the reader is in it, and the progress line as a slider (drag, let go: the
-// book is there). Then the chapters in the serif with the place each starts
-// at, in mono; the one being read lit with the lamp dot, the ones behind it
-// muted. A tap goes there. Back matter (a licence) is left out. Under the
-// chapters, when there are any, *Highlights from another copy*: the member's
-// highlights made in a different file of this book (their CFIs mean nothing in
-// this one), listed with their words and colour, never placed on the page.
+// Contents (#131 phase 2): the book's table of contents as a sheet; the page stays under it. Top: the Book (small
+// cover, title), where the reader is, progress line as slider (drag, let go: the book is there); then chapters in serif
+// with start places in mono, current lit with lamp dot, behind muted, tap goes there, back matter left out. Highlights from another copy listed, never placed.
 import type { HighlightColor } from '~/data/reader/device'
 import type { CoverColors } from '~/utils/cover'
 import type { CoverImage } from '~/utils/coverRef'
@@ -64,18 +58,47 @@ watch(open, async (isOpen) => {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('reader.contentsSheet.title')" testid="readerContents">
+  <UiSheet
+    v-model:open="open"
+    :title="t('reader.contentsSheet.title')"
+    testid="readerContents"
+  >
     <div class="mb-sm flex items-center gap-ms">
-      <UiCover :title="book.title" :authors="book.authors" v-bind="book.covers()" :thumbhash="book.thumbhash" :colors="book.colors" size="sm" />
+      <UiCover
+        :title="book.title"
+        :authors="book.authors"
+        v-bind="book.covers()"
+        :thumbhash="book.thumbhash"
+        :colors="book.colors"
+        size="sm"
+      />
       <div class="min-w-0 flex-1">
-        <p class="book-title title-wrap text-callout">{{ book.title }}</p>
-        <p class="figures mt-xxs truncate text-meta text-ink-faint">{{ where }}</p>
+        <p class="book-title title-wrap text-callout">
+          {{ book.title }}
+        </p>
+        <p class="figures mt-xxs truncate text-meta text-ink-faint">
+          {{ where }}
+        </p>
         <!-- The progress line is a slider here too. -->
-        <Scrub class="-my-xs" :fraction="info.fraction" :pages="info.pages" :saved="null" data-no-swipe @scrub="$emit('scrub', $event)" />
+        <Scrub
+          class="-my-xs"
+          :fraction="info.fraction"
+          :pages="info.pages"
+          :saved="null"
+          data-no-swipe
+          @scrub="$emit('scrub', $event)"
+        />
       </div>
     </div>
-    <ol ref="list" class="-mx-ml" data-testid="readerContents.list">
-      <li v-for="(item, i) in toc" :key="`${item.href}-${i}`">
+    <ol
+      ref="list"
+      class="-mx-ml"
+      data-testid="readerContents.list"
+    >
+      <li
+        v-for="(item, i) in toc"
+        :key="`${item.href}-${i}`"
+      >
         <button
           type="button"
           class="relative flex min-h-(--size-row) w-full items-center gap-ms px-ml py-sm text-left not-disabled:hover:bg-fill active:bg-fill-strong"
@@ -84,19 +107,56 @@ watch(open, async (isOpen) => {
           :data-testid="`readerContents.item.${i}`"
           @click="$emit('go', item.href)"
         >
-          <span class="lamp shrink-0" :class="i === currentIndex && 'on'" aria-hidden="true" />
-          <span class="book-title min-w-0 flex-1 text-callout" :class="i < currentIndex ? 'text-ink-muted' : 'text-ink'">{{ item.label }}</span>
-          <span v-if="startOf(item)" class="figures shrink-0 text-meta text-ink-faint">{{ startOf(item) }}</span>
+          <span
+            class="lamp shrink-0"
+            :class="i === currentIndex && 'on'"
+            aria-hidden="true"
+          />
+          <span
+            class="book-title min-w-0 flex-1 text-callout"
+            :class="i < currentIndex ? 'text-ink-muted' : 'text-ink'"
+          >{{ item.label }}</span>
+          <span
+            v-if="startOf(item)"
+            class="figures shrink-0 text-meta text-ink-faint"
+          >{{ startOf(item) }}</span>
         </button>
       </li>
-      <li v-if="!toc.length" class="px-ml py-md text-subhead text-ink-muted">{{ t('reader.contentsSheet.none') }}</li>
+      <li
+        v-if="!toc.length"
+        class="px-ml py-md text-subhead text-ink-muted"
+      >
+        {{ t('reader.contentsSheet.none') }}
+      </li>
     </ol>
-    <section v-if="otherCopy?.length" class="mt-md" data-testid="readerContents.otherCopy" :aria-labelledby="otherCopyTitleId">
-      <h3 :id="otherCopyTitleId" class="text-subhead font-semibold text-ink">{{ t('reader.contentsSheet.otherCopy.title') }}</h3>
-      <p class="mt-xxs text-footnote text-ink-muted">{{ t('reader.contentsSheet.otherCopy.note') }}</p>
+    <section
+      v-if="otherCopy?.length"
+      class="mt-md"
+      data-testid="readerContents.otherCopy"
+      :aria-labelledby="otherCopyTitleId"
+    >
+      <h3
+        :id="otherCopyTitleId"
+        class="text-subhead font-semibold text-ink"
+      >
+        {{ t('reader.contentsSheet.otherCopy.title') }}
+      </h3>
+      <p class="mt-xxs text-footnote text-ink-muted">
+        {{ t('reader.contentsSheet.otherCopy.note') }}
+      </p>
       <ul class="mt-xs">
-        <li v-for="h in otherCopy" :key="h.id" class="flex items-center gap-ms" data-testid="readerContents.otherCopy.item">
-          <span class="swatch shrink-0" :style="{ background: `var(--color-highlight-${h.color})` }" role="img" :aria-label="t('reader.contentsSheet.otherCopy.color', { color: t(`reader.menu.colors.${h.color}`) })" />
+        <li
+          v-for="h in otherCopy"
+          :key="h.id"
+          class="flex items-center gap-ms"
+          data-testid="readerContents.otherCopy.item"
+        >
+          <span
+            class="swatch shrink-0"
+            :style="{ background: `var(--color-highlight-${h.color})` }"
+            role="img"
+            :aria-label="t('reader.contentsSheet.otherCopy.color', { color: t(`reader.menu.colors.${h.color}`) })"
+          />
           <span class="book-title min-w-0 flex-1 py-sm text-callout text-ink">{{ excerpt(h.text) }}</span>
           <button
             type="button"
@@ -105,7 +165,10 @@ watch(open, async (isOpen) => {
             data-testid="readerContents.otherCopy.remove"
             @click="$emit('removeHighlight', h.id)"
           >
-            <UiIcon name="close" :size="18" />
+            <UiIcon
+              name="close"
+              :size="18"
+            />
           </button>
         </li>
       </ul>

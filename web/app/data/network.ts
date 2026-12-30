@@ -5,13 +5,9 @@
  * hang until the browser gives up, then fail as a plain error. Here that case is
  * made explicit, so the app can treat it as offline:
  *
- *   - a write to the database that gets no answer within `WRITE_TIMEOUT_MS` is
- *     cut off (`withWriteTimeout`) and ends as a network failure (status 0);
- *   - a write that ends that way, or any network error, "got no answer"
- *     (`isNoAnswer`): the repositories put it in the outbox instead of showing an
- *     error, and the device counts as offline for writes until it answers again;
- *   - `createProbe` is the cheap question "does anything answer?", asked before
- *     the outbox is flushed and while the device waits to count as online again.
+ *   - a write to the database that gets no answer within `WRITE_TIMEOUT_MS` is cut off (`withWriteTimeout`) and ends as a network failure (status 0);
+ *   - a write that ends that way, or any network error, "got no answer" (`isNoAnswer`): repositories put it in the outbox instead of showing an error, and the device counts as offline for writes until it answers again;
+ *   - `createProbe` asks cheaply "does anything answer?", before the outbox is flushed and while the device waits to count as online again.
  *
  * Framework-free: the fetch it wraps and the callbacks it reports to are handed in.
  */
@@ -58,7 +54,8 @@ export function isTimedWrite(input: RequestInfo | URL, init?: RequestInit): bool
   const at = pathname.indexOf('/rest/v1/')
   if (at < 0) return false
   const rpc = pathname.slice(at + '/rest/v1/'.length).match(/^rpc\/([^/]+)/)
-  return !(rpc && UNTIMED_RPC.has(rpc[1]!))
+  const name = rpc?.[1]
+  return !(name && UNTIMED_RPC.has(name))
 }
 
 /**

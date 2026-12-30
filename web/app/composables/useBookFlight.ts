@@ -1,48 +1,23 @@
 /**
- * Push to a book and back (docs/MOTION.md, Push to a book): the cover that was
- * tapped flies from where it is on screen into the book page's hero while the
- * book page fades and rises in over `standard`, and the page that was left
- * fades out; back plays it the other way over `exit`, into the list as it was
- * (same place, same scroll). A FLIP with the Web Animations API, like the
- * search morph, and interruptible like it: Back tapped mid-flight (or the
- * same book tapped again while it flies back) turns the flight around from
- * what is on screen.
+ * Push to a book and back (docs/MOTION.md, Push to a book): tapped cover flies into the book page's
+ * hero while the page fades/rises over `standard` and the left page fades; back reverses over `exit`
+ * into the list as it was (same place/scroll). FLIP with Web Animations API, interruptible like the
+ * search morph: Back mid-flight (or same book tapped again) turns the flight around from what is on screen.
  *
- * Who does what:
- * - `UiPressLink` calls `launch` in the tap that navigates: the tapped cover's
- *   box and a copy of it are taken then, with a still copy of the page being
- *   left (utils/snapshot.ts), because the router swaps the page at once.
- * - Leaving a book page by Back is noticed in `beforeEach`, again while the
- *   book page is still in the document. A Back the browser has animated itself
- *   (iOS Safari's edge swipe: `hasUAVisualTransition`) gets no flight on top.
- *   Other ways off a book page (a tab, a link) are new places: no flight.
- * - From then until the flight starts, the copy of the page being left stands
- *   in for the live page (`pose`), so the frame in which the router has drawn
- *   the new page but not resolved its scroll never shows it bare.
- * - The flight starts when the router has drawn the new page and is about to
- *   scroll it to its place (`scrollBehavior` resolving, before that frame is
- *   painted): the scroll is applied first, so every box is measured where it
- *   will be (the router then scrolls to the same place, a no-op). Scroll
- *   restoration (app/router.options.ts, utils/tabPlaces.ts) is untouched. Its
- *   first frame holds still until it is on screen (`letGo`).
- * - The tapped cover's image is the row's size: the hero's image is laid over
- *   it in the air once decoded (`sharpen`; `prepare` starts loading it on the
- *   press). A cover that lands with it before the hero's own image is in stays
- *   on the hero, in its sheet, until that image is decoded and faded in
- *   (`hold`); one that lands without it lands on its thumbhash, and the hero
- *   fades its image in there.
- * - A book page whose Book is still loading has no hero yet, only a stand-in
- *   at its cover's place (`data-flight-stand-in`): the cover flies there,
- *   lands and waits, and moves into the hero once it is drawn (`wait`).
- * - Back flies into the very cover the push left from (`Origin.cover`), not
- *   another cover of the same Book on the page; a cover off screen never flies.
- * - `ShellBookFlight` (in the tabs layout) holds the two fixed layers: the
- *   leaving page's copy under the chrome, the flying cover over everything
- *   but the sheets.
+ * `UiPressLink` calls `launch` on the tap: takes the tapped cover's box, its copy and a still copy of
+ * the page being left (utils/snapshot.ts) before the router swaps pages. Back into a book page is
+ * noticed in `beforeEach`; a browser-animated Back (iOS edge swipe, `hasUAVisualTransition`) gets no
+ * flight, nor other exits (tabs/links). Copies stand in for live pages (`pose`) until the flight starts
+ * when the router has drawn/positioned the new page (scroll applied first, before paint).
  *
- * Each part of a flight is a channel (utils/flight.ts): the cover's travel,
- * the book page and the list. A flight that takes over from another reads each
- * channel's value off the screen and starts its own animation there.
+ * The tapped cover's row-size image is swapped for the hero's large image in the air once decoded
+ * (`sharpen`; `prepare` starts loading on press); a cover landing before the hero's image stays in
+ * place (`hold`), or lands on its thumbhash until it fades in. A loading Book's hero stand-in
+ * (`data-flight-stand-in`) receives the cover and waits (`wait`). Back flies into the exact cover
+ * pushed from (`Origin.cover`), never an off-screen one; `ShellBookFlight` holds fixed layers (left copy under chrome, flying cover over all but sheets).
+ *
+ * Each part is a channel (utils/flight.ts): cover travel, book page, list; a takeover flight reads
+ * each channel's value off the screen and starts its own animation there.
  */
 import type { RouteLocationNormalized, Router, RouterScrollBehavior } from 'vue-router'
 import {
@@ -96,7 +71,7 @@ const SOFT_SCALE = 1.15
 /** The stretch of the way (0–1) over which it goes. */
 const SOFT_FADE = 0.15
 
-interface Layers {
+type Layers = {
   /** Under the chrome, over the page: the page being left. */
   under: HTMLElement
   /** Over everything but sheets: the flying cover. */
@@ -104,7 +79,7 @@ interface Layers {
 }
 
 /** A flight about to start: taken while the page being left is still in the document. */
-interface Departure {
+type Departure = {
   towards: Towards
   /** The book page's path. */
   path: string
@@ -132,7 +107,7 @@ interface Departure {
   sharpSrc: string | null
 }
 
-interface Origin {
+type Origin = {
   /** The page the book was opened from. */
   page: string
   /** Opened from the search palette, which is gone when Back is tapped. */
@@ -145,7 +120,7 @@ interface Origin {
   cover: WeakRef<HTMLElement> | null
 }
 
-interface Flight {
+type Flight = {
   towards: Towards
   path: string
   /** The cover's box in the list, on the book page. */
@@ -432,16 +407,11 @@ export function flightOf(to: string | null | undefined) {
 }
 
 /**
- * Until its flight starts, a departure holds the screen as it was: the copy of
- * the page being left goes up now, whole (its cover too: nothing flies yet),
- * and the live page under it is hidden. The router draws the new page and only
- * then resolves its scroll, a frame or more later on a slow device; without
- * this that frame shows the new page bare, before the flight is in place.
- * A flight turned around poses too, the copy at the strength the screen shows
- * that page (the one being turned around holds the rest of the screen, paused):
- * else the live page, which the router has already swapped, would show for
- * those frames at the strength the other page had, its own cover on it beside
- * the one in the air.
+ * Until its flight starts, a departure holds the screen as it was: the left page's copy goes up
+ * whole (cover too, nothing flies yet), live page hidden. Without it, the frame after the router
+ * draws the new page before resolving scroll would show the new page bare.
+ * A reversed flight poses too, the copy at the strength shown (the page turned around holds the rest,
+ * paused), else the swapped live page would show at the wrong strength beside the flying cover.
  */
 function pose(departure: Departure) {
   unpose()
@@ -736,15 +706,11 @@ function fadeSoft(flight: Flight, copies: HTMLElement[], rowBox: Box, heroBox: B
 }
 
 /**
- * The hero's own image, in the air (docs/MOTION.md, Push to a book). The tapped
- * cover's image is sized for its row (a list row asks for 120 × 180,
- * utils/cover.ts), so blown up to the hero it is a blur. The hero's image is
- * laid over it in the copy that flies, under its finish, as soon as it is
- * decoded: at once when it is in already (asked for when the finger went
- * down, `prepare`), or faded in over `quick` when it arrives on the way. Until
- * then the row's image goes as the cover grows past what it holds sharply,
- * leaving the thumbhash under it: on a slow network the cover lands on its
- * thumbhash and the hero's image fades in there, never the small one enlarged.
+ * The hero's own image, in the air (docs/MOTION.md, Push to a book). The tapped cover's image is
+ * row-sized (120 × 180, utils/cover.ts), so enlarged it blurs. The hero's image is laid over it in
+ * the flying copy once decoded: at once if already in (`prepare` on press), or faded in over `quick`.
+ * Until then the row's image goes as the cover outgrows it, leaving the thumbhash: a slow network
+ * lands on thumbhash and fades the hero's image in, never the small image enlarged.
  */
 function sharpen(flight: Flight, src: string, copies: HTMLElement[], rowBox: Box, heroBox: Box, value: number) {
   const sheet = copies.at(-1)
@@ -770,7 +736,7 @@ function sharpen(flight: Flight, src: string, copies: HTMLElement[], rowBox: Box
     const fade = sharp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('quick'), easing: easingToken('standard'), fill: 'both' })
     if (running === flight) flight.channels.cover.push(fade)
   }
-  sharp.decode().then(reveal, () => {})
+  sharp.decode().then(reveal, () => undefined)
 }
 
 function pop(departure: Departure, to: RouteLocationNormalized) {
@@ -810,7 +776,7 @@ function pop(departure: Departure, to: RouteLocationNormalized) {
     // The hero's own image (large) flies the whole way, opaque, and stays until the row has its own
     // decoded (`handOff`): the list's image is sized for its row, so it is never shown blown up on the way.
     const top = departure.coverShown && departure.copy
-    if (top) copies.push(departure.copy!)
+    if (top) copies.push(top)
     flight.fly = flyAt(heroBox, copies, departure.radius)
     layers.over.appendChild(flight.fly)
     // Without the hero's image (it was not on screen when Back was tapped) the row's image goes to its
@@ -854,14 +820,11 @@ function track(flight: Flight) {
 }
 
 /**
- * A flight's first frame shows where it starts, however long it takes to
- * draw: its animations are created holding still (`play`) and let go on the
- * next frame, once that one is on screen. Putting the layers up (the copy of
- * a whole page, the new page's first layout) makes the first frame a slow one,
- * and Safari on iOS runs the animations in another process on its own clock:
- * started at once, the cover would first show up half way there (on the
- * `standard` curve the first 50 ms are half the travel), and on Back it would
- * even step backwards on the next frame.
+ * A flight's first frame shows where it starts however long it takes to draw: animations are created
+ * holding still (`play`) and released next frame, once on screen. Putting up layers (whole-page copy,
+ * new page first layout) makes the first frame slow, and Safari on iOS runs animations in another
+ * process on its own clock: started at once on `standard`, the cover would appear halfway there first
+ * (and on Back step backwards next frame).
  */
 function letGo(flight: Flight) {
   for (const animation of flight.held) animation.playbackRate = 1
@@ -915,7 +878,10 @@ function fadeAway(fly: HTMLElement) {
 function remember(path: string, origin: Origin) {
   origins.delete(path)
   origins.set(path, origin)
-  if (origins.size > ORIGINS_KEPT) origins.delete(origins.keys().next().value!)
+  if (origins.size > ORIGINS_KEPT) {
+    const oldest = origins.keys().next().value
+    if (oldest !== undefined) origins.delete(oldest)
+  }
 }
 
 /** Takes a flight off the screen at once. */
@@ -947,14 +913,11 @@ function hold(fly: HTMLElement, hero: HTMLElement) {
 }
 
 /**
- * The cover has flown back to its row (docs/MOTION.md, Push to a book, Back).
- * The row's image is sized for the row and was off the document while the book
- * page was open, so it may not be decoded yet (a browser drops what it is not
- * showing), or not even loaded (a row opened before its image came): handing
- * the cover to it at once would show its thumbhash, or a blur, for a moment.
- * The copy that flew, showing the hero's large image at the row's size, moves
- * into the row's sheet and stays there until the row's own image is decoded and
- * showing, then fades out over it (`quick`: a frame or two at the same size).
+ * The cover has flown back to its row (docs/MOTION.md, Push to a book, Back). The row's image is
+ * row-sized and may have been unloaded/undecoded while the book page was open, so handing over at
+ * once would show its thumbhash or a blur. The flying copy (hero's large image at row size) moves
+ * into the row's sheet and stays until the row's own image is decoded and showing, then fades out
+ * over it (`quick`: a frame or two at the same size).
  */
 function handOff(fly: HTMLElement, row: HTMLElement) {
   const image = row.querySelector<HTMLImageElement>(':scope > img')
@@ -971,11 +934,10 @@ function handOff(fly: HTMLElement, row: HTMLElement) {
 
 /**
  * The cover has landed where the hero will be, but its Book is still loading (a Book this device has
- * not seen: an author's work, the next of a series). The copy waits in the stand-in, so it scrolls and
- * leaves with the page, showing the hero's image if it has come (else the thumbhash under it: the
- * row's small image would be blown up). Once the hero is drawn there, the copy moves into it and stays
- * until the hero's own image is in, as `hold` does. A Book that turns out missing (no hero comes) lets
- * it go in a short fade; leaving the page takes it along.
+ * not seen: an author's work, next in a series). The copy waits in the stand-in, scrolling and
+ * leaving with the page, showing the hero's image if it has come (else the thumbhash). Once the hero
+ * is drawn there, the copy moves into it and stays until the hero's own image is in, as `hold` does.
+ * A Book that turns out missing (no hero) lets it go in a short fade; leaving the page takes it along.
  */
 function wait(fly: HTMLElement, standIn: HTMLElement, flight: Flight) {
   for (const image of fly.querySelectorAll('img')) if (image !== flight.sharp) image.style.opacity = '0'

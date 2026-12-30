@@ -1,30 +1,17 @@
 /**
- * Ebook files on Chrome for Android (#131, phase 1): the installed app on the
- * emulator, driven over adb and the Chrome DevTools protocol (docs/TESTING.md,
- * Ebook files). Not part of CI and not a Playwright test. One step per run, so
- * the system's own dialogs (the folder picker, "Allow Chrome to access",
- * Chrome's "Allow this site to view files?") can be answered in between, by
- * hand or with `adb shell input tap`:
+ * Ebook files on Chrome for Android (#131 phase 1): installed app on emulator, driven over adb and
+ * Chrome DevTools protocol (docs/TESTING.md, Ebook files). Not CI/Playwright; one step per run so system
+ * dialogs (folder picker, "Allow Chrome...", "Allow this site to view files?") can be answered between.
  *
  *   pnpm tsx e2e/android/ebooks.ts --base http://localhost:3126 --out /tmp/libellus-ebook-link --step setup
- *   … --step share1   one EPUB shared to the app (the share target's multipart POST, through its service worker)
- *   … --step share3   three EPUBs at once
- *   … --step book     the book page of the first shared one
- *   … --step pick     opens Ebooks (the Settings → Account row) and taps Choose (the platform's folder picker opens)
- *   … --step scan     reloads (Android drops the folder's permission with it), opens Ebooks and taps Scan
- *   … --step report   the Ebooks page after the scan
+ *   … --step share1|share3   one / three EPUBs shared to app (share target's multipart POST via service worker)
+ *   … --step book|pick|scan|report   book page; Ebooks → Choose; reload → Scan; Ebooks page after scan
  *
- * What is real: the installed app (standalone, its service worker, its origin
- * private file system), the share target's POST with real `File`s through the
- * service worker, the folder picker, Chrome's permission dialog and real taps.
- * What is not: Android's share sheet (it lists only a WebAPK, which the
- * emulator without a Google account cannot mint), so the POST is made by the
- * page itself from the files the dev machine serves under `/__fixtures/`
- * (public-domain Project Gutenberg EPUBs copied into the build's output).
- *
- * The first run (`setup`) signs a fresh test member up (address on the test
- * domain) and puts Pride and Prejudice, Moby-Dick, Dracula and Anna Karenina on
- * her Want to read; `member.json` in `--out` keeps her for the other steps.
+ * Real: installed app (standalone, service worker, origin private file system), share target's POST
+ * with real `File`s through the service worker, folder picker, Chrome's permission dialog and taps.
+ * Not real: Android share sheet (lists only a WebAPK, unavailable without Google account), so the page
+ * POSTs fixture EPUBs served under `/__fixtures/`. First run (`setup`) signs a fresh test member up and
+ * puts four Books on her Want to read; `member.json` in `--out` keeps her for other steps.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -37,6 +24,8 @@ import { createLibrary } from '../../app/data/library'
 import { signUpMember } from '../../tests/support/member'
 import { emailCooldown, readMailedCode, runTitle, stack, TEST_PUBLISHER, uniqueAppleId } from '../../tests/support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3126' },
@@ -45,12 +34,12 @@ const { values: args } = parseArgs({
     step: { type: 'string', default: 'setup' },
   },
 })
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
-const adb = (...command: string[]) => execFileSync(ADB, ['-s', args.serial!, ...command], { maxBuffer: 64 * 1024 * 1024 })
+const adb = (...command: string[]) => execFileSync(ADB, ['-s', must(args.serial), ...command], { maxBuffer: 64 * 1024 * 1024 })
 const shell = (command: string) => adb('shell', command).toString()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -61,7 +50,7 @@ async function screenshot(name: string) {
 
 /** A real finger on an element: the page's origin from one calibration tap (see smoke.ts). */
 async function tapReal(page: Page, testid: string) {
-  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number) as [number, number]
+  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)?.slice(1).map(Number) as [number, number]
   const at = { x: Math.round(w / 2), y: Math.round(h / 2) }
   const seen = page.evaluate(
     () =>
@@ -70,7 +59,7 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: event.touches[0]?.clientX, y: event.touches[0]?.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -111,7 +100,7 @@ const book = (title: string, author: string): BookSnapshot => ({
 async function appPage(): Promise<Page> {
   const browser = await chromium.connectOverCDP('http://localhost:9333')
   for (const candidate of browser.contexts().flatMap((context) => context.pages())) {
-    if (!candidate.url().startsWith(args.base!)) continue
+    if (!candidate.url().startsWith(must(args.base))) continue
     const standalone = await candidate.evaluate(() => matchMedia('(display-mode: standalone)').matches && document.visibilityState === 'visible').catch(() => false)
     if (standalone) return candidate
   }
@@ -143,7 +132,7 @@ async function share(page: Page, names: string[]) {
 
 async function main() {
   const apiPort = new URL(stack.url).port
-  for (const port of [new URL(args.base!).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(must(args.base)).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
   const page = await appPage()
   // tsx names the functions it compiles (`__name`); the pages they run in need it too.
@@ -168,7 +157,7 @@ async function main() {
       ['Dracula', 'Bram Stoker'],
       ['Anna Karenina', 'Leo Tolstoy'],
     ] as const)
-      entries.push((await library.addToLibrary(book(title, author), { status: 'want_to_read' })).data!)
+      entries.push(must((await library.addToLibrary(book(title, author), { status: 'want_to_read' })).data))
     writeFileSync(memberFile, JSON.stringify({ email: member.email, books: entries.map((entry) => ({ id: entry.book.id, title: entry.book.title })) }, null, 2))
     await page.reload()
     await page.getByTestId('home.title').waitFor()
@@ -192,8 +181,10 @@ async function main() {
       await page.evaluate(async () => {
         const out: string[] = []
         const walk = async (dir: FileSystemDirectoryHandle, prefix: string) => {
-          for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries())
-            handle.kind === 'directory' ? await walk(handle as FileSystemDirectoryHandle, `${prefix}${name}/`) : out.push(`${prefix}${name}`)
+          for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+            if (handle.kind === 'directory') await walk(handle as FileSystemDirectoryHandle, `${prefix}${name}/`)
+            else out.push(`${prefix}${name}`)
+          }
         }
         await walk(await navigator.storage.getDirectory(), '')
         return out
@@ -201,7 +192,7 @@ async function main() {
     )
   }
   if (args.step === 'book' && member) {
-    await page.goto(`${args.base}/book/${member.books[0]!.id}`)
+    await page.goto(`${args.base}/book/${member.books[0]?.id}`)
     await page.getByTestId('book.ebook').waitFor()
     await sleep(1000)
     await screenshot('3-book-linked')

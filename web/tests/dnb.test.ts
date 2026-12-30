@@ -95,7 +95,7 @@ describe('the barcode scan and the ISBN search', () => {
   it('shows the German edition the other sources do not know, like any other result', async () => {
     const outcome = await withDnb({ lookupIsbn: async () => snapshotFromDnbEdition(BERGMAN) }).search(isbn)
     expect(outcome.results).toHaveLength(1)
-    expect(outcome.results[0]!.book).toMatchObject({ title: 'Die Toten, die niemand vermisst', isbn13: isbn, publisher: 'Rowohlt Polaris', language: 'ger', pageCount: 622, year: 2013 })
+    expect(must(outcome.results[0]).book).toMatchObject({ title: 'Die Toten, die niemand vermisst', isbn13: isbn, publisher: 'Rowohlt Polaris', language: 'ger', pageCount: 622, year: 2013 })
     expect(outcome).toMatchObject({ pending: false, failed: false })
   })
 
@@ -153,7 +153,7 @@ describe('the edition picker', () => {
     const rows = mergeEditions(stored, { apple: [apple], dnb: [snapshotFromDnbEdition(SCHWARM)] }, 'de-DE')
     const others = rows.filter((row) => !row.current)
     expect(others).toHaveLength(1)
-    expect(others[0]!.book).toMatchObject({ source: 'apple', coverUrl: apple.coverUrl, year: 2004, pageCount: 992, publisher: 'Kiepenheuer & Witsch', language: 'ger' })
+    expect(must(others[0]).book).toMatchObject({ source: 'apple', coverUrl: apple.coverUrl, year: 2004, pageCount: 992, publisher: 'Kiepenheuer & Witsch', language: 'ger' })
   })
 
   it('sorts a cover-less library edition after those with a cover', () => {
@@ -198,10 +198,10 @@ describe('adding or picking a German edition', () => {
   it('has the Catalogue Book made first (a member may only add one), and sends that', async () => {
     const { client, rpcs } = clientWith({ status: 'found', book: row })
     await createLibrary(client).addToLibrary(snapshotFromDnbEdition(SCHWARM), { status: 'want_to_read' } as never)
-    expect(rpcs[0]!.name).toBe('add_to_library')
-    expect(rpcs[0]!.args.p_book).toMatchObject({ isbn13: '9783462041002', source: 'import', title: 'Der Schwarm' })
+    expect(must(rpcs[0]).name).toBe('add_to_library')
+    expect(must(rpcs[0]).args.p_book).toMatchObject({ isbn13: '9783462041002', source: 'import', title: 'Der Schwarm' })
     await createLibrary(client).changeEdition('entry-1', snapshotFromDnbEdition(SCHWARM))
-    expect(rpcs.at(-1)!.name).toBe('change_edition')
+    expect(must(rpcs.at(-1)).name).toBe('change_edition')
   })
 
   it('refuses when the function cannot make it, and sends nothing; other books never ask the function', async () => {
@@ -232,3 +232,8 @@ describe('the cover of a DNB edition that is added', () => {
     expect(sent[1]).toEqual({ action: 'book', isbn13: '9783462041002' })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

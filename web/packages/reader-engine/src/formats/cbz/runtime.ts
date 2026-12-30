@@ -8,17 +8,17 @@
 import { readerError } from './errors'
 import { createBrowserRasterDecodeRuntime } from '../raster/decode'
 
-export interface CbzCanvasContext {
+export type CbzCanvasContext = {
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void
   drawImage(image: unknown, dx: number, dy: number, dw?: number, dh?: number): void
 }
 
-export interface CbzCanvasHandle {
+export type CbzCanvasHandle = {
   readonly canvas: OffscreenCanvas | HTMLCanvasElement
   readonly context: CbzCanvasContext
 }
 
-export interface CbzRuntime {
+export type CbzRuntime = {
   createImageBitmap(blob: Blob, options: ImageBitmapOptions): Promise<ImageBitmap>
   createCanvas(width: number, height: number): CbzCanvasHandle
 }

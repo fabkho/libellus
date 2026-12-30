@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// One finished Book on a member's profile (social v1, U4b), in the section and in its *See all* sheet: the
-// cover, title, author, her stars and the day, and her review folded at four lines with More. The stars and
-// the review are there only where her switches let them through (the database sends them null otherwise).
-// A cover or title opens the Book, flying into its page; a Manual book opens nothing. The title's link is the
-// Book's one link for the keyboard and screen readers (the cover's is hidden from both, as the feed's rows have it).
-// Social v2a: at the row's right edge, a narrow column centred on the cover with Want to read on top and the heart under it
-// (FriendsRowActions: `member.finishedWantToRead`, `member.finishedLike`, `name` is hers, for the screen reader); a review flagged as
-// spoilers that the reader may not read yet is folded behind *Show anyway* (`member.finishedFolded`).
+// One finished Book on a member's profile (social v1, U4b), in the section and its *See all* sheet: cover, title, author, her stars and day, and her review folded at four lines with More; stars and review appear only where her switches let them through (null otherwise).
+// A cover or title opens the Book, flying into its page; a Manual book opens nothing; the title's link is the Book's one link for keyboard and screen readers (the cover's is hidden from both, as feed rows do).
+// Social v2a: at the row's right edge a narrow column centred on the cover, Want to read above the heart (FriendsRowActions: `member.finishedWantToRead`, `member.finishedLike`, `name` is hers for the screen reader); a spoiler-flagged review the reader may not read yet folds behind *Show anyway* (`member.finishedFolded`).
 import type { MemberFinished } from '~/data/social'
 import { likeable } from '~/utils/likes'
 
@@ -22,7 +17,13 @@ const { formatDay } = useDays()
 
 <template>
   <div class="flex items-start gap-inset py-sm">
-    <FriendsMemberBookLink :book="item.book" class="shrink-0" tabindex="-1" aria-hidden="true" data-testid="member.finishedCover">
+    <FriendsMemberBookLink
+      :book="item.book"
+      class="shrink-0"
+      tabindex="-1"
+      aria-hidden="true"
+      data-testid="member.finishedCover"
+    >
       <UiCover
         decorative
         :title="shown.title"
@@ -34,17 +35,43 @@ const { formatDay } = useDays()
       />
     </FriendsMemberBookLink>
     <div class="flex min-w-0 flex-1 flex-col gap-xxs">
-      <FriendsMemberBookLink :book="item.book" class="flex flex-col gap-xxs" data-testid="member.finishedBook">
-        <span class="book-title title-wrap text-callout" data-testid="member.finishedTitle">{{ shown.title }}</span>
-        <span v-if="shown.authors.length" class="truncate text-caption text-ink-muted">{{ formatAuthors(shown.authors, t('common.etAl')) }}</span>
+      <FriendsMemberBookLink
+        :book="item.book"
+        class="flex flex-col gap-xxs"
+        data-testid="member.finishedBook"
+      >
+        <span
+          class="book-title title-wrap text-callout"
+          data-testid="member.finishedTitle"
+        >{{ shown.title }}</span>
+        <span
+          v-if="shown.authors.length"
+          class="truncate text-caption text-ink-muted"
+        >{{ formatAuthors(shown.authors, t('common.etAl')) }}</span>
       </FriendsMemberBookLink>
       <span class="figures mt-xxs flex min-w-0 items-center gap-sm text-meta whitespace-nowrap text-ink-faint">
-        <UiStars v-if="item.rating" :quarters="item.rating" />
-        <span v-if="item.rating && item.endedOn" class="dot shrink-0" aria-hidden="true" />
+        <UiStars
+          v-if="item.rating"
+          :quarters="item.rating"
+        />
+        <span
+          v-if="item.rating && item.endedOn"
+          class="dot shrink-0"
+          aria-hidden="true"
+        />
         <span v-if="item.endedOn">{{ formatDay(item.endedOn) }}</span>
       </span>
-      <FriendsLikeError v-if="likeable(item)" :row="item" testid="member.finishedLike" />
-      <FriendsReviewFold v-if="item.review" :folded="item.folded" :name="name" testid="member.finishedFolded">
+      <FriendsLikeError
+        v-if="likeable(item)"
+        :row="item"
+        testid="member.finishedLike"
+      />
+      <FriendsReviewFold
+        v-if="item.review"
+        :folded="item.folded"
+        :name="name"
+        testid="member.finishedFolded"
+      >
         <FriendsMemberReview :text="item.review" />
       </FriendsReviewFold>
     </div>

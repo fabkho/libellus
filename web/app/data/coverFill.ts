@@ -17,28 +17,11 @@ import type { Edition } from './bookImport.ts'
  * Per row, cheapest first, the first image that will do (`verifyCover`: big
  * enough, not one flat colour) wins:
  *
- * 1. **a sibling edition** the title search already found for the row (`alternatives`),
- *    of the same work and not in another language: no request at all;
- * 2. **Open Library by ISBN**, ISBN-13 and -10 of up to 25 rows in one `api/books`
- *    call, the cover by its id (`covers.openlibrary.org/b/id/…`: not counted per address
- *    the way the by-ISBN address is: 100 requests per address per 5 minutes);
- * 3. **a title and author search** at Apple Books (`Search.searchCovers`: its first
- *    storefront, one request; the other sources answered the lookup already), taking the
- *    best-fitting edition of the same work with a cover. Apple counts requests per address (about 20 a minute, 429 with a
- *    `Retry-After` of 5 to 11 seconds, measured), so this lane is one search at a time,
- *    one every `searchGapMs`, never into a host that is refused (`hostBlockedFor`),
- *    held back (`holdSearch`) until the lookup is over, while the import's own first pass needs Apple more, and
- *    stopped for good after a run of failures or when its `budgetMs` is spent;
- * 4. **Goodreads**, a last resort (flagged: `GOODREADS_COVERS`, docs/covers.md), only for a row of a Goodreads file
- *    (`goodreadsId`, the file's own book id) that has no cover (not even a sibling's or the work's) after the first three
- *    steps. It has **its own lane, own pace and own budget**, not behind Apple's: the row goes there as soon as the steps
- *    above found nothing, while the Apple lane (held until the lookups end, one search every `searchGapMs`, its second
- *    storefront pass) goes on in parallel. One ask at a time, one every `goodreadsGapMs` (the function's bucket is
- *    `goodreads-cover`, 40 a minute); `goodreadsBudgetMs` is the time the lane has been working (idle time with nothing to
- *    ask does not count; Apple's budget is not shared); stopped for good after `GOODREADS_FAILURES` in a row, and at
- *    once, with `onBlocked` told, when Goodreads says it is blocking us (`'blocked'`). Its cover is ranked below every other
- *    kind: it is reported as the row's cover when found (a fallback), and the Apple lane's ebook still replaces it; a row
- *    Apple found a cover for first is never asked at Goodreads at all.
+ * Cover fill lanes, in order: 1. sibling edition the title search found (`alternatives`), no request;
+ * 2. Open Library by ISBN, up to 25 rows in one `api/books` call, cover by id (per-address limits apply);
+ * 3. Apple title+author search (`searchCovers`), best-fitting edition with a cover — one at a time every
+ * `searchGapMs` (~20/min per address, 429 Retry-After 5–11 s, never a refused host, held during import lookup, stopped after failures/budgetMs);
+ * 4. Goodreads last resort (`GOODREADS_COVERS`, docs/covers.md), Goodreads-file rows only: own parallel lane/pace/budget, blocked stops.
  *
  * A cover is only linked: the address and its thumbhash are kept, never the image
  * (docs/THIRD-PARTY.md). Framework-free; `fetch`, the search and the image probe come
@@ -349,7 +332,7 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
 
   // ---------------------------------------------------- Open Library, batched
 
-  let batchWaiting: { item: Item; resolve: (url: string | null) => void }[] = []
+  const batchWaiting: { item: Item; resolve: (url: string | null) => void }[] = []
   let batchTimer: ReturnType<typeof setTimeout> | null = null
   let openLibraryFailures = 0
   let openLibraryPausedUntil = 0
@@ -472,7 +455,8 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
 
   function pump() {
     while (!stopped && active < parallel && lane.length) {
-      const item = lane.shift()!
+      const item = lane.shift()
+      if (!item) break
       active++
       void check(item)
         .catch(() => finish(item, null))
@@ -648,12 +632,13 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
   }
 
   async function askGoodreads(item: Item) {
+    if (!goodreadsFn) return goodreadsEnded(item, null)
     const { row, goodreadsId } = item.wanted
     calls.goodreads++
     let url: string | null | 'blocked' | 'later'
     try {
       url = await withIn(
-        goodreadsFn!({ title: row.title, authors: row.authors, isbn13: row.isbn13 ?? item.wanted.book.isbn13 ?? null, goodreadsBookId: goodreadsId ?? null }),
+        goodreadsFn({ title: row.title, authors: row.authors, isbn13: row.isbn13 ?? item.wanted.book.isbn13 ?? null, goodreadsBookId: goodreadsId ?? null }),
         COVER_CALL_TIMEOUT_MS,
       )
     } catch {

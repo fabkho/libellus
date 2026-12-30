@@ -3,14 +3,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// The domain grouping of the schema snapshot (supabase/schema-snapshot/functions/<domain>/).
-//
-// scripts/schema-snapshot/snapshot.sql has to stay one self-contained file (the release's drift
-// check hands it to `supabase db query --remote --read-only`, which reads that file and nothing
-// beside it), so the list of functions-to-domains is inlined there;
-// scripts/schema-snapshot/domains.json is the source of truth a person or an agent edits. This
-// test is the seam: the two must stay equal, and the committed snapshot must have exactly one
-// folder per domain named in them.
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
+// Domain grouping of schema snapshot (supabase/schema-snapshot/functions/<domain>/).
+// scripts/schema-snapshot/snapshot.sql must stay one self-contained file (release drift check passes it to `supabase db query --remote --read-only`), so functions-to-domains is inlined there; scripts/schema-snapshot/domains.json is source of truth.
+// This test is the seam: both must stay equal, and committed snapshot must have exactly one folder per named domain.
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const sql = readFileSync(join(repo, 'scripts/schema-snapshot/snapshot.sql'), 'utf8')
 const rawDomains = readFileSync(join(repo, 'scripts/schema-snapshot/domains.json'), 'utf8')
@@ -23,7 +23,7 @@ function inlinedDomains(): Record<string, string> {
   const end = sql.indexOf('\n  ),', start)
   expect(end, 'the domains list is closed').toBeGreaterThan(start)
   const out: Record<string, string> = {}
-  for (const m of sql.slice(start, end).matchAll(/\('([^']+)',\s*'([^']+)'\)/g)) out[m[1]!] = m[2]!
+  for (const m of sql.slice(start, end).matchAll(/\('([^']+)',\s*'([^']+)'\)/g)) out[need(m[1])] = need(m[2])
   return out
 }
 
@@ -93,8 +93,8 @@ describe('schema snapshot domains', () => {
         `${key} is in domains.json under ${domain}: one file expected there, found ${mine.map((file) => `${file.folder}/${file.name}`).join(', ') || 'none'}`,
       ).toBe(1)
       expect(
-        mine[0]!.folder,
-        `${mine[0]!.name} is filed under ${mine[0]!.folder}; domains.json files ${key} under ${domain}`,
+        need(mine[0]).folder,
+        `${need(mine[0]).name} is filed under ${need(mine[0]).folder}; domains.json files ${key} under ${domain}`,
       ).toBe(domain)
     }
   })

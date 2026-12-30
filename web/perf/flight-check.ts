@@ -1,12 +1,9 @@
 /**
- * Does the cover flight still measure the right row? Library → Finished → scroll down → tap a row
- * far from the top → Book → Back, on whichever build the server on PERF_APP_PORT serves. Records
- * the flying cover's box on every frame and compares it with the row's own cover: the push must
- * start on it, the pop must land on it, and Back must restore the scroll place. Used for the
- * `content-visibility` rows (docs/perf/client-1-startup.md §10): run it against a build with and
- * without them.
- *
- *   pnpm tsx perf/flight-check.ts [--rows 6]     (needs the stack, the seed and the server, like pnpm perf)
+ * Does the cover flight still measure the right row? Library → Finished → scroll down → tap a far row
+ * → Book → Back, on whichever build PERF_APP_PORT serves. Records flying cover's box every frame and
+ * compares with row's cover: push starts on it, pop lands on it, Back restores scroll. Used for
+ * `content-visibility` rows (docs/perf/client-1-startup.md §10): run against builds with and without.
+ *   pnpm tsx perf/flight-check.ts [--rows 6]     (needs stack, seed and server, like pnpm perf)
  */
 import { parseArgs } from 'node:util'
 import { launch, memberSession, newContext, PROFILES, throttle } from './browser'
@@ -15,7 +12,9 @@ import { appUrl } from './env'
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const { values: args } = parseArgs({ options: { rows: { type: 'string', default: '6' }, cpu: { type: 'string', default: '4' }, scroll: { type: 'string', default: '3000' } } })
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const profile = { ...PROFILES['slow4g-4x']!, cpu: Number(args.cpu) }
+const base = PROFILES['slow4g-4x']
+if (!base) throw new Error('missing profile')
+const profile = { ...base, cpu: Number(args.cpu) }
 const browser = await launch(profile)
 const context = await newContext(browser, profile, await memberSession())
 const page = await context.newPage()
@@ -66,7 +65,10 @@ for (let n = 0; n < Number(args.rows); n++) {
     all.forEach((e, i) => {
       const r = e.getBoundingClientRect()
       const g = Math.abs(r.top + r.height / 2 - mid)
-      if (g < gap) (gap = g), (best = i)
+      if (g < gap) {
+        gap = g
+        best = i
+      }
     })
     return best
   })
@@ -97,7 +99,8 @@ for (let n = 0; n < Number(args.rows); n++) {
   if (process.env.DEBUG_FLIGHT) console.log('after', JSON.stringify(after), await page.evaluate(() => ({ rows: document.querySelectorAll('[data-testid="library.entry"]').length, seg: document.querySelector('[role=tab][aria-selected=true]')?.textContent, y: window.scrollY, h: document.documentElement.scrollHeight, url: location.pathname })))
   const scrollAfter = await page.evaluate(() => Math.round(window.scrollY))
   const pushStart = push[0] && before ? dist(push[0], before) : null
-  const popEnd = pop.at(-1) && after ? dist(pop.at(-1)!, after) : null
+  const lastPop = pop.at(-1)
+  const popEnd = lastPop && after ? dist(lastPop, after) : null
   const ok = push.length > 3 && pop.length > 3 && pushStart !== null && pushStart < 3 && popEnd !== null && popEnd < 3 && Math.abs(scrollAfter - scrollBefore) <= 2
   if (!ok) bad++
   rows.push(`row ${index} scroll ${scrollBefore}→${scrollAfter}: push ${push.length} frames, starts ${pushStart} px off its cover; pop ${pop.length} frames, lands ${popEnd} px off the row's cover ${ok ? 'OK' : 'FAIL'}`)

@@ -2,19 +2,13 @@
 // Plays once per visit to the way in: sign in → sign up → verify are three mounts of the same wall,
 // and the second one finds the lamp already up (as `wallWarm` in Frame.vue keeps the covers). Set in
 // setup, so the mount that follows a navigation reads it as risen.
-let risen = false
+const risen = { value: false }
 </script>
 
 <script setup lang="ts">
-// The mark (docs/plans/new-logo.md, C · The way in): the open book with the lamp rising behind it
-// like the sun, above the wordmark. Inline rather than an `<img>` so it takes the room's colours from
-// the tokens (the pages in `--color-ink`, the lamp in `--color-accent`, its halo in the existing
-// `--color-lamp-glow`), and so an inline SVG never counts as the largest contentful paint
-// (docs/perf/client-1-startup.md, F-12: the grain that became an inline `<svg>` for exactly that).
-// Decoration: the wordmark is the name, so the whole mark is `aria-hidden`. The screen-reader-only
-// motion, the geometry and the placement are in docs/MOTION.md ("The lamp rising") and docs/DESIGN.md.
-const still = risen
-risen = true
+// The mark (docs/plans/new-logo.md, C · The way in): the open book with the lamp rising like the sun above the wordmark. Inline `<svg>` so it takes room tokens (--color-ink, --color-accent, --color-lamp-glow) and never counts as LCP (docs/perf/client-1-startup.md, F-12: the grain became inline `<svg>` for that reason). Decoration: the wordmark is the name, so `aria-hidden`; motion, geometry and placement in docs/MOTION.md ("The lamp rising") and docs/DESIGN.md.
+const still = risen.value
+risen.value = true
 const id = useId()
 </script>
 
@@ -27,19 +21,47 @@ const id = useId()
     focusable="false"
   >
     <defs>
-      <radialGradient :id="`${id}-halo`" cx="50" cy="50" r="46" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="var(--color-lamp-glow)" />
-        <stop offset="0.45" stop-color="var(--color-lamp-glow)" stop-opacity="0.3" />
-        <stop offset="1" stop-color="var(--color-lamp-glow)" stop-opacity="0" />
+      <radialGradient
+        :id="`${id}-halo`"
+        cx="50"
+        cy="50"
+        r="46"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop
+          offset="0"
+          stop-color="var(--color-lamp-glow)"
+        />
+        <stop
+          offset="0.45"
+          stop-color="var(--color-lamp-glow)"
+          stop-opacity="0.3"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--color-lamp-glow)"
+          stop-opacity="0"
+        />
       </radialGradient>
       <!-- The lamp rises from behind the pages: the sky is everything above their edge. -->
       <clipPath :id="`${id}-sky`">
         <path d="M0 0H100V58H90C74 52 58 54 50 66C42 54 26 52 10 58H0Z" />
       </clipPath>
     </defs>
-    <rect class="halo" x="6" y="22" width="88" height="72" :fill="`url(#${id}-halo)`" />
+    <rect
+      class="halo"
+      x="6"
+      y="22"
+      width="88"
+      height="72"
+      :fill="`url(#${id}-halo)`"
+    />
     <g :clip-path="`url(#${id}-sky)`">
-      <path class="lamp" fill="var(--color-accent)" d="M50 36.5A18.5 18.5 0 1 1 50 73.5A18.5 18.5 0 1 1 50 36.5Z" />
+      <path
+        class="lamp"
+        fill="var(--color-accent)"
+        d="M50 36.5A18.5 18.5 0 1 1 50 73.5A18.5 18.5 0 1 1 50 36.5Z"
+      />
     </g>
     <path
       class="pages"

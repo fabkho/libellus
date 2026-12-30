@@ -7,12 +7,11 @@ import { createReaderPrefetch, type Connection } from '~/data/reader/prefetch'
  * module map keeps the answers, so a tap finds both loaded and the reader opens at once. Both are in the
  * `ebook-reader` chunks (nuxt.config.ts), which the service worker caches as they are fetched (CacheFirst).
  *
- * The browser also keeps a *failed* `import()` for good: one that dies mid-download would make Read now fail until
- * the app is reloaded. So the files are fetched with `fetch` first (a failure there leaves nothing behind and
- * is tried again) and only imported once they are all in the HTTP or service worker cache. The list of files is
- * the running build's own, written into this code at build time (data/reader/files.ts): the site's current list
- * would be the newest build's, and after a release it names files this build's `import()` never asks for — the
- * guard would pass and the import itself would die, poisoned, where the member taps and nothing happens.
+ * The browser also keeps a *failed* `import()` for good: one that dies mid-download would make Read now fail until the app
+ * is reloaded. So the files are fetched with `fetch` first (a failure there leaves nothing behind and is tried again)
+ * and only imported once they are all in the HTTP or service worker cache. The list of files is the running build's
+ * own, written into this code at build time (data/reader/files.ts): the site's current list would be the newest
+ * build's, and after a release it names files this build's `import()` never asks for, so the guard passes and the poisoned import dies.
  */
 function connection(): Connection {
   const info = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection

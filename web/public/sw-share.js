@@ -1,30 +1,7 @@
-// The share target (issues #91 and #131), imported by the generated service worker
-// (sw/sw.js, pwa.buildSW.swSrc). The manifest has one share_target, and
-// files make it a POST with multipart/form-data, so every share arrives here:
-//
-//   - with EPUB files (`ebooks`, one or many): they are kept in Cache Storage
-//     (`libellus-shared-ebooks`, under /__shared/<id>/<n>, with their names, types and
-//     sizes in /__shared/<id>/meta) and the app opens at /share?ebooks=<id>, which lists
-//     them and asks "Add N ebooks shared to BetterReads?". Only the member's tap there takes
-//     them in (copies them into the device's own storage, links them to Books) and removes
-//     them from the cache; "Not now" removes them without. Nothing is uploaded: the files
-//     never leave the device.
-//   - with a title, text or link only (#91): the app opens at the same GET address as
-//     before, /share?title=&text=&url=.
-//
-// Any page on the web can submit that same form (security round, October 2026, F4), so:
-//   1. a POST that the browser says came from another site (`Sec-Fetch-Site: cross-site` or
-//      `same-site`, or an `Origin` that is another origin) is dropped, nothing kept. An OS
-//      share intent is `none` (or sends neither header); the worker is not always shown these
-//      headers, so this is a first line only:
-//   2. whatever is kept waits for the tap (pages/share.vue): nothing is ever imported by a POST.
-// Only files that look like an EPUB (a name ending .epub or the EPUB type, and a zip's first
-// bytes) are kept, at most MAX_FILES of at most MAX_FILE_BYTES each, and a share nobody
-// confirmed is deleted after KEEP_MS (here, at the next share, and by the page).
-//
-// A 303 after the POST, so a reload or Back never posts again. Workbox only answers GETs,
-// so this listener is the only one that answers a POST to /share. Signing out deletes
-// the cache (data/localData.ts, clearLocalFiles). The same limits are in data/ebooks/shared.ts.
+// The share target (issues #91 and #131), imported by the generated service worker (sw/sw.js, pwa.buildSW.swSrc). The manifest has one share_target, and files make it a POST with multipart/form-data, so every share arrives here: EPUB files (`ebooks`, one or many) are kept in Cache Storage (`libellus-shared-ebooks`, under /__shared/<id>/<n>, with names, types and sizes in /__shared/<id>/meta) and the app opens at /share?ebooks=<id>, which lists them and asks "Add N ebooks shared to BetterReads?"; only the tap on Add takes them in (copies them into the device's own storage, links them to Books) and removes them from the cache, "Not now" removes them without. Nothing is uploaded: the files never leave the device. A title, text or link alone (#91) opens the same GET address as before, /share?title=&text=&url=.
+// Any page on the web can submit that same form (security round, October 2026, F4), so: (1) a POST that the browser says came from another site (`Sec-Fetch-Site: cross-site` or `same-site`, or an `Origin` that is another origin) is dropped, nothing kept — an OS share intent is `none` (or sends neither header), and the worker is not always shown these headers, so this is a first line only; (2) whatever is kept waits for the tap (pages/share.vue): nothing is ever imported by a POST.
+// Only files that look like an EPUB (a name ending .epub or the EPUB type, and a zip's first bytes) are kept, at most MAX_FILES of at most MAX_FILE_BYTES each, and a share nobody confirmed is deleted after KEEP_MS (here, at the next share, and by the page).
+// A 303 after the POST, so a reload or Back never posts again. Workbox only answers GETs, so this listener is the only one that answers a POST to /share. Signing out deletes the cache (data/localData.ts, clearLocalFiles). The same limits are in data/ebooks/shared.ts.
 const SHARED_EBOOKS_CACHE = 'libellus-shared-ebooks'
 const MAX_FILES = 20
 const MAX_FILE_BYTES = 100 * 1024 * 1024

@@ -7,12 +7,7 @@
 import { regalAssets } from '../regal.assets'
 import { COMIC_MANIFEST_MARKER, comicAssetRuntimeCaching, comicCacheNames, parseComicManifest } from '../comic.assets'
 
-// The runtime-caching routes: the non-Regal ones always; Regal's part (regal.assets.ts, the single
-// source the build config and the worker both read) only when the build has Regal, with the two
-// flags injected at build time (`pwa.buildSW.define`, nuxt.config.ts) — `process` does not exist in
-// a service worker, and with the flags as plain literals the bundle's dead-code elimination drops
-// Regal's rules — and this file's whole Regal branch — from `sw.js` when the build has no Regal
-// (the fork build).
+// The runtime-caching routes: the non-Regal ones always; Regal's part (regal.assets.ts, the single source the build config and the worker both read) only when the build has Regal, with the two flags injected at build time (`pwa.buildSW.define`, nuxt.config.ts) — `process` does not exist in a service worker, and with the flags as plain literals the bundle's dead-code elimination drops Regal's rules and this file's whole Regal branch from `sw.js` when the build has no Regal (the fork build).
 declare const __REGAL_ENABLED__: boolean
 declare const __REGAL_LIBRARY_SRC__: string
 
@@ -45,10 +40,7 @@ export const runtimeCaching = [
     options: { cacheName: 'libellus-reader', expiration: { maxEntries: 6 } },
   },
   {
-    // Covers as an <img> asks for them (no-cors: an opaque answer, which
-    // is fine to keep and show). A cover read with CORS (its thumbhash
-    // while a Book is added) goes to the network, never to an opaque copy
-    // it could not read. Cache first: a cover at an address never changes.
+    // Covers as an <img> asks for them (no-cors: an opaque answer, which is fine to keep and show). A cover read with CORS (its thumbhash while a Book is added) goes to the network, never to an opaque copy it could not read. Cache first: a cover at an address never changes.
     urlPattern: ({ request, url }) =>
       request.destination === 'image' &&
       request.mode === 'no-cors' &&
@@ -67,11 +59,7 @@ export const runtimeCaching = [
     },
   },
   {
-    // Covers through our own cache (`/cover`, functions/cover.js, a Pages Function): same origin, so a real
-    // answer (a status 200, readable by a texture's CORS read too), never an opaque one. Cache first: the
-    // address names the cover and its width, and the answer never changes. Only a 200 is kept (a 502 is
-    // `no-store`, and a Pages deployment without the Function answers the app shell, HTML, which is not an
-    // image). Fewer than the host's own: a cover is one entry here at most per width.
+    // Covers through our own cache (`/cover`, functions/cover.js, a Pages Function): same origin, so a real answer (a status 200, readable by a texture's CORS read too), never an opaque one. Cache first: the address names the cover and its width, and the answer never changes. Only a 200 is kept (a 502 is `no-store`, and a Pages deployment without the Function answers the app shell, HTML, which is not an image). Fewer than the host's own: a cover is one entry here at most per width.
     urlPattern: ({ request, url }) => url.pathname === '/cover' && url.origin === self.location.origin && request.destination !== 'document',
     handler: 'CacheFirst',
     options: {
@@ -81,10 +69,7 @@ export const runtimeCaching = [
     },
   },
   {
-    // Our own stored copies of covers (`/c/<key>/<width>`, functions/c/[[path]].js, docs/plans/owned-covers.md §5): same
-    // origin, a real answer (status 200), and content-addressed, so a kept copy is never stale. Only a 200 is kept (a
-    // missing object is a 404 `no-store`). At most 1,500 of the ~20 MB the copies take on a device; sign-out empties the
-    // cache with the rest of what the member looked at (data/localData.ts, MEMBER_CACHES).
+    // Our own stored copies of covers (`/c/<key>/<width>`, functions/c/[[path]].js, docs/plans/owned-covers.md §5): same origin, a real answer (status 200), and content-addressed, so a kept copy is never stale. Only a 200 is kept (a missing object is a 404 `no-store`). At most 1,500 of the ~20 MB the copies take on a device; sign-out empties the cache with the rest of what the member looked at (data/localData.ts, MEMBER_CACHES).
     urlPattern: ({ request, url }) => url.origin === self.location.origin && url.pathname.startsWith('/c/') && request.destination !== 'document',
     handler: 'CacheFirst',
     options: {

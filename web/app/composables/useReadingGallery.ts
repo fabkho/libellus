@@ -3,7 +3,7 @@ import type { LibraryEntry } from '~/data/library'
 import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import { galleryOffset, releaseStep, unfold } from '~/utils/readingGallery'
 
-interface Drag {
+type Drag = {
   id: number
   x: number
   y: number
@@ -58,7 +58,8 @@ export function useReadingGallery(props: { entries: readonly LibraryEntry[]; lay
     const from = position.value
     const to = Math.round(from + offset(bound(index), from))
     const initial = widths.value
-    const remaining = accordion.value ? 1 - initial[to]! : Math.abs(from - to)
+    const width = initial[to]
+    const remaining = accordion.value && width !== undefined ? 1 - width : Math.abs(from - to)
     active.value = (to % count.value + count.value) % count.value
     if (prefersReducedMotion() || (remaining < 0.001 && Math.abs(from - to) < 0.001)) return settle()
 

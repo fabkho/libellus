@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// Report a message of a room, buddy read or notes (docs/plans/buddy-read-shared.md part 4.3, D3; docs/plans/book-notes.md part 5.1): one reason and an optional note go to the instance's owner as a
-// `report` in the Feedback inbox (`report_buddy_message`: the database keeps the message's id, its Section and a short excerpt, and
-// refuses a report of one's own message, a second report of the same message is no new row). Reasons are a radio group (APG). The
-// answer stays in the sheet: sent ("Thanks, I'll look at it"), or refused with the reason worded (`buddyRead.error.<code>`, a rate
-// limit says so). Nothing is sent without a reason, and nothing while she is offline (the button says Offline).
-// The call itself is the page's: `send` hands the report to the buddy store or the notes store and answers the refusal's code (null: sent);
-// `errorKey` says which message-file key words a code (`buddyRead.error.<code>`, `notes.error.<code>`).
+// Report a message of a room, buddy read or notes (docs/plans/buddy-read-shared.md part 4.3, D3; docs/plans/book-notes.md part 5.1): one reason (radio group, APG) and optional note go to the owner as a `report` in the Feedback inbox (`report_buddy_message` keeps message id, Section and a short excerpt; refuses own message, a second report adds no row). The answer stays in the sheet: sent or refused with the worded code (`buddyRead.error.<code>`, rate limit says so); nothing without a reason or offline (button says Offline). The page owns the call: `send` hands it to the buddy or notes store and returns the refusal code (null: sent); `errorKey` names the message-file key prefix (`buddyRead.error.<code>`, `notes.error.<code>`).
 import { REPORT_REASONS, type ReportReason } from '~/data/buddyReads'
 import { REPORT_NOTE_MAX, reportInput } from '~/utils/roomThread'
 
@@ -58,17 +52,44 @@ async function submit() {
     :testid="prefix"
     @action="submit"
   >
-    <div v-if="sent" class="flex flex-col items-center gap-sm px-xl pt-md pb-xl text-center" :data-testid="`${prefix}.done`">
-      <p class="book-title text-callout">{{ t(`${prefix}.doneTitle`) }}</p>
-      <p class="text-subhead text-ink-muted" role="status">{{ t(`${prefix}.doneText`) }}</p>
-      <UiButton tone="secondary" size="md" class="mt-ms" :data-testid="`${prefix}.close`" @click="open = false">{{ t('together.done') }}</UiButton>
+    <div
+      v-if="sent"
+      class="flex flex-col items-center gap-sm px-xl pt-md pb-xl text-center"
+      :data-testid="`${prefix}.done`"
+    >
+      <p class="book-title text-callout">
+        {{ t(`${prefix}.doneTitle`) }}
+      </p>
+      <p
+        class="text-subhead text-ink-muted"
+        role="status"
+      >
+        {{ t(`${prefix}.doneText`) }}
+      </p>
+      <UiButton
+        tone="secondary"
+        size="md"
+        class="mt-ms"
+        :data-testid="`${prefix}.close`"
+        @click="open = false"
+      >
+        {{ t('together.done') }}
+      </UiButton>
     </div>
 
-    <div v-else class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted">{{ t(`${prefix}.intro`) }}</p>
+    <div
+      v-else
+      class="flex flex-col gap-md pt-xs pb-lg"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t(`${prefix}.intro`) }}
+      </p>
 
       <UiRowGroup>
-        <div role="radiogroup" :aria-label="t(`${prefix}.reasonLabel`)">
+        <div
+          role="radiogroup"
+          :aria-label="t(`${prefix}.reasonLabel`)"
+        >
           <button
             v-for="r in REPORT_REASONS"
             :key="r"
@@ -80,15 +101,40 @@ async function submit() {
             @click="reason = r"
           >
             <span class="min-w-0 flex-1">{{ t(`${prefix}.reason.${r}`) }}</span>
-            <UiIcon v-if="reason === r" name="check" :size="18" class="text-accent-ink" />
+            <UiIcon
+              v-if="reason === r"
+              name="check"
+              :size="18"
+              class="text-accent-ink"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <UiTextArea :id="`${prefix.replace(/\./g, '-')}-note`" v-model="note" :label="t(`${prefix}.noteLabel`)" :hint="t(`${prefix}.optional`)" :maxlength="REPORT_NOTE_MAX" :data-testid="`${prefix}.note`" />
+      <UiTextArea
+        :id="`${prefix.replace(/\./g, '-')}-note`"
+        v-model="note"
+        :label="t(`${prefix}.noteLabel`)"
+        :hint="t(`${prefix}.optional`)"
+        :maxlength="REPORT_NOTE_MAX"
+        :data-testid="`${prefix}.note`"
+      />
 
-      <p v-if="!online" class="text-footnote text-ink-faint" :data-testid="`${prefix}.offline`">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" :data-testid="`${prefix}.error`">{{ t(errorKey(error)) }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        :data-testid="`${prefix}.offline`"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        :data-testid="`${prefix}.error`"
+      >
+        {{ t(errorKey(error)) }}
+      </p>
     </div>
   </UiSheet>
 </template>

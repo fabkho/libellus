@@ -16,7 +16,7 @@ export async function catalogueBook(title: string, author: string, cover?: strin
      values ($1, $2, $3, 'openlibrary', $4, 'paperback', $5) returning id`,
     [runTitle(title), [author], TEST_PUBLISHER, uniqueEditionKey(), cover ?? null],
   )
-  return book!.id
+  return need(book).id
 }
 
 /** The Book on a member's pile: Want to read (no read), Currently reading (an open read) or Finished (a finished read); `minutesAgo`: when it was added (the lists are newest first). */
@@ -29,7 +29,7 @@ export async function onPile(member: TestMember, bookId: string, pile: Pile, min
   await sql(
     `insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating)
      values ($1, current_date - 20, $2::date, $3::public.session_outcome, null)`,
-    [entry!.id, pile === 'finished' ? new Date().toISOString().slice(0, 10) : null, pile === 'finished' ? 'finished' : null],
+    [need(entry).id, pile === 'finished' ? new Date().toISOString().slice(0, 10) : null, pile === 'finished' ? 'finished' : null],
   )
 }
 
@@ -45,3 +45,8 @@ export async function friendShows(friend: TestMember, shows: { want?: boolean; r
 
 /** The viewer's friend, named, with no Book of their own on any pile yet. */
 export const friendOf = (viewer: TestMember, name = 'Ida') => friendWithSharedBooks(viewer, 0, { name })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

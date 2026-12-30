@@ -20,7 +20,7 @@ function parseHeaders(text: string) {
     if (!/^\s/.test(line)) rules[(current = line.trim())] = {}
     else {
       const [name, ...value] = line.trim().split(':')
-      rules[current]![name!.trim()] = value.join(':').trim()
+      need(rules[current])[need(name).trim()] = value.join(':').trim()
     }
   }
   return rules
@@ -74,7 +74,7 @@ describe('the CSP source of truth', () => {
       env: {
         ASSETS: { fetch: async () => new Response(shell, { status: 200, headers: { 'content-type': 'text/html' } }) },
       },
-      waitUntil: () => {},
+      waitUntil: () => { /* noop */ },
       next: async () => new Response(shell, { status: 200 }),
     } as never)
     expect(response.status).toBe(200)
@@ -83,3 +83,8 @@ describe('the CSP source of truth', () => {
     expect(response.headers.get('Reporting-Endpoints')).toBe(rules['/*']?.['Reporting-Endpoints'])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

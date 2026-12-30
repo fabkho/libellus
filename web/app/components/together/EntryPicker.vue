@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// "Which copy are you reading?" (W3): the step after joining (and what a member does later from the room): which of her Library entries her
-// Section follows. A buddy read is of a Book; her copy may be another edition of it, a paperback, an ebook, and it is that entry's progress
-// that moves her Section (the database works it out; the other members see the Section only). The choices are her entries of the very Book,
-// then those whose title is the same (the database decides whether it is the same work and says `buddy_entry_invalid` if not), then "I'm not
-// tracking it here": her Section is set by hand in the room. A Book that is not in her Library at all says so and offers its page.
-//
-// A radio group of native radios (APG: arrows move, one Tab stop; a row is its label, 44 px). Nothing is saved until Save; Skip leaves the Section
-// unset. Props: `readId`, `book` (the read's Book, as the link card carries it). Emits `done` once an answer is in (saved, or skipped). Test ids:
-// `buddyCopy` (+ `.option.<entry id>`, `.none`, `.save`, `.skip`, `.error`, `.book`).
+// "Which copy are you reading?" (W3): the step after joining, and later from the room: which of her Library entries her Section follows (a buddy read is of a Book; another edition is still an entry whose progress moves it; the DB decides same work, `buddy_entry_invalid` if not).
+// Choices: her entries of the very Book, then same-title ones, then "I'm not tracking it here" (her Section set by hand in the room); a Book not in her Library says so and offers its page.
+// Native radio group (APG: arrows move, one Tab stop, row is label, 44 px). Nothing saved until Save; Skip leaves unset. Props `readId`, `book`. Emits `done`. Test ids: `buddyCopy` (+ .option.<entry id>, .none, .save, .skip, .error, .book).
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import type { SocialBook } from '~/data/socialShapes'
 import { normaliseTitle } from '~/data/titleMatch'
@@ -60,7 +54,8 @@ watch(
     // Nothing to choose from is only known once the Library has been read.
     if (!list.length && !library.loaded) return
     const exact = choices.value.exact
-    chosen.value = exact.length === 1 ? exact[0]!.id : list.length === 0 ? 'none' : ''
+    const only = exact.length === 1 ? exact[0] : null
+    chosen.value = only ? only.id : list.length === 0 ? 'none' : ''
   },
   { immediate: true },
 )
@@ -94,17 +89,31 @@ function describe(entry: (typeof options.value)[number]): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-md" data-testid="buddyCopy">
+  <div
+    class="flex flex-col gap-md"
+    data-testid="buddyCopy"
+  >
     <fieldset class="flex flex-col gap-xs">
-      <legend class="book-title text-title">{{ t('together.copy.title') }}</legend>
-      <p class="pt-xs pb-sm text-subhead text-ink-muted">{{ options.length ? t('together.copy.text') : t('together.copy.noneInLibrary') }}</p>
+      <legend class="book-title text-title">
+        {{ t('together.copy.title') }}
+      </legend>
+      <p class="pt-xs pb-sm text-subhead text-ink-muted">
+        {{ options.length ? t('together.copy.text') : t('together.copy.noneInLibrary') }}
+      </p>
 
       <label
         v-for="entry in options"
         :key="entry.id"
         class="relative flex min-h-(--size-row) cursor-pointer items-center gap-ms rounded-md px-ms py-xs edge-faint has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink"
       >
-        <input v-model="chosen" type="radio" name="buddy-copy" :value="entry.id" class="peer size-(--size-checkbox) shrink-0 accent-accent" :data-testid="`buddyCopy.option.${entry.id}`" />
+        <input
+          v-model="chosen"
+          type="radio"
+          name="buddy-copy"
+          :value="entry.id"
+          class="peer size-(--size-checkbox) shrink-0 accent-accent"
+          :data-testid="`buddyCopy.option.${entry.id}`"
+        >
         <span class="flex min-w-0 flex-col">
           <span class="book-title title-wrap text-callout">{{ entry.book.title }}</span>
           <span class="text-caption text-ink-muted">{{ describe(entry) }}</span>
@@ -112,7 +121,14 @@ function describe(entry: (typeof options.value)[number]): string {
       </label>
 
       <label class="relative flex min-h-(--size-row) cursor-pointer items-center gap-ms rounded-md px-ms py-xs edge-faint has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink">
-        <input v-model="chosen" type="radio" name="buddy-copy" value="none" class="peer size-(--size-checkbox) shrink-0 accent-accent" data-testid="buddyCopy.none" />
+        <input
+          v-model="chosen"
+          type="radio"
+          name="buddy-copy"
+          value="none"
+          class="peer size-(--size-checkbox) shrink-0 accent-accent"
+          data-testid="buddyCopy.none"
+        >
         <span class="flex min-w-0 flex-col">
           <span class="text-body">{{ t('together.copy.none') }}</span>
           <span class="text-caption text-ink-muted">{{ t('together.copy.noneText') }}</span>
@@ -120,9 +136,43 @@ function describe(entry: (typeof options.value)[number]): string {
       </label>
     </fieldset>
 
-    <UiButton v-if="!options.length && bookPath" tone="secondary" size="md" :to="bookPath" data-testid="buddyCopy.book" @click="openBookPage($event)">{{ t('together.copy.openBook') }}</UiButton>
-    <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddyCopy.error">{{ t(buddyErrorKey(error)) }}</p>
-    <UiButton block :disabled="busy || !chosen" :offline="!online && chosen !== 'none'" :aria-busy="busy" data-testid="buddyCopy.save" @click="save">{{ t('together.copy.save') }}</UiButton>
-    <UiButton v-if="options.length" tone="plain" block :disabled="busy" data-testid="buddyCopy.skip" @click="emit('done')">{{ t('together.copy.skip') }}</UiButton>
+    <UiButton
+      v-if="!options.length && bookPath"
+      tone="secondary"
+      size="md"
+      :to="bookPath"
+      data-testid="buddyCopy.book"
+      @click="openBookPage($event)"
+    >
+      {{ t('together.copy.openBook') }}
+    </UiButton>
+    <p
+      v-if="error"
+      class="text-caption text-error"
+      role="alert"
+      data-testid="buddyCopy.error"
+    >
+      {{ t(buddyErrorKey(error)) }}
+    </p>
+    <UiButton
+      block
+      :disabled="busy || !chosen"
+      :offline="!online && chosen !== 'none'"
+      :aria-busy="busy"
+      data-testid="buddyCopy.save"
+      @click="save"
+    >
+      {{ t('together.copy.save') }}
+    </UiButton>
+    <UiButton
+      v-if="options.length"
+      tone="plain"
+      block
+      :disabled="busy"
+      data-testid="buddyCopy.skip"
+      @click="emit('done')"
+    >
+      {{ t('together.copy.skip') }}
+    </UiButton>
   </div>
 </template>

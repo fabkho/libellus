@@ -3,7 +3,7 @@ import type { BubbleQuote } from '#layers/ui/app/utils/chat/message'
 import { byCreated, insertMessage, sameMessage } from '#layers/chat/app/utils/thread'
 import { notePath, type VoiceJobMedia, type VoiceMime } from '~/data/noteVoice'
 import { gifDimensionsOk, gifUrlOk, notePhotoPath, photoDimensionsOk, type PhotoJobMedia, type PhotoMime, photoMime } from '~/data/noteMedia'
-import type { NoteErrorCode, NoteMessage, NoteQuote, NoteReaction, NotesChapter, NotesRoom, NoteVisibility, NotesSummary } from '~/data/notes'
+import type { NoteErrorCode, NoteMessage, NoteQuote, NotesChapter, NotesRoom, NoteVisibility } from '~/data/notes'
 import { isNoteLevel } from '~/utils/noteVisibility'
 import { isChapterSegment, notesPath, WHOLE_SEGMENT } from '~/utils/notesRoute'
 import { quoteOf, roomItems, type QuoteSource, type QuoteWords, type RoomThreadContext, type ThreadItem } from '~/utils/roomThread'
@@ -217,7 +217,8 @@ export function noteItems(bubbles: readonly NoteBubble[], ctx: NoteThreadContext
   if (!items.length) return []
   const byKey = new Map(bubbles.map((b) => [b.clientId ?? b.id, b]))
   return items.map((item) => {
-    const bubble = byKey.get(item.key)!
+    const bubble = byKey.get(item.key)
+    if (!bubble) throw new Error(`note item ${item.key} has no bubble`)
     return { ...item, ...(bubble.spoiler === true ? { spoiler: true } : {}), visibility: bubble.visibility, effectiveVisibility: bubble.effectiveVisibility, quote: bubble.quote, moderated: bubble.moderated, authorPhoto: bubble.author.photo, editedAt: bubble.editedAt }
   })
 }

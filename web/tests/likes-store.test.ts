@@ -60,7 +60,7 @@ describe('likes store', () => {
     expect(await done).toBe(true)
     expect(likes.face('s1', base)).toEqual({ likes: 2, liked: true })
     expect(calls.map((c) => c.fn)).toEqual(['like'])
-    expect(calls[0]!.args).toEqual({ p_session: 's1' })
+    expect(calls[0]?.args).toEqual({ p_session: 's1' })
   })
 
   it('takes a like back through unlike', async () => {

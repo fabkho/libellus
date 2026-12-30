@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// How the Ratings fall (issue #78): one row per whole star, 5 down to 1 (a
-// 4.75 counts as four), the stars, a bar in the star colour on a hairline, the
-// count. A row with books is a button: it opens the books rated so, and the
-// "N not yet" over the rows opens the reads not rated yet (#15, #14). While
-// the reading record loads (`figures` null) the five rows stand with their
-// stars, their empty bars in the loading wave; when the counts come, each bar
-// fills to its share (docs/MOTION.md, Loading).
+// How the Ratings fall (issue #78): one row per whole star, 5 down to 1 (4.75 counts as four), with stars, a bar in the star colour on a hairline and the count. A row with books opens them, and "N not yet" opens reads not rated yet (#15, #14). While loading (`figures` null) five rows stand with empty bars in the loading wave; counts fill each bar to its share (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = defineProps<{ figures: YearFigures | null }>()
@@ -19,10 +13,20 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
 </script>
 
 <template>
-  <section id="ratings" class="flex flex-col gap-xs" data-testid="profile.ratings">
+  <section
+    id="ratings"
+    class="flex flex-col gap-xs"
+    data-testid="profile.ratings"
+  >
     <div class="flex items-baseline justify-between gap-md">
-      <h2 class="eyebrow">{{ t('profile.ratings.title') }}</h2>
-      <span v-if="figures" class="figures text-meta text-ink-faint" :class="{ arrive: arriving }">
+      <h2 class="eyebrow">
+        {{ t('profile.ratings.title') }}
+      </h2>
+      <span
+        v-if="figures"
+        class="figures text-meta text-ink-faint"
+        :class="{ arrive: arriving }"
+      >
         {{ t('profile.ratings.rated', { count: count(figures.rated) }) }}<template v-if="figures.unrated"> · <button
           type="button"
           class="line -mx-xxs rounded-sm px-xxs"
@@ -31,7 +35,11 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
           @click="$emit('unrated')"
         >{{ t('profile.ratings.notYet', { count: count(figures.unrated) }) }}</button></template>
       </span>
-      <span v-else class="summary flex items-center" aria-hidden="true"><span class="skeleton wave" /></span>
+      <span
+        v-else
+        class="summary flex items-center"
+        aria-hidden="true"
+      ><span class="skeleton wave" /></span>
     </div>
     <div class="-mx-sm flex flex-col">
       <button
@@ -45,11 +53,24 @@ const top = computed(() => Math.max(...rows.value.map((b) => b.count), 1))
         :data-testid="`profile.stars.${row.star}`"
         @click="$emit('pick', row.star)"
       >
-        <UiStars :quarters="row.star * 4" :show-value="false" />
-        <span class="relative h-(--stroke-focus) flex-1 rounded-pill bg-hairline-strong" :class="{ wave: loading }" :style="{ '--wave': i * 0.15 }">
-          <span class="fill absolute inset-y-0 left-0 rounded-pill bg-star" :style="{ '--w': row.count / top }" />
+        <UiStars
+          :quarters="row.star * 4"
+          :show-value="false"
+        />
+        <span
+          class="relative h-(--stroke-focus) flex-1 rounded-pill bg-hairline-strong"
+          :class="{ wave: loading }"
+          :style="{ '--wave': i * 0.15 }"
+        >
+          <span
+            class="fill absolute inset-y-0 left-0 rounded-pill bg-star"
+            :style="{ '--w': row.count / top }"
+          />
         </span>
-        <span class="figures w-(--size-button-sm) text-right text-meta" :class="[row.count ? 'text-ink-muted' : 'text-ink-faint', { arrive: arriving }]">{{ loading ? '' : count(row.count) }}</span>
+        <span
+          class="figures w-(--size-button-sm) text-right text-meta"
+          :class="[row.count ? 'text-ink-muted' : 'text-ink-faint', { arrive: arriving }]"
+        >{{ loading ? '' : count(row.count) }}</span>
       </button>
     </div>
   </section>

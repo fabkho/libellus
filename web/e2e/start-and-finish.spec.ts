@@ -6,13 +6,8 @@ import { test } from './fixtures'
 import { dragRating, recordedApple, settledBox, signedIn } from './support'
 
 /**
- * The heart of the loop (#7): a Book on Want to read is started, finished
- * with an end date, 3.75 stars and a review, and found under Finished with
- * its Rating. Apple answers from the recordings; the Library is the real
- * local stack. With docs/parity.md this is the behavioural reference for the
- * book page's actions (one per state: Start reading, then Update progress, whose
- * sheet holds Finish and DNF), the Start and Finish sheets, the rating control
- * and the Library's Currently reading and Finished segments.
+ * The heart of the loop (#7): a Book on Want to read is started, finished with an end date, 3.75 stars and a review, and found under Finished with its Rating. Apple answers from the recordings; the Library is the real local stack.
+ * With docs/parity.md this is the behavioural reference for the book page's actions (one per state: Start reading, then Update progress, whose sheet holds Finish and DNF), the Start and Finish sheets, the rating control and the Library's Currently reading and Finished segments.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -64,10 +59,7 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('progress')).toBeHidden()
 
-  // In the Library it is the same card Home shows (the owner's decision, docs/proposals/home-card-mocks-2026-11-15.md):
-  // the bar, the numbers and the percent, and Update as its one action. There is no Finish on the card itself, since
-  // the card is one component on both screens and a read is finished through its own action (#68); Finish is one
-  // press in, in the progress sheet that Update opens.
+  // In the Library it is the same card Home shows (the owner's decision, docs/proposals/home-card-mocks-2026-11-15.md): the bar, the numbers and the percent, and Update as its one action. There is no Finish on the card itself, since the card is one component on both screens and a read is finished through its own action (#68); Finish is one press in, in the progress sheet that Update opens.
   await page.getByTestId('shell.tab.library').click()
   await page.getByTestId('library.segment.reading').click()
   await expect(page.getByTestId('library.segment.reading')).toContainText('1')
@@ -78,8 +70,8 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   // Her cover is centred in the card, the owner's requirement: as much room above it as below. Measured, not read off
   // a class — `self-start` (the prototype's) pinned it to the top and left all 18 px of slack at the bottom once the
   // since line made this column taller than the cover. The Library is where it showed; Home's column happens to fit.
-  const card = (await page.getByTestId('library.readingCard').boundingBox())!
-  const cover = (await page.getByTestId('library.readingCard').getByTestId('library.readingCardCover').boundingBox())!
+  const card = need((await page.getByTestId('library.readingCard').boundingBox()))
+  const cover = need((await page.getByTestId('library.readingCard').getByTestId('library.readingCardCover').boundingBox()))
   const above = cover.y - card.y
   const below = card.y + card.height - (cover.y + cover.height)
   expect(Math.abs(above - below), `cover ${above}px from the top, ${below}px from the bottom`).toBeLessThanOrEqual(1)
@@ -175,3 +167,8 @@ test('a member stops reading from the Update progress sheet and the Book goes ba
   )
   expect(row).toEqual({ count: 0 })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

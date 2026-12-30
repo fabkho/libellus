@@ -4,6 +4,8 @@ import { uploadRow } from '@/data/importUpload'
 import type { ImportBook } from '@/data/import/rows'
 import { ambientFraction, importAmbient } from '@/utils/importProgress'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The import job as the app shows it (data/importJob.ts, utils/importProgress.ts): the server's row as the app's job, what the pill
  * and the import page say in each state, which finished job is told once, and what the device uploads of a row. Fakes only.
@@ -28,7 +30,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   finished_at: null,
   ...over,
 })
-const job = (over: Record<string, unknown> = {}): ImportJob => jobOf(row(over))!
+const job = (over: Record<string, unknown> = {}): ImportJob => must(jobOf(row(over)))
 
 describe('the server row as the app\'s job', () => {
   it('counts the phases: rows matched, rows with a cover decision (every source), rows written', () => {
@@ -114,7 +116,7 @@ describe('a finished job is told once', () => {
     for (let at = 0; at < 30; at++) markSeen(storage, `job-${at}`)
     expect(hasSeen(storage, 'a')).toBe(false)
     expect(hasSeen(storage, 'job-29')).toBe(true)
-    expect(JSON.parse(storage.getItem(SEEN_JOBS_KEY)!)).toHaveLength(20)
+    expect(JSON.parse(must(storage.getItem(SEEN_JOBS_KEY)))).toHaveLength(20)
   })
 
   it('storage that fails or holds rubbish tells nothing and breaks nothing', () => {

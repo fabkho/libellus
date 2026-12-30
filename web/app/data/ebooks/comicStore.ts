@@ -1,4 +1,4 @@
-import type { ComicFormat, ComicMetadata, CopyIdentity, DocumentManifest, ReaderErrorCode, ReaderReadiness, StagedManifest, StagingLease } from '@libellus/reader-engine/types'
+import type { ComicFormat, ComicMetadata, CopyIdentity, DocumentManifest, ReaderReadiness, StagedManifest, StagingLease } from '@libellus/reader-engine/types'
 import { resolveReaderLimits, type ReaderLimits } from '@libellus/reader-engine/limits'
 import type { DeviceStorage } from '../localData'
 import {
@@ -60,20 +60,22 @@ export async function acquireComicLease({
   return db.write(async (tx) => {
     const key = comicLeaseKey(memberId)
     const prev = await tx.getFolder<ComicLeaseRecord>(key)
-    const valid = prev && prev.version === 1 && prev.memberId === memberId && typeof prev.epoch === 'number'
-    const fresh = valid && now - prev!.heartbeatAt < limits.leaseStaleMs
-    if (fresh && prev!.ownerId === ownerId && prev!.jobId === jobId) {
-      const renewed: ComicLeaseRecord = { ...prev!, heartbeatAt: now }
-      await tx.putFolder(key, renewed)
-      return renewed
+    const valid = prev !== null && prev.version === 1 && prev.memberId === memberId && typeof prev.epoch === 'number'
+    if (prev && valid) {
+      const fresh = now - prev.heartbeatAt < limits.leaseStaleMs
+      if (fresh) {
+        if (prev.ownerId !== ownerId || prev.jobId !== jobId) throw comicError('busy')
+        const renewed: ComicLeaseRecord = { ...prev, heartbeatAt: now }
+        await tx.putFolder(key, renewed)
+        return renewed
+      }
     }
-    if (fresh) throw comicError('busy')
     const lease: ComicLeaseRecord = {
       version: 1,
       memberId,
       ownerId,
       jobId,
-      epoch: valid ? prev!.epoch + 1 : 1,
+      epoch: prev && valid ? prev.epoch + 1 : 1,
       heartbeatAt: now,
     }
     await tx.putFolder(key, lease)
@@ -159,7 +161,7 @@ export async function checkComicLease({
 
 async function referencedPathsInTx(tx: ComicTx, memberId: string): Promise<Set<string>> {
   const namespaced = comicMemberId(memberId)
-  const records = (await tx.allRecords()) as Array<{
+  const records = (await tx.allRecords()) as {
     memberId?: string
     state?: string
     path?: string
@@ -167,7 +169,7 @@ async function referencedPathsInTx(tx: ComicTx, memberId: string): Promise<Set<s
     indexPath?: string | null
     kind?: string
     schema?: number
-  }>
+  }[]
   const referenced = new Set<string>()
   for (const record of records) {
     if (record.memberId !== memberId && record.memberId !== namespaced) continue
@@ -194,7 +196,7 @@ async function queueGcInTx(tx: ComicTx, memberId: string, paths: readonly string
 
 const jobDirOfObjectPath = (path: string): string | null => {
   const match = /^(ebooks\/[^/]+\/comics\/objects\/[^/]+)\//.exec(path)
-  return match ? match[1]! : null
+  return match?.[1] ?? null
 }
 
 async function deleteGcPath(files: EbookFiles, path: string, referenced: ReadonlySet<string>): Promise<void> {
@@ -413,10 +415,9 @@ export async function publishComicCopy({
   }
 
   const result = await db.write(async (tx): Promise<PublishTxResult> => {
-    // Session fence/marker/owner/generation re-check first, synchronously, still inside the tx:
-    // a marker removed or an owner switched between the caller's check and this tx aborts before
-    // any record/link/GC write commits. `fence.check` only reads localStorage and schedules any
-    // listener notification with `void`, so it never awaits inside the IDB transaction.
+    // Session fence/marker/owner/generation re-check first, synchronously inside the tx: a marker removed
+    // or owner switched since the caller's check aborts before any record/link/GC write commits.
+    // `fence.check` only reads localStorage and schedules listener notification with `void`, never awaits.
     if (assertFence) assertFence()
     else if (fenceToken) {
       if (!fence) throw comicError('canceled')
@@ -484,7 +485,7 @@ export async function publishComicCopy({
 
     const queued: string[] = []
     if (target) {
-      const conflicts: Array<{ partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }> = []
+      const conflicts: { partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }[] = []
       for (const record of epubs) if (record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'epub', record })
       for (const record of comics) if (record.id !== id && record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'comic', record })
       if (conflicts.length) {
@@ -500,7 +501,9 @@ export async function publishComicCopy({
           await tx.putComic(linked)
           return { outcome: 'published', record: linked, duplicate: false, queued }
         }
-        const conflict = summarizeConflict(conflicts[0]!.partition, conflicts[0]!.record)
+        const [first] = conflicts
+        if (!first) throw comicError('unavailable')
+        const conflict = summarizeConflict(first.partition, first.record)
         const waiting: ComicRecord = { ...base, state: 'unlinked', candidates: [target.bookId], conflict }
         await tx.putComic(waiting)
         return { outcome: 'conflict', record: waiting, duplicate: false, queued: [] }
@@ -578,7 +581,7 @@ export async function linkComicToEntry({
   target,
   policy = 'ask',
   now = () => new Date(),
-  limits = resolveReaderLimits(),
+  limits: _limits = resolveReaderLimits(),
   hooks,
   drain = true,
 }: LinkComicInput): Promise<ComicPublishResult> {
@@ -598,13 +601,15 @@ export async function linkComicToEntry({
     const current = comics.find((record) => record.id === recordId)
     if (!current) throw comicError('unavailable')
     const epubs = await tx.listEbooks(memberId)
-    const conflicts: Array<{ partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }> = []
+    const conflicts: { partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }[] = []
     for (const record of epubs) if (record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'epub', record })
     for (const record of comics) if (record.id !== recordId && record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'comic', record })
     const stamp = now().toISOString()
     const queued: string[] = []
     if (conflicts.length && policy !== 'replace') {
-      const conflict = summarizeConflict(conflicts[0]!.partition, conflicts[0]!.record)
+      const [first] = conflicts
+      if (!first) throw comicError('unavailable')
+      const conflict = summarizeConflict(first.partition, first.record)
       const waiting: ComicRecord = { ...current, state: 'unlinked', bookId: null, entryId: null, candidates: [target.bookId], conflict, linkedAt: null }
       await tx.putComic(waiting)
       return { outcome: 'conflict', record: waiting, duplicate: false, queued: [] }
@@ -731,7 +736,7 @@ export async function reconcileComicMember({
     lease && lease.version === 1 && lease.memberId === memberId && nowMs - lease.heartbeatAt < limits.gcStaleTtlMs ? lease : null
   const deletedJobs: string[] = []
   const keptJobs: string[] = []
-  let entries: Array<{ name: string; kind: 'file' | 'directory' }> = []
+  let entries: { name: string; kind: 'file' | 'directory' }[]
   try {
     entries = await files.list(comicObjectsRoot(memberId))
   } catch {
@@ -791,7 +796,7 @@ export async function cleanupComicMember({
   await hooks?.disposeAll()
   const namespaced = comicMemberId(memberId)
   const recordsDeleted = await db.write(async (tx) => {
-    const all = (await tx.allRecords()) as Array<{ memberId?: string; id?: string }>
+    const all = (await tx.allRecords()) as { memberId?: string; id?: string }[]
     let count = 0
     for (const record of all) {
       // Only the comic namespace is removed; EPUB records (plain memberId) and unknown others stay.
@@ -853,7 +858,7 @@ export async function reconcileComicStartup({
   } catch {
     // no OPFS yet
   }
-  const all = (await db.read((tx) => tx.allRecords())) as Array<{ memberId?: string }>
+  const all = (await db.read((tx) => tx.allRecords())) as { memberId?: string }[]
   for (const record of all) {
     if (typeof record.memberId !== 'string') continue
     const plain = plainComicMemberId(record.memberId)
@@ -881,7 +886,7 @@ export async function reconcileComicStartup({
     // Only touch members that actually hold comic data (records/lease/comic dir/snapshot); leave pure EPUB data alone.
     const namespaced = comicMemberId(memberId)
     const holdsRecords = all.some((record) => record.memberId === namespaced)
-    let holdsComicDir = false
+    let holdsComicDir: boolean
     try {
       holdsComicDir = (await files.list(comicRoot(memberId))).length > 0
     } catch {

@@ -1,20 +1,7 @@
 <script setup lang="ts">
-// One search result: cover, title in the serif, author, year. Tapping it opens
-// the Book in the shell's owner-gated detail sheet while Search stays mounted
-// with its query and results (the page otherwise, and a route change closes
-// Search); the + opens the Add
-// sheet. A Book already in the Library shows its status instead of the +; one
-// the member has in another edition says so under the author, and keeps its +.
-// The title takes two lines before it is cut, so a long one stays readable next
-// to the status; the row presses to the stronger fill, and a pointer that can
-// hover gets the lighter one across the whole row (Tailwind's `hover:` is `@media (hover: hover)`).
-// `linking` (search opened by Find book, #131): the row is a button that picks
-// the result for the ebook file (`pick`) instead of a link to its page: one of
-// her Books links the file to it, another edition of one asks which edition,
-// a new one opens the Add sheet. Its name says so ("Link the ebook to …").
-// `target` (search opened by a Collection's +): the + puts the Book on that Collection ("Add … to
-// {name}"), also one already in the Library; one that is on it says so instead of the + (`onTarget`).
-// `adding` holds the + while its call is on its way. Offline only a Book in the Library can be added.
+// One search result: cover, serif title, author, year. Tapping it opens the Book in the shell's owner-gated detail sheet while Search stays mounted with its query and results (the page otherwise, and a route change closes Search); the + opens the Add sheet. A Book already in the Library shows its status instead of the +; one in another edition says so under the author and keeps its +.
+// The title takes two lines before it is cut; the row presses to the stronger fill, a hovering pointer gets the lighter one across the whole row (Tailwind's `hover:` is `@media (hover: hover)`). `linking` (search opened by Find book, #131): the row is a button picking the result for the ebook file (`pick`) instead of a link to its page — one of her Books links the file to it, another edition asks which, a new one opens the Add sheet; its name says so ("Link the ebook to …").
+// `target` (search opened by a Collection's +): the + puts the Book on that Collection ("Add … to {name}"), also one already in the Library; one already on it says so instead of the + (`onTarget`). `adding` holds the + while its call is on its way; offline only a Book in the Library can be added.
 import { useBookStore } from '~/stores/book'
 import type { SearchHit } from '~/stores/search'
 
@@ -72,17 +59,34 @@ const addLabel = computed(() => {
         :priority="priority"
       />
       <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-        <span class="book-title line-clamp-2 text-body" data-testid="search.resultTitle">{{ title }}</span>
+        <span
+          class="book-title line-clamp-2 text-body"
+          data-testid="search.resultTitle"
+        >{{ title }}</span>
         <span class="truncate text-caption text-ink-faint">{{ author }}</span>
-        <span v-if="hit.book.year || hit.otherEdition" class="flex min-w-0 items-center gap-xs text-ink-faint">
-          <span v-if="hit.book.year" class="figures shrink-0 text-meta">{{ hit.book.year }}</span>
-          <span v-if="hit.book.year && hit.otherEdition" class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current" aria-hidden="true" />
+        <span
+          v-if="hit.book.year || hit.otherEdition"
+          class="flex min-w-0 items-center gap-xs text-ink-faint"
+        >
+          <span
+            v-if="hit.book.year"
+            class="figures shrink-0 text-meta"
+          >{{ hit.book.year }}</span>
+          <span
+            v-if="hit.book.year && hit.otherEdition"
+            class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current"
+            aria-hidden="true"
+          />
           <span
             v-if="hit.otherEdition"
             class="flex min-w-0 items-center gap-xxs text-footnote text-ink-muted"
             data-testid="search.resultOtherEdition"
           >
-            <UiIcon name="stack" :size="12" class="shrink-0" />
+            <UiIcon
+              name="stack"
+              :size="12"
+              class="shrink-0"
+            />
             <span class="truncate">{{ t('search.otherEdition') }}</span>
           </span>
         </span>
@@ -94,7 +98,11 @@ const addLabel = computed(() => {
       class="flex shrink-0 items-center gap-xs px-sm text-footnote text-ink-faint"
       data-testid="search.resultStatus"
     >
-      <UiIcon name="check" :size="13" bold />{{ target ? t('search.onCollection') : t(status!.labelKey) }}
+      <UiIcon
+        name="check"
+        :size="13"
+        bold
+      />{{ target ? t('search.onCollection') : t(status!.labelKey) }}
     </span>
     <button
       v-else
@@ -106,7 +114,10 @@ const addLabel = computed(() => {
       @click="$emit('add')"
     >
       <span class="flex size-(--size-button-sm) items-center justify-center rounded-pill edge">
-        <UiIcon name="plus" :size="17" />
+        <UiIcon
+          name="plus"
+          :size="17"
+        />
       </span>
     </button>
   </div>

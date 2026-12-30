@@ -46,7 +46,7 @@ import {
   type ValidatedImageSetEntry,
 } from './order'
 
-export interface ImageSetAdapterOptions {
+export type ImageSetAdapterOptions = {
   /** Default natural order; `'incoming'` preserves caller order; handles explicit corrections. */
   readonly ordering?: ImageSetOrderSpec
   /** Per-image R1 raster limit overrides. */
@@ -59,7 +59,7 @@ export interface ImageSetAdapterOptions {
   readonly createCanvas?: ImageSetCanvasFactory
 }
 
-export interface ImageSetCanvas {
+export type ImageSetCanvas = {
   readonly canvas: OffscreenCanvas | HTMLCanvasElement
   readonly context: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 }
@@ -159,7 +159,7 @@ function toNumberSize(image: LocalSourceImage, entries: string): number {
   return size
 }
 
-interface ResolvedImageSet {
+type ResolvedImageSet = {
   readonly entries: ValidatedImageSetEntry[]
   readonly ordered: ValidatedImageSetEntry[]
 }
@@ -205,7 +205,7 @@ function releaseCanvasSurface(canvas: OffscreenCanvas | HTMLCanvasElement): void
   }
 }
 
-interface DecodedPageContext {
+type DecodedPageContext = {
   readonly ordinal: number
   readonly viewport: ViewportGeometry
   readonly generation?: number
@@ -313,9 +313,15 @@ function makeDocument(
       return image
     })
     descriptors = Array.from({ length: pageCount }, () => undefined)
-    for (let ordinal = 0; ordinal < pageCount; ordinal += 1) {
-      descriptors[ordinal] = { ordinal, handle: sources[ordinal]!.handle }
+    for (const [ordinal, source] of sources.entries()) {
+      descriptors[ordinal] = { ordinal, handle: source.handle }
     }
+  }
+
+  const sourceOf = (ordinal: number): ValidatedImageSetEntry => {
+    const source = sources[ordinal]
+    if (!source) throw imageSetError('bad_range', 'visible-source')
+    return source
   }
 
   const decodeManager = createRasterDecodeManager({ limits: rasterLimits, runtime: options.decodeRuntime })
@@ -339,7 +345,7 @@ function makeDocument(
     const fromDescriptor = descriptorGeometry(ordinal, descriptors[ordinal])
     if (fromDescriptor) return fromDescriptor
     try {
-      const probe = await probeRasterImage(sources[ordinal]!.bytes, { limits: rasterLimits, signal })
+      const probe = await probeRasterImage(sourceOf(ordinal).bytes, { limits: rasterLimits, signal })
       probeCache.set(ordinal, probe)
       assertUsable(signal)
       return geometryOf(ordinal, probe)
@@ -356,7 +362,7 @@ function makeDocument(
     assertUsable(signal)
     validateOrdinal(ordinal, pageCount)
     const viewport = validateRenderRequest(request, context.limits)
-    const source = sources[ordinal]!
+    const source = sourceOf(ordinal)
     const pageContext: DecodedPageContext = {
       ordinal,
       viewport,
@@ -364,9 +370,10 @@ function makeDocument(
     }
     let decoded: RasterDecodeLease
     try {
+      const cachedProbe = probeCache.get(ordinal)
       decoded = await decodeManager.decode(source.bytes, {
         signal,
-        ...(probeCache.has(ordinal) ? { probe: probeCache.get(ordinal)! } : {}),
+        ...(cachedProbe ? { probe: cachedProbe } : {}),
       })
     } catch (error) {
       throw mapRasterFailure(error, signal)
@@ -384,7 +391,6 @@ function makeDocument(
       throw isRasterError(error) ? error : imageSetError('render_failed', 'surface')
     }
     let released = false
-    let leaseRef: PageRenderLease
     const release = () => {
       if (released) return
       released = true
@@ -396,7 +402,7 @@ function makeDocument(
       }
     }
     const cancel = () => release()
-    leaseRef = {
+    const leaseRef: PageRenderLease = {
       page: ordinal,
       width: pageContext.viewport.cssWidth,
       height: pageContext.viewport.cssHeight,
@@ -466,8 +472,7 @@ export function createImageSetAdapter(options: ImageSetAdapterOptions = {}): For
       }
       const pages: DocumentPage[] = []
       const widePages: number[] = []
-      for (let ordinal = 0; ordinal < ordered.length; ordinal += 1) {
-        const entry = ordered[ordinal]!
+      for (const [ordinal, entry] of ordered.entries()) {
         if (context?.signal?.aborted) throw imageSetError('canceled', 'aborted')
         let probe: RasterProbe
         try {
@@ -509,7 +514,7 @@ export function createImageSetAdapter(options: ImageSetAdapterOptions = {}): For
 /** Default adapter: natural ordering by validated local name hints. */
 export const imageSetAdapter: FormatAdapter<LocalImageSet> = createImageSetAdapter()
 
-export interface ImageSetCoverOptions {
+export type ImageSetCoverOptions = {
   /** Ordering used to pick the first logical page when no explicit handle is supplied. */
   readonly ordering?: ImageSetOrderSpec
   /** Generate a cover from this opaque handle instead of the first ordered page. */
@@ -536,7 +541,9 @@ export async function createImageSetCover(input: LocalImageSet, options: ImageSe
     chosen = match
   } else {
     const ordered = orderImageSetEntries(entries, options.ordering ?? 'natural')
-    chosen = ordered[0]!
+    const first = ordered[0]
+    if (!first) throw imageSetError('bad_range', 'cover-handle')
+    chosen = first
   }
   const rasterLimits = resolveRasterLimits({ ...DEFAULT_RASTER_LIMITS, ...(options.rasterLimits ?? {}) })
   const manager = createRasterDecodeManager({ limits: rasterLimits, runtime: options.decodeRuntime })

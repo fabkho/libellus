@@ -44,7 +44,7 @@ async function ada(): Promise<TestMember> {
   const added = async (title: string, options: Parameters<typeof library.addToLibrary>[1]) => {
     const result = await library.addToLibrary(book(title), options)
     expect(result.error).toBeNull()
-    return result.data!
+    return must(result.data)
   }
   await added('Rated And Read', { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'Good.' })
   await added('Read Long Ago', { status: 'finished', endedOn: `${year - 1}-06-01` })
@@ -77,8 +77,8 @@ describe("a member's figures", () => {
 
     const seen = await createMemberStats(ben.client, { online: () => true }).record(owner.id)
     expect(seen.error).toBeNull()
-    const record = seen.data!
-    const own = (await createStats(owner.client).record(today)).data!
+    const record = must(seen.data)
+    const own = must((await createStats(owner.client).record(today)).data)
 
     expect(figuresOf(record.reads, year)).toEqual(figuresOf(own.reads, year))
     expect(figuresOf(record.reads, 'all')).toEqual(figuresOf(own.reads, 'all'))
@@ -116,3 +116,8 @@ describe("a member's figures", () => {
     expect(await createMemberStats(ben.client).record('nobody')).toEqual({ data: null, error: 'not_found' })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

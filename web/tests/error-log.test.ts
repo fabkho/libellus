@@ -20,12 +20,7 @@ import { signUpMember } from './support/member'
 import { runTag, sql, stack } from './support/stack'
 
 /**
- * The client error log (data/errorLog.ts): what a report keeps of an error
- * (scrubbed, cut, noise left out), how the device's line folds, waits and sends,
- * and that a report sent through `log_client_error` lands in the database's own
- * log, for a member and for a signed-out device, against the local stack. The
- * database's own rules (limits, scrubbing again, who may read) are pgTAP's
- * (supabase/tests/client_errors_test.sql).
+ * The client error log (data/errorLog.ts): what a report keeps of an error (scrubbed, cut, noise left out), how the device's line folds, waits and sends, and that a report sent through `log_client_error` lands in the database's own log for a member and a signed-out device, against the local stack. The database's own rules (limits, scrubbing again, who may read) are pgTAP's (supabase/tests/client_errors_test.sql).
  */
 
 const CONTEXT: ErrorContext = { appVersion: 'test-build', userAgent: 'iOS 18.2 Safari 18.2', standalone: true }
@@ -134,7 +129,9 @@ describe('the line on the device', () => {
     expect(storage.read()).toHaveLength(2)
     expect(scheduled).toHaveLength(1)
 
-    scheduled[0]!()
+    const run = scheduled[0]
+    if (!run) throw new Error('no scheduled flush')
+    run()
     await log.flush()
     expect(sent.map((report) => [report.kind, report.count])).toEqual([
       ['error', 2],
@@ -277,9 +274,11 @@ describe('sent to the local stack', () => {
       [message],
     )
     expect(rows).toHaveLength(1)
-    expect(rows[0]!.user_id).toBeNull()
-    expect(rows[0]!.caller_key).toMatch(/^anon:[0-9a-f]{32}$/)
-    expect(rows[0]!.caller_key).not.toContain(address)
-    expect(rows[0]!.route).toBe('/sign-in')
+    const row = rows[0]
+    if (!row) throw new Error('no error row')
+    expect(row.user_id).toBeNull()
+    expect(row.caller_key).toMatch(/^anon:[0-9a-f]{32}$/)
+    expect(row.caller_key).not.toContain(address)
+    expect(row.route).toBe('/sign-in')
   })
 })

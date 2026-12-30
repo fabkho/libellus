@@ -1,13 +1,8 @@
 // Parity check of a translated message file against en.json (docs/i18n/README.md).
-//
 //   node scripts/i18n/verify.mjs [de.json] [en.json]      exit 1 on any error
-//
-// Errors (the app would break or show a raw key): a key missing, extra or empty; a `{placeholder}`,
-// a plural separator `|`, a `@:link` or a `{'literal'}` that differs from the source.
-// Warnings (a person should look): English left over, a label much longer than its source,
-// a changed full stop, straight quotes, a "Sie" form, a symbol that went missing.
-//
-// The same checks serve the Vitest parity test (tests/i18n-parity.test.ts) and the dry-run sample.
+// Errors (app breaks/shows raw key): key missing, extra or empty; `{placeholder}`, plural `|`, `@:link`, `{'literal'}` differing from source.
+// Warnings (person should look): English left over, label much longer, changed full stop, straight quotes, "Sie", missing symbol.
+// Same checks serve tests/i18n-parity.test.ts and the dry-run sample.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 

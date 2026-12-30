@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Full-page comic reader surface (U1). A thin Vue binding over reader.ts/surface.ts/render.ts:
-// consumes one PageDocument, presents the visible lease(s), and turns keyboard, pointer, touch,
-// wheel/scroll and visible controls into navigation/fit/zoom/rotation/jump actions. It owns no
-// Book route, store, locale, PWA or panel state. Copy comes by `words` prop (defaults declared in
-// words.ts) so I1 can pass localized strings for the message keys listed there.
+// Full-page comic reader surface (U1): thin binding over reader.ts/surface.ts/render.ts, consuming one
+// PageDocument and turning input into navigation/fit/zoom/rotation/jump actions. Owns no route, store,
+// locale, PWA or panel state; copy comes via `words` prop (defaults in words.ts).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { DocumentOutlineItem, PageDocument, ReadingDirection } from '@libellus/reader-engine/types'
 import ComicPage from './ComicPage.vue'
@@ -103,13 +101,13 @@ async function applyWakeLock() {
       document.visibilityState === 'hidden' ||
       epoch !== wakeEpoch
     ) {
-      await sentinel.release().catch(() => {})
+      await sentinel.release().catch(() => { /* no-op */ })
       return
     }
     if (wakeSentinel) {
       const stale = wakeSentinel
       wakeSentinel = sentinel
-      await stale.release().catch(() => {})
+      await stale.release().catch(() => { /* no-op */ })
       return
     }
     wakeSentinel = sentinel
@@ -124,7 +122,7 @@ function releaseWake() {
   wakePending = false
   const sentinel = wakeSentinel
   wakeSentinel = null
-  if (sentinel) void sentinel.release().catch(() => {})
+  if (sentinel) void sentinel.release().catch(() => { /* no-op */ })
 }
 function onWakeVisibility() {
   // Hidden releases the lock and invalidates an in-flight request; visible resets and asks again.
@@ -163,11 +161,10 @@ const options: ComicReaderOptions = {
 
 const reader = createComicReader(options)
 const {
-  mode,
+  mode: readerMode,
   zoom,
   rotation,
-  pan,
-  direction,
+  direction: readerDirection,
   settings,
   spreads,
   zoomed,
@@ -177,7 +174,7 @@ const {
   visibleRange,
   visiblePages,
   currentOrdinal,
-  controlsOpen,
+  controlsOpen: readerControlsOpen,
   jumpOpen,
   jumpInvalid,
   error,
@@ -240,7 +237,7 @@ function giveBackTheme() {
 }
 
 const controlsSheetOpen = computed({
-  get: () => controlsOpen.value,
+  get: () => readerControlsOpen.value,
   set: (open: boolean) => {
     reader.toggleControls(open)
   },
@@ -268,14 +265,14 @@ function openControlsSheet() {
 function openSearch() {
   if (contentsOpen.value) contentsOpen.value = false
   if (jumpOpen.value) reader.closeJump()
-  if (controlsOpen.value) reader.toggleControls(false)
+  if (readerControlsOpen.value) reader.toggleControls(false)
   searchOpen.value = true
 }
 
 function openContents() {
   if (searchOpen.value) searchOpen.value = false
   if (jumpOpen.value) reader.closeJump()
-  if (controlsOpen.value) reader.toggleControls(false)
+  if (readerControlsOpen.value) reader.toggleControls(false)
   contentsOpen.value = true
 }
 
@@ -360,7 +357,7 @@ function onPageReady(ordinal: number) {
   if (!paintedOrdinals.value.includes(ordinal)) paintedOrdinals.value = [...paintedOrdinals.value, ordinal]
 }
 const visibleSurfaceOrdinals = computed<readonly number[]>(() =>
-  mode.value === 'paged' ? pagedViews.value.map((view) => view.ordinal) : visiblePages.value,
+  readerMode.value === 'paged' ? pagedViews.value.map((view) => view.ordinal) : visiblePages.value,
 )
 const firstReady = ref(false)
 watch(
@@ -435,7 +432,7 @@ function onVerticalScroll() {
 
 // ------------------------------------------------------------------ pointer gestures (tap/swipe/pinch/pan)
 
-interface TrackedPointer {
+type TrackedPointer = {
   x: number
   y: number
 }
@@ -453,13 +450,17 @@ let gesture: {
 function pointerDistance(): number {
   const list = [...pointers.values()]
   if (list.length < 2) return 0
-  return Math.hypot(list[0]!.x - list[1]!.x, list[0]!.y - list[1]!.y)
+  const [first, second] = list
+  if (!first || !second) return 0
+  return Math.hypot(first.x - second.x, first.y - second.y)
 }
 function pointerCenterRelative(): { x: number; y: number } {
   const list = [...pointers.values()]
-  const clientX = list.length >= 2 ? (list[0]!.x + list[1]!.x) / 2 : (list[0]?.x ?? 0)
-  const clientY = list.length >= 2 ? (list[0]!.y + list[1]!.y) / 2 : (list[0]?.y ?? 0)
-  const el = mode.value === 'paged' ? stage.value : scroller.value
+  const first = list[0]
+  const second = list[1]
+  const clientX = first && second ? (first.x + second.x) / 2 : (first?.x ?? 0)
+  const clientY = first && second ? (first.y + second.y) / 2 : (first?.y ?? 0)
+  const el = readerMode.value === 'paged' ? stage.value : scroller.value
   const rect = el?.getBoundingClientRect()
   const width = rect?.width || initialWidth
   const height = rect?.height || initialHeight
@@ -468,7 +469,7 @@ function pointerCenterRelative(): { x: number; y: number } {
   return { x: clientX - left - width / 2, y: clientY - top - height / 2 }
 }
 function localPoint(clientX: number, clientY: number): { x: number; y: number; width: number; height: number } {
-  const el = mode.value === 'paged' ? stage.value : scroller.value
+  const el = readerMode.value === 'paged' ? stage.value : scroller.value
   const rect = el?.getBoundingClientRect()
   const width = rect?.width || initialWidth
   const height = rect?.height || initialHeight
@@ -478,7 +479,7 @@ function localPoint(clientX: number, clientY: number): { x: number; y: number; w
 function onPointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  if (mode.value === 'paged') (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId)
+  if (readerMode.value === 'paged') (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId)
   if (pointers.size === 1) {
     gesture = {
       startX: event.clientX,
@@ -509,7 +510,7 @@ function onPointerMove(event: PointerEvent) {
   const dx = event.clientX - gesture.startX
   const dy = event.clientY - gesture.startY
   if (Math.hypot(dx, dy) > TAP_SLOP_PX) gesture.moved = true
-  if (gesture.zoomedAtStart && mode.value === 'paged' && pointers.size === 1) {
+  if (gesture.zoomedAtStart && readerMode.value === 'paged' && pointers.size === 1) {
     reader.handlePanDrag(event.clientX - previous.x, event.clientY - previous.y)
   }
 }
@@ -537,8 +538,8 @@ function endPointer(event: PointerEvent, cancelled: boolean) {
       y: point.y,
       width: point.width,
       height: point.height,
-      direction: direction.value,
-      mode: mode.value,
+      direction: readerDirection.value,
+      mode: readerMode.value,
       zoomed: zoomed.value,
     })
     if (result.action === 'toggleControls') toggleChrome()
@@ -574,7 +575,7 @@ function onKeydown(event: KeyboardEvent) {
     if (!isTop()) return
     // The top reader consumes Escape so a Search palette or sheet under it does not close too.
     event.stopPropagation()
-    if (!controlsOpen.value && !jumpOpen.value) {
+    if (!readerControlsOpen.value && !jumpOpen.value) {
       if (scrubbing.value) {
         event.preventDefault()
         closeScrubber()
@@ -593,12 +594,6 @@ function onKeydown(event: KeyboardEvent) {
 
 function togglePairing() {
   void reader.setCoverOffset(settings.value.coverOffset === 0 ? 1 : 0)
-}
-function setMode(next: ComicMode) {
-  void reader.setMode(next)
-}
-function setDirection(next: ReadingDirection) {
-  void reader.setDirection(next)
 }
 function zoomIn() {
   void reader.zoomIn()
@@ -619,7 +614,7 @@ function submitJump() {
 async function openJumpForm() {
   if (searchOpen.value) searchOpen.value = false
   if (contentsOpen.value) contentsOpen.value = false
-  if (controlsOpen.value) {
+  if (readerControlsOpen.value) {
     reader.toggleControls(false)
     await nextTick()
   }
@@ -649,7 +644,7 @@ function closeReader() {
   void reader.close()
 }
 
-watch(controlsOpen, (open) => {
+watch(readerControlsOpen, (open) => {
   if (open) void nextTick(() => measureViewport())
 })
 watch(
@@ -751,7 +746,7 @@ const { level, isTop } = useModalLayer(modalOpen, {
     if (searchOpen.value) searchOpen.value = false
     else if (contentsOpen.value) contentsOpen.value = false
     else if (jumpOpen.value) reader.closeJump()
-    else if (controlsOpen.value) reader.toggleControls(false)
+    else if (readerControlsOpen.value) reader.toggleControls(false)
     else if (chrome.value) {
       chrome.value = false
       scrubbing.value = false
@@ -760,11 +755,11 @@ const { level, isTop } = useModalLayer(modalOpen, {
 })
 
 const modeModel = computed({
-  get: () => mode.value,
+  get: () => readerMode.value,
   set: (value: ComicMode) => void reader.setMode(value),
 })
 const directionModel = computed({
-  get: () => direction.value,
+  get: () => readerDirection.value,
   set: (value: ReadingDirection) => void reader.setDirection(value),
 })
 const modeOptions = computed(() => [
@@ -796,8 +791,8 @@ const roomOptions = computed(() => [
       :aria-label="dialogLabel"
       tabindex="-1"
       data-testid="comic.reader"
-      :data-mode="mode"
-      :data-direction="direction"
+      :data-mode="readerMode"
+      :data-direction="readerDirection"
       :data-page="currentOrdinal"
       :data-zoom="zoom.toFixed(2)"
       :data-rotation="rotation"
@@ -805,24 +800,63 @@ const roomOptions = computed(() => [
       :aria-busy="initialLoading || undefined"
       @keydown="onKeydown"
     >
-      <div role="group" :aria-label="dialogLabel" data-testid="comic.assist">
-        <button type="button" class="assist" :aria-expanded="chrome || undefined" data-testid="comic.assist.controls" @click="toggleChrome">
+      <div
+        role="group"
+        :aria-label="dialogLabel"
+        data-testid="comic.assist"
+      >
+        <button
+          type="button"
+          class="assist"
+          :aria-expanded="chrome || undefined"
+          data-testid="comic.assist.controls"
+          @click="toggleChrome"
+        >
           {{ words.controlsShow }}
         </button>
-        <button type="button" class="assist" data-testid="comic.assist.previous" @click="reader.prev()">{{ words.previous }}</button>
-        <button type="button" class="assist" data-testid="comic.assist.next" @click="reader.next()">{{ words.next }}</button>
+        <button
+          type="button"
+          class="assist"
+          data-testid="comic.assist.previous"
+          @click="reader.prev()"
+        >
+          {{ words.previous }}
+        </button>
+        <button
+          type="button"
+          class="assist"
+          data-testid="comic.assist.next"
+          @click="reader.next()"
+        >
+          {{ words.next }}
+        </button>
       </div>
 
-      <div v-if="initialLoading" class="comic-preparing" role="status" aria-busy="true" data-testid="comic.preparing">
+      <div
+        v-if="initialLoading"
+        class="comic-preparing"
+        role="status"
+        aria-busy="true"
+        data-testid="comic.preparing"
+      >
         <UiSpinner :size="24" />
         <span>{{ words.preparing }}</span>
       </div>
 
-      <p class="sr-only" data-testid="comic.pageIndicator" aria-live="off">{{ pageText }}</p>
+      <p
+        class="sr-only"
+        data-testid="comic.pageIndicator"
+        aria-live="off"
+      >
+        {{ pageText }}
+      </p>
 
-      <div ref="viewportEl" class="comic-viewport">
+      <div
+        ref="viewportEl"
+        class="comic-viewport"
+      >
         <div
-          v-if="mode === 'paged'"
+          v-if="readerMode === 'paged'"
           ref="stage"
           class="comic-stage"
           data-testid="comic.stage"
@@ -852,7 +886,10 @@ const roomOptions = computed(() => [
           @pointerup="onPointerUp"
           @pointercancel="onPointerCancel"
         >
-          <div class="comic-vertical-spacer" :style="{ height: `${verticalLayout.totalHeight}px` }">
+          <div
+            class="comic-vertical-spacer"
+            :style="{ height: `${verticalLayout.totalHeight}px` }"
+          >
             <ComicPage
               v-for="view in verticalViews"
               :key="`${view.ordinal}`"
@@ -866,7 +903,14 @@ const roomOptions = computed(() => [
         </div>
       </div>
 
-      <p v-if="!initialLoading" class="comic-folio" aria-hidden="true" data-testid="comic.folio">{{ currentOrdinal + 1 }}</p>
+      <p
+        v-if="!initialLoading"
+        class="comic-folio"
+        aria-hidden="true"
+        data-testid="comic.folio"
+      >
+        {{ currentOrdinal + 1 }}
+      </p>
 
       <!-- Printed style: the room alone and a folio; a tap in the middle floats the glass capsule. -->
       <Transition name="capsule">
@@ -889,7 +933,12 @@ const roomOptions = computed(() => [
             :class="scrubbing && 'invisible'"
             data-testid="comic.capsuleNav"
           >
-            <UiRoundButton icon="back" :label="words.back" data-testid="comic.close" @click="closeReader" />
+            <UiRoundButton
+              icon="back"
+              :label="words.back"
+              data-testid="comic.close"
+              @click="closeReader"
+            />
             <button
               type="button"
               class="comic-where figures min-h-(--size-touch) px-sm text-caption text-ink-muted"
@@ -899,9 +948,23 @@ const roomOptions = computed(() => [
             >
               {{ pageText }}
             </button>
-            <UiRoundButton icon="search" :label="words.search" data-testid="comic.search" @click="openSearch" />
-            <UiRoundButton icon="contents" :label="words.contents" data-testid="comic.contents" @click="openContents" />
-            <UiRoundButton :label="words.controlsButton" data-testid="comic.controls" @click="openControlsSheet">
+            <UiRoundButton
+              icon="search"
+              :label="words.search"
+              data-testid="comic.search"
+              @click="openSearch"
+            />
+            <UiRoundButton
+              icon="contents"
+              :label="words.contents"
+              data-testid="comic.contents"
+              @click="openContents"
+            />
+            <UiRoundButton
+              :label="words.controlsButton"
+              data-testid="comic.controls"
+              @click="openControlsSheet"
+            >
               <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
             </UiRoundButton>
           </nav>
@@ -932,24 +995,54 @@ const roomOptions = computed(() => [
               @pointercancel="onScrubUp"
               @keydown="onScrubKey"
             >
-              <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+              <span
+                class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong"
+                aria-hidden="true"
+              >
                 <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
               </span>
-              <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="scrubDragging && 'on'" aria-hidden="true" />
+              <span
+                class="thumb absolute top-1/2 rounded-pill bg-accent"
+                :class="scrubDragging && 'on'"
+                aria-hidden="true"
+              />
             </div>
-            <UiRoundButton icon="check" :label="words.scrubDone" data-testid="comic.scrubDone" @click="closeScrubber" />
+            <UiRoundButton
+              icon="check"
+              :label="words.scrubDone"
+              data-testid="comic.scrubDone"
+              @click="closeScrubber"
+            />
           </section>
         </div>
       </Transition>
 
-      <UiSheet v-model:open="controlsSheetOpen" :title="words.controls" testid="comic.controlsPanel">
-        <UiSegmented v-model="modeModel" class="mb-md" :options="modeOptions" :label="words.mode" testid="comic.mode">
+      <UiSheet
+        v-model:open="controlsSheetOpen"
+        :title="words.controls"
+        testid="comic.controlsPanel"
+      >
+        <UiSegmented
+          v-model="modeModel"
+          class="mb-md"
+          :options="modeOptions"
+          :label="words.mode"
+          testid="comic.mode"
+        >
           <template #option="{ option }">
-            <UiIcon :name="option.value === 'paged' ? 'read' : 'ebook'" :size="18" />{{ option.label }}
+            <UiIcon
+              :name="option.value === 'paged' ? 'read' : 'ebook'"
+              :size="18"
+            />{{ option.label }}
           </template>
         </UiSegmented>
 
-        <div class="grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="words.room" data-testid="comic.room">
+        <div
+          class="grid grid-cols-3 gap-ms"
+          role="radiogroup"
+          :aria-label="words.room"
+          data-testid="comic.room"
+        >
           <button
             v-for="room in roomOptions"
             :key="room.value"
@@ -963,50 +1056,86 @@ const roomOptions = computed(() => [
             :data-testid="room.testid"
             @click="emit('themeChange', room.value)"
           >
-            <span class="book-title text-callout" aria-hidden="true">Aa</span>
+            <span
+              class="book-title text-callout"
+              aria-hidden="true"
+            >Aa</span>
             <span class="text-meta text-ink-muted">{{ room.label }}</span>
           </button>
         </div>
 
-        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">{{ words.direction }}</p>
-        <UiSegmented v-model="directionModel" :options="directionOptions" :label="words.direction" testid="comic.direction">
+        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">
+          {{ words.direction }}
+        </p>
+        <UiSegmented
+          v-model="directionModel"
+          :options="directionOptions"
+          :label="words.direction"
+          testid="comic.direction"
+        >
           <template #option="{ option }">
-            <UiIcon name="arrow" :size="20" :class="option.value === 'rtl' && 'rotate-180'" />
+            <UiIcon
+              name="arrow"
+              :size="20"
+              :class="option.value === 'rtl' && 'rotate-180'"
+            />
           </template>
         </UiSegmented>
-        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">{{ words.zoomLabel }}</p>
-        <div class="flex h-(--size-row) items-center rounded-md bg-fill edge-faint" data-testid="comic.zoomLevelRow">
+        <p class="mt-md mb-xs px-xs text-caption text-ink-muted">
+          {{ words.zoomLabel }}
+        </p>
+        <div
+          class="flex h-(--size-row) items-center rounded-md bg-fill edge-faint"
+          data-testid="comic.zoomLevelRow"
+        >
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             :aria-label="words.zoomOut"
             data-testid="comic.zoomOut"
             @click="zoomOut()"
           >
-            <UiIcon name="minus" :size="18" />
+            <UiIcon
+              name="minus"
+              :size="18"
+            />
           </button>
-          <span class="figures min-w-0 flex-1 truncate text-center text-caption text-ink-muted" data-testid="comic.zoomLevel" aria-hidden="true">{{ zoomText }}</span>
-          <span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>
+          <span
+            class="figures min-w-0 flex-1 truncate text-center text-caption text-ink-muted"
+            data-testid="comic.zoomLevel"
+            aria-hidden="true"
+          >{{ zoomText }}</span>
+          <span
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+          >{{ zoomText }}</span>
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             :aria-label="words.zoomIn"
             data-testid="comic.zoomIn"
             @click="zoomIn()"
           >
-            <UiIcon name="plus" :size="18" />
+            <UiIcon
+              name="plus"
+              :size="18"
+            />
           </button>
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center border-l-(length:--stroke-hairline) border-hairline text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical' || zoom <= 1"
+            :disabled="readerMode === 'vertical' || zoom <= 1"
             :aria-label="words.zoomReset"
             data-testid="comic.zoomReset"
             @click="resetZoom()"
           >
-            <UiIcon name="repeat" :size="16" />
+            <UiIcon
+              name="repeat"
+              :size="16"
+            />
           </button>
         </div>
 
@@ -1015,26 +1144,54 @@ const roomOptions = computed(() => [
             as="button"
             icon="repeat"
             :label="words.rotate"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             class="disabled:text-ink-ghost disabled:[&_svg]:text-ink-ghost disabled:hover:bg-transparent disabled:active:bg-transparent"
             data-testid="comic.rotate"
             @click="rotate()"
           />
-          <UiRow v-if="showPairing" as="button" icon="book" :label="words.pairing" :value="pairingLabel" data-testid="comic.pairing" @click="togglePairing" />
-          <UiRow as="button" :label="words.jump" chevron data-testid="comic.jump" @click="openJumpForm" />
+          <UiRow
+            v-if="showPairing"
+            as="button"
+            icon="book"
+            :label="words.pairing"
+            :value="pairingLabel"
+            data-testid="comic.pairing"
+            @click="togglePairing"
+          />
+          <UiRow
+            as="button"
+            :label="words.jump"
+            chevron
+            data-testid="comic.jump"
+            @click="openJumpForm"
+          />
         </UiRowGroup>
 
         <UiRowGroup class="mt-md">
-          <UiSwitchRow v-model="keepAwakeModel" :label="words.keepAwake" testid="comic.keepAwake" />
+          <UiSwitchRow
+            v-model="keepAwakeModel"
+            :label="words.keepAwake"
+            testid="comic.keepAwake"
+          />
         </UiRowGroup>
-        <p class="mt-sm mb-xs px-xs text-caption text-ink-faint" data-testid="comic.keepAwakeHint">
+        <p
+          class="mt-sm mb-xs px-xs text-caption text-ink-faint"
+          data-testid="comic.keepAwakeHint"
+        >
           {{ keepAwakeModel ? words.keepAwakeOn : words.keepAwakeOff }}
         </p>
-
       </UiSheet>
 
-      <UiSheet v-model:open="jumpSheetOpen" :title="words.jump" testid="comic.jumpSheet">
-        <form class="flex flex-col gap-sm pt-xs" data-testid="comic.jumpForm" @submit.prevent="submitJump">
+      <UiSheet
+        v-model:open="jumpSheetOpen"
+        :title="words.jump"
+        testid="comic.jumpSheet"
+      >
+        <form
+          class="flex flex-col gap-sm pt-xs"
+          data-testid="comic.jumpForm"
+          @submit.prevent="submitJump"
+        >
           <UiField
             id="comic-jump-input"
             v-model="jumpValue"
@@ -1046,7 +1203,15 @@ const roomOptions = computed(() => [
             error-testid="comic.jumpError"
             data-testid="comic.jumpInput"
           />
-          <UiButton type="submit" tone="primary" size="md" block data-testid="comic.jumpGo">{{ words.jumpGo }}</UiButton>
+          <UiButton
+            type="submit"
+            tone="primary"
+            size="md"
+            block
+            data-testid="comic.jumpGo"
+          >
+            {{ words.jumpGo }}
+          </UiButton>
         </form>
       </UiSheet>
 
@@ -1069,12 +1234,32 @@ const roomOptions = computed(() => [
         @go="goSearchPage"
       />
 
-      <div v-if="error" class="comic-error edge flex items-center gap-sm rounded-md px-md py-sm text-caption text-ink shadow-float" role="alert" data-testid="comic.error" :data-code="error.code">
+      <div
+        v-if="error"
+        class="comic-error edge flex items-center gap-sm rounded-md px-md py-sm text-caption text-ink shadow-float"
+        role="alert"
+        data-testid="comic.error"
+        :data-code="error.code"
+      >
         <span class="min-w-0">{{ errorText }}</span>
-        <UiButton tone="secondary" size="sm" data-testid="comic.retry" @click="retry">{{ words.retry }}</UiButton>
+        <UiButton
+          tone="secondary"
+          size="sm"
+          data-testid="comic.retry"
+          @click="retry"
+        >
+          {{ words.retry }}
+        </UiButton>
       </div>
 
-      <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="comic.announce">{{ announcement }}</div>
+      <div
+        class="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="comic.announce"
+      >
+        {{ announcement }}
+      </div>
     </div>
   </Teleport>
 </template>

@@ -5,6 +5,11 @@ import { snapshotFromApple } from '@/data/apple'
 import { type Candidate, collectIsbn, isComplete, mergeGenreLabels, mergeSources, STORABLE_DESCRIPTION } from '@/data/mergeBook'
 import { snapshotFromOpenLibrary } from '@/data/openLibrary'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The field-level merge (data/mergeBook.ts): one book from several sources' answers.
  * Synthetic candidates only: nothing here calls a source.
@@ -223,7 +228,7 @@ describe('raw genre labels (collected, not stored yet)', () => {
 
   it('maps nothing onto the app\'s genre list and is empty when no source named any', () => {
     expect(mergeGenreLabels([{ source: 'apple', exact: true, book: { title: 'Bleak House' } }])).toEqual([])
-    expect(mergeGenreLabels([{ source: 'apple', exact: true, book: { genreLabels: ['Mysteries & Thrillers'] } }])[0]!.label).toBe('Mysteries & Thrillers')
+    expect(need(mergeGenreLabels([{ source: 'apple', exact: true, book: { genreLabels: ['Mysteries & Thrillers'] } }])[0]).label).toBe('Mysteries & Thrillers')
   })
 
   it('carries what Apple and Open Library call a book\'s genres on their snapshots, raw', () => {

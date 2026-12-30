@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Her follow link (social v1, U1; Settings → Friends → Your follow link): the only way in for now. What it
-// does depends on her account (they ask, or they follow at once), then the link in mono, Share link (the
-// platform's share sheet, the clipboard where there is none), Copy, and New link behind a Confirm (the
-// old one dies at once). Above them the link as a QR code (FriendsLinkQr), to scan in person. The link exists from the first time she opens Friends, private or public.
+// Her follow link (social v1, U1; Settings → Friends → Your follow link): behavior depends on her account
+// (they ask, or follow at once). QR and link, Share link (or clipboard), Copy and New link behind Confirm
+// (old one dies at once). The link exists from the first time she opens Friends, private or public.
 import { followLink } from '~/data/social'
 import { useSocialStore } from '~/stores/social'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'
@@ -47,21 +46,53 @@ const error = computed(() => (social.errors.link && social.errors.link !== 'offl
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('followLink.title')" :action="t('privacy.done')" testid="followLink" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('followLink.title')"
+    :action="t('privacy.done')"
+    testid="followLink"
+    @action="open = false"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-body text-ink">{{ social.mine?.private === false ? t('followLink.textPublic') : t('followLink.textPrivate') }}</p>
+      <p class="text-body text-ink">
+        {{ social.mine?.private === false ? t('followLink.textPublic') : t('followLink.textPrivate') }}
+      </p>
 
-      <p class="figures min-h-(--size-touch) rounded-md bg-fill px-md py-sm text-caption break-all text-ink-muted" data-testid="followLink.value">{{ url ?? (online ? '' : t('followLink.offline')) }}</p>
+      <p
+        class="figures min-h-(--size-touch) rounded-md bg-fill px-md py-sm text-caption break-all text-ink-muted"
+        data-testid="followLink.value"
+      >
+        {{ url ?? (online ? '' : t('followLink.offline')) }}
+      </p>
 
       <!-- Only with a link: offline, or before it is known, there is nothing to draw. -->
       <FriendsLinkQr :url="url" />
 
-      <UiButton block tone="primary" :disabled="!url" data-testid="followLink.share" @click="share">
-        <UiIcon name="share" :size="18" />{{ t('followLink.share') }}
+      <UiButton
+        block
+        tone="primary"
+        :disabled="!url"
+        data-testid="followLink.share"
+        @click="share"
+      >
+        <UiIcon
+          name="share"
+          :size="18"
+        />{{ t('followLink.share') }}
       </UiButton>
       <div class="grid grid-cols-2 gap-sm">
-        <UiButton block tone="secondary" size="md" :disabled="!url" data-testid="followLink.copy" @click="copy">
-          <UiIcon name="copy" :size="16" />{{ t('followLink.copy') }}
+        <UiButton
+          block
+          tone="secondary"
+          size="md"
+          :disabled="!url"
+          data-testid="followLink.copy"
+          @click="copy"
+        >
+          <UiIcon
+            name="copy"
+            :size="16"
+          />{{ t('followLink.copy') }}
         </UiButton>
         <UiButton
           block
@@ -76,11 +107,24 @@ const error = computed(() => (social.errors.link && social.errors.link !== 'offl
         </UiButton>
       </div>
 
-      <p class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted" role="status" data-testid="followLink.outcome">
+      <p
+        class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted"
+        role="status"
+        data-testid="followLink.outcome"
+      >
         {{ outcome === 'copied' ? t('followLink.copied') : outcome === 'failed' ? t('followLink.failed') : '' }}
       </p>
-      <p v-if="error && !renewing" class="text-footnote text-error" role="alert" data-testid="followLink.error">{{ error }}</p>
-      <p class="text-footnote text-ink-faint">{{ t('followLink.renewHint') }}</p>
+      <p
+        v-if="error && !renewing"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="followLink.error"
+      >
+        {{ error }}
+      </p>
+      <p class="text-footnote text-ink-faint">
+        {{ t('followLink.renewHint') }}
+      </p>
     </div>
   </UiSheet>
 

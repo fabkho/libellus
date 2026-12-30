@@ -9,12 +9,8 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, sql, stack, TEST_PUBLISHER, uniqueAppleId, visitorClient } from './support/stack'
 
 /**
- * The link previews of a shared reading page (issue #171), against the local
- * stack: `web/functions/r/[[path]].js` asks the same public database functions
- * the app does, writes the Open Graph tags into the app shell, and serves the
- * picture by way of the `reading-page-og` edge function. Only that edge
- * function and the renderer behind it are stood in for; the database is real,
- * so a renewed or switched-off link really does stop the preview.
+ * The link previews of a shared reading page (issue #171), against the local stack: `web/functions/r/[[path]].js` asks the same public database functions the app does, writes the Open Graph tags into the app shell, and serves the picture by way of the `reading-page-og` edge function.
+ * Only that edge function and the renderer behind it are stood in for; the database is real, so a renewed or switched-off link really does stop the preview.
  */
 
 const SITE = 'https://betterreads.de'
@@ -82,14 +78,17 @@ async function sharedPage(): Promise<Shared> {
   await createAuth(member.client).setName('Ada')
   const library = createLibrary(member.client)
   const entry = await library.addToLibrary(book('Piranesi', COVER))
-  const added = entry.data!
+  const added = entry.data
+  if (!added) throw new Error('Fixture failed: no entry')
   const today = new Date().toISOString().slice(0, 10)
   await sql(
     `insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating, review)
      values ($1, $2::date - 10, $2::date, 'finished', 18, 'A house of statues and tides.')`,
     [added.id, today],
   )
-  const reading = (await library.addToLibrary(book('The Left Hand of Darkness', null))).data!
+  const readingEntry = await library.addToLibrary(book('The Left Hand of Darkness', null))
+  const reading = readingEntry.data
+  if (!reading) throw new Error('Fixture failed: no reading entry')
   await library.startReading(reading.id, today)
 
   const { data, error } = await member.client.rpc('set_reading_page', { p_on: true })
@@ -332,9 +331,10 @@ describe('the picture of a link', () => {
   it('is a 404 for a Book her page does not share', async () => {
     const { member, token } = await sharedPage()
     const other = await createLibrary(member.client).addToLibrary(book('Unshared', null))
+    if (!other.data) throw new Error('Fixture failed: no entry')
     standInRenderer(() => new Response(PNG, { headers: { 'content-type': 'image/png' } }))
 
-    const response = await onRequest(context(`/r/${token}/book/${other.data!.book.id}/og.png`))
+    const response = await onRequest(context(`/r/${token}/book/${other.data.book.id}/og.png`))
     expect(response.status).toBe(404)
   })
 })

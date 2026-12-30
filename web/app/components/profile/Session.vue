@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The Settings end group: Sign out and Delete account, with their existing confirms unchanged.
-// Signing out deletes writes still waiting to sync (a shared phone), so with any waiting it asks
-// first: Sync first, Sign out anyway, Cancel. Delete account is online only, behind a Confirm that
-// names waiting writes and says what goes and that it cannot be undone; afterwards she is on Sign in.
+// The Settings end group: Sign out and Delete account, with their existing confirms unchanged. Signing out deletes writes still waiting to sync (a shared phone), so with any waiting it asks first: Sync first, Sign out anyway, Cancel.
+// Delete account is online only, behind a Confirm that names waiting writes and says what goes and that it cannot be undone; afterwards she is on Sign in.
 import { useSessionStore } from '~/stores/session'
 import { useSyncStore } from '~/stores/sync'
 
@@ -73,9 +71,18 @@ async function syncFirst() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-sm" data-testid="settings.session">
+  <section
+    class="flex flex-col gap-sm"
+    data-testid="settings.session"
+  >
     <UiRowGroup>
-      <UiRow as="button" icon="signOut" :label="t('profile.account.signOut')" data-testid="profile.signOut" @click="askSignOut" />
+      <UiRow
+        as="button"
+        icon="signOut"
+        :label="t('profile.account.signOut')"
+        data-testid="profile.signOut"
+        @click="askSignOut"
+      />
       <UiRow
         as="button"
         icon="trash"
@@ -86,7 +93,10 @@ async function syncFirst() {
         data-testid="profile.delete"
         @click="askDelete"
       >
-        <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+        <span
+          v-if="!online"
+          class="text-ink-muted"
+        >{{ t('common.offline') }}</span>
       </UiRow>
     </UiRowGroup>
     <UiConfirm

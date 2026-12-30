@@ -20,9 +20,11 @@ the stack needs `PERF_UPSTREAM=http://127.0.0.1:<port>` then too) and one listen
 on 3101 (`PERF_APP_PORT`).
 
 ```sh
-# 1. A throwaway stack: a copy of the repo's supabase/ with its own project id and ports.
-mkdir -p /tmp/libellus-perf-stack && cp -R ../supabase /tmp/libellus-perf-stack/supabase
-cd /tmp/libellus-perf-stack
+# 1. A throwaway stack on ports 55671–55679 (docs/DEVELOPMENT.md, "A throwaway stack"):
+#    its own project id, never the shared stack; link web/ into the stack dir only if
+#    your branch's config.toml references web/...
+STACK=/tmp/libellus-perf-stack
+mkdir -p "$STACK" && cp -R ../supabase "$STACK/supabase" && cd "$STACK"
 perl -pi -e 's/5532(\d)/5567$1/; s/^project_id = "libellus"/project_id = "libellus-perf-client"/' supabase/config.toml
 supabase start -x studio,edge-runtime,realtime,logflare,vector,imgproxy
 cd -                                              # back to web/

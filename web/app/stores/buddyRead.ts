@@ -45,15 +45,10 @@ import { toggledReaction } from '~/utils/roomThread'
  * Section, what she wrote that is still on its way, her Section and the Sections she opened anyway. The one store for every buddy
  * read screen; it is only imported by those screens (tests/buddy-read-entry.test.ts keeps it, and data/buddyLive.ts, out of the entry).
  *
- * - **Threads** are keyed by the layer's `threadKey(read, section)` (the room is the read's id alone). A thread is read when a screen
- *   opens it (the newest 50, older ones on `loadOlder`) and then follows the live channel and `resync`.
- * - **Sending is optimistic and queued.** A message shows at once as a bubble the queue sends in order (the layer's `createSaveQueue`:
- *   kept in `localStorage` across a reload, one tab owns a member's line, a retry with a growing pause). The stored row replaces the
- *   bubble by its client id; a refusal is handed back on the bubble (`failed`, with the code), for the screen to word and lead her back.
- * - **The veil** is drawn here, not by the database: `view(read, section)` says whether a Section is open to her (her marker, the whole
- *   book once she is through, a peek) and what a row may show; a veiled Section's unread is not counted in `unread(read)`.
- * - **Live** (data/buddyLive.ts) is started only while a screen has `retain`ed it and loaded lazily (the real Realtime client is a chunk
- *   of its own: no Realtime request until a screen asks). Home does not retain it: it reads `loadMine` on focus.
+ * - **Threads** keyed by `threadKey(read, section)` (room = read's id): read on open (newest 50, older on `loadOlder`), then live channel + `resync`.
+ * - **Sending is optimistic and queued** (`createSaveQueue`): bubble in order in `localStorage`, one tab owns the line; stored row replaces it by client id, refusal returns on the bubble (`failed` + code).
+ * - **The veil** is drawn here (`view(read, section)`): marker/whole book/peek decides what shows; veiled unread not counted in `unread(read)`.
+ * - **Live** (data/buddyLive.ts) starts only while retained, lazy; Home only `loadMine` on focus.
  *
  * - **A voice message** is a send too, in two steps (what Trappist's chat does for a photo and a recording): the recording is stored in the private
  *   bucket first (`sendVoice`: a bubble at once, playable from the device's own copy; no connection or a refusal makes it a failed bubble she can send
@@ -372,10 +367,11 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     if (!/[^\s\u00a0\u200b\p{Cc}]/u.test(body) || body.length > 2000) return { ok: false, error: 'message_body_invalid' }
     const since = epoch
     await ensureQueue()
-    if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
+    const sendQueue = queue
+    if (stale(since) || !sendQueue) return { ok: false, error: 'not_signed_in' }
     const job: SendJob = { conversationId: readId, threadId: sectionId, clientId: newId(), kind: 'text', body, replyTo, spoiler: false, createdAt: new Date().toISOString() }
     mergeBubble(thread(readId, sectionId).messages, pendingBubble(job, member, nameOf(readId, member)))
-    queue!.enqueue(buddySendKey(job.clientId), job)
+    sendQueue.enqueue(buddySendKey(job.clientId), job)
     return { ok: true, clientId: job.clientId }
   }
 
@@ -393,7 +389,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   function dropPreview(clientId: string) {
     const url = previews.value[clientId]
     if (url) URL.revokeObjectURL(url)
-    delete previews.value[clientId]
+    Reflect.deleteProperty(previews.value, clientId)
   }
 
   /**
@@ -539,7 +535,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       return answer.error
     }
     reads.value[readId] = answer.data
-    delete forgotten.value[readId]
+    Reflect.deleteProperty(forgotten.value, readId)
     return null
   }
 
@@ -556,9 +552,9 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       uploads.delete(clientId)
       dropPreview(clientId)
     }
-    delete reads.value[readId]
+    Reflect.deleteProperty(reads.value, readId)
     forgotten.value[readId] = true
-    for (const key of Object.keys(threads.value)) if (key === readId || key.startsWith(`${readId}#`)) delete threads.value[key]
+    for (const key of Object.keys(threads.value)) if (key === readId || key.startsWith(`${readId}#`)) Reflect.deleteProperty(threads.value, key)
     if (mine.value) mine.value = { ...mine.value, reads: mine.value.reads.filter((x) => x.id !== readId) }
   }
 
@@ -578,7 +574,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   const create = (input: CreateBuddyRead) => act(null, (r) => r.create(input))
   const invite = (readId: string, members: string[]) => act(readId, (r) => r.invite(readId, members))
   const setLink = (readId: string, on: boolean, renew = false) => act(readId, (r) => r.link(readId, on, renew))
-  const target = (token: string) => (repo() ? repo()!.target(token) : Promise.resolve(unavailable<null>()))
+  const target = (token: string) => {
+    const r = repo()
+    return r ? r.target(token) : Promise.resolve(unavailable<null>())
+  }
   const join = async (token: string) => {
     const answer = await act(null, (r) => r.join(token))
     if (!answer.error) void loadMine()
@@ -603,9 +602,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       if (read) {
         read.me = answer.data
         read.readThrough = answer.data.readThrough
-        const self = read.members.find((m) => m.id === me.value)
+        const memberId = me.value
+        const self = read.members.find((m) => m.id === memberId)
         if (self) self.where = answer.data.where
-        read.marks = read.marks.filter((m) => m.memberId !== me.value).concat({ memberId: me.value!, readThrough: answer.data.readThrough })
+        if (memberId) read.marks = read.marks.filter((m) => m.memberId !== memberId).concat({ memberId, readThrough: answer.data.readThrough })
       }
     }
     return answer
@@ -646,13 +646,17 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       if (!threads.value[keyOf(readId, sectionId)]?.loaded && reads.value[readId]) void load(readId)
       return
     }
-    if (list[at]!.deletedAt) return
+    const message = list[at]
+    if (!message || message.deletedAt) return
     const read = reads.value[readId]
     if (read) bumpCounts(read, sectionId, { count: -1 })
-    list[at] = tombstoneOf(list[at]!, new Date().toISOString())
+    list[at] = tombstoneOf(message, new Date().toISOString())
   }
 
-  const report = async (messageId: string, reason: ReportReason, note: string | null = null) => (repo() ? repo()!.report(messageId, reason, note) : unavailable())
+  const report = async (messageId: string, reason: ReportReason, note: string | null = null) => {
+    const r = repo()
+    return r ? r.report(messageId, reason, note) : unavailable()
+  }
 
   // ------------------------------------------------------------------ the veil
 
@@ -703,7 +707,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
 
   let live: BuddyLive | null = null
   let liveOpening: Promise<BuddyLive | null> | null = null
-  const stops: Array<() => void> = []
+  const stops: (() => void)[] = []
 
   /**
    * The lazy door: the module and the real client load when a screen first retains the channel, not before. A failed import (a start
@@ -759,8 +763,8 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   async function reacted(e: Extract<BuddyLiveEvent, { type: 'reaction' }>) {
     const r = repo()
     if (!r) return
-    for (const key of Object.keys(threads.value)) {
-      const bubble = threads.value[key]!.messages.find((m) => m.id === e.messageId)
+    for (const thread of Object.values(threads.value)) {
+      const bubble = thread.messages.find((m) => m.id === e.messageId)
       if (!bubble || bubble.conversationId !== e.readId) continue
       // Her own, already shown by her tap.
       if (e.memberId === me.value && (bubble.reactions.find((x) => x.mine)?.emoji ?? null) === e.emoji) return
@@ -782,7 +786,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   function readsInUse(): Set<string> {
     const used = new Set<string>()
     for (const hold of holds) if (hold.read) used.add(hold.read)
-    for (const [key, count] of Object.entries(viewing)) if (count > 0) used.add(key.split('#')[0]!)
+    for (const [key, count] of Object.entries(viewing)) if (count > 0) {
+      const readId = key.split('#')[0]
+      if (readId) used.add(readId)
+    }
     // A read the database refused her (`forgotten`) is not asked for again by the channel: each resync would be one more 404 for a screen that already says
     // "not available". The screen asks itself when she comes back to it (`load` clears it).
     for (const id of used) if (forgotten.value[id]) used.delete(id)
@@ -815,7 +822,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   async function readAgain() {
     const since = epoch
     const used = readsInUse()
-    for (const id of Object.keys(reads.value)) if (!used.has(id)) delete reads.value[id]
+    for (const id of Object.keys(reads.value)) if (!used.has(id)) Reflect.deleteProperty(reads.value, id)
     await Promise.all([...used].map((id) => load(id)))
     if (stale(since)) return
     for (const [key, t] of Object.entries(threads.value)) {
@@ -876,7 +883,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
    * signed-in member, and nothing loads before this is called. It also starts the line of unsent messages, if she has one.
    */
   async function retain(readId?: string): Promise<() => void> {
-    if (!me.value) return () => {}
+    if (!me.value) return () => { /* no-op */ }
     const hold: Hold = { release: null, released: false, read: readId ?? null }
     holds.push(hold)
     void ensureQueue()
@@ -911,7 +918,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     for (const clientId of Object.keys(previews.value)) dropPreview(clientId)
     signed.clear()
     peekMemo = null
-    for (const key of Object.keys(viewing)) delete viewing[key]
+    for (const key of Object.keys(viewing)) Reflect.deleteProperty(viewing, key)
     for (const hold of holds.splice(0)) hold.released = true
     liveStuck.value = false
     updatePoll()
@@ -993,6 +1000,9 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     // live
     retain,
     reset,
-    countsOf: (readId: string, sectionId: string | null) => (reads.value[readId] ? countsOf(reads.value[readId]!, sectionId) : null),
+    countsOf: (readId: string, sectionId: string | null) => {
+      const read = reads.value[readId]
+      return read ? countsOf(read, sectionId) : null
+    },
   }
 })

@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// Your shelf on the Profile (#23): every member's own (stores/shelf.ts: her
-// Library, built on the device; the owner's published file). Like the Profile's other
-// sections: "Your shelf" with how many Books stand on it, and under it a card
-// with the newest of them as Regal's row (ShelfRowCard), up to SHELF_ROW_LIMIT.
-// A Book tapped there keeps Regal's own detail view (the Book sheet bridge is postponed). Show all opens the whole
-// shelf, the full-screen Stack (/profile/shelf), whenever a Book stands on it.
-// Before the shelf has come the section is there without its count, and the
-// card its plain surface (the row appears with its intro, nothing loading
-// shows); when it can't be read, the card says why and tries again (offline:
-// once the connection is back, stores/shelf.ts). Nothing finished yet: a quiet
-// line in the card's place, no empty row.
+// Your shelf on the Profile (#23): every member's own (stores/shelf.ts: her Library built on the device; the owner's
+// published file). "Your shelf" with count, then a card with the newest as Regal's row (ShelfRowCard), up to SHELF_ROW_LIMIT;
+// a tapped Book breaks out to the whole screen, Show all opens /profile/shelf whenever a Book stands. Loading: card plain surface; error card says why and retries (offline: once back, stores/shelf.ts); nothing finished: quiet line.
 import { useShelfStore } from '~/stores/shelf'
 
 const { t } = useI18n()
@@ -24,13 +16,27 @@ const empty = computed(() => !!shelf.shelf && books.value.length === 0)
 </script>
 
 <template>
-  <section id="shelf" :aria-label="t('shelf.card.title')" class="flex flex-col gap-md" data-testid="profile.shelf">
+  <section
+    id="shelf"
+    :aria-label="t('shelf.card.title')"
+    class="flex flex-col gap-md"
+    data-testid="profile.shelf"
+  >
     <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
       <h2 class="eyebrow">
         {{ t('shelf.card.title') }}
-        <span v-if="shelf.shelf && !empty" class="figures ml-xs text-ink-faint" data-testid="profile.shelfCount">{{ count(books.length) }}</span>
+        <span
+          v-if="shelf.shelf && !empty"
+          class="figures ml-xs text-ink-faint"
+          data-testid="profile.shelfCount"
+        >{{ count(books.length) }}</span>
       </h2>
-      <UiSeeAll v-if="more" to="/profile/shelf" :aria-label="t('shelf.card.allLabel', { count: count(books.length) }, books.length)" data-testid="profile.shelfAll">
+      <UiSeeAll
+        v-if="more"
+        to="/profile/shelf"
+        :aria-label="t('shelf.card.allLabel', { count: count(books.length) }, books.length)"
+        data-testid="profile.shelfAll"
+      >
         {{ t('shelf.card.all') }}
       </UiSeeAll>
     </div>
@@ -39,14 +45,32 @@ const empty = computed(() => !!shelf.shelf && books.value.length === 0)
       class="flex flex-col items-center justify-center gap-md rounded-lg bg-surface-raised px-xl py-xxl text-center shadow-raised edge-faint"
       data-testid="profile.shelfError"
     >
-      <p class="text-subhead text-ink-muted">{{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}</p>
-      <UiButton v-if="shelf.loadError !== 'offline'" tone="secondary" size="md" :disabled="shelf.loading" data-testid="profile.shelfRetry" @click="shelf.load()">
+      <p class="text-subhead text-ink-muted">
+        {{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}
+      </p>
+      <UiButton
+        v-if="shelf.loadError !== 'offline'"
+        tone="secondary"
+        size="md"
+        :disabled="shelf.loading"
+        data-testid="profile.shelfRetry"
+        @click="shelf.load()"
+      >
         {{ shelf.loading ? t('shelf.loading') : t('shelf.retry') }}
       </UiButton>
     </div>
-    <p v-else-if="empty" class="rounded-lg bg-surface-raised px-xl py-xl text-center text-subhead text-ink-muted shadow-raised edge-faint" data-testid="profile.shelfEmpty">
+    <p
+      v-else-if="empty"
+      class="rounded-lg bg-surface-raised px-xl py-xl text-center text-subhead text-ink-muted shadow-raised edge-faint"
+      data-testid="profile.shelfEmpty"
+    >
       {{ t('shelf.card.empty') }}
     </p>
-    <ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t('shelf.card.rowLabel')" data-testid="profile.shelfRow" />
+    <ShelfRowCard
+      v-else
+      :limit="SHELF_ROW_LIMIT"
+      :label="t('shelf.card.rowLabel')"
+      data-testid="profile.shelfRow"
+    />
   </section>
 </template>

@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// Share a Book (issue #171; the book page's options → Share): its card on her
-// reading page, `/r/<token>/book/<id>`, with her Rating and, if she says so,
-// her review (Include my review: the per-review opt-in; it also shows the
-// review on her page's Recently finished). Share hands the link to the
-// platform's share sheet (the clipboard where there is none), Copy link copies
-// it; either first writes the card as she set it. A card lives under her
-// reading page's link, so with the page off the sheet says so and offers to
-// turn it on. Writes wait for a connection.
+// Share a Book (#171; book page options → Share): card at `/r/<token>/book/<id>` with Rating and opt-in review ("Include my review"; also shows on page's Recently finished).
+// Share opens platform share sheet (clipboard fallback), Copy link copies; either first writes the card as set. Card lives under reading page link, so page off says so and offers to turn it on.
+// Writes wait for a connection.
 import type { LibraryEntry } from '~/data/library'
 import { useSharingStore } from '~/stores/sharing'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'
@@ -53,7 +48,11 @@ async function hand(how: 'share' | 'copy') {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('sharing.book.title')" testid="shareBook">
+  <UiSheet
+    v-model:open="open"
+    :title="t('sharing.book.title')"
+    testid="shareBook"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <UiBookLine
         v-if="book"
@@ -65,32 +64,86 @@ async function hand(how: 'share' | 'copy') {
       />
 
       <template v-if="sharing.settings && !on">
-        <p class="text-subhead text-ink-muted" data-testid="shareBook.off">{{ t('sharing.book.off') }}</p>
-        <UiButton tone="primary" size="md" block :offline="!online" :disabled="sharing.busy" data-testid="shareBook.turnOn" @click="sharing.setOn(true)">
+        <p
+          class="text-subhead text-ink-muted"
+          data-testid="shareBook.off"
+        >
+          {{ t('sharing.book.off') }}
+        </p>
+        <UiButton
+          tone="primary"
+          size="md"
+          block
+          :offline="!online"
+          :disabled="sharing.busy"
+          data-testid="shareBook.turnOn"
+          @click="sharing.setOn(true)"
+        >
           {{ t('sharing.book.turnOn') }}
         </UiButton>
       </template>
 
       <template v-else-if="sharing.settings">
         <UiRowGroup v-if="hasReview">
-          <UiSwitchRow v-model="review" icon="pencil" :label="t('sharing.book.review')" testid="shareBook.review" />
+          <UiSwitchRow
+            v-model="review"
+            icon="pencil"
+            :label="t('sharing.book.review')"
+            testid="shareBook.review"
+          />
         </UiRowGroup>
-        <p v-if="hasReview && review" class="text-footnote text-ink-faint">{{ t('sharing.book.reviewNote') }}</p>
+        <p
+          v-if="hasReview && review"
+          class="text-footnote text-ink-faint"
+        >
+          {{ t('sharing.book.reviewNote') }}
+        </p>
         <div class="flex gap-sm">
-          <UiButton tone="primary" size="md" class="flex-1" :offline="!online" :disabled="sharing.busy" data-testid="shareBook.share" @click="hand('share')">
-            <UiIcon name="share" :size="16" />{{ t('sharing.book.share') }}
+          <UiButton
+            tone="primary"
+            size="md"
+            class="flex-1"
+            :offline="!online"
+            :disabled="sharing.busy"
+            data-testid="shareBook.share"
+            @click="hand('share')"
+          >
+            <UiIcon
+              name="share"
+              :size="16"
+            />{{ t('sharing.book.share') }}
           </UiButton>
-          <UiButton tone="secondary" size="md" class="flex-1" :offline="!online" :disabled="sharing.busy" data-testid="shareBook.copy" @click="hand('copy')">
-            <UiIcon name="copy" :size="16" />{{ t('sharing.book.copy') }}
+          <UiButton
+            tone="secondary"
+            size="md"
+            class="flex-1"
+            :offline="!online"
+            :disabled="sharing.busy"
+            data-testid="shareBook.copy"
+            @click="hand('copy')"
+          >
+            <UiIcon
+              name="copy"
+              :size="16"
+            />{{ t('sharing.book.copy') }}
           </UiButton>
         </div>
       </template>
 
-      <p v-else-if="sharing.loadError" class="text-subhead text-ink-muted" data-testid="shareBook.loadError">
+      <p
+        v-else-if="sharing.loadError"
+        class="text-subhead text-ink-muted"
+        data-testid="shareBook.loadError"
+      >
         {{ sharing.loadError === 'offline' ? t('sharing.error.offline') : t('sharing.loadError') }}
       </p>
 
-      <p class="min-h-(--text-footnote--line-height) text-footnote" :class="sharing.error ? 'text-error' : 'text-ink-muted'" role="status" data-testid="shareBook.outcome">
+      <p
+        class="min-h-(--text-footnote--line-height) text-footnote"
+        :class="sharing.error ? 'text-error' : 'text-ink-muted'"
+        role="status"
+        data-testid="shareBook.outcome"
+      >
         {{ sharing.error ? t(`sharing.error.${sharing.error}`) : outcome === 'copied' ? t('sharing.book.copied') : '' }}
       </p>
     </div>

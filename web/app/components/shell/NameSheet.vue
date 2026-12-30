@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The name sheet (the Profile's Name row, components/profile/Account.vue): the first name Home greets her
-// with ("Good evening, Fabian") and the avatar's initials come from. Optional,
-// kept with her account (`setName`, data/auth.ts); one field with the keyboard
-// up (focused in the tap that opened the sheet), Save at the top right and
-// Enter does the same. Saving an empty field, or Remove name, clears it.
+// The name sheet (the Profile's Name row, components/profile/Account.vue): the first name Home greets her with ("Good evening, Fabian") and the avatar's initials come from. Optional, kept with her account (`setName`, data/auth.ts).
+// One field with the keyboard up (focused in the tap that opened the sheet), Save at the top right and Enter doing the same; saving an empty field, or Remove name, clears it.
 import { cleanName, MEMBER_NAME_MAX } from '~/data/auth'
 import { useSessionStore } from '~/stores/session'
 
@@ -46,7 +43,11 @@ const fieldId = useId()
     :action-disabled="session.nameBusy || !changed || !online"
     @action="save()"
   >
-    <form novalidate class="flex flex-col gap-md pt-xs pb-lg" @submit.prevent="save()">
+    <form
+      novalidate
+      class="flex flex-col gap-md pt-xs pb-lg"
+      @submit.prevent="save()"
+    >
       <UiField
         :id="fieldId"
         v-model="name"
@@ -63,7 +64,9 @@ const fieldId = useId()
         data-autofocus
         data-testid="accountName.input"
       />
-      <p class="text-footnote text-ink-faint">{{ t('account.nameHint') }}</p>
+      <p class="text-footnote text-ink-faint">
+        {{ t('account.nameHint') }}
+      </p>
       <UiButton
         v-if="current"
         tone="secondary"

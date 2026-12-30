@@ -6,33 +6,13 @@ import { tabPlaces } from '~/utils/tabPlaces'
 /**
  * (Also the push to a member's page and back, with her avatar flying: see "The avatar" below.)
  *
- * Push to an author's page and back (docs/MOTION.md, Push to an author; issue
- * #167), as the other pushes move the page: the author's page fades in as the
- * page left fades out and rises `md` into place over `standard`; Back plays it
- * the other way over `exit` (on the `standard` curve), the page sinking as it
- * fades. The tab bar stands; the round back button only fades. There is no
- * cover to fly (an author is not a Book), so this is the browser's View
- * Transitions API, like the push to the Profile (plugins/profile-transition):
- * two states and a cross-fade need nothing more.
+ * Push to an author's page and back (docs/MOTION.md, Push to an author; issue #167): the author's page fades in as the left page fades out and rises `md` over `standard`; Back reverses over `exit` (on `standard`), the page sinking as it fades. The tab bar stands; the round back button only fades. No cover flies (an author is not a Book), so the browser's View Transitions API does it like the Profile push (plugins/profile-transition).
+ * Old state captured before the router swaps; new state once in the document at the router's scroll place (top for the author page, saved place on Back).
+ * - Push: any navigation to `/author/<key>` not a Back or Forward.
+ * - Back: popstate off an author's page (a work tap flies its cover to its Book page instead, composables/useBookFlight.ts, and Back from that Book flies home; neither is this).
+ * - No transition with Reduce Motion, in a browser without the API, or on a browser-animated Back (iOS Safari edge swipe).
  *
- * - Push: any navigation to `/author/<key>` that is not a Back or Forward.
- * - Back: a Back (popstate) off an author's page. A tap on a work flies its
- *   cover into the Book's page instead (composables/useBookFlight.ts), and the
- *   Back from that Book flies it home; neither is this.
- * - No transition with Reduce Motion, in a browser without the API, or on a
- *   Back the browser has animated itself (iOS Safari's edge swipe).
- *
- * The old state is captured before the router swaps the page; the new one once
- * the new page is in the document and at the place the router will scroll it
- * to (the top for the author's page, the saved place on Back).
- *
- * The avatar (social v2a): a tap on a link to a member's page (`/friends/<id>`) that holds her avatar
- * (`data-member-avatar`, FriendsAvatar) moves the page the same way and the avatar tapped is one element with
- * the one in her page's hero, which grows from it; Back shrinks the hero's into the avatar the push left from
- * (or the first of hers that is on screen in the page it returns to; none on screen: it fades with the page).
- * The two are named `member-avatar` only while the transition runs (`style.viewTransitionName`, one element in
- * each state). A member's page opened any other way (a link, a redirect, the year page's back) has no avatar to
- * fly and navigates as before. Reduce Motion, no API, a browser-animated Back: none, as above.
+ * The avatar (social v2a): a tap on a link to a member's page (`/friends/<id>`) holding her avatar (`data-member-avatar`, FriendsAvatar) moves the page the same way; the tapped avatar and her page hero's are one element, named `member-avatar` only while the transition runs (`style.viewTransitionName`, one element per state), growing and shrinking; Back returns to the avatar the push left from (or the first on screen; none: fades with the page). A member's page opened otherwise (link, redirect, year page back) navigates as before. Reduce Motion, no API, browser-animated Back: none.
  */
 type Direction = 'push' | 'back'
 
@@ -201,7 +181,7 @@ export default defineNuxtPlugin(() => {
             if (effect instanceof KeyframeEffect && effect.pseudoElement === `::view-transition-group(${NAME})`) scaleInsteadOfResize(effect)
           }
         },
-        () => {},
+        () => { /* no-op */ },
       )
       void transition.finished.then(done, done)
       return oldCaptured

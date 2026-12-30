@@ -1,12 +1,8 @@
 /**
  * Pure search over a comic page document's text layers (PDF).
  *
- * Iterates pages sequentially with an AbortController; each page's full visible
- * source text is prepared through `PageDocument.prepareText` and its layer is
- * released in a `finally` even when the run is aborted or a page fails. Matching
- * is case-insensitive over whitespace-normalized text and bounded excerpts;
- * a document without a text layer reports `hasText: false` so the shell can
- * show the no-searchable-text state instead of claiming there are no matches.
+ * Iterates pages sequentially with an AbortController; each page's full visible source text is prepared through `PageDocument.prepareText` and its layer is released in a `finally` even when the run is aborted or a page fails.
+ * Matching is case-insensitive over whitespace-normalized text and bounded excerpts; a document without a text layer reports `hasText: false` so the shell can show the no-searchable-text state instead of claiming there are no matches.
  */
 import type { DocumentOutlineItem, PageDocument, PageTextLayer } from '@libellus/reader-engine/types'
 
@@ -15,7 +11,7 @@ export const COMIC_SEARCH_MAX_HITS = 100
 export const COMIC_SEARCH_EXCERPT_BEFORE = 60
 export const COMIC_SEARCH_EXCERPT_AFTER = 80
 
-export interface ComicSearchHit {
+export type ComicSearchHit = {
   /** Zero-based page ordinal. */
   readonly page: number
   /** Outline chapter label for the page when the document has one. */
@@ -25,14 +21,14 @@ export interface ComicSearchHit {
   readonly post: string
 }
 
-export interface ComicSearchProgress {
+export type ComicSearchProgress = {
   readonly hits: readonly ComicSearchHit[]
   readonly hasText: boolean
   readonly page: number
   readonly done: boolean
 }
 
-export interface ComicSearchOptions {
+export type ComicSearchOptions = {
   readonly signal?: AbortSignal
   readonly outline?: readonly DocumentOutlineItem[]
   readonly currentPage?: number
@@ -40,7 +36,7 @@ export interface ComicSearchOptions {
   readonly onProgress?: (progress: ComicSearchProgress) => void
 }
 
-export interface ComicSearchResult {
+export type ComicSearchResult = {
   readonly hits: readonly ComicSearchHit[]
   readonly hasText: boolean
   /** False only when the query was too short to search. */

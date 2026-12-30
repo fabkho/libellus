@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// The chart's control (WP-08, the capsule): the mode and the navigator in one pill row. The inactive mode is a
-// plain word (the whole half is its tap target); the inked one IS the stepper, ‹ the window's name ›, so the
-// switch and the year/week control are one object. `label` is the window named short ("2026", "KW 13–25 · 2026").
-//
-// Motion is UiIconSegments' unfold (docs/MOTION.md, `standard`): switching modes folds the picked word away as
-// the stepper unfolds where it was (a grid column 0fr → 1fr with the fade over it), the inked surface fading in,
-// the halves reflowing on flex-grow. Stepping slides the label in from the side the window came from (`quick`),
-// the arrows never moving. An arrow's press is a round dot under it, in at once (pointerdown, not `:active`, which
-// comes too late on touch) and fading out on release. Reduce Motion is the app's own rule (main.css).
-// A disabled end (nothing before her first finish, nothing after today) is faded.
+// Chart capsule (WP-08): mode + navigator in one pill row; inactive mode is plain word (whole half tap target), inked one is stepper ‹ window name ›. `label` short window ("2026", "KW 13–25 · 2026").
+// Motion follows UiIconSegments unfold (docs/MOTION.md `standard`) and label slide (`quick`), arrows fixed; arrow press dot via pointerdown/fade out; Reduce Motion follows main.css. Disabled end (nothing before first finish, nothing after today) is faded.
 import type { ChartMode } from '~/data/statsChart'
 
 const props = defineProps<{
@@ -55,8 +47,18 @@ function setMode(next: ChartMode) {
 
 <template>
   <!-- The inactive mode a plain word, the inked one the stepper. -->
-  <div role="group" :aria-label="t('profile.chartMode.label')" class="capsule flex h-(--size-touch) rounded-pill border border-hairline-strong p-xxs" data-testid="profile.chart.capsule">
-    <div v-for="m in MODES" :key="m" class="segment" :class="{ on: mode === m }">
+  <div
+    role="group"
+    :aria-label="t('profile.chartMode.label')"
+    class="capsule flex h-(--size-touch) rounded-pill border border-hairline-strong p-xxs"
+    data-testid="profile.chart.capsule"
+  >
+    <div
+      v-for="m in MODES"
+      :key="m"
+      class="segment"
+      :class="{ on: mode === m }"
+    >
       <!-- The word: the tap that picks this mode. It folds away (and out of reach) once picked. -->
       <button
         type="button"
@@ -72,7 +74,11 @@ function setMode(next: ChartMode) {
       </button>
       <!-- The stepper: the arrows and the window's name. It unfolds where the word was; folded (`inert`)
            while the mode is off, so its arrows are out of reach and out of the tab order. -->
-      <span class="ctl unfold" :class="{ closed: mode !== m }" :inert="mode !== m || undefined">
+      <span
+        class="ctl unfold"
+        :class="{ closed: mode !== m }"
+        :inert="mode !== m || undefined"
+      >
         <span class="clip">
           <span class="stepper">
             <button
@@ -88,12 +94,26 @@ function setMode(next: ChartMode) {
               @pointerleave="release"
               @click="stepAfterSwitch(-1)"
             >
-              <UiIcon name="back" :size="15" />
+              <UiIcon
+                name="back"
+                :size="15"
+              />
             </button>
-            <span class="fit figures" aria-live="polite" :data-testid="mode === m ? 'profile.chart.period' : undefined">
+            <span
+              class="fit figures"
+              aria-live="polite"
+              :data-testid="mode === m ? 'profile.chart.period' : undefined"
+            >
               <span class="sr-only">{{ m === 'weeks' ? t('profile.byWeek') : overview ? t('profile.byYear') : t('profile.byMonth') }} · </span>
-              <Transition :name="direction > 0 ? 'step-fwd' : 'step-back'" mode="out-in">
-                <span :key="label" class="whitespace-nowrap" :style="{ '--chars': label.length }">{{ label }}</span>
+              <Transition
+                :name="direction > 0 ? 'step-fwd' : 'step-back'"
+                mode="out-in"
+              >
+                <span
+                  :key="label"
+                  class="whitespace-nowrap"
+                  :style="{ '--chars': label.length }"
+                >{{ label }}</span>
               </Transition>
             </span>
             <button
@@ -109,7 +129,10 @@ function setMode(next: ChartMode) {
               @pointerleave="release"
               @click="stepAfterSwitch(1)"
             >
-              <UiIcon name="chevron" :size="15" />
+              <UiIcon
+                name="chevron"
+                :size="15"
+              />
             </button>
           </span>
         </span>

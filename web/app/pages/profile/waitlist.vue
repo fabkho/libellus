@@ -1,21 +1,6 @@
 <script setup lang="ts">
-// The waitlist, for the instance's owner (issue #171): the addresses of people who asked for an invite on a
-// reading page, newest first. Reached from Settings' Owner group (its Waitlist row); only the
-// owner's account has it (stores/waitlist.ts), and for anyone else the address is a page that doesn't exist
-// (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses them as
-// well (`not_owner`). Invite mails one entry a one-use code (the `waitlist-invite` edge function) and marks it
-// invited; or she copies the addresses still waiting (comma-separated, for a Bcc field), sends the invites
-// herself and marks them invited.
-//
-// A pushed screen in the tab layout, built like Errors: the round back and a Refresh button in the bar, the
-// large title, how many wait and how many were invited, Copy waiting emails, then one block an entry: the
-// address, when she joined (relative) and whose page it was ("from Ada's page") with Delete behind a Confirm (a
-// request to be forgotten: gone for good); beneath, Invite (waiting entries only, behind a Confirm: "Send an
-// invite to …?") and Mark invited (or Invited, which takes it back). After an Invite the entry shows its code
-// with Copy code and a line: emailed, or why the mail did not go out (mail not set up, the send failed: the
-// entry stays waiting, the code is for sending another way and the next Invite gets the same one). The codes
-// live for the session only. Nobody yet: D's empty state. The list cannot be loaded: why, and Try again (a load
-// that fails keeps the entries on screen). Writes are disabled and say Offline while the device is (#15).
+// The waitlist for the instance's owner (issue #171): addresses of people who asked for an invite on a reading page, newest first. Reached from Settings' Owner group Waitlist row; only the owner's account has it (stores/waitlist.ts); anyone else's address is a 404 page (`validate`) and the server refuses them (`not_owner`). Invite mails a one-use code (`waitlist-invite`) and marks invited; or copy waiting addresses (comma-separated for Bcc), send invites herself and mark invited.
+// Pushed screen in tab layout like Errors: round back, Refresh, large title, counts waiting/invited, Copy waiting emails, then per entry: address, joined (relative), source page ("from Ada's page"), Delete behind Confirm (forget forever); beneath Invite (waiting only, behind Confirm "Send an invite to …?") and Mark invited (or Invited, takes it back). After Invite shows the code with Copy code and a line (emailed or why not; if failed the entry stays waiting, code reused next Invite); codes live for the session only. Empty: D's empty state; load failure shows why and Try again (keeps entries); writes disabled saying Offline offline (#15).
 import { emailsText, waiting, type WaitlistEntry } from '~/data/waitlist'
 import { dateFormat } from '~/utils/intl'
 import { isShelfOwner } from '~/utils/shelfOwner'
@@ -151,7 +136,11 @@ watch(inviting, () => (inviteError.value = null))
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('waitlist.back')" back-testid="waitlist.back" @back="back">
+    <UiTopBar
+      :back-label="t('waitlist.back')"
+      back-testid="waitlist.back"
+      @back="back"
+    >
       <template #trailing>
         <UiRoundButton
           icon="repeat"
@@ -165,28 +154,63 @@ watch(inviting, () => (inviteError.value = null))
     </UiTopBar>
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="waitlist.title">{{ t('waitlist.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('waitlist.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="waitlist.title"
+      >
+        {{ t('waitlist.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('waitlist.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
       <template v-if="entries.length">
         <div class="flex flex-wrap items-center justify-between gap-sm">
-          <p class="figures text-subhead text-ink-muted" role="status" data-testid="waitlist.summary">
+          <p
+            class="figures text-subhead text-ink-muted"
+            role="status"
+            data-testid="waitlist.summary"
+          >
             {{ t('waitlist.summary', { waiting: count(waitingEntries.length), invited: count(invitedCount) }) }}
           </p>
-          <UiButton tone="secondary" size="sm" :disabled="!waitingEntries.length" data-testid="waitlist.copy" @click="copy()">
-            <UiIcon name="copy" :size="14" />{{ copied ? t('waitlist.copied') : t('waitlist.copy') }}
+          <UiButton
+            tone="secondary"
+            size="sm"
+            :disabled="!waitingEntries.length"
+            data-testid="waitlist.copy"
+            @click="copy()"
+          >
+            <UiIcon
+              name="copy"
+              :size="14"
+            />{{ copied ? t('waitlist.copied') : t('waitlist.copy') }}
           </UiButton>
         </div>
 
-        <ul class="flex flex-col divide-y divide-hairline" data-testid="waitlist.list">
-          <li v-for="entry in entries" :key="entry.id" class="flex flex-col gap-sm py-md" data-testid="waitlist.entry">
+        <ul
+          class="flex flex-col divide-y divide-hairline"
+          data-testid="waitlist.list"
+        >
+          <li
+            v-for="entry in entries"
+            :key="entry.id"
+            class="flex flex-col gap-sm py-md"
+            data-testid="waitlist.entry"
+          >
             <div class="flex flex-col gap-xs">
               <div class="flex items-center gap-sm">
                 <div class="flex min-w-0 flex-1 flex-col gap-xxs">
-                  <span class="wrap-anywhere text-body" :class="entry.invitedAt ? 'text-ink-muted' : 'text-ink'" data-testid="waitlist.email">{{ entry.email }}</span>
-                  <span class="figures text-meta text-ink-faint" data-testid="waitlist.meta">{{ meta(entry) }}</span>
+                  <span
+                    class="wrap-anywhere text-body"
+                    :class="entry.invitedAt ? 'text-ink-muted' : 'text-ink'"
+                    data-testid="waitlist.email"
+                  >{{ entry.email }}</span>
+                  <span
+                    class="figures text-meta text-ink-faint"
+                    data-testid="waitlist.meta"
+                  >{{ meta(entry) }}</span>
                 </div>
                 <button
                   type="button"
@@ -196,7 +220,10 @@ watch(inviting, () => (inviteError.value = null))
                   data-testid="waitlist.delete"
                   @click="deleting = entry"
                 >
-                  <UiIcon name="trash" :size="20" />
+                  <UiIcon
+                    name="trash"
+                    :size="20"
+                  />
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-sm">
@@ -219,20 +246,40 @@ watch(inviting, () => (inviteError.value = null))
                   data-testid="waitlist.invited"
                   @click="toggleInvited(entry)"
                 >
-                  <UiIcon v-if="entry.invitedAt" name="check" :size="14" />{{ entry.invitedAt ? t('waitlist.invitedDone') : t('waitlist.markInvited') }}
+                  <UiIcon
+                    v-if="entry.invitedAt"
+                    name="check"
+                    :size="14"
+                  />{{ entry.invitedAt ? t('waitlist.invitedDone') : t('waitlist.markInvited') }}
                 </UiButton>
               </div>
             </div>
-            <div v-if="store.codes[entry.id]" class="flex flex-col gap-xs" data-testid="waitlist.code">
+            <div
+              v-if="store.codes[entry.id]"
+              class="flex flex-col gap-xs"
+              data-testid="waitlist.code"
+            >
               <div class="flex flex-wrap items-center gap-sm">
                 <p class="figures rounded-md bg-fill px-md py-sm text-caption text-ink">
                   <span class="sr-only">{{ t('waitlist.code.label') }}: </span><span data-testid="waitlist.codeValue">{{ store.codes[entry.id]!.code }}</span>
                 </p>
-                <UiButton tone="secondary" size="sm" data-testid="waitlist.copyCode" @click="copyCode(entry)">
-                  <UiIcon name="copy" :size="14" />{{ copiedCode === entry.id ? t('waitlist.code.copied') : t('waitlist.code.copy') }}
+                <UiButton
+                  tone="secondary"
+                  size="sm"
+                  data-testid="waitlist.copyCode"
+                  @click="copyCode(entry)"
+                >
+                  <UiIcon
+                    name="copy"
+                    :size="14"
+                  />{{ copiedCode === entry.id ? t('waitlist.code.copied') : t('waitlist.code.copy') }}
                 </UiButton>
               </div>
-              <p class="text-footnote text-ink-muted" role="status" data-testid="waitlist.codeNote">
+              <p
+                class="text-footnote text-ink-muted"
+                role="status"
+                data-testid="waitlist.codeNote"
+              >
                 {{ t(`waitlist.code.${store.codes[entry.id]!.sent}`, { date: until(store.codes[entry.id]!.expiresAt) }) }}
               </p>
             </div>
@@ -240,15 +287,41 @@ watch(inviting, () => (inviteError.value = null))
         </ul>
       </template>
 
-      <p v-if="store.writeError && !deleting" class="text-footnote text-error" role="alert" data-testid="waitlist.writeError">
+      <p
+        v-if="store.writeError && !deleting"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="waitlist.writeError"
+      >
         {{ store.writeError === 'offline' ? t('waitlist.offline') : t('waitlist.writeError') }}
       </p>
 
-      <UiEmptyState v-else-if="empty" screen="waitlist" :title="t('waitlist.empty.title')" :text="t('waitlist.empty.text')" compact />
+      <UiEmptyState
+        v-else-if="empty"
+        screen="waitlist"
+        :title="t('waitlist.empty.title')"
+        :text="t('waitlist.empty.text')"
+        compact
+      />
 
-      <div v-else-if="failed" class="flex flex-col items-start gap-md" role="alert" data-testid="waitlist.loadFailed">
-        <p class="text-subhead text-ink-muted">{{ store.loadError === 'offline' ? t('waitlist.offline') : t('waitlist.loadError') }}</p>
-        <UiButton tone="secondary" size="md" :offline="!online" data-testid="waitlist.retry" @click="store.load()">{{ t('waitlist.retry') }}</UiButton>
+      <div
+        v-else-if="failed"
+        class="flex flex-col items-start gap-md"
+        role="alert"
+        data-testid="waitlist.loadFailed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ store.loadError === 'offline' ? t('waitlist.offline') : t('waitlist.loadError') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          :offline="!online"
+          data-testid="waitlist.retry"
+          @click="store.load()"
+        >
+          {{ t('waitlist.retry') }}
+        </UiButton>
       </div>
     </div>
 

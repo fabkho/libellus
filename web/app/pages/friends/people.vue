@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// People (social v1, U3; `/friends/people`, pushed): who she follows, who follows her and who asked to.
-// A round back, the title, a segmented control of Following · Followers · Requests (the third only
-// while a request waits; the page opens on it then). Following and Followers rows open the member's
-// profile and carry a ⋯ for what she can do about them (components/friends/MemberSheet.vue); a
-// follower she does not follow gets Follow back. Requests: Accept (the row then says "follows you now"
-// with Follow back) or Decline (the row leaves). Following and Followers come in pages, the next one when the
-// end of the list shows. No counts anywhere. Everything is the store's
-// (stores/social.ts); what is decided apart from the screen is utils/people.ts. Offline every write
-// button says so and waits.
+// People (social v1, U3; pushed): Following · Followers · Requests (third only while one waits, then opened
+// first; Follow back per row, Accept/Decline). Rows open the profile with ⋯ (MemberSheet); lists page in;
+// no counts. Store stores/social.ts, rules utils/people.ts; offline write buttons say so and wait.
 import type { MemberCard } from '~/data/socialShapes'
 import { useSocialStore } from '~/stores/social'
 import { followBackFace, peopleSegments, requestRows, startSegment, type FollowBack, type PeopleSegment, type RequestItem } from '~/utils/people'
@@ -198,41 +192,102 @@ watch(
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="people">
-    <UiTopBar :back-label="t('member.back')" back-testid="people.back" @back="back" />
+  <div
+    class="relative min-h-dvh"
+    data-testid="people"
+  >
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="people.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 ref="heading" tabindex="-1" class="text-large-title" data-testid="people.title">{{ t('people.title') }}</h1>
+      <h1
+        ref="heading"
+        tabindex="-1"
+        class="text-large-title"
+        data-testid="people.title"
+      >
+        {{ t('people.title') }}
+      </h1>
     </header>
 
-    <p class="sr-only" role="status" data-testid="people.status">{{ said }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      data-testid="people.status"
+    >
+      {{ said }}
+    </p>
 
     <div class="flex flex-col gap-md px-screen pt-ms">
-      <UiSegmented v-model="segment" :options="options" :label="t('people.title')" testid="people.segment" />
+      <UiSegmented
+        v-model="segment"
+        :options="options"
+        :label="t('people.title')"
+        testid="people.segment"
+      />
 
-      <FriendsNote v-if="loadFailed" :text="t('people.loadError')" data-testid="people.loadError">
-        <UiButton tone="secondary" size="md" data-testid="people.retry" @click="social.loadPeople(true)">
+      <FriendsNote
+        v-if="loadFailed"
+        :text="t('people.loadError')"
+        data-testid="people.loadError"
+      >
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="people.retry"
+          @click="social.loadPeople(true)"
+        >
           {{ t('people.retry') }}
         </UiButton>
       </FriendsNote>
 
-      <FriendsNote v-else-if="offlineEmpty" :text="t('people.offline')" data-testid="people.offline" />
+      <FriendsNote
+        v-else-if="offlineEmpty"
+        :text="t('people.offline')"
+        data-testid="people.offline"
+      />
 
       <template v-else-if="!loading">
         <!-- Following -->
         <template v-if="segment === 'following'">
-          <UiListMotion v-if="people?.following.length" tag="ul" class="flex flex-col">
-            <li v-for="member in people.following" :key="member.id" class="border-hairline not-first:border-t">
-              <FriendsPersonRow :member="member" @more="openSheet(member, { following: true, follower: member.followsYou })" />
+          <UiListMotion
+            v-if="people?.following.length"
+            tag="ul"
+            class="flex flex-col"
+          >
+            <li
+              v-for="member in people.following"
+              :key="member.id"
+              class="border-hairline not-first:border-t"
+            >
+              <FriendsPersonRow
+                :member="member"
+                @more="openSheet(member, { following: true, follower: member.followsYou })"
+              />
             </li>
           </UiListMotion>
-          <FriendsNote v-else :text="t('people.emptyFollowing')" data-testid="people.empty" />
+          <FriendsNote
+            v-else
+            :text="t('people.emptyFollowing')"
+            data-testid="people.empty"
+          />
         </template>
 
         <!-- Followers -->
         <template v-else-if="segment === 'followers'">
-          <UiListMotion v-if="people?.followers.length" tag="ul" class="flex flex-col">
-            <li v-for="member in people.followers" :key="member.id" class="border-hairline not-first:border-t">
+          <UiListMotion
+            v-if="people?.followers.length"
+            tag="ul"
+            class="flex flex-col"
+          >
+            <li
+              v-for="member in people.followers"
+              :key="member.id"
+              class="border-hairline not-first:border-t"
+            >
               <FriendsPersonRow
                 :member="member"
                 :follow-back="followBackFace(member, asked, followed)"
@@ -243,12 +298,24 @@ watch(
               />
             </li>
           </UiListMotion>
-          <FriendsNote v-else :text="t('people.emptyFollowers')" data-testid="people.empty" />
+          <FriendsNote
+            v-else
+            :text="t('people.emptyFollowers')"
+            data-testid="people.empty"
+          />
         </template>
 
         <!-- Requests -->
-        <UiListMotion v-else tag="ul" class="flex flex-col">
-          <li v-for="item in waiting" :key="item.id" class="border-hairline not-first:border-t">
+        <UiListMotion
+          v-else
+          tag="ul"
+          class="flex flex-col"
+        >
+          <li
+            v-for="item in waiting"
+            :key="item.id"
+            class="border-hairline not-first:border-t"
+          >
             <FriendsRequestRow
               :request="requestRowOf(item)"
               :state="requestRowOf(item).state"
@@ -262,20 +329,59 @@ watch(
         </UiListMotion>
 
         <!-- More of Following or Followers on its way: rows of a person's height under the last one. -->
-        <div v-if="loadingMore" class="flex flex-col" aria-busy="true" data-testid="people.loadingMore">
-          <FriendsRowPlaceholder v-for="i in 2" :key="i" kind="person" :wave="i * 0.1" />
+        <div
+          v-if="loadingMore"
+          class="flex flex-col"
+          aria-busy="true"
+          data-testid="people.loadingMore"
+        >
+          <FriendsRowPlaceholder
+            v-for="i in 2"
+            :key="i"
+            kind="person"
+            :wave="i * 0.1"
+          />
         </div>
-        <div v-if="hasMore" ref="end" class="h-px" aria-hidden="true" data-testid="people.end" />
+        <div
+          v-if="hasMore"
+          ref="end"
+          class="h-px"
+          aria-hidden="true"
+          data-testid="people.end"
+        />
 
-        <p v-if="failed && online" class="text-footnote text-error" role="alert" data-testid="people.error">{{ t('people.error') }}</p>
+        <p
+          v-if="failed && online"
+          class="text-footnote text-error"
+          role="alert"
+          data-testid="people.error"
+        >
+          {{ t('people.error') }}
+        </p>
       </template>
 
       <!-- The first answer on its way: rows of a person's height, so the list does not jump when it comes. -->
-      <div v-else class="flex flex-col" aria-busy="true" data-testid="people.loading">
-        <FriendsRowPlaceholder v-for="i in 4" :key="i" kind="person" :wave="i * 0.1" />
+      <div
+        v-else
+        class="flex flex-col"
+        aria-busy="true"
+        data-testid="people.loading"
+      >
+        <FriendsRowPlaceholder
+          v-for="i in 4"
+          :key="i"
+          kind="person"
+          :wave="i * 0.1"
+        />
       </div>
     </div>
 
-    <FriendsMemberSheet v-model:open="sheet" :member="sheetMember" :following="sheetRelation.following" :follower="sheetRelation.follower" @changed="changed" />
+    <FriendsMemberSheet
+      v-model:open="sheet"
+      :member="sheetMember"
+      :following="sheetRelation.following"
+      :follower="sheetRelation.follower"
+      @changed="changed"
+    />
   </div>
 </template>

@@ -1,22 +1,7 @@
 <script setup lang="ts">
-// The number wheel of the Update progress sheet (issue #68, direction D): a drum
-// of whole numbers the finger turns. The centre row is the value, large in thin
-// figures on a filled band between two hairlines; the rows above and below turn
-// away and fade. Only the rows near the centre exist, so a 99,999-page total
-// costs what a 100 % one does.
-//
-// Its own touch handling, not the page's scrolling: a drag follows the finger 1:1
-// (pointer capture, `touch-action: none`, so neither the page nor the sheet's
-// swipe-down takes it), a flick coasts on and lands exactly on a number, past
-// either end it gives way and springs back (utils/wheel.ts). A tick for each
-// number that passes the centre where the device vibrates (utils/haptics.ts,
-// `stepTick`, throttled). A tap on the centre types the number instead (the
-// numeric keyboard, Enter or leaving keeps it, Escape does not); a tap above or
-// below steps there. For the keyboard and assistive tech it is a vertical
-// `slider` (Android maps it to a SeekBar, which TalkBack adjusts with a swipe up
-// or down and reads with its value text; a `spinbutton` became an edit box that
-// TalkBack could not turn): arrows ±1 (up is more), Page Up/Down ±10, Home/End
-// the ends, a digit or Enter starts typing.
+// Number wheel of Update progress (#68, direction D; utils/wheel.ts): only rows near the centre exist; drag 1:1,
+// flick lands on a number, ends rubber-band; haptic tick per row (utils/haptics.ts). Tap centre types a number.
+// It is a vertical `slider` (arrows ±1, Page Up/Down ±10, Home/End; digit or Enter types), not a spinbutton.
 import { stepTick } from '#layers/ui/app/utils/haptics'
 import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { FOLLOW_MS, TAP_MS, TAP_SLOP_PX, decayAt, flingTarget, releaseSpeed, wheelRubberBand, tappedRow, valueAt } from '~/utils/wheel'
@@ -60,7 +45,7 @@ onMounted(() => {
   measure()
   if (typeof ResizeObserver === 'undefined') return
   drumWatcher = new ResizeObserver(measure)
-  drumWatcher.observe(drum.value!)
+  if (drum.value) drumWatcher.observe(drum.value)
 })
 onBeforeUnmount(() => drumWatcher?.disconnect())
 
@@ -168,7 +153,9 @@ function onPointercancel(event: PointerEvent) {
 
 /** A tap: on the centre row it types; above or below, it steps there. */
 function tap(event: PointerEvent) {
-  const rect = drum.value!.getBoundingClientRect()
+  const el = drum.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
   const rows = tappedRow(event.clientY - (rect.top + rect.height / 2), row.value)
   if (rows === 0) return startTyping()
   model.value = Math.min(Math.max(model.value + rows, props.min), props.max)
@@ -277,7 +264,10 @@ function rowStyle(i: number) {
 </script>
 
 <template>
-  <div class="wheel relative" :class="disabled && 'opacity-50'">
+  <div
+    class="wheel relative"
+    :class="disabled && 'opacity-50'"
+  >
     <div
       ref="drum"
       class="drum relative"
@@ -301,7 +291,10 @@ function rowStyle(i: number) {
       @wheel="onWheel"
       @keydown="onKeydown"
     >
-      <span class="band" aria-hidden="true" />
+      <span
+        class="band"
+        aria-hidden="true"
+      />
       <span
         v-for="i in rows"
         :key="i"
@@ -310,10 +303,19 @@ function rowStyle(i: number) {
         :style="rowStyle(i)"
         aria-hidden="true"
       >
-        {{ n(i + min) }}<span v-if="suffix" class="suffix">{{ suffix }}</span>
+        {{ n(i + min) }}<span
+          v-if="suffix"
+          class="suffix"
+        >{{ suffix }}</span>
       </span>
-      <span class="fade" aria-hidden="true" />
-      <span :id="`${testid}-hint`" class="sr-only">{{ t('book.progress.wheelHint') }}</span>
+      <span
+        class="fade"
+        aria-hidden="true"
+      />
+      <span
+        :id="`${testid}-hint`"
+        class="sr-only"
+      >{{ t('book.progress.wheelHint') }}</span>
     </div>
     <input
       ref="input"
@@ -332,7 +334,7 @@ function rowStyle(i: number) {
       :data-testid="`${testid}Input`"
       @blur="stopTyping(true)"
       @keydown="onInputKeydown"
-    />
+    >
   </div>
 </template>
 

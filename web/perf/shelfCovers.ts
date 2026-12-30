@@ -1,10 +1,9 @@
 /**
- * Your shelf for everyone, the proof's covers: synthetic but real-looking front covers (a ground,
- * one motif, the title in type, the author), drawn here as SVG and rasterised with sharp. No
- * publisher's art, no real Book: the titles are made up. The first twelve are the colour rule's
- * contact sheet (pure-ish white, near-black, a mid grey, a neon, deep blues, a yellow …), the rest
- * vary them for a 40-Book shelf. perf/serve.mjs serves them (any box Apple's URL asks for);
- * perf/shelf-seed.ts stores their colours as the app would (`coverColors`, a thumbhash).
+ * Your shelf for everyone, the proof's covers: synthetic but real-looking front covers (ground, one motif,
+ * title in type, author), drawn here as SVG and rasterised with sharp — no publisher art, no real Book,
+ * titles made up. The first twelve are the colour rule's contact sheet; the rest vary for a 40-Book shelf.
+ * perf/serve.mjs serves them (any box Apple's URL asks for); perf/shelf-seed.ts stores their colours as
+ * the app would (`coverColors`, a thumbhash).
  */
 import sharp from 'sharp'
 
@@ -42,12 +41,13 @@ const NAMES = 'Anna Fischer|Ben Schulz|Clara Engel|David Graf|Elena Vogel|Lukas 
 export function proofCovers(count = 40): ProofCover[] {
   const covers = [...CONTACT_SHEET]
   for (let i = covers.length; i < count; i++) {
-    const base = CONTACT_SHEET[i % CONTACT_SHEET.length]!
+    const base = CONTACT_SHEET[i % CONTACT_SHEET.length]
+    if (!base) break
     covers.push({
       ...base,
       n: i + 1,
       title: `${i % 3 === 0 ? 'The ' : ''}${TITLE_A[i % TITLE_A.length]} ${TITLE_B[(i * 5) % TITLE_B.length]}`,
-      author: NAMES[i % NAMES.length]!,
+      author: NAMES[i % NAMES.length] ?? '',
       ground: turn(base.ground, (i * 37) % 360),
       accent: turn(base.accent, (i * 37) % 360),
     })

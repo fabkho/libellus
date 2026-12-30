@@ -24,18 +24,14 @@ import {
  * Catalogue lookup and the writes come after (web/scripts/fable/).
  *
  * The rules, in order:
- * 1. The overrides apply first (readingTracker.ts `applyOverrides`).
- * 2. Editions of one title by one author merge into one entry; the most recent
- *    edition is kept as the Book (the one the owner pinned in the overrides
- *    first, then the latest publication year, then the latest record).
- * 3. One Reading session per Fable read, after the overrides: the `read` shelf
- *    → finished, `dnf` → abandoned (ending on its DNF date, else its latest
- *    known day); on any other shelf a read with a start and no finish or DNF
- *    date is open (Currently reading), and without one there is no session
- *    (Want to read). Two records of
- *    the same read (same days) are one session; an undated read next to a
- *    dated one of the same book fills its gaps rather than counting twice.
- * 4. Ratings are kept exactly, as integer quarters (4.75 stars → 19).
+ * 1. Overrides apply first (readingTracker.ts `applyOverrides`).
+ * 2. Editions of one title by one author merge into one entry; the Book kept is the owner's pinned override,
+ *    else latest publication year, else latest record.
+ * 3. One Reading session per Fable read, after overrides: `read` → finished, `dnf` → abandoned (its DNF
+ *    date, else latest known day); any other shelf has an open read only with a start and no finish/DNF
+ *    date (Currently reading), else no session (Want to read). Two records of the same read (same days)
+ *    are one session; an undated read next to a dated one of the same book fills gaps rather than counting twice.
+ * 4. Ratings kept exactly as integer quarters (4.75 stars → 19).
  *
  * Every entry and session carries the key of the Fable record it came from
  * (`fable:<tracker id>`), which the writer stores so a rerun finds it again.
@@ -45,7 +41,7 @@ export const IMPORT_KEY_PREFIX = 'fable:'
 
 export const importKey = (trackerId: string) => `${IMPORT_KEY_PREFIX}${trackerId}`
 
-export interface ImportSession {
+export type ImportSession = {
   /** `fable:<tracker id>` of the record whose read this is. */
   key: string
   startedOn: string | null
@@ -58,7 +54,7 @@ export interface ImportSession {
   abandonReason: string | null
 }
 
-export interface ImportEntry {
+export type ImportEntry = {
   /** `fable:<tracker id>` of the record kept for this entry. */
   key: string
   /** Every tracker record folded into this entry, the kept one first. */
@@ -83,14 +79,14 @@ export interface ImportEntry {
   status: EntryStatus
 }
 
-export interface ImportReport extends OverrideReport {
+export type ImportReport = {
   /** Records folded into another entry as another edition of the same book. */
   merged: { id: string; title: string; into: string }[]
   /** Records or fields that could not be carried over as they were. */
   unmapped: { id: string; title: string; reason: string }[]
-}
+} & OverrideReport
 
-export interface ImportPlan {
+export type ImportPlan = {
   entries: ImportEntry[]
   report: ImportReport
 }
@@ -105,7 +101,7 @@ const SHELF_OUTCOME: Record<string, SessionOutcome | null | undefined> = {
 
 const day = (value: string | null | undefined): string | null => {
   const match = value?.match(/^(\d{4}-\d{2}-\d{2})/)
-  return match ? match[1]! : null
+  return match?.[1] ?? null
 }
 
 const year = (value: string | null | undefined): number | null => {
@@ -138,12 +134,10 @@ export function workKey(book: Pick<ReadingTrackerBook, 'title' | 'author'>): str
 }
 
 /**
- * The read one record stands for, or null when there is none. The overrides
- * have already applied; then the shelf decides how a read closed: `read` →
- * finished, `dnf` → abandoned. Any other shelf (`currently-reading`,
- * `want-to-read`, one the tracker invents later) holds an open read only when
- * the record has a start and neither a finish nor a DNF date: that is
- * Currently reading. The tracker itself has no Currently reading shelf.
+ * The read one record stands for, or null when there is none. Overrides have already applied; the shelf
+ * then closes it: `read` → finished, `dnf` → abandoned. Any other shelf (`currently-reading`,
+ * `want-to-read`, one the tracker invents later) holds an open read only with a start and neither finish
+ * nor DNF date: that is Currently reading. The tracker itself has no Currently reading shelf.
  */
 function readOf(record: CorrectedBook, report: ImportReport): ImportSession | null {
   const session = record.session
@@ -207,12 +201,14 @@ function readOf(record: CorrectedBook, report: ImportReport): ImportSession | nu
 
 /** The most recent edition among records of one book: the owner's pinned one first. */
 function newestEdition(records: CorrectedBook[], pinned: Set<string>): CorrectedBook {
-  return [...records].sort((a, b) =>
+  const newest = [...records].sort((a, b) =>
     Number(pinned.has(b.id)) - Number(pinned.has(a.id))
     || (year(b.yearPublished) ?? 0) - (year(a.yearPublished) ?? 0)
     || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
     || a.id.localeCompare(b.id),
-  )[0]!
+  )[0]
+  if (!newest) throw new Error('no editions')
+  return newest
 }
 
 const sameDays = (a: ImportSession, b: ImportSession) =>

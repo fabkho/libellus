@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// "Potential buddy reads" on a friend's profile: Books she and this friend could read together, a sideways row of covers, each a link to the Book's
-// page (which carries the Read together action) with this friend already picked as invitee (`?with=`, utils/buddyPreselect.ts). Worked out here, on her phone, from what she may already see (utils/buddySuggestions.ts: her Library,
-// her active buddy reads, and what this profile shows of the friend under the friend's switches), so it can never show more of the friend than the
-// page does and asks the database for nothing new. Nothing is asked while the profile hides what it needs (no want-to-read, reading or finished
-// list); a section with nothing to suggest is not drawn at all, no empty state. Each cover is named by its title and its reason ("On both your
-// want-to-read lists"), and it is a list of links.
-// Test ids: `member.buddy` (the section), `member.buddy.books` (the list), `member.buddy.book` (a link; `data-reason` says why).
+// "Potential buddy reads" on a friend's profile: a sideways row of covers, each a link to the Book's page (which carries Read together) with this friend already picked as invitee (`?with=`, utils/buddyPreselect.ts).
+// Worked out on her phone from what she may already see (utils/buddySuggestions.ts: her Library, her active buddy reads, what this profile shows of the friend under the friend's switches), so it can never show more of the friend than the page does and asks the database for nothing new; nothing is asked while the profile hides what it needs, and a section with nothing to suggest is not drawn at all.
+// Each cover is named by its title and its reason ("On both your want-to-read lists"), and it is a list of links. Test ids: `member.buddy`, `member.buddy.books`, `member.buddy.book` (a link; `data-reason` says why).
 import type { Book } from '~/data/books'
 import type { MemberRecord } from '~/data/memberStats'
 import type { MemberProfile, SocialBook } from '~/data/social'
@@ -120,10 +116,26 @@ const shown = computed(() => rows.value.length > 0)
 
 <template>
   <UiReveal :show="shown">
-    <section class="flex flex-col gap-md pb-xl" :aria-labelledby="headingId" data-testid="member.buddy">
-      <h2 :id="headingId" class="eyebrow">{{ t('member.buddy.title') }}</h2>
-      <ul class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl" data-testid="member.buddy.books">
-        <li v-for="row in rows" :key="row.book.id" class="w-(--size-cover-md) shrink-0 snap-start">
+    <section
+      class="flex flex-col gap-md pb-xl"
+      :aria-labelledby="headingId"
+      data-testid="member.buddy"
+    >
+      <h2
+        :id="headingId"
+        class="eyebrow"
+      >
+        {{ t('member.buddy.title') }}
+      </h2>
+      <ul
+        class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl"
+        data-testid="member.buddy.books"
+      >
+        <li
+          v-for="row in rows"
+          :key="row.book.id"
+          class="w-(--size-cover-md) shrink-0 snap-start"
+        >
           <BookLink
             :to="row.to"
             class="cover-link block rounded-cover"

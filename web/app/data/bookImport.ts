@@ -17,59 +17,19 @@ import { editionKeys, type Found, type SourceName } from './merge.ts'
 import type { Search, SearchOutcome } from './search.ts'
 
 /**
- * Importing an export in the app (issues #40, #111), after the file is read
- * and its app detected (data/import/detect.ts → the normalised rows of
- * data/import/rows.ts): finding each book's edition the way search does, and
- * writing the rows. Nothing here knows which app wrote the file.
+ * Importing an export in the app (issues #40, #111), after the file is read and its app detected (data/import/detect.ts → the normalised rows of data/import/rows.ts): finding each book's edition the way search does, and writing the rows. Nothing here knows which app wrote the file.
  *
- * Finding an edition, per row (the import-quality fix: as many rows as can be
- * matched to a real Book, any format, an ebook as good as print; one pool of
- * candidates and one ranking for the match and Choose edition). The Catalogue
- * (a Book some member imported or added before) is the FIRST source, for an ISBN
- * and for a title alike: a row it answers sure (`catalogueFirst`) costs no
- * Apple, Open Library or National Library call.
- *   1. by its ISBN: the Catalogue (a Book some member added before), then
- *      Apple Books (asked for the whole file's ISBNs in a few batch requests
- *      first, `primeIsbns`), then OpenLibrary, then the National
- *      Library (data/dnb.ts: a German edition only it knows), then Google Books (data/googleBooks.ts: the
- *      last resort, only for an ISBN none of them has). An exact edition with its own
- *      cover is the match, nothing more is asked;
- *   2. the work by its title: first the Catalogue alone (`catalogueFirst`: the
- *      ladder's first two questions); the work with a cover, in the row's
- *      language and a fitting edition (`settled`) ends the row there. Else
- *      `titleCandidates`: a ladder of questions
- *      (data/import/queries.ts: title and author, then without subtitle or
- *      series prefix, umlauts written out, the title alone, the name turned)
- *      until one finds the row's work (`isSameWork`) with a cover; the
- *      National Library's one question is asked early for a row that is
- *      probably German, last for any other, and Google Books' one (data/googleBooks.ts)
- *      only when nothing of the work was found at all. Every
- *      edition each source names is a candidate (not one per book, as search
- *      shows them), ranked by `rankEditions` (language, format, cover, pages,
- *      year; all from the file itself, no app's book pages, #155);
- *   3. the match: the exact edition, else the best same-work edition (`via:
- *      'title'`, even when the file has an ISBN no source knows: a real Book
- *      before the file's own row; her pages and format stay on her entry). An
- *      edition without a cover borrows the best one of its work (`coverLender`:
- *      the work's ebook before another print edition), as the cover fill would;
- *   4. nothing: the file's own fields, an `import` Book keyed by its ISBN or a
- *      Manual book of the member's (`bookFromRow`), with Goodreads' cover of
- *      the file's own book id as the last resort (`lookups.goodreads`).
- * A source that did not answer (a refusal, an error, no answer in time) is not
- * "nothing found": the row is `unsure` and asked again at the end (once the
- * paced host lets us back, `busyFor`); an unsure row is never remembered as a
- * miss. Rows are looked up a few at a time (`concurrency`), each source call
- * with a deadline, so a slow network slows the import down instead of
- * stopping it.
+ * Finding an edition, per row (the import-quality fix: as many rows as can be matched to a real Book, any format, an ebook as good as print; one pool of candidates and one ranking for the match and Choose edition). The Catalogue (a Book some member imported or added before) is the FIRST source, for an ISBN and a title alike: a row it answers sure (`catalogueFirst`) costs no Apple, Open Library or National Library call.
+ * 1. By its ISBN: the Catalogue, then Apple Books (asked for the whole file's ISBNs in a few batch requests first, `primeIsbns`), then OpenLibrary, then the National Library (data/dnb.ts: a German edition only it knows), then Google Books (data/googleBooks.ts: the last resort, only for an ISBN none of them has). An exact edition with its own cover is the match, nothing more is asked.
+ * 2. The work by its title: first the Catalogue alone (`catalogueFirst`: the ladder's first two questions); the work with a cover, in the row's language and a fitting edition (`settled`) ends the row there. Else `titleCandidates`: a ladder of questions (data/import/queries.ts: title and author, then without subtitle or series prefix, umlauts written out, the title alone, the name turned) until one finds the row's work (`isSameWork`) with a cover; the National Library's one question is asked early for a row that is probably German, last for any other, and Google Books' one only when nothing of the work was found at all. Every edition each source names is a candidate (not one per book, as search shows them), ranked by `rankEditions` (language, format, cover, pages, year; all from the file itself, no app's book pages, #155).
+ * 3. The match: the exact edition, else the best same-work edition (`via: 'title'`, even when the file has an ISBN no source knows: a real Book before the file's own row; her pages and format stay on her entry). An edition without a cover borrows the best one of its work (`coverLender`: the work's ebook before another print edition), as the cover fill would.
+ * 4. Nothing: the file's own fields, an `import` Book keyed by its ISBN or a Manual book of the member's (`bookFromRow`), with Goodreads' cover of the file's own book id as the last resort (`lookups.goodreads`).
  *
- * Writing: the Cover of each Book that is new to the Catalogue is resolved
- * first (as on add, data/covers.ts), then a few rows go to `import_books` per
- * call (the rules are the database's: supabase/migrations/*_import_books.sql).
- * Each row's key (`goodreads:<Book Id>`, `hardcover:<Book ID>`) is stored on
- * its entry and reads, so the same file twice adds nothing.
+ * A source that did not answer (a refusal, an error, no answer in time) is not "nothing found": the row is `unsure` and asked again at the end (once the paced host lets us back, `busyFor`); an unsure row is never remembered as a miss. Rows are looked up a few at a time (`concurrency`), each source call with a deadline, so a slow network slows the import down instead of stopping it.
  *
- * Framework-free: the Supabase client, the search repositories and the image
- * probe come in from outside.
+ * Writing: the Cover of each Book that is new to the Catalogue is resolved first (as on add, data/covers.ts), then a few rows go to `import_books` per call (the rules are the database's: supabase/migrations/*_import_books.sql). Each row's key (`goodreads:<Book Id>`, `hardcover:<Book ID>`) is stored on its entry and reads, so the same file twice adds nothing.
+ *
+ * Framework-free: the Supabase client, the search repositories and the image probe come in from outside.
  */
 
 /** Rows looked up at once. */
@@ -299,16 +259,14 @@ export async function titleCandidates(row: ImportBook, lookups: Lookups, signal?
     keep(outcome.editions ?? outcome.results.map((result) => result.book))
   }
   const asking = (query: string, sources: readonly SourceName[]) => ask((s) => lookups.search.search(query, { signal: s, sources }))
-  // The National Library's one question (data/import/queries.ts `dnbQuestion`): early for a row that is
-  // probably German (its editions come with the free sources, before Apple is asked anything), last for
-  // any other row the ladder found no covered edition of its work for. Its refusal is "not asked"
-  // (`incomplete`), never "nothing found"; its editions join the one pool, with no cover of their own.
+  // The National Library's one question (data/import/queries.ts `dnbQuestion`): early for a row that is probably German (its editions come with the free sources, before Apple is asked anything), last for any other row the ladder found no covered edition of its work for. Its refusal is "not asked" (`incomplete`), never "nothing found"; its editions join the one pool, with no cover of their own.
   const aboutDnb = dnbQuestion(row)
   let askedDnb = false
   const askDnb = async () => {
-    if (askedDnb || !aboutDnb || !lookups.dnb) return
+    const dnb = lookups.dnb
+    if (askedDnb || !aboutDnb || !dnb) return
     askedDnb = true
-    const found = await ask((s) => lookups.dnb!.editions({ title: aboutDnb.title, authors: [...aboutDnb.authors] }, { signal: s }))
+    const found = await ask((s) => dnb.editions({ title: aboutDnb.title, authors: [...aboutDnb.authors] }, { signal: s }))
     if (found) keep(found)
     else incomplete = true
   }
@@ -328,7 +286,8 @@ export async function titleCandidates(row: ImportBook, lookups: Lookups, signal?
   if (!german && (all || !same.some((book) => book.coverUrl))) await askDnb()
   // Nothing of the row's work anywhere: Google Books, once. Its failure or silence is not `incomplete`.
   if (!same.length && lookups.google) {
-    const found = await asker(lookups, signal, () => {})((s) => lookups.google!.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
+    const google = lookups.google
+    const found = await asker(lookups, signal, () => { /* no-op */ })((s) => google.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
     if (found?.length) keep(found)
   }
   return { same, near: nearEditions(row, pool).map(({ book }) => book), incomplete }
@@ -352,7 +311,7 @@ export type CatalogueFirst = { books: (Book | BookSnapshot)[]; same: (Book | Boo
  * "unsure": the ladder asks it again. Rejects only when `signal` aborts.
  */
 export async function catalogueFirst(row: ImportBook, lookups: Lookups, signal?: AbortSignal): Promise<CatalogueFirst> {
-  const ask = asker(lookups, signal, () => {})
+  const ask = asker(lookups, signal, () => { /* no-op */ })
   const books: (Book | BookSnapshot)[] = []
   const answer = (sure: Book | BookSnapshot | null): CatalogueFirst => {
     const pool = books.map((book) => ({ book }))
@@ -380,8 +339,9 @@ export async function catalogueFirst(row: ImportBook, lookups: Lookups, signal?:
 async function inRowLanguage(row: ImportBook, found: TitleCandidates, lookups: Lookups, ask: Ask): Promise<TitleCandidates> {
   const best = found.same[0]
   const work = found.same.find((book) => book.openLibraryWorkKey)?.openLibraryWorkKey
-  if (!best || !otherLanguage(row, best) || !work || !lookups.search.workEditions) return found
-  const editions = await ask((s) => lookups.search.workEditions!({ key: work, authors: row.authors }, { signal: s }))
+  const workEditions = lookups.search.workEditions
+  if (!best || !otherLanguage(row, best) || !work || !workEditions) return found
+  const editions = await ask((s) => workEditions({ key: work, authors: row.authors }, { signal: s }))
   if (!editions?.length) return found
   const seen = new Set(found.same.flatMap((book) => editionKeys(book)))
   const more = editions.filter((book) => !editionKeys(book).some((key) => seen.has(key)))
@@ -439,10 +399,7 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
   // An ISBN lookup that could not be told is asked again at the end; the work found meanwhile stands.
   const pending = unsure
 
-  // The Catalogue first, by title: its own edition of the row's work, with a cover and in her language, settles the
-  // row with nothing else asked: not the other sources' ladder, and not the work's other editions (Choose edition asks
-  // for those itself, when it is opened: `choiceCandidates`). For an ISBN the Catalogue holds without a cover, the
-  // Catalogue's covered edition of the work is what lends it.
+  // The Catalogue first, by title: its own edition of the row's work, with a cover and in her language, settles the row with nothing else asked — not the other sources' ladder, and not the work's other editions (Choose edition asks those itself when opened: `choiceCandidates`). For an ISBN the Catalogue holds without a cover, the Catalogue's covered edition of the work is what lends it.
   const catalogued = await catalogueFirst(row, lookups, signal)
   if (catalogued.sure) {
     const alternatives = catalogued.same.slice(0, ALTERNATIVES_KEPT)
@@ -466,7 +423,7 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
 
   const titled = await titleCandidates(row, lookups, signal)
   // The work's other editions are a nicety: one that does not come in time makes the row no less sure.
-  const found = await inRowLanguage(row, titled, lookups, asker(lookups, signal, () => {}))
+  const found = await inRowLanguage(row, titled, lookups, asker(lookups, signal, () => { /* no-op */ }))
   const alternatives = found.same.slice(0, ALTERNATIVES_KEPT)
   const near = found.near.slice(0, NEAR_KEPT)
   if (exactFields) {
@@ -478,11 +435,8 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
   // none, fall through to the row's own metadata rather than show the foreign edition.
   const best = languageConflict ? (found.same.find((book) => !otherLanguage(row, book)) ?? null) : found.same[0]
   if (best) {
-    // A real Book of the work, any format, before the file's own row (also for an ISBN no source knows). Found while
-    // a source did not answer, it stands only when nothing better can come: its own cover, the row's language, and
-    // for an ebook row an Apple Books edition (Apple refusing is how a Kindle row ended on a print edition).
-    // Found while a source did not answer: it stands when it will do (a cover shown, the row's language: any format is
-    // fine), and is asked again for better (the exact edition, the ebook); without that, the row is unsure.
+    // A real Book of the work, any format, before the file's own row (also for an ISBN no source knows). Found while a source did not answer, it stands only when nothing better can come: its own cover, the row's language, and for an ebook row an Apple Books edition (Apple refusing is how a Kindle row ended on a print edition).
+    // Found while a source did not answer it stands when it will do (a cover shown, the row's language: any format is fine) and is asked again for better (the exact edition, the ebook); without that, the row is unsure.
     const waiting = pending || found.incomplete
     const fitted = withRowLanguage(row, best)
     const matched = withLentCover(
@@ -512,8 +466,9 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
     ...conflicts,
   }
   if (edition.unsure || !lookups.goodreads || row.source !== 'goodreads') return edition
+  const goodreads = lookups.goodreads
   // The last resort: Goodreads' cover of the file's own book (its id, else its title and author).
-  const answer = await ask((s) => lookups.goodreads!({ title: row.title, authors: row.authors, isbn13: row.isbn13, goodreadsBookId: row.sourceId }, s))
+  const answer = await ask((s) => goodreads({ title: row.title, authors: row.authors, isbn13: row.isbn13, goodreadsBookId: row.sourceId }, s))
   if (!answer || answer === 'blocked') return edition
   const covered = mergeCover(edition, { ...answer, kind: 'goodreads' })
   return covered ? { ...covered, goodreadsOnly: true } : edition
@@ -537,16 +492,11 @@ export function fileEdition(row: ImportBook, alternatives: readonly (Book | Book
 
 /**
  * Whether a row of the preview is one to look at for sure ("Needs a look"):
- *  - nothing identifies it: no source knows its edition and the file has no
- *    ISBN for it (unless Goodreads knows the file's own book id: `goodreadsOnly`);
+ *  - nothing identifies it: no source knows its edition and the file has no ISBN for it (unless Goodreads knows the file's own book id: `goodreadsOnly`);
  *  - a source could not be asked (`unsure`): a better edition may exist;
- *  - it shows no cover (owner rule: a row without a cover is never "probably
- *    fine"): neither its own nor one the cover ranking lent it from its work
- *    (`coverFrom`, `shown`). The cover fill (data/coverFill.ts) goes on looking
- *    in the background, and a row it finds one for moves out of the list;
+ *  - it shows no cover (owner rule: a row without a cover is never "probably fine"): neither its own nor one the cover ranking lent it from its work (`coverFrom`, `shown`); the cover fill (data/coverFill.ts) goes on looking in the background, and a row it finds one for moves out of the list;
  *  - it is not looked up yet.
- * Everything else (found by its ISBN or by its title, an ISBN the file names
- * with a cover) is at most a note ("Probably fine"). Pure.
+ * Everything else (found by its ISBN or by its title, an ISBN the file names with a cover) is at most a note ("Probably fine"). Pure.
  */
 export function needsLook(
   verdict: 'imported' | 'inLibrary' | 'matched' | 'fromFile' | null,
@@ -667,7 +617,9 @@ export async function eachLimited<T>(
     while (next < items.length) {
       if (signal?.aborted) throw abortError()
       const index = next++
-      await task(items[index]!, index)
+      const item = items[index]
+      if (item === undefined) break
+      await task(item, index)
     }
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
@@ -677,19 +629,8 @@ export async function eachLimited<T>(
 export type PacedFetch = FetchLike & { blockedFor: (host: string) => number }
 
 /**
- * A `fetch` that keeps its distance from hosts that count requests: at least
- * `gapMs` between two requests to one host, and a request the host refused
- * for being too many (403, 429, 503) tried twice more, after `retryMs` and
- * twice that (a `Retry-After` of up to `retryAfterMaxMs` seconds the host names
- * is waited instead, when it asks for more); a host that still refuses is left
- * alone (its requests answer 429 at once) for `cooldownMs`, or, when it named a
- * time, for three times that (at least 15 s), then asked once, and again with
- * the retries when it answers. Apple's
- * Search API allows only a few requests a minute per address before it starts
- * refusing (measured: 429 with `Retry-After: 5…11` after 36 s at 4 requests a
- * second, after 107 s at 40 a minute, none at 20 a minute, usable again within
- * 10 s); a whole Library looked up at once would otherwise lose Apple
- * halfway through.
+ * A `fetch` that keeps its distance from hosts that count requests: at least `gapMs` between two requests to one host, and a request the host refused for being too many (403, 429, 503) tried twice more, after `retryMs` and twice that (a `Retry-After` of up to `retryAfterMaxMs` seconds the host names is waited instead, when it asks for more); a host that still refuses is left alone (its requests answer 429 at once) for `cooldownMs`, or, when it named a time, for three times that (at least 15 s), then asked once, and again with the retries when it answers.
+ * Apple's Search API allows only a few requests a minute per address before it starts refusing (measured: 429 with `Retry-After: 5…11` after 36 s at 4 requests a second, after 107 s at 40 a minute, none at 20 a minute, usable again within 10 s); a whole Library looked up at once would otherwise lose Apple halfway through.
  */
 export function pacedFetch(
   fetch: FetchLike,
@@ -960,7 +901,10 @@ export function rememberingAnswers(lookups: Lookups): Lookups {
     if (known) return known
     const outcome = await lookups.search.search(query, options)
     if (!outcome.failed && !outcome.unanswered?.length) {
-      if (kept.size >= ANSWERS_KEPT) kept.delete(kept.keys().next().value!)
+      if (kept.size >= ANSWERS_KEPT) {
+        const oldest = kept.keys().next()
+        if (!oldest.done) kept.delete(oldest.value)
+      }
       kept.set(key, outcome)
     }
     return outcome
@@ -974,7 +918,10 @@ export function rememberingAnswers(lookups: Lookups): Lookups {
     const known = isbns.get(isbn)
     if (known) return known
     const found = await lookups.catalogue.search(query, signal)
-    if (isbns.size >= ANSWERS_KEPT) isbns.delete(isbns.keys().next().value!)
+    if (isbns.size >= ANSWERS_KEPT) {
+      const oldest = isbns.keys().next()
+      if (!oldest.done) isbns.delete(oldest.value)
+    }
     isbns.set(isbn, found)
     return found
   }
@@ -1027,7 +974,7 @@ export function createBookImport(
       const isbnRows = rows.flatMap((row) => (row.isbn13 ? [{ isbn13: row.isbn13, title: row.title, authors: row.authors }] : []))
       const primed = (async () => {
         if (!lookups.search.primeIsbns || !isbnRows.length) return
-        const ask = asker(lookups, signal, () => {})
+        const ask = asker(lookups, signal, () => { /* no-op */ })
         const held = isbnRows.map(() => false)
         await eachLimited(isbnRows, IMPORT_CONCURRENCY, async (row, index) => {
           const found = await ask((s) => lookups.catalogue.search(row.isbn13, s))
@@ -1035,14 +982,15 @@ export function createBookImport(
         })
         const unknown = isbnRows.filter((_, index) => !held[index])
         if (unknown.length) await lookups.search.primeIsbns(unknown, (row, book) => isSameWork(row, book), { signal })
-      })().catch(() => {})
+      })().catch(() => { /* no-op */ })
       // The rows without an ISBN first: they need no batch answer and are looked up while it comes.
-      const order = rows.map((_, index) => index).sort((a, b) => Number(Boolean(rows[a]!.isbn13)) - Number(Boolean(rows[b]!.isbn13)) || a - b)
+      const order = rows.map((_, index) => index).sort((a, b) => Number(Boolean(rows[a]?.isbn13)) - Number(Boolean(rows[b]?.isbn13)) || a - b)
       await eachLimited(
         order,
         IMPORT_CONCURRENCY,
         async (index) => {
-          const row = rows[index]!
+          const row = rows[index]
+          if (!row) return
           if (row.isbn13) await primed
           const edition = await findEdition(row, lookups, signal)
           // Only what a source could not be asked about is asked again: a row every source answered is final.
@@ -1052,10 +1000,7 @@ export function createBookImport(
         },
         signal,
       )
-      // Once more, slower, for rows a source could not be asked about (it
-      // refused a burst, answered late or failed), once the paced host lets us
-      // back (`busyFor`). Counted aloud (`onSecondPass`) and stoppable on its
-      // own (`secondPassSignal`): the first answers are final then.
+      // Once more, slower, for rows a source could not be asked about (it refused a burst, answered late or failed), once the paced host lets us back (`busyFor`). Counted aloud (`onSecondPass`) and stoppable on its own (`secondPassSignal`): the first answers are final then.
       const again = retry.sort((a, b) => a - b)
       if (!again.length) return
       const second = new AbortController()
@@ -1072,7 +1017,9 @@ export function createBookImport(
           Math.max(1, IMPORT_CONCURRENCY / 2),
           async (index) => {
             await pause(lookups.busyFor?.() ?? 0, second.signal)
-            const edition = await findEdition(rows[index]!, lookups, second.signal)
+            const row = rows[index]
+            if (!row) return
+            const edition = await findEdition(row, lookups, second.signal)
             // A second answer that is no better (unsure again, or nothing, where the first had found the work) leaves the first.
             const before = first.get(index)
             if (!(before?.via && (edition.unsure || !edition.via))) onEdition(index, edition)
@@ -1115,7 +1062,9 @@ export function createBookImport(
       let next = rows.length ? covered(0) : null
       for (let start = 0; start < rows.length; start += IMPORT_CHUNK) {
         if (!online()) return settle({ data: null, error: 'offline' })
-        const chunk = await next!
+        const pending = next
+        if (!pending) return settle({ data: null, error: 'offline' })
+        const chunk = await pending
         next = start + IMPORT_CHUNK < rows.length ? covered(start + IMPORT_CHUNK) : null
         const written = await writeRows(client, chunk)
         if (written.error) return settle(written)

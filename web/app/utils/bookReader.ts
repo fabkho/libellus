@@ -9,7 +9,7 @@ import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
 import type { PageDocument } from '@libellus/reader-engine/types'
 
-export interface ReaderOpenComic {
+export type ReaderOpenComic = {
   record: ComicRecord
   document: PageDocument
   initialPage: number
@@ -17,7 +17,7 @@ export interface ReaderOpenComic {
   layout?: ComicPlaceLayout
 }
 
-export interface ReaderApproximateOffer {
+export type ReaderApproximateOffer = {
   readonly page: number
   readonly count: number
 }

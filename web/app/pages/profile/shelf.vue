@@ -1,29 +1,7 @@
 <script setup lang="ts">
-// Your shelf (#23): the member's Library as Regal's 3D Stack. Everyone's own,
-// built on the device from her Library (stores/shelf.ts `document`, handed to
-// Regal as a document: nothing fetched, nothing published), each Book's Spine
-// and back in its cover's one colour; the owner's is the published library
-// file his portfolio shows. In a build without Regal the address is a page
-// that doesn't exist (`validate`, the same 404 as any unknown address).
-//
-// A pushed screen in the tab layout that fills it, in the member's own theme
-// (#214: it used to force the night room; the night room is now what a member
-// in the dark theme gets), the round back button pinned, the count beside the
-// title, and the Stack filling what is left; the tab bar steps away
-// (`immersive`). Regal does the rest: scroll,
-// drag or flick through the pile, tap a Book to take it out, tap again for its
-// back, drag to turn it. Back (the round button or the system's) puts a Book
-// that is out away first.
-//
-// Loading: no stand-in, as the row's cards. The room is its plain surface
-// while Regal and three.js come (`LazyShelfStage`, the `regal` chunk); then
-// Regal's own entrance plays, the Stack's settle-in (the Books drop into
-// place from the bottom up, as when the pile is re-sorted; none with Reduce
-// Motion). A screen reader hears that it is loading. Nothing finished yet: the lamp over the empty shelf, no empty room. The
-// Library (or the file) can't be read: why, and Try again (offline: when the
-// connection is back). Regal's chunk can't be had (offline before it was ever
-// fetched): a quiet word, no crash; once fetched it is kept for offline.
-// `?year=2025` (a year in review's stack, opened full screen): that year only.
+// Your shelf (#23): the member's Library as Regal's 3D Stack, built on device from her Library (stores/shelf.ts document; the owner's is the published file his portfolio shows), each Book's Spine and back in its cover's one colour; in a build without Regal the address 404s.
+// A pushed tab screen filling it in the member's own theme (#214), round back button pinned, count beside the title, immersive tab bar stepping away; Regal handles scroll, drag/flick, tap out, tap again for its back, drag to turn; Back puts an out Book away first.
+// Loading: no stand-in, plain surface while Regal and three.js come (LazyShelfStage, regal chunk), then Regal's settle-in (not with Reduce Motion); screen reader hears loading; empty shelf lamp; error says why/Try again (offline once back); chunk failure quiet; ?year=2025 that year only.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { useShelfStore } from '~/stores/shelf'
@@ -91,10 +69,22 @@ function back() {
 </script>
 
 <template>
-  <div class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink" data-testid="shelf">
-    <UiTopBar :title="t('shelf.title')" :back-label="t('shelf.back')" back-testid="shelf.back" @back="back">
+  <div
+    class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink"
+    data-testid="shelf"
+  >
+    <UiTopBar
+      :title="t('shelf.title')"
+      :back-label="t('shelf.back')"
+      back-testid="shelf.back"
+      @back="back"
+    >
       <template #trailing>
-        <span v-if="shelf.shelf && !empty" class="figures pr-xs text-meta text-ink-muted" data-testid="shelf.count">{{ countText }}</span>
+        <span
+          v-if="shelf.shelf && !empty"
+          class="figures pr-xs text-meta text-ink-muted"
+          data-testid="shelf.count"
+        >{{ countText }}</span>
       </template>
     </UiTopBar>
 
@@ -103,28 +93,77 @@ function back() {
         <!-- Regal's Stack starts with the top of the pile in the middle of its view. Its view reaches
              up behind the top bar, so the pile starts above the middle and fills the rest, and a
              Book taken out stands clear of the card about it at the bottom. -->
-        <div v-if="shelf.shelf && !empty && !noChunk" class="lift absolute inset-x-0 bottom-0">
-          <LazyShelfStage ref="stage" :year="year" :library="shelf.document" :class="ready && 'ready'" data-testid="shelf.stage" @ready="ready = true" />
+        <div
+          v-if="shelf.shelf && !empty && !noChunk"
+          class="lift absolute inset-x-0 bottom-0"
+        >
+          <LazyShelfStage
+            ref="stage"
+            :year="year"
+            :library="shelf.document"
+            :class="ready && 'ready'"
+            data-testid="shelf.stage"
+            @ready="ready = true"
+          />
         </div>
 
-        <div v-if="empty" class="absolute inset-0 flex flex-col justify-center pb-xxl" data-testid="shelf.emptyState">
-          <UiEmptyState screen="shelf" :title="t('shelf.empty.title')" :text="t('shelf.empty.text')" />
+        <div
+          v-if="empty"
+          class="absolute inset-0 flex flex-col justify-center pb-xxl"
+          data-testid="shelf.emptyState"
+        >
+          <UiEmptyState
+            screen="shelf"
+            :title="t('shelf.empty.title')"
+            :text="t('shelf.empty.text')"
+          />
         </div>
 
-        <div v-else-if="noChunk" class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
-          <p class="text-subhead text-ink-muted" data-testid="shelf.noChunk">
+        <div
+          v-else-if="noChunk"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+        >
+          <p
+            class="text-subhead text-ink-muted"
+            data-testid="shelf.noChunk"
+          >
             {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
           </p>
-          <UiButton v-if="updateOffered" tone="secondary" size="md" :disabled="recovering" data-testid="shelf.updateRetry" @click="updateAndRetry">
+          <UiButton
+            v-if="updateOffered"
+            tone="secondary"
+            size="md"
+            :disabled="recovering"
+            data-testid="shelf.updateRetry"
+            @click="updateAndRetry"
+          >
             {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
           </UiButton>
         </div>
 
-        <span v-if="!ready && !empty && !noChunk && !(shelf.loadError && !shelf.shelf)" class="sr-only" aria-live="polite" data-testid="shelf.loading">{{ t('shelf.loading') }}</span>
+        <span
+          v-if="!ready && !empty && !noChunk && !(shelf.loadError && !shelf.shelf)"
+          class="sr-only"
+          aria-live="polite"
+          data-testid="shelf.loading"
+        >{{ t('shelf.loading') }}</span>
 
-        <div v-if="shelf.loadError && !shelf.shelf" class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center" data-testid="shelf.error">
-          <p class="text-subhead text-ink-muted">{{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}</p>
-          <UiButton v-if="shelf.loadError !== 'offline'" tone="secondary" size="md" :disabled="shelf.loading" data-testid="shelf.retry" @click="shelf.load()">
+        <div
+          v-if="shelf.loadError && !shelf.shelf"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+          data-testid="shelf.error"
+        >
+          <p class="text-subhead text-ink-muted">
+            {{ shelf.loadError === 'offline' ? t('shelf.offline') : t('shelf.loadError') }}
+          </p>
+          <UiButton
+            v-if="shelf.loadError !== 'offline'"
+            tone="secondary"
+            size="md"
+            :disabled="shelf.loading"
+            data-testid="shelf.retry"
+            @click="shelf.load()"
+          >
             {{ shelf.loading ? t('shelf.loading') : t('shelf.retry') }}
           </UiButton>
         </div>

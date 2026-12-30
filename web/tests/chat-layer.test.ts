@@ -5,6 +5,8 @@ import { loadNuxtConfig } from 'nuxt/kit'
 import { describe, expect, it } from 'vitest'
 import { chatLayer } from '../chat.config.ts'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The shared chat layer (`@fabkho/chat`, chat.config.ts; the package's README says how it is used) is taken and wired, not
  * used yet. What this keeps: the alias `#layers/chat` reaches it, Nuxt registers it exactly once and under its own name, and
@@ -27,8 +29,8 @@ const exported = (dirs: string[]) => {
   const names = new Set<string>()
   for (const file of dirs.flatMap((dir) => files(dir, /\.ts$/))) {
     const source = readFileSync(file, 'utf8')
-    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(match[1]!)
-    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of match[1]!.split(',')) names.add(name.trim().split(/\s+as\s+/).pop()!)
+    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(must(match[1]))
+    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of match[1]?.split(',') ?? []) names.add(must(name.trim().split(/\s+as\s+/).pop()))
   }
   return names
 }

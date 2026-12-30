@@ -1,31 +1,7 @@
 /**
- * The Fable import (issue #17): the owner's whole Fable history into one
- * member's Library, once, idempotently. Also the dev seed (`pnpm seed:dev`).
+ * The Fable import (issue #17): the owner's whole Fable history into one member's Library, once, idempotently; also the dev seed (`pnpm seed:dev` into dev@libellus.local on the local stack). `pnpm import:fable --email <member> [options]`. Options: `--email <address>` (must exist); `--from <file.json>` (`reading list --json` output; default runs reading-tracker CLI $READING_TRACKER_CLI or ~/code/reading-tracker-cli/dist/index.js); `--overrides <file>` (default $REGAL_OVERRIDES or ~/.reading-tracker/regal-overrides.json when present); `--target local|hosted` (default local stack from `supabase status`; hosted (#18) uses $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY and `--confirm-host <host>` must name the URL's host); `--dry-run` (read, write nothing, print changes); `--plan` (map only, no target/cover lookups); `--prune` (delete imported entries whose record the plan no longer has); `--offline` (no cover lookups, only .data/); `--refresh-covers` (re-look up every Book, ignoring .data/).
  *
- *   pnpm import:fable --email <member> [options]
- *   pnpm seed:dev                       # into dev@libellus.local on the local stack
- *
- * Options:
- *   --email <address>     the member to import into (must exist)
- *   --from <file.json>    `reading list --json` output; default: run the
- *                         reading-tracker CLI ($READING_TRACKER_CLI, else
- *                         ~/code/reading-tracker-cli/dist/index.js)
- *   --overrides <file>    corrections; default $REGAL_OVERRIDES, else
- *                         ~/.reading-tracker/regal-overrides.json when present
- *   --target local|hosted local (default): the stack `supabase status` reports.
- *                         hosted (#18): $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY,
- *                         and --confirm-host <host> must name the URL's host
- *   --dry-run             read the target, write nothing, print what would change
- *   --plan                map only: no target, no cover lookups
- *   --prune               delete imported entries whose record the plan no longer has
- *   --offline             no cover lookups: only what .data/ already knows
- *   --refresh-covers      look every Book up again, ignoring .data/
- *
- * The pipeline: read the records → apply the overrides and map them
- * (app/data/import/, pure, tested) → look up covers and Catalogue ids
- * (scripts/fable/covers.ts, cached in .data/fable-import/) → write as the
- * service role (scripts/fable/write.ts). Real data stays out of git: the
- * cache and the report live in the repo's `.data/`, which is ignored.
+ * Pipeline: read records → apply overrides and map (app/data/import/, pure, tested) → look up covers and Catalogue ids (scripts/fable/covers.ts, cached in .data/fable-import/) → write as service role (scripts/fable/write.ts). Real data stays out of git: cache and report live in the ignored repo `.data/`.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -111,7 +87,8 @@ async function lookUp(entries: ImportEntry[]): Promise<{ entries: ImportEntry[];
   const worker = async () => {
     while (next < entries.length) {
       const index = next++
-      const entry = entries[index]!
+      const entry = entries[index]
+      if (!entry) break
       const key = lookupKey(entry)
       const cached = args['refresh-covers'] ? undefined : cache.get(key)
       if (cached || args.offline) {

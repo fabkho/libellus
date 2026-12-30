@@ -163,7 +163,7 @@ describe('the address of our cache', () => {
   })
 
   it('is read back as the cover it asks for, by the Function and by the app', () => {
-    const address = coverFor(APPLE, { height: 300, dpr: 2, proxy: true })!
+    const address = need(coverFor(APPLE, { height: 300, dpr: 2, proxy: true }))
     expect(unproxied(address)).toBe(apple('480x720'))
     expect(unproxied(`https://betterreads.de${address}`)).toBe(apple('480x720'))
     expect(unproxied(APPLE)).toBe(APPLE)
@@ -187,14 +187,14 @@ describe('the address of our cache', () => {
 })
 
 describe('covers through our cache, where the app asks for them', () => {
-  const proxied = (url: string, size: Parameters<typeof coverSrc>[1]) => coverSrc(url, size, true)!
+  const proxied = (url: string, size: Parameters<typeof coverSrc>[1]) => need(coverSrc(url, size, true))
 
   it('asks for the widths the direct URLs have, so a size is one image either way', () => {
     for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
       const address = proxied(APPLE, size)
-      expect(parseCoverRequest(new URL(address, 'https://x.test').searchParams)!.source).toBe(coverSrc(APPLE, size))
+      expect(need(parseCoverRequest(new URL(address, 'https://x.test').searchParams)).source).toBe(coverSrc(APPLE, size))
       const ol = proxied(OL, size)
-      expect(parseCoverRequest(new URL(ol, 'https://x.test').searchParams)!.source).toBe(coverSrc(OL, size))
+      expect(need(parseCoverRequest(new URL(ol, 'https://x.test').searchParams)).source).toBe(coverSrc(OL, size))
     }
   })
 
@@ -211,13 +211,13 @@ describe('covers through our cache, where the app asks for them', () => {
 
   it('is one artwork with the host’s own sizes of it', () => {
     expect(artworkOf(proxied(APPLE, 'sm'))).toBe(artworkOf(APPLE))
-    expect(artworkOf(`https://libellus.test${proxied(OL, 'xl')}`)).toBe(artworkOf(coverSrc(OL, 'sm')!))
+    expect(artworkOf(`https://libellus.test${proxied(OL, 'xl')}`)).toBe(artworkOf(need(coverSrc(OL, 'sm'))))
     expect(artworkOf(proxied(APPLE, 'sm'))).not.toBe(artworkOf(proxied(OL, 'sm')))
   })
 
   it('offers the srcset through the cache, only when the src comes through it', () => {
     const own = proxied(APPLE, 'lg')
-    const set = coverSrcset(own, 'lg')!
+    const set = need(coverSrcset(own, 'lg'))
     expect(set.split(', ').map((entry) => entry.split(' ')[1])).toEqual(['120w', '240w'])
     for (const entry of set.split(', ')) expect(entry.startsWith('/cover?u=')).toBe(true)
     expect(coverSrcset(coverSrc(APPLE, 'lg'), 'lg')).toBe(`${apple('120x180')} 120w, ${apple('240x360')} 240w`)
@@ -235,3 +235,8 @@ describe('covers through our cache, where the app asks for them', () => {
     expect(coverChain(null, 'md')).toEqual([])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

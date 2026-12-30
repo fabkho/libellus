@@ -20,6 +20,33 @@ The libellus stack has its own project id and ports (55320–55329), so it runs 
 Supabase stacks (Trappist's on 5432x) without touching them. Stop only this one with `supabase stop`
 from the repo root — never `supabase stop --all`.
 
+### A throwaway stack (database work in a worktree)
+
+Never test against the shared stack (ports 553xx) or another worker's. A private stack is a copy of
+`supabase/` with its own unique `project_id` and its own port block (pick a block per worker: 5581x,
+5582x, …; two workers must never share one). `config.toml` currently references files inside
+`supabase/` only; if your branch's config points at `web/...`, also link `web/` into the stack dir:
+
+```sh
+STACK=/tmp/libellus-<task>
+PORT_BLOCK=5581                  # unique per worker: 5581, 5582, ...
+mkdir -p "$STACK" && cp -R supabase "$STACK/supabase"
+ln -s "$PWD/web" "$STACK/web"    # only if config.toml references web/...
+cd "$STACK"
+perl -pi -e "s/5532(\d)/${PORT_BLOCK}\$1/; s/^project_id = \"libellus\"/project_id = \"libellus-<task>\"/" supabase/config.toml
+supabase start -x studio,edge-runtime,realtime,logflare,vector,imgproxy
+cd -                                # back to the repo root for scripts/stack-env.sh
+```
+
+Export the stack env into the shell without `eval` (the safety hook blocks `eval "$(…)"`). It reads
+`supabase status -o json`, exports all five values or none, and fails closed:
+
+```sh
+source scripts/stack-env.sh "$STACK"    # SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL, MAILPIT_URL
+```
+
+Stop only that stack: `cd "$STACK" && supabase stop` — never `supabase stop --all`.
+
 Dependency build scripts pnpm 11+ may run (esbuild) are approved in the committed
 `web/pnpm-workspace.yaml`; local and CI both use pnpm 12.
 
@@ -27,6 +54,8 @@ Tests, from `web/` (with the stack running):
 
 ```sh
 pnpm test                          # Vitest: data layer against the local stack, no mocks
+pnpm test:unit tests/book-status.test.ts # Vitest without the stack (pure/source-contract/jsdom tests)
+pnpm check:sfc [files]             # Vue SFC compile gate (script setup, template, scoped styles)
 pnpm exec playwright install webkit # once
 pnpm e2e                           # Playwright: iPhone viewport in WebKit, own server on :4327 (LIBELLUS_E2E_PORT moves it)
 supabase test db                   # pgTAP, from the repo root
@@ -199,6 +228,61 @@ Members cannot read, create or change invite codes (RLS and revoked grants, cove
 ### Local services
 
 Studio at http://127.0.0.1:55323, the local mailbox (sign-in codes, in the designed mail) at http://127.0.0.1:55324.
+
+### Phone preview of the real app (same Wi-Fi)
+
+Use this for any real UI feature, and once one or two ideas from a mock round are implemented for
+real (`ui-mocks` covers mock previews; don't mix the two servers). The goal: a seeded dev server the
+owner opens on his phone while already signed in as the dev member, with a QR code he can scan.
+
+1. **Stack and real data.** From the repo root:
+
+   ```sh
+   supabase start
+   cd web
+   pnpm seed:dev        # owner's real library into dev@libellus.local
+   ```
+
+   `pnpm seed:dev` imports the owner's reading history from the reading-tracker CLI
+   (`~/code/reading-tracker-cli`, or `READING_TRACKER_CLI`; `--from <file.json>` also works) into the
+   local stack only, into `dev@libellus.local`; `--prune` removes entries no longer in the plan. For
+   a throwaway stack, use the recipe above and seed its dev member there explicitly (the dev seed
+   targets this checkout's stack).
+
+2. **Dev server on the LAN with a phone-reachable API.** The phone's browser must reach both the app
+   and the Supabase API; `127.0.0.1` in `web/.env` works only on the Mac. From `web/`:
+
+   ```sh
+   LAN_IP=$(ipconfig getifaddr en0)                  # Wi-Fi interface; en1 on some Macs
+   source ../scripts/stack-env.sh ..                 # exports SUPABASE_ANON_KEY (and the rest)
+   export NUXT_PUBLIC_SUPABASE_URL="http://$LAN_IP:55321"
+   export NUXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+   pnpm dev --host 0.0.0.0 --port 3108
+   ```
+
+   Keep port 3108 fixed: the phone's login session is stored per origin, so the same IP + port stays
+   signed in across dev-server restarts. For a throwaway stack, use its API and mailbox ports.
+
+3. **Sign in on the phone.** Open `http://$LAN_IP:3108/` and sign in as `dev@libellus.local` (address
+   plus six-digit code, no password). Read the code from the local mailbox at
+   `http://$LAN_IP:55324/` (Mailpit, reachable on the phone too). An already-signed-in phone session
+   needs no new code.
+
+4. **QR handoff — always both places.** Make the QR for the exact LAN URL in an ignored worktree
+   directory, open the PNG in an Orca tab, and put a Unicode-block or ASCII QR in the reply itself:
+
+   ```sh
+   mkdir -p test-results/phone-preview
+   swift ~/.agents/skills/workflow/ui-mocks/scripts/qr.swift "http://$LAN_IP:3108/" test-results/phone-preview/qr.png
+   orca file open web/test-results/phone-preview/qr.png --focus   # from the worktree root
+   ```
+
+   The Orca tab persists when chat scrolls away; the reply QR is there to scan immediately. Verify
+   the code matches the URL and open the link from the phone. Send the clickable URL, mention same
+   Wi-Fi, and leave the server running for feedback. Regenerate the QR if the IP or port changes. If
+   the phone cannot reach it, check same network/guest isolation/VPN/firewall and that
+   `NUXT_PUBLIC_SUPABASE_URL` is the LAN address, not `127.0.0.1`. Never point this at production, a
+   tunnel or another project's stack; real data stays in the local stack.
 
 ## Strings in two languages
 

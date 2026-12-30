@@ -22,9 +22,13 @@ import type {
   RasterCoverRuntime,
   RasterDecodeLease,
   RasterDecodeRuntime,
-  RasterProbe,
 } from '@libellus/reader-engine/raster'
 import type { LocalBytes, ReaderError } from '@libellus/reader-engine/types'
+
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/raster')
 
@@ -32,7 +36,7 @@ function fixture(name: string): Uint8Array {
   return new Uint8Array(fs.readFileSync(path.join(FIXTURES, name)))
 }
 
-function memoryBytes(bytes: Uint8Array, calls: Array<[number, number]> = []): LocalBytes {
+function memoryBytes(bytes: Uint8Array, calls: [number, number][] = []): LocalBytes {
   return {
     size: bytes.length,
     async slice(start, end, signal) {
@@ -66,7 +70,7 @@ async function asyncCode(promise: Promise<unknown>): Promise<string> {
   throw new Error('expected a ReaderError')
 }
 
-interface FakeBitmap {
+type FakeBitmap = {
   width: number
   height: number
   close: ReturnType<typeof vi.fn>
@@ -107,8 +111,8 @@ async function until(predicate: () => boolean, attempts = 50): Promise<void> {
 function fakeCoverRuntime(blobBytes = 16) {
   const transforms: number[][] = []
   const draws: unknown[][] = []
-  const canvases: Array<{ width: number; height: number }> = []
-  const encodes: Array<{ width: number; height: number; mimeType: string; quality: number }> = []
+  const canvases: { width: number; height: number }[] = []
+  const encodes: { width: number; height: number; mimeType: string; quality: number }[] = []
   const runtime: RasterCoverRuntime = {
     createCanvas(width, height) {
       canvases.push({ width, height })
@@ -138,7 +142,7 @@ function fakeCoverRuntime(blobBytes = 16) {
 
 function applyMatrix(matrix: readonly number[], x: number, y: number): [number, number] {
   const [a, b, c, d, e, f] = matrix
-  return [a! * x + c! * y + e!, b! * x + d! * y + f!]
+  return [need(a) * x + need(c) * y + need(e), need(b) * x + need(d) * y + need(f)]
 }
 
 describe('raster probe: static JPEG/PNG/WebP signatures and dimensions', () => {
@@ -188,14 +192,14 @@ describe('raster probe: static JPEG/PNG/WebP signatures and dimensions', () => {
 
   it('probes a bounded header prefix from LocalBytes, never the whole file', async () => {
     const bytes = fixture('tiny.png')
-    const fullCalls: Array<[number, number]> = []
+    const fullCalls: [number, number][] = []
     const full = await probeRasterImage(memoryBytes(bytes, fullCalls), {
       limits: { maxHeaderBytes: 1024 },
     })
     expect(full.format).toBe('png')
     expect(fullCalls).toEqual([[0, bytes.length]])
 
-    const cappedCalls: Array<[number, number]> = []
+    const cappedCalls: [number, number][] = []
     const source: LocalBytes = {
       size: bytes.length,
       async slice(start, end, signal) {
@@ -209,7 +213,7 @@ describe('raster probe: static JPEG/PNG/WebP signatures and dimensions', () => {
 
   it('refuses over-limit byte counts and oversized headers without decode', async () => {
     const bytes = fixture('tiny.jpg')
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     expect(await asyncCode(probeRasterImage(memoryBytes(bytes, calls), { limits: { maxImageBytes: 16 } }))).toBe(
       'too_large',
     )
@@ -251,7 +255,7 @@ describe('raster probe: static JPEG/PNG/WebP signatures and dimensions', () => {
   it('maps a pre-aborted signal to canceled before reading', async () => {
     const controller = new AbortController()
     controller.abort()
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     expect(await asyncCode(probeRasterImage(memoryBytes(fixture('tiny.png'), calls), { signal: controller.signal }))).toBe(
       'canceled',
     )
@@ -330,7 +334,7 @@ describe('raster decode manager: budgets, leases and cleanup', () => {
     const manager = createRasterDecodeManager({ runtime })
     const lease = await manager.decode(fixture('tiny.png'))
     expect(spy).toHaveBeenCalledTimes(1)
-    const [blob, options] = spy.mock.calls[0]!
+    const [blob, options] = need(spy.mock.calls[0])
     expect(blob.type).toBe('image/png')
     expect(options).toEqual({ imageOrientation: 'none' })
     expect(lease).toMatchObject({
@@ -432,7 +436,7 @@ describe('raster decode manager: budgets, leases and cleanup', () => {
   })
 
   it('supports LocalBytes sources and rejects short reads', async () => {
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     const { runtime, spy } = fakeDecodeRuntime()
     const manager = createRasterDecodeManager({ runtime, limits: { maxHeaderBytes: 1024 } })
     const lease = await manager.decode(memoryBytes(fixture('tiny.png'), calls))
@@ -565,7 +569,7 @@ describe('raster cover hook', () => {
   })
 
   it('maps all EXIF orientations onto the upright cover corners', () => {
-    const cases: Array<[ExifOrientation, [number, number][]]> = [
+    const cases: [ExifOrientation, [number, number][]][] = [
       [1, [[0, 0], [4, 0], [4, 2], [0, 2]]],
       [2, [[4, 0], [0, 0], [0, 2], [4, 2]]],
       [3, [[4, 2], [0, 2], [0, 0], [4, 0]]],
@@ -575,7 +579,7 @@ describe('raster cover hook', () => {
       [7, [[2, 4], [2, 0], [0, 0], [0, 4]]],
       [8, [[0, 4], [0, 0], [2, 0], [2, 4]]],
     ]
-    const source: Array<[number, number]> = [[0, 0], [4, 0], [4, 2], [0, 2]]
+    const source: [number, number][] = [[0, 0], [4, 0], [4, 2], [0, 2]]
     for (const [orientation, expectedDest] of cases) {
       const swap = orientation >= 5
       const matrix = rasterOrientationMatrix(orientation, 4, 2, swap ? 2 : 4, swap ? 4 : 2)
@@ -627,8 +631,8 @@ describe('raster cover hook', () => {
           width: 3,
           height: 2,
           getContext: () => ({
-            setTransform() {},
-            drawImage() {},
+            setTransform() { /* noop */ },
+            drawImage() { /* noop */ },
           }),
         } as unknown as OffscreenCanvas
       },

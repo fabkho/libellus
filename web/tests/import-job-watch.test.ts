@@ -15,7 +15,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   cover_edition: 0, cover_lent: 0, cover_hardcover: 0, cover_openlibrary: 0, cover_goodreads: 0, cover_none: 0, error: null, finished_at: null,
   ...over,
 })
-const job = (over: Record<string, unknown> = {}): ImportJob => jobOf(row(over))!
+const job = (over: Record<string, unknown> = {}): ImportJob => need(jobOf(row(over)))
 const ok = <T>(data: T): JobResult<T> => ({ data, error: null })
 
 /** A feed port that records what the watch does to it; `emit` plays the server. */
@@ -33,8 +33,8 @@ function stubPort() {
   return {
     port,
     log,
-    subscribed: () => handlers!.onSubscribed(),
-    change: (over: Record<string, unknown>) => handlers!.onChange(row(over)),
+    subscribed: () => need(handlers).onSubscribed(),
+    change: (over: Record<string, unknown>) => need(handlers).onChange(row(over)),
   }
 }
 
@@ -282,7 +282,7 @@ describe('live', () => {
       port: { open: async () => { throw new Error('offline') } },
       member: () => 'ada',
       worth: () => true,
-      onJob: () => {},
+      onJob: () => undefined,
     })
     await expect(watch.check()).resolves.toBeUndefined()
     expect(watch.following).toBe(false)
@@ -293,9 +293,9 @@ describe('the Realtime adapter', () => {
   /** realtime-js' client and channel, as far as the feed uses them. */
   function stubClient() {
     const seen = { endpoint: '', options: null as FeedClientOptions | null, topic: '', authBeforeChannel: false, filter: null as unknown, removed: 0, disconnected: 0 }
-    let onChange: (payload: { new?: unknown }) => void = () => {}
-    let onStatus: (status: string) => void = () => {}
-    let onSystem: (message: FeedSystemMessage) => void = () => {}
+    let onChange: (payload: { new?: unknown }) => void = () => undefined
+    let onStatus: (status: string) => void = () => undefined
+    let onSystem: (message: FeedSystemMessage) => void = () => undefined
     class Client implements FeedClient {
       constructor(endpoint: string, options: FeedClientOptions) {
         seen.endpoint = endpoint
@@ -410,8 +410,13 @@ describe('the Realtime adapter', () => {
 
   it('the real client is the real one (the app\'s own client is built with the stub): it builds a channel and a binding without a network', () => {
     const client = new RealClient('http://127.0.0.1:1/realtime/v1', { params: { apikey: 'anon' }, accessToken: async () => null })
-    const channel = client.channel('import-job:ada').on('postgres_changes', { event: '*', schema: 'public', table: 'import_jobs', filter: 'member_id=eq.ada' }, () => {})
+    const channel = client.channel('import-job:ada').on('postgres_changes', { event: '*', schema: 'public', table: 'import_jobs', filter: 'member_id=eq.ada' }, () => undefined)
     expect(channel.topic).toBe('realtime:import-job:ada')
     expect(client.isConnected()).toBe(false)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

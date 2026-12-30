@@ -28,12 +28,12 @@ type Stored = { members: Record<string, UpgradeList[]> }
 
 const isRow = (row: unknown): row is UpgradeRow => {
   const value = row as UpgradeRow | null
-  return Boolean(value) && typeof value!.bookId === 'string' && typeof value!.title === 'string' && Array.isArray(value!.authors)
+  return value != null && typeof value.bookId === 'string' && typeof value.title === 'string' && Array.isArray(value.authors)
 }
 
 const isList = (list: unknown): list is UpgradeList => {
   const value = list as UpgradeList | null
-  return Boolean(value) && typeof value!.id === 'string' && typeof value!.at === 'number' && Array.isArray(value!.rows) && value!.rows.every(isRow)
+  return value != null && typeof value.id === 'string' && typeof value.at === 'number' && Array.isArray(value.rows) && value.rows.every(isRow)
 }
 
 function readAll(storage: Pick<UpgradeStorage, 'getItem'>): Stored {
@@ -66,7 +66,7 @@ export function writeUpgradeLists(storage: Pick<UpgradeStorage, 'getItem' | 'set
       .slice(-UPGRADE_LISTS_MAX)
       .filter((list) => (rows += list.rows.length) <= UPGRADE_ROWS_MAX)
     if (kept.length) all.members[member] = kept
-    else delete all.members[member]
+    else Reflect.deleteProperty(all.members, member)
     if (Object.keys(all.members).length) storage.setItem(UPGRADE_LISTS_KEY, JSON.stringify(all))
     else storage.removeItem(UPGRADE_LISTS_KEY)
   } catch {

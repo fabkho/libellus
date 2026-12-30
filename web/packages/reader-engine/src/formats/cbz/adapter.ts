@@ -48,14 +48,14 @@ import { resolveCbzLimits, type CbzLimitOverrides, type CbzLimits } from './limi
 import { collectStoryEntries, isStoryCandidatePath, prefixSource, type CollectedStoryEntries } from './paths'
 import { createBrowserCbzRuntime, type CbzCanvasHandle, type CbzRuntime } from './runtime'
 
-export interface CbzAdapterOptions {
+export type CbzAdapterOptions = {
   /** Runtime seam (browser default; Node tests inject fake bitmap/canvas). */
   readonly runtime?: CbzRuntime
   /** Optional per-adapter provisional limit overrides (tests). */
   readonly limits?: CbzLimitOverrides
 }
 
-interface ActiveOperation {
+type ActiveOperation = {
   readonly settled: Promise<void>
   readonly abort: () => void
 }
@@ -212,9 +212,8 @@ async function buildManifest(
 ): Promise<DocumentManifest> {
   const structure = await analyzeArchive(resource, limits, signal)
   const descriptors: DocumentPage[] = []
-  for (let ordinal = 0; ordinal < structure.pages.length; ordinal += 1) {
+  for (const [ordinal, entry] of structure.pages.entries()) {
     if (signal?.aborted) throw readerError('canceled', 'aborted')
-    const entry = structure.pages[ordinal]!
     const probe = await probeEntryHeader(resource, entry, limits, signal)
     descriptors.push({
       ordinal,

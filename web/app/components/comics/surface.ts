@@ -50,20 +50,20 @@ export type ComicSettledReason =
   | 'scroll'
   | 'close'
 
-export interface ComicPageRange {
+export type ComicPageRange = {
   /** Zero-based first logical ordinal in the range (inclusive). */
   readonly start: number
   /** Zero-based last logical ordinal in the range (inclusive). */
   readonly end: number
 }
 
-export interface ComicSpreadView {
+export type ComicSpreadView = {
   readonly index: number
   readonly pages: readonly number[]
   readonly range: ComicPageRange
 }
 
-export interface ComicSettled {
+export type ComicSettled = {
   readonly type: 'comic-settled'
   readonly reason: ComicSettledReason
   readonly mode: ComicMode
@@ -94,20 +94,20 @@ export interface ComicSettled {
   readonly pairing?: 'cover' | 'offset' | null
 }
 
-export interface ComicSurfaceError {
+export type ComicSurfaceError = {
   readonly code: ReaderErrorCode
   readonly page: number
   readonly key: string
 }
 
-export interface ComicSettingsInput {
+export type ComicSettingsInput = {
   direction?: ReadingDirection | null
   spread?: ComicSpreadMode
   coverOffset?: 0 | 1 | null
   pairing?: 'cover' | 'offset' | null
 }
 
-export interface ComicSettings {
+export type ComicSettings = {
   readonly direction: ReadingDirection
   readonly spreadMode: ComicSpreadMode
   readonly coverOffset: 0 | 1
@@ -128,12 +128,12 @@ export const TAP_SLOP_PX = 12
 export const EDGE_TAP_FRACTION = 0.25
 const FALLBACK_ASPECT = 1 / 1.4142
 
-export interface Pan {
+export type Pan = {
   readonly x: number
   readonly y: number
 }
 
-export interface PanBounds {
+export type PanBounds = {
   readonly minX: number
   readonly maxX: number
   readonly minY: number
@@ -228,11 +228,11 @@ export function spreadEnabledAt(viewportWidth: number, viewportHeight: number, m
   return viewportWidth >= SPREAD_MIN_WIDTH && viewportWidth > viewportHeight
 }
 
-export interface ComicSurfaceSpreadLayout extends SpreadLayout {
+export type ComicSurfaceSpreadLayout = {
   readonly spreadEnabled: boolean
   readonly direction: ReadingDirection
   readonly widePages: readonly number[]
-}
+} & SpreadLayout
 
 export function buildSurfaceSpreads(input: {
   manifest: DocumentManifest
@@ -315,7 +315,7 @@ export function clampPan(pan: Pan, bounds: PanBounds): Pan {
   }
 }
 
-export interface ComicViewportInput {
+export type ComicViewportInput = {
   readonly viewportWidth: number
   readonly viewportHeight: number
   readonly fit: ComicFit
@@ -366,14 +366,14 @@ export function zoomPanAround(
   return clampPan({ x: nextPanX, y: nextPanY }, bounds)
 }
 
-export interface ComicFramePage {
+export type ComicFramePage = {
   readonly ordinal: number
   readonly geometry: PageGeometry
   readonly viewport: ViewportGeometry
   readonly box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 }
 
-export interface ComicPagedFrame {
+export type ComicPagedFrame = {
   readonly pages: readonly ComicFramePage[]
   readonly contentWidth: number
   readonly contentHeight: number
@@ -451,7 +451,7 @@ export function visibleSourceFor(
   const bottom = Math.min(box.height, stageHeight - box.y)
   if (!(right > left) || !(bottom > top)) return { x: 0, y: 0, width: geometry.sourceWidth, height: geometry.sourceHeight }
   if (left <= 0.5 && top <= 0.5 && right >= box.width - 0.5 && bottom >= box.height - 0.5) return undefined
-  const corners: Array<[number, number]> = [
+  const corners: [number, number][] = [
     applyMatrix(viewport.inverse, left, top),
     applyMatrix(viewport.inverse, right, top),
     applyMatrix(viewport.inverse, right, bottom),
@@ -479,12 +479,12 @@ export function visibleSourceFor(
 // Vertical (width-fit, virtualized) layout and anchor mapping
 // ---------------------------------------------------------------------------
 
-export interface VerticalLayoutInput {
+export type VerticalLayoutInput = {
   readonly ordinal: number
   readonly geometry: PageGeometry
 }
 
-export interface VerticalPageBox {
+export type VerticalPageBox = {
   readonly ordinal: number
   readonly top: number
   readonly height: number
@@ -494,7 +494,7 @@ export interface VerticalPageBox {
   readonly geometry: PageGeometry
 }
 
-export interface VerticalLayout {
+export type VerticalLayout = {
   readonly viewportWidth: number
   readonly padding: number
   readonly gap: number
@@ -528,7 +528,7 @@ export function layoutVertical(
   return { viewportWidth, padding, gap, rotation, items, totalHeight }
 }
 
-export interface VerticalWindow {
+export type VerticalWindow = {
   readonly visible: readonly number[]
   readonly mounted: readonly number[]
 }
@@ -553,34 +553,35 @@ export function verticalWindow(
   return { visible, mounted }
 }
 
-export interface VerticalAnchor {
+export type VerticalAnchor = {
   readonly ordinal: number
   readonly fraction: number
 }
 
 export function verticalAnchorAt(layout: VerticalLayout, scrollTop: number): VerticalAnchor {
-  if (!layout.items.length) return { ordinal: 0, fraction: 0 }
+  const first = layout.items[0]
+  if (!first) return { ordinal: 0, fraction: 0 }
   const y = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0)
-  const first = layout.items[0]!
   if (y <= first.top) return { ordinal: first.ordinal, fraction: 0 }
   for (const item of layout.items) {
     if (y >= item.top && y < item.top + item.height) {
       return { ordinal: item.ordinal, fraction: item.height > 0 ? Math.min(1, Math.max(0, (y - item.top) / item.height)) : 0 }
     }
   }
-  const last = layout.items.at(-1)!
+  const last = layout.items.at(-1) ?? first
   return { ordinal: last.ordinal, fraction: 1 }
 }
 
 export function verticalScrollTopForAnchor(layout: VerticalLayout, anchor: VerticalAnchor): number {
-  if (!layout.items.length) return 0
+  const [first] = layout.items
+  if (!first) return 0
   const ordinal = clampOrdinal(anchor.ordinal, layout.items.length)
-  const item = layout.items.find((candidate) => candidate.ordinal === ordinal) ?? layout.items[0]!
+  const item = layout.items.find((candidate) => candidate.ordinal === ordinal) ?? first
   const fraction = Math.min(1, Math.max(0, Number.isFinite(anchor.fraction) ? anchor.fraction : 0))
   return item.top + fraction * item.height
 }
 
-export interface VerticalSettled {
+export type VerticalSettled = {
   readonly visible: readonly number[]
   readonly range: ComicPageRange
   readonly furthestVisible: number
@@ -598,7 +599,7 @@ export function settledVerticalRange(layout: VerticalLayout, scrollTop: number, 
   const bottom = y + height
   const anchor = verticalAnchorAt(layout, y)
   if (!layout.items.length) return { visible: [], range: { start: 0, end: 0 }, furthestVisible: 0, anchor }
-  const scored: Array<{ ordinal: number; overlap: number; quota: number }> = []
+  const scored: { ordinal: number; overlap: number; quota: number }[] = []
   for (const item of layout.items) {
     const overlap = Math.min(item.top + item.height, bottom) - Math.max(item.top, y)
     if (overlap <= 0) continue
@@ -638,7 +639,7 @@ export type ComicKeyAction =
   | { readonly type: 'escape'; readonly target: 'jump' | 'controls' | 'reader' }
   | { readonly type: 'none' }
 
-export interface ComicKeyTargetLike {
+export type ComicKeyTargetLike = {
   readonly tagName?: string
   readonly type?: string
   readonly isContentEditable?: boolean
@@ -647,7 +648,7 @@ export interface ComicKeyTargetLike {
   getAttribute?: (name: string) => string | null
 }
 
-export interface ComicKeyEventLike {
+export type ComicKeyEventLike = {
   readonly key: string
   readonly ctrlKey?: boolean
   readonly metaKey?: boolean
@@ -656,7 +657,7 @@ export interface ComicKeyEventLike {
   readonly target?: unknown
 }
 
-export interface ComicKeyContext {
+export type ComicKeyContext = {
   readonly mode: ComicMode
   readonly direction: ReadingDirection
   readonly zoomed: boolean
@@ -747,7 +748,7 @@ export function resolveKey(event: ComicKeyEventLike, context: ComicKeyContext): 
   return { type: 'none' }
 }
 
-export interface ComicTapResult {
+export type ComicTapResult = {
   readonly action: 'toggleControls' | 'next' | 'prev' | 'none'
   readonly zone: 'left' | 'center' | 'right'
 }
@@ -770,7 +771,7 @@ export function resolveTap(input: {
   return { action: zone === nextZone ? 'next' : 'prev', zone }
 }
 
-export interface ComicSwipeResult {
+export type ComicSwipeResult = {
   readonly action: 'next' | 'prev' | 'none'
 }
 

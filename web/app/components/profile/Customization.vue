@@ -5,10 +5,25 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <section id="customization" class="flex flex-col gap-sm" data-testid="settings.customization">
-    <h2 class="eyebrow" data-testid="settings.customizationHeading">{{ t('settings.customizationHeading') }}</h2>
+  <section
+    id="customization"
+    class="flex flex-col gap-sm"
+    data-testid="settings.customization"
+  >
+    <h2
+      class="eyebrow"
+      data-testid="settings.customizationHeading"
+    >
+      {{ t('settings.customizationHeading') }}
+    </h2>
     <UiRowGroup>
-      <UiRow to="/profile/customization" icon="sun" :label="t('customization.title')" chevron data-testid="profile.customization" />
+      <UiRow
+        to="/profile/customization"
+        icon="sun"
+        :label="t('customization.title')"
+        chevron
+        data-testid="profile.customization"
+      />
     </UiRowGroup>
   </section>
 </template>

@@ -21,6 +21,11 @@ import { isChapterSegment } from '@/utils/notesRoute'
 import { summaryRows } from '@/utils/notesSummary'
 import { sameAuthorRun } from '@/utils/roomThread'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /** What the Notes page and a chapter draw (utils/notes.ts, utils/roomThread.ts): the veil, the quote shapes, the tombstones, the chapter rows. No database, no store. */
 
 const card = (id: string, name: string | null = id) => ({ id, name, photo: null })
@@ -73,7 +78,7 @@ describe('the veil in a chapter', () => {
       ctx(),
     )
     expect(a).toMatchObject({ visibility: 'public', effectiveVisibility: 'friends', moderated: false })
-    expect(b!.quote).toEqual({ kind: 'hidden' })
+    expect(need(b).quote).toEqual({ kind: 'hidden' })
     expect(c).toMatchObject({ kind: 'system', removed: true, moderated: true, body: '', reactions: [] })
   })
 
@@ -85,8 +90,8 @@ describe('the veil in a chapter', () => {
 
   it('keeps one run per author: two other members in a row are two runs', () => {
     const [a, b, c] = noteItems([bubble('1'), bubble('2', { senderId: 'jo', author: card('jo') }), bubble('3', { senderId: 'jo', author: card('jo') })], ctx())
-    expect(sameAuthorRun(a!, b!)).toBe(false)
-    expect(sameAuthorRun(b!, c!)).toBe(true)
+    expect(sameAuthorRun(need(a), need(b))).toBe(false)
+    expect(sameAuthorRun(need(b), need(c))).toBe(true)
   })
 })
 
@@ -104,13 +109,13 @@ describe('a quote', () => {
     expect(noteQuoteOf({ quote: quote({}), replyTo: '1' }, items, 'ada', words)).toEqual({ id: '1', mine: false, name: 'Ben', preview: 'First words' })
     expect(noteQuoteOf({ quote: quote({ author: card('ada') }), replyTo: '1' }, items, 'ada', words)).toMatchObject({ mine: true, name: 'You' })
     // The original is not in the chapter's loaded page: no jump.
-    expect(noteQuoteOf({ quote: quote({ id: 'far' }), replyTo: 'far' }, items, 'ada', words)!.id).toBeNull()
+    expect(need(noteQuoteOf({ quote: quote({ id: 'far' }), replyTo: 'far' }, items, 'ada', words)).id).toBeNull()
   })
 
   it('has none for a note that answers nothing, and finds a pending reply’s original among the items', () => {
     expect(noteQuoteOf({ quote: null, replyTo: null }, items, 'ada', words)).toBeNull()
     expect(noteQuoteOf({ quote: null, replyTo: '1' }, items, 'ada', words)).toMatchObject({ id: '1', name: 'Ben', preview: 'First words' })
-    expect(noteQuoteOf({ quote: null, replyTo: 'gone' }, items, 'ada', words)!.preview).toBe('A note you can’t see')
+    expect(need(noteQuoteOf({ quote: null, replyTo: 'gone' }, items, 'ada', words)).preview).toBe('A note you can’t see')
   })
 })
 

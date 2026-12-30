@@ -5,6 +5,11 @@ import type { ProgressDay } from '../../app/data/progressDays'
 import { addDays } from '../../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /** The database's UTC today: what `set_progress_day` measures `date_invalid` against. */
 export const utcToday = () => new Date().toISOString().slice(0, 10)
 
@@ -50,7 +55,7 @@ export async function bookDays(session: string, rows: [ago: number, start: numbe
 
 /** The read's rows as the repository returns them. */
 export async function daysOf(library: ReturnType<typeof createLibrary>, session: string): Promise<ProgressDay[]> {
-  return (await library.progressDays([session])).data![session]!
+  return defined(defined((await library.progressDays([session])).data)[session])
 }
 
 /** The read's value and the page count that counts, straight from the database. */
@@ -64,7 +69,7 @@ export async function stateOf(session: string): Promise<{ current: ProgressValue
     [session],
   )
   return {
-    current: row!.progress_page !== null ? { page: row!.progress_page } : row!.progress_percent !== null ? { percent: row!.progress_percent } : null,
-    pageCount: row!.count,
+    current: defined(row).progress_page !== null ? { page: defined(row).progress_page } : defined(row).progress_percent !== null ? { percent: defined(row).progress_percent } : null,
+    pageCount: defined(row).count,
   }
 }

@@ -136,7 +136,9 @@ describe('the Catalogue first, by title', () => {
     await importer.match([book], { onEdition: (_, edition) => found.push(edition) })
     expect(asked.workEditions).toBe(0)
     expect(asked.prime).toBe(0)
-    await importer.candidates(book, found[0]!)
+    const [edition] = found
+    if (!edition) throw new Error('no edition found')
+    await importer.candidates(book, edition)
     expect(asked.workEditions).toBe(1)
   })
 
@@ -267,7 +269,7 @@ describe('the Catalogue first, by ISBN', () => {
     const primed: string[][] = []
     lookups.search = { ...lookups.search, primeIsbns: async (rows) => void primed.push(rows.map((r) => r.isbn13)) }
     const importer = createBookImport({} as never, { lookups, probe: async () => null })
-    await importer.match([row({ isbn13: known, title: 'Bleak House' }), row({ key: 'goodreads:2', isbn13: unknown, title: 'Hard Times' })], { onEdition: () => {} })
+    await importer.match([row({ isbn13: known, title: 'Bleak House' }), row({ key: 'goodreads:2', isbn13: unknown, title: 'Hard Times' })], { onEdition: () => { /* noop */ } })
     expect(primed).toEqual([[unknown]])
   })
 
@@ -280,6 +282,6 @@ describe('the Catalogue first, by ISBN', () => {
     await importer.match([row({ isbn13: known })], { onEdition: (_, edition) => editions.push(edition) })
     expect(asked.prime).toBe(0)
     expect(external()).toBe(0)
-    expect(editions[0]!.catalogueOnly).toBe(true)
+    expect(editions[0]?.catalogueOnly).toBe(true)
   })
 })

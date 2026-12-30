@@ -30,9 +30,17 @@ async function submit() {
 
 <template>
   <AuthFrame screen="signUp">
-    <h1 class="eyebrow" data-testid="signUp.title">{{ t('signUp.title') }}</h1>
+    <h1
+      class="eyebrow"
+      data-testid="signUp.title"
+    >
+      {{ t('signUp.title') }}
+    </h1>
 
-    <form class="flex flex-col gap-md" @submit.prevent="submit">
+    <form
+      class="flex flex-col gap-md"
+      @submit.prevent="submit"
+    >
       <UiField
         id="sign-up-email"
         v-model="email"
@@ -66,18 +74,37 @@ async function submit() {
         data-testid="signUp.inviteCode"
       />
 
-      <UiButton type="submit" block :disabled="session.busy" data-testid="signUp.submit">
+      <UiButton
+        type="submit"
+        block
+        :disabled="session.busy"
+        data-testid="signUp.submit"
+      >
         {{ t('signUp.submit') }}
       </UiButton>
 
       <p class="text-center text-caption text-balance text-ink-faint">
-        <UiIcon name="lock" :size="16" class="mr-xs inline-block align-text-bottom" />
+        <UiIcon
+          name="lock"
+          :size="16"
+          class="mr-xs inline-block align-text-bottom"
+        />
         {{ t('signUp.intro') }}
       </p>
 
-      <i18n-t keypath="signUp.consent" tag="p" scope="global" class="text-center text-caption text-balance text-ink-faint" data-testid="signUp.consent">
+      <i18n-t
+        keypath="signUp.consent"
+        tag="p"
+        scope="global"
+        class="text-center text-caption text-balance text-ink-faint"
+        data-testid="signUp.consent"
+      >
         <template #privacy>
-          <NuxtLink to="/privacy" class="text-ink underline decoration-ink-ghost underline-offset-4" data-testid="signUp.privacy">{{ t('legal.privacyNotice') }}</NuxtLink>
+          <NuxtLink
+            to="/privacy"
+            class="text-ink underline decoration-ink-ghost underline-offset-4"
+            data-testid="signUp.privacy"
+          >{{ t('legal.privacyNotice') }}</NuxtLink>
         </template>
       </i18n-t>
     </form>

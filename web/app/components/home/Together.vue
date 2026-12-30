@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// "Reading together" on Home (docs/plans/buddy-read-shared.md W5): her active buddy reads, one raised row each, the Book's cover, its title, how many
-// readers and the Section she is in, and how many comments are new (a number, never words: part 5.5). A row opens the room. The invitations that wait
-// for her sit above them (the same rows as on Friends, `TogetherInvitations`, a lazy component drawn only while one waits). Nothing here when she has neither.
-//
-// Read when Home opens and every time it is back on screen (`my_buddy_reads()`, one query, through the small store stores/buddyInvites.ts: the list is the
-// header's lamp dot's too, so it asks once): no Realtime on Home and no chat layer either, the big store stays in the rooms, so the unread counts are as old
-// as the last time she came here or left a room (a room's own screen keeps its counts live). Offline, what was last read stays.
-//
-// Test ids: `home.together` (the card), `home.togetherCount`, `home.togetherRow`, `home.togetherRow.unread`; the invitations' own are `buddyInvites*`.
+// "Reading together" on Home (docs/plans/buddy-read-shared.md W5): active buddy reads as raised rows (cover, title, reader count, Section, unread comments as number not words, part 5.5); row opens room; waiting invitations sit above (TogetherInvitations, lazy).
+// Read on Home open and when back on screen (`my_buddy_reads()`, stores/buddyInvites.ts, shared with header lamp dot); no Realtime/chat here, unread counts as old as last visit/room unless in room; offline keeps last read.
+// Test ids: `home.together`, `home.togetherCount`, `home.togetherRow`, `home.togetherRow.unread`; invitations use `buddyInvites*`.
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
 import type { BuddyCard } from '~/data/buddyReads'
 import { homeReads, whereWords } from '~/utils/buddyEntry'
@@ -43,14 +37,39 @@ const where = (read: BuddyCard) => {
 
 <template>
   <UiReveal :show="show">
-    <section :aria-labelledby="headingId" data-testid="home.together" data-page-reveal-item>
+    <section
+      :aria-labelledby="headingId"
+      data-testid="home.together"
+      data-page-reveal-item
+    >
       <div class="flex h-(--size-touch) items-center justify-between">
-        <h2 :id="headingId" class="eyebrow">{{ t('together.card.title') }}</h2>
-        <span v-if="rows.length" class="eyebrow text-ink-faint" data-testid="home.togetherCount">{{ rows.length }}</span>
+        <h2
+          :id="headingId"
+          class="eyebrow"
+        >
+          {{ t('together.card.title') }}
+        </h2>
+        <span
+          v-if="rows.length"
+          class="eyebrow text-ink-faint"
+          data-testid="home.togetherCount"
+        >{{ rows.length }}</span>
       </div>
-      <LazyTogetherInvitations v-if="inviteSeen" v-model:copying="copying" bare :load="false" />
-      <ul v-if="rows.length" class="flex flex-col gap-ms" :class="invites.count && 'mt-ms'">
-        <li v-for="(read, index) in rows" :key="read.id">
+      <LazyTogetherInvitations
+        v-if="inviteSeen"
+        v-model:copying="copying"
+        bare
+        :load="false"
+      />
+      <ul
+        v-if="rows.length"
+        class="flex flex-col gap-ms"
+        :class="invites.count && 'mt-ms'"
+      >
+        <li
+          v-for="(read, index) in rows"
+          :key="read.id"
+        >
           <UiPressLink
             :to="roomPath(read.id)"
             class="flex items-center gap-ms rounded-lg bg-surface-raised p-ms shadow-raised edge-faint"
@@ -72,8 +91,16 @@ const where = (read: BuddyCard) => {
                 {{ readers(read) }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ where(read) }}
               </span>
             </span>
-            <TogetherUnreadBadge :count="read.unread" :label="t('together.entry.unread', { count: read.unread })" />
-            <UiIcon name="chevron" :size="15" bold class="shrink-0 text-ink-ghost" />
+            <TogetherUnreadBadge
+              :count="read.unread"
+              :label="t('together.entry.unread', { count: read.unread })"
+            />
+            <UiIcon
+              name="chevron"
+              :size="15"
+              bold
+              class="shrink-0 text-ink-ghost"
+            />
           </UiPressLink>
         </li>
       </ul>

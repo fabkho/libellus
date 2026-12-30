@@ -6,14 +6,9 @@ import { createFreshness } from '~/utils/fresh'
 import { shownFace, toggledFace, type LikeFace, type LikeOverride } from '~/utils/likes'
 
 /**
- * Likes (social v2a, contract §1.2 and §3): the hearts on other members' finished reads and, for her own
- * reads, who liked them. A tap shows its result at once and is sent; the database's answer (the count now)
- * replaces it, a refusal takes it back and the row says so (`failed`). Likes need the connection: offline
- * the heart stays faint and nothing is sent or queued. Home's "Your friends" lists her reads liked this
- * week (`recent`, read with the feed's refresh); the device keeps the last answer for an offline Home.
- * Signing out, or another member signing in, forgets everything; so does a member who leaves her friends
- * (`dropMember`: unfollow, block, remove as follower — the database deletes the likes between them, and nothing
- * of her stays in memory or on the device).
+ * Likes (social v2a, contract §1.2 and §3): the hearts on other members' finished reads and, for her own reads, who liked them. A tap shows its result at once and is sent; the database's answer (the count now) replaces it, a refusal takes it back and the row says so (`failed`).
+ * Likes need the connection: offline the heart stays faint and nothing is sent or queued. Home's "Your friends" lists her reads liked this week (`recent`, read with the feed's refresh); the device keeps the last answer for an offline Home.
+ * Signing out, or another member signing in, forgets everything; so does a member who leaves her friends (`dropMember`: unfollow, block, remove as follower — the database deletes the likes between them, and nothing of her stays in memory or on the device).
  */
 
 const DEVICE_KEY = `${LOCAL_DATA_PREFIX}likes`
@@ -66,7 +61,7 @@ export const useLikesStore = defineStore('likes', () => {
     if (member !== session.member?.id || (owner && owners[read] !== owner)) return false
     if (result.error) {
       // Taken back: the row says what it said before the tap.
-      delete overrides[read]
+      Reflect.deleteProperty(overrides, read)
       failed[read] = result.error !== 'offline'
       return false
     }
@@ -138,10 +133,10 @@ export const useLikesStore = defineStore('likes', () => {
   function dropMember(id: string) {
     for (const [read, owner] of Object.entries(owners)) {
       if (owner !== id) continue
-      delete overrides[read]
-      delete busy[read]
-      delete failed[read]
-      delete owners[read]
+      Reflect.deleteProperty(overrides, read)
+      Reflect.deleteProperty(busy, read)
+      Reflect.deleteProperty(failed, read)
+      Reflect.deleteProperty(owners, read)
     }
     if (!recent.value?.some((item) => item.likers.some((liker) => liker.id === id))) return
     recent.value = recent.value
@@ -156,7 +151,7 @@ export const useLikesStore = defineStore('likes', () => {
   }
 
   function reset() {
-    for (const map of [overrides, busy, failed, owners] as Record<string, unknown>[]) for (const key of Object.keys(map)) delete map[key]
+    for (const map of [overrides, busy, failed, owners] as Record<string, unknown>[]) for (const key of Object.keys(map)) Reflect.deleteProperty(map, key)
     recent.value = null
     loading = null
     freshness.invalidate()

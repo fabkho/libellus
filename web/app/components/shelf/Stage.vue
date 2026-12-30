@@ -1,24 +1,7 @@
 <script setup lang="ts">
-// Regal's 3D Stack (the layer's RegalBooksStage, #23) in BetterReads' night room.
-// The only component that touches Regal: always loaded through
-// `LazyShelfStage`, so it, Regal, three.js and TresJS are one chunk (`regal`,
-// regal.config.ts) that only the shelf's places ever fetch, and the service
-// worker never precaches. It brings Regal's fonts with it: their @font-face
-// rules are moved out of the app's entry stylesheet into this chunk's.
-//
-// `year` stacks only the Books finished that year, by date with a separator
-// per month (Regal's Stack view, which keeps it in the address too); without
-// one the whole Library, a separator per year. Regal's own copy and controls
-// are its own (the card over a picked Book); its colours and type are mapped
-// onto D's tokens (`regal-themed`, assets/css/regal-themed.css), so it wears the
-// room it stands in. It fills the box
-// it is put in (a positioned one).
-//
-// `rotate="turntable"` is written out (it is Regal's stage default): the row
-// (components/shelf/Row.vue) sets the same mode, so the vertical Stack turns a
-// picked Book exactly as the horizontal row does. The row's quick-flick turn-over
-// lives in Regal's row component only (fabkho/regal#follow-up); nothing here can
-// wire it into the stage without forking Regal.
+// Regal's 3D Stack (RegalBooksStage, #23) in the night room: the only component touching Regal, always via
+// LazyShelfStage so Regal, three.js, TresJS and Regal's fonts/tokens stay one lazy chunk (regal.config.ts).
+// `year` limits the stack by month (else per year); `rotate="turntable"`; quick-flick turn-over is Regal's row only (fabkho/regal).
 import '#build/nuxt-fonts-global.css'
 // BetterReads' look for Regal's tooltip and Book detail panel: the `regal-themed` class
 // (with `theme="auto"`), in a stylesheet of its own so it travels with the regal chunk.
@@ -82,20 +65,50 @@ defineExpose({
 </script>
 
 <template>
-  <RegalBooksStage class="shelf-stage regal-themed" theme="auto" :library="props.library ?? null" rotate="turntable">
+  <RegalBooksStage
+    class="shelf-stage regal-themed"
+    theme="auto"
+    :library="props.library ?? null"
+    rotate="turntable"
+  >
     <!-- Regal's panel takes D's tokens (regal-themed.css); two parts of it are D's own components, which no
          token can make: the meta line in the eyebrow's mono, and the actions as D's pills. Regal keeps the
          frame, the sheet and the Book's own controls (a drag, a click, Escape). Regal main, without these
          slots, ignores them and shows its own. -->
     <template #detail-meta="{ meta }">
-      <p class="eyebrow" data-testid="shelf.detailMeta">{{ meta.join(' · ') }}</p>
+      <p
+        class="eyebrow"
+        data-testid="shelf.detailMeta"
+      >
+        {{ meta.join(' · ') }}
+      </p>
     </template>
     <template #detail-actions="{ book, close, flip, face }">
-      <UiButton tone="secondary" size="sm" data-testid="shelf.flip" @click="flip">
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="shelf.flip"
+        @click="flip"
+      >
         {{ face === 'front' ? t('shelf.detail.showBack') : t('shelf.detail.showFront') }}
       </UiButton>
-      <UiButton tone="secondary" size="sm" data-testid="shelf.putBack" @click="close">{{ t('shelf.detail.putBack') }}</UiButton>
-      <UiButton tone="plain" size="sm" class="ml-auto" :to="goodreadsUrl(book)" target="_blank" rel="noopener" data-testid="shelf.goodreads">
+      <UiButton
+        tone="secondary"
+        size="sm"
+        data-testid="shelf.putBack"
+        @click="close"
+      >
+        {{ t('shelf.detail.putBack') }}
+      </UiButton>
+      <UiButton
+        tone="plain"
+        size="sm"
+        class="ml-auto"
+        :to="goodreadsUrl(book)"
+        target="_blank"
+        rel="noopener"
+        data-testid="shelf.goodreads"
+      >
         {{ t('shelf.detail.goodreads') }}
       </UiButton>
     </template>

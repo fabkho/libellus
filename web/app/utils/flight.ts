@@ -8,7 +8,7 @@
 import { timeAt } from '#layers/ui/app/utils/motion'
 
 /** An element's box on screen, in CSS pixels from the viewport's top left. */
-export interface Box {
+export type Box = {
   left: number
   top: number
   width: number
@@ -67,7 +67,7 @@ export function onScreen(box: Box, viewport: { width: number; height: number }):
  */
 export type Towards = 'book' | 'list'
 
-export interface Channels {
+export type Channels = {
   cover: number
   book: number
   list: number

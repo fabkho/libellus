@@ -1,18 +1,9 @@
 /**
- * Whether writes can reach the database: one value for the whole app. Every
- * action that writes is disabled and labelled "Offline" while it is false
- * (issue #15), search answers from the member's own Library, and the Library
- * shows what this device last saw instead of asking. Two things make it false:
- *
- *   - the browser says there is no network at all (`navigator.onLine` and its
- *     `online` / `offline` events);
- *   - a connection that answers nothing (issue #105): a write timed out or failed
- *     with a network error (`reportNoAnswer`, from the client's fetch,
- *     data/network.ts). The write is not lost — it waits in the outbox — and the
- *     device counts as offline for writes until the backend answers again: a
- *     reachability probe (`registerProbe`) asks after a pause that doubles with
- *     every write that got no answer, and a write that is answered
- *     (`reportAnswer`) ends it at once.
+ * Whether writes can reach the database: one value for the whole app. False disables every write
+ * ("Offline", issue #15), search answers from the member's own Library, and the Library shows the
+ * last local copy. Causes: browser offline (`navigator.onLine` + events); or a connection that
+ * answers nothing (#105: write timed out/network error, `reportNoAnswer`, data/network.ts) — write
+ * waits in outbox; writes stay offline until `registerProbe` (pause doubles) / `reportAnswer` see backend.
  */
 const browserOnline = ref(true)
 const answers = ref(true)

@@ -14,42 +14,17 @@ import { addVitePlugin, defineNuxtModule } from 'nuxt/kit'
  * `ShelfRow` resolve to app/regal/Absent.vue, the warm-up to app/regal/preload.ts) and nobody has a shelf
  * (`appConfig.regal` is false, stores/shelf.ts).
  *
- * With the flag, where from, like the portfolio: a local checkout when
- * REGAL_LAYER is set (`REGAL_LAYER=/path/to/regal`), otherwise the default
- * branch of the private repo fabkho/regal, downloaded with the token in
- * GIGET_AUTH (a GitHub token that can read it; the Cloudflare Pages build and
- * CI have it). Missing both, `nuxt dev` and `nuxt generate` stop with a message
- * saying so; only `nuxt prepare` (the postinstall) goes on without it, so an
- * install works anywhere. The owner's published library file
- * (NUXT_PUBLIC_REGAL_LIBRARY_SRC, the one his portfolio shows) is optional:
- * with it his shelf is that file; without it his shelf is built on the device
- * like everyone's.
+ * With the flag, where from: a local checkout when `REGAL_LAYER` is set, otherwise the default branch of
+ * private fabkho/regal downloaded with `GIGET_AUTH` (a GitHub token that can read it; Cloudflare Pages and
+ * CI have it). Missing both, `nuxt dev`/`generate` stop with a message; only `nuxt prepare` (postinstall)
+ * goes on, so an install works anywhere. Optional `NUXT_PUBLIC_REGAL_LIBRARY_SRC` is the owner's published
+ * library file; without it his shelf is built on the device like everyone's.
  *
- * What the layer brings, and where it goes:
- * - Its components (`RegalBooksStage`, `RegalBooksRow`, `RegalBooksReel`) and composables,
- *   auto-imported. Only `components/shelf/Stage.vue` and `Row.vue` and
- *   `components/friends/BothReadReel.vue` use them, and only through an async import
- *   (`LazyShelfStage`, `LazyShelfRow`, `LazyFriendsBothReadReel`), so
- *   they, three.js and TresJS end up in chunks (nuxt.config.ts, codeSplitting)
- *   that the entry never imports: `regal-reel` (the reel, its still, three.js,
- *   TresJS and what they draw with: all that a friend's "You both read"
- *   fetches) and `regal` (what only the shelf's Stack, Row and Bookcase use,
- *   `isRegalShelfModule`), plus the small `regal-preload` (the reel's first-frame
- *   maths and cover cache) and `regal-face` (`bookFaces.ts`/`palette.ts`/`ean13.ts`,
- *   the flat back face: the book page's hero flip imports it lazily on first flip,
- *   never on page mount). The build fails if the entry ever imports any of them (below).
- *   The warm-up (composables/useShelfPreload.ts: the owner's screens on idle,
- *   anyone's shelf card when it mounts) reaches Regal's `preloadRegal` only by
- *   a dynamic `import('#layers/regal/…')`, so it too lands in that chunk.
- * - Its fonts (IBM Plex Mono, Patua One, Antonio): @nuxt/fonts registers them
- *   globally, in the entry stylesheet. Moved out of it: the shelf's stage and
- *   row import that stylesheet themselves, so the @font-face rules arrive with the
- *   regal chunk, and their files (`/_fonts/`) are fetched when the Spines are
- *   drawn.
- * - Its `public/models/` (the Bookcase, which the Stack-only stage never
- *   loads): left out of the output.
- * - No pages, server routes or global CSS: Regal's own layer module keeps them
- *   to Regal's site.
+ * What the layer brings and where it goes: components/composables (`RegalBooksStage`, `RegalBooksRow`,
+ * `RegalBooksReel`) only through async imports (Stage/Row/BothReadReel) so they, three.js and TresJS stay in
+ * lazy chunks (`regal-reel`, `regal`, plus `regal-preload`/`regal-face`); build fails if the entry imports
+ * any. Its fonts (IBM Plex Mono, Patua One, Antonio) move from the entry stylesheet to the stage/row chunk;
+ * `public/models/` is left out; no pages, server routes or global CSS (Regal's layer keeps those).
  */
 
 /** Whether this build has Regal: LIBELLUS_REGAL=1 (or `true`). */
@@ -151,7 +126,7 @@ const PRELOAD_FILES = [
 ]
 export function isRegalPreloadModule(id: string): boolean {
   if (!REGAL_ENABLED || regalDir === null) return false
-  const path = id.split('?')[0]!
+  const path = id.split('?')[0] ?? ''
   return path.startsWith(regalDir) && PRELOAD_FILES.includes(path.slice(regalDir.length))
 }
 
@@ -167,7 +142,7 @@ export function isRegalShelfModule(id: string): boolean {
 const FACE_FILES = ['app/utils/covers/bookFaces.ts', 'app/utils/covers/palette.ts', 'app/utils/covers/ean13.ts']
 export function isRegalFaceModule(id: string): boolean {
   if (!REGAL_ENABLED || regalDir === null) return false
-  const path = id.split('?')[0]!
+  const path = id.split('?')[0] ?? ''
   return path.startsWith(regalDir) && FACE_FILES.includes(path.slice(regalDir.length))
 }
 
@@ -244,10 +219,9 @@ export const regalContainment = defineNuxtModule({
     })
       regalDir = layer ? layer.cwd.replace(/\/?$/, '/') : null
 
-    // Without Regal, what reaches for it would import what isn't there: the components that
-    // draw it (Regal's components and composables, the fonts' stylesheet) resolve to an empty
-    // stand-in, and the owner's warm-up (composables/useShelfPreload.ts, `#layers/regal/…`) to one
-    // that does nothing. Nobody reaches either then anyway (appConfig.regal, stores/shelf.ts).
+    // Without Regal, what reaches for it would import what isn't there: the drawing components and font
+    // stylesheet resolve to an empty stand-in, and the owner's warm-up (useShelfPreload.ts) to a no-op.
+    // Nobody reaches either then (appConfig.regal, stores/shelf.ts).
     if (!REGAL_ENABLED) {
       const absent = join(nuxt.options.srcDir, 'regal', 'Absent.vue')
       const noPreload = join(nuxt.options.srcDir, 'regal', 'preload.ts')

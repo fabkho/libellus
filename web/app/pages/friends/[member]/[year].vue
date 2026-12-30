@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// A member's year in review (social v1, U4; docs/proposals/social-v1.md D 22): her year as the Profile's own
-// year page shows yours, from her record: the year large under "<name> · Year in review", the four figures,
-// the months as rows of covers, the favourite, the ratings, the records, the authors and the years either
-// side. Never her reading days or a progress. Lit by the year's favourite cover. Back to her profile.
-// Opened from her profile (a year's column, "<year> in review", a year's card) or from an address: then her
-// profile is read first (stores/memberProfile.ts), as it is for the profile itself.
+// A member's year in review (social v1, U4; docs/proposals/social-v1.md D 22): her year from her record, as the
+// Profile's year page shows yours: year under "<name> · Year in review", four figures, months as rows of covers, the
+// favourite, ratings, records, authors and adjacent years. Never her reading days or a progress; lit by favourite cover. Opened from her profile or an address: profile read first (stores/memberProfile.ts).
 import { figuresOf, readsInMonth, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
 import { figuresWithRatings, memberBlocks } from '~/utils/memberProfile'
@@ -103,62 +100,180 @@ function back() {
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="memberYear">
+  <div
+    class="relative min-h-dvh"
+    data-testid="memberYear"
+  >
     <UiAmbient :colors="figures.favourite?.book.coverColors ?? null" />
-    <UiTopBar :back-label="t('member.back')" back-testid="memberYear.back" @back="back" />
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="memberYear.back"
+      @back="back"
+    />
 
-    <FriendsNote v-if="missing" heading :title="t('follow.missingTitle')" data-testid="memberYear.missing" />
+    <FriendsNote
+      v-if="missing"
+      heading
+      :title="t('follow.missingTitle')"
+      data-testid="memberYear.missing"
+    />
 
     <!-- Her profile came, her figures did not (offline, or it failed): not a dead link. -->
-    <FriendsNote v-else-if="view.recordError && !record" heading :text="view.recordError === 'offline' ? t('member.offline') : t('member.loadError')" data-testid="memberYear.recordError">
-      <UiButton v-if="view.recordError !== 'offline'" tone="secondary" size="md" data-testid="memberYear.retry" @click="members.load(id, year)">{{ t('member.retry') }}</UiButton>
+    <FriendsNote
+      v-else-if="view.recordError && !record"
+      heading
+      :text="view.recordError === 'offline' ? t('member.offline') : t('member.loadError')"
+      data-testid="memberYear.recordError"
+    >
+      <UiButton
+        v-if="view.recordError !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="memberYear.retry"
+        @click="members.load(id, year)"
+      >
+        {{ t('member.retry') }}
+      </UiButton>
     </FriendsNote>
 
-    <FriendsNote v-else-if="view.error && !view.loaded" heading :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')" data-testid="memberYear.loadError">
-      <UiButton v-if="view.error !== 'offline'" tone="secondary" size="md" data-testid="memberYear.retry" @click="members.load(id, year)">{{ t('member.retry') }}</UiButton>
+    <FriendsNote
+      v-else-if="view.error && !view.loaded"
+      heading
+      :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')"
+      data-testid="memberYear.loadError"
+    >
+      <UiButton
+        v-if="view.error !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="memberYear.retry"
+        @click="members.load(id, year)"
+      >
+        {{ t('member.retry') }}
+      </UiButton>
     </FriendsNote>
 
     <template v-else>
       <section class="relative flex flex-col items-center px-xl pt-md text-center">
         <!-- The h1 carries her name too (hidden), so the page is named in full; the drawn eyebrow is not read twice. -->
-        <p class="eyebrow" aria-hidden="true" data-testid="memberYear.eyebrow">{{ view.loaded ? t('member.yearEyebrow', { name }) : '' }}</p>
-        <h1 class="year mt-sm tabular-nums" data-testid="memberYear.title"><span v-if="view.loaded" class="sr-only">{{ t('member.yearEyebrow', { name }) }}, </span>{{ year }}</h1>
+        <p
+          class="eyebrow"
+          aria-hidden="true"
+          data-testid="memberYear.eyebrow"
+        >
+          {{ view.loaded ? t('member.yearEyebrow', { name }) : '' }}
+        </p>
+        <h1
+          class="year mt-sm tabular-nums"
+          data-testid="memberYear.title"
+        >
+          <span
+            v-if="view.loaded"
+            class="sr-only"
+          >{{ t('member.yearEyebrow', { name }) }}, </span>{{ year }}
+        </h1>
       </section>
 
       <UiReveal :show="loading || hasYear">
         <!-- No gaps between the blocks: each carries the space before it inside its room, so a block that closes takes its space along. -->
-        <div class="relative flex flex-col px-screen pt-lg" :aria-busy="loading || undefined">
-          <ProfileFigures :figures="loading ? null : figures" @pages-missing="pickPagesMissing" @unrated="pickUnrated" />
+        <div
+          class="relative flex flex-col px-screen pt-lg"
+          :aria-busy="loading || undefined"
+        >
+          <ProfileFigures
+            :figures="loading ? null : figures"
+            @pages-missing="pickPagesMissing"
+            @unrated="pickUnrated"
+          />
 
           <!-- Directly under the figures' grid, above the months, as on her profile. -->
-          <FriendsBothRead class="pt-xl" :items="bothRead" :name="name" />
+          <FriendsBothRead
+            class="pt-xl"
+            :items="bothRead"
+            :name="name"
+          />
 
-          <ProfileMonthBooks class="pt-xl" foreign :months="months" :loading="loading" :gone-by="monthsGoneBy" />
+          <ProfileMonthBooks
+            class="pt-xl"
+            foreign
+            :months="months"
+            :loading="loading"
+            :gone-by="monthsGoneBy"
+          />
 
           <UiReveal :show="loading || figures.favourites.length > 0">
-            <div class="pt-xl" :class="{ arrive: arriving }">
-              <ProfileFavourite foreign :name="view.profile?.member.name?.trim() || undefined" testid="memberYear.favourite" :reads="loading ? null : figures.favourites" />
+            <div
+              class="pt-xl"
+              :class="{ arrive: arriving }"
+            >
+              <ProfileFavourite
+                foreign
+                :name="view.profile?.member.name?.trim() || undefined"
+                testid="memberYear.favourite"
+                :reads="loading ? null : figures.favourites"
+              />
             </div>
           </UiReveal>
 
           <UiReveal :show="!!blocks?.ratings && (loading || figures.rated > 0)">
-            <ProfileRatings class="pt-xl" :figures="loading ? null : figures" @pick="pickStars" @unrated="pickUnrated" />
+            <ProfileRatings
+              class="pt-xl"
+              :figures="loading ? null : figures"
+              @pick="pickStars"
+              @unrated="pickUnrated"
+            />
           </UiReveal>
           <UiReveal :show="loading || hasRecords">
-            <ProfileRecords class="pt-xl" foreign :figures="loading ? null : figures" />
+            <ProfileRecords
+              class="pt-xl"
+              foreign
+              :figures="loading ? null : figures"
+            />
           </UiReveal>
           <UiReveal :show="loading || figures.authors.length > 0">
-            <ProfileAuthors class="pt-xl" foreign :name="view.profile?.member.name?.trim() || undefined" :figures="loading ? null : figures" :limit="3" @pick="pickAuthor" />
+            <ProfileAuthors
+              class="pt-xl"
+              foreign
+              :name="view.profile?.member.name?.trim() || undefined"
+              :figures="loading ? null : figures"
+              :limit="3"
+              @pick="pickAuthor"
+            />
           </UiReveal>
 
           <div class="pt-xl">
-            <nav class="flex min-h-(--size-button-sm) items-center justify-between" :aria-label="t('profile.year.other')">
-              <UiButton v-if="before" tone="plain" size="sm" class="-ml-sm" :to="{ path: `/friends/${id}/${before}`, replace: true }" :aria-label="t('profile.year.beforeLabel', { year: before })" data-testid="memberYear.before">
-                <UiIcon name="back" :size="15" />{{ t('profile.year.before', { year: before }) }}
+            <nav
+              class="flex min-h-(--size-button-sm) items-center justify-between"
+              :aria-label="t('profile.year.other')"
+            >
+              <UiButton
+                v-if="before"
+                tone="plain"
+                size="sm"
+                class="-ml-sm"
+                :to="{ path: `/friends/${id}/${before}`, replace: true }"
+                :aria-label="t('profile.year.beforeLabel', { year: before })"
+                data-testid="memberYear.before"
+              >
+                <UiIcon
+                  name="back"
+                  :size="15"
+                />{{ t('profile.year.before', { year: before }) }}
               </UiButton>
               <span v-else />
-              <UiButton v-if="after" tone="plain" size="sm" class="-mr-sm" :to="{ path: `/friends/${id}/${after}`, replace: true }" :aria-label="t('profile.year.afterLabel', { year: after })" data-testid="memberYear.after">
-                {{ t('profile.year.after', { year: after }) }}<UiIcon name="chevron" :size="15" />
+              <UiButton
+                v-if="after"
+                tone="plain"
+                size="sm"
+                class="-mr-sm"
+                :to="{ path: `/friends/${id}/${after}`, replace: true }"
+                :aria-label="t('profile.year.afterLabel', { year: after })"
+                data-testid="memberYear.after"
+              >
+                {{ t('profile.year.after', { year: after }) }}<UiIcon
+                  name="chevron"
+                  :size="15"
+                />
               </UiButton>
             </nav>
           </div>
@@ -166,7 +281,13 @@ function back() {
       </UiReveal>
     </template>
 
-    <ProfileReadsSheet v-model:open="sheetOpen" foreign :restore="restore" :title="sheetTitle" :reads="sheetReads" />
+    <ProfileReadsSheet
+      v-model:open="sheetOpen"
+      foreign
+      :restore="restore"
+      :title="sheetTitle"
+      :reads="sheetReads"
+    />
   </div>
 </template>
 

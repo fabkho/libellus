@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { friendMemberShelfBookSheet, ownMemberShelfBookSheet, publishedMemberShelfBookSheet, type MemberShelfBookSheet } from '../app/data/memberShelf'
 import { forgetPreviews, previewOf } from '../app/utils/bookPreview'
 import {
@@ -12,6 +13,11 @@ import {
   type ShelfRowSelection,
   type ShelfRowSelectionMeasure,
 } from '../app/utils/shelfRowBridge'
+
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
 
 /**
  * R2 bridge (row selection/measure/hold/release → owner-gated Book sheet):
@@ -80,7 +86,7 @@ function makeSelection(
 }
 
 function makeHost(over: { canOpen?: boolean; result?: string; reject?: boolean; throws?: boolean } = {}) {
-  const opens: Array<{ to: string; context: ShelfRowBookHostContext }> = []
+  const opens: { to: string; context: ShelfRowBookHostContext }[] = []
   const canOpen = vi.fn((_to: string) => over.canOpen ?? true)
   const openBook = vi.fn((to: string, context: ShelfRowBookHostContext): Promise<unknown> => {
     opens.push({ to, context })
@@ -108,12 +114,12 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     expect(mock.calls.slice(0, 2)).toEqual(['measure', 'hold'])
     expect(mock.calls).toContain('invalidate-subscribe')
     expect(opens).toHaveLength(1)
-    expect(opens[0]!.to).toBe(`/book/${BOOK_A}`)
-    expect(opens[0]!.context.origin).toBe('member-row')
-    expect(opens[0]!.context.trigger).toBeNull()
+    expect(defined(opens[0]).to).toBe(`/book/${BOOK_A}`)
+    expect(defined(opens[0]).context.origin).toBe('member-row')
+    expect(defined(opens[0]).context.trigger).toBeNull()
     const handle = bridge.held()
     expect(handle).not.toBeNull()
-    expect(handle!).toMatchObject({
+    expect(defined(handle)).toMatchObject({
       kind: 'shelf-row',
       bookId: BOOK_A,
       origin: 'member-row',
@@ -122,8 +128,8 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       activation: 'canvas',
       initial: mock.snapshot,
     })
-    expect(opens[0]!.context.shelf).toBe(handle)
-    expect(handle!.measure()).toBe(mock.snapshot)
+    expect(defined(opens[0]).context.shelf).toBe(handle)
+    expect(defined(handle).measure()).toBe(mock.snapshot)
     expect(mock.calls.filter((call) => call === 'measure')).toHaveLength(2)
     await flush()
     expect(bridge.held()).toBe(handle)
@@ -149,7 +155,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       [sheetOf(BOOK_A), 'unknown-id'],
       [{ origin: 'profile-row', provenance: 'own', targets: { [BOOK_A]: '/book/not-a-valid-key' } } as MemberShelfBookSheet, BOOK_A],
       [{ origin: 'profile-row', provenance: 'own', targets: { [BOOK_A]: '/author/nope' } } as MemberShelfBookSheet, BOOK_A],
-    ] as Array<[MemberShelfBookSheet | null | undefined, string]>) {
+    ] as [MemberShelfBookSheet | null | undefined, string][]) {
       const bridge = createShelfRowBridge({ sheet: () => sheet, controller })
       const mock = makeSelection(id)
       expect(bridge.selection(mock.selection), `${id} in ${sheet?.provenance ?? 'no sheet'}`).toBe(false)
@@ -172,7 +178,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const ownHost = makeHost()
     const ownBridge = createShelfRowBridge({ sheet: () => ownSheet, controller: () => ownHost.host })
     expect(ownBridge.selection(makeSelection(BOOK_A).selection)).toBe(true)
-    expect(ownHost.opens[0]!.context.origin).toBe('profile-row')
+    expect(defined(ownHost.opens[0]).context.origin).toBe('profile-row')
     ownBridge.release()
   })
 
@@ -191,7 +197,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       identity: BOOK_A,
     })
     // The preview is seeded from the verified row's own book only, before the host opens the sheet.
-    expect(opens[0]!.context.shelf).toBe(bridge.held())
+    expect(defined(opens[0]).context.shelf).toBe(bridge.held())
     bridge.release()
     expect(previewOf(BOOK_A)).not.toBeNull()
 
@@ -228,7 +234,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const mock = makeSelection(BOOK_A, { hold: false })
     expect(bridge.selection(mock.selection)).toBe(true)
     expect(mock.calls).toEqual(['measure', 'hold'])
-    expect(opens[0]!.context.shelf).toBeUndefined()
+    expect(defined(opens[0]).context.shelf).toBeUndefined()
     expect(bridge.held()).toBeNull()
     await flush()
     expect(mock.calls.filter((call) => call === 'release')).toHaveLength(0)
@@ -275,10 +281,10 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
     const sheet = sheetOf(BOOK_A)
     const bridge = createShelfRowBridge({ sheet: () => sheet, controller: () => host })
     expect(bridge.selection(makeSelection(BOOK_A, { origin: 'accessible-list', trigger: 'keyboard', event }).selection)).toBe(true)
-    expect(opens[0]!.context.trigger).toBe(button)
+    expect(defined(opens[0]).context.trigger).toBe(button)
     bridge.release()
     expect(bridge.selection(makeSelection(BOOK_A, { origin: 'canvas', trigger: 'pointer', event }).selection)).toBe(true)
-    expect(opens[1]!.context.trigger).toBeNull()
+    expect(defined(opens[1]).context.trigger).toBeNull()
     bridge.release()
     // Friend manual/unverified targets are absent from the map, so their activation stays legacy.
     const friend = friendMemberShelfBookSheet([
@@ -315,12 +321,12 @@ describe('R2 row wiring, fallback and no-Three common chunks', () => {
 
   it('Row.vue offers a labelled, authorized 2D fallback only for opted-in rows (no-WebGL/error/context-lost)', () => {
     const row = read('components/shelf/Row.vue')
-    expect(row).toMatch(/<template v-if="props\.bookSheet" #fallback="\{ books, reason \}">/)
+    expect(squash(row)).toMatch(/<template v-if="props\.bookSheet" #fallback="\{ books, reason \}">/)
     expect(row).toContain('role="list"')
     expect(row).toContain(':aria-label="props.label || undefined"')
     expect(row).toContain(':data-reason="reason"')
     expect(row).toContain('data-testid="shelfRow.fallback"')
-    expect(row).toContain('<BookLink v-if="fallbackHref(fallbackBook.id)"')
+    expect(squash(row)).toContain(squash('<BookLink v-if="fallbackHref(fallbackBook.id)"'))
     expect(row).toContain(':origin="props.bookSheet.origin"')
     expect(row).toContain(':flight="false"')
     expect(row).toContain('data-testid="shelfRow.fallbackBook"')

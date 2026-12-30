@@ -1,19 +1,7 @@
 /**
- * The Regal library file, version 2: its types and its validator, vendored from
- * Regal (fabkho/regal, `shared/types/libraryFile.ts` and
- * `shared/library/libraryFile.ts` at commit e1842aa9445481f2572d438e94491c3e21a6ae40,
- * "Merge pull request #44: Regal assets", plus `assets.color` from fabkho/regal#82
- * (flat faces)). The format is Regal's
- * (docs/library-file.md there); BetterReads only produces it (`regal.ts`).
+ * The Regal library file, version 2: types and validator vendored from Regal (fabkho/regal, `shared/types/libraryFile.ts` and `shared/library/libraryFile.ts` at commit e1842aa9445481f2572d438e94491c3e21a6ae40, "Merge pull request #44: Regal assets", plus `assets.color` from fabkho/regal#82 (flat faces)). The format is Regal's (docs/library-file.md there); BetterReads only produces it (`regal.ts`).
  *
- * A port, not an import: BetterReads' CI has no Regal checkout. Only the parts a
- * producer needs are here (the types, `validateLibraryFile`, `parseLibraryFile`,
- * `formatLibraryFileErrors`); Regal's mapping onto its own Book is left out.
- * The checks and their messages are Regal's, line for line, so Regal's
- * fixtures give the same results (tests/regal-library-file.test.ts, which
- * also runs Regal's own validator when `REGAL_DIR` points at a checkout).
- * When Regal changes the format, port the change and name the new commit.
- *
+ * A port, not an import: BetterReads' CI has no Regal checkout. Only producer parts are here (types, `validateLibraryFile`, `parseLibraryFile`, `formatLibraryFileErrors`); Regal's mapping onto its own Book is left out. Checks and messages are Regal's line for line, so Regal's fixtures give the same results (tests/regal-library-file.test.ts also runs Regal's validator when `REGAL_DIR` is set). When Regal changes the format, port the change and name the new commit. Framework-free and dependency-free.
  * Framework-free and dependency-free.
  */
 
@@ -333,10 +321,11 @@ export function validateLibraryFile(data: unknown): LibraryFileResult {
     return { ok: false, errors: [{ path: 'version', reason }] }
   }
 
+  const generatedDate = typeof data.generatedAt === 'string' ? DATE_TIME.exec(data.generatedAt)?.[1] ?? null : null
   if (
     typeof data.generatedAt !== 'string' ||
-    !DATE_TIME.test(data.generatedAt) ||
-    !isCalendarDate(DATE_TIME.exec(data.generatedAt)![1]!)
+    !generatedDate ||
+    !isCalendarDate(generatedDate)
   ) {
     check.fail(
       'generatedAt',

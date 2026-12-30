@@ -4,12 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The app's own components, composables and utils keep winning over the shared UI base's of the same name
- * (ui.config.ts; the base's README, "Duplicate resolution"). Nuxt
- * decides, and it has got this wrong before (a layer's composable beat the project's in 4.4.0 and 4.4.2,
- * nuxt/nuxt#34838), so what it resolved is read back from the files it writes
- * (`.nuxt/imports.d.ts`, `.nuxt/components.d.ts`) after `nuxt prepare` (the `postinstall` step; with the same `UI_LAYER` as the run, if one is set). Skipped
- * only while the files hold no trace of the base (a `.nuxt` made before it was extended).
+ * App's own components, composables and utils keep winning over shared UI base's same name (ui.config.ts;
+ * base README "Duplicate resolution"). Nuxt decides and has got this wrong before (layer composable beat
+ * project's in 4.4.0/4.4.2, nuxt/nuxt#34838), so what it resolved is read back from `.nuxt/imports.d.ts`
+ * and `.nuxt/components.d.ts` after `nuxt prepare` (`postinstall`; same `UI_LAYER` as run if set).
+ * Skipped only while files hold no trace of base (`.nuxt` made before layer was extended).
  */
 
 const web = fileURLToPath(new URL('..', import.meta.url))
@@ -27,8 +26,8 @@ const exported = (dirs: string[]) => {
   const names = new Set<string>()
   for (const file of dirs.flatMap((dir) => files(dir, /\.ts$/))) {
     const source = readFileSync(file, 'utf8')
-    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(match[1]!)
-    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of match[1]!.split(',')) names.add(name.trim().split(/\s+as\s+/).pop()!)
+    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(must(match[1]))
+    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of must(match[1]).split(',')) names.add(must(name.trim().split(/\s+as\s+/).pop()))
   }
   return names
 }
@@ -51,7 +50,7 @@ describe('the shared UI base does not take over what the app has', () => {
 
   it('keeps every Ui* component the app has pointing at the app', (ctx) => {
     if (!prepared()) return ctx.skip()
-    const own = files(join(web, 'app/components/ui'), /\.vue$/).map((file) => `Ui${file.split('/').pop()!.replace('.vue', '')}`)
+    const own = files(join(web, 'app/components/ui'), /\.vue$/).map((file) => `Ui${must(file.split('/').pop()).replace('.vue', '')}`)
     const lines = readFileSync(components, 'utf8').split('\n')
     expect(own.length).toBeGreaterThan(0)
     for (const name of own) {
@@ -61,3 +60,8 @@ describe('the shared UI base does not take over what the app has', () => {
     }
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

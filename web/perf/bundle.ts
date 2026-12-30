@@ -32,8 +32,8 @@ const kb = (n: number) => (n / 1024).toFixed(1).padStart(7)
 const sum = (paths: string[]) => paths.reduce((a, p) => ({ raw: a.raw + size(p).raw, gzip: a.gzip + size(p).gzip, br: a.br + size(p).br }), { raw: 0, gzip: 0, br: 0 })
 
 const html = readFileSync(join(root, 'index.html'), 'utf8')
-const refs = (rel: string) => [...html.matchAll(new RegExp(`<link[^>]*rel="${rel}"[^>]*href="([^"]+)"`, 'g'))].map((m) => m[1]!.replace(/^\//, ''))
-const entryScript = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]!.replace(/^\//, ''))
+const refs = (rel: string) => [...html.matchAll(new RegExp(`<link[^>]*rel="${rel}"[^>]*href="([^"]+)"`, 'g'))].map((m) => (m[1] ?? '').replace(/^\//, ''))
+const entryScript = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => (m[1] ?? '').replace(/^\//, ''))
 const entryCss = refs('stylesheet')
 const preload = refs('modulepreload')
 const prefetch = refs('prefetch')
@@ -78,10 +78,10 @@ const kind = (p: string) => (/\.html$/.test(p) ? 'html' : /\.js$/.test(p) ? 'js'
 const byKind: Record<string, { n: number; raw: number; br: number }> = {}
 for (const file of precache) {
   const k = kind(file.path)
-  byKind[k] ??= { n: 0, raw: 0, br: 0 }
-  byKind[k]!.n++
-  byKind[k]!.raw += file.raw
-  byKind[k]!.br += /\.(png|ico|woff2)$/.test(file.path) ? file.raw : file.br
+  const kindEntry = (byKind[k] ??= { n: 0, raw: 0, br: 0 })
+  kindEntry.n++
+  kindEntry.raw += file.raw
+  kindEntry.br += /\.(png|ico|woff2)$/.test(file.path) ? file.raw : file.br
 }
 const precacheTotal = sum(precache.map((file) => file.path))
 

@@ -2,13 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The tab bar stands still through the Profile's transition (docs/MOTION.md, Push to the Profile):
- * `view-transition-name: tab-bar` while one runs, the new snapshot alone and at once. That snapshot is
- * a bitmap of the element's border box, and Chromium paints a `backdrop-filter` into it as that whole
- * box — the blurred page behind, square in the four corners the capsule's own radius leaves empty —
- * where WebKit paints none into it. So the group (the only one of the four pseudo-elements that clips
- * what is under the capsule: the snapshots clip neither, measured on Chrome) carries the capsule's
- * shape, from its own radius token, and a taller bar or another radius follows it.
+ * The tab bar stands still through the Profile's transition (docs/MOTION.md, Push to the Profile): `view-transition-name: tab-bar` while one runs, the new snapshot alone and at once. That snapshot is a bitmap of the element's border box, and Chromium paints a `backdrop-filter` into it as that whole box — the blurred page behind, square in the four corners the capsule's own radius leaves empty — where WebKit paints none into it.
+ * So the group (the only one of the four pseudo-elements that clips what is under the capsule: the snapshots clip neither, measured on Chrome) carries the capsule's shape, from its own radius token, and a taller bar or another radius follows it.
  */
 const css = readFileSync(new URL('../app/assets/css/main.css', import.meta.url), 'utf8')
 const tokens = readFileSync(new URL('../app/assets/css/tokens.generated.css', import.meta.url), 'utf8')

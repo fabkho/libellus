@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The book page's Collections (D's book detail): the Collections the Book is
-// on as chips (each opens its Collection), then "Add to collection", which
-// opens the picker. A long name is cut to the chip with an ellipsis (the full
-// name is its `title`). Shown for every Book, also one not in the Library yet:
-// putting it on a Collection adds it to Want to read. Owns its sheet, so the
-// book page only places this row.
+// The book page's Collections: the Book's Collections as chips (each opens its Collection), then "Add to collection",
+// which opens the picker. A long name is cut with an ellipsis (full name is its title). Shown for every Book, also
+// one not in the Library yet (putting it on a Collection adds it to Want to read). Owns its sheet.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useCollectionsStore } from '~/stores/collections'
@@ -36,13 +33,29 @@ watch(
 </script>
 
 <template>
-  <section class="collections-card relative px-ml pt-xl" data-testid="book.collections">
-    <span class="collections-icon" aria-hidden="true"><UiIcon name="library" :size="22" /></span>
+  <section
+    class="collections-card relative px-ml pt-xl"
+    data-testid="book.collections"
+  >
+    <span
+      class="collections-icon"
+      aria-hidden="true"
+    ><UiIcon
+      name="library"
+      :size="22"
+    /></span>
     <div class="collections-copy">
-      <h2 class="collections-title eyebrow mb-ms">{{ t('collections.title') }}</h2>
-      <p class="collections-summary">{{ summaryLine }}</p>
+      <h2 class="collections-title eyebrow mb-ms">
+        {{ t('collections.title') }}
+      </h2>
+      <p class="collections-summary">
+        {{ summaryLine }}
+      </p>
     </div>
-    <div v-if="chips.length" class="collections-chips flex flex-wrap gap-sm">
+    <div
+      v-if="chips.length"
+      class="collections-chips flex flex-wrap gap-sm"
+    >
       <NuxtLink
         v-for="collection in chips"
         :key="collection.id"
@@ -63,14 +76,29 @@ watch(
       @click="collections.openPicker(book, entry, bookKey)"
     >
       <template v-if="!pickOffline">
-        <UiIcon class="add-icon" name="plus" :size="14" bold />
+        <UiIcon
+          class="add-icon"
+          name="plus"
+          :size="14"
+          bold
+        />
         <span class="add-label">{{ t('collections.addTo') }}</span>
       </template>
       <template v-else>
-        <UiIcon class="add-icon" name="offline" :size="14" />
+        <UiIcon
+          class="add-icon"
+          name="offline"
+          :size="14"
+        />
         <span class="add-label">{{ t('common.offline') }}</span>
       </template>
-      <UiIcon class="add-chevron" name="chevron" :size="15" bold aria-hidden="true" />
+      <UiIcon
+        class="add-chevron"
+        name="chevron"
+        :size="15"
+        bold
+        aria-hidden="true"
+      />
     </button>
     <CollectionsPickerSheet />
   </section>

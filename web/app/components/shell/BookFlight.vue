@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// The layers the cover flies in when a book page is pushed and popped
-// (docs/MOTION.md, Push to a book; composables/useBookFlight.ts). Mounted once
-// in the tabs layout. Both are empty, fixed and take no taps; they are filled
-// only while a flight runs.
-// - `under`: the page being left, as a still copy, fading out over the page
-//   coming in and under the chrome (scroll edge, tab bar, search);
-// - `over`: the flying cover, over everything but a sheet (except back into a
-//   row of a sheet that came back with its page: then over the sheet).
+// The layers the cover flies in when a book page is pushed and popped (docs/MOTION.md, Push to a book; composables/useBookFlight.ts), mounted once in the tabs layout; both empty, fixed, take no taps, filled only while a flight runs.
+// - `under`: the page being left, as a still copy, fading out over the page coming in and under the chrome (scroll edge, tab bar, search);
+// - `over`: the flying cover, over everything but a sheet (except back into a row of a sheet that came back with its page: then over the sheet).
 const under = useTemplateRef<HTMLElement>('under')
 const over = useTemplateRef<HTMLElement>('over')
 const router = useRouter()
@@ -19,8 +14,22 @@ onUnmounted(() => uninstall?.())
 </script>
 
 <template>
-  <div ref="under" class="flight-layer pointer-events-none fixed inset-0 z-5" data-flight-layer aria-hidden="true" inert data-testid="shell.flightPage" />
-  <div ref="over" class="flight-layer pointer-events-none fixed inset-0 z-45" data-flight-layer aria-hidden="true" inert data-testid="shell.flight" />
+  <div
+    ref="under"
+    class="flight-layer pointer-events-none fixed inset-0 z-5"
+    data-flight-layer
+    aria-hidden="true"
+    inert
+    data-testid="shell.flightPage"
+  />
+  <div
+    ref="over"
+    class="flight-layer pointer-events-none fixed inset-0 z-45"
+    data-flight-layer
+    aria-hidden="true"
+    inert
+    data-testid="shell.flight"
+  />
 </template>
 
 <style>

@@ -6,17 +6,7 @@ import { isbn10To13 } from './books.ts'
  * work's editions, how many rated it, how many wrote a review, and the book's
  * Goodreads id for the link. Never review texts.
  *
- * Asked on demand by the book page, for any Book with an ISBN or, failing that,
- * a title and an author (in the Library or not), from the `goodreads-rating` edge function: it answers from the
- * shared cache (`goodreads_ratings`; a Book without an ISBN, or whose ISBN Goodreads does not
- * know, by title in a cache only the function reads; a found rating is refreshed after 30 days,
- * a miss after 7) or asks Goodreads once, server-side. A Manual Book is private to its owner, so
- * its title and authors are never sent: it is asked by its ISBN alone (public catalogue data) or
- * not at all. The browser never talks to Goodreads. A Catalogue Book
- * also carries the cached rating in its row (`books.goodreads`, the
- * `goodreads_rating` computed relationship), so a Library loaded once shows it
- * offline too. Framework-free: the store hands in the Supabase client (only
- * its `functions`), the tests a stand-in.
+ * Asked on demand by the book page, for any Book with an ISBN or, failing that, a title and an author (in the Library or not), from the `goodreads-rating` edge function: it answers from the shared cache (`goodreads_ratings`; a Book without an ISBN, or an ISBN Goodreads does not know, by title in a cache only the function reads; a found rating refreshed after 30 days, a miss after 7) or asks Goodreads once, server-side. A Manual Book is private, so its title and authors are never sent: asked by ISBN alone (public catalogue data) or not at all. The browser never talks to Goodreads. A Catalogue Book also carries the cached rating in its row (`books.goodreads`, `goodreads_rating`), so a Library loaded once shows it offline; framework-free (the store hands in the client's `functions`, tests a stand-in).
  */
 
 export type GoodreadsRating = {

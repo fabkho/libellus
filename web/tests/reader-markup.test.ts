@@ -26,11 +26,14 @@ function scriptsIn(markup: string, type: DOMParserSupportedType = 'application/x
       if (/^on/i.test(attr.localName)) found.push(`${el.localName}@${attr.name}`)
       if (/^(srcdoc|action|formaction|http-equiv)$/i.test(attr.localName) && !(el.localName === 'meta' && attr.value === 'Content-Security-Policy'))
         found.push(`${el.localName}@${attr.name}`)
-      if (/^\s*(javascript|vbscript|data:text\/html)/i.test(attr.value.replace(/[\s\u0000-\u001f]/g, ''))) found.push(`${el.localName}@${attr.name}=${attr.value}`)
+      if (/^\s*(javascript|vbscript|data:text\/html)/i.test(stripWhitespaceAndControls(attr.value))) found.push(`${el.localName}@${attr.name}=${attr.value}`)
     }
   }
   return found
 }
+
+const stripWhitespaceAndControls = (value: string) =>
+  [...value].filter((char) => !(/\s/.test(char) || char.charCodeAt(0) <= 0x1f)).join('')
 
 describe('a book page, cleaned', () => {
   it('loses its script elements, also in SVG', () => {
@@ -121,7 +124,7 @@ describe('a book page, cleaned', () => {
 
   it('carries its own policy first in its head: no script, no frame, nothing from outside the book', () => {
     const doc = parse(clean('', '<p>text</p>'))
-    const first = doc.querySelector('head')!.firstElementChild!
+    const first = need(need(doc.querySelector('head')).firstElementChild)
     expect(first.localName).toBe('meta')
     expect(first.getAttribute('http-equiv')).toBe('Content-Security-Policy')
     expect(SECTION_CSP).toContain("script-src 'none'")
@@ -234,3 +237,8 @@ describe('a book’s resources, as foliate turns them into blobs', () => {
     }
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

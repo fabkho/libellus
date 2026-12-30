@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Book's ebook on this device (issue #131), on the book page under its
-// action: one quiet line, "Ebook · on this device" with the ebook icon, or
-// "Ebook · missing" when the browser evicted the copy (a share or a scan of the
-// same file brings it back). Nothing when no file is linked: the options sheet
-// offers Add ebook (components/book/OptionsSheet.vue). While a picked file is
-// taken in the line says so; a file that is not an EPUB, or no room to keep
-// it, is said here too. A picked file that is clearly another book (its ISBN
-// or title differs) is asked about in a sheet: "Another book?", the file's
-// title and author, Link links it anyway. Read now is the page's own action
-// while the Book is wanted or being read; on a finished or abandoned Book this
-// line is the way in (`read`: "Ebook · on this device · Read").
+// The Book's ebook on this device (issue #131), under the book page's action: "Ebook · on this device" or
+// "Ebook · missing" (a share or scan brings it back), nothing when no file is linked (OptionsSheet: Add ebook).
+// Picking says when taken in, not an EPUB, no room, or another book (sheet asks). Read now unless wanted/reading.
 import type { LibraryEntry } from '~/data/library'
 import { useEbooksStore, isComicFile } from '~/stores/ebooks'
 import { comicErrorKey, comicFormatKeys, comicReadinessKey, isComicLocalFormat } from '~/data/reader/comicFormat'
@@ -81,11 +73,23 @@ watch(
 </script>
 
 <template>
-  <p v-if="adding" class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint" :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'" role="status" data-testid="book.ebookAdding">
+  <p
+    v-if="adding"
+    class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    role="status"
+    data-testid="book.ebookAdding"
+  >
     <UiSpinner :size="14" />
     <span>{{ t(ebooks.busy?.format === 'pdf' ? 'comics.preparing' : 'bookEbook.adding') }}</span>
   </p>
-  <p v-else-if="failed" class="text-center text-caption text-error" :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'" role="alert" data-testid="book.ebookError">
+  <p
+    v-else-if="failed"
+    class="text-center text-caption text-error"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    role="alert"
+    data-testid="book.ebookError"
+  >
     {{ t(failed.key) }}
   </p>
   <template v-else-if="record">
@@ -95,28 +99,72 @@ watch(
       data-testid="book.ebook"
       :data-missing="missing || undefined"
     >
-      <UiIcon name="ebook" :size="14" />
+      <UiIcon
+        name="ebook"
+        :size="14"
+      />
       <span v-if="comic">{{ missing ? t(comicKeys?.missing ?? 'bookEbook.pdfMissing') : t(comicKeys?.line ?? 'bookEbook.pdfLine') }}</span>
       <span v-else>{{ missing ? t('bookEbook.missing') : t('bookEbook.line') }}</span>
       <template v-if="comic && readiness && !missing">
-        <span class="text-ink-ghost" aria-hidden="true">·</span>
-        <span :class="readiness.offlineReady ? 'text-ink-faint' : 'text-error'" data-testid="book.ebookReadiness" :data-ready="readiness.offlineReady || undefined">{{ readiness.label }}</span>
+        <span
+          class="text-ink-ghost"
+          aria-hidden="true"
+        >·</span>
+        <span
+          :class="readiness.offlineReady ? 'text-ink-faint' : 'text-error'"
+          data-testid="book.ebookReadiness"
+          :data-ready="readiness.offlineReady || undefined"
+        >{{ readiness.label }}</span>
       </template>
       <template v-if="read && !missing">
-        <span class="text-ink-ghost" aria-hidden="true">·</span>
-        <button type="button" class="relative font-medium after:absolute after:-inset-ms after:content-['']" :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'" data-testid="book.ebookRead" @click="$emit('read')">
+        <span
+          class="text-ink-ghost"
+          aria-hidden="true"
+        >·</span>
+        <button
+          type="button"
+          class="relative font-medium after:absolute after:-inset-ms after:content-['']"
+          :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'"
+          data-testid="book.ebookRead"
+          @click="$emit('read')"
+        >
           {{ t('book.read') }}
         </button>
       </template>
     </p>
-    <p v-if="comic && !missing && approxProgress" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookApprox">{{ t('bookEbook.approxProgress', approxProgress) }}</p>
-    <p v-if="missing" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookMissingHint">{{ comic ? t('bookEbook.comicMissingHint') : t('bookEbook.missingHint') }}</p>
+    <p
+      v-if="comic && !missing && approxProgress"
+      class="mt-xxs text-center text-meta text-ink-faint"
+      data-testid="book.ebookApprox"
+    >
+      {{ t('bookEbook.approxProgress', approxProgress) }}
+    </p>
+    <p
+      v-if="missing"
+      class="mt-xxs text-center text-meta text-ink-faint"
+      data-testid="book.ebookMissingHint"
+    >
+      {{ comic ? t('bookEbook.comicMissingHint') : t('bookEbook.missingHint') }}
+    </p>
   </template>
 
-  <UiSheet v-model:open="asking" :title="t('bookEbook.another.title')" :action="t('bookEbook.another.action')" testid="ebookAnother" @action="ebooks.confirmPick()">
+  <UiSheet
+    v-model:open="asking"
+    :title="t('bookEbook.another.title')"
+    :action="t('bookEbook.another.action')"
+    testid="ebookAnother"
+    @action="ebooks.confirmPick()"
+  >
     <div class="pt-xs pb-sm">
-      <UiBookLine v-if="asked" :title="asked.title || t('ebooks.untitled')" :authors="asked.authors" />
-      <p class="mt-sm text-subhead text-ink-muted" data-testid="ebookAnother.text">
+      <UiBookLine
+        v-if="asked"
+        :title="asked.title || t('ebooks.untitled')"
+        :authors="asked.authors"
+      />
+      <p
+        class="mt-sm text-subhead text-ink-muted"
+        data-testid="ebookAnother.text"
+      >
         {{ t('bookEbook.another.text', { title: asked?.title || t('ebooks.untitled') }) }}
       </p>
     </div>

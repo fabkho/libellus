@@ -49,7 +49,7 @@ test('a member deletes her account: gone from the database and the device, the a
             + (select count(*) from public.books b join auth.users u on u.id = b.owner_id where u.email = $1) as n`,
       [email],
     )
-  expect(Number((await owned())[0]!.n)).toBe(2)
+  expect(Number(must((await owned())[0]).n)).toBe(2)
 
   // Settings: Delete account ends its own end group, in the danger colour (only the quiet
   // Version · What's new line sits under the groups, and it is not a row).
@@ -78,7 +78,7 @@ test('a member deletes her account: gone from the database and the device, the a
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect(page.getByTestId('signIn.deleted')).toHaveText(en.signIn.accountDeleted)
   expect(await authUserExists(email)).toBe(false)
-  expect(Number((await owned())[0]!.n)).toBe(0)
+  expect(Number(must((await owned())[0]).n)).toBe(0)
   expect(await inviteCodeUses(invite)).toBe(1)
   // Every local copy is gone; the theme is the device's and stays.
   const local = await page.evaluate(async () => ({
@@ -101,3 +101,8 @@ test('a member deletes her account: gone from the database and the device, the a
   await page.getByTestId('signUp.submit').click()
   await expect(page.getByTestId('signUp.inviteError')).toHaveText(en.auth.error.invite_exhausted)
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

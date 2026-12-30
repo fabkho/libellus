@@ -8,6 +8,11 @@ import { objectInBucket, runVoiceSweep, watchBucket } from './buddyVoice'
 import { goto, signedIn, untilStill } from './support'
 import { hasMetadata } from './support/metadata'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Photo and GIF notes in a chapter (docs/plans/composer-rail.md): two members, two browsers. A landscape JPEG with EXIF is scaled
  * and stripped by the real browser pipeline before its private object is stored; Anna sees the JPEG, opens it full screen, and a
@@ -98,7 +103,7 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     const bookId = await shelveBook(idaMember, snapshot, 'reading')
     await shelveBook(annaMember, snapshot, 'reading')
     const room = await makeChapters(idaMember, bookId, 2)
-    const first = room.chapters.find((chapter) => chapter.position === 1)!
+    const first = need(room.chapters.find((chapter) => chapter.position === 1))
     const thread = `/notes/${bookId}/1`
     const asked = await stubKlipy(ida)
     await stubKlipy(anna)
@@ -110,13 +115,13 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     await ida.getByTestId('notesThread.photoInput').setInputFiles({ name: 'landscape-exif.jpg', mimeType: 'image/jpeg', buffer: PHOTO_FIXTURE })
     await expect(media(ida).last()).toHaveAttribute('data-loaded', 'true')
     await expect.poll(async () => (await photoRows(idaMember.id)).length).toBe(1)
-    const photo = (await photoRows(idaMember.id))[0]!
+    const photo = need((await photoRows(idaMember.id))[0])
     expect(photo).toMatchObject({ photo_mime: 'image/jpeg', photo_width: 1600, photo_height: 1200, spoiler: false, deleted_at: null })
     expect(photo.photo_object).toMatch(/\.jpg$/)
-    const { data: stored, error: downloadError } = await annaMember.client.storage.from(PHOTO_BUCKET).download(photo.photo_object!)
+    const { data: stored, error: downloadError } = await annaMember.client.storage.from(PHOTO_BUCKET).download(need(photo.photo_object))
     expect(downloadError).toBeNull()
     expect(stored).not.toBeNull()
-    const storedBytes = new Uint8Array(await stored!.arrayBuffer())
+    const storedBytes = new Uint8Array(await need(stored).arrayBuffer())
     expect([storedBytes[0], storedBytes[1]]).toEqual([0xff, 0xd8])
     expect(hasMetadata(storedBytes)).toBe(false)
 
@@ -136,7 +141,7 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     await expect(ida.getByTestId('notesThread.rail.spoiler')).toHaveAttribute('aria-pressed', 'true')
     await ida.getByTestId('notesThread.photoInput').setInputFiles({ name: 'spoiler-exif.jpg', mimeType: 'image/jpeg', buffer: PHOTO_FIXTURE })
     await expect.poll(async () => (await photoRows(idaMember.id)).length).toBe(2)
-    const spoiler = (await photoRows(idaMember.id)).find((row) => row.id !== photo.id)!
+    const spoiler = need((await photoRows(idaMember.id)).find((row) => row.id !== photo.id))
     expect(spoiler.spoiler).toBe(true)
     await expect(ida.getByTestId('notesThread.rail.spoiler')).toHaveAttribute('aria-pressed', 'false')
     await writeNote(idaMember, room, first.id, 'A normal photo answer', 'friends', photo.id)
@@ -147,10 +152,10 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     const veil = anna.getByTestId('notesThread.veil')
     await expect(veil).toHaveText(`${en.uiText.chat.veiled.label} · ${en.uiText.chat.veiled.show}`)
     await expect(media(anna)).toHaveCount(1)
-    expect(annaAsked.some((entry) => entry.includes(spoiler.photo_object!))).toBe(false)
+    expect(annaAsked.some((entry) => entry.includes(need(spoiler.photo_object)))).toBe(false)
     await veil.click()
     await expect(media(anna)).toHaveCount(2)
-    await expect.poll(() => annaAsked.some((entry) => entry.includes(spoiler.photo_object!))).toBe(true)
+    await expect.poll(() => annaAsked.some((entry) => entry.includes(need(spoiler.photo_object)))).toBe(true)
     await expect(media(anna).last()).toHaveAttribute('data-loaded', 'true')
 
     // KLIPY is stubbed at the function boundary. The feed opens, attribution is visible, and search forwards words and locale.
@@ -183,8 +188,8 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     // inert and pickGif ignores a palette already closed.
     await ida.emulateMedia({ reducedMotion: 'no-preference' })
     await ida.evaluate(() => {
-      const tile = document.querySelector('[data-testid="notesThread.gif.gif"]')!
-      const panel = document.querySelector('[data-testid="notesThread.gif.gifPicker"]')!
+      const tile = need(document.querySelector('[data-testid="notesThread.gif.gif"]'))
+      const panel = need(document.querySelector('[data-testid="notesThread.gif.gifPicker"]'))
       tile.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       requestAnimationFrame(() => {
         if (!panel.isConnected) throw new Error('the palette left before the second tap')
@@ -194,7 +199,7 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     })
     await expect(ida.getByTestId('notesThread.gif.gifPicker')).toHaveCount(0)
     await expect.poll(async () => (await gifRows(idaMember.id)).length).toBe(1)
-    const gif = (await gifRows(idaMember.id))[0]!
+    const gif = need((await gifRows(idaMember.id))[0])
     expect(gif).toMatchObject({ gif_url: GIF.url, gif_width: GIF.sentWidth, gif_height: GIF.sentHeight, spoiler: false, deleted_at: null })
     await writeNote(idaMember, room, first.id, 'A GIF answer', 'friends', gif.id)
 
@@ -215,10 +220,10 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
       [photo.id],
     )
     expect(gonePhoto).toMatchObject({ photo_object: null, photo_mime: null, photo_width: null, photo_height: null })
-    expect(gonePhoto!.deleted_at).not.toBeNull()
-    expect(await objectInBucket(photo.photo_object!, PHOTO_BUCKET)).toBe(true)
+    expect(need(gonePhoto).deleted_at).not.toBeNull()
+    expect(await objectInBucket(need(photo.photo_object), PHOTO_BUCKET)).toBe(true)
     await runVoiceSweep()
-    expect(await objectInBucket(photo.photo_object!, PHOTO_BUCKET)).toBe(false)
+    expect(await objectInBucket(need(photo.photo_object), PHOTO_BUCKET)).toBe(false)
 
     await deleteMedia(ida, gifMedia(ida))
     const [goneGif] = await sql<{ gif_url: string | null; gif_width: number | null; gif_height: number | null; deleted_at: string | null }>(
@@ -226,7 +231,7 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
       [gif.id],
     )
     expect(goneGif).toMatchObject({ gif_url: null, gif_width: null, gif_height: null })
-    expect(goneGif!.deleted_at).not.toBeNull()
+    expect(need(goneGif).deleted_at).not.toBeNull()
     await expect(ida.getByTestId('notesThread.removed')).toHaveCount(2)
   } finally {
     await context.close()

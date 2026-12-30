@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 import { computeViewport, intrinsicPageGeometry, type PageGeometry } from '@libellus/reader-engine/geometry'
 import type { DocumentManifest, PageRenderRequest } from '@libellus/reader-engine/types'
 import {
@@ -38,6 +39,11 @@ import { createComicSession } from '@/composables/useComicSession'
 import { createComicRenderCoordinator } from '@/components/comics/render'
 import { COMIC_MESSAGE_KEYS, DEFAULT_COMIC_WORDS, errorWords, formatComicWords, resolveComicWords } from '@/components/comics/words'
 import { createFakeComicSource, type FakeComicSource, type FakePageSpec } from './support/comicSource'
+
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
 
 const PORTRAIT: FakePageSpec[] = Array.from({ length: 8 }, (_, ordinal) => ({
   width: 1000,
@@ -95,14 +101,14 @@ describe('paged spread grouping, direction, cover/offset and wide pages', () => 
     const phone = buildSurfaceSpreads({ manifest, settings, mode: 'paged', viewportWidth: 390, viewportHeight: 844 })
     expect(phone.spreadEnabled).toBe(false)
     expect(phone.spreads.every((spread) => spread.pages.length === 1)).toBe(true)
-    expect(phone.spreads[0]!.placement).toEqual({ left: null, right: 0 })
+    expect(defined(phone.spreads[0]).placement).toEqual({ left: null, right: 0 })
 
     const wide = buildSurfaceSpreads({ manifest, settings, mode: 'paged', viewportWidth: 1024, viewportHeight: 768 })
     expect(wide.spreadEnabled).toBe(true)
     expect(wide.spreads.map((spread) => spread.pages)).toEqual([[0], [1, 2], [3, 4], [5, 6], [7]])
     // RTL: first logical page of a spread is on the right; archive order is not reversed.
-    expect(wide.spreads[1]!.pages).toEqual([1, 2])
-    expect(wide.spreads[1]!.placement).toEqual({ left: 2, right: 1 })
+    expect(defined(wide.spreads[1]).pages).toEqual([1, 2])
+    expect(defined(wide.spreads[1]).placement).toEqual({ left: 2, right: 1 })
     expect(spreadIndexOfOrdinal(wide, 2)).toBe(1)
   })
 
@@ -138,17 +144,17 @@ describe('paged spread grouping, direction, cover/offset and wide pages', () => 
     expect(wide.spreads.map((spread) => spread.pages)).toEqual([[0], [1], [2], [3, 4], [5]])
     // A single wide page is centred in the viewport, never hard-split.
     const frame = computePagedFrame({
-      spread: wide.spreads[2]!,
+      spread: defined(wide.spreads[2]),
       direction: 'ltr',
       geometries,
       request: { viewportWidth: 1024, viewportHeight: 768, fit: 'page', zoom: 1, rotation: 0, dpr: 1 },
       pan: { x: 0, y: 0 },
     })
     expect(frame.pages).toHaveLength(1)
-    expect(frame.pages[0]!.box.width).toBeCloseTo(1024, 0)
-    expect(frame.pages[0]!.box.height).toBeCloseTo((1000 / 1800) * 1024, 0)
-    expect(frame.pages[0]!.box.x).toBeCloseTo(0, 0)
-    expect(frame.pages[0]!.box.y).toBeCloseTo((768 - frame.pages[0]!.box.height) / 2, 0)
+    expect(defined(frame.pages[0]).box.width).toBeCloseTo(1024, 0)
+    expect(defined(frame.pages[0]).box.height).toBeCloseTo((1000 / 1800) * 1024, 0)
+    expect(defined(frame.pages[0]).box.x).toBeCloseTo(0, 0)
+    expect(defined(frame.pages[0]).box.y).toBeCloseTo((768 - defined(frame.pages[0]).box.height) / 2, 0)
   })
 })
 
@@ -199,8 +205,8 @@ describe('fit, zoom, bounded pan and rotation', () => {
       pan: { x: 0, y: 0 },
     })
     expect(isPageZoomed(frame, 390, 844)).toBe(true)
-    expect(visibleSourceFor(geometry, frame.pages[0]!.viewport, frame.pages[0]!.box, 390, 844)?.width).toBeLessThan(geometry.sourceWidth)
-    expect(visibleSourceFor(geometry, { ...frame.pages[0]!.viewport, scale: 1 }, { x: 0, y: 0, width: 390, height: 844 }, 390, 844)).toBeUndefined()
+    expect(visibleSourceFor(geometry, defined(frame.pages[0]).viewport, defined(frame.pages[0]).box, 390, 844)?.width).toBeLessThan(geometry.sourceWidth)
+    expect(visibleSourceFor(geometry, { ...defined(frame.pages[0]).viewport, scale: 1 }, { x: 0, y: 0, width: 390, height: 844 }, 390, 844)).toBeUndefined()
 
     expect(rotateBy(0, 90)).toBe(90)
     expect(rotateBy(270, 90)).toBe(0)
@@ -391,7 +397,7 @@ describe('settled events and safe error mapping', () => {
     const reader = createComicReader({ document: source.document, viewportWidth: 1024, viewportHeight: 768, controlsOpen: true })
     await reader.start()
     expect(reader.lastSettled.value).toMatchObject({ reason: 'open', coverOffset: 0, pairing: null })
-    const open = reader.lastSettled.value!
+    const open = defined(reader.lastSettled.value)
     expect(settledKey({ ...open, coverOffset: 0, pairing: null })).not.toBe(settledKey({ ...open, coverOffset: 1, pairing: null }))
     expect(settledKey({ ...open, coverOffset: 0, pairing: 'cover' })).not.toBe(settledKey({ ...open, coverOffset: 0, pairing: 'offset' }))
 
@@ -408,22 +414,22 @@ describe('settled events and safe error mapping', () => {
     const memberId = 'member-1'
     const entryId = 'entry-1'
     const record = { id: 'copy-1', hash: 'a'.repeat(64), size: 2075, orderVersion: 1, pageCount: 8, format: 'pdf' }
-    const progress = { current: () => null, pageCount: () => null, enabled: () => true, save: () => {} }
+    const progress = { current: () => null, pageCount: () => null, enabled: () => true, save: () => undefined }
     const session = createComicSession({ memberId, entryId, record, storage, progress })
 
     await reader.setCoverOffset(1)
     expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 1, pairing: null })
-    session.settled(reader.lastSettled.value!)
+    session.settled(defined(reader.lastSettled.value))
     expect(session.place()?.layout).toMatchObject({ coverOffset: 1, pairing: null })
 
     await reader.setPairing('cover')
     expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 0, pairing: 'cover' })
-    session.settled(reader.lastSettled.value!)
+    session.settled(defined(reader.lastSettled.value))
     expect(session.place()?.layout).toMatchObject({ coverOffset: 0, pairing: 'cover' })
 
     await reader.setPairing('offset')
     expect(reader.lastSettled.value).toMatchObject({ reason: 'pairing', coverOffset: 1, pairing: 'offset' })
-    session.settled(reader.lastSettled.value!)
+    session.settled(defined(reader.lastSettled.value))
     expect(session.place()?.layout).toMatchObject({ coverOffset: 1, pairing: 'offset' })
 
     const restored = createComicSession({ memberId, entryId, record, storage, progress })
@@ -454,11 +460,11 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
   it('evicts and releases leases, then closes the document and leaves zero active leases', async () => {
     const source = fake(PORTRAIT)
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2 })
-    const geometry0 = geometryOf(PORTRAIT[0]!)
-    const geometry2 = geometryOf(PORTRAIT[2]!, 2)
+    const geometry0 = geometryOf(defined(PORTRAIT[0]))
+    const geometry2 = geometryOf(defined(PORTRAIT[2]), 2)
     coordinator.setWindow([
       { ordinal: 0, request: requestFor(geometry0, 1) },
-      { ordinal: 1, request: requestFor(geometryOf(PORTRAIT[1]!, 1), 1) },
+      { ordinal: 1, request: requestFor(geometryOf(defined(PORTRAIT[1]), 1), 1) },
     ])
     await coordinator.flush()
     expect(coordinator.stats().leases).toEqual([0, 1])
@@ -466,7 +472,7 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
     expect(source.stats.decodedBytes).toBeGreaterThan(0)
 
     coordinator.setWindow([
-      { ordinal: 1, request: requestFor(geometryOf(PORTRAIT[1]!, 1), 1) },
+      { ordinal: 1, request: requestFor(geometryOf(defined(PORTRAIT[1]), 1), 1) },
       { ordinal: 2, request: requestFor(geometry2, 1) },
     ])
     await coordinator.flush()
@@ -487,7 +493,7 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
     const source = fake(PORTRAIT, { prepareDelayMs: 15, ignoreAbort: true })
     const errors: unknown[] = []
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2, onError: (error) => errors.push(error) })
-    const geometry = geometryOf(PORTRAIT[0]!)
+    const geometry = geometryOf(defined(PORTRAIT[0]))
     coordinator.setWindow([{ ordinal: 0, request: requestFor(geometry, 1) }])
     coordinator.setWindow([{ ordinal: 0, request: requestFor(geometry, 2) }])
     await coordinator.flush()
@@ -504,20 +510,20 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
     const source = fake(PORTRAIT)
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2 })
     coordinator.setWindow([
-      { ordinal: 0, request: requestFor(geometryOf(PORTRAIT[0]!), 1) },
-      { ordinal: 1, request: requestFor(geometryOf(PORTRAIT[1]!, 1), 1), visible: false },
+      { ordinal: 0, request: requestFor(geometryOf(defined(PORTRAIT[0])), 1) },
+      { ordinal: 1, request: requestFor(geometryOf(defined(PORTRAIT[1]), 1), 1), visible: false },
     ])
     await coordinator.flush()
     expect(coordinator.stats().leases).toEqual([0, 1])
     // Turn: new visible page 2 arrives while old page 0 is retained until commit.
-    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(PORTRAIT[2]!, 2), 1) }], { retain: [0] })
+    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(defined(PORTRAIT[2]), 2), 1) }], { retain: [0] })
     await coordinator.flush()
     expect(coordinator.stats().leases).toEqual([0, 2])
     expect(coordinator.isReady(2)).toBe(true)
     expect(source.stats.activeLeases).toBe(2)
     expect(source.stats.releasedLeases).toBe(1) // page 1 was outside the new window
     // Commit releases the retained old lease promptly.
-    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(PORTRAIT[2]!, 2), 1) }], { retain: [] })
+    coordinator.setWindow([{ ordinal: 2, request: requestFor(geometryOf(defined(PORTRAIT[2]), 2), 1) }], { retain: [] })
     await coordinator.flush()
     expect(coordinator.stats().leases).toEqual([2])
     expect(coordinator.leaseOf(0)).toBeNull()
@@ -529,7 +535,7 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
   it('evicts prefetched leases over the decoded-byte budget and never pinned visible pages', async () => {
     const tiny: FakePageSpec[] = Array.from({ length: 4 }, () => ({ width: 100, height: 100 }))
     const source = fake(tiny)
-    const geometry = (ordinal: number) => geometryOf(tiny[ordinal]!, ordinal)
+    const geometry = (ordinal: number) => geometryOf(defined(tiny[ordinal]), ordinal)
     const request = (ordinal: number, generation: number) => requestFor(geometry(ordinal), generation, 100, 100)
     const pageBytes = request(0, 1).viewport.pixelWidth * request(0, 1).viewport.pixelHeight * 4
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2, maxDecodedBytes: pageBytes + 1 })
@@ -557,11 +563,11 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
       prepareDelayMs: 8,
       failPages: { 1: { code: 'corrupt', message: 'raw parser text', detail: 'raw detail' } },
     })
-    const errors: Array<{ code: string; page: number; key: string }> = []
+    const errors: { code: string; page: number; key: string }[] = []
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2, onError: (error) => errors.push(error) })
     const targets = [0, 1, 2, 3, 4].map((ordinal) => ({
       ordinal,
-      request: requestFor(geometryOf(PORTRAIT[ordinal]!, ordinal), 1),
+      request: requestFor(geometryOf(defined(PORTRAIT[ordinal]), ordinal), 1),
     }))
     coordinator.setWindow(targets)
     await coordinator.flush()
@@ -788,11 +794,11 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     })
     expect(reader.currentOrdinal.value).toBe(1) // logical page kept
 
-    const frame = reader.pagedFrame.value!
+    const frame = defined(reader.pagedFrame.value)
     expect(frame.pages).toHaveLength(2)
     // RTL/LTR placement: two halves side by side, no split within a page.
-    expect(frame.pages[0]!.box.width).toBeLessThanOrEqual(512)
-    expect(frame.pages[1]!.box.width).toBeLessThanOrEqual(512)
+    expect(defined(frame.pages[0]).box.width).toBeLessThanOrEqual(512)
+    expect(defined(frame.pages[1]).box.width).toBeLessThanOrEqual(512)
     await reader.close()
   })
 
@@ -842,7 +848,7 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
     expect(reader.lastSettled.value).toMatchObject({ reason: 'open', mode: 'vertical', ordinal: 0, range: { start: 0, end: 0 } })
 
     const layout = reader.verticalLayout.value
-    const page2Top = layout.items[2]!.top
+    const page2Top = defined(layout.items[2]).top
     reader.setScrollTop(page2Top + 100)
     await reader.flush()
     expect(reader.offsetFraction.value).toBeGreaterThan(0)
@@ -958,7 +964,7 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
 
 describe('demo measurements with synthetic pages (phone, wide, vertical)', () => {
   it('records visible windows and decoded leases/bytes per viewport mode', async () => {
-    const measurements: Array<Record<string, number | string | number[]>> = []
+    const measurements: Record<string, number | string | number[]>[] = []
     for (const scenario of [
       { name: 'phone-paged', width: 390, height: 844, mode: 'paged' as const },
       { name: 'wide-spread', width: 1024, height: 768, mode: 'paged' as const },
@@ -999,7 +1005,7 @@ describe('demo measurements with synthetic pages (phone, wide, vertical)', () =>
     // Keep the demo table visible in the targeted test output for the U1 report.
     console.info('comic reader surface demo measurements', JSON.stringify(measurements))
     expect(measurements).toHaveLength(3)
-    expect(measurements[0]!.scenario).toBe('phone-paged')
+    expect(defined(measurements[0]).scenario).toBe('phone-paged')
   })
 })
 
@@ -1204,10 +1210,11 @@ describe('surface source boundaries and UI invariants', () => {
     expect(readerVue).toContain("document.visibilityState === 'hidden'")
     expect(readerVue).toContain('await sentinel.release()')
     expect(readerVue).toContain('controlsButton')
-    const zoomStart = readerVue.indexOf('data-testid="comic.zoomLevelRow"')
-    const zoom = readerVue.slice(zoomStart, readerVue.indexOf('data-testid="comic.rotate"', zoomStart))
+    const flatReader = squash(readerVue)
+    const zoomStart = flatReader.indexOf('data-testid="comic.zoomLevelRow"')
+    const zoom = flatReader.slice(zoomStart, flatReader.indexOf('data-testid="comic.rotate"', zoomStart))
     expect(zoom).toMatch(/data-testid="comic\.zoomLevel"[^>]*aria-hidden="true"/)
-    expect(zoom).toContain('<span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>')
+    expect(zoom).toContain(squash('<span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>'))
     expect(zoom).toContain(':aria-label="words.zoomReset"')
     expect(zoom).not.toContain('<UiButton')
     expect(readerVue).not.toContain('directionModel ===')

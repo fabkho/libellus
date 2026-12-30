@@ -5,13 +5,7 @@ import { recordedShelf } from './shelfOwner'
 import { atLayer, endFromBook, recordedApple, signedInAsOwner, untilStill } from './support'
 
 /**
- * N2 core: the Book entry points moved to the owner-gated Book sheet (N1).
- * The core loop starts in Search and keeps Search mounted with its query,
- * results and list DOM while the Book sheet, Add, Start, Progress, Finish and
- * nested Options sit above it; Back closes Book back to the same results and
- * Escape closes only the top layer (child sheet, then Book, then Search).
- * Offline the Library row and Search's own result still open the Book sheet,
- * and the same top-layer Escape order holds.
+ * N2 core: the Book entry points moved to the owner-gated Book sheet (N1). The core loop starts in Search and keeps Search mounted with its query, results and list DOM while the Book sheet, Add, Start, Progress, Finish and nested Options sit above it; Back closes Book back to the same results, and Escape closes only the top layer (child sheet, then Book, then Search). Offline the Library row and Search's own result still open the Book sheet, and the same top-layer Escape order holds.
  */
 test.describe.configure({ mode: 'serial' })
 test.use({ viewport: { width: 390, height: 600 } })
@@ -43,7 +37,8 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   // position (the result row stays fully visible) to prove Search keeps both its DOM and
   // its place under the Book.
   const searchScroll = await page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')!
+    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')
+    if (!list) throw new Error('search results list missing')
     const state = window as unknown as { __searchOverlay?: Element | null; __searchList?: Element | null; __searchScroll?: number }
     state.__searchOverlay = document.querySelector('[data-testid="search.overlay"]')
     state.__searchList = list
@@ -123,7 +118,7 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
     .poll(() =>
       page.evaluate(() => {
         const state = window as unknown as { __searchScroll?: number }
-        return document.querySelector<HTMLElement>('[data-testid="search.results"]')!.scrollTop === state.__searchScroll
+        return (document.querySelector<HTMLElement>('[data-testid="search.results"]')?.scrollTop ?? -1) === state.__searchScroll
       }),
     )
     .toBe(true)

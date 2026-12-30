@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The sync sheet (#93): what is waiting to sync and what could not be. The
-// writes still waiting, oldest first, each by what it did and the Book (or
-// Collection) it is about; they go by themselves once there is a connection.
-// Below, the writes the database refused (another device changed the Book
-// first, say): each says what could not be saved and why, in the words of the
-// action's own error, and is dismissed with its ✕ once read. The Library
-// already shows what the database has instead.
+// The sync sheet (#93): waiting writes, oldest first, by what they did and the Book/Collection (they go
+// once online), then writes the database refused — each with the action's own error, dismissed by ✕.
+// The Library already shows what the database has instead.
 import { useSyncStore } from '~/stores/sync'
 
 const { t } = useI18n()
@@ -29,21 +25,48 @@ function reason(failure: { domain: 'library' | 'collections'; code: string }): s
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('sync.title')" testid="sync">
+  <UiSheet
+    v-model:open="open"
+    :title="t('sync.title')"
+    testid="sync"
+  >
     <div class="pt-xs pb-lg">
       <template v-if="sync.pending">
-        <p class="px-xs text-subhead text-ink-muted" data-testid="sync.waiting">{{ waitingText }}</p>
-        <h3 class="eyebrow mt-ml mb-sm px-xs">{{ t('sync.pendingTitle') }}</h3>
+        <p
+          class="px-xs text-subhead text-ink-muted"
+          data-testid="sync.waiting"
+        >
+          {{ waitingText }}
+        </p>
+        <h3 class="eyebrow mt-ml mb-sm px-xs">
+          {{ t('sync.pendingTitle') }}
+        </h3>
         <UiRowGroup>
-          <UiRow v-for="item in sync.items" :key="item.id" icon="sync" :label="t(`sync.action.${item.action}`)" data-testid="sync.item">
-            <span class="book-title title-wrap text-ink" data-testid="sync.itemAbout">{{ item.about }}</span>
+          <UiRow
+            v-for="item in sync.items"
+            :key="item.id"
+            icon="sync"
+            :label="t(`sync.action.${item.action}`)"
+            data-testid="sync.item"
+          >
+            <span
+              class="book-title title-wrap text-ink"
+              data-testid="sync.itemAbout"
+            >{{ item.about }}</span>
           </UiRow>
         </UiRowGroup>
       </template>
 
       <template v-if="sync.failures.length">
-        <h3 class="eyebrow mb-xs px-xs" :class="sync.pending ? 'mt-ml' : ''">{{ t('sync.failedTitle') }}</h3>
-        <p class="mb-sm px-xs text-caption text-ink-faint">{{ t('sync.failedNote') }}</p>
+        <h3
+          class="eyebrow mb-xs px-xs"
+          :class="sync.pending ? 'mt-ml' : ''"
+        >
+          {{ t('sync.failedTitle') }}
+        </h3>
+        <p class="mb-sm px-xs text-caption text-ink-faint">
+          {{ t('sync.failedNote') }}
+        </p>
         <UiRowGroup>
           <div
             v-for="failure in sync.failures"
@@ -52,9 +75,18 @@ function reason(failure: { domain: 'library' | 'collections'; code: string }): s
             data-testid="sync.failure"
           >
             <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-              <span class="book-title title-wrap text-body text-ink" data-testid="sync.failureAbout">{{ failure.about }}</span>
-              <span class="text-caption text-error" data-testid="sync.failureText">{{ t('sync.failedItem', { action: t(`sync.action.${failure.action}`) }) }}</span>
-              <span class="text-caption text-ink-muted" data-testid="sync.failureReason">{{ reason(failure) }}</span>
+              <span
+                class="book-title title-wrap text-body text-ink"
+                data-testid="sync.failureAbout"
+              >{{ failure.about }}</span>
+              <span
+                class="text-caption text-error"
+                data-testid="sync.failureText"
+              >{{ t('sync.failedItem', { action: t(`sync.action.${failure.action}`) }) }}</span>
+              <span
+                class="text-caption text-ink-muted"
+                data-testid="sync.failureReason"
+              >{{ reason(failure) }}</span>
             </span>
             <button
               type="button"
@@ -63,13 +95,20 @@ function reason(failure: { domain: 'library' | 'collections'; code: string }): s
               data-testid="sync.dismiss"
               @click="sync.dismiss(failure.id)"
             >
-              <UiIcon name="close" :size="18" />
+              <UiIcon
+                name="close"
+                :size="18"
+              />
             </button>
           </div>
         </UiRowGroup>
       </template>
 
-      <p v-if="!sync.pending && !sync.failures.length" class="px-xs text-subhead text-ink-muted" data-testid="sync.allSynced">
+      <p
+        v-if="!sync.pending && !sync.failures.length"
+        class="px-xs text-subhead text-ink-muted"
+        data-testid="sync.allSynced"
+      >
         {{ t('sync.allSynced') }}
       </p>
     </div>

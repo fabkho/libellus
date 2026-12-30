@@ -3,19 +3,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import { restoreBookFocus, type BookOpen } from '../app/utils/bookSheet'
 import { searchOwnsEscape } from '../app/utils/searchEscape'
 
 /**
- * N2 core (book detail sheet): the Book entry points moved to the N1 host —
- * Home UpNext, reading Card (both links, not preview), collection EntryList,
- * search ResultRow (not linking/pick), SearchOverlay (kept mounted, query and
- * results place, Escape top-owner) and BarcodeScanner (close + camera before
- * Book, pick/no-hit kept), ManualSheet (form consumed once, then Book).
- * Owner gate/fallback (non-owner, off, wide, direct page, unsupported route)
- * and offline Library activation are proved against the real controller;
- * source contracts pin each entry point's ownership and the Search/core loop.
+ * N2 core (book detail sheet): the Book entry points moved to the N1 host — Home UpNext, reading Card (both links, not preview), collection EntryList, search ResultRow (not linking/pick), SearchOverlay (kept mounted, query and results place, Escape top-owner), BarcodeScanner (close + camera before Book, pick/no-hit kept), ManualSheet (form consumed once, then Book).
+ * Owner gate/fallback (non-owner, off, wide, direct page, unsupported route) and offline Library activation are proved against the real controller; source contracts pin each entry point's ownership and the Search/core loop.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')
@@ -107,7 +102,7 @@ describe('Book entry activation through the N1 controller', () => {
     controller.afterLeave()
     expect(controller.request.value).toBeNull()
     expect(restored).toHaveLength(1)
-    expect(restored[0]!.trigger).toBe(link)
+    expect(need(restored[0]).trigger).toBe(link)
     link.remove()
   })
 
@@ -124,7 +119,7 @@ describe('Book entry activation through the N1 controller', () => {
   })
 
   it('non-owner, rollout off, wide viewport, direct standalone page and unsupported query keep legacy page navigation', async () => {
-    const scenarios: Array<{ name: string; to: string; overrides?: Partial<BookDetailControllerOptions>; initialPath?: string }> = [
+    const scenarios: { name: string; to: string; overrides?: Partial<BookDetailControllerOptions>; initialPath?: string }[] = [
       { name: 'non-owner', to: `/book/${BOOK_A}`, overrides: { memberId: ref('someone-else') } },
       { name: 'rollout off', to: `/book/${BOOK_A}`, overrides: { rollout: () => 'off' } },
       { name: 'wide viewport', to: `/book/${BOOK_A}`, overrides: { wide: () => true } },
@@ -254,7 +249,7 @@ describe('N2 core entry points source contracts', () => {
     expect(entryRow).toContain('<BookLink')
     expect(entryRow).toContain(':data-press-to="authorKey ?')
     expect(entryRow).toContain('origin="standard"')
-    expect(bookLink).toContain('<UiPressLink v-bind="$attrs"')
+    expect(squash(bookLink)).toContain(squash('<UiPressLink v-bind="$attrs"'))
   })
 
   it('SearchOverlay stays mounted with query/results place and gives Escape to the top owner', () => {
@@ -354,3 +349,8 @@ describe('N2 core entry points source contracts', () => {
     }
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

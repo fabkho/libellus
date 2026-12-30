@@ -4,38 +4,15 @@ import { tabPlaces } from '~/utils/tabPlaces'
 import { createBrowserAnimation, groupKeyframes, holdWhileTransitioning, imagesDecoded, scaleInsteadOfResize, visibleRect, type Rect } from '~/utils/viewTransition'
 
 /**
- * Push to the Profile and back (docs/MOTION.md, Push to the Profile; issue
- * #78): the avatar in a tab's header grows into the Profile's ring while the
- * page cross-fades, and Back shrinks the ring into the avatar again. The book
- * covers fly with a FLIP of their own (composables/useBookFlight.ts) because a
- * flight there must turn around mid-air and survive slow pages; one ring
- * between two fixed places is what the View Transitions API does by itself,
- * so this hands it the two states and names the ring in both
- * (`data-profile-avatar` → `view-transition-name: profile-avatar` in main.css,
- * only while a transition runs).
+ * Push to the Profile and back (docs/MOTION.md, Push to the Profile; issue #78): the avatar in a tab's header grows into the Profile's ring while the page cross-fades, and Back shrinks the ring into the avatar again. Book covers fly with their own FLIP (composables/useBookFlight.ts) because a flight must turn around mid-air and survive slow pages; one ring between two fixed places is what the View Transitions API does by itself, so this hands it the two states and names the ring in both (`data-profile-avatar` → `view-transition-name: profile-avatar` in main.css, only while a transition runs).
  *
- * - Only between a tab page (the header with the avatar) and the Profile,
- *   either way. Everything else navigates as before.
- * - The old state is captured before the router swaps the page
- *   (`beforeResolve` waits for it). The new state is captured once the new page is
- *   drawn and at the place the router will scroll it to: the top for the
- *   Profile, the saved place for a tab. The page is put there first, so the
- *   ring lands where the avatar will be.
- * - Back into a tab whose avatar is scrolled out of view: the ring fades out
- *   with the Profile instead of flying off the screen.
- * - The new state waits (briefly) for the photo in the ring to decode, so the ring is not captured as
- *   initials with the photo popping in after. The ring in both places is the same plain round photo, no
- *   padding or shadow around it, so the group scales uniformly, and only one of its two snapshots is shown
- *   (the larger, main.css): no cross-fade of two scaled bitmaps. The ring's group keyframes come from boxes
- *   measured here (`groupKeyframes`), not from the browser's (WebKit's are unreliable), with the browser's as the fallback.
- * - No transition with Reduce Motion, in a browser without the API (it just
- *   navigates), or on a Back the browser has animated itself (iOS Safari's edge
- *   swipe: `hasUAVisualTransition`).
- * - Light on a phone's main thread: once it starts, the groups move and scale by
- *   `transform` alone (the browser's own keyframes resize them, layout on every
- *   frame; `scaleInsteadOfResize`), and while it runs, the stores hold answers
- *   that come in until it has landed (`afterTransition`, utils/viewTransition.ts),
- *   so the page under it is not set up again mid-flight.
+ * - Only between a tab page (the header with the avatar) and the Profile, either way; everything else navigates as before.
+ * - Old state captured before the router swaps (`beforeResolve` waits for it); new state captured once the new page is drawn and at the router's scroll place (top for Profile, saved place for a tab), with the page put there first so the ring lands where the avatar will be.
+ * - Back into a tab whose avatar is scrolled out of view: the ring fades out with the Profile instead of flying off screen.
+ *
+ * - The new state waits briefly for the ring photo to decode (so it is not captured as initials with the photo popping in); the ring in both places is the same plain round photo, no padding or shadow, so the group scales uniformly, and only one snapshot is shown (the larger, main.css), avoiding a cross-fade of scaled bitmaps. Group keyframes come from boxes measured here (`groupKeyframes`), not the browser's unreliable WebKit ones (used as fallback).
+ * - No transition with Reduce Motion, without the API (it just navigates), or on a Back the browser animated itself (iOS Safari edge swipe: `hasUAVisualTransition`).
+ * - Light on a phone's main thread: once started, groups move and scale by `transform` alone (browser keyframes resize them, layout every frame; `scaleInsteadOfResize`), and while it runs stores hold incoming answers until it lands (`afterTransition`, utils/viewTransition.ts), so the page under it is not set up again mid-flight.
  */
 type Direction = 'push' | 'back'
 
@@ -101,10 +78,7 @@ export default defineNuxtPlugin(() => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-profile-avatar]')) el.style.removeProperty('view-transition-name')
   }
 
-  // After Nuxt's own `beforeResolve` that lets the browser paint the tap first
-  // (navigation-repaint, registered when the app is ready): a transition pauses
-  // painting until its new state is in, so started earlier, that guard would
-  // wait out its 100 ms fallback on every tap.
+  // After Nuxt's own `beforeResolve` that lets the browser paint the tap first (navigation-repaint, registered on ready): a transition pauses painting until its new state is in, so started earlier that guard would wait out its 100 ms fallback on every tap.
   onNuxtReady(() => router.beforeResolve((to, from) => {
     const animatedByBrowser = browserAnimation.take()
     const direction = directionOf(to, from)
@@ -120,7 +94,6 @@ export default defineNuxtPlugin(() => {
     root.dataset.profileTransition = direction
     let captured!: () => void
     const oldCaptured = new Promise<void>((resolve) => (captured = resolve))
-    let transition: ViewTransition | undefined
     let release!: () => void
     const drawn = new Promise<void>((resolve) => {
       const limit = setTimeout(() => skip(), LIMIT_MS)
@@ -136,7 +109,7 @@ export default defineNuxtPlugin(() => {
     }
     const entry: Pending = { to, release, skip, ring }
     pending = entry
-    transition = document.startViewTransition(() => {
+    const transition = document.startViewTransition(() => {
       captured()
       return drawn
     })
@@ -158,18 +131,14 @@ export default defineNuxtPlugin(() => {
         if (own && effect.pseudoElement === RING_GROUP) effect.setKeyframes(own)
         else scaleInsteadOfResize(effect)
       }
-    }, () => {})
-    transition.updateCallbackDone.catch(() => {})
+    }, () => { /* no-op */ })
+    transition.updateCallbackDone.catch(() => { /* no-op */ })
     void transition.finished.then(done, done)
     // The page swaps only once the old state is on its picture.
     return oldCaptured
   }))
 
-  // The new state is taken as soon as the new page is in the document, put at
-  // the place the router is about to scroll it to (it scrolls there itself
-  // afterwards, a no-op). Watched for directly from the navigation's end: the
-  // router's own scroll and Nuxt's page hooks come later, and the page stays
-  // frozen until this is done.
+  // The new state is taken as soon as the new page is in the document, put at the place the router is about to scroll it to (it scrolls there itself afterwards, a no-op). Watched directly from navigation end: the router's own scroll and Nuxt's page hooks come later, and the page stays frozen until this is done.
   router.afterEach((to, from, failure) => {
     const waiting = pending
     if (!waiting) return

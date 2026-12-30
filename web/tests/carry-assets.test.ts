@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { carryReleaseAssets, POLICY } from '../scripts/carry-assets.mjs'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const source = 'https://libellus-3q1.pages.dev'
 const releasePath = '/libellus-release-assets.json'
 const latestPath = '/_nuxt/builds/latest.json'
@@ -124,14 +126,14 @@ describe('Pages release asset carry-over', () => {
     const comicWorker = '/_nuxt/comic-pdf-worker-Ab12_3-d.js'
     const fetchImpl = fixture(released([entry(comicWorker)]))
     expect(await run({ fetchImpl })).toMatchObject({ reason: 'ok', copied: 1, missed: 0 })
-    expect((await manifest()).retained[0]!.files).toEqual([entry(comicWorker)])
+    expect((await manifest()).retained[0]?.files).toEqual([entry(comicWorker)])
   })
 
   it('carries the emitted Nuxt comicWorker-<hash>.js staging worker', async () => {
     const stagingWorker = '/_nuxt/comicWorker-Ab12_3-d.js'
     const fetchImpl = fixture(released([entry(stagingWorker)]))
     expect(await run({ fetchImpl })).toMatchObject({ reason: 'ok', copied: 1, missed: 0 })
-    expect((await manifest()).retained[0]!.files).toEqual([entry(stagingWorker)])
+    expect((await manifest()).retained[0]?.files).toEqual([entry(stagingWorker)])
   })
 
   it.each([
@@ -257,12 +259,12 @@ describe('Pages release asset carry-over', () => {
 
   it('observes retirement at cutover, preserves prior timestamps, and applies both age and generation limits', async () => {
     const files = Array.from({ length: 3 }, (_, n) => entry(`/_nuxt/Aa01234${n}.js`))
-    const history = [generation(3, 1, [files[0]!]), generation(4, 6, [files[1]!]), generation(5, 7, [files[2]!])]
+    const history = [generation(3, 1, [must(files[0])]), generation(4, 6, [must(files[1])]), generation(5, 7, [must(files[2])])]
     expect(await run({ fetchImpl: fixture(released([entry(old)], history.slice(1))) })).toMatchObject({ copied: 2, prunedGenerations: 1 })
     expect((await manifest()).retained).toEqual([generation(2, 0, [entry(old)]), history[1]])
     await rm(join(root, releasePath))
-    for (const path of [old, files[1]!.path]) await rm(join(root, path))
-    history[2]!.retiredAt = now - 7 * day + 1
+    for (const path of [old, files[1]?.path]) await rm(join(root, path))
+    must(history[2]).retiredAt = now - 7 * day + 1
     expect(await run({ fetchImpl: fixture(released([entry(old)], history)) })).toMatchObject({ copied: 3, prunedGenerations: 1 })
     expect((await manifest()).retained).toEqual([generation(2, 0, [entry(old)]), ...history.slice(0, 2)])
   })

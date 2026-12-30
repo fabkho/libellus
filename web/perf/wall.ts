@@ -18,11 +18,17 @@ const arg = (name: string, fallback: string) => {
   const at = process.argv.indexOf(`--${name}`)
   return at < 0 ? fallback : (process.argv[at + 1] ?? fallback)
 }
-const profile = PROFILES[arg('profile', 'slow4g-4x')]!
+const profileName = arg('profile', 'slow4g-4x')
+const profile = PROFILES[profileName]
+if (!profile) throw new Error(`unknown profile ${profileName}`)
 const runs = Number(arg('runs', '7'))
 const settle = Number(arg('settle', '8000'))
 const label = arg('label', '')
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+const median = (xs: number[]) => {
+  const value = [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+  if (value === undefined) throw new Error('median of no values')
+  return value
+}
 const spread = (xs: number[]) => (xs.length ? `${Math.min(...xs).toFixed(0)}–${Math.max(...xs).toFixed(0)}` : '–')
 const kb = (n: number) => n / 1024
 
@@ -30,7 +36,7 @@ const browser = await launch(profile)
 const webkit = profile.engine === 'webkit'
 type Row = { form: number; lcp: number; lcpEl: string; reqForm: number; kbForm: number; coversBeforeForm: number; reqAll: number; kbAll: number; coversAll: number; load: number }
 const rows: Row[] = []
-console.log(`${label} ${profile.name}: load average ${(await import('node:os')).loadavg()[0]!.toFixed(1)}`)
+console.log(`${label} ${profile.name}: load average ${((await import('node:os')).loadavg()[0] ?? 0).toFixed(1)}`)
 for (let i = 0; i < runs; i++) {
   const device = webkit ? (await import('@playwright/test')).devices['iPhone 15'] : { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: (await import('@playwright/test')).devices['Pixel 7'].userAgent }
   const context = await browser.newContext({ ...device, colorScheme: 'dark', ignoreHTTPSErrors: true, serviceWorkers: 'allow' })
@@ -86,7 +92,8 @@ for (let i = 0; i < runs; i++) {
     coversAll: covers(net.entries).length,
     load: 0,
   })
-  const r = rows.at(-1)!
+  const r = rows.at(-1)
+  if (!r) throw new Error('no row recorded')
   console.log(`run ${i + 1}: form ${r.form.toFixed(0)} ms · LCP ${Number.isNaN(r.lcp) ? '–' : r.lcp.toFixed(0)} ms (${r.lcpEl}) · by the form ${r.reqForm} req ${r.kbForm.toFixed(0)} KB, ${r.coversBeforeForm} covers · settled ${r.reqAll} req ${r.kbAll.toFixed(0)} KB, ${r.coversAll} covers · api ${net.entries.filter((e) => e.host === 'supabase').length}`)
   await context.close()
 }

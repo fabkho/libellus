@@ -28,7 +28,8 @@ async function linkWork(bookId: string, title: string, firstYear: number) {
     `insert into public.works (title, openlibrary_key, first_year) values ($1, $2, $3) returning id`,
     [title, key, firstYear],
   )
-  await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'openlibrary')`, [bookId, work!.id])
+  if (!work) throw new Error('Fixture failed: no work')
+  await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'openlibrary')`, [bookId, work.id])
 }
 
 test.describe.configure({ mode: 'serial' })
@@ -72,6 +73,7 @@ test('a Book no work was ever matched to keeps today’s year, and its edition c
   await expect(page.getByTestId('book.title')).toHaveText(snapshot.title)
   await expect(page.getByTestId('book.firstPublished')).toHaveText(String(snapshot.year))
   // The same number would only be said twice, so the edition's cell keeps its publisher alone.
-  await expect(page.getByTestId('book.thisEditionCell')).toHaveText(snapshot.publisher!)
+  if (snapshot.publisher == null) throw new Error('Fixture failed: no publisher')
+  await expect(page.getByTestId('book.thisEditionCell')).toHaveText(snapshot.publisher)
   await expect(page.getByTestId('book.thisEdition')).toContainText(en.book.thisEditionLabel)
 })

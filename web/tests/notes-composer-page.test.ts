@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 
 /**
  * The Notes chapter page's composer wiring that plain Node cannot mount (tests/notes-store.test.ts drives the store; the browser
@@ -34,11 +35,11 @@ describe('the chapter composer after a send', () => {
 
   it('ignores a second GIF pick during the closing fade', () => {
     const pick = block('pickGif')
-    expect(pick).toMatch(/^function pickGif\(gif: GifItem\) \{\n  if \(!gifOpen\.value\) return\n  gifOpen\.value = false\n/)
+    expect(pick).toMatch(/^function pickGif\(gif: GifItem\) \{\n {2}if \(!gifOpen\.value\) return\n {2}gifOpen\.value = false\n/)
   })
 
   it('keeps the hidden photo input out of the tab order; the visible Photo chip is the control', () => {
-    const input = /<input ref="photoInput"[^>]*>/.exec(THREAD)?.[0] ?? ''
+    const input = /<input ref="photoInput"[^>]*>/.exec(squash(THREAD))?.[0] ?? ''
     expect(input).toContain('tabindex="-1"')
     expect(input).toContain('aria-hidden="true"')
   })

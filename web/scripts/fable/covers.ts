@@ -40,7 +40,7 @@ export const MIN_HEIGHT = 800
 /** An image as read: its own size and its pixels scaled to at most 100 × 100 (same shape as #12's ProbedImage). */
 export type ProbedImage = { width: number; height: number; pixels: Pixels }
 
-export interface CoverLookupDeps {
+export type CoverLookupDeps = {
   /** JSON from a URL; null when there is none there (404, not JSON). Rejects when the source cannot be asked. */
   getJson: (url: string) => Promise<unknown>
   /** The image at a URL; null when there is none or it is no image. Rejects when the source cannot be asked. */
@@ -49,7 +49,7 @@ export interface CoverLookupDeps {
 
 export type CoverSource = 'pinned' | 'apple' | 'openlibrary'
 
-export interface FoundCover {
+export type FoundCover = {
   url: string
   source: CoverSource
   width: number
@@ -59,7 +59,7 @@ export interface FoundCover {
 }
 
 /** What the lookups found for one edition; cached by the script, keyed by `lookupKey`. */
-export interface EditionLookup {
+export type EditionLookup = {
   /** Apple's edition and how it was found: by its ISBN (the exact edition) or by title. */
   apple: { id: string; via: 'isbn' | 'search'; isbn13: string | null; description: string | null } | null
   openLibrary: { editionKey: string; workKey: string | null } | null
@@ -68,7 +68,7 @@ export interface EditionLookup {
   dnb: { url: string; width: number; height: number } | null
 }
 
-interface AppleItem {
+type AppleItem = {
   kind?: string
   trackId?: number
   trackName?: string
@@ -85,13 +85,13 @@ export const storefronts = (language: string) => (language === 'de' ? ['de'] : [
 
 /** "Morning Star (Red Rising, #3)" → "Morning Star"; drops subtitles after ":". (Regal server/utils/covers.ts) */
 export function cleanTitle(title: string): string {
-  return title.trim().replace(/\s*\([^()]*\)\s*$/, '').split(':')[0]!.trim()
+  return (title.trim().replace(/\s*\([^()]*\)\s*$/, '').split(':')[0] ?? '').trim()
 }
 
 /** Comparable cores of a title: brackets, ": subtitles", "A Novel" and a leading article dropped. (Regal front.ts) */
 export function titleCores(title: string | undefined): string[] {
   const bare = (title ?? '').replace(/\s*[([][^()[\]]*[)\]]/g, ' ').replace(/[:–—-]\s*a novel\s*$/i, '').trim()
-  const main = bare.split(/:|\s[–—]\s/)[0]!.trim()
+  const main = (bare.split(/:|\s[–—]\s/)[0] ?? '').trim()
   // Also what follows a colon, when it is a title of its own: Apple's "The Sandman Vol. 1: Preludes & Nocturnes".
   const subtitle = bare.includes(':') ? bare.slice(bare.indexOf(':') + 1).trim() : ''
   // And what follows a spaced hyphen, when it is a title of its own: Apple's "Red Rising - Im Haus der Feinde"
@@ -124,8 +124,8 @@ export function flatColour(pixels: Pixels): boolean {
   let low = 255
   let high = 0
   for (let i = 0; i + 3 < data.length; i += 4) {
-    if (data[i + 3]! < 128) continue
-    const luma = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!
+    if ((data[i + 3] ?? 0) < 128) continue
+    const luma = 0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)
     low = Math.min(low, luma)
     high = Math.max(high, luma)
   }
@@ -162,7 +162,7 @@ export async function findApple(entry: ImportEntry, deps: CoverLookupDeps): Prom
     }
   }
   const surnames = book.authors.map((name) => comparable(name.split(/\s+/).at(-1) ?? '')).filter(Boolean)
-  const terms = [...new Set([cleanTitle(book.title), book.title.split(':')[0]!.trim()])]
+  const terms = [...new Set([cleanTitle(book.title), (book.title.split(':')[0] ?? '').trim()])]
   for (const country of countries) {
     for (const term of terms) {
       const params = new URLSearchParams({ term: `${term} ${book.authors[0] ?? ''}`.trim(), entity: 'ebook', country, limit: '10' })
@@ -209,7 +209,7 @@ async function openLibrarySearch(book: BookSnapshot, deps: CoverLookupDeps) {
   return { editionKey: bareKey(doc.cover_edition_key), workKey: bareKey(doc.key), coverId: doc.cover_i ?? null }
 }
 
-interface Candidate {
+type Candidate = {
   source: CoverSource
   url: string
   minHeight?: number

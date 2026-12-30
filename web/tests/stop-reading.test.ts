@@ -13,8 +13,8 @@ import { stopDestinationOf } from '@/data/stopReading'
 
 const session = reactive({ member: { id: 'ada', email: 'ada@x.test' } as { id: string; email: string } | null })
 const changed: LibraryEntry[] = []
-const historyLoad = vi.fn(async (_entryId: string) => {})
-const progressDaysRefresh = vi.fn((_sessionId: string | null | undefined) => {})
+const historyLoad = vi.fn(async (_entryId: string) => { /* no-op */ })
+const progressDaysRefresh = vi.fn((_sessionId: string | null | undefined) => { /* no-op */ })
 
 let deleteAnswer: () => Promise<{ data: LibraryEntry | null; error: LibraryErrorCode | null }> = async () => ({ data: null, error: null })
 let updateAnswer: () => Promise<{ data: LibraryEntry | null; error: LibraryErrorCode | null }> = async () => ({ data: null, error: null })
@@ -31,7 +31,7 @@ vi.mock('~/stores/library', () => ({
   }),
 }))
 vi.mock('~/stores/history', () => ({ useHistoryStore: () => ({ load: historyLoad }) }))
-vi.mock('~/stores/progressDays', () => ({ useProgressDaysStore: () => ({ refresh: progressDaysRefresh, want: () => {}, shown: {} }) }))
+vi.mock('~/stores/progressDays', () => ({ useProgressDaysStore: () => ({ refresh: progressDaysRefresh, want: () => { /* no-op */ }, shown: {} }) }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
 
 const pinias: ReturnType<typeof createPinia>[] = []

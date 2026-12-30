@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import de from '../i18n/locales/de.json' with { type: 'json' }
-import en from '../i18n/locales/en.json' with { type: 'json' }
 import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { isoDay } from '../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { signUpMember } from '../tests/support/member'
 import { recordedApple, signedIn, untilStill } from './support'
+
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
  * Home's reading card says how far as a percent and no longer since when; the Friends tab's empty state
@@ -43,7 +44,7 @@ type Member = Awaited<ReturnType<typeof signedIn>>
 
 /** A read that has begun, with `page` recorded (null: nothing recorded). */
 async function reading(member: Member, title: string, pageCount: number | null, page: number | null) {
-  const entry = (await createLibrary(member.client).addToLibrary(book(title, pageCount), { status: 'reading', startedOn: isoDay() })).data!
+  const entry = must((await createLibrary(member.client).addToLibrary(book(title, pageCount), { status: 'reading', startedOn: isoDay() })).data)
   if (page !== null) await sql('update public.reading_sessions set progress_page = $2, progress_updated_at = now() where entry_id = $1 and outcome is null', [entry.id, page])
   return entry
 }
@@ -77,8 +78,8 @@ test('Home: the card says how far once, under the bar, never a page as a percent
   await expect(start.getByTestId('home.progressValue')).toHaveText('0')
   await expect(start.getByTestId('home.progressTotal')).toHaveText('300')
   await expect(start.getByTestId('home.progress')).toHaveText('0 %')
-  const barBox = (await start.getByTestId('home.progressBar').boundingBox())!
-  const markBox = (await start.getByTestId('home.progressValue').boundingBox())!
+  const barBox = must((await start.getByTestId('home.progressBar').boundingBox()))
+  const markBox = must((await start.getByTestId('home.progressValue').boundingBox()))
   expect(Math.abs(markBox.x - barBox.x)).toBeLessThanOrEqual(1)
 
   // 100 %: the bar is full, so there is nothing left for the numbers to point at; they go and "The end." says it.
@@ -116,7 +117,7 @@ test.describe('German', () => {
       await expect(prozent.getByTestId('home.progressTotal')).toHaveText('300')
       // The percent line is the only thing in that row but the button: one line, and the card's own height.
       await expect(prozent.getByTestId('home.progress')).toHaveText('42 %')
-      const line = (await prozent.getByTestId('home.progress').boundingBox())!
+      const line = must((await prozent.getByTestId('home.progress').boundingBox()))
       expect(line.height).toBeLessThanOrEqual(24)
       // Nothing that carries words runs past the card's own box: no wrapped "Aktualisieren", no number off the edge.
       // (The cover's glow is drawn past the edge on purpose and the card clips it, so only text is asked.)
@@ -129,7 +130,7 @@ test.describe('German', () => {
               const box = n.getBoundingClientRect()
               return box.width > 0 && (box.right > card.right + 1 || box.left < card.left - 1)
             })
-            .map((n) => n.textContent!.trim().slice(0, 30))
+            .map((n) => n.textContent?.trim().slice(0, 30))
         })
       expect(await overflow()).toEqual([])
       await expect(page.getByTestId('home.entrySince')).toHaveCount(0)

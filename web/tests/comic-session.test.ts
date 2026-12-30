@@ -182,7 +182,7 @@ describe('comic local place (versioned, exact copy)', () => {
       offsetFraction: 0.75,
       layout: { mode: 'paged', fit: 'width', direction: 'rtl' },
     })
-    const first = createComicSession(sessionOptions({ storage, progress: { current: () => ({ page: 120 }), pageCount: () => 300, enabled: () => true, save: () => {} } }).options)
+    const first = createComicSession(sessionOptions({ storage, progress: { current: () => ({ page: 120 }), pageCount: () => 300, enabled: () => true, save: () => { /* no-op */ } } }).options)
     expect(first.resume).toMatchObject({ page: 3, offsetFraction: 0.75, exact: true })
     expect(first.resume.layout).toMatchObject({ mode: 'paged', fit: 'width', direction: 'rtl' })
     expect(first.resume.approximate).toBeNull()
@@ -191,7 +191,7 @@ describe('comic local place (versioned, exact copy)', () => {
       sessionOptions({
         storage,
         record: record({ hash: 'b'.repeat(64) }),
-        progress: { current: () => ({ page: 120 }), pageCount: () => 300, enabled: () => true, save: () => {} },
+        progress: { current: () => ({ page: 120 }), pageCount: () => 300, enabled: () => true, save: () => { /* no-op */ } },
       }).options,
     )
     expect(otherCopy.resume).toMatchObject({ page: 0, offsetFraction: 0, exact: false })

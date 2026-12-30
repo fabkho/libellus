@@ -1,41 +1,9 @@
 /**
- * The import's match quality on a real export, measured as the app runs it, on the LOCAL stack only: the
- * lookup with the same paced `fetch` and the same lookups as the import store (stores/import.ts), the cover
- * fill over its budget, and Choose edition opened on every row that needs a look while the fill still runs
- * (as she would). It prints counts, never a title, an author or an ISBN: matched automatically (to a real
- * Book: a source's edition), needs a look, unmatched (only the file's own row), matched but shown without a
- * cover, rows whose title search found no candidate at all, Choose edition with nothing to offer, and per
- * row the cause the pipeline's own data names (a source refused or failed, nothing found, only something
- * close found). The per-row audit, which does carry titles, goes only to the file `LIBELLUS_IMPORT_AUDIT`
- * names (keep it outside the repository or under a gitignored path such as `.shots/`).
- *
- *   LIBELLUS_IMPORT_CSV=/path/export.csv \
- *   [LIBELLUS_IMPORT_KEYS=/path/keys.txt]        only these row keys, one a line (a subset to iterate on)
- *   [LIBELLUS_IMPORT_AUDIT=/path/audit.json]     the per-row audit (local only: it names the books, the cover each
- *                                                row shows and where that cover came from)
- *   [LIBELLUS_IMPORT_FILL_SECONDS=600]           the cover fill's budget (0: no fill)
- *   [LIBELLUS_IMPORT_PICKER=1]                   open Choose edition on every row that needs a look
- *   [LIBELLUS_IMPORT_APPLE_OUTAGE=90:20]         Apple refuses (429) for 20 s every 90 s, as it does on a bad day
- *   [LIBELLUS_IMPORT_APPLE=off]                 Apple is never asked and never counts as refused (its own empty
- *                                                answer comes back, so no row is "unsure" because of it): the free
- *                                                sources have to settle every row, as for a server-side job
- *   [LIBELLUS_IMPORT_WRITE=1]                      after the lookup and the fill, write the rows as the import does (`import_books`):
- *                                                the Catalogue is filled for the next run (the throwaway member goes, the Books stay)
- *   [LIBELLUS_IMPORT_UPGRADE=1]                    with WRITE=1: after the write, the one-time Apple cover upgrade (data/coverUpgrade.ts) works off
- *                                                the list of the books the write added, as the app does (the same paced Apple `fetch`, 40 ISBNs a
- *                                                batch, then a title search every 3 s); the report counts the covers (none, under and over 300 px
- *                                                high) before and after, the Apple requests it made and its time
- *   [LIBELLUS_IMPORT_BASELINE=/path/report.json]   a previous run's report (stdout JSON): the report then says how many
- *                                                external calls this run saved against it
- *   [LIBELLUS_IMPORT_OPENLIBRARY=proxy|direct]   the import's Open Library through the `openlibrary` function (the
- *                                                store's wiring, default) or direct as before it; the report says
- *                                                which way ran and whether the function failed over to direct
- *   [LIBELLUS_IMPORT_OPENLIBRARY_URL=…]          the function's address (default `${SUPABASE_URL}/functions/v1/openlibrary`)
- *   SUPABASE_URL=… SUPABASE_DB_URL=… MAILPIT_URL=… pnpm tsx scripts/import-quality.ts
- *
- * Runs on the code it finds: on a checkout before the import-quality fix it measures the old lookup and its
- * preview rule (the "before" of the PR). A throwaway member is signed up and removed after; nothing is
- * written but what the lookup caches.
+ * Measures the import's match quality on a real export as the app runs it, LOCAL stack only: lookup,
+ * cover fill and Choose edition while fill runs. Prints counts only (never title/author/ISBN); per-row
+ * audit with titles goes only to `LIBELLUS_IMPORT_AUDIT` (keep outside repo or gitignored `.shots/`).
+ * Env flags and full method: docs/plans/import-quality.md. Throwaway member is removed after; caches stay.
+ * Run: `LIBELLUS_IMPORT_CSV=/path/export.csv SUPABASE_URL=… SUPABASE_DB_URL=… MAILPIT_URL=… pnpm tsx scripts/import-quality.ts`.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -276,6 +244,11 @@ const repository = createBookImport(client, { lookups: lookups as never, probe }
 // ------------------------------------------------------------------------------------------- the lookup
 
 const editions: (Edition | null)[] = books.map(() => null)
+const editionAt = (index: number): Edition => {
+  const edition = editions[index]
+  if (!edition) throw new Error(`import-quality: no edition for row ${index}`)
+  return edition
+}
 const fill = createCoverFill({
   fetch: live,
   search: searcher,
@@ -290,18 +263,21 @@ const fill = createCoverFill({
   },
   onFound(key, found) {
     const index = books.findIndex((book) => book.key === key)
-    const next = editions[index] && mergeCover(editions[index]!, found)
+    const edition = editions[index]
+    const next = edition && mergeCover(edition, found)
     if (next) editions[index] = next
   },
 })
 const hasCover = (edition: Edition) => Boolean(edition.book.coverUrl || edition.coverFrom?.coverUrl)
 const matched = (edition: Edition) => Boolean(edition.via) && edition.book.source !== 'import'
 const wantCover = (index: number) => {
-  const edition = editions[index]!
-  const goodreadsId = /^goodreads:(\d{1,20})$/.exec(books[index]!.key)?.[1]
+  const edition = editions[index]
+  const book = books[index]
+  if (!edition || !book) return
+  const goodreadsId = /^goodreads:(\d{1,20})$/.exec(book.key)?.[1]
   if (fillSeconds && !edition.unsure && !hasCover(edition))
-    fill.add({ key: books[index]!.key, row: books[index]!, book: edition.book, alternatives: edition.alternatives, ...(goodreadsId ? { goodreadsId } : {}) })
-  else fill.drop(books[index]!.key)
+    fill.add({ key: book.key, row: book, book: edition.book, alternatives: edition.alternatives, ...(goodreadsId ? { goodreadsId } : {}) })
+  else fill.drop(book.key)
 }
 
 await repository.match(books, {
@@ -338,7 +314,7 @@ if (openPicker) {
   // Before the fix the sheet had a lookup of its own (data/editions.ts, an unpaced `fetch`).
   const before = fixed ? null : createEditions({ fetch: observed(network), languages, catalogue })
   for (const [index, book] of books.entries()) {
-    const edition = editions[index]!
+    const edition = editionAt(index)
     if (tierOf(book, edition).tier !== 'needsLook') continue
     const at = calls.length
     let offered: number
@@ -379,9 +355,9 @@ if (writeRows) {
     otherKeys: book.otherKeys,
     addedOn: book.addedOn,
     collections: [],
-    book: editions[index]!.book,
-    coverFrom: editions[index]!.coverFrom ?? null,
-    coverFilled: editions[index]!.filled,
+    book: editionAt(index).book,
+    coverFrom: editionAt(index).coverFrom ?? null,
+    coverFilled: editionAt(index).filled,
   }))
   const outcomes = writtenOutcomes
   const result = await repository.write(pending, { onWritten: (chunk) => void outcomes.push(...chunk) })
@@ -487,8 +463,9 @@ const baseline = process.env.LIBELLUS_IMPORT_BASELINE
   ? (JSON.parse(readFileSync(process.env.LIBELLUS_IMPORT_BASELINE, 'utf8')) as { rows: number; external: { apple: number; openlibrary: number; dnb: number; goodreads: number; total: number } })
   : null
 const rows = books.map((book, index) => {
-  const edition = editions[index]!
-  const first = lookedUp[index]!
+  const edition = editionAt(index)
+  const first = lookedUp[index]
+  if (!first) throw new Error(`import-quality: no looked-up edition for row ${index}`)
   const { tier, shownCover } = tierOf(book, edition)
   const own = callsOf(book)
   const titled = own.some((call) => call.what === 'title')

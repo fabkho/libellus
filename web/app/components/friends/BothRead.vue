@@ -1,28 +1,7 @@
 <script setup lang="ts">
-// "You both read" on a member's profile and on her year page (social v2a, contract §1.3 and §3): the Books both
-// finished (`both_read`), under her stars. Props only: the screen asks `both_read(member, year?)` and hands the answer in.
-//  - `items`  the answer (BothRead[], newest of hers first).
-//  - `name`   her name, for the screen reader's labels.
-//  - `member` her card (her avatar in the pills); only with `reel`.
-//  - `pending` her answer is on its way (profile only): the section holds its final box, heading and card, as empty
-//             paper (the reel's own stage is too until its covers are in), and nothing moves when it comes; it closes if there turns out to be nothing.
-//  - `reel`   the profile's slideshow (docs/plans/shared-books-slideshow.md): Regal's reel; without `reel` (her year
-//             page) the row of covers it always was.
-// The slideshow is Regal's alone (`LazyFriendsBothReadReel`, the only file that imports Regal), and it is in place from
-// its first frame: the reel draws its own (the Books at the places the canvas will draw them, our pills and caption in
-// its `#tooltip`), the canvas takes over in the same pixels, then the intro plays. This file draws nothing over or
-// under it while it loads and waits for nothing (`ready` only means the canvas took over). Where the live reel is not
-// mounted (no WebGL, Reduce Motion, Save-Data, one Book, an error) the same component draws Regal's still, the reel's
-// first frame without the canvas. Only a build without Regal, or a chunk that cannot be had, has no picture: the list
-// is then open. Also here: the shared figures line, and the text list (`FriendsBothReadList`), always there for a
-// screen reader, shown to everyone by "Show as a list". The pause button (WCAG 2.2.2), the dots, the manual takeover (a
-// swipe, a tap or a key: only Play resumes), the Book taken out with the Stack's details and the system Back are
-// Regal's (its reel plays one round once per visit, then rests). The chunk is fetched as the page opens
-// (`prefetchBothReadReel`, in the page), the first covers as soon as the answer is known (`preloadCovers`), and the
-// card is the height it will have from the first paint (`--both-read-reel-height`, main.css).
-// Not drawn without Books.
-// Test ids: `member.bothRead` (the section), `member.bothRead.reel` / `.still`, `member.bothRead.book`,
-// `member.bothRead.hers`, `member.bothRead.figures`, `member.bothRead.disagree`, `member.bothRead.listToggle`.
+// "You both read" on a profile and year page (social v2a, contract §1.3, §3): the Books both finished (both_read)
+// under her stars. Props only: items, name, member, pending (holds its final box while loading), reel (the slideshow,
+// Regal's LazyFriendsBothReadReel alone: reel draws first, canvas takes over in place, else its still; no Regal/chunk leaves the list open). Test ids: member.bothRead(.reel|.still|.book|.hers|.figures|.disagree|.listToggle).
 import { BOTH_READ_REEL_LIMIT, bothReadReelDocument, reelItems, sameReelBooks } from '~/data/bothReadReel'
 import type { BothRead, MemberCard } from '~/data/socialShapes'
 import { sharedFiguresOf } from '~/utils/sharedFigures'
@@ -151,16 +130,38 @@ const listOpen = ref(false)
 </script>
 
 <template>
-  <section v-if="items.length || (pending && reel && picture)" class="flex flex-col gap-sm" :aria-busy="!items.length || undefined" data-testid="member.bothRead">
-    <h2 class="eyebrow">{{ reel && items.length ? t('member.bothReadEyebrow', { count: figures.count }) : t('member.bothRead') }}</h2>
-    <p v-if="updateOffered" class="flex flex-wrap items-center justify-center gap-sm text-caption text-ink-muted">
+  <section
+    v-if="items.length || (pending && reel && picture)"
+    class="flex flex-col gap-sm"
+    :aria-busy="!items.length || undefined"
+    data-testid="member.bothRead"
+  >
+    <h2 class="eyebrow">
+      {{ reel && items.length ? t('member.bothReadEyebrow', { count: figures.count }) : t('member.bothRead') }}
+    </h2>
+    <p
+      v-if="updateOffered"
+      class="flex flex-wrap items-center justify-center gap-sm text-caption text-ink-muted"
+    >
       {{ t('common.chunkFailed') }}
-      <UiButton tone="plain" size="sm" :disabled="recovering" data-testid="member.bothRead.updateRetry" @click="updateAndRetry">{{ recovering ? t('common.updating') : t('common.updateAndRetry') }}</UiButton>
+      <UiButton
+        tone="plain"
+        size="sm"
+        :disabled="recovering"
+        data-testid="member.bothRead.updateRetry"
+        @click="updateAndRetry"
+      >
+        {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
+      </UiButton>
     </p>
 
     <!-- The slideshow is Regal's alone and in place from its first frame (its own, drawn from the same Books): nothing of ours under or over it, no wait for it. The card holds the height it will have (`--both-read-reel-height`, main.css) from the first paint, as empty paper (the reel's own stage is empty paper too until its covers are in, then its Books pop in: nothing of ours to take down, no cover before them) where the answer or Regal's chunk is not in yet; the reel's own height replaces it. -->
     <template v-if="reel">
-      <div v-if="picture" class="min-w-0" :class="!reelIn && 'min-h-(--both-read-reel-height)'">
+      <div
+        v-if="picture"
+        class="min-w-0"
+        :class="!reelIn && 'min-h-(--both-read-reel-height)'"
+      >
         <LazyFriendsBothReadReel
           v-if="items.length && mountRegal"
           :items="slides"
@@ -179,29 +180,73 @@ const listOpen = ref(false)
       <template v-if="items.length">
         <!-- Always two lines high (the figures line, and the Book you disagree on: `--both-read-figures-height`, main.css): whether
              there is a disagreement is not known before her answer, and the box the section held while it came is this one. -->
-        <div v-if="figuresLine.length || disagree" class="flex min-h-(--both-read-figures-height) flex-col items-center gap-xs text-center text-subhead text-ink-muted" data-testid="member.bothRead.figures">
-          <p v-if="figuresLine.length">{{ figuresLine.join(' · ') }}</p>
-          <FriendsMemberBookLink v-if="disagree" :book="disagree.book" class="max-w-full truncate text-footnote text-accent-ink" data-testid="member.bothRead.disagree">{{ disagree.text }}</FriendsMemberBookLink>
+        <div
+          v-if="figuresLine.length || disagree"
+          class="flex min-h-(--both-read-figures-height) flex-col items-center gap-xs text-center text-subhead text-ink-muted"
+          data-testid="member.bothRead.figures"
+        >
+          <p v-if="figuresLine.length">
+            {{ figuresLine.join(' · ') }}
+          </p>
+          <FriendsMemberBookLink
+            v-if="disagree"
+            :book="disagree.book"
+            class="max-w-full truncate text-footnote text-accent-ink"
+            data-testid="member.bothRead.disagree"
+          >
+            {{ disagree.text }}
+          </FriendsMemberBookLink>
         </div>
 
-        <div v-if="picture" class="flex justify-center">
-          <UiButton tone="plain" size="sm" :aria-expanded="listOpen" data-testid="member.bothRead.listToggle" @click="listOpen = !listOpen">
+        <div
+          v-if="picture"
+          class="flex justify-center"
+        >
+          <UiButton
+            tone="plain"
+            size="sm"
+            :aria-expanded="listOpen"
+            data-testid="member.bothRead.listToggle"
+            @click="listOpen = !listOpen"
+          >
             {{ listOpen ? t('member.bothReadListHide') : t('member.bothReadList') }}
           </UiButton>
         </div>
-        <FriendsBothReadList :items="items" :name="name" :visible="listOpen || !picture" />
+        <FriendsBothReadList
+          :items="items"
+          :name="name"
+          :visible="listOpen || !picture"
+        />
       </template>
       <!-- Where the figures line and the list button will stand: held with the card, so nothing under it moves. -->
       <template v-else>
-        <div class="h-(--both-read-figures-height)" aria-hidden="true" />
-        <div class="h-(--size-button-sm)" aria-hidden="true" />
+        <div
+          class="h-(--both-read-figures-height)"
+          aria-hidden="true"
+        />
+        <div
+          class="h-(--size-button-sm)"
+          aria-hidden="true"
+        />
       </template>
     </template>
 
     <!-- Her year page: the row of covers, her stars under each. -->
-    <ul v-else class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl">
-      <li v-for="item in items" :key="item.book.id" class="flex w-(--size-cover-md) shrink-0 snap-start flex-col gap-xs">
-        <FriendsMemberBookLink :book="item.book" class="cover-link block rounded-cover" :aria-label="shown(item.book).title" data-testid="member.bothRead.book">
+    <ul
+      v-else
+      class="scrollbar-none -mx-screen flex snap-x scroll-px-screen gap-ms overflow-x-auto px-screen pt-xs pb-xxl -mb-xl"
+    >
+      <li
+        v-for="item in items"
+        :key="item.book.id"
+        class="flex w-(--size-cover-md) shrink-0 snap-start flex-col gap-xs"
+      >
+        <FriendsMemberBookLink
+          :book="item.book"
+          class="cover-link block rounded-cover"
+          :aria-label="shown(item.book).title"
+          data-testid="member.bothRead.book"
+        >
           <UiCover
             :title="shown(item.book).title"
             :authors="shown(item.book).authors"
@@ -212,8 +257,19 @@ const listOpen = ref(false)
           />
         </FriendsMemberBookLink>
         <!-- Her stars only where she shows them; the value stays out of the drawing, the width is the cover's. -->
-        <span v-if="item.hers.rating" class="flex" role="img" :aria-label="t('member.bothReadHers', { name, rating: ratingText(item.hers.rating) })" data-testid="member.bothRead.hers">
-          <UiStars aria-hidden="true" :quarters="item.hers.rating" size="sm" :show-value="false" />
+        <span
+          v-if="item.hers.rating"
+          class="flex"
+          role="img"
+          :aria-label="t('member.bothReadHers', { name, rating: ratingText(item.hers.rating) })"
+          data-testid="member.bothRead.hers"
+        >
+          <UiStars
+            aria-hidden="true"
+            :quarters="item.hers.rating"
+            size="sm"
+            :show-value="false"
+          />
         </span>
       </li>
     </ul>

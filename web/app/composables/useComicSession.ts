@@ -2,19 +2,11 @@
  * The comic reading session (I1): exact local place, gated Library progress and
  * lifecycle fences for a PDF in the existing Book lifecycle.
  *
- * - Exact place (comicPlace.ts) is saved after settled navigation and on
- *   background/close, keyed to the member, entry and full copy identity. Only
- *   the same copy resumes there; another copy starts at page one.
- * - Library progress reuses the prose `ProgressWriter` (same idle 10 s / minimum
- *   60 s cadence and close flush) and the Library's own `saveProgress`
- *   (`updateProgress`, the outbox while offline). Only deliberate forward
- *   reading — a settled page turn or vertical scroll that advances the furthest
- *   visible logical page — counts. Opening, restoring, jumping, mode/zoom/
- *   rotation changes, resizes and backward turns never write progress by
- *   themselves. The page count used is the Library's own (`pageCountOf`);
- *   approximations are labelled when the file's page count differs.
- * - No server place, CFI, highlight sync, upload or schema. Disposing or losing
- *   the member session stops all writes.
+ * - Exact place (comicPlace.ts) is saved after settled navigation and on background/close, keyed to the
+ *   member, entry and full copy identity; only the same copy resumes there, another starts at page one.
+ * - Library progress reuses `ProgressWriter` (idle 10 s / min 60 s, close flush) and `saveProgress`;
+ *   only deliberate forward reading (settled turn/scroll to furthest visible logical page) writes; opening, restoring, jumping, mode/zoom/rotation/resize and back turns never write; `pageCountOf` approximations labelled.
+ * - No server place, CFI, highlight sync, upload or schema. Disposing or losing the member session stops all writes.
  *
  * `createComicSession` is framework-free (tests drive it with fake timers and a
  * memory storage); `useComicSession` wires it to the app's stores.
@@ -50,7 +42,7 @@ export type ComicSettledReason =
   | 'close'
 
 /** The subset of U1's settled event this session consumes (kept structural so no comic module is statically imported). */
-export interface ComicSettledLike {
+export type ComicSettledLike = {
   readonly reason: ComicSettledReason
   readonly ordinal: number
   readonly pageCount: number
@@ -66,13 +58,13 @@ export interface ComicSettledLike {
   readonly atEnd?: boolean
 }
 
-export interface ComicSessionRecord extends ComicPlaceIdentity {
+export type ComicSessionRecord = {
   readonly id: string
   readonly pageCount: number
   readonly format?: string
-}
+} & ComicPlaceIdentity
 
-export interface ComicSessionResume {
+export type ComicSessionResume = {
   readonly page: number
   readonly offsetFraction: number
   readonly layout?: ComicPlaceLayout
@@ -82,7 +74,7 @@ export interface ComicSessionResume {
   readonly approximate: { readonly page: number; readonly fraction: number } | null
 }
 
-export interface ComicSessionProgress {
+export type ComicSessionProgress = {
   current: () => ProgressValue | null
   /** The Library's page count (edition/override), or null for percent. */
   pageCount: () => number | null
@@ -91,7 +83,7 @@ export interface ComicSessionProgress {
   save: (value: ProgressValue) => void | Promise<void>
 }
 
-export interface ComicSessionOptions {
+export type ComicSessionOptions = {
   readonly memberId: string
   readonly entryId: string
   readonly record: ComicSessionRecord
@@ -105,7 +97,7 @@ export interface ComicSessionOptions {
   readonly onPlace?: (place: ComicPlaceRecord) => void
 }
 
-export interface ComicSession {
+export type ComicSession = {
   readonly record: ComicSessionRecord
   readonly resume: ComicSessionResume
   /** The 0-based page furthest counted (or restored) in this open. */

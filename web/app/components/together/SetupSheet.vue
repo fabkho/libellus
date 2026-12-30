@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// Starting a buddy read (docs/plans/buddy-read-shared.md, W3): one sheet of three steps, Book → Sections → Invite, then the
-// result. Opened from the Book page's action (components/together/BookRow.vue: any Catalogue Book, in her Library or not) and from the Currently reading card's
-// menu on Home (components/home/TogetherMenu.vue).
-//
-// 1. Book: the Book (a read is of a Catalogue Book she holds; one she does not hold yet is added as Currently reading when she presses Start, and the sheet
-//    says so), the day it starts, and what a buddy read is.
-// 2. Sections: how the Book is divided: by a number of parts (grouped 2 or 3 at a time above 30) or by pages, the arithmetic of the
-//    chat layer's `chapters.ts` (utils/buddySetup.ts), with a preview of the rows (`UiThreadRow`) the room will show. The Sections
-//    are stored text: they are worded here, in the host's language, and "The whole book" is always the last.
-// 3. Invite: the people she follows (`UiCheckList`, at most 11) and the link, on or off. Nothing leaves her account before "Start".
-// Result: the read exists; the link (Share, Copy), who could not be invited, and the way into the room (`open`).
-//
-// The sheet is a step of steps (`UiSheet`'s `back`): Cancel on the first, Back after; focus goes to the step's heading on each step
-// and the step is announced politely; every control is 44 px and the sheet scrolls at 200 % text. Start is refused offline
-// (`offline`), a refusal stays in the sheet worded under `buddyRead.error.<code>`, and the same click tries again with the same
-// client id (the database answers the read it made). A read she already has for the Book is offered to open (`buddy_read_exists`).
-//
-// Props: `entry` (her Library entry; null for a Book that is not in her Library yet), `book` (that Book, used while there is no entry), `friend` (the `?with=` of a
-// "Potential buddy reads" cover, untrusted: ticked in the picker only if she follows that member, utils/buddyPreselect.ts; a default she can untick). v-model:open. Emits `open(id)` once she chooses the room, and goes there.
-// Test ids: `buddySetup` (+ `.cancel`, `.back`), `buddySetup.next`, `.start`, `.starts`, `.mode.*`, `.count`, `.per.*`, `.pages`,
-// `.perPart`, `.preview`, `.summary`, `.picker`, `.linkOn`, `.error`, `.open`, and the result's `.result`, `.link.*`.
+// Starting a buddy read (docs/plans/buddy-read-shared.md, W3): one sheet of three steps, Book → Sections → Invite, then the result; opened from the Book page's action (components/together/BookRow.vue: any Catalogue Book, in her Library or not) and from Home's Currently reading card menu (components/home/TogetherMenu.vue). Book: the Book (one not in her Library yet is added as Currently reading when she presses Start, and the sheet says so), the day it starts, and what a buddy read is. Sections: by a number of parts (grouped 2 or 3 at a time above 30) or by pages, the arithmetic of the chat layer's `chapters.ts` (utils/buddySetup.ts), previewed as the rows (`UiThreadRow`) the room will show; sections are stored text, worded here in the host's language, "The whole book" always last. Invite: the people she follows (`UiCheckList`, at most 11) and the link on or off; nothing leaves her account before "Start". Result: the read exists, the link (Share, Copy), who could not be invited, and the way into the room (`open`).
+// The sheet is a step of steps (`UiSheet`'s `back`): Cancel on the first, Back after; focus goes to the step's heading and it is announced politely; every control is 44 px and the sheet scrolls at 200 % text. Start is refused offline (`offline`), a refusal stays in the sheet worded under `buddyRead.error.<code>`, and the same click tries again with the same client id (the database answers the read it made); an existing read is offered to open (`buddy_read_exists`).
+// Props: `entry` (her Library entry; null when not in her Library yet), `book` (used while there is no entry), `friend` (the `?with=` of a "Potential buddy reads" cover, untrusted: ticked in the picker only if she follows that member, utils/buddyPreselect.ts, a default she can untick), v-model:open. Emits `open(id)` once she chooses the room and goes there. Test ids: `buddySetup` (+ `.cancel`, `.back`), `.next`, `.start`, `.starts`, `.mode.*`, `.count`, `.per.*`, `.pages`, `.perPart`, `.preview`, `.summary`, `.picker`, `.linkOn`, `.error`, `.open`, and the result's `.result`, `.link.*`.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf } from '~/data/progress'
@@ -193,10 +175,12 @@ async function go(to: SetupStep) {
   heading.value?.focus()
 }
 const next = () => {
-  if (ready.value && stepAt.value < SETUP_STEPS.length - 1) void go(SETUP_STEPS[stepAt.value + 1]!)
+  const to = SETUP_STEPS[stepAt.value + 1]
+  if (ready.value && to) void go(to)
 }
 const back = () => {
-  if (stepAt.value > 0) void go(SETUP_STEPS[stepAt.value - 1]!)
+  const to = SETUP_STEPS[stepAt.value - 1]
+  if (to) void go(to)
 }
 
 const stepTitle = computed(() => t(`together.setup.steps.${step.value}`))
@@ -273,22 +257,56 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
     @action="open = false"
     @update:open="open = $event"
   >
-    <div v-if="shown" class="flex flex-col gap-md pt-xs pb-lg">
+    <div
+      v-if="shown"
+      class="flex flex-col gap-md pt-xs pb-lg"
+    >
       <!-- The result: it exists. -->
       <template v-if="created">
-        <h2 ref="resultHeading" tabindex="-1" class="book-title text-title outline-none" data-testid="buddySetup.result">{{ t('together.setup.startedTitle') }}</h2>
-        <p class="text-body text-ink-muted">{{ t('together.setup.startedText', { title: shown.title }) }}</p>
-        <p v-if="created.invited.length" class="text-subhead text-ink-muted" role="status" data-testid="buddySetup.invited">
+        <h2
+          ref="resultHeading"
+          tabindex="-1"
+          class="book-title text-title outline-none"
+          data-testid="buddySetup.result"
+        >
+          {{ t('together.setup.startedTitle') }}
+        </h2>
+        <p class="text-body text-ink-muted">
+          {{ t('together.setup.startedText', { title: shown.title }) }}
+        </p>
+        <p
+          v-if="created.invited.length"
+          class="text-subhead text-ink-muted"
+          role="status"
+          data-testid="buddySetup.invited"
+        >
           {{ t('together.setup.invitedCount', { count: created.invited.length }, created.invited.length) }}
         </p>
-        <p v-if="created.skipped.length" class="text-subhead text-ink-muted" role="status" data-testid="buddySetup.skipped">
+        <p
+          v-if="created.skipped.length"
+          class="text-subhead text-ink-muted"
+          role="status"
+          data-testid="buddySetup.skipped"
+        >
           {{ t('together.setup.skippedCount', { count: created.skipped.length }, created.skipped.length) }}
         </p>
         <template v-if="url">
-          <p class="text-subhead text-ink-muted">{{ t('together.setup.linkText') }}</p>
-          <TogetherLink :url="url" :text="t('together.link.shareText', { title: shown.title })" testid="buddySetup.link" />
+          <p class="text-subhead text-ink-muted">
+            {{ t('together.setup.linkText') }}
+          </p>
+          <TogetherLink
+            :url="url"
+            :text="t('together.link.shareText', { title: shown.title })"
+            testid="buddySetup.link"
+          />
         </template>
-        <UiButton block data-testid="buddySetup.open" @click="openRoom(created.id)">{{ t('together.setup.openRoom') }}</UiButton>
+        <UiButton
+          block
+          data-testid="buddySetup.open"
+          @click="openRoom(created.id)"
+        >
+          {{ t('together.setup.openRoom') }}
+        </UiButton>
       </template>
 
       <template v-else>
@@ -300,13 +318,33 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
           :colors="shown.coverColors"
         />
 
-        <p class="eyebrow" aria-hidden="true" data-testid="buddySetup.step">{{ stepLine }}</p>
-        <p class="sr-only" role="status">{{ stepLine }}</p>
-        <h2 ref="heading" tabindex="-1" class="book-title text-title outline-none" data-testid="buddySetup.heading">{{ stepTitle }}</h2>
+        <p
+          class="eyebrow"
+          aria-hidden="true"
+          data-testid="buddySetup.step"
+        >
+          {{ stepLine }}
+        </p>
+        <p
+          class="sr-only"
+          role="status"
+        >
+          {{ stepLine }}
+        </p>
+        <h2
+          ref="heading"
+          tabindex="-1"
+          class="book-title text-title outline-none"
+          data-testid="buddySetup.heading"
+        >
+          {{ stepTitle }}
+        </h2>
 
         <!-- 1 · Book -->
         <template v-if="step === 'book'">
-          <p class="text-body text-ink-muted">{{ t('together.setup.book.intro') }}</p>
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.book.intro') }}
+          </p>
           <UiRowGroup>
             <UiDateRow
               v-model="startsOn"
@@ -317,16 +355,43 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
               testid="buddySetup.starts"
             />
           </UiRowGroup>
-          <p v-if="startsInvalid" class="px-xs text-caption text-error" role="alert" data-testid="buddySetup.startsError">{{ t('buddyRead.error.buddy_starts_invalid') }}</p>
-          <p v-else class="px-xs text-footnote text-ink-faint">{{ t('together.setup.book.startsHint') }}</p>
-          <p class="px-xs text-footnote text-ink-faint">{{ t('together.hint') }}</p>
-          <p v-if="adds" class="rounded-md bg-fill px-ms py-sm text-subhead text-ink" data-testid="buddySetup.adds">{{ t('together.setup.adds') }}</p>
+          <p
+            v-if="startsInvalid"
+            class="px-xs text-caption text-error"
+            role="alert"
+            data-testid="buddySetup.startsError"
+          >
+            {{ t('buddyRead.error.buddy_starts_invalid') }}
+          </p>
+          <p
+            v-else
+            class="px-xs text-footnote text-ink-faint"
+          >
+            {{ t('together.setup.book.startsHint') }}
+          </p>
+          <p class="px-xs text-footnote text-ink-faint">
+            {{ t('together.hint') }}
+          </p>
+          <p
+            v-if="adds"
+            class="rounded-md bg-fill px-ms py-sm text-subhead text-ink"
+            data-testid="buddySetup.adds"
+          >
+            {{ t('together.setup.adds') }}
+          </p>
         </template>
 
         <!-- 2 · Sections -->
         <template v-else-if="step === 'sections'">
-          <p class="text-body text-ink-muted">{{ t('together.setup.sections.intro') }}</p>
-          <UiSegmented v-model="mode" :options="modes" :label="t('together.setup.sections.from')" testid="buddySetup.mode" />
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.sections.intro') }}
+          </p>
+          <UiSegmented
+            v-model="mode"
+            :options="modes"
+            :label="t('together.setup.sections.from')"
+            testid="buddySetup.mode"
+          />
 
           <template v-if="mode === 'count'">
             <UiField
@@ -339,7 +404,13 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
               autocomplete="off"
               data-testid="buddySetup.count"
             />
-            <UiSegmented v-if="perOptions.length > 1" v-model="per" :options="perOptions" :label="t('together.setup.sections.grouping')" testid="buddySetup.per" />
+            <UiSegmented
+              v-if="perOptions.length > 1"
+              v-model="per"
+              :options="perOptions"
+              :label="t('together.setup.sections.grouping')"
+              testid="buddySetup.per"
+            />
           </template>
           <template v-else>
             <UiField
@@ -362,12 +433,36 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
             />
           </template>
 
-          <p class="min-h-(--text-subhead--line-height) text-subhead text-ink" role="status" data-testid="buddySetup.summary">{{ summary }}</p>
+          <p
+            class="min-h-(--text-subhead--line-height) text-subhead text-ink"
+            role="status"
+            data-testid="buddySetup.summary"
+          >
+            {{ summary }}
+          </p>
 
           <!-- What the room will list. A picture of the result, not controls: the summary above says it in words, so the rows are out of the tab order and the reading order. -->
-          <div v-if="built" class="flex flex-col divide-y divide-hairline" inert aria-hidden="true" data-testid="buddySetup.preview">
-            <UiThreadRow v-for="range in preview.head" :key="range.from" :number="numberOf(range)" :title="pagesOf(range)" :label="rangeLabel(range)" testid="buddySetup.row" />
-            <p v-if="preview.more" class="py-sm text-footnote text-ink-faint">{{ t('together.setup.sections.more', { count: preview.more }, preview.more) }}</p>
+          <div
+            v-if="built"
+            class="flex flex-col divide-y divide-hairline"
+            inert
+            aria-hidden="true"
+            data-testid="buddySetup.preview"
+          >
+            <UiThreadRow
+              v-for="range in preview.head"
+              :key="range.from"
+              :number="numberOf(range)"
+              :title="pagesOf(range)"
+              :label="rangeLabel(range)"
+              testid="buddySetup.row"
+            />
+            <p
+              v-if="preview.more"
+              class="py-sm text-footnote text-ink-faint"
+            >
+              {{ t('together.setup.sections.more', { count: preview.more }, preview.more) }}
+            </p>
             <UiThreadRow
               v-if="preview.tail"
               :number="wholeNumberRow"
@@ -380,20 +475,71 @@ const actionLabel = computed(() => (busy.value ? t('together.setup.starting') : 
 
         <!-- 3 · Invite -->
         <template v-else>
-          <p class="text-body text-ink-muted">{{ t('together.setup.invite.intro') }}</p>
-          <TogetherPicker v-model="invite" :label="t('together.setup.invite.label')" :max="MAX_INVITES" testid="buddySetup.picker" />
+          <p class="text-body text-ink-muted">
+            {{ t('together.setup.invite.intro') }}
+          </p>
+          <TogetherPicker
+            v-model="invite"
+            :label="t('together.setup.invite.label')"
+            :max="MAX_INVITES"
+            testid="buddySetup.picker"
+          />
           <UiRowGroup>
-            <UiSwitchRow v-model="link" icon="link" :label="t('together.setup.invite.link')" testid="buddySetup.linkOn" />
+            <UiSwitchRow
+              v-model="link"
+              icon="link"
+              :label="t('together.setup.invite.link')"
+              testid="buddySetup.linkOn"
+            />
           </UiRowGroup>
-          <p class="px-xs text-footnote text-ink-faint">{{ link ? t('together.setup.invite.linkOn') : t('together.setup.invite.linkOff') }}</p>
+          <p class="px-xs text-footnote text-ink-faint">
+            {{ link ? t('together.setup.invite.linkOn') : t('together.setup.invite.linkOff') }}
+          </p>
         </template>
 
-        <p v-if="adds && step === 'invite'" class="px-xs text-footnote text-ink-muted" data-testid="buddySetup.addsAgain">{{ t('together.setup.adds') }}</p>
-        <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddySetup.error">{{ t(buddyErrorKey(error)) }}</p>
-        <UiButton v-if="existing" tone="secondary" block data-testid="buddySetup.existing" @click="openRoom(existing)">{{ t('together.setup.openExisting') }}</UiButton>
+        <p
+          v-if="adds && step === 'invite'"
+          class="px-xs text-footnote text-ink-muted"
+          data-testid="buddySetup.addsAgain"
+        >
+          {{ t('together.setup.adds') }}
+        </p>
+        <p
+          v-if="error"
+          class="text-caption text-error"
+          role="alert"
+          data-testid="buddySetup.error"
+        >
+          {{ t(buddyErrorKey(error)) }}
+        </p>
+        <UiButton
+          v-if="existing"
+          tone="secondary"
+          block
+          data-testid="buddySetup.existing"
+          @click="openRoom(existing)"
+        >
+          {{ t('together.setup.openExisting') }}
+        </UiButton>
 
-        <UiButton v-if="step !== 'invite'" block :disabled="!ready" data-testid="buddySetup.next" @click="next">{{ t('together.setup.next') }}</UiButton>
-        <UiButton v-else block :disabled="busy || !ready" :offline="!online" :aria-busy="busy" data-testid="buddySetup.start" @click="start">
+        <UiButton
+          v-if="step !== 'invite'"
+          block
+          :disabled="!ready"
+          data-testid="buddySetup.next"
+          @click="next"
+        >
+          {{ t('together.setup.next') }}
+        </UiButton>
+        <UiButton
+          v-else
+          block
+          :disabled="busy || !ready"
+          :offline="!online"
+          :aria-busy="busy"
+          data-testid="buddySetup.start"
+          @click="start"
+        >
           {{ actionLabel }}
         </UiButton>
       </template>

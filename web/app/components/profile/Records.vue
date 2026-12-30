@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A year's records (issue #78, A's): the longest and the shortest Book, the
-// quickest read and the one that took its time — each a Library row with the
-// label over the title and the figure at the right, opening its book page.
-// While the reading record loads (`figures` null) four rows of placeholders
-// stand where they will be, a cover's box and the lines of text, in the
-// loading wave (docs/MOTION.md, Loading).
+// A year's records (issue #78, A's): the longest and the shortest Book, the quickest read and the one that took its time — each a Library row with the label over the title and the figure at the right, opening its book page.
+// While the reading record loads (`figures` null) four placeholder rows stand where they will be (a cover's box and the lines of text) in the loading wave (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = defineProps<{ figures: YearFigures | null; foreign?: boolean }>()
@@ -16,19 +12,32 @@ const records = computed(() => {
   const f = props.figures
   if (!f) return []
   return [
-    f.longest && { key: 'longest', read: f.longest, figure: t('profile.records.pages', { count: count(f.longest.pages!) }) },
-    f.shortest && { key: 'shortest', read: f.shortest, figure: t('profile.records.pages', { count: count(f.shortest.pages!) }) },
-    f.quickest && { key: 'quickest', read: f.quickest, figure: t('profile.records.days', { count: count(f.quickest.days!) }, f.quickest.days!) },
-    f.slowest && { key: 'slowest', read: f.slowest, figure: t('profile.records.days', { count: count(f.slowest.days!) }, f.slowest.days!) },
+    f.longest && f.longest.pages != null && { key: 'longest', read: f.longest, figure: t('profile.records.pages', { count: count(f.longest.pages) }) },
+    f.shortest && f.shortest.pages != null && { key: 'shortest', read: f.shortest, figure: t('profile.records.pages', { count: count(f.shortest.pages) }) },
+    f.quickest && f.quickest.days != null && { key: 'quickest', read: f.quickest, figure: t('profile.records.days', { count: count(f.quickest.days) }, f.quickest.days) },
+    f.slowest && f.slowest.days != null && { key: 'slowest', read: f.slowest, figure: t('profile.records.days', { count: count(f.slowest.days) }, f.slowest.days) },
   ].filter((r) => !!r)
 })
 </script>
 
 <template>
-  <section v-if="!figures || records.length" id="records" class="flex flex-col" data-testid="profile.records">
-    <h2 class="eyebrow mb-xs">{{ t('profile.records.title') }}</h2>
+  <section
+    v-if="!figures || records.length"
+    id="records"
+    class="flex flex-col"
+    data-testid="profile.records"
+  >
+    <h2 class="eyebrow mb-xs">
+      {{ t('profile.records.title') }}
+    </h2>
     <template v-if="!figures">
-      <ProfileRowPlaceholder v-for="i in 4" :key="i" :wave="(i - 1) * 0.15" label figure />
+      <ProfileRowPlaceholder
+        v-for="i in 4"
+        :key="i"
+        :wave="(i - 1) * 0.15"
+        label
+        figure
+      />
     </template>
     <template v-else>
       <ProfileReadRow

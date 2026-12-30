@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Abandon reading (issue #10): opened from a Currently reading Book's page. The
-// Book; the day the read stopped (today unless picked, never in the future,
-// never before the read started); a reason, optional; the one action. The
-// Book moves to Finished, under *Not finished*. While it runs the button says
-// so; a failure stays in the sheet with its reason and the button tries again.
-// Cancelling keeps what was typed for the next time the same Book's sheet opens.
+// Abandon reading (issue #10), from a Currently reading Book's page: the day the read stopped (today unless
+// picked, never future, never before the start), an optional reason, the one action; it moves to Finished, under
+// *Not finished*, retries on failure keeping the reason; cancel keeps the typed reason for the next open.
 import { ABANDON_REASON_MAX_LENGTH } from '~/data/library'
 import { useReadingStore } from '~/stores/reading'
 
@@ -41,7 +38,11 @@ const reasonId = useId()
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('abandon.title')" testid="abandon">
+  <UiSheet
+    v-model:open="open"
+    :title="t('abandon.title')"
+    testid="abandon"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -77,13 +78,28 @@ const reasonId = useId()
         />
       </div>
 
-      <p v-if="reading.abandonError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="abandon.error">
+      <p
+        v-if="reading.abandonError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="abandon.error"
+      >
         {{ t(`library.error.${reading.abandonError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.abandonBusy" :aria-busy="reading.abandonBusy" data-testid="abandon.submit" @click="reading.confirmAbandon()">
-          <UiIcon name="slash" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.abandonBusy"
+          :aria-busy="reading.abandonBusy"
+          data-testid="abandon.submit"
+          @click="reading.confirmAbandon()"
+        >
+          <UiIcon
+            name="slash"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

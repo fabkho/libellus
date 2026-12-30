@@ -48,7 +48,7 @@ describe('startReaderPrefetchWarmup', () => {
     await vi.advanceTimersByTimeAsync(2)
     expect(scheduleIdle).toHaveBeenCalledTimes(1)
     expect(prefetch).not.toHaveBeenCalled()
-    scheduled[0]!()
+    must(scheduled[0])()
     expect(prefetch).toHaveBeenCalledTimes(1)
     stop()
     expect(cancelIdle).toHaveBeenCalledTimes(1)
@@ -122,3 +122,8 @@ describe('startReaderPrefetchWarmup', () => {
     expect(source).not.toMatch(/comicChunks|prefetchComic|comicAssets|pdfjs/)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

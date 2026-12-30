@@ -1,28 +1,6 @@
 <script setup lang="ts">
-// The book page's options (D's ⋯ in the top bar; issue #11). On every Book
-// page: Change edition (issue #41, opens its sheet; for a Book that is not in
-// the Library it only looks at the other editions, nothing is saved, and it is
-// the one row such a Book has). For a Book in the Library also Share, Hide,
-// Series, the ebook and Remove from Library. Remove does not act at
-// once: the confirmation says what goes with it (the Book's reads and its
-// places on collections; the collections stay), and only its button removes.
-// `removed` fires once the entry is gone, so the page can leave the Book. The
-// page keeps this mounted when the entry is gone (`entry` is null then), or the
-// event would be lost with the component.
-//
-// The Book's ebook on this device (issue #131): Add ebook (the platform's file
-// picker, an EPUB; it is linked to this Book, after a question when it is clearly
-// another book: components/book/Ebook.vue), or, once one is linked, Replace ebook
-// file and Unlink ebook (behind a Confirm: the copy on this device is deleted,
-// the Book stays). The picker is a native file input laid over the row, so the
-// tap itself opens it (as UiDateRow does with the date picker); the sheet closes
-// once a file is chosen. Offered where the browser can keep files.
-//
-// Series (issue #167): her correction of the Book's series and place in it
-// (components/series/EditSheet.vue), for a Book with no series line to tap.
-//
-// Share (issue #171): the Book's card on her reading page, in its own sheet
-// (SharingBookSheet: with or without her review, the link to share or copy).
+// The book page's options (D's ⋯ in the top bar; issues #11, #41, #131, #167, #171): Change edition (read-only for a non-Library Book and its only row), plus Share, Hide, Series, ebook actions and Remove from Library for Library Books. Remove is confirmed and says what goes with it (reads and collection places; collections stay); `removed` fires once gone, so the page keeps this mounted with `entry` null.
+// Ebook: Add/Replace/Unlink (EPUB linked to this Book after a mismatch question, components/book/Ebook.vue; Unlink confirmed deletes the device copy, the Book stays); a native file input over the row opens the picker, and the sheet closes on pick. Series edits via components/series/EditSheet.vue; Share opens SharingBookSheet with or without her review.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry, LibraryErrorCode } from '~/data/library'
 import { useEbooksStore } from '~/stores/ebooks'
@@ -94,10 +72,7 @@ function ask() {
 }
 
 const library = useLibraryStore()
-// Hiding waits in the outbox offline, like Finish and Remove, and a queued write the database
-// refuses later is reported by the sync sheet. A call answered right here (the Book was removed on
-// another device, say) is refused in this sheet: the switch does not flip, and the line says why.
-// One call at a time, so a quick second tap cannot leave the older answer last.
+// Hiding queues offline like Finish/Remove (a later refusal is reported by the sync sheet); an immediate refusal keeps the switch and shows why. One call at a time.
 const hiding = ref(false)
 const hideError = ref<LibraryErrorCode | null>(null)
 async function hide(on: boolean) {
@@ -157,7 +132,11 @@ async function unlink() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('bookOptions.title')" testid="bookOptions">
+  <UiSheet
+    v-model:open="open"
+    :title="t('bookOptions.title')"
+    testid="bookOptions"
+  >
     <div class="pt-xs pb-sm">
       <UiBookLine
         v-if="book"
@@ -168,7 +147,14 @@ async function unlink() {
         :colors="book.coverColors"
       />
       <UiRowGroup>
-        <UiRow v-if="entry" as="button" icon="share" :label="t('bookOptions.share')" data-testid="bookOptions.share" @click="share" />
+        <UiRow
+          v-if="entry"
+          as="button"
+          icon="share"
+          :label="t('bookOptions.share')"
+          data-testid="bookOptions.share"
+          @click="share"
+        />
         <UiSwitchRow
           v-if="entry"
           :model-value="entry.hidden ?? false"
@@ -189,7 +175,14 @@ async function unlink() {
           @click="changeEdition"
         />
         <!-- Her correction of the Book's series (#167): the edit sheet lives with the page's series line. -->
-        <UiRow v-if="entry" as="button" icon="pencil" :label="t('series.optionsRow')" data-testid="bookOptions.series" @click="editSeries" />
+        <UiRow
+          v-if="entry"
+          as="button"
+          icon="pencil"
+          :label="t('series.optionsRow')"
+          data-testid="bookOptions.series"
+          @click="editSeries"
+        />
         <template v-if="ebooks.supported && entry">
           <UiRow
             icon="ebook"
@@ -204,9 +197,16 @@ async function unlink() {
               :aria-label="ebook ? t('bookOptions.replaceEbook') : t('bookOptions.addEbook')"
               :data-testid="ebook ? 'bookOptions.replaceEbook' : 'bookOptions.addEbook'"
               @change="picked"
-            />
+            >
           </UiRow>
-          <UiRow v-if="ebook" as="button" icon="close" :label="t('bookOptions.unlinkEbook')" data-testid="bookOptions.unlinkEbook" @click="askUnlink" />
+          <UiRow
+            v-if="ebook"
+            as="button"
+            icon="close"
+            :label="t('bookOptions.unlinkEbook')"
+            data-testid="bookOptions.unlinkEbook"
+            @click="askUnlink"
+          />
         </template>
         <UiRow
           v-if="entry"
@@ -218,12 +218,28 @@ async function unlink() {
           @click="ask"
         />
       </UiRowGroup>
-      <p v-if="hideError" class="mt-xs text-footnote text-error" role="alert" data-testid="bookOptions.hideError">{{ t(`library.error.${hideError}`) }}</p>
-      <p v-if="entry?.hidden" class="mt-xs text-footnote text-ink-faint" data-testid="bookOptions.hideHint">{{ t('bookOptions.hideHint') }}</p>
+      <p
+        v-if="hideError"
+        class="mt-xs text-footnote text-error"
+        role="alert"
+        data-testid="bookOptions.hideError"
+      >
+        {{ t(`library.error.${hideError}`) }}
+      </p>
+      <p
+        v-if="entry?.hidden"
+        class="mt-xs text-footnote text-ink-faint"
+        data-testid="bookOptions.hideHint"
+      >
+        {{ t('bookOptions.hideHint') }}
+      </p>
     </div>
   </UiSheet>
 
-  <SharingBookSheet v-model:open="sharing" :entry="entry" />
+  <SharingBookSheet
+    v-model:open="sharing"
+    :entry="entry"
+  />
 
   <UiConfirm
     v-model:open="confirming"

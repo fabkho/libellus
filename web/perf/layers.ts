@@ -6,7 +6,7 @@ import { appUrl } from './env'
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const session = await memberSession()
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const browser = await launch(PROFILES.chromium!)
+const browser = await launch(need(PROFILES.chromium))
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block', ignoreHTTPSErrors: true })
 await context.addInitScript('window.__name = (fn) => fn')
 await context.addInitScript((s: Record<string, string>) => { for (const [k, v] of Object.entries(s)) if (!localStorage.getItem(k)) localStorage.setItem(k, v) }, session)
@@ -41,21 +41,26 @@ async function sample(name: string, act: () => Promise<void>, wait = 1200) {
   console.log(name, JSON.stringify(out[name]).slice(0, 400))
 }
 const tap = (l: Locator) => l.tap()
-await sample('home-idle', async () => {}, 300)
+await sample('home-idle', async () => { /* no-op */ }, 300)
 await sample('home-to-book', async () => { await tap(page.locator('[data-testid="home.upNextEntry"] [data-cover]').first()) }, 150)
 await sleep(1200)
-await sample('book-idle', async () => {}, 300)
+await sample('book-idle', async () => { /* no-op */ }, 300)
 await sample('book-back', async () => { await tap(page.getByTestId('book.back')) }, 120)
 await sleep(1200)
 await sample('search-open', async () => { await tap(page.getByTestId('shell.tab.search')) }, 150)
 await sleep(800)
-await sample('search-idle', async () => {}, 300)
+await sample('search-idle', async () => { /* no-op */ }, 300)
 await tap(page.getByTestId('search.cancel'))
 await sleep(1000)
 await sample('profile-open', async () => { await tap(page.getByTestId('shell.avatar')) }, 150)
 await sleep(2500)
-await sample('profile-idle', async () => {}, 300)
+await sample('profile-idle', async () => { /* no-op */ }, 300)
 const dir = new URL('../../.data/perf', import.meta.url).pathname
 mkdirSync(dir, { recursive: true })
 writeFileSync(`${dir}/layers.json`, JSON.stringify(out, null, 2))
 await browser.close()
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

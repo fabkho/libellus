@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Three or more of one kind by one member on one day (social v1, §C 16), folded into one row: a fan
-// of up to three of the covers, her avatar and name, what she did to how many ("finished 3 books"),
-// and a chevron. A tap on the row opens the batch's sheet (FriendsBatchSheet), which lists the Books; her avatar
-// and her name are their own target and open her page (`/friends/<member>`, the avatar flying into her page's).
-// `dayLabel` is Home's day word at the line's end. Test ids: `<testid>` (the row), `<testid>Open` (the button of
-// the row's tap), `<testid>Member` (her avatar and name).
+// Three or more of one kind by one member on one day (social v1, §C 16), folded into one row: up to three covers,
+// her avatar and name, what she did to how many, and a chevron. Tapping the row opens FriendsBatchSheet (its Books);
+// avatar/name open her page (`/friends/<member>`). `dayLabel` is Home's day word. Test ids: `<testid>`, Open, Member.
 import type { FeedRow } from '~/data/feed'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -22,7 +19,10 @@ const what = computed(() => t(`feed.${feedBatchKey(props.batch.kind)}`, { count:
 </script>
 
 <template>
-  <li class="relative flex items-center gap-ml py-ms" :data-testid="testid">
+  <li
+    class="relative flex items-center gap-ml py-ms"
+    :data-testid="testid"
+  >
     <!-- The row's tap is the fan's button, stretched over the row (`stretched`, main.css); her avatar and name are above it. -->
     <button
       type="button"
@@ -32,7 +32,10 @@ const what = computed(() => t(`feed.${feedBatchKey(props.batch.kind)}`, { count:
       :data-testid="`${testid}Open`"
       @click="$emit('open')"
     >
-      <span class="flex shrink-0" aria-hidden="true">
+      <span
+        class="flex shrink-0"
+        aria-hidden="true"
+      >
         <UiCover
           v-for="entry in covers"
           :key="entry.id"
@@ -53,15 +56,34 @@ const what = computed(() => t(`feed.${feedBatchKey(props.batch.kind)}`, { count:
            drop under the avatar at 390 px. What does not fit is cut at the end (the verb before the name); the button's name
            above carries the whole sentence. -->
       <span class="flex min-w-0 items-center gap-sm text-subhead">
-        <NuxtLink :to="`/friends/${batch.member.id}`" class="reach relative z-1 flex min-w-0 items-center gap-sm" :data-testid="`${testid}Member`">
-          <FriendsAvatar :card="batch.member" class="shrink-0" />
+        <NuxtLink
+          :to="`/friends/${batch.member.id}`"
+          class="reach relative z-1 flex min-w-0 items-center gap-sm"
+          :data-testid="`${testid}Member`"
+        >
+          <FriendsAvatar
+            :card="batch.member"
+            class="shrink-0"
+          />
           <span class="min-w-0 truncate font-medium">{{ name }}</span>
         </NuxtLink>
-        <span class="min-w-0 shrink-[3] truncate text-ink-muted" aria-hidden="true">{{ what }}</span>
+        <span
+          class="min-w-0 shrink-[3] truncate text-ink-muted"
+          aria-hidden="true"
+        >{{ what }}</span>
       </span>
-      <span v-if="dayLabel" class="eyebrow shrink-0 pt-xs" aria-hidden="true">{{ dayLabel }}</span>
+      <span
+        v-if="dayLabel"
+        class="eyebrow shrink-0 pt-xs"
+        aria-hidden="true"
+      >{{ dayLabel }}</span>
     </span>
-    <UiIcon name="chevron" :size="16" class="-mr-xs -ml-ml shrink-0 text-ink-ghost" aria-hidden="true" />
+    <UiIcon
+      name="chevron"
+      :size="16"
+      class="-mr-xs -ml-ml shrink-0 text-ink-ghost"
+      aria-hidden="true"
+    />
   </li>
 </template>
 

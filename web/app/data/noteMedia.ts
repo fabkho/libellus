@@ -1,10 +1,9 @@
 /**
- * Photos and GIFs in a note (docs/plans/composer-rail.md; the database: `post_note_photo` / `post_note_gif`, the private bucket
- * `note-photo`). A **photo** is prepared by the shared chat pipeline, stored as a JPEG — `<author id>/<room id>/<client id>.jpg`,
- * at most 2 MB — and nobody but its note's viewers ever gets a signed URL. The bucket and the JSON helpers still recognise the
- * database's three mimetypes for existing rows. A **GIF** comes only from the KLIPY picker: no upload, just its `static*.klipy.com`
- * URL and size. Both notes have an empty body, ride the same send queue and offline behaviour as a voice note, and carry the
- * per-draft spoiler flag like a text note. Framework-free like every repository here.
+ * Photos and GIFs in a note (docs/plans/composer-rail.md; database `post_note_photo` / `post_note_gif`,
+ * private bucket `note-photo`). A **photo** goes through the shared chat pipeline, stored as a JPEG
+ * (`<author id>/<room id>/<client id>.jpg`, at most 2 MB); only its note's viewers get a signed URL, and
+ * the helpers still recognise the database's three mimetypes for existing rows. A **GIF** is KLIPY picker
+ * only (its `static*.klipy.com` URL and size). Both have an empty body, same send queue/offline path as voice, and spoiler flag.
  */
 
 import type { BubbleMedia } from '#layers/ui/app/utils/chat/message'

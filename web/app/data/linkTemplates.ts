@@ -106,12 +106,13 @@ export function linkTemplateProblem(template: LinkTemplate): LinkTemplateProblem
   if (url.length > LINK_URL_MAX) return 'url_long'
   if (!URL_SHAPE.test(url)) return 'url_invalid'
   for (const [, name] of url.matchAll(PLACEHOLDER)) {
-    if (!(LINK_PLACEHOLDERS as readonly string[]).includes(name!)) return 'placeholder_unknown'
+    if (name === undefined || !(LINK_PLACEHOLDERS as readonly string[]).includes(name)) return 'placeholder_unknown'
   }
   // Filled with a sample, it has to be an address a browser opens.
   const sample = fillLinkTemplate(url, { title: 'Title', authors: ['Author'], isbn13: '9780000000002', isbn10: '0000000000' })
+  if (!sample) return 'url_invalid'
   try {
-    const parsed = new URL(sample!)
+    const parsed = new URL(sample)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return 'url_invalid'
   } catch {
     return 'url_invalid'

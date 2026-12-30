@@ -1,19 +1,6 @@
 <script setup lang="ts">
-// The member's profile photo (issue #156): picked, cropped to a circle and
-// uploaded from the Settings Account group's Photo row and the Profile hero's avatar
-// both call `start()`. Without a photo that opens the device's picker at once
-// (in the tap: browsers only open it from one); with one, the sheet `photo`
-// shows it with Choose another and Remove photo. A picked picture opens the
-// same sheet as the crop, "Move and scale": the picture under a round mask
-// (the avatar is a circle, the upload the square around it), moved with a
-// finger or the mouse, zoomed by pinching, the wheel, the slider and its − / +,
-// and by the keys (arrows move, + and − zoom). Save cuts the square out, makes
-// the two small files on the device (data/avatar.ts: 512 and 128 px, WebP or
-// JPEG, no EXIF) and uploads them; the sheet closes and every avatar shows it.
-// Writing needs the connection: offline the row and the hero's avatar are
-// disabled, and the sheet's actions say "Offline". The picker takes images
-// only (`accept="image/*"`); on a phone it offers the camera too. The input
-// itself is never shown: the row and the ring open it.
+// The member's profile photo (issue #156): picked, cropped to a circle and uploaded, from the Settings Account group's Photo row and the Profile hero's avatar, both calling `start()`. Without a photo that opens the device's picker at once (in the tap: browsers only open it from one); with one the `photo` sheet shows it with Choose another and Remove photo. A picked picture opens the same sheet as the crop, "Move and scale": the picture under a round mask moved with finger or mouse, zoomed by pinch, wheel, slider and its − / +, and by keys (arrows move, + and − zoom).
+// Save cuts the square out, makes the two small files on the device (data/avatar.ts: 512 and 128 px, WebP or JPEG, no EXIF) and uploads them; the sheet closes and every avatar shows it. Writing needs the connection: offline the row and the hero's avatar are disabled and the sheet's actions say "Offline". The picker takes images only (`accept="image/*"`; the camera is offered on a phone); the input is never shown, the row and the ring open it.
 import { encodeAvatar } from '~/data/avatar'
 import { useAvatarStore } from '~/stores/avatar'
 import { useSessionStore } from '~/stores/session'
@@ -173,8 +160,14 @@ const hintId = useId()
     :aria-label="t('photo.file')"
     data-testid="photo.file"
     @change="onPicked"
-  />
-  <p class="sr-only" role="status" data-testid="photo.status">{{ status }}</p>
+  >
+  <p
+    class="sr-only"
+    role="status"
+    data-testid="photo.status"
+  >
+    {{ status }}
+  </p>
 
   <UiSheet
     v-model:open="open"
@@ -184,7 +177,10 @@ const hintId = useId()
     :action-disabled="busy || !online || !picture"
     @action="save"
   >
-    <div v-if="mode === 'crop'" class="flex flex-col items-center gap-md pb-sm">
+    <div
+      v-if="mode === 'crop'"
+      class="flex flex-col items-center gap-md pb-sm"
+    >
       <div
         ref="frame"
         class="frame relative aspect-square touch-none overflow-hidden rounded-md bg-fill select-none"
@@ -209,11 +205,27 @@ const hintId = useId()
           class="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left"
           :style="{ width: `${placement.width}px`, height: `${placement.height}px`, transform: `translate(${placement.x}px, ${placement.y}px)` }"
           data-testid="photo.picture"
-        />
+        >
         <!-- The circle the avatar will show; the corners stay visible, dimmed: the upload is the whole square. -->
-        <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M0 0h100v100H0Z M50 0a50 50 0 1 0 0.001 0Z" fill-rule="evenodd" class="fill-surface-sheet" fill-opacity="0.72" />
-          <circle cx="50" cy="50" r="49.75" fill="none" class="stroke-hairline-strong" stroke-width="0.5" />
+        <svg
+          class="pointer-events-none absolute inset-0 size-full"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 0h100v100H0Z M50 0a50 50 0 1 0 0.001 0Z"
+            fill-rule="evenodd"
+            class="fill-surface-sheet"
+            fill-opacity="0.72"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="49.75"
+            fill="none"
+            class="stroke-hairline-strong"
+            stroke-width="0.5"
+          />
         </svg>
       </div>
 
@@ -226,7 +238,10 @@ const hintId = useId()
           data-testid="photo.zoomOut"
           @click="zoom = zoom - ZOOM_STEP"
         >
-          <UiIcon name="minus" :size="20" />
+          <UiIcon
+            name="minus"
+            :size="20"
+          />
         </button>
         <input
           v-model.number="zoom"
@@ -238,7 +253,7 @@ const hintId = useId()
           :aria-label="t('photo.zoom')"
           :aria-valuetext="zoomPercent"
           data-testid="photo.zoom"
-        />
+        >
         <button
           type="button"
           class="flex size-(--size-touch) shrink-0 items-center justify-center rounded-pill hover:text-ink disabled:text-ink-ghost"
@@ -247,26 +262,76 @@ const hintId = useId()
           data-testid="photo.zoomIn"
           @click="zoom = zoom + ZOOM_STEP"
         >
-          <UiIcon name="plus" :size="20" />
+          <UiIcon
+            name="plus"
+            :size="20"
+          />
         </button>
       </div>
-      <p :id="hintId" class="text-center text-footnote text-ink-faint">{{ t('photo.hint') }}</p>
-      <p v-if="error" class="text-center text-footnote text-error" role="alert" data-testid="photo.error">{{ error }}</p>
+      <p
+        :id="hintId"
+        class="text-center text-footnote text-ink-faint"
+      >
+        {{ t('photo.hint') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-center text-footnote text-error"
+        role="alert"
+        data-testid="photo.error"
+      >
+        {{ error }}
+      </p>
     </div>
 
-    <div v-else class="flex flex-col items-center gap-md pt-xs pb-sm text-center">
-      <span class="ring relative flex items-center justify-center overflow-hidden rounded-pill bg-surface-raised figures text-title text-ink-muted shadow-cover" aria-hidden="true">
+    <div
+      v-else
+      class="flex flex-col items-center gap-md pt-xs pb-sm text-center"
+    >
+      <span
+        class="ring relative flex items-center justify-center overflow-hidden rounded-pill bg-surface-raised figures text-title text-ink-muted shadow-cover"
+        aria-hidden="true"
+      >
         {{ initials }}
-        <img v-if="avatar.large" :src="avatar.large" alt="" class="absolute inset-0 size-full object-cover" data-testid="photo.preview" />
+        <img
+          v-if="avatar.large"
+          :src="avatar.large"
+          alt=""
+          class="absolute inset-0 size-full object-cover"
+          data-testid="photo.preview"
+        >
         <span class="pointer-events-none absolute inset-0 rounded-pill edge" />
       </span>
-      <p class="text-footnote text-ink-faint">{{ t('photo.private') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="photo.error">{{ error }}</p>
+      <p class="text-footnote text-ink-faint">
+        {{ t('photo.private') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="photo.error"
+      >
+        {{ error }}
+      </p>
       <div class="flex w-full flex-col gap-sm">
-        <UiButton block :disabled="busy" :offline="!online" data-testid="photo.choose" @click="pick">
+        <UiButton
+          block
+          :disabled="busy"
+          :offline="!online"
+          data-testid="photo.choose"
+          @click="pick"
+        >
           {{ avatar.path ? t('photo.replace') : t('photo.choose') }}
         </UiButton>
-        <UiButton v-if="avatar.path" block tone="danger" :disabled="busy" :offline="!online" data-testid="photo.remove" @click="remove">
+        <UiButton
+          v-if="avatar.path"
+          block
+          tone="danger"
+          :disabled="busy"
+          :offline="!online"
+          data-testid="photo.remove"
+          @click="remove"
+        >
           {{ avatar.saving ? t('photo.removing') : t('photo.remove') }}
         </UiButton>
       </div>

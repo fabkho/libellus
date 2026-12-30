@@ -13,7 +13,6 @@ import {
   localPlace,
   openBook,
   openComic,
-  openOptions,
   outboxFor,
   pdf,
   pdfFixture,
@@ -32,11 +31,9 @@ import { goto, recordedApple, signedIn, untilStill } from './support'
 /**
  * Manga V1 real service-worker gate, Chromium on the actual generated static build
  * and real local stack: the real Workbox precache and CacheFirst comic routes (no
- * route stubs). Verifies the EPUB-only path requests no comic/PDF.js asset, the
- * comic lazy group's warm/cold/evicted behavior under the worker, exact offline
- * resume and a single queued progress sync, and safe readiness/recovery when a
- * helper or worker is missing. The two-build A -> B update gate is in
- * e2e-update/comics-release.spec.ts.
+ * route stubs). Verifies the EPUB-only path requests no comic/PDF.js asset, the comic lazy group's warm/cold/evicted behavior under the worker, exact offline resume and a single queued progress sync,
+ * and safe readiness/recovery when a helper or worker is missing. The two-build A -> B
+ * update gate is in e2e-update/comics-release.spec.ts.
  */
 test.use({
   browserName: 'chromium',
@@ -111,14 +108,14 @@ test('the real worker serves the PDF comic group, exact offline resume and one q
   await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
 
   const manifest = builtComicManifest()
-  const shared = manifest.groups.shared!.cacheName
-  const pdfGroup = manifest.groups.pdf!.cacheName
+  const shared = need(manifest.groups.shared).cacheName
+  const pdfGroup = need(manifest.groups.pdf).cacheName
   const caches = await comicCacheState(page)
   expect(Object.keys(caches).sort()).toEqual([pdfGroup, shared].sort())
-  expect(caches[pdfGroup]).toEqual([...manifest.groups.pdf!.files].sort())
-  expect(caches[shared]).toEqual([...manifest.groups.shared!.files].sort())
-  expect(caches[pdfGroup]!.some((path) => path.startsWith('/pdfjs/'))).toBe(true)
-  expect(caches[pdfGroup]!.some((path) => path.includes('/_nuxt/comic-pdf-worker-'))).toBe(true)
+  expect(caches[pdfGroup]).toEqual([...need(manifest.groups.pdf).files].sort())
+  expect(caches[shared]).toEqual([...need(manifest.groups.shared).files].sort())
+  expect(need(caches[pdfGroup]).some((path) => path.startsWith('/pdfjs/'))).toBe(true)
+  expect(need(caches[pdfGroup]).some((path) => path.includes('/_nuxt/comic-pdf-worker-'))).toBe(true)
   expect(Object.values(caches).flat().some((path) => path.includes('comic-cbz') || path.includes('comic-images'))).toBe(false)
   expect((await comicRecords(page)).filter((record) => record.state === 'linked')).toHaveLength(1)
   expect((await localFiles(page)).some((path) => path.includes('/comics/objects/'))).toBe(true)
@@ -182,9 +179,9 @@ async function pdfBook(page: Page, title: string) {
   await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
   await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
   const manifest = builtComicManifest()
-  const pdfGroup = manifest.groups.pdf!.cacheName
-  const helper = manifest.groups.pdf!.files.find((path) => path.startsWith('/pdfjs/cmaps/'))!
-  const worker = manifest.groups.pdf!.files.find((path) => path.includes('/_nuxt/comic-pdf-worker-'))!
+  const pdfGroup = need(manifest.groups.pdf).cacheName
+  const helper = need(need(manifest.groups.pdf).files.find((path) => path.startsWith('/pdfjs/cmaps/')))
+  const worker = need(need(manifest.groups.pdf).files.find((path) => path.includes('/_nuxt/comic-pdf-worker-')))
   return { member, entry, title, manifest, pdfGroup, helper, worker }
 }
 
@@ -305,5 +302,10 @@ test('a corrupt cached helper is deleted and reported offline, and an online rea
   await page.getByTestId('book.read').click()
   await expect(page.getByTestId('comic.reader')).toBeVisible({ timeout: 20_000 })
   await closeComic(page)
-  expect((await comicCacheState(page))[pdfGroup]).toEqual([...manifest.groups.pdf!.files].sort())
+  expect((await comicCacheState(page))[pdfGroup]).toEqual([...need(manifest.groups.pdf).files].sort())
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -19,7 +19,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { getCACertificates, setDefaultCACertificates } from 'node:tls'
 import { createClient } from '@supabase/supabase-js'
 import { chromium, devices, webkit, type Browser, type BrowserContext, type CDPSession, type Page, type Request } from '@playwright/test'
-import { APP_SUPABASE_URL, appUrl, env, MEMBER_EMAIL } from './env'
+import { APP_SUPABASE_URL, env, MEMBER_EMAIL } from './env'
 
 export type Profile = {
   name: string
@@ -157,14 +157,15 @@ export async function memberSession(email: string = MEMBER_EMAIL): Promise<Recor
   const storage = {
     getItem: (k: string) => store[k] ?? null,
     setItem: (k: string, v: string) => void (store[k] = v),
-    removeItem: (k: string) => void delete store[k],
+    removeItem: (k: string) => void Reflect.deleteProperty(store, k),
   }
   const anon = createClient(env.supabaseUrl, env.anonKey, { auth: { storage, persistSession: true, autoRefreshToken: false } })
   const verified = await anon.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: 'magiclink' })
   if (verified.error) throw verified.error
   // supabase-js names the entry after the API's host (`sb-<first label>-auth-token`): the one the build is made with.
   const [value] = Object.values(store)
-  return { [`sb-${new URL(APP_SUPABASE_URL).hostname.split('.')[0]}-auth-token`]: value! }
+  if (!value) throw new Error('perf signin: no auth token stored')
+  return { [`sb-${new URL(APP_SUPABASE_URL).hostname.split('.')[0]}-auth-token`]: value }
 }
 
 /** The certificate perf/serve.mjs serves with: it makes one for itself in .data/perf/tls-2 before it listens. */
@@ -318,7 +319,7 @@ export async function netLog(page: Page, cdp: CDPSession | null) {
       const r = open.get(e.requestId)
       if (!r?.url) return
       open.delete(e.requestId)
-      entries.push({ url: r.url, host: hostOf(r.url), type: r.type ?? 'other', status: r.status ?? 0, transfer: r.fromCache || r.fromSW ? 0 : Math.round(e.encodedDataLength), decoded: r.decoded ?? 0, fromCache: r.fromCache ?? false, fromSW: r.fromSW ?? false, protocol: r.protocol ?? '', at: r.at!, ms: Math.round((e.timestamp - r.t0) * 1000), initiator: r.initiator ?? '' })
+      entries.push({ url: r.url, host: hostOf(r.url), type: r.type ?? 'other', status: r.status ?? 0, transfer: r.fromCache || r.fromSW ? 0 : Math.round(e.encodedDataLength), decoded: r.decoded ?? 0, fromCache: r.fromCache ?? false, fromSW: r.fromSW ?? false, protocol: r.protocol ?? '', at: r.at ?? 0, ms: Math.round((e.timestamp - r.t0) * 1000), initiator: r.initiator ?? '' })
     })
     cdp.on('Network.loadingFailed', (e) => open.delete(e.requestId))
     return { entries, inFlight: () => open.size }

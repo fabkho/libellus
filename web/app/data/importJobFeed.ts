@@ -84,7 +84,7 @@ export function createRealtimePort(deps: RealtimePortDeps): JobFeedPort {
       let closed = false
       // The member's token first: a channel joined before it is known joins as the anon role, which sees no job row at all
       // ("invalid column for filter"). Later refreshes come from the callback, on the client's heartbeat.
-      await Promise.resolve(client.setAuth()).catch(() => {})
+      await Promise.resolve(client.setAuth()).catch(() => { /* no-op */ })
       const channel = client
         .channel(`import-job:${memberId}`)
         // Her rows only, twice over: the filter, and RLS (select-own) on the server.
@@ -105,9 +105,9 @@ export function createRealtimePort(deps: RealtimePortDeps): JobFeedPort {
           if (closed) return
           closed = true
           void Promise.resolve(client.removeChannel(channel))
-            .catch(() => {})
+            .catch(() => { /* no-op */ })
             .then(() => client.disconnect())
-            .catch(() => {})
+            .catch(() => { /* no-op */ })
         },
       }
     },

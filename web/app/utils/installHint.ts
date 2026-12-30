@@ -3,13 +3,10 @@
  * plain Node and a native port can drop them (a native app has nothing to
  * install).
  *
- * iOS has no install prompt: a member has to know Safari's Share → Add to Home
- * Screen. Home shows a small hint for that, only where it helps:
- * - on an iPhone or iPad, in Safari itself (other iOS browsers and in-app web
- *   views lay their Share menu out differently, so the steps would be wrong);
- * - while BetterReads is not installed (`navigator.standalone`, or the standalone
- *   display mode, says the installed app is what is running);
- * - never again for a week once dismissed, so it asks at most once a week.
+ * iOS has no install prompt: a member has to know Safari's Share → Add to Home Screen. Home shows a small hint
+ * only where it helps: on an iPhone or iPad in Safari itself (other iOS browsers and in-app web views lay the Share
+ * menu out differently, so the steps would be wrong); while BetterReads is not installed (`navigator.standalone`, or
+ * the standalone display mode says the installed app is what is running); never again for a week once dismissed.
  *
  * What a dismissal remembers is a setting of this device, not of the member: it
  * lives in local storage outside the `libellus.` prefix that signing out

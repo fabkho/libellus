@@ -77,7 +77,9 @@ describe('the status bar under a scrim', () => {
     const once = doc.contents()[0]
     const confirm = dim.acquire()
     const twice = doc.contents()[0]
-    expect(twice).toBe(blendOver(LIGHT_SCRIM, blendOver(LIGHT_SCRIM, LIGHT)!))
+    const dimOnce = blendOver(LIGHT_SCRIM, LIGHT)
+    if (dimOnce === null) throw new Error('the scrim does not blend light')
+    expect(twice).toBe(blendOver(LIGHT_SCRIM, dimOnce))
     expect(twice).not.toBe(once)
     expect(dim.depth).toBe(2)
 
@@ -115,7 +117,9 @@ describe('the status bar under a scrim', () => {
     const doc = fakeTags(LIGHT)
     const dim = createStatusBarDim(doc, () => LIGHT_SCRIM)
     dim.acquire()()
-    doc.tags[0]!.setAttribute('content', DARK) // the member switched theme in between
+    const [first] = doc.tags
+    if (!first) throw new Error('no theme tag')
+    first.setAttribute('content', DARK) // the member switched theme in between
     const release = dim.acquire()
     expect(doc.contents()).toEqual([blendOver(LIGHT_SCRIM, DARK)])
     release()
@@ -126,7 +130,9 @@ describe('the status bar under a scrim', () => {
     const doc = fakeTags(LIGHT, DARK)
     const dim = createStatusBarDim(doc, () => LIGHT_SCRIM)
     const release = dim.acquire()
-    doc.tags[1]!.setAttribute('content', '#123456')
+    const [, second] = doc.tags
+    if (!second) throw new Error('no second tag')
+    second.setAttribute('content', '#123456')
     release()
     expect(doc.contents()).toEqual([LIGHT, '#123456'])
   })

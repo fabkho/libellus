@@ -40,7 +40,7 @@ describe('the imprint, postponed', () => {
     expect(privacy).not.toContain(PLACEHOLDER.address)
     // The controller is named, with the e-mail address to reach it.
     for (const lang of LEGAL_LANGS) {
-      const lines = LEGAL_DOCUMENTS.privacy[lang].sections.find((section) => section.id === 'responsible')!.blocks.find((block) => 'lines' in block)
+      const lines = need(LEGAL_DOCUMENTS.privacy[lang].sections.find((section) => section.id === 'responsible')).blocks.find((block) => 'lines' in block)
       expect(lines && 'lines' in lines ? lines.lines : []).toEqual(['Fabian Kirchhoff', expect.stringContaining(EMAIL)])
     }
   })
@@ -96,7 +96,7 @@ describe('the texts', () => {
 describe('the placeholders', () => {
   const checklist = readFileSync(new URL('../../docs/legal-checklist.md', import.meta.url), 'utf8')
   // The checklist's table rows start with the placeholder in backticks.
-  const listed = [...checklist.matchAll(/^\| `(\[\[[^`]+\]\])` \|/gm)].map((match) => match[1]!)
+  const listed = [...checklist.matchAll(/^\| `(\[\[[^`]+\]\])` \|/gm)].map((match) => need(match[1]))
 
   it('are exactly the ones docs/legal-checklist.md lists', () => {
     expect([...allPlaceholders()].sort()).toEqual([...listed].sort())
@@ -148,3 +148,8 @@ describe('legalLangOf', () => {
     expect(legalLangOf(undefined, [])).toBe('en')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

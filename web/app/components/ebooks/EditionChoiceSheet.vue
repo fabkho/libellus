@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Which edition an ebook file is (issue #131): Find book found another edition
-// of a Book in her Library ("Other edition in your Library"). The same sheet
-// whichever book it is: the file (its own cover, title, author), then two
-// radio rows like Change edition's — her edition (picked when it opens: *Link
-// to your edition*) and the edition found (*Switch to this edition and link*:
-// her entry changes edition, #41, one call, and the file goes with it). The
-// sheet's action links. Never a second entry for the same book.
+// Which edition an ebook file is (#131): the file, then radio rows like Change edition's — her edition
+// (default, "Link to your edition") and the found one ("Switch to this edition and link": change_edition
+// #41, one call, file follows). The action links; never a second entry for the same book.
 import { editionFacts } from '~/data/editions'
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { Book, BookSnapshot } from '~/data/books'
@@ -75,8 +71,13 @@ const action = computed(() => {
           whole
         />
       </div>
-      <p class="mx-xs mb-ms text-caption text-ink-faint">{{ t('ebooks.editionSheet.hint') }}</p>
-      <UiRowGroup role="radiogroup" :aria-label="t('ebooks.editionSheet.title')">
+      <p class="mx-xs mb-ms text-caption text-ink-faint">
+        {{ t('ebooks.editionSheet.hint') }}
+      </p>
+      <UiRowGroup
+        role="radiogroup"
+        :aria-label="t('ebooks.editionSheet.title')"
+      >
         <button
           v-for="row in rows"
           :key="row.answer"
@@ -102,7 +103,10 @@ const action = computed(() => {
             <span class="eyebrow">{{ row.label }}</span>
             <span class="book-title title-wrap text-callout text-ink">{{ row.book.title }}</span>
             <span class="truncate text-caption text-ink-faint">{{ formatAuthors(row.book.authors, t('common.etAl')) }}</span>
-            <span v-if="facts(row.book).length" class="figures truncate text-meta text-ink-faint">{{ facts(row.book).join(' · ') }}</span>
+            <span
+              v-if="facts(row.book).length"
+              class="figures truncate text-meta text-ink-faint"
+            >{{ facts(row.book).join(' · ') }}</span>
             <span class="text-footnote text-ink-muted">{{ row.action }}</span>
             <span
               v-if="row.answer === 'switch' && answer === 'switch' && ebooks.editionError"
@@ -113,8 +117,17 @@ const action = computed(() => {
               {{ t(`library.error.${ebooks.editionError}`) }}
             </span>
           </span>
-          <span class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill" :class="answer === row.answer && 'on'" aria-hidden="true">
-            <UiIcon v-if="answer === row.answer" name="check" :size="14" bold />
+          <span
+            class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill"
+            :class="answer === row.answer && 'on'"
+            aria-hidden="true"
+          >
+            <UiIcon
+              v-if="answer === row.answer"
+              name="check"
+              :size="14"
+              bold
+            />
           </span>
         </button>
       </UiRowGroup>

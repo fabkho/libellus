@@ -148,7 +148,7 @@ test.describe('one Book, one cover', () => {
   test('More from the author: the row shows the cover of the edition it opens', async ({ page }) => {
     const signedUp = await member(page)
     const library = createLibrary(signedUp.client)
-    const held = (await library.addToLibrary(snapshot('Erstes Buch', 9003))).data!
+    const held = must((await library.addToLibrary(snapshot('Erstes Buch', 9003))).data)
     // The author, linked, with one more work: its English edition (the card opens it) has its own cover
     // (A, 9001); the work's own cover (B, 9002, the one Open Library shows for the work) is another
     // edition's. No German edition, so a German reader's card falls back past her language.
@@ -162,13 +162,13 @@ test.describe('one Book, one cover', () => {
         `insert into public.works (openlibrary_key, title, first_year, kind, cover_url, editions, fetched_at) values ($1, $2, 2001, 'novel', $3, $4::jsonb, now()) returning id`,
         [`OL${Math.floor(1_000_000 + Math.random() * 9_000_000)}W`, title, cover, JSON.stringify(editions)],
       )
-      await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [w!.id, author!.id])
-      if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, w!.id])
+      await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [must(w).id, must(author).id])
+      if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, must(w).id])
     }
     await work(held.book.title, {}, null, held.book.id)
     const other = runTitle('Zweites Buch')
     await work(other, { en: { title: other, isbn13: isbn, openlibrary_edition_key: 'OL90017M', cover_url: olCover(9001) } }, olCover(9002))
-    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [held.book.id, author!.id])
+    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [held.book.id, must(author).id])
     await sources(page, {
       editions: { [isbn]: { key: '/books/OL90017M', title: other, covers: [9001], isbn_13: [isbn], works: [{ key: '/works/OL90017W' }] } },
     })
@@ -190,7 +190,7 @@ test.describe('one Book, one cover', () => {
   test('a work’s row: the page shows the row’s cover though a source names another picture of the edition', async ({ page }) => {
     const signedUp = await member(page)
     const library = createLibrary(signedUp.client)
-    const held = (await library.addToLibrary(snapshot('Fünftes Buch', 9003))).data!
+    const held = must((await library.addToLibrary(snapshot('Fünftes Buch', 9003))).data)
     // The edition the card opens has its own cover (A, 9001) in the work's record; asked again by its ISBN,
     // the source names another picture of it (D, 9004), as Apple's artwork by ISBN does for an Open Library card.
     const isbn = '9780000090027'
@@ -203,13 +203,13 @@ test.describe('one Book, one cover', () => {
         `insert into public.works (openlibrary_key, title, first_year, kind, cover_url, editions, fetched_at) values ($1, $2, 2001, 'novel', $3, $4::jsonb, now()) returning id`,
         [`OL${Math.floor(1_000_000 + Math.random() * 9_000_000)}W`, title, cover, JSON.stringify(editions)],
       )
-      await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [w!.id, author!.id])
-      if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, w!.id])
+      await sql('insert into public.work_authors (work_id, author_id, position) values ($1, $2, 1)', [must(w).id, must(author).id])
+      if (bookId) await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [bookId, must(w).id])
     }
     await work(held.book.title, {}, null, held.book.id)
     const other = runTitle('Sechstes Buch')
     await work(other, { en: { title: other, isbn13: isbn, openlibrary_edition_key: 'OL90027M', cover_url: olCover(9001) } }, olCover(9001))
-    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [held.book.id, author!.id])
+    await sql('insert into public.book_authors (book_id, position, author_id) values ($1, 1, $2)', [held.book.id, must(author).id])
     await sources(page, {
       editions: { [isbn]: { key: '/books/OL90027M', title: other, covers: [9004], isbn_13: [isbn], works: [{ key: '/works/OL90027W' }] } },
     })
@@ -231,7 +231,7 @@ test.describe('one Book, one cover', () => {
   test('Library: a cover the Catalogue changed shows the same in the row and on the page', async ({ page }) => {
     const signedUp = await member(page)
     const library = createLibrary(signedUp.client)
-    const entry = (await library.addToLibrary(snapshot('Drittes Buch', 9001))).data!
+    const entry = must((await library.addToLibrary(snapshot('Drittes Buch', 9001))).data)
     await sources(page)
 
     await page.goto('/library')
@@ -264,7 +264,7 @@ test.describe('one Book, one cover', () => {
   test('Library: a size of the cover failing once does not leave the row without it', async ({ page }) => {
     const signedUp = await member(page)
     const library = createLibrary(signedUp.client)
-    const entry = (await library.addToLibrary(snapshot('Viertes Buch', 9004))).data!
+    const entry = must((await library.addToLibrary(snapshot('Viertes Buch', 9004))).data)
     // The row's size (Open Library's 'M') answers 503 once, as archive.org does now and then.
     await sources(page, { failOnce: ['9004-M'] })
 
@@ -280,3 +280,8 @@ test.describe('one Book, one cover', () => {
     expect(inRow, 'the row shows the cover its page shows').toBe(onPage)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

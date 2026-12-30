@@ -14,6 +14,11 @@ import {
   type ProbedImage,
 } from '@/data/covers'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Resolving a Cover when its Book enters the Catalogue: the thumbhash shown
  * while it loads and the two colours of its light, from the image's pixels.
@@ -24,7 +29,7 @@ function painted(width: number, height: number, bands: [[number, number, number]
   const data = new Uint8ClampedArray(width * height * 4)
   const rows = bands.flatMap(([rgb, share]) => Array.from({ length: Math.round(height * share) }, () => rgb))
   for (let y = 0; y < height; y++) {
-    const rgb = rows[Math.min(y, rows.length - 1)]!
+    const rgb = need(rows[Math.min(y, rows.length - 1)])
     for (let x = 0; x < width; x++) data.set([...rgb, 255], (y * width + x) * 4)
   }
   return { width, height, data }
@@ -50,13 +55,13 @@ describe('describing a cover', () => {
     const decoded = thumbHashToRGBA(Uint8Array.from(atob(thumbhash), (c) => c.charCodeAt(0)))
 
     expect(decoded.w).toBeLessThan(decoded.h) // portrait, like the cover
-    expect(Math.abs(decoded.rgba[0]! - 24)).toBeLessThan(16)
+    expect(Math.abs(need(decoded.rgba[0]) - 24)).toBeLessThan(16)
     expect(colors.dominant).toBe('#182852')
   })
 
   it('adds the Book without one when the image cannot be read', async () => {
     expect(await resolveCover('https://example.test/cover.jpg', async () => Promise.reject(new Error('CORS')))).toBeNull()
-    expect(await resolveCover('https://example.test/cover.jpg', () => new Promise(() => {}), 20)).toBeNull()
+    expect(await resolveCover('https://example.test/cover.jpg', () => new Promise(() => { /* noop */ }), 20)).toBeNull()
     expect(await resolveCover(null, async () => painted(1, 1, [[[0, 0, 0], 1]]))).toBeNull()
   })
 })
@@ -109,7 +114,7 @@ function probes(table: Record<string, ProbedImage | 'hang' | 'error'>) {
   const probe = async (url: string) => {
     read.push(url)
     const answer = table[url]
-    if (answer === 'hang') return new Promise<never>(() => {})
+    if (answer === 'hang') return new Promise<never>(() => { /* noop */ })
     if (answer === 'error') throw new Error('offline')
     return answer ?? null
   }

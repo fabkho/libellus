@@ -4,7 +4,14 @@
    enough to judge layout, density and copy at 390 and 360 px.
    One file per variant (v1..v4); each file holds all five states A–E stacked as phone-width
    panels so variants open side by side and states compare vertically. */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=block');
+@import '../../../web/node_modules/@fontsource/geist/latin-300.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-400.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-500.css';
+@import '../../../web/node_modules/@fontsource/geist/latin-600.css';
+@import '../../../web/node_modules/@fontsource/geist-mono/latin-400.css';
+@import '../../../web/node_modules/@fontsource/geist-mono/latin-500.css';
+@import '../../../web/node_modules/@fontsource/newsreader/latin-500.css';
+@import '../../../web/node_modules/@fontsource/newsreader/latin-400-italic.css';
 @import url('tokens.css');
 
 /* every state panel is a phone-width screen; height follows content, the page scrolls */

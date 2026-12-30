@@ -1,5 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * A synthetic Hardcover "everything" zip, built in memory (docs/plans/hardcover-zip.md, Tests). Nothing here comes from a real
  * export: every title, name, ISBN and day is invented ("Test Book 7", ISBNs with valid check digits from the music range 979-0,
@@ -124,7 +126,7 @@ export class Account {
 
   private push(file: string, rec: Rec): number {
     const id = this.id()
-    this.files[file]!.push({ id, ...rec })
+    this.files[file]?.push({ id, ...rec })
     return id
   }
 
@@ -174,7 +176,7 @@ export class Account {
   /** A catalogue book. */
   book(spec: BookSpec): number {
     const id = this.id()
-    this.files.books!.push({
+    this.files.books?.push({
       id,
       title: spec.title,
       pages: spec.pages ?? null,
@@ -199,8 +201,8 @@ export class Account {
   /** An edition of a book. */
   edition(book: number, spec: EditionSpec = {}): number {
     const id = this.id()
-    const works = this.files.books!.find((rec) => rec.id === book)
-    this.files.editions!.push({
+    const works = this.files.books?.find((rec) => rec.id === book)
+    this.files.editions?.push({
       id,
       book_id: book,
       title: spec.title ?? (works?.title as string),
@@ -223,7 +225,7 @@ export class Account {
   /** A book on one of her shelves, with its reads. */
   shelve(book: number, spec: ShelveSpec): number {
     const id = this.id()
-    this.files.user_books!.push({
+    this.files.user_books?.push({
       id,
       user_id: this.userId,
       book_id: book,
@@ -237,7 +239,7 @@ export class Account {
       date_added: spec.addedOn === undefined ? '2024-01-05' : spec.addedOn,
     })
     for (const read of spec.reads ?? []) {
-      this.files.user_book_reads!.push({
+      this.files.user_book_reads?.push({
         id: this.id(),
         user_book_id: id,
         started_at: read.started ?? null,
@@ -290,7 +292,7 @@ export class Account {
     entries[`${prefix}activities.json`] = strToU8('this is not json {')
     entries[`${prefix}profile.json`] = strToU8('{"name":"Test Person"}')
     entries[`${prefix}README.md`] = strToU8('# Test export')
-    for (const name of options.omit ?? []) delete entries[`${prefix}${name}.json`]
+    for (const name of options.omit ?? []) Reflect.deleteProperty(entries, `${prefix}${name}.json`)
     for (const [name, text] of Object.entries(options.raw ?? {})) entries[`${prefix}${name}.json`] = strToU8(text)
     for (const [name, bytes] of Object.entries(options.extra ?? {})) entries[name] = bytes
     return zipSync(entries, { level: options.level ?? 6 })
@@ -575,7 +577,7 @@ export function fullAccount(): { account: Account; ids: Record<string, number> }
     ids['Edition from read'] = works
     const by = account.book({ title: 'Test Book: Edition default', pages: 300 })
     const fallback = account.edition(by, { isbn13: testIsbn(902), pages: 555, language: 'de', publisher: 'Default Press' })
-    account.records().books!.find((rec) => rec.id === by)!.default_physical_edition_id = fallback
+    must(account.records().books?.find((rec) => rec.id === by)).default_physical_edition_id = fallback
     account.shelve(by, { status: 1 })
     ids['Edition default'] = by
     const foreign = account.book({ title: 'Test Book: Edition foreign' })
@@ -605,12 +607,12 @@ export function fullAccount(): { account: Account; ids: Record<string, number> }
   const fourth = account.book({ title: 'Test Book: Others only' })
   const fifth = account.book({ title: 'Test Book: Long name only' })
   account.onList(ranked, second, { position: 2, addedAt: '2024-03-02T08:00:00.000Z' })
-  account.onList(ranked, ids['Read once']!, { position: 1, addedAt: '2024-03-03T08:00:00.000Z' })
+  account.onList(ranked, must(ids['Read once']), { position: 1, addedAt: '2024-03-03T08:00:00.000Z' })
   account.onList(ranked, first, { position: null, edition: firstEdition, addedAt: '2024-03-01T08:00:00.000Z' })
-  account.onList(ranked, ids['Want']!, { position: 3, addedAt: '2024-03-04T08:00:00.000Z' })
+  account.onList(ranked, must(ids['Want']), { position: 3, addedAt: '2024-03-04T08:00:00.000Z' })
   account.onList(plain, first, { edition: firstEdition, addedAt: '2024-01-15T08:00:00.000Z' })
   account.onList(plain, third, { addedAt: '2024-02-15T08:00:00.000Z' })
-  account.onList(plain, ids['Read twice']!)
+  account.onList(plain, must(ids['Read twice']))
   account.onList(others, fourth)
   account.onList(long, fifth)
   ids['List only one'] = first
@@ -638,9 +640,9 @@ export function bigAccount(books: number): Account {
   const list = account.list('Test Big List', { ranked: true })
   for (let index = 0; index < books; index++) {
     const book = account.book({ title: `Test Book ${index}`, pages: 200 + (index % 300), year: 1950 + (index % 70), authors: [`Author ${index % 400}`] })
-    account.records().books!.find((rec) => rec.id === book)!.cached_tags = { filler: filler(index, 5_500) }
+    must(account.records().books?.find((rec) => rec.id === book)).cached_tags = { filler: filler(index, 5_500) }
     const edition = account.edition(book, { isbn13: testIsbn(index + 10_000), pages: 250, language: index % 3 ? 'en' : 'de', publisher: `Press ${index % 50}`, format: 'Paperback' })
-    const status = ([1, 2, 3, 3, 3, 5] as const)[index % 6]!
+    const status = must(([1, 2, 3, 3, 3, 5] as const)[index % 6])
     account.shelve(book, {
       status,
       edition,

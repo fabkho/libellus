@@ -10,15 +10,17 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId, uniqueEmail, visitorAddre
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, openSettings, signedIn, untilStill } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
- * Share with friends (issue #171): a member's public reading page and her Book
- * cards. She turns the page on in Settings → Share → Reading page, picks its sections and
- * shares a Book from its options, with or without her review. Anyone with the
- * link, signed out, reads only what she turned on; a new link (or turning it
- * off) leaves the old one on "This page isn't here". The waitlist form on it
- * takes an address. The pages are scanned for accessibility in the dark room
- * (docs/ACCESSIBILITY.md). With docs/parity.md (Reading page) this is the
- * behavioural reference.
+ * Share with friends (issue #171): a member's public reading page and Book cards. She enables the page
+ * in Settings → Share → Reading page, picks sections and shares a Book with or without her review.
+ * Anyone signed out reads only what she enabled; a new link (or off) leaves the old one 404. The
+ * waitlist form takes an address. Pages are accessibility-scanned in the dark room (docs/ACCESSIBILITY.md);
+ * with docs/parity.md (Reading page), this is the behavioural reference.
  */
 
 const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]))
@@ -49,12 +51,12 @@ async function adaWithAPage() {
   await createAuth(ada.client).setName('Ada')
   const library = createLibrary(ada.client)
   const today = isoDay()
-  const reading = (await library.addToLibrary(book('Reading Now'), { status: 'reading', startedOn: today })).data!
-  const loved = (await library.addToLibrary(book('Loved It'), { status: 'finished', startedOn: today, endedOn: today, rating: 19, review: 'Cold, strange and kind.' })).data!
-  const fine = (await library.addToLibrary(book('Fine Book'), { status: 'finished', startedOn: today, endedOn: today, rating: 12 })).data!
-  const wanted = (await library.addToLibrary(book('Wanted Later'))).data!
+  const reading = need((await library.addToLibrary(book('Reading Now'), { status: 'reading', startedOn: today })).data)
+  const loved = need((await library.addToLibrary(book('Loved It'), { status: 'finished', startedOn: today, endedOn: today, rating: 19, review: 'Cold, strange and kind.' })).data)
+  const fine = need((await library.addToLibrary(book('Fine Book'), { status: 'finished', startedOn: today, endedOn: today, rating: 12 })).data)
+  const wanted = need((await library.addToLibrary(book('Wanted Later'))).data)
   const pages = createReadingPages(ada.client)
-  const token = (await pages.setOn(true)).data!.token!
+  const token = need(need((await pages.setOn(true)).data).token)
   return { ada, pages, token, reading, loved, fine, wanted }
 }
 
@@ -107,7 +109,7 @@ test.describe('a reading page, signed out', () => {
     await page.goto(`/r/${token}`)
     await expect(page.getByTestId('readingPage.title')).toBeVisible()
 
-    const renewed = (await pages.renewLink()).data!.token!
+    const renewed = need(need((await pages.renewLink()).data).token)
     await page.reload()
     await expect(page.getByTestId('readingPage.missing')).toContainText(en.readingPage.missing.title)
     await expect(page.getByTestId('readingPage.title')).toHaveCount(0)
@@ -164,7 +166,7 @@ test.describe('the waitlist on a reading page, signed out', () => {
     )
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ source: 'reading_page', invited_at: null })
-    expect(rows[0]!.member).not.toBeNull()
+    expect(need(rows[0]).member).not.toBeNull()
     // No account was made.
     expect(await sql('select 1 from auth.users where email = $1', [address])).toHaveLength(0)
 
@@ -185,7 +187,7 @@ test.describe('her side', () => {
     await createAuth(member.client).setName('Bea')
     const library = createLibrary(member.client)
     const today = isoDay()
-    const loved = (await library.addToLibrary(book('Shared Review'), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'Worth every page.' })).data!
+    const loved = need((await library.addToLibrary(book('Shared Review'), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'Worth every page.' })).data)
 
     await page.goto('/profile')
     await openSettings(page)
@@ -197,7 +199,7 @@ test.describe('her side', () => {
 
     await page.getByTestId('sharing.on').click()
     await expect(page.getByTestId('sharing.on')).toHaveAttribute('aria-checked', 'true')
-    const link = (await page.getByTestId('sharing.link').textContent())!.trim()
+    const link = need(await page.getByTestId('sharing.link').textContent()).trim()
     expect(link).toMatch(/\/r\/[A-Za-z0-9_-]{22}$/)
     await page.getByTestId('sharing.section.year').click()
     await expect(page.getByTestId('sharing.section.year')).toHaveAttribute('aria-checked', 'false')

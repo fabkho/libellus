@@ -5,6 +5,8 @@ import { clearLocalData, LOCAL_DATA_PREFIX, type KeyValueStorage } from '@/data/
 import { signUpMember } from './support/member'
 import { newClient } from './support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * In the browser the session lives in localStorage. This stands in for it with
  * the same calls and a window into its keys, so the client configuration itself
@@ -41,7 +43,7 @@ describe('the session on the device', () => {
     const auth = createAuth(restarted)
     const restored = await auth.currentMember()
     expect(restored).toEqual({ id: member.id, email: member.email, createdAt: expect.any(String) })
-    expect(Date.parse(restored!.createdAt!)).not.toBeNaN()
+    expect(Date.parse(must(restored?.createdAt))).not.toBeNaN()
 
     // And the restored token is usable, not just present.
     const { data } = await restarted.auth.getUser()

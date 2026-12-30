@@ -9,14 +9,17 @@ import { isoDay } from '@/utils/dates'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * Importing a Hardcover export (#111) through the same repository and
- * `import_books` as Goodreads', against the local stack, as real signed-in
- * members: every read with its days, the same file twice adding nothing, and
- * a Goodreads export then a Hardcover export of the same library adding no
- * second entry and no second read. No source is asked (`nowhere`): every
- * Book is the file's own. Titles carry the run's tag and the test publisher,
- * so the sweep removes the Books.
+ * Importing a Hardcover export (#111) through the same repository and `import_books` as Goodreads',
+ * against the local stack as real signed-in members: every read with its days, the same file twice adding
+ * nothing, and Goodreads then Hardcover export of one library adding no second entry or read. No source
+ * asked (`nowhere`): every Book is the file's own. Titles carry the run tag and test publisher, so the
+ * sweep removes the Books.
  */
 
 const today = isoDay()
@@ -77,15 +80,15 @@ const rowsOf = (books: readonly ImportBook[], editions: readonly Edition[]): Imp
     otherKeys: book.otherKeys,
     addedOn: book.addedOn,
     collections: book.shelves,
-    book: editions[index]!.book,
+    book: defined(editions[index]).book,
   }))
 
 async function importFile(member: Awaited<ReturnType<typeof signUpMember>>, text: string) {
   const file = parseExport(text, today)
   const importer = createBookImport(member.client, { lookups: { catalogue: createCatalogueSearch(member.client), search: nowhere }, probe: async () => null })
-  const written = await importer.write(rowsOf(file.books, await matchAll(importer, file.books)), { onWritten: () => {} })
+  const written = await importer.write(rowsOf(file.books, await matchAll(importer, file.books)), { onWritten: () => { /* no-op */ } })
   expect(written.error).toBeNull()
-  return { file, outcomes: written.data!.map((outcome) => outcome.outcome) }
+  return { file, outcomes: defined(written.data).map((outcome) => outcome.outcome) }
 }
 
 const readsOf = (memberId: string) =>
@@ -138,7 +141,7 @@ describe('importing a Hardcover export', () => {
     expect(again.outcomes).toEqual(['imported', 'imported', 'imported'])
     expect(await readsOf(member.id)).toEqual(stored)
     const keys = await importedKeys(member.client)
-    expect([...keys.data!.keys()].sort()).toEqual(['hardcover:7001', 'hardcover:7002', 'hardcover:7003'])
+    expect([...defined(keys.data).keys()].sort()).toEqual(['hardcover:7001', 'hardcover:7002', 'hardcover:7003'])
   })
 
   it('adds no second entry and no read for a library imported from Goodreads before', async () => {
@@ -165,7 +168,7 @@ describe('importing a Hardcover export', () => {
     // The preview already knows both are hers (libraryTitleIndex), as the database does on writing.
     const library = await createCatalogueSearch(member.client).libraryEntries()
     const keys = await importedKeys(member.client)
-    const hers = libraryTitleIndex(library, keys.data!)
+    const hers = libraryTitleIndex(library, defined(keys.data))
     expect(file.books.map((book) => hers(book)?.book.title ?? null)).toEqual([shared, plain])
 
     const second = await importFile(member, hardcover)

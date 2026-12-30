@@ -14,13 +14,13 @@ export type LegalBlock =
   /** Lines that belong together (a postal address), one under the other. */
   | { lines: string[] }
 
-export interface LegalSection {
+export type LegalSection = {
   id: string
   heading: string
   blocks: LegalBlock[]
 }
 
-export interface LegalText {
+export type LegalText = {
   /** The page's title: its heading, the document's title. */
   title: string
   /** One short paragraph under the title. */

@@ -12,13 +12,13 @@ import { relativeTime } from '@/utils/relativeTime'
 import { signUpMember, type TestMember } from './support/member'
 import { newClient, runTag, sql } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
- * The client error log as the instance's owner reads it in the app: the last
- * days' errors grouped by kind and message, and the newest report of a group.
- * The pure part first (grouping, the filter, what counts as new, what Copy
- * puts on the clipboard), then the repository against the local stack: the
- * owner (named in `private.instance_owner`) is answered, any other member and
- * a signed-out client are refused, and nobody is answered while no owner is named.
+ * The client error log as the instance's owner reads it in the app: the last days' errors grouped by kind and message, and the newest report of a group. Pure part first (grouping, filter, what counts as new, what Copy puts on the clipboard), then the repository against the local stack: the owner (named in `private.instance_owner`) is answered, any other member and a signed-out client are refused, and nobody is answered while no owner is named.
  */
 
 const group = (over: Partial<OwnerErrorGroup> = {}): OwnerErrorGroup => ({
@@ -165,7 +165,7 @@ describe('the owner\'s repository', () => {
     await name(owner.id)
     const result = await createOwnerErrors(owner.client).list()
     expect(result.error).toBeNull()
-    const ours = result.data!.find((g) => g.message === `${tag} boom`)!
+    const ours = need(need(result.data).find((g) => g.message === `${tag} boom`))
     expect(ours).toMatchObject({ kind: 'error', times: 5, members: 2, versions: ['b1'], routes: ['/library'], browserTimes: 5, onlineTimes: 5 })
     expect(JSON.stringify(result.data)).not.toContain(other.id)
     expect(JSON.stringify(result.data)).not.toContain(owner.id)
@@ -174,7 +174,7 @@ describe('the owner\'s repository', () => {
   it('answers the owner a group\'s newest stack', async () => {
     await name(owner.id)
     const repo = createOwnerErrors(owner.client)
-    const listed = (await repo.list()).data!.find((g) => g.message === `${tag} boom`)!
+    const listed = need(need((await repo.list()).data).find((g) => g.message === `${tag} boom`))
     const detail = await repo.detail(listed.hash)
     expect(detail.error).toBeNull()
     expect(detail.data?.stack).toBe('at g (https://app.test/_nuxt/b.js:3:4)')

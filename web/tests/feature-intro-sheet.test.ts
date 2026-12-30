@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import {
   featureIntroActionTarget,
   featureIntroCopy,
@@ -174,7 +175,7 @@ describe('FeatureIntroSheet template contract', () => {
     for (const id of ['scrim', 'grabber', 'eyebrow', 'title', 'close', 'tips', 'tip', 'tipTitle', 'tipText', 'art', 'action']) {
       expect(sheet, id).toContain(`\${testid}.${id}`)
     }
-    expect(sheet).toContain('UiButton block')
+    expect(squash(sheet)).toContain(squash('UiButton block'))
     expect(sheet).toContain('var(--safe-area-bottom)')
   })
 

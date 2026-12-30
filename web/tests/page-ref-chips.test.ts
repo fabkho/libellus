@@ -27,7 +27,7 @@ describe('a page-reference chip keeps its identity while she types', () => {
       expect(ids(next)).toEqual(['ref:1'])
       chips = next
     }
-    expect(chips[0]!.ref.raw).toBe('S. 120')
+    expect(chips[0]?.ref.raw).toBe('S. 120')
   })
 
   it('erasing the digits back keeps the same chip too', () => {

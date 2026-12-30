@@ -1,22 +1,6 @@
 /**
- * The Book detail sheet's target, rollout and clipboard-free helpers: pure so
- * Vitest drives them in plain Node (tests/book-sheet-host.test.ts) and a
- * native port copies them.
- *
- * - A Book target is parsed by the router-resolved path, never a substring: an
- *   exact `/book/<key>` whose key `parseBookKey` accepts, with no query or only
- *   the supported `?with=<friend id>` preselection (utils/buddyPreselect.ts).
- *   Anything else is the normal Book page (kind `page`) or not a Book at all
- *   (kind `other`).
- * - The rollout is one narrow runtime flag (`runtimeConfig.public.bookSheet`,
- *   env `NUXT_PUBLIC_BOOK_SHEET`). `owner` (the default, the first production
- *   release's gate: only the member named by `shelfOwnerId`,
- *   `NUXT_PUBLIC_SHELF_OWNER_ID`, gets the sheet), `all` (the later cutover) or
- *   `off` (a kill switch). Any unknown value stays `owner`, never `all`.
- * - The wide cutoff is 48rem at activation (a resize only reflows the current
- *   frame and never creates a history entry).
- * - Focus returns to the connected trigger after a leave, else to the page's
- *   stable heading; another active layer keeps its own focus.
+ * The Book detail sheet's target, rollout and clipboard-free helpers: pure so Vitest drives them in plain Node (tests/book-sheet-host.test.ts) and a native port copies them. A Book target is parsed by router-resolved path, never a substring: exact `/book/<key>` whose key `parseBookKey` accepts, no query or only supported `?with=<friend id>` preselection (utils/buddyPreselect.ts); anything else is the normal Book page (kind `page`) or not a Book (kind `other`).
+ * Rollout: one runtime flag `runtimeConfig.public.bookSheet` (env `NUXT_PUBLIC_BOOK_SHEET`): `owner` (default, only the member named by `shelfOwnerId` = `NUXT_PUBLIC_SHELF_OWNER_ID`), `all` (later cutover) or `off` (kill switch); unknown values stay `owner`, never `all`. Wide cutoff is 48rem at activation (a resize only reflows the current frame and never creates history). Focus returns to the connected trigger after leave, else the page's stable heading; another active layer keeps its own focus.
  */
 import { parseBookKey } from '~/data/books'
 import { WITH_PARAM, withParam } from '~/utils/buddyPreselect'
@@ -31,7 +15,7 @@ export interface BookSheetRestore {
 }
 
 /** One request to show a Book in the shell's detail sheet. `id` is session-local, never the Book id. */
-export interface BookOpen {
+export type BookOpen = {
   id: string
   key: string
   withMember?: string
@@ -46,7 +30,7 @@ export interface BookOpen {
   shelf?: ShelfRowBookHandle
 }
 
-export interface BookOpenContext {
+export type BookOpenContext = {
   origin?: BookOpenOrigin
   trigger?: HTMLElement | null
   restore?: BookSheetRestore
@@ -85,7 +69,7 @@ export function bookOpenHref(key: string, withMember?: string | null): string {
 export function parseBookTarget(path: string, query: Record<string, unknown> = {}): BookTarget {
   const match = /^\/book\/([^/]+)$/.exec(path)
   if (!match) return { kind: 'other' }
-  const key = match[1]!
+  const key = match[1] ?? ''
   if (!parseBookKey(key)) return { kind: 'page', reason: 'key' }
   for (const name of Object.keys(query)) if (!BOOK_QUERY.has(name)) return { kind: 'page', reason: 'query' }
   let withMember: string | undefined

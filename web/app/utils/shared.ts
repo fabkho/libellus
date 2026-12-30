@@ -64,8 +64,9 @@ const AMAZON_PRODUCT = /\/(?:dp|gp\/product|gp\/aw\/d|gp\/offer-listing|exec\/ob
 function amazonIsbn(url: URL): string | null {
   const match = AMAZON_PRODUCT.exec(url.pathname)
   if (!match) return null
-  const asin = match[1]!.toUpperCase()
-  return fromIsbn10(asin) ?? null
+  const asin = match[1]
+  if (!asin) return null
+  return fromIsbn10(asin.toUpperCase()) ?? null
 }
 
 const ISBN_PARAMS = /^(isbn|isbn10|isbn13|isbn-10|isbn-13|ean|gtin|gtin13|upc)$/i
@@ -94,7 +95,8 @@ const NUMBER = /(?<![\w-])(\d[\d-]{8,15}[\dXx])(?![\w-])/g
 function numbersIn(source: string, { address }: { address: boolean }): string[] {
   const found: string[] = []
   for (const match of source.matchAll(NUMBER)) {
-    const token = match[1]!
+    const token = match[1]
+    if (!token) continue
     const compact = token.replace(/-/g, '')
     if (compact.length === 13) {
       const isbn = fromIsbn13(compact)
@@ -117,8 +119,9 @@ function numbersIn(source: string, { address }: { address: boolean }): string[] 
 function goodreadsBook(url: URL): { id: string; slug: string } | null {
   if (!isGoodreads(url.hostname)) return null
   const match = /\/book\/show\/(\d+)(?:[.-]([^/?#]+))?/.exec(url.pathname)
-  if (!match) return null
-  return { id: match[1]!, slug: (match[2] ?? '').replace(/[-_]+/g, ' ').trim() }
+  const id = match?.[1]
+  if (!id) return null
+  return { id, slug: (match[2] ?? '').replace(/[-_]+/g, ' ').trim() }
 }
 
 // The words around a title that the sharing app added.

@@ -84,7 +84,7 @@ describe('createReaderPrefetch', () => {
 
   it('never keeps a rejected load: the next call loads again', async () => {
     const load = vi.fn().mockRejectedValueOnce(new Error('dropped')).mockResolvedValue(undefined)
-    const ahead = createReaderPrefetch(load, () => online, { later: () => {} })
+    const ahead = createReaderPrefetch(load, () => online, { later: () => { /* noop */ } })
     await expect(ahead.ensure()).rejects.toThrow('dropped')
     expect(ahead.started).toBe(false)
     await expect(ahead.ensure()).resolves.toBeUndefined()
@@ -129,7 +129,7 @@ describe('createReaderPrefetch', () => {
   it('Read now loads what was never fetched or failed earlier, with any connection, and joins a load on its way', async () => {
     let finish!: () => void
     const load = vi.fn().mockRejectedValueOnce(new Error('dropped')).mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-    const ahead = createReaderPrefetch(load, () => ({ online: true, saveData: true }), { later: () => {} })
+    const ahead = createReaderPrefetch(load, () => ({ online: true, saveData: true }), { later: () => { /* noop */ } })
     ahead.prefetch() // Save-Data: nothing
     expect(load).not.toHaveBeenCalled()
     await expect(ahead.ensure()).rejects.toThrow('dropped')

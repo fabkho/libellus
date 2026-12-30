@@ -26,14 +26,8 @@ import { openLibraryAnswer } from './support/openLibrary'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Changing an entry's edition (issue #41). The editions lookup on recorded
- * responses (Apple, tests/fixtures/apple; OpenLibrary's search and a work's
- * editions list, tests/fixtures/openlibrary): the work's editions and a
- * title + author search in one list, one row per distinct record, the current edition
- * first; missing works and combined-search misses fall back to the title alone. Then the repository's `changeEdition` against the local stack, as a
- * real signed-in member: the entry keeps its reads and Collections, a page past
- * the new edition's end is clamped, an edition she already holds is refused,
- * a Manual book switches to a Catalogue edition and is gone, offline nothing is sent.
+ * Changing an entry's edition (issue #41). The editions lookup on recorded responses (Apple, tests/fixtures/apple; OpenLibrary's search and a work's editions list, tests/fixtures/openlibrary): the work's editions and a title + author search in one list, one row per distinct record, current edition first; missing works and combined-search misses fall back to the title alone.
+ * Then the repository's `changeEdition` against the local stack as a real signed-in member: the entry keeps its reads and Collections, a page past the new edition's end is clamped, an edition she already holds is refused, a Manual book switches to a Catalogue edition and is gone, offline nothing is sent.
  */
 
 const PIRANESI_WORK = 'OL20893680W'
@@ -240,11 +234,11 @@ describe('mergeEditions', () => {
       ['9781635575644', false],
     ])
     // The current edition is shown as it is; the Catalogue's row wins over a source's.
-    expect(merged[0]!.book).toBe(current)
-    expect(merged[1]!.book).toMatchObject({ coverThumbhash: 'hash' })
-    expect('id' in merged[1]!.book).toBe(true)
+    expect(need(merged[0]).book).toBe(current)
+    expect(need(merged[1]).book).toMatchObject({ coverThumbhash: 'hash' })
+    expect('id' in need(merged[1]).book).toBe(true)
     // Apple leads (its cover), OpenLibrary fills in what Apple does not know; source ids are not mixed.
-    expect(merged[2]!.book).toMatchObject({ source: 'apple', appleId: '1', pageCount: 272, language: 'eng', isbn10: '1635575648', openLibraryEditionKey: null })
+    expect(need(merged[2]).book).toMatchObject({ source: 'apple', appleId: '1', pageCount: 272, language: 'eng', isbn10: '1635575648', openLibraryEditionKey: null })
   })
 
   it('ranks editions with a cover first, then the current language, then by source', () => {
@@ -271,7 +265,7 @@ describe('mergeEditions', () => {
         ],
       })
       expect(merged.map((c) => c.book.isbn13)).toEqual(['9781526622419', '9790000000028'])
-      expect(merged[1]!.book.description).toBe('A long one.')
+      expect(need(merged[1]).book.description).toBe('A long one.')
     })
 
     it('keep the Catalogue\'s on a tie, and the earliest place', () => {
@@ -376,16 +370,16 @@ describe('appendEditions', () => {
   it('lets a shown row take what a slower source learned about it, in the same place', () => {
     const shown = [own, row({ isbn13: null, appleId: '5', source: 'apple', year: 2001 }), row({ isbn13: '9790000000028', year: 2002 })]
     const learned = row({ isbn13: '9790000000011', appleId: '5', source: 'apple', year: 2001, language: 'en', pageCount: 300 })
-    const grown = appendEditions(shown, [own, learned, shown[2]!])
+    const grown = appendEditions(shown, [own, learned, need(shown[2])])
     expect(grown).toHaveLength(3)
-    expect(grown[1]!.book).toMatchObject({ appleId: '5', isbn13: '9790000000011', pageCount: 300 })
+    expect(need(grown[1]).book).toMatchObject({ appleId: '5', isbn13: '9790000000011', pageCount: 300 })
     expect(grown[2]).toEqual(shown[2])
   })
 
   it('does not add an edition that is shown already or looks the same as a shown one', () => {
     const shown = [own, row({ isbn13: '9790000000011', year: 2001, openLibraryEditionKey: 'OL1M' })]
     const lookalike = row({ isbn13: '9790000000099', year: 2001 })
-    expect(appendEditions(shown, [own, shown[1]!, lookalike])).toEqual(shown)
+    expect(appendEditions(shown, [own, need(shown[1]), lookalike])).toEqual(shown)
   })
 
   it('is what the lookup reports: a slower source never moves a row that was reported', async () => {
@@ -411,11 +405,11 @@ describe('appendEditions', () => {
     const outcome = await run
 
     expect(reported[0]).toEqual(['9781526622419', '9790000000011'])
-    expect(outcome.candidates[1]!.book).toBe(uncovered)
+    expect(need(outcome.candidates[1]).book).toBe(uncovered)
     expect(isbns(outcome)).toEqual(['9781526622419', '9790000000011', '9788418363283'])
     for (const later of reported) expect(later.slice(0, 2)).toEqual(reported[0])
     // Merged alone, the covered edition would have led.
-    expect(mergeEditions(withWork, { catalogue: [uncovered], work: [outcome.candidates[2]!.book] }).map((c) => c.book.isbn13)).toEqual([
+    expect(mergeEditions(withWork, { catalogue: [uncovered], work: [need(outcome.candidates[2]).book] }).map((c) => c.book.isbn13)).toEqual([
       '9781526622419',
       '9788418363283',
       '9790000000011',
@@ -432,8 +426,8 @@ describe('appendEditions', () => {
     const learned = row({ ...first.book, pageCount: 190 })
     const grown = appendEditions([own, first], [own, second, learned])
     expect(grown).toHaveLength(3)
-    expect(grown[1]!.book).toMatchObject({ openLibraryEditionKey: 'OL21316262M', pageCount: 190 })
-    expect(grown[2]!.book).toMatchObject({ openLibraryEditionKey: 'OL4402798M' })
+    expect(need(grown[1]).book).toMatchObject({ openLibraryEditionKey: 'OL21316262M', pageCount: 190 })
+    expect(need(grown[2]).book).toMatchObject({ openLibraryEditionKey: 'OL4402798M' })
   })
 
   it('keeps record identities when a cross-source representative arrives before a distinct record', () => {
@@ -453,7 +447,7 @@ describe('appendEditions', () => {
     const withApple = appendEditions(initial, mergeEditions(current, { work: [first], apple: [apple] }))
     const grown = appendEditions(withApple, mergeEditions(current, { work: [first], apple: [apple], openlibrary: [second] }))
     expect(grown.slice(1)).toHaveLength(2)
-    expect(grown[1]!.book.coverUrl).toBe(apple.coverUrl)
+    expect(need(grown[1]).book.coverUrl).toBe(apple.coverUrl)
     const records = grown.slice(1).flatMap((candidate) => candidate.records ?? [candidate.book])
     expect(records.map((book) => book.openLibraryEditionKey)).toEqual(expect.arrayContaining(['OL21316262M', 'OL4402798M']))
   })
@@ -521,7 +515,7 @@ describe('createEditions', () => {
       onUpdate: (update) => updates.push(update),
     })
     expect(updates.length).toBe(4)
-    expect(updates.at(-1)!.pending).toBe(false)
+    expect(need(updates.at(-1)).pending).toBe(false)
     expect(outcome.failed).toBe(false)
     expect(outcome.candidates.length).toBeGreaterThan(1)
   })
@@ -627,9 +621,9 @@ describe('changeEdition', () => {
     })).data as LibraryEntry
     expect((await library.readAgain(added.id, addDays(today, -2))).error).toBeNull()
     expect((await library.updateProgress(added.id, { page: 350 })).error).toBeNull()
-    const shelf = (await collections.create(runTitle('Favourites'))).data!
+    const shelf = need((await collections.create(runTitle('Favourites'))).data)
     expect((await collections.addEntry(shelf.id, added.book)).error).toBeNull()
-    const readsBefore = (await library.sessions(added.id)).data!
+    const readsBefore = need((await library.sessions(added.id)).data)
 
     const german = edition('Piranesi (German)', {
       language: 'de', pageCount: 272, coverUrl: 'https://covers.openlibrary.org/b/id/14609166-L.jpg',
@@ -638,68 +632,73 @@ describe('changeEdition', () => {
 
     expect(error).toBeNull()
     expect(data).toMatchObject({ id: added.id, status: 'reading', book: { title: german.title, appleId: german.appleId, pageCount: 272, coverUrl: german.coverUrl } })
-    expect(data!.book.id).not.toBe(added.book.id)
+    expect(need(data).book.id).not.toBe(added.book.id)
     // Every read is still there, the finished one with its Rating and review; the open one's page clamped to 272.
-    const readsAfter = (await library.sessions(added.id)).data!
+    const readsAfter = need((await library.sessions(added.id)).data)
     expect(readsAfter.map((read) => read.id)).toEqual(readsBefore.map((read) => read.id))
     expect(readsAfter.find((read) => read.outcome === 'finished')).toMatchObject({ rating: 17, review: 'The House is kind.' })
-    expect(data!.latestSession).toMatchObject({ outcome: null, progressPage: 272 })
+    expect(need(data).latestSession).toMatchObject({ outcome: null, progressPage: 272 })
     // Still on the Collection, now with the new Book.
     expect((await collections.memberships(added.id)).data).toEqual([shelf.id])
-    expect((await collections.get(shelf.id)).data!.entries.map((e) => e.book.id)).toEqual([data!.book.id])
+    expect(need((await collections.get(shelf.id)).data).entries.map((e) => e.book.id)).toEqual([need(data).book.id])
     // The old edition is still in the Catalogue, and she can find her way back to it.
     expect((await library.book(added.book.id)).data).not.toBeNull()
     const back = await library.changeEdition(added.id, added.book)
-    expect(back.data!.book.id).toBe(added.book.id)
+    expect(need(back.data).book.id).toBe(added.book.id)
   })
 
   it('refuses an edition she holds as another entry', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
-    const dune = (await library.addToLibrary(edition('Dune'))).data!
-    const emma = (await library.addToLibrary(edition('Emma'))).data!
+    const dune = need((await library.addToLibrary(edition('Dune'))).data)
+    const emma = need((await library.addToLibrary(edition('Emma'))).data)
 
     const { data, error } = await library.changeEdition(dune.id, emma.book)
 
     expect(data).toBeNull()
     expect(error).toBe('edition_in_library')
-    expect((await library.entry(dune.id)).data!.book.id).toBe(dune.book.id)
+    expect(need((await library.entry(dune.id)).data).book.id).toBe(dune.book.id)
   })
 
   it('does not touch another member\'s entry', async () => {
     const ida = await signUpMember()
     const max = await signUpMember()
     const shared = edition('Solaris')
-    const maxEntry = (await createLibrary(max.client).addToLibrary(shared)).data!
+    const maxEntry = need((await createLibrary(max.client).addToLibrary(shared)).data)
 
     const { error } = await createLibrary(ida.client).changeEdition(maxEntry.id, edition('Solaris (other)'))
 
     expect(error).toBe('entry_not_found')
-    expect((await createLibrary(max.client).entry(maxEntry.id)).data!.book.id).toBe(maxEntry.book.id)
+    expect(need((await createLibrary(max.client).entry(maxEntry.id)).data).book.id).toBe(maxEntry.book.id)
   })
 
   it('switches a Manual book to a Catalogue edition, and the Manual book is gone', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
-    const manual = (await createManualBooks(member.client).addManualBook(
+    const manual = need((await createManualBooks(member.client).addManualBook(
       { title: runTitle('Todesmarsch'), author: 'Richard Bachman', pageCount: '363' },
       { status: 'finished', endedOn: addDays(today, -10), rating: 14 },
-    )).data!
+    )).data)
 
     const { data, error } = await library.changeEdition(manual.id, edition('Todesmarsch', { authors: ['Stephen King'] }))
 
     expect(error).toBeNull()
     expect(data).toMatchObject({ id: manual.id, status: 'finished', book: { source: 'apple', authors: ['Stephen King'] }, latestSession: { rating: 14 } })
     const [left] = await sql<{ n: number }>('select count(*)::int as n from public.books where id = $1', [manual.book.id])
-    expect(left!.n).toBe(0)
+    expect(need(left).n).toBe(0)
   })
 
   it('is refused offline without sending anything', async () => {
     const member = await signUpMember()
-    const entry = (await createLibrary(member.client).addToLibrary(edition('Kindred'))).data!
+    const entry = need((await createLibrary(member.client).addToLibrary(edition('Kindred'))).data)
     const offline = createLibrary(member.client, { online: () => false })
 
     expect(await offline.changeEdition(entry.id, edition('Kindred (other)'))).toEqual({ data: null, error: 'offline' })
-    expect((await createLibrary(member.client).entry(entry.id)).data!.book.id).toBe(entry.book.id)
+    expect(need((await createLibrary(member.client).entry(entry.id)).data).book.id).toBe(entry.book.id)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

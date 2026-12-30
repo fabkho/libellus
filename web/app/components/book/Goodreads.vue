@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Goodreads' community rating under the book page's facts (issue #69):
-// "4.3 ★ · 138K ratings · 6.1K reviews on Goodreads", small and quiet, the
-// word Goodreads linking to the book's reviews there. Asked for once the page
-// shows (stores/goodreads.ts); it fades into its place when the answer
-// comes. A rating the Book already carried (a Library copy, offline too) shows
-// at once. Hidden while nothing is known, when Goodreads does not know the
-// Book, when it has no ratings, and for a Book with neither an ISBN nor an author.
+// Goodreads' community rating under the Book page's facts (#69), linking to its reviews there; asked
+// once the page shows (stores/goodreads.ts) and faded in. A rating the Book already carried (Library,
+// offline too) shows at once; hidden while unknown, or with no ratings and no ISBN/author.
 import type { Book, BookSnapshot } from '~/data/books'
 import { goodreadsKey, goodreadsUrl, showsRating } from '~/data/goodreads'
 import { useGoodreadsStore } from '~/stores/goodreads'
@@ -56,16 +52,41 @@ const chipRating = computed(() =>
 
 <template>
   <Transition name="book-detail">
-    <div v-if="rating" data-testid="book.goodreads" :class="frame === 'sheet' && 'sheet-goodreads'">
-      <p v-if="frame !== 'sheet'" class="figures flex flex-wrap items-center justify-center gap-x-sm pt-ms text-meta text-ink-faint">
-        <span class="text-ink-muted" :aria-label="t('book.goodreads.ratingLabel', { rating: average })" data-testid="book.goodreadsRating">
-          {{ average }}<span class="star text-star" aria-hidden="true">★</span>
+    <div
+      v-if="rating"
+      data-testid="book.goodreads"
+      :class="frame === 'sheet' && 'sheet-goodreads'"
+    >
+      <p
+        v-if="frame !== 'sheet'"
+        class="figures flex flex-wrap items-center justify-center gap-x-sm pt-ms text-meta text-ink-faint"
+      >
+        <span
+          class="text-ink-muted"
+          :aria-label="t('book.goodreads.ratingLabel', { rating: average })"
+          data-testid="book.goodreadsRating"
+        >
+          {{ average }}<span
+            class="star text-star"
+            aria-hidden="true"
+          >★</span>
         </span>
-        <template v-for="(count, i) in counts" :key="count.testid">
-          <span class="dot text-ink-ghost" aria-hidden="true" />
+        <template
+          v-for="(count, i) in counts"
+          :key="count.testid"
+        >
+          <span
+            class="dot text-ink-ghost"
+            aria-hidden="true"
+          />
           <span :data-testid="count.testid">
             {{ count.text }}
-            <i18n-t v-if="i === counts.length - 1" keypath="book.goodreads.on" tag="span" scope="global">
+            <i18n-t
+              v-if="i === counts.length - 1"
+              keypath="book.goodreads.on"
+              tag="span"
+              scope="global"
+            >
               <template #goodreads>
                 <a
                   :href="goodreadsUrl(rating.goodreadsId)"
@@ -88,12 +109,25 @@ const chipRating = computed(() =>
           class="sheet-goodreads-chip"
           data-testid="book.goodreadsLink"
         >
-          <UiIcon name="star" :size="15" class="sheet-goodreads-star" aria-hidden="true" />
-          <span class="figures sheet-goodreads-value" :aria-label="t('book.goodreads.ratingLabel', { rating: chipRating })" data-testid="book.goodreadsRating">{{ chipRating }}</span>
+          <UiIcon
+            name="star"
+            :size="15"
+            class="sheet-goodreads-star"
+            aria-hidden="true"
+          />
+          <span
+            class="figures sheet-goodreads-value"
+            :aria-label="t('book.goodreads.ratingLabel', { rating: chipRating })"
+            data-testid="book.goodreadsRating"
+          >{{ chipRating }}</span>
           <span class="sheet-goodreads-name">{{ t('book.goodreads.name') }}</span>
         </a>
         <span class="sr-only">
-          <span v-for="count in counts" :key="count.testid" :data-testid="count.testid">{{ count.text }}</span>
+          <span
+            v-for="count in counts"
+            :key="count.testid"
+            :data-testid="count.testid"
+          >{{ count.text }}</span>
         </span>
       </template>
     </div>

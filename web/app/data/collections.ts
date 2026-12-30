@@ -15,12 +15,7 @@ import { allPages } from './paging.ts'
 import type { QueuedAction } from './queuedWrites.ts'
 
 /**
- * Collections (issue #1, Library actions → Collections; issue #14): a member's
- * own shelves, listed by last edited, each holding Library entries in her order. The
- * data-layer contract a native client reimplements against the same database
- * functions. Every change is one RPC; the rules (a name per member, deleting a
- * Collection never deletes an entry, adding a Book that is not in the Library
- * puts it on Want to read first, who may read what) live in the database.
+ * Collections (issue #1, Library actions → Collections; issue #14): a member's own shelves, listed by last edited, each holding Library entries in her order, the data-layer contract a native client reimplements. Every change is one RPC; the rules (a name per member, deleting a Collection never deletes an entry, adding a Book not in the Library puts it on Want to read first, who may read what) live in the database.
  */
 
 /** A Collection as its list shows it: the name, how many, and the first covers. */
@@ -304,7 +299,8 @@ export function createCollections(client: SupabaseClient, { online = () => true,
         const entry = 'id' in book ? queue.entryForBook(book.id) : null
         if (!entry) return OFFLINE
         const waiting = await queued('add_to_collection', collectionId, { p_collection: collectionId, p_book }, entry.id)
-        return waiting!.error ? waiting! : { data: entry, error: null }
+        if (waiting?.error) return waiting
+        return { data: entry, error: null }
       }
       if (!online()) return OFFLINE
       const added = await client.rpc('add_to_collection', { p_collection: collectionId, p_book })

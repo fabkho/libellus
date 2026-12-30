@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// Edit a read (issue #11; the Edit link on the book page's history): the same
-// rows as creating it — the day rows, the rating control, the review box —
-// filled with what the read has, and which of them show follows from how it
-// ended. Still being read: the start day. Finished: start (optional: a read
-// logged later may have none), end, Rating and review, all as when finishing.
-// Not finished: start, the day it stopped and the reason. Days are never in
-// the future, the end never before the start. Save is the one action; Delete
-// this read asks first (UiConfirm) and, if it was the only read, the Book goes
-// back to Want to read. A failure stays in the sheet with its reason and Save
-// tries again.
+// Edit a read (#11; history's Edit link): same rows as creating one, filled with existing values; fields follow outcome (reading: start; finished: optional start, end, Rating, review; not finished: start, stop day, reason).
+// Days never future, end never before start. Save is the one action; Delete asks first (UiConfirm) and returns the Book to Want to read if it was the only read.
+// A failure stays in the sheet with its reason and Save retries.
 import { ABANDON_REASON_MAX_LENGTH, REVIEW_MAX_LENGTH } from '~/data/library'
 import { PAGE_CEILING, ownTotal, pageCountOf } from '~/data/progress'
 import { useHistoryStore } from '~/stores/history'
@@ -42,17 +35,9 @@ watch(
 const entry = computed(() => target.value?.entry ?? null)
 const outcome = computed(() => target.value?.session.outcome ?? null)
 
-// ---------------------------------------------------- Her own page count (issue #60)
-//
-// A finished read's count is hers to correct here as its dates are: the count that counts for the entry
-// (`pageCountOf`: her override, else the edition's) fills the field, so the sheet opens on "144" and she
-// edits it. It is NOT the shared edition's (`books.page_count` is never written) and it is NOT part of
-// `SessionEdit`: `update_session` has no page count, so an edit that changes it makes a second call,
-// `stats.setTotal` → `set_read_total`, once the read's own edit has landed. Empty is no override, which
-// the database stores as the edition's count again. An abandoned read has no total to speak of and an
-// open one sets it through Update progress, so the field is the finished read's.
-// The field's text, always: a `type="number"` input hands its model a number (Vue casts it), and what the
-// sheet compares and sends is the text as typed.
+// Her own page count (#60): finished reads only; pageCountOf fills the field (her override, else edition's); never writes books.page_count.
+// Not in SessionEdit (`update_session` has no count): a changed count makes a second call `stats.setTotal` → `set_read_total` after the edit; empty clears the override.
+// Field stays text: a `type="number"` input casts its model to number, so compare/send the typed string.
 const pageCountText = ref('')
 function typedPageCount(value: string | number | null | undefined) {
   pageCountText.value = value === null || value === undefined ? '' : String(value)
@@ -138,7 +123,11 @@ watch(
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('editSession.title')" testid="editSession">
+  <UiSheet
+    v-model:open="open"
+    :title="t('editSession.title')"
+    testid="editSession"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -170,7 +159,10 @@ watch(
           testid="editSession.ended"
         />
       </UiRowGroup>
-      <div v-if="outcome && history.draft.startedOn" class="mt-sm flex justify-end px-xs">
+      <div
+        v-if="outcome && history.draft.startedOn"
+        class="mt-sm flex justify-end px-xs"
+      >
         <button
           type="button"
           class="min-h-(--size-touch) text-caption text-accent-ink"
@@ -205,7 +197,12 @@ watch(
           />
         </div>
 
-        <UiRatingInput v-model="history.draft.rating" class="mt-md" :disabled="history.editBusy" testid="editSession.rating" />
+        <UiRatingInput
+          v-model="history.draft.rating"
+          class="mt-md"
+          :disabled="history.editBusy"
+          testid="editSession.rating"
+        />
 
         <div class="mt-lg">
           <UiTextArea
@@ -219,13 +216,20 @@ watch(
             data-testid="editSession.review"
           >
             <template #footer>
-              <BookSpoilerSwitch v-model="history.draft.reviewSpoilers" :disabled="history.editBusy" testid="editSession.spoilers" />
+              <BookSpoilerSwitch
+                v-model="history.draft.reviewSpoilers"
+                :disabled="history.editBusy"
+                testid="editSession.spoilers"
+              />
             </template>
           </UiTextArea>
         </div>
       </template>
 
-      <div v-else-if="outcome === 'abandoned'" class="mt-lg">
+      <div
+        v-else-if="outcome === 'abandoned'"
+        class="mt-lg"
+      >
         <UiTextArea
           :id="reasonId"
           v-model="history.draft.abandonReason"
@@ -238,22 +242,49 @@ watch(
         />
       </div>
 
-      <p v-if="history.editError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="editSession.error">
+      <p
+        v-if="history.editError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="editSession.error"
+      >
         {{ t(`library.error.${history.editError}`) }}
       </p>
       <!-- The read was saved and her page count was not (a refusal, or no connection to queue it): said plainly,
            because the dates, the Rating and the review are kept and only the count is not. -->
-      <p v-else-if="history.totalFailed" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="editSession.totalError">
+      <p
+        v-else-if="history.totalFailed"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="editSession.totalError"
+      >
         {{ t('editSession.pageCountFailed') }}
       </p>
 
       <div class="mt-lg">
-        <UiButton block :disabled="history.editBusy" :aria-busy="history.editBusy" data-testid="editSession.submit" @click="save()">
-          <UiIcon name="check" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="history.editBusy"
+          :aria-busy="history.editBusy"
+          data-testid="editSession.submit"
+          @click="save()"
+        >
+          <UiIcon
+            name="check"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
       <div class="mt-sm mb-sm">
-        <UiButton block tone="danger" :disabled="history.editBusy" :offline="!online" data-testid="editSession.delete" @click="history.askDelete()">
+        <UiButton
+          block
+          tone="danger"
+          :disabled="history.editBusy"
+          :offline="!online"
+          data-testid="editSession.delete"
+          @click="history.askDelete()"
+        >
           {{ t('editSession.delete') }}
         </UiButton>
       </div>

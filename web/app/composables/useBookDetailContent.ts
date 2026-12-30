@@ -1,9 +1,6 @@
-// The Book detail content: everything under the page's top bar, shared by the
-// standalone page and (later) the book detail sheet. Page setup by responsibility,
-// not a second store: the existing book, edition, library, search, reading, ebooks
-// and session stores keep their ownership. Inputs are getters/refs for the key and
-// the friend a "Potential buddy reads" cover preselected, not `useRoute()`: the
-// page parses its own route, and a sheet will pass its request's key and withMember.
+// Book detail content under the page's top bar, shared by the standalone page and (later) the detail sheet.
+// Page setup by responsibility, not a second store: existing book, edition, library, search, reading, ebooks, session stores keep ownership.
+// Inputs are getters/refs for key and preselecting friend, not `useRoute()`: page parses its own route; sheet passes request key and withMember.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { parseBookKey, sourceKeys } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
@@ -23,18 +20,18 @@ import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
 import { useReadingDays } from '~/composables/useReadingDays'
-import { comicErrorKey, comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
+import { comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
 import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
 import type { PageDocument } from '@libellus/reader-engine/types'
 
-export interface BookDetailAnchors {
+export type BookDetailAnchors = {
   hero: HTMLElement | null
   cover: HTMLElement | null
   title: HTMLElement | null
 }
 
-export interface BookDetailContentInputs {
+export type BookDetailContentInputs = {
   /** The route's Book key (or the sheet request's), reactive. */
   pageKey: () => string
   /** The `?with=` friend preselection, reactive; passed to the Read together row. */
@@ -61,7 +58,7 @@ export interface BookDetailContentInputs {
 }
 
 /** What a host (page or sheet header) can call or read on the shared body. */
-export interface BookDetailHost {
+export type BookDetailHost = {
   /** A Book (or preview) is shown: its options are available. */
   hasBook: boolean
   loading: boolean
@@ -106,11 +103,8 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   // the progress summary, chart and log (never a second source or recompute).
   const readingDays = useReadingDays(() => (entry.value?.status === 'reading' ? entry.value : null))
 
-  // A book opens at once (docs/MOTION.md, "A book opens at once"): while the Book is still being read (a work of a
-  // series, an author's page, a friend's shelf: a Book this device has not got), the hero shows what the link that
-  // opened the page already knew of it, handed over on the touch-down (utils/bookPreview.ts). Read once, here, in the
-  // page's setup, so the first frame has it; the page's own Book replaces it in place (the cover keeps its identity) and
-  // everything else waits behind skeletons the size of what comes.
+  // A book opens at once (docs/MOTION.md "A book opens at once"): a not-yet-held Book's hero shows what the tapped link knew (utils/bookPreview.ts), read once in setup for first frame.
+  // The page's own Book replaces it in place (cover keeps identity); everything else waits behind size-matched skeletons.
   const preview = book.value ? null : previewOf(routeKey.value)
   /** The hero's title, authors and cover: the Book's, or until it is there the preview's. */
   const heroBook = computed(() => book.value ?? (page.value?.phase === 'missing' ? null : preview))
@@ -172,10 +166,8 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     },
   )
 
-  // Change edition animates (docs/MOTION.md, Change edition): the old hero is
-  // copied before the page draws the new Book, then turns into it.
-  // The hero's parent is the coordinate root (the page root or a sheet body);
-  // the ambient light, About and hero refs are explicit (owned by the body).
+  // Change edition animates (docs/MOTION.md "Change edition"): old hero copied before drawing the new Book, then turns into it.
+  // The hero's parent is the coordinate root (page root or sheet body); ambient light, About and hero refs are explicit (owned by the body).
   const coordinateRoot = computed(() => inputs.heroEl.value?.parentElement ?? null)
   // Only layers above this host hold the change back: a standalone page owns
   // no layer, so any modal; a sheet host passes its own above-layer predicate.
@@ -216,12 +208,11 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   /** The Book's id in the Catalogue (none yet for a search result): what its authors and series are asked by. */
   const catalogueId = computed(() => (book.value && 'id' in book.value ? book.value.id : null))
   /**
-   * What the Book is about. A Book from the Library comes from a list, which carries none: the
-   * device's copy has it (stores/library.ts, `descriptionOf`). A Catalogue Book's description is the
-   * server's to write — only the check reads one at its source (social v2a contract §5) — so until it
-   * has, the page shows what the source already told *this* device: the search result it was opened
-   * from (stores/search.ts, `seenBook`). Shown, not stored: nothing here writes it anywhere, and a
-   * reload without the result asks the source again (stores/book.ts, `resolve`).
+   * What the Book is about. A Library Book comes from a list without one; the device's copy has it
+   * (stores/library.ts, `descriptionOf`). A Catalogue Book's description is the server's to write
+   * (only the check reads source, social v2a §5), so until then the page shows what the source told
+   * this device: the search result it opened from (stores/search.ts, `seenBook`). Shown, not stored;
+   * a reload without the result asks the source again (stores/book.ts, `resolve`).
    */
   const description = computed(() => {
     const shown = book.value
@@ -327,10 +318,11 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
         if (!isComicLocalFormat(record.format)) return
         const format = record.format
         onIdle(
-          () =>
-            import('~/utils/comicChunks')
+          () => {
+            void import('~/utils/comicChunks')
               .then(({ prefetchComic }) => prefetchComic(format))
-              .catch(() => undefined),
+              .catch(() => undefined)
+          },
           { timeout: 1500 },
         )
       } else onIdle(prefetchReader, { timeout: 1500 })
@@ -347,7 +339,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const { offered: updateOffered, recovering, recover, updateAndRetry } = useChunkRecovery()
   const comicOpening = ref(false)
   const comicReadFailed = ref<string | null>(null)
-  interface OpenComic {
+  type OpenComic = {
     record: ComicRecord
     entry: LibraryEntry
     document: PageDocument
@@ -358,7 +350,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     unregister: () => void
   }
   const openComicState = shallowRef<OpenComic | null>(null)
-  interface ApproximateOffer {
+  type ApproximateOffer = {
     readonly page: number
     readonly count: number
   }

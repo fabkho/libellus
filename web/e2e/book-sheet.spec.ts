@@ -7,6 +7,8 @@ import { test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { atLayer, expectAccessible, goto, recordedApple, signedIn, signedInAsOwner, untilStill } from './support'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The Book detail sheet's first opt-in path (N1): a Library entry opens the
  * shared Book detail body in the shell's plain full sheet for the owner only
@@ -14,12 +16,10 @@ import { atLayer, expectAccessible, goto, recordedApple, signedIn, signedInAsOwn
  * `owner`, existing shelfOwnerId), while every other member stays on the normal
  * Book page.
  *
- * Owner flow: same Library DOM instance/segment/scroll across open and close,
- * URL `/book/<key>` under the sheet, system Back, nested Options above Book,
- * refresh/direct load to the normal page, close during the Book's slow load,
- * wide viewport to the page, modified click left to the browser, and a failed
- * lazy chunk falling back to the page once. A fresh non-owner member proves the
- * sheet is off for everyone else.
+ * Owner flow: same Library DOM instance/segment/scroll across open/close, URL `/book/<key>` under the
+ * sheet, system Back, nested Options above Book, refresh/direct load to normal page, close during slow
+ * Book load, wide viewport, modified click to browser, and a failed lazy chunk falling back once.
+ * A fresh non-owner member proves the sheet is off for everyone else.
  *
  * The chunk-failure route answers one build chunk 404 on purpose, hence
  * `chunksMayBeMissing` for this spec only.
@@ -110,7 +110,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
 
   // Mark the Library DOM and its segment before opening the sheet.
   await page.evaluate(() => {
-    const root = document.querySelector<HTMLElement>('[data-testid="library.swipeSurface"]')!
+    const root = must(document.querySelector<HTMLElement>('[data-testid="library.swipeSurface"]'))
     root.dataset.sheetInstance = 'kept'
     ;(window as unknown as { __sheetLibraryNode?: Element }).__sheetLibraryNode = root
   })
@@ -215,7 +215,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   const holdLoads = async (route: import('@playwright/test').Route) => {
     loadRequests += 1
     await loads
-    await route.continue().catch(() => {})
+    await route.continue().catch(() => undefined)
   }
   await page.route(/\/rest\/v1\//, holdLoads)
   const loadingRow = page.getByTestId('library.entry').last()
@@ -229,7 +229,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
     await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   } finally {
     releaseLoads()
-    await page.unroute(/\/rest\/v1\//, holdLoads).catch(() => {})
+    await page.unroute(/\/rest\/v1\//, holdLoads).catch(() => undefined)
   }
   await page.waitForTimeout(400)
   await expect(page).toHaveURL(/\/library\/?$/)

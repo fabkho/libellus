@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The Add to Library sheet (D's add-sheet), opened from a search result's +
-// or a book page's Add. The Book it is about, then the Status to add it with
-// and the dates that Status needs below the choice (AddStatusFields.vue; issue
-// #9: Want to read, Currently reading, or a past read as Finished with its
-// Rating and review). As in D, the one action is the button at the bottom; an
-// error stays in the sheet, and the button tries again.
+// Add to Library sheet (D add-sheet) from search + or Book Add: the Book, Status and its dates
+// (AddStatusFields; #9 Want to read, Currently reading, or past read as Finished with Rating and review).
+// One bottom action; an error stays in the sheet and the button retries.
 import { useLibraryStore } from '~/stores/library'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -37,7 +34,11 @@ async function add() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('add.title')" testid="add">
+  <UiSheet
+    v-model:open="open"
+    :title="t('add.title')"
+    testid="add"
+  >
     <template v-if="book">
       <UiBookLine
         :title="book.title"
@@ -47,15 +48,35 @@ async function add() {
         :colors="book.coverColors"
       />
 
-      <BookAddStatusFields v-model="library.addDraft" testid="add" :error="library.addError" :busy="library.addBusy" />
+      <BookAddStatusFields
+        v-model="library.addDraft"
+        testid="add"
+        :error="library.addError"
+        :busy="library.addBusy"
+      />
 
-      <p v-if="library.addError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="add.error">
+      <p
+        v-if="library.addError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="add.error"
+      >
         {{ t(`library.error.${library.addError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="library.addBusy" :offline="addOffline" data-testid="add.submit" @click="add">
-          <UiIcon name="plus" :size="18" bold />{{ library.addBusy ? t('add.busy') : t('add.action') }}
+        <UiButton
+          block
+          :disabled="library.addBusy"
+          :offline="addOffline"
+          data-testid="add.submit"
+          @click="add"
+        >
+          <UiIcon
+            name="plus"
+            :size="18"
+            bold
+          />{{ library.addBusy ? t('add.busy') : t('add.action') }}
         </UiButton>
       </div>
     </template>

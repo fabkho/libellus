@@ -6,12 +6,11 @@ import { allPages, PAGE_SIZE, uniqueById } from '@/data/paging'
 import { fakeClient, library, MAX_ROWS, pad } from './support/fakeClient'
 
 /**
- * The 1,000-row cap (perf F4): PostgREST answers at most `max_rows` rows a request and says nothing
- * when it cuts, so a member with more entries than that (a big Goodreads import) silently lost
- * books. Every whole-table read of hers goes through `allPages` (data/paging.ts). Here a client
- * that behaves like the server (it cuts every answer at 1,000 rows, as supabase/config.toml says)
- * holds 2,500 rows and the reads must come back with all of them, in order, from three requests;
- * and a page that fails must not leave a partial list where a whole one was.
+ * The 1,000-row cap (perf F4): PostgREST answers at most `max_rows` and says nothing when it cuts, so
+ * a member with more entries silently lost Books. Every whole-table read of hers goes through
+ * `allPages` (data/paging.ts). A client behaving like the server (cuts answers at 1,000 rows, per
+ * supabase/config.toml) holds 2,500 rows; reads return all in order from three requests, and a failed
+ * page must not leave a partial list where a whole one was.
  */
 
 
@@ -56,8 +55,8 @@ describe('the Library lists (data/library.ts, entries)', () => {
     const { data, error } = await createLibrary(client).entries('finished')
     expect(error).toBeNull()
     expect(data).toHaveLength(2500)
-    expect(data!.map((e) => e.id)).toEqual(table.map((r) => r.id))
-    expect(new Set(data!.map((e) => e.id)).size).toBe(2500)
+    expect(data?.map((e) => e.id)).toEqual(table.map((r) => r.id))
+    expect(new Set((data ?? []).map((e) => e.id)).size).toBe(2500)
     expect(requests.map((r) => [r.from, r.to])).toEqual([[0, 999], [1000, 1999], [2000, 2999]])
     // The pages are of the server's size, never above it: a bigger one would be cut and look like the last.
     expect(PAGE_SIZE).toBeLessThanOrEqual(MAX_ROWS)
@@ -85,10 +84,10 @@ describe('the Library lists (data/library.ts, entries)', () => {
   it('a row two pages both carried (a write between them) is listed once', async () => {
     const table = library(1500)
     // The table as the second page saw it: its first row is the first page's last, moved down by an insert.
-    const overlapped = [...table.slice(0, 1000), table[999]!, ...table.slice(1000)]
+    const overlapped = [...table.slice(0, 1000), ...table.slice(999)]
     const { data } = await createLibrary(fakeClient(() => overlapped).client).entries('finished')
     expect(data).toHaveLength(1500)
-    expect(new Set(data!.map((e) => e.id)).size).toBe(1500)
+    expect(new Set((data ?? []).map((e) => e.id)).size).toBe(1500)
   })
 
   it('a failed page is the error, and no partial list', async () => {
@@ -127,7 +126,7 @@ describe('the other whole-table reads', () => {
     const rows = Array.from({ length: 1200 }, (_, i) => ({ session_id: 's1', day: `d${pad(i)}`, start_page: i, start_percent: null, end_page: i + 1, end_percent: null }))
     const { client, requests } = fakeClient(() => rows)
     const { data } = await createLibrary(client).progressDays(['s1'])
-    expect(data!.s1).toHaveLength(1200)
+    expect(data?.s1).toHaveLength(1200)
     expect(requests.map((r) => r.orders)).toEqual([['session_id', 'day'], ['session_id', 'day']])
   })
 })

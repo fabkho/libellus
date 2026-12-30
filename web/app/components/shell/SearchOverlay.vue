@@ -1,33 +1,7 @@
 <script setup lang="ts">
-// Search as an overlay, never a page (issue #1, Screens and navigation; D's
-// DECISIONS.md). The tab bar's place is taken by D's upside-down command
-// palette over whatever page is showing, which stays behind it, blurred and
-// veiled. The bottom row keeps Home and Library at the left (the current tab
-// stays lit) and the query takes the rest; while the query has the keyboard,
-// Cancel replaces the tabs. Above the query is where results go: the default
-// slot, best match at the bottom next to the query (#6, #12 fill it). Until
-// then the slot shows a line saying search is coming.
-//
-// Closed by Cancel, a tap on the page behind, swiping the palette down, Escape,
-// the system Back (Android's back gesture, the UI base's useBackDismiss), or going to
-// another page.
-//
-// Motion (docs/MOTION.md, Search morph): the tab bar's capsule turns into the
-// palette and back. The palette is laid out at its open size from the first
-// frame; what moves is a clip-path that grows from the capsule's outline to the
-// palette's (the results unroll upwards inside it), the Search icon flying from
-// the capsule into the query row, and opacities. Everything runs on one Web
-// Animations timeline per direction, so a close can take over from an opening
-// at whatever point it has reached, and the other way round.
-//
-// The room (composables/usePaletteRoom.ts): the palette's boxes are as tall as
-// the palette may grow, from the moment it opens, and the results and the query
-// stand at their bottom. How much of it the content fills is drawn, not laid out:
-// the surface, its shadow and its clip follow `--palette-gap`, the empty room
-// above the content, measured whenever the content changes. A palette that grew
-// with its results moved its boxes upwards with every answer, and the browser
-// counted each answer as a layout shift of the whole palette (CLS 1.0 on the
-// Library, with the shadow as its largest shift).
+// Search as an overlay, never a page (issue #1, D's DECISIONS.md): D's upside-down command palette replaces the tab bar over the current page, blurred and veiled. Bottom row keeps Home and Library left (current tab lit), query takes the rest, Cancel replaces tabs while the query has the keyboard; results go above the query in the default slot (best match at the bottom; #6, #12 fill it), until then a line says search is coming.
+// Closed by Cancel, page-behind tap, swiping down, Escape, system Back (Android gesture, useBackDismiss) or navigation to another page. Motion (docs/MOTION.md, Search morph): the capsule turns into the palette and back, laid out at open size from frame one; a clip-path grows from capsule to palette (results unroll upwards), the Search icon flies to the query row, opacities animate; one Web Animations timeline per direction so a close can take over an opening at any point.
+// Room (composables/usePaletteRoom.ts): boxes are as tall as the palette may grow from opening, results and query stand at the bottom; fill is drawn, not laid out — surface, shadow and clip follow `--palette-gap` (empty room above content), measured whenever content changes. Growing with results moved boxes upward per answer and the browser counted each answer as a layout shift of the whole palette (CLS 1.0 on Library, shadow largest shift).
 import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSearchStore } from '~/stores/search'
 import { paletteLift } from '#layers/ui/app/utils/keyboard'
@@ -218,9 +192,10 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
   ]
   const capsule = document.querySelector<HTMLElement>('[data-morph="capsule"]')
   const icon = document.querySelector<HTMLElement>('[data-morph="search"]')
-  const glyphIcon = glyph.value?.querySelector('svg')
+  const glyphEl = glyph.value
+  const glyphIcon = glyphEl?.querySelector('svg')
   // No tab bar to grow out of (a layout without one): fade in place.
-  if (!capsule || !icon || !body.value || !palette.value || !glyphIcon) {
+  if (!capsule || !icon || !body.value || !palette.value || !glyphEl || !glyphIcon) {
     return [
       [veil.value, veilFrames],
       [palette.value, fade(0, 1, 0)],
@@ -254,12 +229,7 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
     scale: start.width / end.width,
   }
 
-  // Home and Library stay put in the capsule, but the Search icon flies across
-  // them. They fade out before it reaches them on the way up, and on the way
-  // down come back only once it has passed (the bar takes over at the very
-  // end, MOTION.md): `pass` is how far along the opening the icon's leading
-  // edge reaches the right-hand tab (its centre moves linearly with the offset).
-  // The capsule's own box is the bar's surface; the tabs are its siblings in the bar.
+  // Home and Library stay put while the Search icon flies across them, fading out before it reaches them and returning only once it has passed on the way down (the bar takes over at the end, MOTION.md). `pass` is how far along the opening the icon's leading edge reaches the right-hand tab (its centre moves linearly with the offset).
   const bar = capsule.closest<HTMLElement>('[data-testid="shell.tabs"]') ?? capsule
   const tabs = [...bar.querySelectorAll<HTMLElement>('[data-morph="tab"]')]
   const tabsRight = Math.max(...tabs.map((tab) => (tab.querySelector('svg') ?? tab).getBoundingClientRect().right))
@@ -327,14 +297,14 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
     ],
     [trail.value, fade(0, 1, STAGE.row)],
     [
-      glyph.value,
+      glyphEl,
       [
         {
           transform: `translate(${travel.x}px, ${travel.y}px) scale(${travel.scale})`,
           color: getComputedStyle(icon).color,
           offset: 0,
         },
-        { transform: 'none', color: getComputedStyle(glyph.value!).color, offset: 1 },
+        { transform: 'none', color: getComputedStyle(glyphEl).color, offset: 1 },
       ],
     ],
     ...tabFrames,
@@ -409,11 +379,7 @@ function settle(direction: Direction) {
 
 // ------------------------------------------------------------ keyboard and drag
 
-// While the query has the keyboard the palette sits right above it. The
-// keyboard's height is the shared inset (composables/useKeyboardInset.ts): in
-// the installed app it is reported as the keyboard starts to move, so the
-// palette rides up on the keyboard's own curve; it reads 0 again once the
-// search closes.
+// While the query has the keyboard the palette sits above it: its height is the shared inset (composables/useKeyboardInset.ts), reported in the installed app as the keyboard starts to move so the palette rides its curve, and back to 0 once search closes.
 const keyboard = useKeyboardInset(() => search.isOpen)
 /** How far up the palette has to go to sit `--spacing-sm` above the keyboard, from where `float-bottom` puts it. */
 const lift = computed(() => {
@@ -471,10 +437,7 @@ watch(() => search.isOpen, sync)
 onMounted(() => {
   if (search.isOpen) void sync(true)
 })
-// The keyboard (`interactive-widget=resizes-content` on Chrome Android: the
-// *page* shrinks, `useKeyboardInset` reads 0) or its leaving moves every fixed
-// box, including the capsule the morph was measured against. Re-measure once:
-// `play()` cancels the stale run and starts again from the progress on screen.
+// The keyboard (`interactive-widget=resizes-content` on Chrome Android shrinks the page, so useKeyboardInset reads 0) or its leaving moves every fixed box, including the morph's capsule: re-measure once so `play()` cancels the stale run and restarts from on-screen progress.
 function remeasureOnResize() {
   if (!search.isOpen || running !== 'open' || replays > 0) return
   if (Math.abs(window.innerHeight - measuredHeight) < RESIZE_PX) return
@@ -485,10 +448,7 @@ if (import.meta.client) {
   window.addEventListener('resize', remeasureOnResize)
   onUnmounted(() => window.removeEventListener('resize', remeasureOnResize))
 }
-// Going to another page closes the search, but only a navigation that started
-// while it was open (a result, a tab in the palette). One that started before
-// (a tab tapped just before Search, its page still loading) lands behind the
-// open search instead of closing it the moment it arrives.
+// Going to another page closes the search, but only for a navigation that started while it was open (a result, a palette tab); one that started before (a tab tapped just before Search, page still loading) lands behind the open search instead of closing it on arrival.
 const router = useRouter()
 let openedAt = -Infinity
 let navigationStartedAt = -Infinity
@@ -543,7 +503,11 @@ onUnmounted(() => {
         v-on="handlers"
       >
         <!-- The room is the whole box; what is drawn of it is the part under the gap (usePaletteRoom.ts). -->
-        <div ref="shade" class="drawn pointer-events-none absolute inset-x-0 top-0 rounded-xl shadow-palette" aria-hidden="true" />
+        <div
+          ref="shade"
+          class="drawn pointer-events-none absolute inset-x-0 top-0 rounded-xl shadow-palette"
+          aria-hidden="true"
+        />
         <!-- The taps: only where the palette is drawn (above it the veil is tapped), also while the
              body's clip is still growing out of the capsule. -->
         <div
@@ -557,19 +521,40 @@ onUnmounted(() => {
           class="body relative flex h-full flex-col overflow-hidden rounded-xl"
           :class="closing ? 'pointer-events-none' : 'pointer-events-auto'"
         >
-          <div ref="plate" class="drawn absolute inset-x-0 top-0 rounded-xl bg-surface-raised edge" aria-hidden="true" />
+          <div
+            ref="plate"
+            class="drawn absolute inset-x-0 top-0 rounded-xl bg-surface-raised edge"
+            aria-hidden="true"
+          />
 
-          <div ref="results" class="relative flex min-h-0 flex-1 flex-col justify-end" data-room>
+          <div
+            ref="results"
+            class="relative flex min-h-0 flex-1 flex-col justify-end"
+            data-room
+          >
             <slot>
-              <p class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="search.empty">
+              <p
+                class="px-lg py-lg text-center text-caption text-ink-faint"
+                data-testid="search.empty"
+              >
                 {{ t('search.empty') }}
               </p>
             </slot>
-            <div class="h-(--stroke-hairline) shrink-0 bg-hairline" aria-hidden="true" />
+            <div
+              class="h-(--stroke-hairline) shrink-0 bg-hairline"
+              aria-hidden="true"
+            />
           </div>
 
-          <div class="relative flex h-(--size-query) shrink-0 items-center gap-sm" :class="typing ? 'pr-inset pl-md' : 'pr-inset pl-sm'">
-            <div v-if="!typing" ref="lead" class="flex shrink-0 items-center gap-sm">
+          <div
+            class="relative flex h-(--size-query) shrink-0 items-center gap-sm"
+            :class="typing ? 'pr-inset pl-md' : 'pr-inset pl-sm'"
+          >
+            <div
+              v-if="!typing"
+              ref="lead"
+              class="flex shrink-0 items-center gap-sm"
+            >
               <NuxtLink
                 v-for="tab in PAGES"
                 :key="tab.key"
@@ -579,18 +564,37 @@ onUnmounted(() => {
                 :aria-current="onPage(tab.to) ? 'page' : undefined"
                 :data-testid="`search.tab.${tab.key}`"
               >
-                <UiIcon :name="tab.icon" :bold="onPage(tab.to)" />
+                <UiIcon
+                  :name="tab.icon"
+                  :bold="onPage(tab.to)"
+                />
                 <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
-                <span v-if="onPage(tab.to)" class="dot" aria-hidden="true" />
+                <span
+                  v-if="onPage(tab.to)"
+                  class="dot"
+                  aria-hidden="true"
+                />
               </NuxtLink>
-              <span class="mr-xs h-lg w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
+              <span
+                class="mr-xs h-lg w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+                aria-hidden="true"
+              />
             </div>
 
-            <span ref="glyph" class="glyph flex shrink-0 text-accent">
-              <UiIcon name="search" :size="19" />
+            <span
+              ref="glyph"
+              class="glyph flex shrink-0 text-accent"
+            >
+              <UiIcon
+                name="search"
+                :size="19"
+              />
             </span>
 
-            <div ref="field" class="flex min-w-0 flex-1 items-center gap-sm self-stretch">
+            <div
+              ref="field"
+              class="flex min-w-0 flex-1 items-center gap-sm self-stretch"
+            >
               <input
                 ref="input"
                 v-model="search.query"
@@ -607,7 +611,7 @@ onUnmounted(() => {
                 data-testid="search.query"
                 @focus="typing = true"
                 @blur="search.isOpen && (typing = false)"
-              />
+              >
               <button
                 v-if="scanSupported && !search.query"
                 ref="scanButton"
@@ -618,7 +622,10 @@ onUnmounted(() => {
                 @pointerdown.prevent
                 @click="openScanner"
               >
-                <UiIcon name="camera" :size="20" />
+                <UiIcon
+                  name="camera"
+                  :size="20"
+                />
               </button>
               <button
                 v-if="search.query"
@@ -629,12 +636,23 @@ onUnmounted(() => {
                 @pointerdown.prevent
                 @click="search.query = ''"
               >
-                <UiIcon name="close" :size="13" bold />
+                <UiIcon
+                  name="close"
+                  :size="13"
+                  bold
+                />
               </button>
             </div>
 
-            <div v-if="typing" ref="trail" class="flex shrink-0 items-center gap-sm">
-              <span class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
+            <div
+              v-if="typing"
+              ref="trail"
+              class="flex shrink-0 items-center gap-sm"
+            >
+              <span
+                class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+                aria-hidden="true"
+              />
               <button
                 type="button"
                 class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted"
@@ -649,7 +667,11 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <ShellBarcodeScanner v-if="scanSupported" v-model:open="scanning" :trigger="scanButton" />
+      <ShellBarcodeScanner
+        v-if="scanSupported"
+        v-model:open="scanning"
+        :trigger="scanButton"
+      />
     </template>
   </Teleport>
 </template>

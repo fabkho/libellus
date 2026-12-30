@@ -65,13 +65,13 @@ export const useAvatarStore = defineStore('avatar', () => {
     keepers.push(image)
     let timer: ReturnType<typeof setTimeout> | undefined
     const giveUp = new Promise<void>((resolve) => (timer = setTimeout(resolve, DECODE_MS)))
-    await Promise.race([image.decode().catch(() => {}), giveUp])
+    await Promise.race([image.decode().catch(() => { /* noop */ }), giveUp])
     clearTimeout(timer)
     return url
   }
 
   /** The decoded images of the photo on screen: only the reference matters. */
-  let held: HTMLImageElement[] = []
+  let _held: HTMLImageElement[] = []
   /** Which `show` is the latest: a photo still decoding when another one came (or she signed out) is dropped. */
   let latest = 0
 
@@ -94,7 +94,7 @@ export const useAvatarStore = defineStore('avatar', () => {
       next = { path: photo.path, large: nextLarge, small: nextSmall }
     }
     const before = [large.value, small.value]
-    held = keepers
+    _held = keepers
     path.value = next?.path ?? null
     large.value = next?.large ?? null
     small.value = next?.small ?? null
@@ -172,7 +172,9 @@ export const useAvatarStore = defineStore('avatar', () => {
         return false
       }
       if (member !== session.member?.id) return false
-      const photo = { path: result.data.path!, large: files.large, small: files.small }
+      const path = result.data?.path
+      if (!path) return false
+      const photo = { path, large: files.large, small: files.small }
       await show(photo)
       loadedFor = member
       await keep(member, photo)

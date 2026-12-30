@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// All the readers of a Book she follows (social v2a, contract §1.5; *See all* on the Book page's Readers): a sheet
-// with every row in the section's order, read in pages of `READERS_PAGE` from the start when it opens, *Show more*
-// at the foot while there is a next page. Offline the rows the session already has stay; with none, the sheet
-// says nothing but its title. Test ids: `bookReaders` (the sheet), `bookReaders.row`, `bookReaders.more`,
-// `bookReaders.empty`.
+// All readers of a Book she follows (social v2a, contract §1.5; Book page's *See all*): a sheet paging `READERS_PAGE` from the start, *Show more* while a next page exists; offline keeps the session's rows, or shows only the title. Test ids: `bookReaders`, `bookReaders.row`, `bookReaders.more`, `bookReaders.empty`.
 import { useBookReadersStore } from '~/stores/bookReaders'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -21,15 +17,44 @@ watch(open, (now) => now && void readers.loadAll(props.bookId))
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('book.readers.sheetTitle')" testid="bookReaders">
+  <UiSheet
+    v-model:open="open"
+    :title="t('book.readers.sheetTitle')"
+    testid="bookReaders"
+  >
     <ul class="flex flex-col pb-lg">
-      <li v-for="reader in rows" :key="reader.member.id" class="row">
-        <BookReaderRow :reader="reader" :title="title" testid="bookReaders.row" />
+      <li
+        v-for="reader in rows"
+        :key="reader.member.id"
+        class="row"
+      >
+        <BookReaderRow
+          :reader="reader"
+          :title="title"
+          testid="bookReaders.row"
+        />
       </li>
     </ul>
-    <p v-if="busy && rows.length === 0" class="py-ml text-center text-caption text-ink-faint" role="status" data-testid="bookReaders.empty">{{ t('book.readers.loadingMore') }}</p>
-    <div v-if="per.next" class="flex justify-center pb-lg">
-      <UiButton tone="quiet" size="sm" :disabled="busy" :offline="!online" data-testid="bookReaders.more" @click="readers.loadMore(bookId)">
+    <p
+      v-if="busy && rows.length === 0"
+      class="py-ml text-center text-caption text-ink-faint"
+      role="status"
+      data-testid="bookReaders.empty"
+    >
+      {{ t('book.readers.loadingMore') }}
+    </p>
+    <div
+      v-if="per.next"
+      class="flex justify-center pb-lg"
+    >
+      <UiButton
+        tone="quiet"
+        size="sm"
+        :disabled="busy"
+        :offline="!online"
+        data-testid="bookReaders.more"
+        @click="readers.loadMore(bookId)"
+      >
         {{ t('book.readers.more') }}
       </UiButton>
     </div>

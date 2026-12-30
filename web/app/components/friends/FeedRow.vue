@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// One feed entry (social v1, §C 15 and 18), drawn compact so a phone screen holds six or seven of them: the
-// cover at `sm` (40 px wide, as in the batch sheet), then three lines beside it — her avatar (22 px) and name
-// (a link to her page) with what she did ("finished", "started again", …); the Book's title in the serif (two
-// lines at most); the authors with her stars at the line's end when there are some — and her review folded at two
-// lines, `More` unfolding it. The cover and the title open the Book's page, the cover flying there as everywhere
-// else (UiPressLink); a Manual book opens nothing, a follower cannot read it (the row still shows its title and
-// stars). The title is written beside the cover, so the cover is decorative.
-//
-// A row is 14 px (`--spacing-inset`) above and below its content: the pair of icons at its right edge needs that
-// much for each icon's 44 px touch box (`--row-pad`, read by FriendsRowActions). Her avatar line sits 8 px
-// (`--spacing-sm`) above the title and the authors 2 px (`--spacing-xxs`) under it, so her name and the Book's title
-// have clear room between them; its placeholder (FriendsRowPlaceholder, `feed`) draws the same three lines with the
-// same spacing, so nothing moves when it is replaced.
-//
-// `compact` is Home's: no review. `bare` is the batch sheet's: the avatar line is not repeated, the member is in
-// the sheet's title. `dayLabel` is the word at the line's end Home puts the day in (the page has day eyebrows
-// instead). `testid` is the row's; the parts add `Member`, `Book`, `Review`, `More`, `WantToRead` and `Like` to it.
-// At the row's right edge, a narrow column centred on the cover (FriendsRowActions, the same on Home's card and a
-// member's rows): Want to read on top (on what a friend finished, reviewed or started, not on a Manual book), the
-// heart under it (on a finished read). A review flagged as spoilers that she may not read yet is folded behind
-// *Show anyway* (FriendsReviewFold); the stars stay.
+// One compact feed entry (social v1, §C 15 and 18): cover at `sm` (40 px, as in the batch sheet), avatar (22 px) and name link with what she did, serif title (two lines max), authors with her stars when any, review folded at two lines with `More`. Cover and title open the Book (UiPressLink, cover flies); a Manual book opens nothing, a follower cannot read it but still sees title and stars; the cover is decorative since the title is written beside it.
+// A row has 14 px (`--spacing-inset`) above and below its content for the 44 px icon touch boxes (`--row-pad`, read by FriendsRowActions), avatar line 8 px (`--spacing-sm`) above title and authors 2 px (`--spacing-xxs`) below; the placeholder matches so nothing moves. `compact` is Home's (no review), `bare` the batch sheet's (no repeated avatar line), `dayLabel` the line-end day word, `testid` the row's (parts add Member, Book, Review, More, WantToRead, Like).
+// Right edge: narrow column centred on the cover (FriendsRowActions, same on Home's card and member rows) with Want to read on top (finished, reviewed or started; not Manual), heart below (finished read); a spoiler-flagged review she may not read yet is folded behind *Show anyway* (FriendsReviewFold), stars stay.
 import type { FeedEntry } from '~/data/feed'
 import { useBookStore } from '~/stores/book'
 import { likeable } from '~/utils/likes'
@@ -84,8 +66,18 @@ async function unfold() {
 </script>
 
 <template>
-  <li class="flex items-start gap-ms py-inset [--row-pad:var(--spacing-inset)]" :data-testid="testid">
-    <BookLink v-if="!book.manual && !book.unverified" :to="bookPath" class="shrink-0" tabindex="-1" aria-hidden="true" @press="books.prefetch(book.id, book)">
+  <li
+    class="flex items-start gap-ms py-inset [--row-pad:var(--spacing-inset)]"
+    :data-testid="testid"
+  >
+    <BookLink
+      v-if="!book.manual && !book.unverified"
+      :to="bookPath"
+      class="shrink-0"
+      tabindex="-1"
+      aria-hidden="true"
+      @press="books.prefetch(book.id, book)"
+    >
       <UiCover
         decorative
         :title="book.title"
@@ -97,7 +89,10 @@ async function unfold() {
         :eager="eager"
       />
     </BookLink>
-    <span v-else class="shrink-0">
+    <span
+      v-else
+      class="shrink-0"
+    >
       <UiCover
         decorative
         :title="book.title"
@@ -111,15 +106,26 @@ async function unfold() {
     </span>
 
     <div class="flex min-w-0 flex-1 flex-col items-start">
-      <div v-if="!bare" class="who mb-sm flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm">
+      <div
+        v-if="!bare"
+        class="who mb-sm flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm"
+      >
         <div class="flex min-h-(--size-avatar) min-w-0 flex-wrap items-center gap-x-sm text-subhead">
-          <NuxtLink :to="`/friends/${entry.member.id}`" class="reach reach-who flex min-w-0 items-center gap-sm" :data-testid="`${testid}Member`">
+          <NuxtLink
+            :to="`/friends/${entry.member.id}`"
+            class="reach reach-who flex min-w-0 items-center gap-sm"
+            :data-testid="`${testid}Member`"
+          >
             <FriendsAvatar :card="entry.member" />
             <span class="truncate font-medium">{{ name }}</span>
           </NuxtLink>
           <span class="min-w-0 text-ink-muted">{{ verb }}</span>
         </div>
-        <span v-if="dayLabel" class="eyebrow shrink-0 pt-xs" :data-testid="`${testid}Day`">{{ dayLabel }}</span>
+        <span
+          v-if="dayLabel"
+          class="eyebrow shrink-0 pt-xs"
+          :data-testid="`${testid}Day`"
+        >{{ dayLabel }}</span>
       </div>
 
       <!-- The title may take two lines (a long one is still the Book); the link's 44 px box is its ::after, so the clamp is on the span inside. -->
@@ -129,30 +135,62 @@ async function unfold() {
         class="reach reach-title book-title min-w-(--size-touch) text-callout"
         :data-testid="`${testid}Book`"
         @press="books.prefetch(book.id, book)"
-      ><span class="line-clamp-2">{{ book.title }}</span></BookLink>
-      <span v-else class="book-title line-clamp-2 text-callout" :data-testid="`${testid}Book`">{{ book.title }}</span>
+      >
+        <span class="line-clamp-2">{{ book.title }}</span>
+      </BookLink>
+      <span
+        v-else
+        class="book-title line-clamp-2 text-callout"
+        :data-testid="`${testid}Book`"
+      >{{ book.title }}</span>
 
-      <div v-if="authorLine || entry.rating" class="mt-xxs flex w-full min-w-0 items-center justify-between gap-sm">
-        <p v-if="authorLine" class="min-w-0 truncate text-caption text-ink-muted">{{ authorLine }}</p>
-        <UiStars v-if="entry.rating" :quarters="entry.rating" class="ml-auto shrink-0" :data-testid="`${testid}Stars`" />
+      <div
+        v-if="authorLine || entry.rating"
+        class="mt-xxs flex w-full min-w-0 items-center justify-between gap-sm"
+      >
+        <p
+          v-if="authorLine"
+          class="min-w-0 truncate text-caption text-ink-muted"
+        >
+          {{ authorLine }}
+        </p>
+        <UiStars
+          v-if="entry.rating"
+          :quarters="entry.rating"
+          class="ml-auto shrink-0"
+          :data-testid="`${testid}Stars`"
+        />
       </div>
-      <FriendsLikeError v-if="showHeart" :row="entry" :testid="`${testid}Like`" />
+      <FriendsLikeError
+        v-if="showHeart"
+        :row="entry"
+        :testid="`${testid}Like`"
+      />
 
-      <FriendsReviewFold v-if="showReview" :folded="entry.folded" :name="name" :testid="`${testid}Folded`">
+      <FriendsReviewFold
+        v-if="showReview"
+        :folded="entry.folded"
+        :name="name"
+        :testid="`${testid}Folded`"
+      >
         <p
           ref="review"
           tabindex="-1"
           class="book-title mt-xs text-subhead text-ink-muted italic"
           :class="!expanded && 'line-clamp-2'"
           :data-testid="`${testid}Review`"
-        >{{ entry.review }}</p>
+        >
+          {{ entry.review }}
+        </p>
         <button
           v-if="clamped && !expanded"
           type="button"
           class="reach min-w-(--size-touch) text-left text-caption text-ink-faint hover:text-ink-muted"
           :data-testid="`${testid}More`"
           @click="unfold"
-        >{{ t('feed.more') }}</button>
+        >
+          {{ t('feed.more') }}
+        </button>
       </FriendsReviewFold>
     </div>
 

@@ -3,24 +3,11 @@ import type { CollectionSummary } from './collections.ts'
 import { sortEntries, type EntryStatus, type LibraryEntry, type LibraryErrorCode, type ReadingSession } from './library.ts'
 
 /**
- * Save offline, sync later (issue #93): which writes may wait on the device, and
- * what each one does to the device's Library until it is sent.
+ * Save offline, sync later (issue #93): which writes may wait on the device, and what each does to the device's Library until sent.
  *
- * A write made without a connection (or while earlier ones still wait, so they
- * stay in order) is not refused any more: the repository puts it in the outbox
- * (`outbox.ts`) as the database call it would have made, by name and with its
- * arguments by name (`QueuedWrite`), and answers at once with the entry as it
- * will be (`applyWrite`). The stores show that answer exactly as they show the
- * database's, and keep it in the device's copy of the Library, so a reload
- * offline still shows it. When the connection is back the outbox sends the
- * writes in order through `sync_write` (the same database functions, at most
- * once each) and the Library is read again: what the database has is what stays.
+ * A write made without a connection (or while earlier ones wait, to keep order) is not refused: the repository puts it in the outbox (`outbox.ts`) as the database call it would have made, by name with named arguments (`QueuedWrite`), and answers at once with the entry as it will be (`applyWrite`). Stores show and keep that answer in the device's Library copy, so an offline reload still shows it. When back online the outbox sends in order through `sync_write` (same database functions, at most once each) and the Library is reread: the database's state is what stays.
  *
- * Only writes that name rows the member already has can wait: the database
- * function needs nothing the device does not hold. The list, and why the others
- * stay online-only, is in docs/parity.md (Save offline and sync later).
- *
- * Framework-free like every repository; a native client copies it 1:1.
+ * Only writes naming rows the member already has can wait (the database function needs nothing the device does not hold); the others stay online-only (docs/parity.md, Save offline and sync later). Framework-free like every repository; a native client copies it 1:1.
  */
 
 /** The database functions a queued write may call, in `sync_write`'s words. */
@@ -125,8 +112,8 @@ export const LOCAL_ID_PREFIX = 'local-'
 /** A v4 UUID from the platform's random source (plain `getRandomValues`: an insecure context, the phone on a LAN address, has no `randomUUID`). */
 export function uuid(random: (bytes: Uint8Array) => Uint8Array = (bytes) => crypto.getRandomValues(bytes)): string {
   const bytes = random(new Uint8Array(16))
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
   const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }

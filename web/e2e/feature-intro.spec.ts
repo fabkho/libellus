@@ -10,16 +10,11 @@ import { runTitle, sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, handSession, sessionStorageInMemory, untilStill } from './support'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
- * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts,
- * composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library)
- * whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second,
- * one at a time and never chaining two in one visit: a reload shows the next unseen intro once. Every close path marks
- * that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily
- * reading goal row in view, and the Customization action opens /profile/customization. What's new is manual only:
- * nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any
- * time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks
- * for.
+ * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts, composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library) whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second, one at a time and never chaining two in one visit; a reload shows the next unseen intro once.
+ * Every close path marks that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily reading goal row in view, and the Customization action opens /profile/customization. What's new is manual only: nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks for.
  */
 
 // The marker earlier builds kept on the device to show What's new once after an update. Kept in the fixture only to
@@ -34,7 +29,7 @@ async function backdateAccount(member: TestMember, kept: Map<string, string>) {
      returning to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at`,
     [member.id],
   )
-  const createdAt = row!.created_at
+  const createdAt = row?.created_at
   let updated = 0
   for (const [key, value] of kept) {
     let stored: unknown
@@ -73,13 +68,13 @@ async function freshMember(
   await page.addInitScript((key) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()))
   }, INSTALL_HINT_KEY)
-  if (whatsNewSeen) await page.addInitScript(([key, version]) => localStorage.setItem(key!, version!), [LEGACY_WHATS_NEW_KEY, whatsNewSeen])
+  if (whatsNewSeen) await page.addInitScript(([key, version]) => localStorage.setItem(must(key), must(version)), [LEGACY_WHATS_NEW_KEY, whatsNewSeen])
   const { kept, storage } = sessionStorageInMemory()
   const member = await signUpMember(storage)
   if (oldAccount) await backdateAccount(member, kept)
   if (withBook) await addBook(member)
   await page.addInitScript(
-    ([key, id]) => localStorage.setItem(key!, JSON.stringify({ ...JSON.parse(localStorage.getItem(key!) ?? '{}'), [id!]: 'imported' })),
+    ([key, id]) => localStorage.setItem(must(key), JSON.stringify({ ...JSON.parse(localStorage.getItem(must(key)) ?? '{}'), [must(id)]: 'imported' })),
     [IMPORT_HINT_KEY, member.id],
   )
   if (seenIntros.length) {
@@ -201,7 +196,7 @@ test('Get me there lands on Settings, scrolls the daily goal row to the centre a
       }),
     )
     .toBe(true)
-  const box = await row.evaluate((el) => ({ scrollY: window.scrollY }))
+  const box = await row.evaluate((_el) => ({ scrollY: window.scrollY }))
   expect(box.scrollY).toBeGreaterThan(0)
 
   // The flash has a visible end, and the row's own action is still the only way into the goal sheet.
@@ -262,9 +257,9 @@ test.describe('the Customization intro on a 390 × 844 dark phone', () => {
     await untilStill(page)
 
     const sheetBox = await sheet.boundingBox()
-    expect(sheetBox!.width).toBeLessThanOrEqual(390)
+    expect(sheetBox?.width).toBeLessThanOrEqual(390)
     const actionBox = await page.getByTestId('featureIntro.action').boundingBox()
-    expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(844)
+    expect(actionBox?.y + actionBox?.height).toBeLessThanOrEqual(844)
     await expectNoSideScroll(page, 'the Customization feature intro')
     await expectAccessible(page, 'the Customization feature intro')
 
@@ -276,7 +271,7 @@ test.describe('the Customization intro on a 390 × 844 dark phone', () => {
     })
     await expectNoSideScroll(page, 'the Customization feature intro at 200% text')
     // The illustrations stay at their drawn size so the larger copy gets the extra space.
-    expect((await art.boundingBox())!.width).toBe(artBox!.width)
+    expect((await art.boundingBox())?.width).toBe(artBox?.width)
     await page.getByTestId('featureIntro.action').scrollIntoViewIfNeeded()
     await expect(page.getByTestId('featureIntro.action')).toBeVisible()
   })

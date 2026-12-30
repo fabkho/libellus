@@ -1,21 +1,5 @@
 <script setup lang="ts">
-// The days read lately (issue #78, A's calendar): five Monday-first weeks up
-// to today as dots, a day read larger the more pages it read, today in the
-// lamp colour; beside them the days read of the last 30 and the pages on a
-// day read. From the days of progress (issue #68), so it says since when they
-// are kept. Gentle on purpose: which days and how much, never a run to keep.
-//
-// While the reading record loads (`days` null) the calendar is already there,
-// today included (the weeks only depend on the date): its days quiet dots
-// that a soft wave crosses corner to corner, the figures beside them
-// placeholders. When the days come, each dot takes its size and tint in
-// place (docs/MOTION.md, Loading).
-//
-// A day that was read is a button (`pick`: the day) that opens the books it was
-// read in; a day not read stays a quiet dot, nothing to press. The button sits
-// over the dot, out of the grid's sizing (absolutely placed in the dot's cell): it
-// covers the cell and half the gaps around it, all the room the grid has, while the
-// dot keeps its size and the grid its shape.
+// The days read lately (issue #78, A's calendar): five Monday-first weeks up to today as dots (larger for more pages, today in lamp colour), beside them days read of the last 30 and pages on a day read; from progress days (#68), so it says since when kept; gentle on purpose, never a run to keep. While loading (`days` null) the calendar stands with quiet dots crossed by a soft wave and placeholder figures, dots taking size and tint in place when data arrives (docs/MOTION.md, Loading). A read day is a button (`pick`: day) opening its books, absolutely placed over the dot's cell and half the gaps so dot and grid keep their shape; unread days stay quiet dots.
 import { readingDaysSummary, type ReadingDay } from '~/data/stats'
 import { addDays, isoDay, parseDay } from '~/utils/dates'
 
@@ -54,11 +38,25 @@ const wave = (i: number) => ((i % 7) + Math.floor(i / 7)) / 12
 </script>
 
 <template>
-  <section id="days" class="flex flex-col gap-md" data-testid="profile.days">
+  <section
+    id="days"
+    class="flex flex-col gap-md"
+    data-testid="profile.days"
+  >
     <div class="flex items-baseline justify-between gap-md">
-      <h2 class="eyebrow">{{ t('profile.days.title') }}</h2>
-      <span v-if="since" class="figures text-meta text-ink-faint" :class="{ arrive: arriving }">{{ t('profile.days.since', { date: formatDay(since) }) }}</span>
-      <span v-else-if="loading" class="since flex items-center" aria-hidden="true"><span class="skeleton wave" /></span>
+      <h2 class="eyebrow">
+        {{ t('profile.days.title') }}
+      </h2>
+      <span
+        v-if="since"
+        class="figures text-meta text-ink-faint"
+        :class="{ arrive: arriving }"
+      >{{ t('profile.days.since', { date: formatDay(since) }) }}</span>
+      <span
+        v-else-if="loading"
+        class="since flex items-center"
+        aria-hidden="true"
+      ><span class="skeleton wave" /></span>
     </div>
     <div class="flex gap-lg">
       <div
@@ -67,11 +65,33 @@ const wave = (i: number) => ((i % 7) + Math.floor(i / 7)) / 12
         :aria-hidden="loading || undefined"
         :aria-label="loading ? undefined : t('profile.days.label', { read: count(summary.read), count: count(summary.count) })"
       >
-        <span v-for="c in cells.slice(0, 7)" :key="`w${c.day}`" class="figures text-center text-meta text-ink-ghost" aria-hidden="true">{{ weekdayLetter(c.day) }}</span>
-        <template v-for="(c, i) in cells" :key="c.day">
-          <span v-if="!loading && opens(c)" class="slot">
-            <span class="cell" :class="[`s${size(c.pages)}`, 'read', i === cells.length - 1 && 'today']" aria-hidden="true" data-read="true" />
-            <button type="button" class="hit" :aria-label="dayLabel(c)" :data-testid="`profile.day.${c.day}`" @click="$emit('pick', c.day)" />
+        <span
+          v-for="c in cells.slice(0, 7)"
+          :key="`w${c.day}`"
+          class="figures text-center text-meta text-ink-ghost"
+          aria-hidden="true"
+        >{{ weekdayLetter(c.day) }}</span>
+        <template
+          v-for="(c, i) in cells"
+          :key="c.day"
+        >
+          <span
+            v-if="!loading && opens(c)"
+            class="slot"
+          >
+            <span
+              class="cell"
+              :class="[`s${size(c.pages)}`, 'read', i === cells.length - 1 && 'today']"
+              aria-hidden="true"
+              data-read="true"
+            />
+            <button
+              type="button"
+              class="hit"
+              :aria-label="dayLabel(c)"
+              :data-testid="`profile.day.${c.day}`"
+              @click="$emit('pick', c.day)"
+            />
           </span>
           <span
             v-else
@@ -85,13 +105,37 @@ const wave = (i: number) => ((i % 7) + Math.floor(i / 7)) / 12
       </div>
       <div class="flex min-w-0 flex-1 flex-col justify-end gap-md pb-xxs">
         <div class="flex flex-col gap-xxs">
-          <span v-if="loading" class="figure flex items-center" aria-hidden="true"><span class="skeleton wave" :style="{ '--wave': 0.4 }" /></span>
-          <span v-else class="figure text-title tabular-nums" :class="{ arrive: arriving }" data-testid="profile.daysRead">{{ count(summary.read) }}<span class="text-ink-faint">/{{ summary.count }}</span></span>
+          <span
+            v-if="loading"
+            class="figure flex items-center"
+            aria-hidden="true"
+          ><span
+            class="skeleton wave"
+            :style="{ '--wave': 0.4 }"
+          /></span>
+          <span
+            v-else
+            class="figure text-title tabular-nums"
+            :class="{ arrive: arriving }"
+            data-testid="profile.daysRead"
+          >{{ count(summary.read) }}<span class="text-ink-faint">/{{ summary.count }}</span></span>
           <span class="eyebrow">{{ t('profile.days.read') }}</span>
         </div>
         <div class="flex flex-col gap-xxs">
-          <span v-if="loading" class="figure flex items-center" aria-hidden="true"><span class="skeleton wave" :style="{ '--wave': 0.55 }" /></span>
-          <span v-else class="figure text-title tabular-nums" :class="{ arrive: arriving }" data-testid="profile.pagesADay">{{ summary.perDay === null ? '–' : count(summary.perDay) }}</span>
+          <span
+            v-if="loading"
+            class="figure flex items-center"
+            aria-hidden="true"
+          ><span
+            class="skeleton wave"
+            :style="{ '--wave': 0.55 }"
+          /></span>
+          <span
+            v-else
+            class="figure text-title tabular-nums"
+            :class="{ arrive: arriving }"
+            data-testid="profile.pagesADay"
+          >{{ summary.perDay === null ? '–' : count(summary.perDay) }}</span>
           <span class="eyebrow">{{ t('profile.days.perDay') }}</span>
         </div>
       </div>

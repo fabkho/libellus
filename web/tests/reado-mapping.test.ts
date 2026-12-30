@@ -17,6 +17,8 @@ import {
   type ReadoBook,
 } from '@/data/import/reado'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The pure mapping step of the Reado import (stage 1) on a synthetic export in
  * the shape the Reado app writes: invented books, invented ids, nothing of
@@ -56,8 +58,8 @@ describe('parseReadoExport', () => {
     expect(parsed.journal).toHaveLength(11)
     expect(parsed.events).toHaveLength(14)
     expect(parsed.deletedEvents).toBe(1)
-    expect(parsed.lists._read![0]).toEqual({ pId: expect.stringMatching(/^[0-9a-f]{64}$/), isbn13: ISBN.b1, updatedAt: '2025-03-01T10:00:00.000Z' })
-    expect(parsed.lists._read![1]!.isbn13).toBeNull()
+    expect(parsed.lists._read?.[0]).toEqual({ pId: expect.stringMatching(/^[0-9a-f]{64}$/), isbn13: ISBN.b1, updatedAt: '2025-03-01T10:00:00.000Z' })
+    expect(parsed.lists._read?.[1]?.isbn13).toBeNull()
     // Nothing from the keys it must not look at ends up anywhere in the parse.
     expect(JSON.stringify(parsed)).not.toContain('invented@example.invalid')
     expect(JSON.stringify(parsed)).not.toContain('invented notification')
@@ -111,7 +113,7 @@ describe('keys, ratings, days', () => {
 
 describe('bridgePIds', () => {
   const bridge = bridgePIds(parsed)
-  const pId = (list: string, index: number) => parsed.lists[list]![index]!.pId
+  const pId = (list: string, index: number) => parsed.lists[list]?.[index]?.pId
 
   it('attaches a p_id to the ISBN its shelf item carries', () => {
     expect(bridge.isbnOf.get(pId('_read', 0))).toBe(ISBN.b1)
@@ -259,7 +261,7 @@ describe('mapReadoExport: the report', () => {
       posts: { total: 2, unattached: 1, ratedUnattached: 1 },
       deletedEvents: 1,
     })
-    const finished = details.find((found) => found.finishedOn)!
+    const finished = must(details.find((found) => found.finishedOn))
     expect(finished).toMatchObject({ finishedOn: '2025-06-01', startedOn: '2025-05-01', rating: 4, review: true, progressEntries: 2, lists: expect.arrayContaining(['_read', '_favorites', '2025']) })
   })
 

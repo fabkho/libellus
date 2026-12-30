@@ -1,16 +1,6 @@
 <script setup lang="ts">
-// The back face of the book page's tilted cover: the Book's back as the member shelf
-// draws it (Regal's `drawBack`, flat in the Book's one shelf colour, with its genre,
-// praise quotes, blurb, imprint and real EAN-13 barcode). Decorative at the hero size
-// (140 px wide): the full blurb is in About below, and an sr-only summary names the
-// back for screen readers (the book page renders that summary outside the flip control,
-// associated with it through aria-describedby while the back is showing).
-//
-// The renderer is a tiny chunk of its own (`regal-face`, regal.config.ts) imported on
-// the first flip, never on page mount. Until it arrives, without Regal in the build, or
-// when its chunk cannot be fetched offline, a DOM fallback prints the same title, author,
-// praise quotes, blurb, genre, imprint and ISBN on the shelf colour, so a flip is never
-// blank; the fallback is hidden from assistive technology because the summary already says it.
+// The back face of the book page's tilted cover: Regal's `drawBack` (genre, praise quotes, blurb, imprint, real EAN-13 barcode), flat in the Book's shelf colour. Decorative at 140 px (the blurb is in About below), with an sr-only summary outside the flip control, associated by aria-describedby while the back shows.
+// The renderer is its own tiny lazy chunk (`regal-face`, regal.config.ts) imported on the first flip, never on mount; until it arrives, without Regal, or offline when unfetchable, a DOM fallback prints the same fields on the shelf colour so a flip is never blank, hidden from assistive tech since the summary already says it.
 import type { Book } from '~/data/books'
 import { genreLabel } from '~/data/enrich/genres'
 import { useGenresStore } from '~/stores/genres'
@@ -30,7 +20,8 @@ const canvasHost = useTemplateRef<HTMLElement>('canvasHost')
 const rgb = (hex: string): [number, number, number] => {
   const match = /^#?([\da-f]{6})$/i.exec(hex.trim())
   if (!match) return [0, 0, 0]
-  const full = match[1]!
+  const full = match[1]
+  if (!full) return [0, 0, 0]
   return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16)) as [number, number, number]
 }
 
@@ -95,6 +86,7 @@ async function paint() {
   if (!loaded && appConfig.regal !== true) return
   if (!loaded) {
     try {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- @ts-expect-error would fail when Regal resolves
       // @ts-ignore -- optional Regal layer module; without Regal `appConfig.regal` is false (regal.config.ts)
       const module = await import('#layers/regal/app/utils/covers/bookFaces')
       renderer = module.drawBack as unknown as DrawBack
@@ -106,7 +98,7 @@ async function paint() {
   }
   if (mine !== ticket || !host.value || !canvasHost.value || props.book?.id !== book.id || !renderer) return
   const ink = rgb(currentColour.ink)
-  let canvas: HTMLCanvasElement | null = null
+  let canvas: HTMLCanvasElement | null
   try {
     canvas = renderer({
       book: {
@@ -157,24 +149,63 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="host" class="back-cover relative h-full w-full overflow-hidden rounded-cover-lg" :style="hostStyle">
+  <div
+    ref="host"
+    class="back-cover relative h-full w-full overflow-hidden rounded-cover-lg"
+    :style="hostStyle"
+  >
     <div
       v-if="fields && !painted"
       class="back-cover__fallback"
       data-testid="book.backFallback"
       aria-hidden="true"
     >
-      <p class="back-cover__title">{{ fields.title }}</p>
-      <p v-if="fields.author" class="back-cover__author">{{ fields.author }}</p>
-      <p v-for="quote in fields.quotes" :key="`${quote.source}:${quote.text}`" class="back-cover__quote">
+      <p class="back-cover__title">
+        {{ fields.title }}
+      </p>
+      <p
+        v-if="fields.author"
+        class="back-cover__author"
+      >
+        {{ fields.author }}
+      </p>
+      <p
+        v-for="quote in fields.quotes"
+        :key="`${quote.source}:${quote.text}`"
+        class="back-cover__quote"
+      >
         {{ t('book.backQuote', { text: quote.text, source: quote.source }) }}
       </p>
-      <p v-if="fields.description" class="back-cover__blurb">{{ fields.description }}</p>
-      <p v-if="fields.genre" class="back-cover__genre">{{ fields.genre }}</p>
-      <p v-if="fields.publisher" class="back-cover__publisher">{{ fields.publisher }}</p>
-      <p v-if="fields.isbn13" class="back-cover__isbn">{{ t('book.backSummaryIsbn', { isbn: fields.isbn13 }) }}</p>
+      <p
+        v-if="fields.description"
+        class="back-cover__blurb"
+      >
+        {{ fields.description }}
+      </p>
+      <p
+        v-if="fields.genre"
+        class="back-cover__genre"
+      >
+        {{ fields.genre }}
+      </p>
+      <p
+        v-if="fields.publisher"
+        class="back-cover__publisher"
+      >
+        {{ fields.publisher }}
+      </p>
+      <p
+        v-if="fields.isbn13"
+        class="back-cover__isbn"
+      >
+        {{ t('book.backSummaryIsbn', { isbn: fields.isbn13 }) }}
+      </p>
     </div>
-    <div ref="canvasHost" class="absolute inset-0" :class="painted ? '' : 'hidden'" />
+    <div
+      ref="canvasHost"
+      class="absolute inset-0"
+      :class="painted ? '' : 'hidden'"
+    />
   </div>
 </template>
 

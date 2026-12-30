@@ -15,7 +15,7 @@ export const IMAGE_SET_MAX_IMAGES = 4096
 /** Provisional aggregate encoded-byte cap for one image set (bounded by C1 `MAX_FILE_BYTES` too). */
 export const IMAGE_SET_MAX_TOTAL_BYTES = MAX_FILE_BYTES
 
-export interface ImageSetLimits {
+export type ImageSetLimits = {
   maxImages: number
   maxTotalBytes: number
 }
@@ -28,7 +28,7 @@ export const DEFAULT_IMAGE_SET_LIMITS: Readonly<ImageSetLimits> = Object.freeze(
 /** Merge partial overrides over provisional defaults without mutating `DEFAULT_IMAGE_SET_LIMITS`. */
 export function resolveImageSetLimits(overrides: Partial<ImageSetLimits> = {}): ImageSetLimits {
   const resolved: ImageSetLimits = { ...DEFAULT_IMAGE_SET_LIMITS }
-  for (const key of Object.keys(resolved) as Array<keyof ImageSetLimits>) {
+  for (const key of Object.keys(resolved) as (keyof ImageSetLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0 || !Number.isInteger(value)) {

@@ -91,7 +91,7 @@ export const useSearchStore = defineStore('search', () => {
 
   /** The results after her own group: what the sources found, without the entries the group shows already. */
   const others = computed<SearchHit[]>(() => {
-    const shown = new Set(own.value.map((hit) => hit.entry!.id))
+    const shown = new Set(own.value.flatMap((hit) => (hit.entry ? [hit.entry.id] : [])))
     return hits.value.filter((hit) => !hit.entry || !shown.has(hit.entry.id))
   })
   /** The query the shown hits answer. */
@@ -112,7 +112,8 @@ export const useSearchStore = defineStore('search', () => {
   function remember(key: string, book: BookSnapshot | Book) {
     seen.delete(key)
     seen.set(key, book)
-    if (seen.size > SEEN_LIMIT) seen.delete(seen.keys().next().value!)
+    const oldest = seen.keys().next().value
+    if (seen.size > SEEN_LIMIT && oldest !== undefined) seen.delete(oldest)
   }
 
   const searchLanguages = useSearchLanguages()
@@ -258,7 +259,7 @@ export const useSearchStore = defineStore('search', () => {
       return
     }
     phase.value = 'loading'
-    timer = setTimeout(() => run(text), SEARCH_DEBOUNCE_MS)
+    timer = setTimeout(() => { void run(text) }, SEARCH_DEBOUNCE_MS)
   })
 
   // The connection came back (or went) with a query showing: ask again, so

@@ -6,17 +6,12 @@ import type { EpubMetadata } from './epub'
 /**
  * Which Book in the member's Library an ebook file is (issue #131). In order:
  *
- * 1. **ISBN**: an ISBN the file carries is the ISBN of a Library entry's Book
- *    (its ISBN-13, or its ISBN-10 converted). One entry → linked.
- * 2. **Title and first author**: the titles are the same as matching reads them
- *    (accents, case and punctuation aside), whole or without their subtitles
- *    ("Moby Dick; Or, The Whale" is "Moby-Dick"), and the Book's first author is
- *    one of the file's (the same surname, or every word of one name in the
- *    other: "Lev Tolstoy" and "Leo Tolstoy", "J. R. R. Tolkien" and "Tolkien").
- *    One entry → linked.
- * 3. **Ambiguous**: more than one entry fits, or a title fits without the
- *    author → the member picks from those entries (a sheet with their covers).
- * 4. **None** → the file waits in *Unlinked ebooks*.
+ * 1. **ISBN**: the file's ISBN matches a Library entry's Book (ISBN-13, or ISBN-10 converted) → linked.
+ * 2. **Title and first author**: titles match as reads do (accents/case/punctuation aside, whole or
+ *    without subtitles) and the Book's first author is one of the file's (same surname, or every word
+ *    of one name in the other, "Lev Tolstoy" ≈ "Leo Tolstoy") → linked.
+ * 3. **Ambiguous**: several entries fit, or the title fits without the author → member picks.
+ * 4. **None** → file waits in *Unlinked ebooks*.
  *
  * Framework-free and pure: Vitest drives it with plain entries.
  */
@@ -68,7 +63,9 @@ export function cleanTitle(title: string, authors: readonly string[] = []): stri
   }
   // "<author> - <title>", as a file name often is.
   const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(text)
-  if (dash && authors.some((author) => sameAuthor(dash[1]!.replace(/,/g, ' '), author))) text = dash[2]!
+  const name = dash?.[1]
+  const part = dash?.[2]
+  if (name && part && authors.some((author) => sameAuthor(name.replace(/,/g, ' '), author))) text = part
   return text || original
 }
 
@@ -92,7 +89,7 @@ export function mainTitle(title: string): string {
   // A series in brackets before the title ("[Sun Eater 06] Disquiet Gods") is not the title.
   const text = title.replace(/^\s*[[(][^\])]*[\])]\s*/, '') || title
   // Not at ". ": a title may begin with one ("Dr. Jekyll and Mr. Hyde", "Dr. No").
-  return text.split(/\s*[:;(\[]|\s+[-–—]\s+|,\s+or\b/i)[0] ?? text
+  return text.split(/\s*[:;([]|\s+[-–—]\s+|,\s+or\b/i)[0] ?? text
 }
 
 /** The same title as matching reads it: whole, or one's main title the other's (main) title. */
@@ -121,14 +118,15 @@ export function sameAuthor(a: string, b: string): boolean {
   const x = words(a)
   const y = words(b)
   if (!x.length || !y.length) return false
-  if (x.at(-1) === y.at(-1) && x.at(-1)!.length > 1) return true
+  const last = x.at(-1)
+  if (last !== undefined && last === y.at(-1) && last.length > 1) return true
   return within(x, y) || within(y, x)
 }
 
 /** Whether the file names the Book's first author among its own. */
 export function authorFits(file: Named, book: Pick<Book, 'authors'>): boolean {
   const first = book.authors[0]
-  return Boolean(first) && fileAuthors(file).some((author) => sameAuthor(author, first!))
+  return first !== undefined && fileAuthors(file).some((author) => sameAuthor(author, first))
 }
 
 /** The ISBNs a Book is known by (its ISBN-13, its ISBN-10 as ISBN-13). */
@@ -140,14 +138,16 @@ export function isbnsOfBook(book: Pick<Book, 'isbn13' | 'isbn10'>): string[] {
 export function matchEbook(file: Pick<EpubMetadata, 'title' | 'authors' | 'isbns'>, entries: readonly LibraryEntry[]): EbookMatch {
   if (file.isbns.length) {
     const byIsbn = entries.filter((entry) => isbnsOfBook(entry.book).some((isbn) => file.isbns.includes(isbn)))
-    if (byIsbn.length === 1) return { kind: 'linked', entry: byIsbn[0]!, by: 'isbn' }
+    const linked = byIsbn[0]
+    if (byIsbn.length === 1 && linked) return { kind: 'linked', entry: linked, by: 'isbn' }
     if (byIsbn.length > 1) return { kind: 'ambiguous', candidates: byIsbn }
   }
   const title = fileTitle(file)
   if (!title) return { kind: 'none' }
   const titled = entries.filter((entry) => sameTitle(title, entry.book.title))
   const both = titled.filter((entry) => authorFits(file, entry.book))
-  if (both.length === 1) return { kind: 'linked', entry: both[0]!, by: 'title' }
+  const linked = both[0]
+  if (both.length === 1 && linked) return { kind: 'linked', entry: linked, by: 'title' }
   if (both.length > 1) return { kind: 'ambiguous', candidates: both }
   if (titled.length) return { kind: 'ambiguous', candidates: titled }
   return { kind: 'none' }

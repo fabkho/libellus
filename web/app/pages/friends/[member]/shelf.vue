@@ -1,31 +1,7 @@
 <script setup lang="ts">
-// Her shelf (wave E, E2): the Books she has finished, as Regal's 3D Stack, built on the device from her
-// finished history (data/memberShelf.ts `memberShelfFromFinished`) — a mirror of her year in review
-// (this folder's `[year].vue`): the same pushed screen in the tab layout, the same top bar and Back
-// (her own page when there is nowhere to go back to), the same store read — her profile, loaded each
-// time the page shows, and read first when the address is opened straight (stores/memberProfile.ts) —
-// and the same quiet notes for a member who is not there or whose profile could not be read.
-//
-// Where the year page shows a year, this one shows her shelf: her whole finished history, and nothing else of
-// her Library, each Book's Spine in its cover's colour. Her profile carries her newest twelve only (it answers
-// every profile load, the ones opened from a feed card included, so it must not grow with her history), so her
-// history is read page by page here (`stores/memberProfile.ts` `loadWholeShelf`: the first `SHELF_PAGE` rows,
-// then every page behind them until the keyset is null). The options are the
-// Library's own Regal page's (stores/shelf.ts `buildDocument`): the device's zone for the days, the
-// covers' hosts, and the page's origin, so our stored copies load. Her profile carries no blurb, so no
-// `descriptionOf` is passed: a Book's back is drawn without one.
-//
-// **Everything, then one draw.** Regal keys an in-memory document by object identity (its
-// `memorySource`), and a new document is not an append to it: it is a fresh Library, so the stage tears itself
-// down and builds again — the scene, the camera, the scroll and the gesture state with it. Handing it her
-// profile's twelve, then page after page, is therefore three redraws mid-gesture. So nothing is drawn until the
-// read is over: the page holds its plain surface with a quiet loading line, the count already naming what the
-// history holds (`counts.read`), and the document is built once from the whole list and never replaced after
-// that. A read that stopped early (a page refused, offline) is not drawn as if it were all of her either: the
-// page says what it holds and why above the pile, and the retry asks for the rest.
-//
-// Nothing finished (or her *Finished* switch off): a quiet line, no empty room. Regal's chunk could not
-// be had (offline before it was ever fetched): a quiet word, no crash.
+// Her shelf (wave E, E2): the Books she has finished, as Regal's 3D Stack, built on the device from her finished history (data/memberShelf.ts `memberShelfFromFinished`) — a mirror of her year in review (this folder's `[year].vue`): same pushed screen, top bar and Back (her page when there is nowhere to go back), same store read (profile loaded every time the page shows, read first when opened straight, stores/memberProfile.ts) and quiet notes for a member who is not there or whose profile could not be read.
+// Where the year page shows a year, this shows her whole finished history and nothing else of her Library, each Book's Spine in its cover's colour. Her profile carries her newest twelve only (so it must not grow with her history), so her history is read page by page here (`loadWholeShelf`: the first `SHELF_PAGE` rows, then every page until the keyset is null). Options are the Library's own Regal page's (stores/shelf.ts `buildDocument`): the device's zone for the days, the covers' hosts and the page's origin so stored copies load; no `descriptionOf` is passed since her profile carries no blurb.
+// **Everything, then one draw.** Regal keys an in-memory document by object identity (`memorySource`), and a new document is not an append to it: it is a fresh Library, so the stage tears itself down and builds again (scene, camera, scroll, gesture state). So nothing is drawn until the read is over: the page holds its plain surface with a quiet loading line, the count already naming what history holds (`counts.read`), and the document is built once from the whole list and never replaced. A read that stopped early (a page refused, offline) is not drawn as all of her either: the page says what it holds and why above the pile, and retry asks for the rest. Nothing finished (or her *Finished* switch off): a quiet line, no empty room; Regal's chunk unavailable: a quiet word, no crash.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { memberShelfFromFinished } from '~/data/memberShelf'
@@ -75,14 +51,8 @@ watch(id, () => void members.load(id.value))
 // Back online while the page is open: a profile it missed may be there now, and her history with it.
 const online = useOnline()
 watch(online, (now) => now && showing && void members.load(id.value))
-// Her history, once, before anything is drawn: her whole list page by page (store: `loadWholeShelf`), one page
-// after the other until the keyset is null. `immediate`: opened from her profile the store holds her already, so
-// her switch never *changes* here, and a watch that only fired on a change would never ask.
-//
-// One read at a time for the session: the store answers a history it already holds whole with no request at all
-// (`loadShelf` returns early and the loop finds no page behind it), so re-entering the page asks nothing and builds
-// no second document. Leaving the page does not stop the read: the store keeps it for the session, so coming back
-// finds it finished, or picks it up where it stands.
+// Her history, once, before anything is drawn: her whole list page by page (store: `loadWholeShelf`), one after the other until the keyset is null. `immediate`: opened from her profile the store holds her already, so her switch never *changes* here, and a watch that only fired on a change would never ask.
+// One read at a time for the session: the store answers a history it already holds whole with no request (`loadShelf` returns early and the loop finds no page behind it), so re-entering asks nothing and builds no second document. Leaving does not stop the read: the store keeps it for the session, so coming back finds it finished, or picks it up where it stands.
 let reading = false
 async function readWholeShelf() {
   if (reading || !open.value?.sections.finished) return
@@ -151,14 +121,8 @@ function retryShelf() {
   void readWholeShelf()
 }
 
-// The hero hands off to a header row as the pile moves under it. Regal owns that
-// movement (its camera, not the page: the page itself never scrolls and the stage
-// emits no progress, only `ready`), so the page keeps its own proxy of it: wheel and
-// drag gestures over the stage's box accumulate into `scrollDist`, and the handoff plays
-// out over MORPH_PX of them. A proxy, not the camera: it can sit slightly off the pile
-// after a long scroll, and it resets whenever the document is rebuilt (a new document
-// restarts the camera at the top). While a Book is out the pile does not move, so the
-// handoff holds still too.
+// The hero hands off to a header row as the pile moves under it. Regal owns that movement (its camera, not the page: the page never scrolls and the stage emits no progress, only `ready`), so the page keeps its own proxy: wheel and drag gestures over the stage's box accumulate into `scrollDist`, and the handoff plays out over MORPH_PX of them.
+// A proxy, not the camera: it can sit slightly off the pile after a long scroll, and it resets whenever the document is rebuilt (a new document restarts the camera at the top). While a Book is out the pile does not move, so the handoff holds still too.
 const MORPH_PX = 120
 const scrollDist = ref(0)
 const reduceMotion = ref(false)
@@ -230,22 +194,50 @@ function back() {
 </script>
 
 <template>
-  <div class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink" data-testid="memberShelf">
+  <div
+    class="fixed inset-0 mx-auto flex max-w-(--size-max-content) flex-col overflow-hidden bg-surface text-ink"
+    data-testid="memberShelf"
+  >
     <UiAmbient :colors="books[0]?.book.coverColors ?? null" />
-    <UiTopBar :back-label="t('member.back')" back-testid="memberShelf.back" @back="back" />
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="memberShelf.back"
+      @back="back"
+    />
     <!-- The header the hero hands off to: an overlay, never layout, so the 3D's box does not
          move when it arrives. A visual mirror of the hero (aria-hidden: the hero's h1 stays
          the page's one name); it fades in over the pile's first gestures, count and all. -->
-    <div class="member-header pointer-events-none absolute inset-x-0 top-0 z-10" :style="headerStyle" aria-hidden="true" data-testid="memberShelf.header">
+    <div
+      class="member-header pointer-events-none absolute inset-x-0 top-0 z-10"
+      :style="headerStyle"
+      aria-hidden="true"
+      data-testid="memberShelf.header"
+    >
       <div class="bar-top safe-x">
         <div class="flex h-(--size-touch) items-center justify-center gap-sm px-xl">
-          <p class="text-body font-medium" data-testid="memberShelf.headerTitle">{{ t('member.shelf') }}</p>
-          <p v-if="total > 0" class="figures text-meta text-ink-muted" data-testid="memberShelf.headerCount">{{ countText }}</p>
+          <p
+            class="text-body font-medium"
+            data-testid="memberShelf.headerTitle"
+          >
+            {{ t('member.shelf') }}
+          </p>
+          <p
+            v-if="total > 0"
+            class="figures text-meta text-ink-muted"
+            data-testid="memberShelf.headerCount"
+          >
+            {{ countText }}
+          </p>
         </div>
       </div>
     </div>
 
-    <FriendsNote v-if="missing" heading :title="t('follow.missingTitle')" data-testid="memberShelf.missing" />
+    <FriendsNote
+      v-if="missing"
+      heading
+      :title="t('follow.missingTitle')"
+      data-testid="memberShelf.missing"
+    />
 
     <!-- Her page came, her profile could not be read (offline, or it failed): not a dead link. -->
     <FriendsNote
@@ -254,25 +246,68 @@ function back() {
       :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')"
       data-testid="memberShelf.loadError"
     >
-      <UiButton v-if="view.error !== 'offline'" tone="secondary" size="md" data-testid="memberShelf.retry" @click="members.load(id)">{{ t('member.retry') }}</UiButton>
+      <UiButton
+        v-if="view.error !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="memberShelf.retry"
+        @click="members.load(id)"
+      >
+        {{ t('member.retry') }}
+      </UiButton>
     </FriendsNote>
 
     <!-- Nothing finished, or her *Finished* switch is off: the quiet state, never an empty room. -->
-    <FriendsNote v-else-if="!pending && !shelfFailed && !library" heading :text="t('member.shelfEmpty', { name })" data-testid="memberShelf.empty" />
+    <FriendsNote
+      v-else-if="!pending && !shelfFailed && !library"
+      heading
+      :text="t('member.shelfEmpty', { name })"
+      data-testid="memberShelf.empty"
+    />
 
     <template v-else>
-      <section class="member-hero relative flex flex-col items-center px-xl pt-md text-center" :style="heroStyle">
+      <section
+        class="member-hero relative flex flex-col items-center px-xl pt-md text-center"
+        :style="heroStyle"
+      >
         <!-- The h1 carries her name too (hidden), so the page is named in full; the drawn eyebrow is not read twice. -->
-        <p class="eyebrow" aria-hidden="true" data-testid="memberShelf.eyebrow">{{ t('member.shelfTitle', { name }) }}</p>
-        <h1 class="title mt-sm" data-testid="memberShelf.title"><span class="sr-only">{{ t('member.shelfTitle', { name }) }}, </span>{{ t('member.shelf') }}</h1>
+        <p
+          class="eyebrow"
+          aria-hidden="true"
+          data-testid="memberShelf.eyebrow"
+        >
+          {{ t('member.shelfTitle', { name }) }}
+        </p>
+        <h1
+          class="title mt-sm"
+          data-testid="memberShelf.title"
+        >
+          <span class="sr-only">{{ t('member.shelfTitle', { name }) }}, </span>{{ t('member.shelf') }}
+        </h1>
         <!-- The count says what her history holds, as soon as the first page says it: nothing is drawn while it is read. -->
-        <p v-if="total > 0" class="figures mt-xs text-meta text-ink-muted" data-testid="memberShelf.count">{{ countText }}</p>
+        <p
+          v-if="total > 0"
+          class="figures mt-xs text-meta text-ink-muted"
+          data-testid="memberShelf.count"
+        >
+          {{ countText }}
+        </p>
       </section>
 
       <!-- Her whole history is read before anything is drawn (`loadWholeShelf`, then one document, built once): the
            page's plain surface meanwhile, as the row's cards wait (no stand-in, no empty room), with the quiet line. -->
-      <div v-if="pending" class="safe-bottom flex flex-1 items-center justify-center px-xl text-center" :aria-busy="true">
-        <p class="text-subhead text-ink-muted" aria-live="polite" data-testid="memberShelf.loading">{{ t('shelf.loading') }}</p>
+      <div
+        v-if="pending"
+        class="safe-bottom flex flex-1 items-center justify-center px-xl text-center"
+        :aria-busy="true"
+      >
+        <p
+          class="text-subhead text-ink-muted"
+          aria-live="polite"
+          data-testid="memberShelf.loading"
+        >
+          {{ t('shelf.loading') }}
+        </p>
       </div>
 
       <!-- A page of her history did not come back: nothing is drawn (a partial pile drawn as all of her is the lie the
@@ -283,7 +318,14 @@ function back() {
         :text="view.shelf.error === 'offline' ? t('member.offline') : t('member.shelfMore', { name })"
         data-testid="memberShelf.moreError"
       >
-        <UiButton v-if="view.shelf.error !== 'offline'" tone="secondary" size="md" :disabled="busy" data-testid="memberShelf.moreRetry" @click="retryShelf">
+        <UiButton
+          v-if="view.shelf.error !== 'offline'"
+          tone="secondary"
+          size="md"
+          :disabled="busy"
+          data-testid="memberShelf.moreRetry"
+          @click="retryShelf"
+        >
           {{ t('member.retry') }}
         </UiButton>
       </FriendsNote>
@@ -292,20 +334,55 @@ function back() {
         <!-- The Stack fills what is left of the phone, as the Library's own shelf has it (pages/profile/shelf.vue):
              its view reaches up behind the heading and the bar, so the pile fills the screen and a Book taken out
              stands clear of the bar. -->
-        <div class="safe-bottom relative min-h-0 flex-1" :aria-busy="!ready || undefined">
-          <div ref="stageWrap" class="relative h-full" @wheel.passive="onStageWheel" @pointerdown="onStagePointerDown">
-            <div v-if="!noChunk" class="lift absolute inset-x-0 bottom-0">
-              <LazyShelfStage ref="stage" :library="library" :class="ready && 'ready'" data-testid="memberShelf.stage" @ready="ready = true" />
+        <div
+          class="safe-bottom relative min-h-0 flex-1"
+          :aria-busy="!ready || undefined"
+        >
+          <div
+            ref="stageWrap"
+            class="relative h-full"
+            @wheel.passive="onStageWheel"
+            @pointerdown="onStagePointerDown"
+          >
+            <div
+              v-if="!noChunk"
+              class="lift absolute inset-x-0 bottom-0"
+            >
+              <LazyShelfStage
+                ref="stage"
+                :library="library"
+                :class="ready && 'ready'"
+                data-testid="memberShelf.stage"
+                @ready="ready = true"
+              />
             </div>
-            <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center">
-              <p class="text-subhead text-ink-muted" data-testid="memberShelf.noChunk">
+            <div
+              v-else
+              class="absolute inset-0 flex flex-col items-center justify-center gap-md px-xl text-center"
+            >
+              <p
+                class="text-subhead text-ink-muted"
+                data-testid="memberShelf.noChunk"
+              >
                 {{ updateOffered ? t('common.chunkFailed') : t('shelf.noChunk') }}
               </p>
-              <UiButton v-if="updateOffered" tone="secondary" size="md" :disabled="recovering" data-testid="memberShelf.updateRetry" @click="updateAndRetry">
+              <UiButton
+                v-if="updateOffered"
+                tone="secondary"
+                size="md"
+                :disabled="recovering"
+                data-testid="memberShelf.updateRetry"
+                @click="updateAndRetry"
+              >
                 {{ recovering ? t('common.updating') : t('common.updateAndRetry') }}
               </UiButton>
             </div>
-            <span v-if="!ready && !noChunk" class="sr-only" aria-live="polite" data-testid="memberShelf.loading">{{ t('shelf.loading') }}</span>
+            <span
+              v-if="!ready && !noChunk"
+              class="sr-only"
+              aria-live="polite"
+              data-testid="memberShelf.loading"
+            >{{ t('shelf.loading') }}</span>
           </div>
         </div>
       </template>

@@ -4,7 +4,7 @@ import { useThreadScreen, type ThreadItemsContext, type ThreadScreenAdapter, typ
 import { DOUBLE_TAP_MS, type VoicePressPlayer } from '@/composables/useVoicePress'
 import { isRetryableBuddyError, type BuddyErrorCode } from '@/data/buddyReads'
 import { isRetryableNoteError, type NoteErrorCode } from '@/data/notes'
-import { roomItems, type QuoteSource, type QuoteWords, type ThreadItem } from '@/utils/roomThread'
+import type { QuoteSource, QuoteWords } from '@/utils/roomThread'
 import { noteItems, quoteSourceOf, sentNote, type NoteBubble, type NoteItem } from '@/utils/notes'
 
 /**
@@ -69,7 +69,7 @@ const note = (id: string, over: Partial<NoteBubble> = {}): NoteBubble =>
 function press(key: string, { detail = 1 }: { detail?: number } = {}): MouseEvent {
   const host = { dataset: { key } }
   const button = { closest: (selector: string) => (selector === '[data-key]' ? host : null) }
-  return { detail, target: { closest: () => button }, stopPropagation: () => {}, preventDefault: () => {} } as unknown as MouseEvent
+  return { detail, target: { closest: () => button }, stopPropagation: () => { /* noop */ }, preventDefault: () => { /* noop */ } } as unknown as MouseEvent
 }
 
 type Sent = { id: string; reason: string; note: string | null }
@@ -209,7 +209,8 @@ beforeEach(() => {
   vi.stubGlobal('useOnline', () => readonly(online))
   vi.stubGlobal('isOnline', () => online.value)
   // The heading's focus (useFocusHeading) is a page's own: nothing here has an `h1` to move it to.
-  vi.stubGlobal('useFocusHeading', () => {})
+  vi.stubGlobal('useFocusHeading', () => { /* noop */ })
+  // eslint-disable-next-line vue/no-ref-as-operand -- the ref itself is kept, not its value
   onlineOf = online
 })
 afterEach(() => {
@@ -250,17 +251,17 @@ describe('a send that was refused', () => {
   it('shows "Try again" on a rate limit and none on a refusal a second try cannot change', async () => {
     const limited = screen({ adapter: { retryable: (code) => isRetryableBuddyError(code as BuddyErrorCode) } })
     limited.bubbles.push(Object.assign(note('1', { senderId: 'ada', mine: true }), { state: 'failed' as const, error: 'message_rate_limited' as NoteErrorCode }))
-    expect(limited.made.items.value[0]!.permanent).toBe(false)
+    expect(must(limited.made.items.value[0]).permanent).toBe(false)
 
     const refused = screen({ adapter: { retryable: (code) => isRetryableBuddyError(code as BuddyErrorCode) } })
     refused.bubbles.push(Object.assign(note('1', { senderId: 'ada', mine: true }), { state: 'failed' as const, error: 'buddy_read_archived' as NoteErrorCode }))
-    expect(refused.made.items.value[0]!.permanent).toBe(true)
+    expect(must(refused.made.items.value[0]).permanent).toBe(true)
   })
 
   it('keeps her words and the answer when it was refused, and clears both when it was not', async () => {
     const { made, bubbles, state } = screen()
     bubbles.push(note('1'))
-    made.replyTo.value = made.items.value[0]!
+    made.replyTo.value = must(made.items.value[0])
     made.text.value = 'Hello'
     state.refusal = 'offline'
     await made.send()
@@ -414,35 +415,35 @@ describe('a quote', () => {
     )
     const items = made.items.value
     const quote = (source: QuoteSource | null) => {
-      const item = items.find((i) => i.id === '1')!
+      const item = must(items.find((i) => i.id === '1'))
       return { item, source }
     }
     // The item the reply names among the loaded page.
     void quote
-    expect(made.quoteFor({ ...items[0]!, replyTo: '1' } as NoteItem)).toMatchObject({ id: '1', name: 'Ben', preview: 'First words' })
-    expect(made.quoteFor({ ...items[0]!, replyTo: '2' } as NoteItem)).toMatchObject({ mine: true, name: 'You' })
+    expect(made.quoteFor({ ...must(items[0]), replyTo: '1' } as NoteItem)).toMatchObject({ id: '1', name: 'Ben', preview: 'First words' })
+    expect(made.quoteFor({ ...must(items[0]), replyTo: '2' } as NoteItem)).toMatchObject({ mine: true, name: 'You' })
     // A voice message says so; a tombstone is deleted and does not jump; a reply to nothing loaded is a note she may not see.
-    expect(made.quoteFor({ ...items[0]!, replyTo: '3' } as NoteItem)).toMatchObject({ id: '3', preview: 'Voice message' })
-    expect(made.quoteFor({ ...items[0]!, replyTo: 'gone' } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'A note you can’t see' })
-    expect(made.quoteFor({ ...items[0]!, replyTo: null } as NoteItem)).toBeNull()
+    expect(made.quoteFor({ ...must(items[0]), replyTo: '3' } as NoteItem)).toMatchObject({ id: '3', preview: 'Voice message' })
+    expect(made.quoteFor({ ...must(items[0]), replyTo: 'gone' } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'A note you can’t see' })
+    expect(made.quoteFor({ ...must(items[0]), replyTo: null } as NoteItem)).toBeNull()
   })
 
   it('carries the server’s own three shapes: hidden, removed and a note she may read', () => {
     const { made, bubbles } = screen()
     bubbles.push(note('1', { body: 'First words' }), note('2', { quote: { kind: 'hidden' } }), note('3', { quote: { kind: 'removed' } }))
     const items = made.items.value
-    expect(made.quoteFor({ ...items[0]!, quote: { kind: 'hidden' } } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'A note you can’t see' })
-    expect(made.quoteFor({ ...items[0]!, quote: { kind: 'removed' } } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'Message deleted' })
+    expect(made.quoteFor({ ...must(items[0]), quote: { kind: 'hidden' } } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'A note you can’t see' })
+    expect(made.quoteFor({ ...must(items[0]), quote: { kind: 'removed' } } as NoteItem)).toEqual({ id: null, mine: false, name: '', preview: 'Message deleted' })
     const server = { kind: 'note' as const, id: '1', author: { id: 'ben', name: 'Ben', photo: null }, excerpt: 'First words', voice: false }
-    expect(made.quoteFor({ ...items[0]!, quote: server } as NoteItem)).toEqual({ id: '1', mine: false, name: 'Ben', preview: 'First words' })
+    expect(made.quoteFor({ ...must(items[0]), quote: server } as NoteItem)).toEqual({ id: '1', mine: false, name: 'Ben', preview: 'First words' })
     // A note the server sent that is not in the loaded page: its words, no jump.
-    expect(made.quoteFor({ ...items[0]!, quote: { ...server, id: 'far', excerpt: 'Far away' } } as NoteItem)).toMatchObject({ id: null, preview: 'Far away' })
+    expect(made.quoteFor({ ...must(items[0]), quote: { ...server, id: 'far', excerpt: 'Far away' } } as NoteItem)).toMatchObject({ id: null, preview: 'Far away' })
   })
 
   it('cuts the chip over the composer from the message she answers', () => {
     const { made, bubbles } = screen()
     bubbles.push(note('1', { body: '  The   ending\nwas  great ', senderId: 'ben' }))
-    made.replyTo.value = made.items.value[0]!
+    made.replyTo.value = must(made.items.value[0])
     expect(made.replyChip.value).toEqual({ name: 'Ben', preview: 'The ending was great' })
     made.replyTo.value = null
     expect(made.replyChip.value).toBeNull()
@@ -455,7 +456,7 @@ describe('giving a refused message up', () => {
   it('removes the bubble and with it the refusal the device kept', async () => {
     const { made, bubbles, discarded } = screen()
     bubbles.push(note('1'), Object.assign(note('2', { senderId: 'ada', mine: true }), { state: 'failed' as const, error: 'note_wider_than_parent' as const }))
-    const refused = made.items.value.at(-1)!
+    const refused = must(made.items.value.at(-1))
     expect(refused).toMatchObject({ delivery: 'failed', permanent: true })
     made.discard(refused.key)
     expect(discarded).toEqual([refused.key])
@@ -473,10 +474,10 @@ describe('trying again', () => {
       Object.assign(note('2', { senderId: 'ada', mine: true }), { state: 'failed' as const, error: 'offline' as const }),
     )
     const [permanent, retryable] = made.items.value
-    await made.retry(permanent!.key)
+    await made.retry(must(permanent).key)
     expect(retried).toEqual([])
-    await made.retry(retryable!.key)
-    expect(retried).toEqual([retryable!.key])
+    await made.retry(must(retryable).key)
+    expect(retried).toEqual([must(retryable).key])
   })
 })
 
@@ -510,25 +511,25 @@ describe('the action bar', () => {
     const { made, bubbles } = screen({ opts: { extraActions: (item) => (item.mine ? [{ id: 'edit', label: 'Edit', icon: 'pencil' }] : [{ id: 'block', label: 'Block', icon: 'ban' }]) } })
     bubbles.push(note('1', { senderId: 'ben' }), note('2', { senderId: 'ada', mine: true }))
     const [theirs, hers] = made.items.value
-    expect(made.actionsOf(theirs!).map((button) => button.id)).toEqual(['report', 'block'])
-    expect(made.actionsOf(hers!).map((button) => button.id)).toEqual(['delete', 'edit'])
+    expect(made.actionsOf(must(theirs)).map((button) => button.id)).toEqual(['report', 'block'])
+    expect(made.actionsOf(must(hers)).map((button) => button.id)).toEqual(['delete', 'edit'])
   })
 
   it('offers nothing where the page takes no writing, on a tombstone, or on a message still on its way', () => {
     const { made, bubbles, state } = screen()
     bubbles.push(note('1', { deletedAt: '2026-11-13T11:00:00Z' }), Object.assign(note('2', { senderId: 'ada', mine: true }), { state: 'sending' as const }))
     for (const item of made.items.value) expect(made.actionsOf(item)).toEqual([])
-    state.open && bubbles.push(note('3'))
+    if (state.open) bubbles.push(note('3'))
     state.room = true
     const readOnly = screen({ opts: { canWrite: () => false } })
     readOnly.bubbles.push(note('1'))
-    expect(readOnly.made.actionsOf(readOnly.made.items.value[0]!)).toEqual([])
+    expect(readOnly.made.actionsOf(must(readOnly.made.items.value[0]))).toEqual([])
   })
 
   it('opens the delete confirm with the page’s words, and deletes on confirm', async () => {
     const { made, bubbles, deleted } = screen({ opts: { deleteText: (item) => (item.voice ? 'The recording goes too.' : 'It will read “Note removed”.') } })
     bubbles.push(note('1', { senderId: 'ada', mine: true }))
-    const item = made.items.value[0]!
+    const item = must(made.items.value[0])
     made.action('delete', item.key)
     expect(made.deleteOpen.value).toBe(true)
     expect(made.deleteText.value).toBe('It will read “Note removed”.')
@@ -540,7 +541,7 @@ describe('the action bar', () => {
   it('opens the report sheet with the message’s id, and sends the reason and the note through the adapter', async () => {
     const { made, bubbles, reports } = screen()
     bubbles.push(note('1', { senderId: 'ben' }))
-    made.action('report', made.items.value[0]!.key)
+    made.action('report', must(made.items.value[0]).key)
     expect(made.reportId.value).toBe('1')
     expect(made.reportOpen.value).toBe(true)
     expect(await made.report('1', 'spam', 'Looks like an ad.')).toBeNull()
@@ -551,7 +552,7 @@ describe('the action bar', () => {
     const asked: string[] = []
     const { made, bubbles, deleted } = screen({ opts: { extraActions: (item) => (item.mine ? [] : [{ id: 'block', label: 'Block', icon: 'ban' }]), onAction: (id) => (asked.push(id), true) } })
     bubbles.push(note('1', { senderId: 'ben' }))
-    const key = made.items.value[0]!.key
+    const key = must(made.items.value[0]).key
     made.action('block', key)
     expect(asked).toEqual(['block'])
     expect(made.reportOpen.value).toBe(false)
@@ -565,7 +566,7 @@ describe('the action bar', () => {
   it('answers only what the bar was drawn with: a stale press does nothing', () => {
     const { made, bubbles, deleted } = screen()
     bubbles.push(note('1', { deletedAt: '2026-11-13T11:00:00Z' }))
-    made.action('delete', made.items.value[0]!.key)
+    made.action('delete', must(made.items.value[0]).key)
     expect(made.deleteOpen.value).toBe(false)
     expect(deleted).toEqual([])
   })
@@ -699,10 +700,7 @@ describe('the shell of a thread screen', () => {
   })
 
   it('is ready on the very first frame of a re-entry, and says "loading" only for a thread that must be read', async () => {
-    // The owner's re-entry: the store already holds the thread (`loaded: true`), so the screen the page
-    // mounts with is `ready` before any tick, and `loading` — the skeleton — is never drawn over it. The
-    // old flap wrote `loading` on the mount's first tick (the watch that opens the thread had not run yet)
-    // and `ready` on the next, and the skeleton showed for a frame over a thread the store held.
+    // The owner's re-entry: the store already holds the thread (`loaded: true`), so the mounted screen is `ready` before any tick and `loading` (the skeleton) is never drawn over it. The old flap wrote `loading` on the mount's first tick (the watch opening the thread had not run yet) and `ready` on the next, showing the skeleton for a frame over a thread the store held.
     const reentry = mounted()
     expect(reentry.made.status.value, 'the first status the page draws').toBe('ready')
     await settle()
@@ -750,3 +748,8 @@ describe('the shell of a thread screen', () => {
     fetched.stop()
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// A year's four figures (issue #78, A's grid): Books (with the re-reads and
-// the DNF under it), Pages (with the reads without a count, or the pages a
-// book; a dash when no Book has a count, never "0": utils/pagesFigure.ts), the Average Rating (with the ones not rated yet) and the Days a book
-// (the median from start to finish). Between hairlines, two by two. The reads
-// without a count and the ones not rated yet are buttons where a page can open
-// their sheets (the Profile, a year in review and a member's figures, #14;
-// `still` on a reading page, #171, whose visitor has none). While the record
-// loads (`figures` null) the grid stands as it
-// will be, its labels in place and a placeholder in the wave where each figure
-// goes; the figures arrive into it (docs/MOTION.md, Loading).
+// A year's four figures (issue #78): Books (re-reads, DNF), Pages (reads/counts; dash when no count, never "0": utils/pagesFigure.ts), Average Rating (unrated included), Days a book (median start→finish); two by two between hairlines.
+// Uncounted/unrated counts are buttons to sheets where available (Profile, year in review, member figures #14; `still` on reading page #171).
+// While record loads (`figures` null), labels stay and placeholders sit in loading wave, figures arrive into it (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = withDefaults(
@@ -43,6 +36,12 @@ const pagesLine = computed(() => {
   if (pages.missing) return t('profile.figures.pagesMissing', { count: count(pages.missing) })
   return pages.perBook !== null ? t('profile.figures.pagesPerBook', { count: count(pages.perBook) }) : ''
 })
+const pagesValue = computed(() => {
+  const f = props.figures
+  if (!f) return null
+  const value = pagesFigure(f).value
+  return value === null ? '–' : large(value)
+})
 const averageLine = computed(() => {
   const f = props.figures
   if (!f) return ''
@@ -54,7 +53,7 @@ const cells = computed(() => {
   const f = props.figures
   return [
     { key: 'books', label: t('profile.figures.books'), value: f && count(f.books), line: booksLine.value, lineTestid: 'profile.booksLine', edge: 'border-r-(length:--stroke-hairline) border-b-(length:--stroke-hairline) pr-md' },
-    { key: 'pages', label: t('profile.figures.pages'), value: f && (pagesFigure(f).value === null ? '–' : large(pagesFigure(f).value!)), line: pagesLine.value, edge: 'border-b-(length:--stroke-hairline) pl-md' },
+    { key: 'pages', label: t('profile.figures.pages'), value: pagesValue.value, line: pagesLine.value, edge: 'border-b-(length:--stroke-hairline) pl-md' },
     { key: 'average', label: t('profile.figures.average'), value: f && stars(f.average), line: averageLine.value, edge: 'border-r-(length:--stroke-hairline) pr-md' },
     {
       key: 'daysABook',
@@ -70,14 +69,43 @@ const cells = computed(() => {
 <template>
   <!-- A description list: each figure is a term (Books) with its value and line, so assistive tech
        reads them in pairs rather than as one run of words and numbers. -->
-  <dl class="grid grid-cols-2 border-y-(length:--stroke-hairline) border-hairline-strong" data-testid="profile.figures">
-    <div v-for="(cell, i) in cells" :key="cell.key" class="cell flex min-w-0 flex-col gap-xs border-hairline py-md" :class="cell.edge">
-      <dt class="eyebrow">{{ cell.label }}</dt>
-      <dd v-if="cell.value === null" class="value flex items-center" aria-hidden="true">
-        <span class="bar skeleton wave" :style="{ '--wave': i * 0.12 }" />
+  <dl
+    class="grid grid-cols-2 border-y-(length:--stroke-hairline) border-hairline-strong"
+    data-testid="profile.figures"
+  >
+    <div
+      v-for="(cell, i) in cells"
+      :key="cell.key"
+      class="cell flex min-w-0 flex-col gap-xs border-hairline py-md"
+      :class="cell.edge"
+    >
+      <dt class="eyebrow">
+        {{ cell.label }}
+      </dt>
+      <dd
+        v-if="cell.value === null"
+        class="value flex items-center"
+        aria-hidden="true"
+      >
+        <span
+          class="bar skeleton wave"
+          :style="{ '--wave': i * 0.12 }"
+        />
       </dd>
-      <dd v-else class="value text-figure tabular-nums" :class="{ arrive: arriving }" :style="{ '--chars': String(cell.value).length }" :data-testid="`profile.${cell.key}`">{{ cell.value }}</dd>
-      <dd class="figures truncate text-meta text-ink-faint" :class="{ arrive: arriving }" :data-testid="cell.lineTestid">
+      <dd
+        v-else
+        class="value text-figure tabular-nums"
+        :class="{ arrive: arriving }"
+        :style="{ '--chars': String(cell.value).length }"
+        :data-testid="`profile.${cell.key}`"
+      >
+        {{ cell.value }}
+      </dd>
+      <dd
+        class="figures truncate text-meta text-ink-faint"
+        :class="{ arrive: arriving }"
+        :data-testid="cell.lineTestid"
+      >
         <!-- The reads without a count and the ones not rated yet open their sheets; a page that opens
              nothing (a reading page, #171) keeps the plain line. -->
         <button
@@ -89,7 +117,10 @@ const cells = computed(() => {
           @click="$emit('pagesMissing')"
         >
           <span class="min-w-0 truncate">{{ cell.line }}</span>
-          <UiIcon name="chevron" :size="13" />
+          <UiIcon
+            name="chevron"
+            :size="13"
+          />
         </button>
         <button
           v-else-if="cell.key === 'average' && unratedOpens"
@@ -100,9 +131,14 @@ const cells = computed(() => {
           @click="$emit('unrated')"
         >
           <span class="min-w-0 truncate">{{ cell.line }}</span>
-          <UiIcon name="chevron" :size="13" />
+          <UiIcon
+            name="chevron"
+            :size="13"
+          />
         </button>
-        <template v-else>{{ cell.line }}</template>
+        <template v-else>
+          {{ cell.line }}
+        </template>
       </dd>
     </div>
   </dl>

@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// "Read in <year>: N" (D's tally): the year's label over tally marks — one
-// stroke per finished read, every fifth followed by a gap — and the count large
-// on the right. Counts finished sessions with an end date in the year, re-reads
-// included (data/library.ts, `readInYear`). A new mark (a Finish) lights up
-// in the lamp colour and settles into the row (docs/MOTION.md).
+// "Read in <year>: N" (D's tally): the year's label over tally marks (one stroke per finished read, every fifth followed by a gap) and the large count; counts finished sessions with an end date in the year, re-reads included (data/library.ts `readInYear`). A new mark (a Finish) lights in the lamp colour and settles in (docs/MOTION.md).
 import { numberFormat } from '~/utils/intl'
 import { yearlyGoalCaption } from '~/utils/readingGoalSurfaces'
 import { pageRevealActive } from '~/utils/pageReveal'
@@ -19,25 +15,27 @@ const opens = computed(() => Boolean(props.count))
 const goal = computed(() => yearlyGoalCaption(props.count, props.goalBooks))
 const goalCaption = computed(() => {
   const state = goal.value
-  if (!state) return null
+  const goalBooks = props.goalBooks
+  if (!state || goalBooks == null) return null
   if (state.state === 'met') return t('home.tallyGoal.met')
   return t('home.tallyGoal.progress', {
-    goal: numberFormat(locale.value).format(props.goalBooks!),
+    goal: numberFormat(locale.value).format(goalBooks),
     remaining: numberFormat(locale.value).format(state.remaining),
-  }, props.goalBooks!)
+  }, goalBooks)
 })
 const label = computed(() => {
   const state = goal.value
-  if (!state) {
+  const goalBooks = props.goalBooks
+  if (!state || goalBooks == null) {
     return props.count === null ? t('home.readIn', { year: props.year }) : t('home.readInLabel', { year: props.year, count: props.count })
   }
   if (state.state === 'met') return t('home.tallyGoal.metLabel', { year: props.year, count: props.count })
   return t('home.tallyGoal.progressLabel', {
     year: props.year,
     count: props.count,
-    goal: numberFormat(locale.value).format(props.goalBooks!),
+    goal: numberFormat(locale.value).format(goalBooks),
     remaining: numberFormat(locale.value).format(state.remaining),
-  }, props.goalBooks!)
+  }, goalBooks)
 })
 
 // Only a mark added to a count already shown lights up; the first count to
@@ -66,15 +64,40 @@ watch(
       @click="opens && emit('open')"
     >
       <div class="flex min-w-0 flex-col gap-ms">
-        <span class="text-body text-ink-muted" data-testid="home.tallyLabel">{{ t('home.readIn', { year }) }}</span>
+        <span
+          class="text-body text-ink-muted"
+          data-testid="home.tallyLabel"
+        >{{ t('home.readIn', { year }) }}</span>
         <Transition :name="pageRevealActive ? 'none' : 'goal'">
-          <span v-if="goalCaption" class="text-footnote text-ink-muted" data-testid="home.tallyGoal" :data-goal-state="goal?.state" data-page-reveal-item>{{ goalCaption }}</span>
+          <span
+            v-if="goalCaption"
+            class="text-footnote text-ink-muted"
+            data-testid="home.tallyGoal"
+            :data-goal-state="goal?.state"
+            data-page-reveal-item
+          >{{ goalCaption }}</span>
         </Transition>
         <!-- The caption's line is held even with no goal (the same quiet blank line), so the tally
              marks and everything below the strip move nothing when the caption arrives. -->
-        <div v-if="!goalCaption" class="h-(--text-footnote--line-height)" aria-hidden="true" />
-        <TransitionGroup v-show="count" :name="motion" tag="span" class="ticks" aria-hidden="true" data-testid="home.ticks">
-          <span v-for="n in count ?? 0" :key="n" class="tick" :class="{ fifth: n % 5 === 0 }" />
+        <div
+          v-if="!goalCaption"
+          class="h-(--text-footnote--line-height)"
+          aria-hidden="true"
+        />
+        <TransitionGroup
+          v-show="count"
+          :name="motion"
+          tag="span"
+          class="ticks"
+          aria-hidden="true"
+          data-testid="home.ticks"
+        >
+          <span
+            v-for="n in count ?? 0"
+            :key="n"
+            class="tick"
+            :class="{ fifth: n % 5 === 0 }"
+          />
         </TransitionGroup>
       </div>
       <!-- One space between the label and the count, which are two words of the one name ("Read in 2026: 1"): drawn
@@ -82,8 +105,16 @@ watch(
            A flex item of white space alone is not rendered, so nothing moves. -->
       {{ ' ' }}
       <span class="flex shrink-0 items-center gap-xs">
-        <span class="text-figure text-ink tabular-nums" data-testid="home.tallyCount">{{ count ?? '–' }}</span>
-        <UiIcon v-if="opens" name="chevron" :size="15" class="text-ink-ghost" />
+        <span
+          class="text-figure text-ink tabular-nums"
+          data-testid="home.tallyCount"
+        >{{ count ?? '–' }}</span>
+        <UiIcon
+          v-if="opens"
+          name="chevron"
+          :size="15"
+          class="text-ink-ghost"
+        />
       </span>
     </component>
   </div>

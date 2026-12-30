@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// Start reading (issue #7): opened from a Want to read Book's page. The Book,
-// the day the read started (today unless the member picks another day, never
-// one in the future), and the one action. While it runs the button says so;
-// a failure stays in the sheet with its reason, and the button tries again.
-// The same sheet reads a closed Book again (#10): "Read again" after a finished
-// read, "Start again" after an abandoned one, with the words of that action.
+// Start reading (issue #7), opened from a Want to read Book's page: the Book, the day the read started (today unless another day is picked, never in the future), and the one action. While it runs the button says so; a failure stays in the sheet with its reason and the button tries again.
+// The same sheet reads a closed Book again (#10): "Read again" after a finished read, "Start again" after an abandoned one, with that action's words.
 import { useReadingStore } from '~/stores/reading'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
@@ -42,7 +38,11 @@ const label = computed(() =>
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t(TITLE_KEYS[kind])" testid="start">
+  <UiSheet
+    v-model:open="open"
+    :title="t(TITLE_KEYS[kind])"
+    testid="start"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -64,13 +64,28 @@ const label = computed(() =>
         />
       </UiRowGroup>
 
-      <p v-if="reading.startError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="start.error">
+      <p
+        v-if="reading.startError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="start.error"
+      >
         {{ t(`library.error.${reading.startError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.startBusy" :aria-busy="reading.startBusy" data-testid="start.submit" @click="reading.confirmStart()">
-          <UiIcon :name="kind === 'start' ? 'arrow' : 'repeat'" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.startBusy"
+          :aria-busy="reading.startBusy"
+          data-testid="start.submit"
+          @click="reading.confirmStart()"
+        >
+          <UiIcon
+            :name="kind === 'start' ? 'arrow' : 'repeat'"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

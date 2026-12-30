@@ -15,6 +15,9 @@ function isDigitCode(code: number): boolean {
   return code >= 0x30 && code <= 0x39
 }
 
+const hasControl = (text: string): boolean =>
+  [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)
+
 /**
  * Validate a relative comic page path (e.g. `chapter 02/07.jpg`).
  * Rejects empty/absolute paths, traversal segments, drive prefixes, backslashes, control
@@ -32,7 +35,7 @@ export function validateRasterPath(path: string): string {
       throw rasterError('unsupported', 'invalid-path')
     }
     if (/^[A-Za-z]:/.test(segment)) throw rasterError('unsupported', 'invalid-path')
-    if (/[\u0000-\u001f\u007f]/.test(segment)) throw rasterError('unsupported', 'invalid-path')
+    if (hasControl(segment)) throw rasterError('unsupported', 'invalid-path')
     if (encoder.encode(segment).length > MAX_SEGMENT_BYTES) {
       throw rasterError('unsupported', 'invalid-path')
     }
@@ -52,7 +55,8 @@ export function isSupportedRasterName(name: string): boolean {
 }
 
 function codePointAt(text: string, index: number): { code: number; next: number } {
-  const code = text.codePointAt(index)!
+  const code = text.codePointAt(index)
+  if (code === undefined) throw new Error('index out of range')
   return { code, next: index + (code > 0xffff ? 2 : 1) }
 }
 

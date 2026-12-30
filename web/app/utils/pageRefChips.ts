@@ -7,12 +7,11 @@ import type { PageRef } from '~/utils/pageRefs'
  * enters or leaves. Identity is content continuity here, not position: a reference typed before an existing one pushes it along
  * and it keeps its id (it slides, it does not remount), because ids are matched on what was typed and never on the chip's place.
  *
- * The matching is two passes over the new references, both one-to-one and in order:
- * 1. the same `raw` (the exact text of a reference that did not change, duplicates included — each pairs with its own predecessor);
- * 2. one `raw` a prefix of the other (a reference being completed or erased at its end: `S. 1` ↔ `S. 12` ↔ `S. 120`).
- * Whatever is left is new (`allocate()` gives it an id) and whatever was not claimed is gone. A reference edited at its start
- * (`S. 120` becoming `S. 5 120`) is honestly two different references and may remount: no rule may keep a chip whose words
- * changed beyond a completion, or a wrong chip would travel through the text.
+ * Matching is two passes over new references, both one-to-one and in order: 1. the same `raw` (exact text
+ * of an unchanged reference, duplicates each pair with its own predecessor); 2. one `raw` a prefix of the
+ * other (a reference completed or erased at its end: `S. 1` ↔ `S. 12` ↔ `S. 120`). Whatever is left is
+ * new (`allocate()` gives an id), whatever unclaimed is gone. A reference edited at its start (`S. 120`
+ * → `S. 5 120`) is honestly a different reference and may remount; no chip may keep words changed beyond a completion.
  *
  * Pure and framework-free: chips in, chips out (`tests/page-ref-chips.test.ts`).
  */
@@ -32,7 +31,8 @@ export function refChips(previous: readonly RefChip[], refs: readonly PageRef[],
     const found = previous.findIndex((chip, at) => !claimed.has(at) && chip.ref.raw === ref.raw)
     if (found >= 0) {
       claimed.add(found)
-      byRef.set(index, previous[found]!.id)
+      const chip = previous[found]
+      if (chip) byRef.set(index, chip.id)
     }
   })
   // Pass 2: one being completed or erased at its end — one raw is the other's prefix (and they are not the same text, which
@@ -44,7 +44,8 @@ export function refChips(previous: readonly RefChip[], refs: readonly PageRef[],
     )
     if (found >= 0) {
       claimed.add(found)
-      byRef.set(index, previous[found]!.id)
+      const chip = previous[found]
+      if (chip) byRef.set(index, chip.id)
     }
   })
   return refs.map((ref, index) => ({ id: byRef.get(index) ?? allocate(), ref }))

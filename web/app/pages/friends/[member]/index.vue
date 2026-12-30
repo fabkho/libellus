@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// A member's profile (social v1, U4; docs/proposals/social-v1.md D 21 and B 7): pushed from the feed, People
-// and a follow link, lit by her favourite cover like the Profile. Three things it can be:
-//  - nobody (a link that is dead, or someone who blocked her): a quiet line;
-//  - a private account she does not follow: her photo and name, the lock and its line, Ask to follow, and
-//    after it Requested (a tap withdraws the request);
-//  - a profile she may see (public, or followed): the hero (photo, name, since when, the Library line),
-//    Follow where the account is public and she does not follow yet, then, by her switches, Currently
-//    reading, Want to read (the newest, then See all), Potential buddy reads (worked out from her Library and what this page shows), the year pills and the four figures, the chart by
-//    month or by week (read-only, its own window), Ratings, Records, Authors, Recently finished (the newest 3, then See all), her shelf as Regal's row
-//    (her finished reads, drawn in place: the Profile's own Your shelf, with Show all to the whole shelf) and the Years in review. The Profile's own
-//    blocks, fed from her record. Never her reading days, a progress or an account row, and nothing of her Library but what her switches show.
-// A Book opens its page with the cover flying into it, a Manual book opens nothing (it is not in the
-// Catalogue). Read each time the page shows (stores/memberProfile.ts), online only.
+// A member's profile (social v1, U4; docs/proposals/social-v1.md D 21/B 7): dead/blocked quiet line,
+// private not followed lock + Ask to follow/Requested, or visible hero + Profile blocks by her
+// switches. Never her reading days/progress/account row. Read on every show online only; Manual opens nothing.
 import { memberShelfFromFinished } from '~/data/memberShelf'
 import type { MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
@@ -221,10 +211,9 @@ async function withdraw() {
   if (await members.withdraw(id.value)) said.value = t('member.withdrawn')
 }
 
-// ⋯: the member sheet (Unfollow · Remove as follower · Block, by the relation). Once one went
-// through, the profile is read again: Unfollow brings back Follow (or the private card), Block leaves
-// nobody to show. The page is scrolled to its top then (smoothly, at once with Reduce Motion), so the hero with
-// its new Follow or Requested shows: she was down the page when she opened ⋯ (owner's note 04.3).
+// ⋯: the member sheet (Unfollow · Remove as follower · Block). Once one went through, reload the profile:
+// Unfollow brings back Follow (or the private card), Block leaves nobody; scroll to the hero so its new
+// Follow/Requested shows (smoothly, instantly with Reduce Motion).
 const moreOpen = ref(false)
 function more() {
   moreOpen.value = true
@@ -291,39 +280,105 @@ function back() {
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="member">
+  <div
+    class="relative min-h-dvh"
+    data-testid="member"
+  >
     <UiAmbient :colors="open ? light : null" />
-    <UiTopBar :back-label="t('member.back')" back-testid="member.back" @back="back">
-      <template v-if="open" #trailing>
-        <UiRoundButton icon="more" :label="t('member.moreLabel')" data-testid="member.more" @click="more" />
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="member.back"
+      @back="back"
+    >
+      <template
+        v-if="open"
+        #trailing
+      >
+        <UiRoundButton
+          icon="more"
+          :label="t('member.moreLabel')"
+          data-testid="member.more"
+          @click="more"
+        />
       </template>
     </UiTopBar>
 
-    <p class="sr-only" role="status" data-testid="member.status">{{ said }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      data-testid="member.status"
+    >
+      {{ said }}
+    </p>
 
     <!-- Nobody there: a dead link, or someone who blocked her. Nothing says why. -->
-    <FriendsNote v-if="missing" heading :title="t('follow.missingTitle')" data-testid="member.missing" />
+    <FriendsNote
+      v-if="missing"
+      heading
+      :title="t('follow.missingTitle')"
+      data-testid="member.missing"
+    />
 
     <!-- Not read yet, and no copy: offline, or it failed. -->
-    <FriendsNote v-else-if="view.error && !view.loaded" heading :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')" data-testid="member.loadError">
-      <UiButton v-if="view.error !== 'offline'" tone="secondary" size="md" data-testid="member.retry" @click="members.load(id)">{{ t('member.retry') }}</UiButton>
+    <FriendsNote
+      v-else-if="view.error && !view.loaded"
+      heading
+      :text="view.error === 'offline' ? t('member.offline') : t('member.loadError')"
+      data-testid="member.loadError"
+    >
+      <UiButton
+        v-if="view.error !== 'offline'"
+        tone="secondary"
+        size="md"
+        data-testid="member.retry"
+        @click="members.load(id)"
+      >
+        {{ t('member.retry') }}
+      </UiButton>
     </FriendsNote>
 
     <!-- The first answer on its way: her place is held, nothing moves when it comes. -->
-    <section v-else-if="!view.loaded" class="relative flex flex-col items-center px-xl pt-sm" aria-busy="true" aria-hidden="true">
+    <section
+      v-else-if="!view.loaded"
+      class="relative flex flex-col items-center px-xl pt-sm"
+      aria-busy="true"
+      aria-hidden="true"
+    >
       <!-- `data-member-avatar-stand-in`: where her avatar flies to while the page is not read yet (plugins/author-transition.client.ts). -->
-      <span class="ring skeleton wave rounded-pill" data-member-avatar-stand-in />
-      <span class="line title-line mt-md w-full"><span class="skeleton wave w-1/3" :style="{ '--wave': 0.05 }" /></span>
+      <span
+        class="ring skeleton wave rounded-pill"
+        data-member-avatar-stand-in
+      />
+      <span class="line title-line mt-md w-full"><span
+        class="skeleton wave w-1/3"
+        :style="{ '--wave': 0.05 }"
+      /></span>
     </section>
 
     <!-- A private account she does not follow. -->
     <template v-else-if="closed && card">
-      <FriendsMemberHero ref="hero" :card="card">
-        <span class="lock mt-md flex items-center justify-center rounded-pill bg-fill text-ink-muted" aria-hidden="true">
-          <UiIcon name="lock" :size="20" />
+      <FriendsMemberHero
+        ref="hero"
+        :card="card"
+      >
+        <span
+          class="lock mt-md flex items-center justify-center rounded-pill bg-fill text-ink-muted"
+          aria-hidden="true"
+        >
+          <UiIcon
+            name="lock"
+            :size="20"
+          />
         </span>
-        <p class="mt-md text-body font-medium" data-testid="member.private">{{ t('member.privateTitle') }}</p>
-        <p class="mt-xs text-body text-ink-muted">{{ t('member.privateText', { name }) }}</p>
+        <p
+          class="mt-md text-body font-medium"
+          data-testid="member.private"
+        >
+          {{ t('member.privateTitle') }}
+        </p>
+        <p class="mt-xs text-body text-ink-muted">
+          {{ t('member.privateText', { name }) }}
+        </p>
       </FriendsMemberHero>
       <div class="relative flex flex-col gap-sm px-screen pt-lg pb-xl">
         <!-- One button for both: Ask to follow and Requested are the same control, so focus stays on it. -->
@@ -337,84 +392,221 @@ function back() {
         >
           {{ requested ? t('member.requested') : t('member.ask') }}
         </UiButton>
-        <p v-if="requested" class="text-center text-footnote text-ink-faint">{{ t('member.requestedHint') }}</p>
-        <p v-if="failed" class="text-center text-footnote text-error" role="alert" data-testid="member.error">{{ t('privacy.error') }}</p>
+        <p
+          v-if="requested"
+          class="text-center text-footnote text-ink-faint"
+        >
+          {{ t('member.requestedHint') }}
+        </p>
+        <p
+          v-if="failed"
+          class="text-center text-footnote text-error"
+          role="alert"
+          data-testid="member.error"
+        >
+          {{ t('privacy.error') }}
+        </p>
       </div>
     </template>
 
     <!-- A profile she may see. -->
     <template v-else-if="open && blocks">
-      <FriendsMemberHero ref="hero" :card="open.member" :since="open.since" :library="library" :links="memberLinks" />
+      <FriendsMemberHero
+        ref="hero"
+        :card="open.member"
+        :since="open.since"
+        :library="library"
+        :links="memberLinks"
+      />
 
       <div class="relative flex flex-col px-screen pt-lg">
-        <div v-if="canFollow" class="flex flex-col gap-sm pb-xl">
-          <UiButton block :offline="!online" :disabled="view.busy" data-testid="member.follow" @click="follow">{{ t('member.follow') }}</UiButton>
-          <p v-if="failed" class="text-center text-footnote text-error" role="alert" data-testid="member.error">{{ t('privacy.error') }}</p>
+        <div
+          v-if="canFollow"
+          class="flex flex-col gap-sm pb-xl"
+        >
+          <UiButton
+            block
+            :offline="!online"
+            :disabled="view.busy"
+            data-testid="member.follow"
+            @click="follow"
+          >
+            {{ t('member.follow') }}
+          </UiButton>
+          <p
+            v-if="failed"
+            class="text-center text-footnote text-error"
+            role="alert"
+            data-testid="member.error"
+          >
+            {{ t('privacy.error') }}
+          </p>
         </div>
 
         <!-- No gaps between the blocks: each carries the space after it, so one that is off takes its space along. -->
         <UiReveal :show="blocks.reading">
-          <section class="flex flex-col gap-md pb-xl" data-testid="member.reading">
-            <h2 class="eyebrow">{{ t('member.reading') }}</h2>
-            <FriendsMemberCovers :books="open.reading.map((r) => r.book)" size="md" testid="member.readingBooks" />
+          <section
+            class="flex flex-col gap-md pb-xl"
+            data-testid="member.reading"
+          >
+            <h2 class="eyebrow">
+              {{ t('member.reading') }}
+            </h2>
+            <FriendsMemberCovers
+              :books="open.reading.map((r) => r.book)"
+              size="md"
+              testid="member.readingBooks"
+            />
           </section>
         </UiReveal>
 
         <UiReveal :show="blocks.want">
-          <section class="flex flex-col gap-md pb-xl" data-testid="member.want">
+          <section
+            class="flex flex-col gap-md pb-xl"
+            data-testid="member.want"
+          >
             <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
-              <h2 class="eyebrow">{{ t('member.want') }}</h2>
-              <UiSeeAll v-if="blocks.wantAll" dialog :aria-label="t('member.seeAllLabel', { count: count(open.counts.want ?? 0), section: t('member.want') })" data-testid="member.wantAll" @click="wantOpen = true">
+              <h2 class="eyebrow">
+                {{ t('member.want') }}
+              </h2>
+              <UiSeeAll
+                v-if="blocks.wantAll"
+                dialog
+                :aria-label="t('member.seeAllLabel', { count: count(open.counts.want ?? 0), section: t('member.want') })"
+                data-testid="member.wantAll"
+                @click="wantOpen = true"
+              >
                 {{ t('member.wantAll', { count: count(open.counts.want ?? 0) }) }}
               </UiSeeAll>
             </div>
-            <FriendsMemberCovers :books="open.want.map((w) => w.book)" size="sm" testid="member.wantBooks" />
+            <FriendsMemberCovers
+              :books="open.want.map((w) => w.book)"
+              size="sm"
+              testid="member.wantBooks"
+            />
           </section>
         </UiReveal>
 
         <!-- Potential buddy reads: worked out here from her Library and what this profile shows; nothing of its own is asked of the database (docs/parity.md). -->
-        <FriendsBuddySuggestions :profile="open" :want="view.want" :record="record" :name="name" />
+        <FriendsBuddySuggestions
+          :profile="open"
+          :want="view.want"
+          :record="record"
+          :name="name"
+        />
 
-        <div v-if="recordFailed" class="flex flex-col items-center gap-sm pb-xl text-center" data-testid="member.recordError">
-          <p class="text-subhead text-ink-muted">{{ view.recordError === 'offline' ? t('member.offline') : t('member.loadError') }}</p>
-          <UiButton v-if="view.recordError !== 'offline'" tone="secondary" size="md" data-testid="member.recordRetry" @click="members.load(id)">{{ t('member.retry') }}</UiButton>
+        <div
+          v-if="recordFailed"
+          class="flex flex-col items-center gap-sm pb-xl text-center"
+          data-testid="member.recordError"
+        >
+          <p class="text-subhead text-ink-muted">
+            {{ view.recordError === 'offline' ? t('member.offline') : t('member.loadError') }}
+          </p>
+          <UiButton
+            v-if="view.recordError !== 'offline'"
+            tone="secondary"
+            size="md"
+            data-testid="member.recordRetry"
+            @click="members.load(id)"
+          >
+            {{ t('member.retry') }}
+          </UiButton>
         </div>
 
         <!-- Her figures are off: the section has no grid to stand under, and stands where they would have been. -->
-        <UiReveal v-if="!blocks.figures" :show="bothReadShown">
-          <FriendsBothRead class="pb-xl" :items="bothRead" :name="name" :member="card" :pending="bothReadPending" reel />
+        <UiReveal
+          v-if="!blocks.figures"
+          :show="bothReadShown"
+        >
+          <FriendsBothRead
+            class="pb-xl"
+            :items="bothRead"
+            :name="name"
+            :member="card"
+            :pending="bothReadPending"
+            reel
+          />
         </UiReveal>
 
         <UiReveal :show="blocks.figures">
-          <div class="flex flex-col pb-xl" :aria-busy="loading || undefined">
+          <div
+            class="flex flex-col pb-xl"
+            :aria-busy="loading || undefined"
+          >
             <div class="flex flex-col gap-md">
-              <ProfileYearPills v-model="year" :years="years" :loading="loading" />
-              <ProfileFigures :figures="loading ? null : figures" @pages-missing="pickPagesMissing" @unrated="pickUnrated" />
+              <ProfileYearPills
+                v-model="year"
+                :years="years"
+                :loading="loading"
+              />
+              <ProfileFigures
+                :figures="loading ? null : figures"
+                @pages-missing="pickPagesMissing"
+                @unrated="pickUnrated"
+              />
             </div>
 
             <!-- Directly under the figures' grid, above the chart: the Books you both read (the same place wherever her figures are off, below). -->
             <UiReveal :show="bothReadShown">
-              <FriendsBothRead class="pt-xl" :items="bothRead" :name="name" :member="card" :pending="bothReadPending" reel />
+              <FriendsBothRead
+                class="pt-xl"
+                :items="bothRead"
+                :name="name"
+                :member="card"
+                :pending="bothReadPending"
+                reel
+              />
             </UiReveal>
 
             <!-- The chart follows her year pills (read-only as here): a column per year under All, her months or weeks otherwise; her Ratings switch decides on the Average. -->
-            <ProfileChart v-model="chart" v-model:year="year" class="pt-xl" :reads="reads" :loading="loading" :ratings="open?.sections.ratings ?? true" @pick="(s) => (sheet = s)" @open-year="(y) => router.push(`/friends/${id}/${y}`)" />
+            <ProfileChart
+              v-model="chart"
+              v-model:year="year"
+              class="pt-xl"
+              :reads="reads"
+              :loading="loading"
+              :ratings="open?.sections.ratings ?? true"
+              @pick="(s) => (sheet = s)"
+              @open-year="(y) => router.push(`/friends/${id}/${y}`)"
+            />
 
             <UiReveal :show="blocks.ratings && (loading || figures.rated > 0)">
-              <ProfileRatings class="pt-xl" :figures="loading ? null : figures" @pick="pickStars" @unrated="pickUnrated" />
+              <ProfileRatings
+                class="pt-xl"
+                :figures="loading ? null : figures"
+                @pick="pickStars"
+                @unrated="pickUnrated"
+              />
             </UiReveal>
             <UiReveal :show="loading || hasRecords">
-              <ProfileRecords class="pt-xl" foreign :figures="loading ? null : figures" />
+              <ProfileRecords
+                class="pt-xl"
+                foreign
+                :figures="loading ? null : figures"
+              />
             </UiReveal>
             <UiReveal :show="loading || figures.authors.length > 0">
-              <ProfileAuthors class="pt-xl" foreign :name="card?.name?.trim() || undefined" :figures="loading ? null : figures" @pick="pickAuthor" />
+              <ProfileAuthors
+                class="pt-xl"
+                foreign
+                :name="card?.name?.trim() || undefined"
+                :figures="loading ? null : figures"
+                @pick="pickAuthor"
+              />
             </UiReveal>
           </div>
         </UiReveal>
 
         <UiReveal :show="blocks.finished">
           <div class="pb-xl">
-            <FriendsMemberFinished :items="open.finished" :name="name" :member-id="open.member.id" :all="blocks.finishedAll" @all="finishedOpen = true" />
+            <FriendsMemberFinished
+              :items="open.finished"
+              :name="name"
+              :member-id="open.member.id"
+              :all="blocks.finishedAll"
+              @all="finishedOpen = true"
+            />
           </div>
         </UiReveal>
 
@@ -424,11 +616,21 @@ function back() {
              all opens her shelf, the full-screen Stack. Only when she has finished something, and nothing when her
              *Finished* switch is off (her profile carries and its pages send no finished Book then). -->
         <UiReveal :show="shelfRows.length > 0">
-          <section aria-labelledby="memberShelfTitle" class="flex flex-col gap-md pb-xl" data-testid="member.shelfSection">
+          <section
+            aria-labelledby="memberShelfTitle"
+            class="flex flex-col gap-md pb-xl"
+            data-testid="member.shelfSection"
+          >
             <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
-              <h2 id="memberShelfTitle" class="eyebrow">
+              <h2
+                id="memberShelfTitle"
+                class="eyebrow"
+              >
                 {{ t('member.shelf') }}
-                <span class="figures ml-xs text-ink-faint" data-testid="member.shelfCount">{{ count(shelfTotal) }}</span>
+                <span
+                  class="figures ml-xs text-ink-faint"
+                  data-testid="member.shelfCount"
+                >{{ count(shelfTotal) }}</span>
               </h2>
               <UiSeeAll
                 v-if="shelfRows.length"
@@ -439,13 +641,22 @@ function back() {
                 {{ t('shelf.card.all') }}
               </UiSeeAll>
             </div>
-            <ShelfRowCard v-if="shelfLibrary" :limit="SHELF_ROW_LIMIT" :library="shelfLibrary" :label="t('shelf.card.rowLabel')" data-testid="member.shelfRow" />
+            <ShelfRowCard
+              v-if="shelfLibrary"
+              :limit="SHELF_ROW_LIMIT"
+              :library="shelfLibrary"
+              :label="t('shelf.card.rowLabel')"
+              data-testid="member.shelfRow"
+            />
           </section>
         </UiReveal>
 
         <UiReveal :show="blocks.yearCards">
           <div class="pb-xl">
-            <ProfileYearCards :years="loading ? null : yearFigures" :base="`/friends/${id}`" />
+            <ProfileYearCards
+              :years="loading ? null : yearFigures"
+              :base="`/friends/${id}`"
+            />
           </div>
         </UiReveal>
       </div>
@@ -459,9 +670,27 @@ function back() {
       :follower="open.followsYou"
       @changed="changed"
     />
-    <FriendsMemberWantSheet v-model:open="wantOpen" :title="t('member.want')" :items="wantAll" />
-    <FriendsMemberFinishedSheet v-if="open" v-model:open="finishedOpen" :title="t('member.finished')" :items="open.finished" :name="name" :member-id="open.member.id" />
-    <ProfileReadsSheet v-model:open="sheetOpen" foreign :restore="restore" :title="sheetTitle" :reads="sheetReads" :with-year="sheetWithYear" />
+    <FriendsMemberWantSheet
+      v-model:open="wantOpen"
+      :title="t('member.want')"
+      :items="wantAll"
+    />
+    <FriendsMemberFinishedSheet
+      v-if="open"
+      v-model:open="finishedOpen"
+      :title="t('member.finished')"
+      :items="open.finished"
+      :name="name"
+      :member-id="open.member.id"
+    />
+    <ProfileReadsSheet
+      v-model:open="sheetOpen"
+      foreign
+      :restore="restore"
+      :title="sheetTitle"
+      :reads="sheetReads"
+      :with-year="sheetWithYear"
+    />
   </div>
 </template>
 

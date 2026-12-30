@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createPinia, setActivePinia } from 'pinia'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import type { LibraryEntry, ReadingSession } from '~/data/library'
 
 /**
@@ -47,7 +48,7 @@ function codeOf(script: string): string {
 /** What the script declares itself: consts, lets, functions, imports' named bindings and macros' models. */
 function declaredIn(script: string): Set<string> {
   const names = new Set<string>()
-  for (const match of script.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) names.add(match[1]!)
+  for (const match of script.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) names.add(need(match[1]))
   for (const match of script.matchAll(/\bimport\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"]/g)) {
     for (const part of (match[1] ?? '').replace(/[{}]/g, ',').split(',')) {
       const name = part.trim().split(/\s+as\s+/).pop()?.replace(/^\*\s*/, '')
@@ -76,8 +77,8 @@ describe('a sheet and its "Contains spoilers" flag', () => {
   it('binds the switch to the flag its store keeps', () => {
     const edit = sheet('components/book/EditSessionSheet.vue')
     const finish = sheet('components/book/FinishSheet.vue')
-    expect(edit).toContain('<BookSpoilerSwitch v-model="history.draft.reviewSpoilers"')
-    expect(finish).toContain('<BookSpoilerSwitch v-model="reading.reviewSpoilers"')
+    expect(squash(edit)).toContain(squash('<BookSpoilerSwitch v-model="history.draft.reviewSpoilers"'))
+    expect(squash(finish)).toContain(squash('<BookSpoilerSwitch v-model="reading.reviewSpoilers"'))
     // The switch itself is the one place that still names the model it is given.
     expect(sheet('components/book/SpoilerSwitch.vue')).toContain("const spoilers = defineModel<boolean>({ required: true })")
     expect(sheets.length).toBeGreaterThan(0)
@@ -101,7 +102,7 @@ const read = (over: Partial<ReadingSession> = {}): ReadingSession =>
 vi.mock('~/stores/book', () => ({ useBookStore: () => reactive({}) }))
 vi.mock('~/stores/collections', () => ({ useCollectionsStore: () => reactive({}) }))
 vi.mock('~/stores/library', () => ({
-  useLibraryStore: () => reactive({ readInYear: null, library: () => null, entryById: () => null, entryChanged: () => {} }),
+  useLibraryStore: () => reactive({ readInYear: null, library: () => null, entryById: () => null, entryChanged: () => undefined }),
 }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada' } }) }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => reactive({ holds: () => false }) }))
@@ -145,3 +146,8 @@ describe('the edit-read sheet, opened', () => {
     expect(history.draft.reviewSpoilers).toBe(false)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

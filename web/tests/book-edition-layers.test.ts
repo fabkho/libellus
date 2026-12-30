@@ -3,13 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Edition change inside the Book layer stack (L1 nested): the sheet host passes
- * its own-above predicate (`useModalDepth > ownDepth`), never `useModalShown()`,
- * so the change waits only for child layers/reader/comics/confirm above it and
- * not for Book/Search/parent layers; the wait is bounded only on cover decode
- * and cancelled by `finish()` on route leave/unmount (no rAF loop/deadlock).
- * Reader's modal layer is registered (mounted closed, opened after mount) so
- * `useModalDepth` actually counts it while open and releases it on unmount.
+ * Edition change inside the Book layer stack (L1 nested): the sheet host passes its own-above predicate (`useModalDepth > ownDepth`), never `useModalShown()`, so the change waits only for child layers/reader/comics/confirm above it and not for Book/Search/parent layers; the wait is bounded only on cover decode and cancelled by `finish()` on route leave/unmount (no rAF loop/deadlock).
+ * Reader's modal layer is registered (mounted closed, opened after mount) so `useModalDepth` actually counts it while open and releases it on unmount.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')

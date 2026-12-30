@@ -1,13 +1,6 @@
 <script setup lang="ts">
-// One series she has started, as Home's "Next in your series" and its sheet list
-// it: the next work open in it — its cover, its title, where it stands in the
-// series ("Book 3 of 10 · Discworld") — and her status of it, or "+ Want to read"
-// (AuthorWorkRow, which opens the Book's page and adds from the row). The key of
-// the list is the series and its next work, so a series whose next work changed
-// (she finished the one it offered) is a row leaving and a row arriving. The "..."
-// after it opens the series' small menu (Mute series; HomeNextMenu, hosted by the
-// section): a button of its own, 44 pt, never a swipe, which the sheet's swipe-down
-// and iOS's Back-swipe would fight.
+// One series she has started, as Home's "Next in your series" and its sheet list it: the next work open in it — cover, title, place ("Book 3 of 10 · Discworld") — with her status or "+ Want to read" (AuthorWorkRow opens the Book's page and adds from the row).
+// The key is the series and its next work, so a series whose next work changed (she finished the one offered) is a row leaving and arriving. The "..." after it opens the series' small menu (Mute series; HomeNextMenu, hosted by the section): a 44 pt button of its own, never a swipe, which the sheet's swipe-down and iOS Back-swipe would fight.
 import type { StartedSeries } from '~/data/enrich'
 
 const props = defineProps<{ item: StartedSeries; testid: string; eager?: boolean }>()
@@ -28,7 +21,14 @@ const seriesLineOf = computed(() => {
 </script>
 
 <template>
-  <AuthorWorkRow :work="item.next" :place="place" :series="seriesLineOf" :testid="testid" :year="false" :eager="eager">
+  <AuthorWorkRow
+    :work="item.next"
+    :place="place"
+    :series="seriesLineOf"
+    :testid="testid"
+    :year="false"
+    :eager="eager"
+  >
     <template #trailing>
       <button
         type="button"
@@ -38,7 +38,10 @@ const seriesLineOf = computed(() => {
         :data-testid="`${testid}Menu`"
         @click="emit('more', item)"
       >
-        <UiIcon name="more" :size="20" />
+        <UiIcon
+          name="more"
+          :size="20"
+        />
       </button>
     </template>
   </AuthorWorkRow>

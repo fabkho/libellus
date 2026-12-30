@@ -1,32 +1,7 @@
 <script setup lang="ts">
-// Regal's row (the layer's RegalBooksRow, #23): the Stack turned on its side,
-// one horizontal row of Spines for a card (the Profile's Your shelf, a year in
-// review). Like `ShelfStage`, only ever loaded through `LazyShelfRow`, so it
-// and Regal stay in the `regal` chunk (regal.config.ts) that only the shelf's
-// screens fetch; it brings Regal's fonts with it. `library`: a member's own
-// shelf, handed to Regal as a document (nothing fetched); none: the owner's
-// published file.
-//
-// The row scrolls sideways under the finger and lets the page scroll up and
-// down. A Book tapped on the two opted-in rows (Profile's own shelf and a friend's profile,
-// `bookSheet` prop; data/memberShelf.ts) goes through R2's selection delegate to the
-// owner-gated Book detail sheet, holding the mesh until it closes; other rows, non-owners and
-// inaccessible items keep Regal's own breakout: it comes to the middle of the whole screen,
-// its details in Regal's sheet (a phone) or card (wider), over the header and
-// the tab bar (`--regal-row-z-index` below), and lands back in the row on
-// BookSheet's Done, Escape, a tap beside it, a drag of the sheet's grabber or
-// the system's Back, which Regal answers with a history entry of its own
-// (useBackDismiss keeps the router out of it). Regal's round Back is off
-// (`:back-button="false"`): Done is the one way the sheet shows. It fills the
-// box it is put in (a positioned one). Without WebGL/with a renderer error the
-// opted-in rows show a labelled 2D list of the same authorized Books instead.
-//
-// It wears the app's theme, light or dark, as the card it stands in does:
-// `regal-themed` maps Regal's `--regal-*` tokens onto D's, and `theme="auto"`
-// follows the nearest `data-theme` (the app's), also for the parts Regal moves
-// to <body> when a Book breaks out. The details' meta line and actions are
-// D's own (BookSheet, through Regal's `#detail` slot): a quieter cousin of the
-// app's sheets, where the shelf page's Stack (ShelfStage) uses D's pills.
+// Regal's row (the layer's RegalBooksRow, #23): the Stack on its side, one horizontal row of Spines for a card (Profile's Your shelf, a year in review). Only loaded through `LazyShelfRow`, so it and Regal stay in the `regal` chunk (regal.config.ts) and bring Regal's fonts. `library`: a member's own shelf handed as a document (nothing fetched); none: the owner's published file.
+// Scrolls sideways while the page scrolls up/down. On opted-in rows (`bookSheet` prop; Profile's own shelf and a friend's profile, data/memberShelf.ts) a tapped Book goes through R2's selection delegate to the owner-gated Book detail sheet, holding the mesh until closed; other rows, non-owners and inaccessible items keep Regal's breakout (middle of screen, Regal's sheet/card over header and tab bar, `--regal-row-z-index`), landing back on BookSheet's Done, Escape, backdrop tap, grabber drag or system Back (Regal answers with its own history entry; useBackDismiss keeps the router out). Regal's round Back is off (`:back-button="false"`); Done is the only way. Fills its positioned box; without WebGL or on renderer error, opted-in rows show a labelled 2D list of the same authorized Books.
+// Wears the app theme (`regal-themed` maps `--regal-*` onto D's, `theme="auto"` follows nearest `data-theme`, also for body-moved parts); details' meta and actions are D's own (BookSheet through Regal's `#detail` slot), a quieter cousin of app sheets, where ShelfStage's Stack uses D's pills.
 import '#build/nuxt-fonts-global.css'
 import '~/assets/css/regal-themed.css'
 import { Timer } from 'three'
@@ -101,22 +76,70 @@ function fallbackAuthors(book: { author: string | null; additionalAuthors?: read
 </script>
 
 <template>
-  <RegalBooksRow class="shelf-row regal-themed" theme="auto" inspect="viewport" :year="props.year ?? null" :limit="props.limit ?? null" :label="props.label ?? ''" :library="props.library ?? null" :back-button="false" rotate="turntable" :selection="selection">
+  <RegalBooksRow
+    class="shelf-row regal-themed"
+    theme="auto"
+    inspect="viewport"
+    :year="props.year ?? null"
+    :limit="props.limit ?? null"
+    :label="props.label ?? ''"
+    :library="props.library ?? null"
+    :back-button="false"
+    rotate="turntable"
+    :selection="selection"
+  >
     <!-- The whole details, BetterReads' own (BookSheet): Regal keeps the container, its fade and the Book's gestures. -->
     <template #detail="{ book, close, flip, face, sheet }">
-      <ShelfBookSheet :book="book" :face="face" :sheet="sheet" @close="close" @flip="flip" />
+      <ShelfBookSheet
+        :book="book"
+        :face="face"
+        :sheet="sheet"
+        @close="close"
+        @flip="flip"
+      />
     </template>
     <!-- R2's labelled 2D fallback, only for the rows that opted into the owner-gated Book sheet; other rows keep Regal's default status. -->
-    <template v-if="props.bookSheet" #fallback="{ books, reason }">
-      <div class="flex h-full min-h-0 items-stretch gap-sm overflow-x-auto px-md py-md" role="list" :aria-label="props.label || undefined" :data-reason="reason" data-testid="shelfRow.fallback">
-        <div v-for="fallbackBook in books" :key="fallbackBook.id" role="listitem" class="shrink-0">
-          <BookLink v-if="fallbackHref(fallbackBook.id)" :to="fallbackHref(fallbackBook.id)!" :origin="props.bookSheet.origin" :flight="false" class="block rounded-md bg-surface px-md py-sm text-ink" data-testid="shelfRow.fallbackBook">
+    <template
+      v-if="props.bookSheet"
+      #fallback="{ books, reason }"
+    >
+      <div
+        class="flex h-full min-h-0 items-stretch gap-sm overflow-x-auto px-md py-md"
+        role="list"
+        :aria-label="props.label || undefined"
+        :data-reason="reason"
+        data-testid="shelfRow.fallback"
+      >
+        <div
+          v-for="fallbackBook in books"
+          :key="fallbackBook.id"
+          role="listitem"
+          class="shrink-0"
+        >
+          <BookLink
+            v-if="fallbackHref(fallbackBook.id)"
+            :to="fallbackHref(fallbackBook.id)!"
+            :origin="props.bookSheet.origin"
+            :flight="false"
+            class="block rounded-md bg-surface px-md py-sm text-ink"
+            data-testid="shelfRow.fallbackBook"
+          >
             <span class="book-title block">{{ fallbackBook.title }}</span>
-            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+            <span
+              v-if="fallbackAuthors(fallbackBook)"
+              class="block text-footnote text-ink-muted"
+            >{{ fallbackAuthors(fallbackBook) }}</span>
           </BookLink>
-          <span v-else class="block rounded-md px-md py-sm" data-testid="shelfRow.fallbackInaccessible">
+          <span
+            v-else
+            class="block rounded-md px-md py-sm"
+            data-testid="shelfRow.fallbackInaccessible"
+          >
             <span class="book-title block">{{ fallbackBook.title }}</span>
-            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+            <span
+              v-if="fallbackAuthors(fallbackBook)"
+              class="block text-footnote text-ink-muted"
+            >{{ fallbackAuthors(fallbackBook) }}</span>
           </span>
         </div>
       </div>

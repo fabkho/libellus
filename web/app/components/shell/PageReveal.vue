@@ -1,26 +1,7 @@
 <script setup lang="ts">
-// The first-load page entrance (docs/MOTION.md, Page entrance): on a fresh
-// document load the first signed-in page enters once, quietly, as one timeline.
-// Every unit the page stages — explicit `data-page-reveal-item` markers where a
-// screen has its own parts (Home's header pieces, stats, cards, covers, tally,
-// sections), the page's top-level blocks elsewhere — fades in and rises the last
-// `xs` over `standard` on the `standard` curve, 60 ms (two fifths of `quick`)
-// apart, capped at ten steps (600 ms of delay; under 900 ms in all).
-//
-// The page component is the slot, together with `ShellHeader` (which marks its
-// own parts): one wrapper (`display: contents`, so it lays nothing out) carries
-// `data-moving` while any part is still animating, so the flows that wait for
-// nothing moving (`untilStill`) and an accessibility scan never read the page
-// half way. Parts that arrive after the first content (Home's next-tick lists,
-// the lazy gallery, the reading stats and tally's goal from their RPC, the
-// social sections) are observed and join the same entrance: while an animation
-// runs they take the next step of its timeline, and after it has landed a new
-// batch starts its own short stagger from zero, with the same curve and travel.
-// A fixed/immersive root (a thread, the shelf) is left untouched. The observer
-// stops at the member's first interaction (then the page is hers, and the
-// widgets' own arrivals take over) and everything stops on a route change or
-// unmount; it is never re-run on a tab switch, a push, Back or a kept-alive
-// page, and Reduce Motion skips it entirely.
+// The first-load page entrance (docs/MOTION.md, Page entrance): on a fresh document load the first signed-in page enters once as one timeline; units (data-page-reveal-item markers or the page's top-level blocks) fade in and rise last `xs` over `standard`, 60 ms apart, capped at ten steps.
+// A `display: contents` wrapper (with ShellHeader's own markers) carries `data-moving` while any part animates, so waiters (`untilStill`) and accessibility scans never see it half-way. Late parts (next-tick lists, lazy gallery, reading stats, social sections) join the timeline; a fixed/immersive root is untouched.
+// The observer stops at the member's first interaction; everything stops on route change or unmount, never reruns on tab switch, push, Back or kept-alive, and Reduce Motion skips it entirely.
 import { durationToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { PAGE_REVEAL_MAX_STEPS, pageRevealActive, revealStep, takePageReveal } from '~/utils/pageReveal'
 
@@ -53,10 +34,9 @@ const revealed = new WeakSet<HTMLElement>()
 const covered = new WeakSet<HTMLElement>()
 
 function isRevealable(el: HTMLElement): boolean {
-  // Known overlays, portals and skip zones: an ambient light, a screen-reader-only
-  // line, an already arriving widget, a dialog, an aria-hidden layer or the page's
-  // own fixed top bar. An open UiReveal wrapper is a normal block; a marked unit
-  // inside one is the unit.
+  // Known overlays, portals and skip zones: an ambient light, a screen-reader-only line, an already arriving widget, a
+  // dialog, an aria-hidden layer or the page's own fixed top bar. An open UiReveal wrapper is a normal block; a marked
+  // unit inside one is the unit.
   if (el.matches('.ambient, .sr-only, .arrive, [data-top-bar], [role="dialog"], [aria-hidden="true"]')) return false
   if (el.hasAttribute('data-moving')) return false
   if (el.querySelector('[data-top-bar]')) return false
@@ -95,7 +75,8 @@ function blockEligible(el: HTMLElement): boolean {
 function fallbackBlocks(roots: HTMLElement[]): HTMLElement[] {
   if (!roots.length) return []
   if (roots.length === 1) {
-    const root = roots[0]!
+    const root = roots[0]
+    if (!root) return []
     if (root.matches(ITEM)) return []
     const children = Array.from(root.children).filter((node): node is HTMLElement => node instanceof HTMLElement)
     if (children.length) return children.filter(blockEligible)
@@ -198,9 +179,8 @@ function tag(items: HTMLElement[]) {
     el.setAttribute(BLOCK, '')
     el.addEventListener('animationend', onAnimationEnd)
     coverDescendants(el)
-    // A safety net: an animation that truly never starts or ends (a hidden tab,
-    // a cut marker) still lands after its own time; only the cleanup timer, not
-    // a motion value. The grace is generous so a slow frame never fires it
+    // A safety net: an animation that truly never starts or ends (a hidden tab, a cut marker) still lands after its
+    // own time; only the cleanup timer, not a motion value. The grace is generous so a slow frame never fires it
     // before animationend (every animation is fill both and will end).
     timers.set(el, setTimeout(() => land(el), delay + durationMs + SAFETY_GRACE_MS))
   }
@@ -213,7 +193,8 @@ function scan() {
   const hostEl = host.value
   const roots = pageRoots(hostEl)
   // A fixed/immersive page root is left alone altogether (the thread, the shelf).
-  if (roots.length === 1 && isFixedRoot(roots[0]!)) {
+  const first = roots[0]
+  if (roots.length === 1 && first && isFixedRoot(first)) {
     close()
     return
   }
@@ -290,7 +271,11 @@ onBeforeUnmount(() => close())
 </script>
 
 <template>
-  <div ref="host" class="page-reveal" data-page-reveal>
+  <div
+    ref="host"
+    class="page-reveal"
+    data-page-reveal
+  >
     <slot />
   </div>
 </template>

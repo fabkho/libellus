@@ -3,13 +3,14 @@ import { computed, nextTick, reactive, readonly, ref, toRaw, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEVICE_FEED_KEY, FEED_PAGE, readFeed, saveFeed, type FeedEntry } from '@/data/feed'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
- * The feed store's refresh, load more and dropMember (social v1, gate 2). It had no test of its own, and a
- * local `following` set that shadowed the store's `following` ref made every refresh with entries on screen
- * throw (`following.value = null` on a Set variable) while the suite and the friends flow stayed green. The
- * store runs here as in Nuxt, with the auto-imports it uses stood in for: a fake backend answering `feed` and
- * `my_people`, a signed-in member, a device storage and a switch for the connection. The real social store
- * answers People.
+ * The feed store's refresh, load more and dropMember (social v1, gate 2). It had no test; a local
+ * `following` set shadowed the store's ref and made every refresh with entries on screen throw
+ * (`following.value = null` on a Set) while suite and friends flow stayed green. Runs like Nuxt with
+ * auto-imports stood in: fake backend for `feed`/`my_people`, signed-in member, device storage and
+ * connection switch. The real social store answers People.
  */
 
 const online = ref(true)
@@ -142,7 +143,7 @@ describe('refresh with a full first page and entries below it', () => {
     // The device's copy is the fresh first page alone, the member's own, taken just now.
     const saved = readFeed(device, 'ada', new Date())
     expect(ids(saved ?? [])).toEqual(ids(fullPage()))
-    expect(JSON.parse(device.items.get(DEVICE_FEED_KEY)!).data.memberId).toBe('ada')
+    expect(JSON.parse(must(device.items.get(DEVICE_FEED_KEY))).data.memberId).toBe('ada')
   })
 
   it('does not throw when nothing was on screen before (no People read, nothing to keep)', async () => {
@@ -213,14 +214,14 @@ describe('refresh offline', () => {
 describe('dropMember', () => {
   it("removes her entries and saves the copy again without them, with the time it was taken", async () => {
     const feed = await store(older())
-    const savedAt = JSON.parse(device.items.get(DEVICE_FEED_KEY)!).data.savedAt as string
+    const savedAt = JSON.parse(must(device.items.get(DEVICE_FEED_KEY))).data.savedAt as string
     device.writes.length = 0
 
     feed.dropMember('cleo')
 
     expect(ids(feed.entries)).toEqual(['old-ben-1', 'old-ben-2'])
     expect(device.writes).toEqual([DEVICE_FEED_KEY])
-    const copy = JSON.parse(device.items.get(DEVICE_FEED_KEY)!).data
+    const copy = JSON.parse(must(device.items.get(DEVICE_FEED_KEY))).data
     expect(ids(copy.entries)).toEqual(['old-ben-1', 'old-ben-2'])
     expect(copy.savedAt).toBe(savedAt)
   })
@@ -260,7 +261,7 @@ describe('the empty state is decided before the first frame', () => {
 
     expect(feed.emptyState).toBe('nobody')
     expect(feed.emptyUnknown).toBe(false)
-    expect(JSON.parse(device.items.get('libellus.feedFollowing')!)).toEqual({ memberId: 'ada', following: 0 })
+    expect(JSON.parse(must(device.items.get('libellus.feedFollowing')))).toEqual({ memberId: 'ada', following: 0 })
   })
 
   it("starts with what it knew of an empty feed: 'nobody' at once, never 'quiet' for a moment, and it stays while it asks again", async () => {
@@ -281,7 +282,7 @@ describe('the empty state is decided before the first frame', () => {
     const feed = await store()
     await feed.refresh()
     expect(feed.emptyState).toBe('quiet')
-    expect(JSON.parse(device.items.get('libellus.feedFollowing')!).following).toBe(1)
+    expect(JSON.parse(must(device.items.get('libellus.feedFollowing'))).following).toBe(1)
 
     feedAnswer = [json(entry('e1', 'ben', 5))]
     await feed.refresh()

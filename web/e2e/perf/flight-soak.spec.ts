@@ -1,30 +1,13 @@
 /**
- * Does the cover's flight get worse the more often it flies? (The owner's report: after ten to
- * fifteen round-trips from Home into a Book and back, every transition is glitchy for a while,
- * then recovers.) A measurement, not a check: it runs only by hand, in Chromium (the DevTools
- * protocol slows the CPU and reads the heap), and asserts only that nothing the flight puts up is
- * left behind.
+ * Does the cover's flight get worse the more often it flies? (The owner's report: after ten to fifteen round-trips from Home into a Book and back, every transition is glitchy for a while, then recovers.) A measurement, not a check: it runs only by hand, in Chromium (the DevTools protocol slows the CPU and reads the heap), and asserts only that nothing the flight puts up is left behind.
  *
  *   LIBELLUS_E2E_PERF=1 pnpm exec playwright test e2e/perf --repeat-each 5
  *
- * Environment: FLIGHT_ROUNDS (30), FLIGHT_CPU (4: the CPU slowdown), FLIGHT_FROM (home|library),
- * FLIGHT_FINISHED (40: Finished Books besides 3 read and 8 wanted), FLIGHT_BROWSER (chromium|webkit),
- * FLIGHT_NET (local|slow), FLIGHT_OUT (a directory: each run's rounds as JSON, for docs/MOTION.md's tables),
- * FLIGHT_DEBUG (prints the requests still on their way at each Back and every one that failed).
+ * Environment: FLIGHT_ROUNDS (30), FLIGHT_CPU (4: the CPU slowdown), FLIGHT_FROM (home|library), FLIGHT_FINISHED (40: Finished Books besides 3 read and 8 wanted), FLIGHT_BROWSER (chromium|webkit), FLIGHT_NET (local|slow), FLIGHT_OUT (a directory: each run's rounds as JSON, for docs/MOTION.md's tables), FLIGHT_DEBUG (prints the requests still on their way at each Back and every one that failed).
  *
- * Every round taps a cover on the page (the next one each round, as a member browses), waits for
- * the Book page to be still, taps its Back and waits for the list to be still. Per flight (push
- * and pop) it records, from the page's own frames (requestAnimationFrame):
- * - `start`: tap to the flight's first frame (the new page drawn and measured: the work the flight
- *   waits for, Android's "be lazy" lead),
- * - `fly`: the flight's first frame to its landing (`data-moving` gone from the flight layer),
- * - `dropped`: frames missed while it flew (a gap of more than 1.5 frames counts the frames it ate),
- * - `hero`: (push) tap to the Book page's hero drawn with its Book (until then the cover waits on a stand-in),
- * - `loaf`: long animation frames (over 50 ms) from the tap to the hand-off, their count and sum.
- * After each round, with the page at rest and the garbage collected: what the flight put up and
- * left (`.flight-cover`, `.flight-held`, `[data-flight-hidden]`, `data-moving`), the document's
- * animations, the covers and elements in the document, and the DevTools counters (all DOM nodes,
- * detached ones included; event listeners; the JS heap).
+ * Every round taps a cover on the page (the next one each round, as a member browses), waits for the Book page to be still, taps its Back and waits for the list to be still. Per flight (push and pop) it records, from the page's own frames (requestAnimationFrame):
+ * - `start`: tap to the flight's first frame (the new page drawn and measured: the work the flight waits for, Android's "be lazy" lead); `fly`: the flight's first frame to its landing (`data-moving` gone from the flight layer); `dropped`: frames missed while it flew (a gap of more than 1.5 frames counts the frames it ate); `hero`: (push) tap to the Book page's hero drawn with its Book (until then the cover waits on a stand-in); `loaf`: long animation frames (over 50 ms) from the tap to the hand-off, their count and sum.
+ * After each round, with the page at rest and the garbage collected: what the flight put up and left (`.flight-cover`, `.flight-held`, `[data-flight-hidden]`, `data-moving`), the document's animations, the covers and elements in the document, and the DevTools counters (all DOM nodes, detached ones included; event listeners; the JS heap).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -162,7 +145,7 @@ async function flightOf(page: Page): Promise<Flight> {
     let worst = 0
     const frames = perf.frames.filter((t) => t >= startAt && t <= landAt)
     for (let i = 1; i < frames.length; i++) {
-      const gap = frames[i]! - frames[i - 1]!
+      const gap = (frames[i] ?? 0) - (frames[i - 1] ?? 0)
       worst = Math.max(worst, gap)
       if (gap > FRAME * 1.5) dropped += Math.round(gap / FRAME) - 1
     }
@@ -200,7 +183,8 @@ async function stateOf(page: Page, cdp: CDPSession | null): Promise<State> {
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = sorted.length >> 1
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+  if (sorted.length % 2) return sorted[middle] ?? 0
+  return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
 }
 /** Least-squares slope per round. */
 const slope = (values: number[]) => {
@@ -290,7 +274,8 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
     const seen = new Set<string>()
     for (const cover of document.querySelectorAll('[data-flight="page"] a[href^="/book/"] [data-cover]')) {
       const box = cover.getBoundingClientRect()
-      if (box.top >= 60 && box.bottom <= innerHeight - 100 && box.width > 0) seen.add(cover.closest('a')!.getAttribute('href')!)
+      const link = cover.closest('a')?.getAttribute('href')
+      if (box.top >= 60 && box.bottom <= innerHeight - 100 && box.width > 0 && link) seen.add(link)
     }
     return [...seen]
   })
@@ -320,14 +305,15 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
     if (!finished && request.method() !== 'HEAD') traffic.failed++
     if (!finished && process.env.FLIGHT_DEBUG) console.log(`failed after ${Date.now() - (open.get(request) ?? Date.now())}ms: ${request.failure()?.errorText} ${request.method()} ${request.url().slice(0, 120)}`)
     open.delete(request)
-    if (finished) void request.sizes().then((sizes) => (traffic.bytes += sizes.responseBodySize), () => {})
+    if (finished) void request.sizes().then((sizes) => (traffic.bytes += sizes.responseBodySize), () => undefined)
   }
   page.on('requestfinished', (request) => settle(request, true))
   page.on('requestfailed', (request) => settle(request, false))
   const rounds: Round[] = []
   const baseline = await stateOf(page, cdp)
   for (let round = 1; round <= ROUNDS; round++) {
-    const href = hrefs[(round - 1) % hrefs.length]!
+    const href = hrefs[(round - 1) % hrefs.length]
+    if (!href) throw new Error('no cover to open')
     Object.assign(traffic, { requests: 0, failed: 0, bytes: 0 })
     const roundAt = await page.evaluate(() => performance.now())
     const inFlightAtPush = traffic.inFlight

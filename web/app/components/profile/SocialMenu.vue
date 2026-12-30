@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// A member's profile links (WP-22; the Profile's hero and another member's, components/profile/Hero.vue,
-// components/friends/MemberHero.vue), behind one quiet chip, "Socials", under the library line: a tap opens a
-// sheet that lists them, one row per platform (its name, her handle, an external-link mark). Nothing else of them
-// shows on the page. Each row is a link that leaves the app: the address is never the stored text
-// (utils/socialLinks.ts builds it from a fixed template per platform; a row that is not a canonical handle gets
-// no row), `target="_blank"` with `rel="noopener noreferrer nofollow ugc"` (no referrer, no opener), and the
-// accessible name "{platform}: {handle}. Opens {platform} in a new tab". No links, no chip.
-// `testid` names the chip (`<testid>`); the sheet is `<testid>Sheet` and each row `<testid>Sheet.<platform>`.
+// A member's profile links (WP-22) behind one "Socials" chip under the library line; tapping opens a sheet of
+// platform rows. Addresses come from utils/socialLinks.ts templates (never stored text), `target="_blank"` with
+// `rel="noopener noreferrer nofollow ugc"`; no canonical handles, no chip. Test ids `<testid>`, `<testid>Sheet.<platform>`.
 import type { ProfileLink } from '~/data/profileLinks'
 import { SOCIAL_LINK_REL, socialLinkLabel, socialLinkUrl, socialPlatform } from '~/utils/socialLinks'
 
@@ -33,7 +28,10 @@ function show(event: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="rows.length" class="flex justify-center">
+  <div
+    v-if="rows.length"
+    class="flex justify-center"
+  >
     <button
       type="button"
       class="chip flex min-h-(--size-touch) items-center"
@@ -42,11 +40,21 @@ function show(event: MouseEvent) {
       :data-testid="testid"
       @click="show"
     >
-      <span class="flex items-center gap-xs rounded-pill bg-fill px-md py-xs text-footnote text-ink-muted edge-faint" aria-hidden="true">
-        {{ t('socialLinks.menu') }}<UiIcon name="down" :size="12" />
+      <span
+        class="flex items-center gap-xs rounded-pill bg-fill px-md py-xs text-footnote text-ink-muted edge-faint"
+        aria-hidden="true"
+      >
+        {{ t('socialLinks.menu') }}<UiIcon
+          name="down"
+          :size="12"
+        />
       </span>
     </button>
-    <UiSheet v-model:open="open" :title="t('socialLinks.menu')" :testid="`${testid}Sheet`">
+    <UiSheet
+      v-model:open="open"
+      :title="t('socialLinks.menu')"
+      :testid="`${testid}Sheet`"
+    >
       <div class="pt-xs pb-lg">
         <UiRowGroup :aria-label="t('socialLinks.listLabel')">
           <!-- A space after the platform's name: the row draws its name and her handle side by side with no text
@@ -64,7 +72,13 @@ function show(event: MouseEvent) {
             :aria-label="row.label"
             :data-testid="`${testid}Sheet.${row.platform}`"
           >
-            <template #trailing><UiIcon name="external" :size="15" class="text-ink-faint" /></template>
+            <template #trailing>
+              <UiIcon
+                name="external"
+                :size="15"
+                class="text-ink-faint"
+              />
+            </template>
           </UiRow>
         </UiRowGroup>
       </div>

@@ -1,18 +1,7 @@
 <script setup lang="ts">
-// The actions of a friend's Book in a row (social v2a, contract §3; the owner's choice of the three layouts he was
-// shown, "B · icon column on the right"): a narrow column at the row's right edge, centred on the cover, with
-// *Want to read* on top and the heart under it (its count under that). One component for every row that has them: a
-// member's Recently finished row and its sheet, the feed row, Home's card. The text column keeps the rest of the
-// width and nothing wraps. The Readers rows on the Book page take only the heart (`book` left out).
-//  - `cover`   the size of the row's cover (`sm`, `md`, `lg`): the column is as tall as that cover and its icons sit in the middle.
-//              `avatar`: for a row led by an avatar and no cover (the Readers rows): the column is as tall as the avatar
-//              (at least one 44 px box) and the heart sits level with it, on the member's name and state lines.
-//  - `book`    the Book, for Want to read (SocialBook); leave it out for a row that has only the heart.
-//  - `like`    the row, for the heart (FriendsLikes: `sessionId`, `likes`, `liked`), with `name` (the member whose read it
-//              is), `owner` (her id), `title`; leave `like` out for a row with no heart.
-//  - `wantTestid`, `likeTestid`  the test ids of the two controls.
-// Nothing is drawn (the column is gone, the text takes the width) where there is neither control. The error line of a
-// refused like is the row's (FriendsLikeError), in its text column.
+// A friend's Book row actions (social v2a, contract §3; layout B, icon column right): Want to read above
+// the heart/count, centred on cover or avatar; props cover/avatar, book, like, wantTestid/likeTestid.
+// Rows with neither control omit the column; a refused like's error line is the row's (FriendsLikeError).
 import type { SocialBook } from '~/data/socialShapes'
 import { likeable } from '~/utils/likes'
 import { wantState } from '~/utils/wantToRead'
@@ -53,12 +42,34 @@ const reach = computed(
 
 <template>
   <!-- A column as tall as the cover, the pair of icons in the middle, a small gap (4 px) apart; each icon's 44 px box reaches outward from the midpoint between them. -->
-  <div v-if="wants || likes" class="flex w-(--size-target) shrink-0 flex-col items-center justify-center" :class="[height, reach, pair && 'gap-y-xs']" data-testid="rowActions">
-    <div v-if="book" class="flex" :class="pair && '[--hit-up:var(--reach)] [--hit-down:calc(var(--spacing-xs)_/_2)]'">
-      <FriendsWantToReadButton :book="book" :testid="wantTestid" />
+  <div
+    v-if="wants || likes"
+    class="flex w-(--size-target) shrink-0 flex-col items-center justify-center"
+    :class="[height, reach, pair && 'gap-y-xs']"
+    data-testid="rowActions"
+  >
+    <div
+      v-if="book"
+      class="flex"
+      :class="pair && '[--hit-up:var(--reach)] [--hit-down:calc(var(--spacing-xs)_/_2)]'"
+    >
+      <FriendsWantToReadButton
+        :book="book"
+        :testid="wantTestid"
+      />
     </div>
-    <div v-if="like" class="flex" :class="pair && '[--hit-up:calc(var(--spacing-xs)_/_2)] [--hit-down:var(--reach)]'">
-      <FriendsLikes :row="like" :name="name" :owner="owner" :title="title" :testid="likeTestid" />
+    <div
+      v-if="like"
+      class="flex"
+      :class="pair && '[--hit-up:calc(var(--spacing-xs)_/_2)] [--hit-down:var(--reach)]'"
+    >
+      <FriendsLikes
+        :row="like"
+        :name="name"
+        :owner="owner"
+        :title="title"
+        :testid="likeTestid"
+      />
     </div>
   </div>
 </template>

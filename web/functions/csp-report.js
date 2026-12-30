@@ -1,25 +1,8 @@
-// Cloudflare Pages Function (docs/HOSTING.md): the endpoint of issue #142, `/csp-report`. The
-// policy is still `Content-Security-Policy-Report-Only`; browsers send their violations here
-// through the Reporting API (`Reporting-Endpoints` + `report-to`) or the legacy `report-uri`.
-//
-// POST only. It accepts both shapes — `application/csp-report` (`{"csp-report": {...}}`) and
-// `application/reports+json` (`[{"type":"csp-violation","body":{...}}]`) — and also
-// `application/json` (some browsers word the legacy report so) by shape. The body is capped at
-// 16 KiB and read with that cap; a larger one gets a plain 413. Each request counts against a
-// small per-address window in this isolate (bounded map, best effort; the real guard is the
-// database's own rate limit through `log_client_error`). Nothing is logged or stored raw: every
-// report is reduced to `directive + blocked origin/keyword + page path`, with query, fragment,
-// credentials, full URLs and every other browser field removed; the page path goes through the
-// app's route scrubber and hides follow, buddy and reading-page tokens. Identical scrubbed
-// reports in one batch are folded into one call's `p_count`.
-//
-// The rows go in through `public.log_client_error` (`kind = 'csp'`), with the anon key — the same
-// public read/write path the app uses, never a service-role key. Env (production only, as the
-// `/r/` Function): NUXT_PUBLIC_SUPABASE_URL and NUXT_PUBLIC_SUPABASE_ANON_KEY. A preview has
-// neither, so reports are accepted and dropped quietly. The signed-out caller's address
-// (CF-Connecting-IP) is forwarded to PostgREST so the database's per-address limit applies to the
-// reporter, not to the Function. Any failure inside (a bad body, no backend, a failing RPC) still
-// answers 202 accepted: the browser has nothing to do about it, and no internal error leaks.
+// Cloudflare Pages Function (docs/HOSTING.md): `/csp-report` endpoint (#142). POST only; both report
+// shapes (and JSON by shape), 16 KiB cap else 413, small best-effort isolate window (database
+// `log_client_error` limit is the real guard). Reports are scrubbed to directive, origin/keyword and
+// scrubbed page path (identical ones folded into `p_count`); rows via `log_client_error` with anon key,
+// CF-Connecting-IP forwarded; preview without env drops quietly; any failure still answers 202.
 import { scrubRoute } from '../app/data/errorLog.ts'
 
 const MAX_BODY_BYTES = 16 * 1024
@@ -103,7 +86,7 @@ async function readBody(request, limit) {
       if (done) break
       total += value.byteLength
       if (total > limit) {
-        await reader.cancel().catch(() => {})
+        await reader.cancel().catch(() => { /* no-op */ })
         return null
       }
       chunks.push(value)

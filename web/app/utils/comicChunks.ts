@@ -6,10 +6,8 @@
  *
  * I1/I2 consume this module:
  *  - `comicAssetLocations(format)` -> C1 `DocumentAssetLocations` (fixed same-origin `/pdfjs/.../` PDF map)
- *  - `loadComicFormat(format)` -> preflights/warms the complete group, injects the PDF text CSS, then
- *    dynamically imports the PDF format adapter root (`packages/reader-engine/src/formats/pdf/index.ts`)
- *  - `prefetchComic(format)` -> warm on idle only when online and not Save-Data (call only for a linked/prepared comic)
- *  - `warmComicAssets(format)` -> explicit Prepare offline (or read); retries are always allowed
+ *  - `loadComicFormat(format)` -> preflights/warms the complete group, injects PDF text CSS, then imports the PDF format adapter root (`packages/reader-engine/src/formats/pdf/index.ts`)
+ *  - `prefetchComic(format)` -> warm on idle only when online and not Save-Data (call only for a linked/prepared comic); `warmComicAssets(format)` -> explicit Prepare offline (or read), retries always allowed
  *  - `readComicReadiness(format, { copyPresent })` -> C1 `ReaderReadiness` distinguishing copy/code/offline/storage
  *
  * Nothing here is imported by entry or the prose reader, and no top-level call fetches anything: an
@@ -45,7 +43,7 @@ export type ComicAssetCacheStorage = {
   delete(name: string): Promise<boolean>
 }
 
-export interface ComicRuntimeEnv {
+export type ComicRuntimeEnv = {
   /** Test/dev seams; the browser uses `fetch`, `caches`, `location.origin` and `navigator`. */
   fetcher?: typeof fetch
   cacheStorage?: ComicAssetCacheStorage | null
@@ -57,16 +55,16 @@ export interface ComicRuntimeEnv {
   buildId?: string
 }
 
-export interface ComicWarmOptions extends ComicRuntimeEnv {
+export type ComicWarmOptions = {
   signal?: AbortSignal
   concurrency?: number
-}
+} & ComicRuntimeEnv
 
-export interface ComicLoadOptions<T = unknown> extends ComicWarmOptions {
+export type ComicLoadOptions<T = unknown> = {
   importer?: () => Promise<T>
   /** Skip appending the `<link>` for `/pdfjs/comic-pdf-text.css` (tests/server). */
   injectCss?: boolean
-}
+} & ComicWarmOptions
 
 export { ComicAssetsError } from '../data/reader/offlineReadiness'
 
@@ -268,7 +266,8 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
   const worker = async () => {
     while (next < missing.length) {
       if (options.signal?.aborted) throw new ComicAssetsError('missing_assets', [], 'canceled')
-      const file = missing[next++]!
+      const file = missing[next++]
+      if (!file) break
       const url = absoluteUrl(origin, file.path)
       const cache = await cacheFor(manifest.groups[file.group].cacheName)
       let response: Response
@@ -282,12 +281,12 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
       if (response.status === 404 || response.status === 410) {
         stale = true
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       if (response.status !== 200) {
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       let copy: Response
@@ -302,7 +301,7 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
         // An app-shell HTML 200 or a mismatched helper from another build: do not cache, force update/recovery.
         stale = true
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       try {

@@ -1,14 +1,11 @@
 /**
- * HTML entities decoded to text (issue #47, item 4). Apple's titles, artists
- * and blurbs sometimes arrive HTML-escaped ("Klara y el Sol &ldquo;Klara and
- * the Sun&rdquo;"); everything stored or shown is decoded first. A small
- * named set (the punctuation and Latin letters book titles use) plus every
- * numeric entity; anything else stays as it was. One pass, so "&amp;ldquo;"
+ * HTML entities decoded to text (issue #47, item 4). Apple's titles, artists and blurbs sometimes
+ * arrive HTML-escaped; everything stored or shown is decoded first. Named set (punctuation and Latin
+ * letters titles use) plus every numeric entity; anything else stays. One pass, so "&amp;ldquo;"
  * becomes "&ldquo;", not a quote.
  *
- * Framework-free. The migration that cleans stored Catalogue rows
- * (20261003144500_decode_catalogue_entities.sql) decodes the same names in SQL;
- * the tests keep the two lists equal.
+ * Framework-free. The migration that cleans Catalogue rows (20261003144500_decode_catalogue_entities.sql)
+ * decodes the same names in SQL; tests keep both lists equal.
  */
 
 /** Named entities, case-sensitive (`Auml` and `auml` are different letters). */
@@ -46,6 +43,6 @@ export function decodeEntities(text: string): string {
     const direct = NAMED_ENTITIES[name]
     if (direct !== undefined) return direct
     const lower = name.toLowerCase()
-    return (BASIC as readonly string[]).includes(lower) ? NAMED_ENTITIES[lower]! : whole
+    return (BASIC as readonly string[]).includes(lower) ? NAMED_ENTITIES[lower] ?? whole : whole
   })
 }

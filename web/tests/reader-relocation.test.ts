@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { normalizeRelocation, type RelocateDetail, type RelocationRenderer } from '../app/data/reader/relocation'
 import { BACK_MATTER, findBodyEnd, flattenToc, type TocEntry } from '../app/data/reader/toc'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
- * How the reader knows where it is (#131 phase 2), and what the book's own
- * structure is: `data/reader/relocation.ts` takes foliate's relocation detail
- * and the paginator's numbers and says the body fraction, the end, the minutes
- * left; `data/reader/toc.ts` says where the body ends (a Project Gutenberg
- * licence is not part of the book) and flattens the contents, back matter left
- * out. Plain Node, stubbed numbers: the engine itself is not tested here.
+ * How reader knows where it is (#131 phase 2), and the book's own structure:
+ * `data/reader/relocation.ts` takes foliate's relocation detail and paginator numbers and says body
+ * fraction, end, minutes left; `data/reader/toc.ts` says where body ends (a Project Gutenberg licence
+ * is not part of the book) and flattens contents, leaving back matter out. Plain Node, stubbed numbers:
+ * engine itself not tested here.
  */
 
 /** A paginator in pages: the page showing out of `pages`, the whole reset for the rest. */
@@ -166,7 +170,7 @@ describe('the contents', () => {
         if (href === 'nowhere') return null
         if (href === 'boom') throw new Error('a broken href')
         if (!order.has(href)) order.set(href, order.size)
-        return { index: Math.min(order.get(href)!, sections - 1) }
+        return { index: Math.min(defined(order.get(href)), sections - 1) }
       },
     }
   }
@@ -226,7 +230,7 @@ describe('the contents', () => {
   it('counts a chapter’s start against the body, never past it', () => {
     // The last section starts at 7/8 of the file and the body is 0.5 of it: still only 1.
     const toc = flattenToc(book([{ label: 'Chapter', href: 'last' }, { label: 'Last', href: 'last2' }, { label: 'And', href: 'last3' }, { label: 'More', href: 'last4' }, { label: 'Again', href: 'last5' }, { label: 'And again', href: 'last6' }, { label: 'Once more', href: 'last7' }]), fractions, 0.5)
-    expect(toc.at(-1)!.fraction).toBe(1)
+    expect(defined(toc.at(-1)).fraction).toBe(1)
   })
 
   it('is an empty list for a book that has no contents at all', () => {

@@ -9,14 +9,11 @@
  * in the ⋮ menu, the one in the Finish sheet and the Library's Read as filter
  * are gone. What is left here is the type of a column that is kept but unread:
  *
- *  - `library_entries.read_as` stays (empty in production, never written by the
- *    app any more). Dropping a live table's column is a migration and the owner's
- *    rule is additive-only on live tables; a later release can drop it once
- *    nothing references it. `set_read_as` stays in the database for the same
- *    reason.
- *  - `readAsOf` is still the rule for what that column or an edition's format
- *    says, so the rows written before today (and the pgTAP tests that pin them)
- *    keep a single reading. Nothing in the app reads it.
+ *  - `library_entries.read_as` stays (empty in production, never written by the app any more). Dropping a
+ *    live table's column is a migration and the owner's rule is additive-only; a later release can drop it
+ *    once nothing references it. `set_read_as` stays in the database for the same reason.
+ *  - `readAsOf` is still the rule for what that column or an edition's format says, so rows written before
+ *    today (and the pgTAP tests pinning them) keep a single reading. Nothing in the app reads it.
  *
  * Not to be confused with an edition's *format* (hardcover, paperback, ebook,
  * audiobook: PR #165's `book_format`), which says what the edition is and is the

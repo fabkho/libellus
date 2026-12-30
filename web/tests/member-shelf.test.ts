@@ -87,8 +87,8 @@ describe('memberShelfDocument', () => {
     const gaveUp = entry('finished', {}, { outcome: 'abandoned', rating: null })
     const file = memberShelfDocument([read, reading, wanted, gaveUp], OPTIONS)
     expect(file.books.map((b) => b.id).sort()).toEqual([read.book.id, reading.book.id].sort())
-    expect(file.books.find((b) => b.id === read.book.id)!.status).toBe('read')
-    expect(file.books.find((b) => b.id === reading.book.id)!.status).toBe('currently-reading')
+    expect(must(file.books.find((b) => b.id === read.book.id)).status).toBe('read')
+    expect(must(file.books.find((b) => b.id === reading.book.id)).status).toBe('currently-reading')
   })
 
   it('gives every Book its one colour from the cover, inside the guard rails', () => {
@@ -96,7 +96,7 @@ describe('memberShelfDocument', () => {
     const navy = entry('finished')
     const noCover = entry('finished', { book: book({ title: 'Typed in by hand', coverUrl: null, coverColors: null, source: 'manual' as Book['source'] }) })
     const file = memberShelfDocument([neon, navy, noCover], OPTIONS)
-    const colourOf = (e: LibraryEntry) => file.books.find((b) => b.id === e.book.id)!.assets!.color
+    const colourOf = (e: LibraryEntry) => must(must(file.books.find((b) => b.id === e.book.id)).assets).color
     expect(colourOf(navy)).toBe('#1f3f5b')
     expect(colourOf(neon)).toBe(bookColour(neon.book).colour)
     expect(colourOf(neon)).not.toBe('#39ff14')
@@ -106,13 +106,13 @@ describe('memberShelfDocument', () => {
 
   it('has the cover as the front and a small copy for the pile, nothing else to load', () => {
     const e = entry('finished')
-    const assets = memberShelfDocument([e], OPTIONS).books[0]!.assets!
+    const assets = must(must(memberShelfDocument([e], OPTIONS).books[0]).assets)
     expect(assets.front).toMatch(/600x900bb\.jpg$/)
     expect(assets.pile?.front).toMatch(/240x360bb\.jpg$/)
     expect(assets.spine).toBeUndefined()
     expect(assets.back).toBeUndefined()
     // A Book without a cover: no front at all (Regal draws one in its colour).
-    const bare = memberShelfDocument([entry('finished', { book: book({ coverUrl: null }) })], OPTIONS).books[0]!.assets!
+    const bare = must(must(memberShelfDocument([entry('finished', { book: book({ coverUrl: null }) })], OPTIONS).books[0]).assets)
     expect(bare.front).toBeUndefined()
     expect(bare.pile).toBeUndefined()
     expect(bare.color).toMatch(/^#[\da-f]{6}$/)
@@ -123,11 +123,11 @@ describe('memberShelfDocument', () => {
   it('draws our stored copy when the Book has one and the switch is on', () => {
     const key = 'c0ffeec0ffeec0ffeec0ffeec0ffeec0'
     const e = entry('finished', { book: book({ coverKey: key, coverWidths: [120, 240, 360, 600] }) })
-    const withCopy = memberShelfDocument([e], { ...OPTIONS, covers: { own: true } }).books[0]!.assets!
+    const withCopy = must(must(memberShelfDocument([e], { ...OPTIONS, covers: { own: true } }).books[0]).assets)
     expect(withCopy.front).toBe(`/c/${key}/600`)
     expect(withCopy.pile?.front).toBe(`/c/${key}/240`)
     // The hosts the shelf screens pass say the source (only the Library's row and the reel go through `/cover`).
-    const off = memberShelfDocument([e], { ...OPTIONS, covers: { own: false, proxy: false } }).books[0]!.assets!
+    const off = must(must(memberShelfDocument([e], { ...OPTIONS, covers: { own: false, proxy: false } }).books[0]).assets)
     expect(off.front).toMatch(/600x900bb\.jpg$/)
   })
 
@@ -135,17 +135,17 @@ describe('memberShelfDocument', () => {
     const key = 'c0ffeec0ffeec0ffeec0ffeec0ffeec0'
     const origin = 'https://app.example.com'
     const e = entry('finished', { book: book({ coverKey: key, coverWidths: [120, 240, 360, 600] }) })
-    const on = memberShelfDocument([e], { ...OPTIONS, origin, covers: { own: true } }).books[0]!.assets!
+    const on = must(must(memberShelfDocument([e], { ...OPTIONS, origin, covers: { own: true } }).books[0]).assets)
     expect(on.front).toBe(`${origin}/c/${key}/600`)
     expect(on.pile?.front).toBe(`${origin}/c/${key}/240`)
-    const off = memberShelfDocument([e], { ...OPTIONS, origin, covers: { own: false, proxy: false } }).books[0]!.assets!
+    const off = must(must(memberShelfDocument([e], { ...OPTIONS, origin, covers: { own: false, proxy: false } }).books[0]).assets)
     expect(off.front).toMatch(/^https?:\/\/.*600x900bb\.jpg$/)
     expect(off.front).not.toContain(origin)
   })
 
   it('takes the date read, Rating, pages and binding from her entry', () => {
     const e = entry('finished', { pageCountOverride: 410, formatOverride: 'hardcover' }, { endedOn: '2025-11-03', rating: 15 })
-    const b = memberShelfDocument([e], OPTIONS).books[0]!
+    const b = must(memberShelfDocument([e], OPTIONS).books[0])
     expect(b.dateRead).toBe('2025-11-03')
     expect(b.rating).toBe(3.75)
     expect(b.pages).toBe(410)
@@ -157,7 +157,7 @@ describe('memberShelfDocument', () => {
   it('adds the blurb the device keeps, when the list has none', () => {
     const e = entry('finished')
     const file = memberShelfDocument([e], { ...OPTIONS, descriptionOf: (b) => (b.id === e.book.id ? 'A quiet blurb.' : null) })
-    expect(file.books[0]!.description).toBe('A quiet blurb.')
+    expect(must(file.books[0]).description).toBe('A quiet blurb.')
   })
 
   it('prints the genre, and picks praise quotes out of the blurb by rules alone', () => {
@@ -167,8 +167,8 @@ describe('memberShelfDocument', () => {
       descriptionOf: () => '"A quiet, precise masterpiece." —Le Monde\n\nThe story of a house.',
       genreOf: () => 'Science fiction',
     })
-    expect(file.books[0]!.genre).toBe('Science fiction')
-    expect(file.books[0]!.quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
+    expect(must(file.books[0]).genre).toBe('Science fiction')
+    expect(must(file.books[0]).quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
     expect(validateLibraryFile(file).ok).toBe(true)
   })
 
@@ -180,7 +180,7 @@ describe('memberShelfDocument', () => {
         description: '"A quiet, precise masterpiece." —Le Monde\n\nThe story of a house.',
       }),
     })
-    const printed = memberShelfDocument([e], { ...OPTIONS, descriptionOf: () => e.book.description }).books[0]!
+    const printed = must(memberShelfDocument([e], { ...OPTIONS, descriptionOf: () => e.book.description }).books[0])
     expect(printed.description).toBe('The story of a house.')
     expect(printed.quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
     expect(printed.isbn13).toBe('9781635575637')
@@ -191,7 +191,7 @@ describe('memberShelfDocument', () => {
       book: book({ description: '"A quiet, precise masterpiece." —Le Monde' }),
     })
     const file = memberShelfDocument([e], { ...OPTIONS, descriptionOf: () => e.book.description })
-    const printed = file.books[0]!
+    const printed = must(file.books[0])
     expect(printed).not.toHaveProperty('description')
     expect(printed.quotes).toEqual([{ text: 'A quiet, precise masterpiece', source: 'Le Monde' }])
     expect(validateLibraryFile(file).ok).toBe(true)
@@ -202,7 +202,7 @@ describe('memberShelfDocument', () => {
     const b = entry('finished', {}, { endedOn: '2026-05-01' })
     const shelf = shelfOf(memberShelfDocument([a, b], OPTIONS))
     expect(shelf.books.map((x) => x.id)).toEqual([b.book.id, a.book.id])
-    expect(shelf.books[0]!.spine).toBe('#1f3f5b')
+    expect(must(shelf.books[0]).spine).toBe('#1f3f5b')
     expect(booksReadIn(shelf.books, 2025).map((x) => x.id)).toEqual([a.book.id])
   })
 
@@ -286,7 +286,7 @@ describe('memberShelfFromFinished', () => {
     expect(fromProfile).toEqual(memberShelfDocument([fromLibrary], OPTIONS))
     expect(validateLibraryFile(fromProfile).ok).toBe(true)
     expect(fromProfile.generator).toBe(MEMBER_SHELF_GENERATOR)
-    expect(fromProfile.books[0]!.status).toBe('read')
+    expect(must(fromProfile.books[0]).status).toBe('read')
   })
 
   it('prints the back from the Book the profile carries: blurb, barcode, imprint, genre, praise', () => {
@@ -297,7 +297,7 @@ describe('memberShelfFromFinished', () => {
       genre: 'Science fiction',
     })
     const file = memberShelfFromFinished([finishedRead({ book: social })], OPTIONS)
-    const printed = file.books[0]!
+    const printed = must(file.books[0])
     expect(printed.description).toContain('The story of a house.')
     expect(printed.isbn13).toBe('9780000000002')
     expect(printed.publisher).toBe('Faber & Faber')
@@ -332,17 +332,17 @@ describe('memberShelfFromFinished', () => {
 
   it('omits an ISBN-13 whose check digit is invalid, so no barcode is drawn for it', () => {
     const own = entry('finished', { book: book({ isbn13: '9780000000003' }) })
-    expect(memberShelfDocument([own], OPTIONS).books[0]!.isbn13).toBeUndefined()
+    expect(must(memberShelfDocument([own], OPTIONS).books[0]).isbn13).toBeUndefined()
     const fromProfile = memberShelfFromFinished([finishedRead({ book: socialBook({ isbn13: '9780000000003' }) })], OPTIONS)
-    expect(fromProfile.books[0]!.isbn13).toBeUndefined()
+    expect(must(fromProfile.books[0]).isbn13).toBeUndefined()
     const valid = memberShelfFromFinished([finishedRead({ book: socialBook({ isbn13: '9780000000002' }) })], OPTIONS)
-    expect(valid.books[0]!.isbn13).toBe('9780000000002')
+    expect(must(valid.books[0]).isbn13).toBe('9780000000002')
   })
 
   it('gives a read whose Book carries no cover colour a spine all the same (the cloth fallback)', () => {
     const bare = socialBook({ coverColors: null })
     const file = memberShelfFromFinished([finishedRead({ book: bare })], OPTIONS)
-    expect(file.books[0]!.assets!.color).toBe(bookColour(bare).colour)
+    expect(must(must(file.books[0]).assets).color).toBe(bookColour(bare).colour)
     // No cover image either: the Book is still stood up in a colour.
     const typed = socialBook({ coverUrl: null, coverColors: null, manual: true })
     const spines = shelfOf(memberShelfFromFinished([finishedRead({ book: bare }), finishedRead({ book: typed })], OPTIONS)).books.map((b) => b.spine)
@@ -386,3 +386,8 @@ describe('memberShelfFromFinished', () => {
     expect(file.owner).toBeUndefined()
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

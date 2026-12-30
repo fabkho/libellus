@@ -5,6 +5,11 @@ import type { ImportBook } from '@/data/import/rows'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Choosing the edition of a row in the import's preview (#111): what the
  * match keeps of its search (the same work's editions, best fit first), what
@@ -120,7 +125,7 @@ describe('the editions a row can be chosen from', () => {
       ['Piranesi', 'en', false, false],
     ])
     // The row as the file has it is a Manual book of hers without an ISBN.
-    expect(choices[1]!.book).toMatchObject({ source: 'manual', isbn13: null, pageCount: 288 })
+    expect(need(choices[1]).book).toMatchObject({ source: 'manual', isbn13: null, pageCount: 288 })
   })
 
   it('offers the file\'s own row second, wearing the cover of the work it would borrow; alone and current when nothing was found', async () => {
@@ -132,7 +137,7 @@ describe('the editions a row can be chosen from', () => {
       [true, false],
       [false, true],
     ])
-    expect(choices[1]!.book).toMatchObject({ source: 'import', isbn13: '9790000001022', coverUrl: 'https://example.test/c.jpg' })
+    expect(need(choices[1]).book).toMatchObject({ source: 'import', isbn13: '9790000001022', coverUrl: 'https://example.test/c.jpg' })
     // Picked, it is still the import Book of its ISBN; the cover is lent only when it is written.
     expect(fileEdition(book, [work])).toMatchObject({ via: null, coverFrom: work, book: { source: 'import', coverUrl: null } })
 
@@ -173,9 +178,9 @@ describe('writing the edition she chose', () => {
         book: chosen.book,
         coverFrom: null,
       }],
-      { onWritten: () => {} },
+      { onWritten: () => undefined },
     )
-    expect(written.data!.map((outcome) => outcome.outcome)).toEqual(['added'])
+    expect(need(written.data).map((outcome) => outcome.outcome)).toEqual(['added'])
     const stored = await sql<{ title: string; language: string | null; page_count: number | null; apple_id: string | null }>(
       `select b.title, b.language, b.page_count, b.apple_id
          from public.library_entries e join public.books b on b.id = e.book_id where e.member_id = $1`,

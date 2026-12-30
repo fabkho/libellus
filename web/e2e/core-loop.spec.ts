@@ -6,12 +6,10 @@ import { test } from './fixtures'
 import { endFromBook, recordedApple, settledBox, signedIn } from './support'
 
 /**
- * The smoke flow of the whole loop BetterReads promises (#16), start to end in one
- * session: sign in → search → add → start → finish with a Rating and a review →
- * counted on Home and under Finished. Apple answers from the recordings
- * (e2e/support.ts); the Library is the real local stack, fresh in CI. The
- * per-screen details live in the other specs; this one fails first when the
- * loop itself breaks. With docs/parity.md it is the reference for the flow.
+ * The smoke flow of the whole loop BetterReads promises (#16), start to end in one session: sign in →
+ * search → add → start → finish with Rating and review → counted on Home and under Finished. Apple
+ * answers from recordings (e2e/support.ts); Library is the real local stack, fresh in CI. Per-screen
+ * details live in other specs; this fails first when the loop breaks. With docs/parity.md, the reference.
  */
 
 test.beforeEach(async ({ page }) => {

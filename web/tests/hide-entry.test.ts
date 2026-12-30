@@ -60,7 +60,7 @@ describe('hiding a Book from followers', () => {
   it('sets and clears the flag, and the entry read back has it', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
-    const entry = (await library.addToLibrary(book('Hidden Online'))).data!
+    const entry = need((await library.addToLibrary(book('Hidden Online'))).data)
     expect(entry.hidden).toBe(false)
 
     const hidden = await library.setHidden(entry.id, true)
@@ -77,7 +77,7 @@ describe('hiding a Book from followers', () => {
   it("refuses another member's entry with entry_not_found", async () => {
     const ada = await signUpMember()
     const ben = await signUpMember()
-    const entry = (await createLibrary(ada.client).addToLibrary(book('Ada Only'))).data!
+    const entry = need((await createLibrary(ada.client).addToLibrary(book('Ada Only'))).data)
 
     expect(await createLibrary(ben.client).setHidden(entry.id, true)).toEqual({ data: null, error: 'entry_not_found' })
     expect(await createLibrary(ben.client).setHidden('not-an-id', true)).toEqual({ data: null, error: 'entry_not_found' })
@@ -87,7 +87,7 @@ describe('hiding a Book from followers', () => {
   it('is refused with a 404 (PT404), and sent from the outbox it is a refusal, not a failure that waits for a retry', async () => {
     const ada = await signUpMember()
     const ben = await signUpMember()
-    const entry = (await createLibrary(ada.client).addToLibrary(book('Ada Also Only'))).data!
+    const entry = need((await createLibrary(ada.client).addToLibrary(book('Ada Also Only'))).data)
 
     const direct = await ben.client.rpc('set_entry_hidden', { p_entry: entry.id, p_hidden: true })
     expect(direct.status).toBe(404)
@@ -100,7 +100,7 @@ describe('hiding a Book from followers', () => {
 
   it('is refused offline when nothing can wait', async () => {
     const member = await signUpMember()
-    const entry = (await createLibrary(member.client).addToLibrary(book('No Outbox'))).data!
+    const entry = need((await createLibrary(member.client).addToLibrary(book('No Outbox'))).data)
     expect(await createLibrary(member.client, { online: () => false }).setHidden(entry.id, true)).toEqual({ data: null, error: 'offline' })
     expect((await createLibrary(member.client).entry(entry.id)).data?.hidden).toBe(false)
   })
@@ -108,7 +108,7 @@ describe('hiding a Book from followers', () => {
   it('waits in the outbox when offline, shows at once, and syncs through sync_write', async () => {
     const member = await signUpMember()
     const phone = device(member)
-    const entry = phone.keep(await phone.library.addToLibrary(book('Hidden Offline'))).data!
+    const entry = need(phone.keep(await phone.library.addToLibrary(book('Hidden Offline'))).data)
 
     phone.state.offline = true
     const hidden = phone.keep(await phone.library.setHidden(entry.id, true))
@@ -163,3 +163,8 @@ describe('a hide as the device applies it', () => {
     expect(applyWrite(kept as LibraryEntry, write({ p_entry: 'e1', p_hidden: true }))).toMatchObject({ hidden: true })
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

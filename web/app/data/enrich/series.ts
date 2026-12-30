@@ -9,25 +9,13 @@ import { type EnrichResult, mapError, OFFLINE } from './result'
  * correction and her muting of a series. Positions may have decimals (0.5 a
  * prequel, 2.5 a novella).
  *
- *   forBook(book)         book_series_info: the most specific series first (City
- *                         Watch before Discworld), each with the Book's position,
- *                         how many whole-numbered books the series has ("Book 2 of 9")
- *                         and its works with her statuses; her correction if she made one
+ *   forBook(book)         book_series_info: most specific series first (City Watch before Discworld), position, whole-numbered count ("Book 2 of 9"), works/statuses, her correction
  *   series(id)            series_works: one series in order (the series sheet)
- *   started()             started_series: per series she has started (a work she is
- *                         reading or finished; Want to read or abandoned alone do not
- *                         count) that still has a work open, the next open one, the
- *                         latest activity first. A series whose every work the
- *                         Catalogue knows is finished (or being read) is not listed:
- *                         a total nobody knows never makes a series unfinished
- *   muted()               muted_series_list: the started series she muted, the same items
- *                         (they are not in `started()`)
- *   startedAndMuted()     started_and_muted_series: `started()` and `muted()` from one evaluation of the
- *                         database's chain, in one request (Home asks for both; two requests ran it twice).
- *                         A database without the function (a client ahead of its migration) is asked the
- *                         two old ones instead, so the result is the same
- *   mute / unmute         mute_series / unmute_series: the whole series, never one book;
- *                         idempotent; a series that is not hers to see is `series_not_found`
+ *   started()             started_series: started (reading or finished; Want to read/abandoned alone do not count) with an open work, next open one, latest activity first;
+ *                         fully known-Catalogue series all finished/reading omitted (a total nobody knows never makes one unfinished)
+ *   muted()               muted_series_list: the same started items she muted (not in `started()`)
+ *   startedAndMuted()     started_and_muted_series: both from one evaluation, one request (Home asks both); without it asks the two old ones for the same result
+ *   mute / unmute         mute_series / unmute_series: whole series, never one book; idempotent; not hers → `series_not_found`
  *   set / clear / reset   set_entry_series / reset_entry_series, keyed by her entry
  *
  * Titles and covers come in `language` where the work has an edition in it,

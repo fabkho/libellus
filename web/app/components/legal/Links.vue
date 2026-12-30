@@ -9,11 +9,23 @@ const LINK = 'inline-flex min-h-(--size-touch) items-center px-sm underline deco
 </script>
 
 <template>
-  <nav :aria-label="t('legal.nav')" class="flex items-center justify-center text-caption text-ink-faint" data-testid="legal.links">
-    <NuxtLink to="/privacy" :class="LINK" data-testid="legal.privacy">{{ t('legal.privacy') }}</NuxtLink>
+  <nav
+    :aria-label="t('legal.nav')"
+    class="flex items-center justify-center text-caption text-ink-faint"
+    data-testid="legal.links"
+  >
+    <NuxtLink
+      to="/privacy"
+      :class="LINK"
+      data-testid="legal.privacy"
+    >{{ t('legal.privacy') }}</NuxtLink>
     <template v-if="IMPRINT_ENABLED">
       <span aria-hidden="true">·</span>
-      <NuxtLink to="/imprint" :class="LINK" data-testid="legal.imprint">{{ t('legal.imprint') }}</NuxtLink>
+      <NuxtLink
+        to="/imprint"
+        :class="LINK"
+        data-testid="legal.imprint"
+      >{{ t('legal.imprint') }}</NuxtLink>
     </template>
   </nav>
 </template>

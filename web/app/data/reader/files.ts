@@ -1,10 +1,6 @@
 /**
- * The reader's own files (the `ebook-reader` chunks: components/reader/Reader.vue, its sheets, the engine, the
- * sanitizer), as this build knows them. The list is written into the app's own code: the build replaces the
- * `__LIBELLUS_READER_FILES__` marker utils/readerChunks.ts carries (nuxt.config.ts, `libellus-reader-files`).
- * It is never read from the site, whose current list is the newest build's — after a release that is not this
- * build's list, and warming files this build's `import()` will never ask for leaves the import itself
- * unprotected: a stale app then dies mid-import and the browser keeps that failed `import()` for good.
+ * The reader's own files (the `ebook-reader` chunks: components/reader/Reader.vue, its sheets, the engine, the sanitizer), as this build knows them. The list is written into the app's own code: the build replaces the `__LIBELLUS_READER_FILES__` marker utils/readerChunks.ts carries (nuxt.config.ts, `libellus-reader-files`).
+ * It is never read from the site, whose current list is the newest build's — after a release that is not this build's list, and warming files this build's `import()` will never ask for leaves the import itself unprotected: a stale app then dies mid-import and the browser keeps that failed `import()` for good.
  */
 
 /**

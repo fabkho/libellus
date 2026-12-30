@@ -3,6 +3,11 @@ import { createBookCovers, type AppleIsbnLookup } from '@/data/bookCovers'
 import type { Book, BookSnapshot } from '@/data/books'
 import { MIN_COVER_SIDE, PREFERRED_COVER_SIDE, type Pixels, type ProbedImage } from '@/data/covers'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Cover chain behind one door (data/bookCovers.ts): the order of the
  * sources, the low-resolution image kept as the fallback, the stray pixel and
@@ -16,7 +21,7 @@ function painted(width: number, height: number, bands: [[number, number, number]
   const data = new Uint8ClampedArray(width * height * 4)
   const rows = bands.flatMap(([rgb, share]) => Array.from({ length: Math.round(height * share) }, () => rgb))
   for (let y = 0; y < height; y++) {
-    const rgb = rows[Math.min(y, rows.length - 1)]!
+    const rgb = need(rows[Math.min(y, rows.length - 1)])
     for (let x = 0; x < width; x++) data.set([...rgb, 255], (y * width + x) * 4)
   }
   return { width, height, data }
@@ -77,7 +82,7 @@ function probes(table: Record<string, ProbedImage | 'hang' | 'error'>) {
   const probe = async (url: string) => {
     read.push(url)
     const answer = table[url]
-    if (answer === 'hang') return new Promise<never>(() => {})
+    if (answer === 'hang') return new Promise<never>(() => { /* no-op */ })
     if (answer === 'error') throw new Error('offline')
     return answer ?? null
   }

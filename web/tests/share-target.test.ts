@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { discardShared, pendingShare, readShared, sizeLabel, SHARE_KEEP_MS, SHARE_MAX_FILES, SHARE_MAX_FILE_BYTES, type SharedCache } from '@/data/ebooks/shared'
 import { SHARED_EBOOKS_CACHE } from '@/data/localData'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The share target (#91, #131) and security round F4: any page can POST the manifest's form to
  * /share. public/sw-share.js (the real file, run here on a fake worker scope and an in-memory
@@ -58,7 +60,7 @@ function worker(now = () => Date.now()) {
     for (const [key, value] of Object.entries(parts)) for (const item of Array.isArray(value) ? value : [value]) form.append(key, item)
     const request = new Request(`${ORIGIN}/share`, { method: 'POST', body: form, headers })
     const answered: { response?: Promise<Response> } = {}
-    listeners.fetch!({ request, respondWith: (response: Promise<Response>) => void (answered.response = response) })
+    listeners.fetch?.({ request, respondWith: (response: Promise<Response>) => void (answered.response = response) })
     return answered.response ? await answered.response : null
   }
   return { cache, post, scope }
@@ -90,7 +92,7 @@ describe('a POST to /share from another site (F4)', () => {
     expect(location(await post({ title: 'x', url: 'https://a.example' }, { 'Sec-Fetch-Site': 'cross-site' }))).toBe(`${ORIGIN}/`)
   })
 
-  for (const headers of <Record<string, string>[]>[{ 'Sec-Fetch-Site': 'none' }, { 'Sec-Fetch-Site': 'same-origin' }, { Origin: ORIGIN }, {}, { Origin: 'null' }]) {
+  for (const headers of [{ 'Sec-Fetch-Site': 'none' }, { 'Sec-Fetch-Site': 'same-origin' }, { Origin: ORIGIN }, {}, { Origin: 'null' }] as Record<string, string>[]) {
     it(`keeps an OS share (${JSON.stringify(headers)}) for the member’s tap`, async () => {
       const { cache, post } = worker()
       const response = await post({ ebooks: epub('mine.epub') }, headers)
@@ -138,8 +140,8 @@ describe('what the worker keeps', () => {
         epub('empty.epub', { bytes: [] }),
       ],
     })
-    const id = new URL(location(response)!).searchParams.get('ebooks')!
-    const meta = await (await cache.match(`/__shared/${id}/meta`))!.json()
+    const id = must(new URL(must(location(response))).searchParams.get('ebooks'))
+    const meta = await (await cache.match(`/__shared/${id}/meta`))?.json()
     expect(meta.files.map((file: { name: string }) => file.name)).toEqual(['a.epub', 'b.EPUB', 'c'])
     // An empty file is not counted as offered at all.
     expect(meta.skipped).toBe(2)
@@ -158,8 +160,8 @@ describe('what the worker keeps', () => {
     expect(await isKeepable({ ...zipHead, name: 'ok.epub', type: '', size: SHARE_MAX_FILE_BYTES })).toBe(true)
     expect(await isKeepable({ ...zipHead, name: 'big.epub', type: '', size: SHARE_MAX_FILE_BYTES + 1 })).toBe(false)
     const many = Array.from({ length: SHARE_MAX_FILES + 5 }, (_, index) => epub(`b${index}.epub`))
-    const id = new URL(location(await post({ ebooks: many }))!).searchParams.get('ebooks')!
-    const meta = await (await cache.match(`/__shared/${id}/meta`))!.json()
+    const id = must(new URL(must(location(await post({ ebooks: many })))).searchParams.get('ebooks'))
+    const meta = await (await cache.match(`/__shared/${id}/meta`))?.json()
     expect(meta.files).toHaveLength(SHARE_MAX_FILES)
     expect(meta.skipped).toBe(5)
   })
@@ -167,9 +169,9 @@ describe('what the worker keeps', () => {
   it('deletes a share nobody confirmed when the next one arrives', async () => {
     let clock = 1_000_000
     const { cache, post } = worker(() => clock)
-    const first = new URL(location(await post({ ebooks: epub('old.epub') }))!).searchParams.get('ebooks')!
+    const first = must(new URL(must(location(await post({ ebooks: epub('old.epub') })))).searchParams.get('ebooks'))
     clock += SHARE_KEEP_MS + 1
-    const second = new URL(location(await post({ ebooks: epub('new.epub') }))!).searchParams.get('ebooks')!
+    const second = must(new URL(must(location(await post({ ebooks: epub('new.epub') })))).searchParams.get('ebooks'))
     expect([...cache.items.keys()].filter((key) => key.includes(first))).toEqual([])
     expect([...cache.items.keys()].filter((key) => key.includes(second))).toHaveLength(2)
   })
@@ -178,7 +180,7 @@ describe('what the worker keeps', () => {
 describe('what the page offers and takes (data/ebooks/shared.ts)', () => {
   /** A share as the worker stores it. */
   async function kept(cache: SharedCache & { put: (request: string, response: Response) => Promise<void> }, id: string, names: string[], at = Date.now()) {
-    for (const [index, name] of names.entries()) void name, await cache.put(`/__shared/${id}/${index}`, new Response(new Uint8Array(ZIP)))
+    for (const index of names.keys()) await cache.put(`/__shared/${id}/${index}`, new Response(new Uint8Array(ZIP)))
     const files = names.map((name, index) => ({ index, name, type: 'application/epub+zip', size: ZIP.length, lastModified: 1 }))
     await cache.put(`/__shared/${id}/meta`, new Response(JSON.stringify({ id, at, skipped: 0, files })))
   }
@@ -213,7 +215,7 @@ describe('what the page offers and takes (data/ebooks/shared.ts)', () => {
     await kept(cache, 'zzz999zzz999', ['planted.epub'])
     const files = await readShared(cache, 'abc123abc123')
     expect(files.map((file) => file.name)).toEqual(['a.epub'])
-    expect(files[0]!.type).toBe('application/epub+zip')
+    expect(files[0]?.type).toBe('application/epub+zip')
   })
 
   it('discards one share, or every share but the one on screen', async () => {

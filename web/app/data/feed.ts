@@ -105,7 +105,8 @@ export function feedDays(entries: readonly FeedEntry[], dayOf: (at: string) => s
       const placed = new Set<string>()
       for (const entry of list) {
         const key = `${entry.member.id}\u0000${entry.kind}`
-        const group = groups.get(key)!
+        const group = groups.get(key)
+        if (!group) continue
         if (group.length < BATCH_FROM) {
           rows.push({ type: 'entry', entry })
         } else if (!placed.has(key)) {
@@ -150,7 +151,7 @@ function entryFromJson(json: FeedJson): FeedEntry {
   }
 }
 
-export interface Feed {
+export type Feed = {
   /** One page, newest first; `before`: the last entry of the page she has. Fewer than `FEED_PAGE`: the end. */
   page(before?: { at: string; id: string }): Promise<SocialResult<FeedEntry[]>>
 }

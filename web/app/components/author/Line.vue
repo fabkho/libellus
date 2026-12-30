@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Book page's author line (#167): the names the edition credits, as
-// before ("Terry Pratchett & Neil Gaiman", "Ann Leckie et al."), each one that
-// can be linked a link to her page. Always, whether or not the Book is in the
-// Catalogue: the Catalogue's linked authors come first (asked when the page
-// opens, kept on the device); a Book it has none for (a search result, a work
-// opened from an author's page, one nobody has enriched) asks by what the page
-// knows instead: the Open Library author ids the search gave, the Book's work,
-// the credited names (stores/authors.ts `loadForCredits`). Only a name no
-// source can place stays plain text. Translators and introducers are never
-// linked by the Catalogue's rows; a name asked for by itself links to an author
-// of that name.
+// Book page author line (#167): edition-credited names, each linkable when any source can place it —
+// Catalogue linked authors first (asked on open, kept on device), else search Open Library ids, the
+// work or credited names (loadForCredits); translators/introducers never linked by Catalogue rows.
 import { useAuthorsStore } from '~/stores/authors'
 
 const props = defineProps<{
@@ -47,15 +39,24 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
 </script>
 
 <template>
-  <p class="text-body text-ink-muted wrap-anywhere" :class="frame === 'sheet' && 'sheet-author'" data-testid="book.authors">
-    <template v-for="(part, i) in parts" :key="i">
+  <p
+    class="text-body text-ink-muted wrap-anywhere"
+    :class="frame === 'sheet' && 'sheet-author'"
+    data-testid="book.authors"
+  >
+    <template
+      v-for="(part, i) in parts"
+      :key="i"
+    >
       <NuxtLink
         v-if="part.key"
         :to="`/author/${part.key}`"
         class="author -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
         :class="frame === 'sheet' && 'sheet-author-link'"
         data-testid="book.author"
-      >{{ part.text }}</NuxtLink><template v-else>{{ part.text }}</template>
+      >{{ part.text }}</NuxtLink><template v-else>
+        {{ part.text }}
+      </template>
     </template>
     <NuxtLink
       v-if="frame === 'sheet' && firstLink"
@@ -64,7 +65,10 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
       aria-hidden="true"
       tabindex="-1"
     >
-      <UiIcon name="chevron" :size="16" />
+      <UiIcon
+        name="chevron"
+        :size="16"
+      />
     </NuxtLink>
   </p>
 </template>

@@ -1,14 +1,6 @@
-// The flows' app served the way Cloudflare Pages serves the real one (docs/HOSTING.md): the static
-// build in .output-e2e/public (e2e/build.ts), its `_headers` and `_redirects`, a folder's
-// index.html with Pages' trailing slash, the nearest 404.html, else the SPA fallback (index.html,
-// 200), and the Pages Functions in web/functions on the addresses Pages gives them (`/r/*`,
-// `POST /share`). playwright.config.ts starts it; nothing else does.
-//
+// The flows' app served the way Cloudflare Pages serves the real one (docs/HOSTING.md): the static build in .output-e2e/public (e2e/build.ts), its `_headers` and `_redirects`, a folder's index.html with Pages' trailing slash, the nearest 404.html, else the SPA fallback (index.html, 200), and the Pages Functions in web/functions on the addresses Pages gives them (`/r/*`, `POST /share`). playwright.config.ts starts it; nothing else does.
 //   node e2e/serve.mjs <port>
-//
-// Small on purpose: what the app needs of Pages, not all of Pages. The Functions get the
-// environment this process has (the webServer's: NUXT_PUBLIC_SUPABASE_URL and the anon key) and
-// `ASSETS` for the static files.
+// Small on purpose: what the app needs of Pages, not all of Pages. The Functions get the environment this process has (the webServer's: NUXT_PUBLIC_SUPABASE_URL and the anon key) and `ASSETS` for the static files.
 import { createServer } from 'node:http'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { brotliCompressSync, constants as zlib } from 'node:zlib'
@@ -189,7 +181,7 @@ async function runFunction(request, url) {
     if (!handler) continue
     const next = async () => serveStatic(url)
     const env = { ...process.env, ASSETS: { fetch: async (input) => asset(new URL(input instanceof Request ? input.url : input, url).pathname) } }
-    return handler({ request, env, params, next, data: {}, waitUntil: () => {}, functionPath: url.pathname })
+    return handler({ request, env, params, next, data: {}, waitUntil: () => undefined, functionPath: url.pathname })
   }
   return null
 }

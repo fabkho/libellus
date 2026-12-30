@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// The year the Profile shows (issue #78): All first, then each year with a
-// finished read, newest first. One is lit (ink fill), as Library's filters.
-// However many years there are, they stay one row that scrolls sideways — a
-// finger, a trackpad, Shift + wheel — without a scroll bar, edge to edge like
-// Home's shelf, and the row's scroll never carries on into the page's (no
-// accidental Back swipe at its ends). The picked year scrolls into view.
+// The year the Profile shows (issue #78): All first, then each year with a finished read, newest first; one is lit (ink fill), as Library's filters.
+// However many years, they stay one sideways-scrolling row (finger, trackpad, Shift + wheel) without a scroll bar, edge to edge like Home's shelf, its scroll never carrying into the page's (no accidental Back swipe at its ends); the picked year scrolls into view.
 import type { StatsYear } from '~/data/stats'
 
 // While the reading record loads (`loading`), All stands lit and a few quiet
@@ -54,7 +50,13 @@ watch(year, () => nextTick(() => reveal(prefersReducedMotion() ? 'instant' : 'sm
       {{ y === 'all' ? t('profile.all') : y }}
     </button>
     <template v-if="loading">
-      <span v-for="i in 4" :key="i" class="waiting skeleton wave h-(--size-button-sm) w-(--spacing-xxxl) shrink-0" :style="{ '--wave': i * 0.12 }" aria-hidden="true" />
+      <span
+        v-for="i in 4"
+        :key="i"
+        class="waiting skeleton wave h-(--size-button-sm) w-(--spacing-xxxl) shrink-0"
+        :style="{ '--wave': i * 0.12 }"
+        aria-hidden="true"
+      />
     </template>
   </div>
 </template>

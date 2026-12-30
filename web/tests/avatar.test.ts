@@ -19,14 +19,11 @@ import { signUpMember } from './support/member'
 import { authUserExists, newClient, sql } from './support/stack'
 
 /**
- * The member's profile photo (issue #156). The pure part first: the crop's
- * geometry, the two sides, and the pipeline that turns the cut-out into the
- * files that are uploaded — WebP or JPEG, ≤ 100 kB, and with no metadata left,
- * even from an encoder that copies a photo's EXIF and GPS along (the browser's
- * canvas does not; the pipeline does not rely on it). The pipeline runs here
- * through sharp, the way the app runs it through a canvas
- * (utils/avatarRaster.ts). Then the repository against the local stack, as
- * real members: upload, replace, remove, and nobody else near her files.
+ * The member's profile photo (issue #156). Pure part first: crop geometry, the two sides, and the
+ * pipeline turning the cut-out into uploaded files — WebP or JPEG, ≤ 100 kB, no metadata left even from
+ * an encoder that copies EXIF/GPS (the pipeline does not rely on the canvas; runs here through sharp,
+ * as the app runs it through a canvas, utils/avatarRaster.ts). Then the repository against the local
+ * stack as real members: upload, replace, remove, and nobody else near her files.
  */
 
 // ------------------------------------------------------------------ fixtures
@@ -130,7 +127,7 @@ describe('the photo made on the device', () => {
   it('is WebP, square, small, and without the EXIF, GPS and XMP of the photo it came from', async () => {
     const photo = await phonePhoto()
     expect(metadataIn(new Uint8Array(photo))).toEqual(expect.arrayContaining(['exif', 'xmp']))
-    const exif = (await sharp(photo).metadata()).exif!
+    const exif = must((await sharp(photo).metadata()).exif)
     expect(exif.toString('latin1')).toContain('BetterReads Test Camera')
     // The GPS IFD's pointer (tag 0x8825), in either byte order.
     expect(exif.includes(Buffer.from([0x88, 0x25])) || exif.includes(Buffer.from([0x25, 0x88]))).toBe(true)
@@ -244,7 +241,7 @@ describe('the photo in the bucket', () => {
     const first = await photoFiles()
     const saved = await avatar.save(first)
     expect(saved.error).toBeNull()
-    const path = saved.data!.path!
+    const path = must(must(saved.data).path)
     expect(path).toMatch(new RegExp(`^${ida.id}/[0-9a-f]{32}\\.webp$`))
     expect(await filesIn(ida.id)).toEqual([smallAvatarPath(path), path].sort())
     const current = await avatar.current()
@@ -253,15 +250,15 @@ describe('the photo in the bucket', () => {
 
     const downloaded = await avatar.download(path)
     expect(downloaded.error).toBeNull()
-    expect(await bytesOf(downloaded.data!.large)).toEqual(await bytesOf(first.large))
-    expect(await bytesOf(downloaded.data!.small)).toEqual(await bytesOf(first.small))
+    expect(await bytesOf(must(downloaded.data).large)).toEqual(await bytesOf(first.large))
+    expect(await bytesOf(must(downloaded.data).small)).toEqual(await bytesOf(first.small))
 
     // Another photo: a new path, and the files of the first are gone.
     const photo = await phonePhoto()
     const second = await encodeAvatar(sharpRaster(photo, { x: 0, y: 0, size: 900 }), 900)
     const replaced = await avatar.save(second)
     expect(replaced.data?.path).not.toBe(path)
-    expect(await filesIn(ida.id)).toEqual([replaced.data!.path!, smallAvatarPath(replaced.data!.path!)].sort())
+    expect(await filesIn(ida.id)).toEqual([must(must(replaced.data).path), smallAvatarPath(must(must(replaced.data).path))].sort())
 
     const removed = await avatar.remove()
     expect(removed).toEqual({ data: { path: null, updatedAt: expect.any(String) }, error: null })
@@ -281,7 +278,7 @@ describe('the photo in the bucket', () => {
     const ida = await signUpMember()
     const bea = await signUpMember()
     const files = await photoFiles()
-    const path = (await createAvatar(ida.client).save(files)).data!.path!
+    const path = must(must((await createAvatar(ida.client).save(files)).data).path)
     expect((await ida.client.rpc('set_private', { p_private: true })).error).toBeNull()
 
     const beas = bea.client.storage.from('avatars')
@@ -330,3 +327,8 @@ describe('the photo in the bucket', () => {
     expect(await filesIn(ida.id)).toEqual([])
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

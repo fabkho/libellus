@@ -107,7 +107,7 @@ function words(text: string): string[] {
 
 /** The title before its subtitle: "Piranesi: Drawings" → "Piranesi". */
 function mainTitle(title: string): string {
-  return title.split(/\s*[:(\[]|\s+[-–—]\s+|\.\s/)[0] ?? title
+  return title.split(/\s*[:(\u005b]|\s+[-–—]\s+|\.\s/)[0] ?? title
 }
 
 export function matchQuality(query: string, book: Pick<BookSnapshot, 'title' | 'authors'>): number {
@@ -238,23 +238,9 @@ export function coverRank(url: string | null | undefined): number {
  * The merged list for a query, best match first.
  *
  * 1. Catalogue hits first, then Apple, then OpenLibrary, each in its own order.
- * 2. The same edition (Catalogue id, ISBN-13 with ISBN-10s converted, or source
- *    id) is kept once; the first keeps its place, the later fills its gaps.
- * 3. The same book (normalised title and first author) is kept once too: the
- *    edition the member has, else the Catalogue's, else the first one found
- *    with a cover on Apple's CDN, else the first with any cover, else the first
- *    one found (the device language's storefront answers first). A cover
- *    counts because a row without one is a Placeholder, and Apple's because
- *    its CDN answers in one round trip where OpenLibrary's takes up to three
- *    (docs/covers.md). Another edition is one ISBN search away.
- * 4. Ranked by how well the query matches (matchQuality), lifted for the
- *    member's own books and for exact matches and lowered for summaries and
- *    study guides and for a book shown as a Placeholder (mostly self-published
- *    papers OpenLibrary has no image of), which never outranks a comparable
- *    one with a cover unless it is an exact match or hers (rankScore, #104);
- *    then, on equal scores, a book shown with a cover before one without, the
- *    Catalogue's before the others, then popularity, then the order the
- *    sources gave.
+ * 2. The same edition (Catalogue id, ISBN-13 with ISBN-10s converted, or source id) is kept once; the first keeps its place, the later fills its gaps.
+ * 3. The same book (normalised title and first author) is kept once too: the edition the member has, else the Catalogue's, else the first one found with a cover on Apple's CDN, else the first with any cover, else the first one found (the device language's storefront answers first). A cover counts because a row without one is a Placeholder, and Apple's because its CDN answers in one round trip where OpenLibrary's takes up to three (docs/covers.md). Another edition is one ISBN search away.
+ * 4. Ranked by how well the query matches (matchQuality), lifted for the member's own books and for exact matches and lowered for summaries and study guides and for a book shown as a Placeholder (mostly self-published papers OpenLibrary has no image of), which never outranks a comparable one with a cover unless it is an exact match or hers (rankScore, #104); then, on equal scores, a book shown with a cover before one without, the Catalogue's before the others, then popularity, then the order the sources gave.
  * 5. Each result knows the member's entry for it, or that she has another edition.
  */
 export function mergeResults(
@@ -301,12 +287,14 @@ export function mergeResults(
 
   // 4: ranked.
   const ranked = [...groups.entries()].map(([work, group]) => {
+    const first = group[0]
+    if (!first) throw new Error('empty editions group')
     const pick =
       group.find((candidate) => entryFor(candidate.book, library)) ??
       group.find((candidate) => candidate.source === 'catalogue') ??
       group.find((candidate) => coverRank(candidate.book.coverUrl) === 2) ??
       group.find((candidate) => coverRank(candidate.book.coverUrl) === 1) ??
-      group[0]!
+      first
     const quality = Math.max(...group.map((candidate) => matchQuality(query, candidate.book)))
     return {
       work,
@@ -315,7 +303,7 @@ export function mergeResults(
       catalogue: group.some((candidate) => candidate.source === 'catalogue'),
       covered: Boolean(pick.book.coverUrl),
       popularity: Math.max(...group.map((candidate) => candidate.popularity)),
-      order: group[0]!.order,
+      order: first.order,
     }
   })
   ranked.sort(

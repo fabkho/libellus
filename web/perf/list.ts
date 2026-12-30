@@ -68,9 +68,9 @@ const STEPS: Step[] = [
 ]
 
 async function main() {
-  const profile = PROFILES[args.profile!]!
+  const profile = need(PROFILES[need(args.profile)])
   const runs = Number(args.runs)
-  const only = new Set(args.only!.split(',').filter(Boolean))
+  const only = new Set(need(args.only).split(',').filter(Boolean))
   const load = loadavg().map((l) => Math.round(l * 100) / 100)
   console.log(`\n== list, ${profile.name}, ${runs} runs, load average at start ${load.join(' ')}`)
   const browser = await launch(profile)
@@ -96,7 +96,7 @@ async function main() {
       return { ...p, frames: [...p.frames], now: performance.now() } as Snapshot
     })
     const metrics = async () => {
-      await cdp.send('HeapProfiler.collectGarbage').catch(() => {})
+      await cdp.send('HeapProfiler.collectGarbage').catch(() => { /* noop */ })
       const { metrics } = await cdp.send('Performance.getMetrics')
       return Object.fromEntries(metrics.map((m) => [m.name, m.value])) as Record<string, number>
     }
@@ -146,7 +146,7 @@ async function main() {
         console.log(`  run ${run} ${step.id.padEnd(20)} ready ${ready} ms  nodes ${dom.nodes}  rows ${dom.rows}  own ${dom.own}  covers ${net.entries.filter((e) => e.at >= t0 && e.host === 'covers').length}  style ${d.styleMs} layout ${d.layoutMs} script ${d.scriptMs} ms  frames>50 ${stats.frames?.over50 ?? 0} worst ${stats.frames?.worstMs ?? 0}  loaf ${stats.loaf.n}/${stats.loaf.maxMs} ms (style+layout ${stats.loaf.styleLayoutMs}, blocking ${stats.loaf.blockingMs}; ${stats.loaf.top.slice(0, 2).join(' | ')})`)
       } catch (e) {
         console.log(`  run ${run} ${step.id} failed: ${(e as Error).message.split('\n')[0]}`)
-        await page.goto(appUrl(profile.engine) + '/').catch(() => {})
+        await page.goto(appUrl(profile.engine) + '/').catch(() => { /* noop */ })
         await sleep(2000)
       }
     }
@@ -161,8 +161,13 @@ async function main() {
     const r = rows[step.id]
     if (r) console.log(`| ${step.label} | ${cell(r.ready)} | ${cell(r.nodes)} | ${cell(r.rows)} | ${cell(r.imgs)} | ${cell(r.covers)} | ${cell(r.style)} | ${cell(r.layout)} | ${cell(r.script)} | ${cell(r.over50)} | ${cell(r.worst)} | ${cell(r.loafN)} | ${cell(r.loafMax)} |`)
   }
-  const out = join(repoRoot, '.data/perf', args.label!)
+  const out = join(repoRoot, '.data/perf', need(args.label))
   mkdirSync(out, { recursive: true })
   writeFileSync(join(out, 'list.json'), JSON.stringify({ profile: profile.name, runs, load, rows }))
 }
 await main()
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

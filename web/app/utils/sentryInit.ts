@@ -10,7 +10,7 @@ import { DENIED_URLS, IGNORED_ERRORS, TRACES_SAMPLE_RATE } from './sentryConfig'
 import { clickPath, deviceContexts, scrubEvent } from './sentryScrub'
 import { FROZEN_MS, frozenEvent, watchFrozen } from './uiFrozen'
 
-export interface SentryStart {
+export type SentryStart = {
   dsn: string
   environment: string
   /** The app's version (`version.txt`); '' leaves the release unset. */
@@ -95,14 +95,9 @@ export function startSentry(nuxtApp: NuxtApp, { dsn, environment, release }: Sen
       captureException(error, { mechanism: { type: 'ui-frozen', handled: true } })
     })
   }
-  // Development only, stripped from a build (`import.meta.dev` is `false` there, so this branch goes): a way to prove
-  // the reporter before a real freeze ever happens, which is the only way to tell „no freeze on this phone“ from „the
-  // reporter never fires“ (docs/OPERATIONS.md, „Sentry“).
-  //
-  // It exists only where Sentry runs at all (no `if (!client) return` above, so no DSN means no probe) and it sends
-  // through `reportFrozen`, the function the watcher calls. What it proves: the level, the fingerprint `ui-frozen`, the
-  // tags, the text, the mechanism, the scrubber and the DSN, all the way to the project. What it does not: the watch's
-  // own rules (the tick, sleep signals, long-work coverage, the cap), which `tests/sentry.test.ts` pins instead.
+  // Dev only (stripped from a build): proves the reporter before a real freeze, so "no freeze" differs from
+  // "reporter never fires" (docs/OPERATIONS.md, Sentry). Runs only where Sentry does, through `reportFrozen`,
+  // proving level/fingerprint/tags/text/mechanism/scrubber/DSN; watch rules stay tests/sentry.test.ts's.
   if (import.meta.dev) {
     const probe = (blockedMs: number = FROZEN_MS) => {
       // Below the threshold nothing would ever be reported, so the probe refuses to invent a freeze under it.

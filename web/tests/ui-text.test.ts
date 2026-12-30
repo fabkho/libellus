@@ -19,7 +19,7 @@ const lookup = (messages: Record<string, unknown>, key: string) =>
   key.split('.').reduce<unknown>((at, part) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[part] : undefined), messages)
 
 /** The leaves of a nested word object, dotted: `chat.reply.you`. */
-const leavesOf = (words: Record<string, unknown>, prefix = ''): Array<[string, unknown]> =>
+const leavesOf = (words: Record<string, unknown>, prefix = ''): [string, unknown][] =>
   Object.entries(words).flatMap(([key, value]) =>
     typeof value === 'object' && value !== null ? leavesOf(value as Record<string, unknown>, `${prefix}${key}.`) : [[`${prefix}${key}`, value]],
   )
@@ -31,7 +31,7 @@ const declaredWords = (): string[] => {
   const js = stripTypeScriptTypes(source, { mode: 'transform' }).replace(/^export default /m, 'module.exports.default = ')
   const mod = { exports: {} as { default?: { ui: { text: Record<string, unknown> } } } }
   new Function('module', 'exports', 'defineAppConfig', js)(mod, mod.exports, (config: unknown) => config)
-  return leavesOf(mod.exports.default!.ui.text).map(([path]) => path)
+  return leavesOf(must(mod.exports.default).ui.text).map(([path]) => path)
 }
 
 describe('the base’s words', () => {
@@ -81,3 +81,8 @@ describe('the base’s words', () => {
     if (declaredChat.length > 0) expect(keys.filter((path) => path.startsWith('chat.')).sort()).toEqual(declaredChat.sort())
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

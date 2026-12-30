@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// Your reviews, on the own Profile (social v2a, owner's request: "there's no place where I can see all my reviews"),
-// above the years in review: her reads that have a review (utils/profileReviews.ts: from her Library on the device,
-// so it is there offline), newest first, as lit cards (ProfileReviewCard, the shape of Home's friends card) in a
-// sideways row like the years' (no scroll bar, the next card peeking at the edge, snapping to the cards). The row
-// holds the newest `REVIEWS_SHOWN` and, with more, ends on a *See all {count}* card: a row of every review would be
-// as long as her history (and as many covers to draw), while a stop at the end of the row says that there is more
-// and takes her to all of them. *See all {count}* is also a button at the right of the eyebrow, as a member's
-// Recently finished has it, and *More* on a long review: all three open the sheet with every review as list rows.
-// No reviews: no section (it closes smoothly when the last one goes). Test ids: `profile.reviews` (the section),
-// `profile.reviews.row` (the sideways row), `profile.reviews.card`, `profile.reviews.all` (the button),
-// `profile.reviews.allCard`; the sheet is `profileReviews`.
+// Your reviews on the own Profile (social v2a), above years in review: reads with a review, newest first
+// (utils/profileReviews.ts, from the device Library), as lit cards in a sideways row of REVIEWS_SHOWN plus a
+// "See all {count}" card/button; no reviews hides the section. Test ids `profile.reviews.*`, sheet `profileReviews`.
 import { useLibraryStore } from '~/stores/library'
 import { profileReviews, REVIEWS_SHOWN } from '~/utils/profileReviews'
 
@@ -24,9 +16,14 @@ const open = ref(false)
 
 <template>
   <UiReveal :show="reviews.length > 0">
-    <section class="flex flex-col gap-md pt-xl" data-testid="profile.reviews">
+    <section
+      class="flex flex-col gap-md pt-xl"
+      data-testid="profile.reviews"
+    >
       <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
-        <h2 class="eyebrow">{{ t('profile.reviews.title') }}</h2>
+        <h2 class="eyebrow">
+          {{ t('profile.reviews.title') }}
+        </h2>
         <UiSeeAll
           v-if="more"
           dialog
@@ -37,11 +34,25 @@ const open = ref(false)
           {{ t('profile.reviews.all', { count: count(reviews.length) }) }}
         </UiSeeAll>
       </div>
-      <ul class="scrollbar-none -mx-screen flex snap-x snap-proximity scroll-px-screen gap-ms overflow-x-auto px-screen pb-md" data-testid="profile.reviews.row">
-        <li v-for="(item, index) in shown" :key="item.id" class="flex snap-start">
-          <ProfileReviewCard :item="item" :eager="index < 2" @more="open = true" />
+      <ul
+        class="scrollbar-none -mx-screen flex snap-x snap-proximity scroll-px-screen gap-ms overflow-x-auto px-screen pb-md"
+        data-testid="profile.reviews.row"
+      >
+        <li
+          v-for="(item, index) in shown"
+          :key="item.id"
+          class="flex snap-start"
+        >
+          <ProfileReviewCard
+            :item="item"
+            :eager="index < 2"
+            @more="open = true"
+          />
         </li>
-        <li v-if="more" class="flex snap-start">
+        <li
+          v-if="more"
+          class="flex snap-start"
+        >
           <button
             type="button"
             class="all flex flex-col items-start justify-end gap-xs rounded-lg bg-surface-raised p-inset text-left shadow-raised edge-faint active:opacity-80"
@@ -54,11 +65,17 @@ const open = ref(false)
                  with nothing between them they read as one word ("7See all"). A white-space-only flex item is not
                  rendered, so the column stays as it is. -->
             {{ ' ' }}
-            <span class="flex items-center gap-xs text-subhead text-ink-muted">{{ t('profile.reviews.allCard') }}<UiIcon name="chevron" :size="13" /></span>
+            <span class="flex items-center gap-xs text-subhead text-ink-muted">{{ t('profile.reviews.allCard') }}<UiIcon
+              name="chevron"
+              :size="13"
+            /></span>
           </button>
         </li>
       </ul>
-      <ProfileReviewsSheet v-model:open="open" :items="reviews" />
+      <ProfileReviewsSheet
+        v-model:open="open"
+        :items="reviews"
+      />
     </section>
   </UiReveal>
 </template>

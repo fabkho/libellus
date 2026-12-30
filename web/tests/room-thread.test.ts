@@ -81,7 +81,7 @@ describe('the preview rule both the quote and the composer’s chip cut with', (
     expect(quotePreview('  two  words\nhere ')).toBe('two words here')
     expect(quotePreview(long)).toBe('a'.repeat(QUOTE_PREVIEW_MAX))
     expect(QUOTE_PREVIEW_MAX).toBe(120)
-    expect(quoteOf([item('1', { body: long })], { kind: 'reply', replyTo: '1' }, words)!.preview).toHaveLength(QUOTE_PREVIEW_MAX)
+    expect(quoteOf([item('1', { body: long })], { kind: 'reply', replyTo: '1' }, words)?.preview).toHaveLength(QUOTE_PREVIEW_MAX)
   })
 
   it('names and words the composer’s chip the same way the quote does', () => {

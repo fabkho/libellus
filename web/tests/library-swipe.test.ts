@@ -16,7 +16,7 @@ const WIDTH = 390
 const start = (x = 180, y = 300, time = 1000, pointerId = 1) => ({ pointerId, x, y, time })
 const move = (dx: number, dy = 0, time = 1100, pointerId = 1) => ({ pointerId, x: 180 + dx, y: 300 + dy, time })
 const swipe = (dx: number, dy = 0, duration = 100, width = WIDTH) => {
-  const gesture = downSwipe(null, start(), width)!
+  const gesture = need(downSwipe(null, start(), width))
   return upSwipe(gesture, { ...start(180 + dx, 300 + dy, 1000 + duration) }, width)
 }
 
@@ -76,25 +76,30 @@ describe('Library swipe resolver', () => {
   })
 
   it('cancels on a second pointer instead of taking the gesture over', () => {
-    const active = downSwipe(null, start(180, 300, 1000, 1), WIDTH)!
+    const active = need(downSwipe(null, start(180, 300, 1000, 1), WIDTH))
     // A second finger down cancels: no new gesture starts for it.
     expect(downSwipe(active, start(180, 300, 1010, 2), WIDTH)).toBeNull()
     // Another pointer moving or lifting is never this gesture's.
     const moved = moveSwipe(active, move(20, 0, 1050, 2))
     expect(moved).toBeNull()
-    const locked = moveSwipe(active, move(-30, 0))!
+    const locked = need(moveSwipe(active, move(-30, 0)))
     expect(locked.axis).toBe('horizontal')
     expect(upSwipe(locked, move(-60, 0, 1100, 2), WIDTH)).toBeNull()
   })
 
   it('locks the axis once and keeps it through the rest of the gesture', () => {
-    const active = downSwipe(null, start(), WIDTH)!
-    expect(moveSwipe(active, move(4, 0, 1010))!.axis).toBeNull()
-    const vertical = moveSwipe(active, move(2, 14, 1020))!
+    const active = need(downSwipe(null, start(), WIDTH))
+    expect(need(moveSwipe(active, move(4, 0, 1010))).axis).toBeNull()
+    const vertical = need(moveSwipe(active, move(2, 14, 1020)))
     expect(vertical.axis).toBe('vertical')
-    expect(moveSwipe(vertical, move(-60, 0, 1100))!.axis).toBe('vertical')
-    const horizontal = moveSwipe(active, move(-14, 0, 1020))!
+    expect(need(moveSwipe(vertical, move(-60, 0, 1100))).axis).toBe('vertical')
+    const horizontal = need(moveSwipe(active, move(-14, 0, 1020)))
     expect(horizontal.axis).toBe('horizontal')
-    expect(moveSwipe(horizontal, move(-30, 30, 1060))!.axis).toBe('horizontal')
+    expect(need(moveSwipe(horizontal, move(-30, 30, 1060))).axis).toBe('horizontal')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -220,9 +220,11 @@ export function importDay(value: string, today: string): string | null | 'invali
   const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(text)
   const german = iso ? null : /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text)
   if (!iso && !german) return 'invalid'
+  const parts = iso ?? german
+  if (!parts) return 'invalid'
   const [year, month, dayOfMonth] = iso
     ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
-    : [Number(german![3]), Number(german![2]), Number(german![1])]
+    : [Number(parts[3]), Number(parts[2]), Number(parts[1])]
   const date = new Date(Date.UTC(year, month - 1, dayOfMonth))
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== dayOfMonth) return 'invalid'
   const day = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`

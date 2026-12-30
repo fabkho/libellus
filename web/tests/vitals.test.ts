@@ -17,6 +17,11 @@ import {
   type VitalMetric,
 } from '@/data/vitals'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 const ORIGIN = 'https://betterreads.de'
 const box = (y: number, height: number) => ({ x: 12, y, width: 388, height })
 
@@ -86,15 +91,15 @@ describe('which values are reported', () => {
     expect(formatVital('CLS', 0.4234)).toBe('0.42')
     expect(formatVital('INP', 412)).toBe('410 ms')
     expect(formatVital('LCP', 4830)).toBe('4.8 s')
-    expect(vitalReport(cls(1), { route: '/library', origin: ORIGIN })!.message).toBe('CLS 1.00 on /library')
-    expect(vitalReport(inp(412), { route: '/book/:key', origin: ORIGIN })!.message).toBe('INP 410 ms on /book/:key')
-    expect(vitalReport(lcp(4830), { route: null, origin: ORIGIN })!.message).toBe('LCP 4.8 s on (unknown route)')
+    expect(defined(vitalReport(cls(1), { route: '/library', origin: ORIGIN })).message).toBe('CLS 1.00 on /library')
+    expect(defined(vitalReport(inp(412), { route: '/book/:key', origin: ORIGIN })).message).toBe('INP 410 ms on /book/:key')
+    expect(defined(vitalReport(lcp(4830), { route: null, origin: ORIGIN })).message).toBe('LCP 4.8 s on (unknown route)')
   })
 })
 
 describe('the culprit', () => {
   it('CLS: the element that shifted most, from where to where', () => {
-    expect(vitalReport(cls(0.42), { route: '/library', origin: ORIGIN })!.detail).toBe(
+    expect(defined(vitalReport(cls(0.42), { route: '/library', origin: ORIGIN })).detail).toBe(
       [
         'largest shift: section[search.overlay]>div.drawn.pointer-events-none.absolute.inset-x-0',
         'its score: 0.310',
@@ -108,7 +113,7 @@ describe('the culprit', () => {
   })
 
   it('INP: the element, the type and its events, where the time went and the longest script', () => {
-    expect(vitalReport(inp(412), { route: '/library', origin: ORIGIN })!.detail).toBe(
+    expect(defined(vitalReport(inp(412), { route: '/library', origin: ORIGIN })).detail).toBe(
       [
         'target: button[library.segment.finished]',
         'type: pointer (pointerdown, pointerup, click)',
@@ -121,7 +126,7 @@ describe('the culprit', () => {
   })
 
   it('LCP: the element and what it waited for; a cover elsewhere by its host only (its address names the book)', () => {
-    const detail = vitalReport(lcp(4830), { route: '/', origin: ORIGIN })!.detail
+    const detail = defined(vitalReport(lcp(4830), { route: '/', origin: ORIGIN })).detail
     expect(detail).toBe(
       [
         'element: img.relative.object-cover',
@@ -130,7 +135,7 @@ describe('the culprit', () => {
       ].join('\n'),
     )
     expect(detail).not.toContain('9780547999548')
-    expect(vitalReport(lcp(5000, '/icon-192.png?v=2'), { route: '/', origin: ORIGIN })!.detail).toContain('resource: /icon-192.png')
+    expect(defined(vitalReport(lcp(5000, '/icon-192.png?v=2'), { route: '/', origin: ORIGIN })).detail).toContain('resource: /icon-192.png')
     expect(culpritTime(lcp(4830))).toBe(4300)
   })
 })
@@ -165,9 +170,9 @@ describe('privacy', () => {
   })
 
   it('a selector is cut and loses anything that could be text', () => {
-    const long = vitalReport(cls(0.5, { largestShiftTarget: `div.${'x'.repeat(400)}` }), { route: '/', origin: ORIGIN })!.detail
-    expect(long.split('\n')[0]!.length).toBeLessThanOrEqual('largest shift: '.length + SELECTOR_MAX)
-    const quoted = vitalReport(cls(0.5, { largestShiftTarget: 'img[alt="The Left Hand of Darkness"]' }), { route: '/', origin: ORIGIN })!
+    const long = defined(vitalReport(cls(0.5, { largestShiftTarget: `div.${'x'.repeat(400)}` }), { route: '/', origin: ORIGIN })).detail
+    expect(defined(long.split('\n')[0]).length).toBeLessThanOrEqual('largest shift: '.length + SELECTOR_MAX)
+    const quoted = defined(vitalReport(cls(0.5, { largestShiftTarget: 'img[alt="The Left Hand of Darkness"]' }), { route: '/', origin: ORIGIN }))
     expect(quoted.detail.split('\n')[0]).toBe('largest shift: img')
   })
 
@@ -188,11 +193,11 @@ describe('privacy', () => {
       onReport: (report) => seen.push(report),
       schedule: () => undefined,
     })
-    const report = vitalReport(cls(0.42, { largestShiftTarget: 'div.someone@example.com' }), { route: '/library', origin: ORIGIN })!
+    const report = defined(vitalReport(cls(0.42, { largestShiftTarget: 'div.someone@example.com' }), { route: '/library', origin: ORIGIN }))
     expect(log.report('vitals', report.message, { stack: report.detail })).toBe(true)
     expect(seen[0]).toMatchObject({ kind: 'vitals', message: 'CLS 0.42 on /library', route: '/library' })
-    expect(seen[0]!.stack).toContain('[email]')
-    expect(seen[0]!.stack).not.toContain('someone@example.com')
+    expect(defined(seen[0]).stack).toContain('[email]')
+    expect(defined(seen[0]).stack).not.toContain('someone@example.com')
   })
 })
 

@@ -90,7 +90,7 @@ export function isStoryCandidatePath(path: string, entry?: Pick<ZipEntry, 'direc
   return !isNonStoryPath(path)
 }
 
-export interface CollectedStoryEntries {
+export type CollectedStoryEntries = {
   /** Story page entries in deterministic natural order. */
   readonly pages: readonly ZipEntry[]
   /** Canonical paths of ComicInfo.xml candidates (metadata only; may be empty/ambiguous). */

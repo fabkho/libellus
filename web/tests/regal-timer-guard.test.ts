@@ -172,7 +172,7 @@ describe("three's Timer and the listener TresJS leaks", () => {
 /** The class's own methods again (the guard patches the prototype every `Timer` in the run shares). */
 function restore(Timer: new () => Timer) {
   const guarded = Timer.prototype as unknown as Record<symbol, unknown>
-  for (const key of Object.getOwnPropertySymbols(guarded)) delete guarded[key]
+  for (const key of Object.getOwnPropertySymbols(guarded)) Reflect.deleteProperty(guarded, key)
   Timer.prototype.connect = function connect(this: Timer, document: unknown) {
     this._document = document
     const doc = document as { hidden?: unknown; addEventListener: (type: string, fn: () => void) => void }

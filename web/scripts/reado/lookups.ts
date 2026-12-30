@@ -9,7 +9,7 @@ import type { ImportEntry } from '../../app/data/import/fable'
 import { lookupEdition, lookupKey, withLookup, type EditionLookup } from '../fable/covers'
 import { LookupCache, nodeLookupDeps } from '../fable/node'
 
-export interface LookUpOptions {
+export type LookUpOptions = {
   /** Where the lookups are kept between runs. */
   cachePath: string
   /** Ask nobody: only what the cache knows. */
@@ -34,7 +34,8 @@ export async function lookUpEntries(
   const worker = async () => {
     while (next < entries.length) {
       const index = next++
-      const entry = entries[index]!
+      const entry = entries[index]
+      if (!entry) throw new Error('reado: missing lookup entry')
       const key = lookupKey(entry)
       const cached = refresh ? undefined : cache.get(key)
       if (cached || offline) {

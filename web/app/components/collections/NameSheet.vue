@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The name sheet: a new Collection, or a new name for one. One field with the
-// keyboard up (focused in the tap that opened the sheet, see UiSheet); Create /
-// Save at the top right, like every sheet, and Enter does the same. A name she
-// already uses (in any case) or a blank one is named under the field; the
-// sheet stays open.
+// The name sheet: a new Collection, or a new name for one. One field with the keyboard up (focused in the tap that opened the sheet, see UiSheet), Create / Save at the top right like every sheet, Enter doing the same.
+// A name she already uses (in any case) or a blank one is named under the field; the sheet stays open.
 import { NAME_MAX } from '~/data/collections'
 import { useCollectionsStore } from '~/stores/collections'
 
@@ -49,15 +46,22 @@ async function save() {
     :action-disabled="collections.nameBusy || !name.trim() || createOffline"
     @action="save"
   >
-    <form novalidate class="pt-xs pb-lg" @submit.prevent="save">
+    <form
+      novalidate
+      class="pt-xs pb-lg"
+      @submit.prevent="save"
+    >
       <UiRowGroup>
         <label class="relative flex h-(--size-row) items-center gap-ms px-inset text-body transition-colors duration-(--duration-quick) ease-standard focus-within:bg-accent-soft">
-          <span class="shrink-0" :class="collections.nameError ? 'text-error' : 'text-ink-muted'">{{ t('collections.nameLabel') }}</span>
+          <span
+            class="shrink-0"
+            :class="collections.nameError ? 'text-error' : 'text-ink-muted'"
+          >{{ t('collections.nameLabel') }}</span>
           <!-- data-autofocus: UiSheet focuses it once the sheet has finished
                rising, so the keyboard does not arrive mid-rise. -->
           <input
-            data-autofocus
             v-model="name"
+            data-autofocus
             type="text"
             :maxlength="NAME_MAX"
             autocapitalize="sentences"
@@ -67,10 +71,15 @@ async function save() {
             :aria-invalid="collections.nameError ? true : undefined"
             class="min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
             data-testid="collectionName.input"
-          />
+          >
         </label>
       </UiRowGroup>
-      <p v-if="collections.nameError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="collectionName.error">
+      <p
+        v-if="collections.nameError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="collectionName.error"
+      >
         {{ t(`collections.error.${collections.nameError}`) }}
       </p>
     </form>

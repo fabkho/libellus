@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Import books (issues #40, #111): an export from Goodreads or Hardcover into the member's Library; which app wrote it is told by
-// its header, she never picks one. Reached from the Settings Account group (issue #78). One line names the apps it reads, with how
-// to export from each; she chooses the file, the app reads it on the device and sends its books to the server, and from then on
-// this page only shows the server's job (proposal #329): waiting in line, looking the books up, finding covers, adding them, done.
-// "Your import runs on our server. You can close BetterReads; we'll finish it." There is nothing to review and nothing to choose:
-// "Choose edition" is on each Book's own page. The job is live over Realtime (stores/import.ts); the same words are on the pill every
-// other screen shows (components/shell/ImportStatus.vue). Importing the same file again adds nothing. A pushed screen in the tab layout.
+// Import books (#40, #111): Goodreads or Hardcover export into member's Library; header tells which app, she never picks. From Settings → Account (#78); line names supported apps/export steps; she picks file, app reads on device and sends books to server.
+// Page then shows server job only (proposal #329): waiting in line, looking up, finding covers, adding, done. "Your import runs on our server. You can close BetterReads; we'll finish it." Nothing to review/choose ("Choose edition" is on each Book page).
+// Job live over Realtime (stores/import.ts), same words as pill everywhere (ImportStatus.vue); same file again adds nothing. Pushed screen in tab layout.
 import { SUPPORTED_SOURCES } from '~/data/import/detect'
 import { useImportStore } from '~/stores/import'
 import { useImportPushStore } from '~/stores/importPush'
@@ -83,10 +79,19 @@ async function cancel() {
 
 <template>
   <div class="relative min-h-dvh">
-    <UiTopBar :back-label="t('import.back')" back-testid="import.back" @back="back" />
+    <UiTopBar
+      :back-label="t('import.back')"
+      back-testid="import.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="import.title">{{ t('import.title') }}</h1>
+      <h1
+        class="text-large-title"
+        data-testid="import.title"
+      >
+        {{ t('import.title') }}
+      </h1>
     </header>
 
     <input
@@ -96,30 +101,73 @@ async function cancel() {
       class="hidden"
       data-testid="import.file"
       @change="picked"
-    />
+    >
 
     <!-- The job's phase, said once per phase for assistive tech; the counts below are not read out. -->
-    <p class="sr-only" role="status" data-testid="import.say">{{ said }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      data-testid="import.say"
+    >
+      {{ said }}
+    </p>
 
     <!-- Pick: where the file comes from, and the one way forward. -->
-    <UiEmptyState v-if="picking" screen="import" :title="t('import.pickTitle')" :text="t(zip ? 'import.pickTextZip' : 'import.pickText')" class="px-screen pt-md">
-      <UiButton block :offline="!online" :disabled="store.phase !== 'pick'" data-testid="import.choose" @click="pick">
+    <UiEmptyState
+      v-if="picking"
+      screen="import"
+      :title="t('import.pickTitle')"
+      :text="t(zip ? 'import.pickTextZip' : 'import.pickText')"
+      class="px-screen pt-md"
+    >
+      <UiButton
+        block
+        :offline="!online"
+        :disabled="store.phase !== 'pick'"
+        data-testid="import.choose"
+        @click="pick"
+      >
         {{ store.phase === 'reading' ? t('import.reading') : store.phase !== 'pick' ? t('import.starting') : t(zip ? 'import.chooseZip' : 'import.choose') }}
       </UiButton>
-      <p v-if="store.fileError" class="mt-ms text-center text-caption text-error" role="alert" data-testid="import.fileError">
+      <p
+        v-if="store.fileError"
+        class="mt-ms text-center text-caption text-error"
+        role="alert"
+        data-testid="import.fileError"
+      >
         {{ fileErrorText }}
       </p>
-      <p v-else-if="store.startError" class="mt-ms text-center text-caption text-error" role="alert" data-testid="import.startError" :data-code="store.startError">
+      <p
+        v-else-if="store.startError"
+        class="mt-ms text-center text-caption text-error"
+        role="alert"
+        data-testid="import.startError"
+        :data-code="store.startError"
+      >
         {{ startErrorText }}
       </p>
-      <p v-else-if="store.nothingNew" class="mt-ms text-center text-caption text-ink-muted" role="status" data-testid="import.nothing">
+      <p
+        v-else-if="store.nothingNew"
+        class="mt-ms text-center text-caption text-ink-muted"
+        role="status"
+        data-testid="import.nothing"
+      >
         {{ t('import.nothingNew') }}
       </p>
-      <ImportHowTo :sources="SUPPORTED_SOURCES" :zip="zip" class="mt-xl" />
+      <ImportHowTo
+        :sources="SUPPORTED_SOURCES"
+        :zip="zip"
+        class="mt-xl"
+      />
     </UiEmptyState>
 
     <!-- Running: where the server's job stands. Nothing to do but wait, or close the app. -->
-    <section v-else-if="running" class="px-screen pt-lg pb-xl" data-testid="import.running" :data-kind="kind">
+    <section
+      v-else-if="running"
+      class="px-screen pt-lg pb-xl"
+      data-testid="import.running"
+      :data-kind="kind"
+    >
       <ImportProgress
         v-if="progress"
         testid="import.progress"
@@ -128,10 +176,26 @@ async function cancel() {
         :done="progress.done"
         :total="progress.total"
       />
-      <div v-else class="flex flex-col gap-sm">
-        <p class="figures text-caption text-ink" data-testid="import.progress.label">{{ label }}</p>
-        <p v-if="hint" class="text-footnote text-ink-muted" data-testid="import.hint">{{ hint }}</p>
-        <p class="text-footnote text-ink-faint">{{ t('import.serverNote') }}</p>
+      <div
+        v-else
+        class="flex flex-col gap-sm"
+      >
+        <p
+          class="figures text-caption text-ink"
+          data-testid="import.progress.label"
+        >
+          {{ label }}
+        </p>
+        <p
+          v-if="hint"
+          class="text-footnote text-ink-muted"
+          data-testid="import.hint"
+        >
+          {{ hint }}
+        </p>
+        <p class="text-footnote text-ink-faint">
+          {{ t('import.serverNote') }}
+        </p>
       </div>
       <ImportNotify
         :view="push.view"
@@ -142,7 +206,15 @@ async function cancel() {
         @enable="push.enable()"
         @disable="push.disable()"
       />
-      <UiButton block tone="plain" class="mt-lg" :offline="!online" :disabled="store.busy" data-testid="import.cancel" @click="confirming = true">
+      <UiButton
+        block
+        tone="plain"
+        class="mt-lg"
+        :offline="!online"
+        :disabled="store.busy"
+        data-testid="import.cancel"
+        @click="confirming = true"
+      >
         {{ t('import.cancel') }}
       </UiButton>
       <UiConfirm
@@ -157,35 +229,96 @@ async function cancel() {
     </section>
 
     <!-- Failed: the server gave up. Its rows are kept, so trying again needs no file. -->
-    <section v-else-if="kind === 'failed'" class="px-screen pt-lg pb-xl" data-testid="import.failedJob">
-      <p class="book-title text-headline" data-testid="import.failedTitle">{{ t('import.failedTitle') }}</p>
-      <p class="mt-sm text-subhead text-ink-muted">{{ t('import.failedText') }}</p>
-      <p v-if="store.startError" class="mt-ms text-caption text-error" role="alert" data-testid="import.startError" :data-code="store.startError">
+    <section
+      v-else-if="kind === 'failed'"
+      class="px-screen pt-lg pb-xl"
+      data-testid="import.failedJob"
+    >
+      <p
+        class="book-title text-headline"
+        data-testid="import.failedTitle"
+      >
+        {{ t('import.failedTitle') }}
+      </p>
+      <p class="mt-sm text-subhead text-ink-muted">
+        {{ t('import.failedText') }}
+      </p>
+      <p
+        v-if="store.startError"
+        class="mt-ms text-caption text-error"
+        role="alert"
+        data-testid="import.startError"
+        :data-code="store.startError"
+      >
         {{ startErrorText }}
       </p>
       <div class="mt-lg flex flex-col gap-xs">
-        <UiButton block :offline="!online" :disabled="store.busy" data-testid="import.retry" @click="store.retry()">
+        <UiButton
+          block
+          :offline="!online"
+          :disabled="store.busy"
+          data-testid="import.retry"
+          @click="store.retry()"
+        >
           {{ store.busy ? t('import.retrying') : t('import.retry') }}
         </UiButton>
-        <UiButton block tone="plain" data-testid="import.chooseAgain" @click="store.acknowledge()">{{ t('import.chooseAgain') }}</UiButton>
+        <UiButton
+          block
+          tone="plain"
+          data-testid="import.chooseAgain"
+          @click="store.acknowledge()"
+        >
+          {{ t('import.chooseAgain') }}
+        </UiButton>
       </div>
     </section>
 
     <!-- Done: what was added, what was there already, what was not. -->
-    <section v-else-if="job && kind === 'done'" class="px-screen pt-lg pb-xl" data-testid="import.done">
-      <p class="book-title text-headline" data-testid="import.doneTitle">
+    <section
+      v-else-if="job && kind === 'done'"
+      class="px-screen pt-lg pb-xl"
+      data-testid="import.done"
+    >
+      <p
+        class="book-title text-headline"
+        data-testid="import.doneTitle"
+      >
         {{ t('import.doneTitle', { count: job.added }, job.added) }}
       </p>
-      <p class="mt-sm text-subhead text-ink-muted">{{ job.added ? t('import.doneText') : t('import.doneNothing') }}</p>
+      <p class="mt-sm text-subhead text-ink-muted">
+        {{ job.added ? t('import.doneText') : t('import.doneNothing') }}
+      </p>
 
       <UiRowGroup class="mt-lg">
-        <UiRow :label="t('import.added')" :value="String(job.added)" mono data-testid="import.added" />
-        <UiRow :label="t('import.kept')" :value="String(job.kept)" mono data-testid="import.kept" />
-        <UiRow v-if="job.failed" :label="t('import.failed')" :value="String(job.failed)" mono data-testid="import.failedCount" />
+        <UiRow
+          :label="t('import.added')"
+          :value="String(job.added)"
+          mono
+          data-testid="import.added"
+        />
+        <UiRow
+          :label="t('import.kept')"
+          :value="String(job.kept)"
+          mono
+          data-testid="import.kept"
+        />
+        <UiRow
+          v-if="job.failed"
+          :label="t('import.failed')"
+          :value="String(job.failed)"
+          mono
+          data-testid="import.failedCount"
+        />
       </UiRowGroup>
 
       <div class="mt-lg flex flex-col gap-xs">
-        <UiButton block to="/library" data-testid="import.toLibrary">{{ t('import.toLibrary') }}</UiButton>
+        <UiButton
+          block
+          to="/library"
+          data-testid="import.toLibrary"
+        >
+          {{ t('import.toLibrary') }}
+        </UiButton>
       </div>
     </section>
   </div>

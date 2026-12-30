@@ -8,10 +8,10 @@
  * comic.assets.ts.
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineNuxtModule } from 'nuxt/kit'
 import {
@@ -38,7 +38,7 @@ import { readPrecacheManifest, precacheFile } from './perf/precache'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
 
-export interface ComicHelperSet {
+export type ComicHelperSet = {
   files: ComicAssetFile[]
   sources: Map<string, Buffer>
   /** Licence/notice files copied into `/pdfjs/**` but kept out of the runtime manifest/cache closure. */
@@ -148,7 +148,10 @@ function chunkGroup(chunk: BundleChunk): ComicAssetGroupId | null {
     const group = comicGroupForModule(id)
     if (group) groups.add(group)
   }
-  if (groups.size === 1) return [...groups][0]!
+  if (groups.size === 1) {
+    const [only] = groups
+    if (only) return only
+  }
   if (groups.size > 1) return groups.has('pdf') ? 'pdf' : 'shared'
   return null
 }
@@ -301,7 +304,7 @@ export function collectComicManifest({
   return { manifest, replacedCodeChunks }
 }
 
-interface ComicBuildState {
+type ComicBuildState = {
   manifest: ComicAssetsManifest | null
   helpers: ComicHelperSet | null
 }
@@ -453,7 +456,7 @@ export const comicAssetsModule = defineNuxtModule({
         }
         const notice = /(?:^|\/)(?:LICEN[CS]E|NOTICE)(?:_[^/]+)?$/i
         server.middlewares.use((req, res, next) => {
-          const path = (req.url ?? '').split('?', 1)[0]!
+          const path = (req.url ?? '').split('?', 1)[0] ?? ''
           const body = helpers.sources.get(path)
           if (!body) return next()
           const ext = /\.[a-z0-9]+$/i.exec(path)?.[0]?.toLowerCase() ?? ''

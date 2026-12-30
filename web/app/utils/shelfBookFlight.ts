@@ -8,13 +8,10 @@
  * cancellation and flip behaviour it and `book/DetailVolume.vue` share, so all
  * of it is testable in plain Node.
  *
- * Handle contract: R2's `ShelfRowBookHandle` (`utils/shelfRowBridge.ts`) is the
- * one typed handle the sheet carries on `BookOpen.shelf`. This module imports
- * its types only (type-only import, nothing from R2 runs here) and narrows the
- * `unknown` slot with `isShelfRowBookHandle`. R2's `measure()`/`initial`
- * snapshot supplies the measured mesh pose, projected face corners, camera,
- * canvas rect and clip; the helpers below never guess from a DOM rectangle, a
- * card box or a row index.
+ * Handle contract: R2's `ShelfRowBookHandle` (`utils/shelfRowBridge.ts`) is the one typed handle the sheet carries on `BookOpen.shelf`.
+ * This module imports its types only (type-only import, nothing from R2 runs here) and narrows the `unknown` slot with `isShelfRowBookHandle`.
+ * R2's `measure()`/`initial` snapshot supplies the measured mesh pose, projected face corners, camera, canvas rect and clip;
+ * the helpers below never guess from a DOM rectangle, a card box or a row index.
  */
 import type {
   ShelfRowBookHandle,
@@ -208,7 +205,7 @@ export function intersectShelfRect(a: ShelfRowRect, b: ShelfRowRect): ShelfRowRe
   return { left, top, width: right - left, height: bottom - top }
 }
 
-export interface ShelfBookViewport {
+export type ShelfBookViewport = {
   width: number
   height: number
 }
@@ -228,7 +225,7 @@ export function shelfVisibleRect(
 
 export type ShelfVisibilityReason = 'off-screen' | 'too-small' | 'clipped'
 
-export interface ShelfMeasureVisibility {
+export type ShelfMeasureVisibility = {
   visible: ShelfRowRect | null
   /** Visible area / measured AABB area, 0–1. */
   ratio: number
@@ -296,15 +293,15 @@ function closeEnough(a: number, b: number, epsilon: number): boolean {
 }
 
 function sameVec(a: readonly number[], b: readonly number[], epsilon: number): boolean {
-  return a.length === b.length && a.every((value, index) => closeEnough(value, b[index]!, epsilon))
+  return a.length === b.length && a.every((value, index) => closeEnough(value, b[index] ?? Number.NaN, epsilon))
 }
 
 function sameQuat(a: readonly number[], b: readonly number[], epsilon: number): boolean {
   if (a.length !== 4 || b.length !== 4) return false
-  const same = a.every((value, index) => closeEnough(value, b[index]!, epsilon))
+  const same = a.every((value, index) => closeEnough(value, b[index] ?? Number.NaN, epsilon))
   if (same) return true
   // q and -q are the same rotation.
-  return a.every((value, index) => closeEnough(value, -b[index]!, epsilon))
+  return a.every((value, index) => closeEnough(value, -(b[index] ?? Number.NaN), epsilon))
 }
 
 /** Whether two measurements describe the same camera (position, orientation, fov, aspect, view offset). */
@@ -358,8 +355,11 @@ export function shelfHandoffMismatchPx(
   const corners = shelfRectCorners(target)
   let worst = 0
   for (let i = 0; i < 4; i++) {
-    const dx = quad[i]![0] - corners[i]![0]
-    const dy = quad[i]![1] - corners[i]![1]
+    const point = quad[i]
+    const corner = corners[i]
+    if (!point || !corner) return Infinity
+    const dx = point[0] - corner[0]
+    const dy = point[1] - corner[1]
     const distance = Math.hypot(dx, dy)
     if (!Number.isFinite(distance)) return Infinity
     worst = Math.max(worst, distance)
@@ -382,7 +382,7 @@ function rectFiniteWithSize(rect: unknown): rect is ShelfRowRect {
 }
 
 /** A row's measured source for the sheet's flight: the validated handle and its pre-hold snapshot. */
-export interface ShelfFlightSource {
+export type ShelfFlightSource = {
   readonly kind: 'shelf-row'
   readonly handle: ShelfRowBookHandle
   readonly bookId: string
@@ -414,7 +414,7 @@ export type ShelfFlightFallbackReason =
   | 'too-small'
   | 'clipped'
 
-export interface ShelfFlightReadinessInput {
+export type ShelfFlightReadinessInput = {
   /** `BookOpen.shelf` (unknown) or an already narrowed handle. */
   handle: unknown
   bookId: string
@@ -424,7 +424,7 @@ export interface ShelfFlightReadinessInput {
   target?: ShelfRowRect | null
 }
 
-export interface ShelfFlightReadiness {
+export type ShelfFlightReadiness = {
   ok: boolean
   reason: ShelfFlightFallbackReason | null
   source: ShelfFlightSource | null
@@ -511,35 +511,50 @@ export function solveShelfHomography(
   if (from.length !== 4 || to.length !== 4) return null
   const rows: number[][] = []
   for (let i = 0; i < 4; i++) {
-    const [x, y] = from[i]!
-    const [u, v] = to[i]!
+    const source = from[i]
+    const dest = to[i]
+    if (!source || !dest) return null
+    const [x, y] = source
+    const [u, v] = dest
     if (!finite(x) || !finite(y) || !finite(u) || !finite(v)) return null
     rows.push([x, y, 1, 0, 0, 0, -x * u, -y * u, u])
     rows.push([0, 0, 0, x, y, 1, -x * v, -y * v, v])
   }
+  const rowAt = (index: number): number[] => {
+    const row = rows[index]
+    if (!row) throw new Error('shelf homography row missing')
+    return row
+  }
+  const cellAt = (row: number[], index: number): number => {
+    const value = row[index]
+    if (value === undefined) throw new Error('shelf homography cell missing')
+    return value
+  }
   for (let col = 0; col < 8; col++) {
     let pivot = col
     for (let row = col + 1; row < 8; row++) {
-      if (Math.abs(rows[row]![col]!) > Math.abs(rows[pivot]![col]!)) pivot = row
+      if (Math.abs(cellAt(rowAt(row), col)) > Math.abs(cellAt(rowAt(pivot), col))) pivot = row
     }
-    if (Math.abs(rows[pivot]![col]!) < 1e-12) return null
+    if (Math.abs(cellAt(rowAt(pivot), col)) < 1e-12) return null
     if (pivot !== col) {
-      const swap = rows[col]!
-      rows[col] = rows[pivot]!
+      const swap = rowAt(col)
+      rows[col] = rowAt(pivot)
       rows[pivot] = swap
     }
-    const divisor = rows[col]![col]!
-    for (let c = col; c < 9; c++) rows[col]![c] = rows[col]![c]! / divisor
+    const pivotRow = rowAt(col)
+    const divisor = cellAt(pivotRow, col)
+    for (let c = col; c < 9; c++) pivotRow[c] = cellAt(pivotRow, c) / divisor
     for (let row = 0; row < 8; row++) {
       if (row === col) continue
-      const factor = rows[row]![col]!
+      const targetRow = rowAt(row)
+      const factor = cellAt(targetRow, col)
       if (factor === 0) continue
-      for (let c = col; c < 9; c++) rows[row]![c] = rows[row]![c]! - factor * rows[col]![c]!
+      for (let c = col; c < 9; c++) targetRow[c] = cellAt(targetRow, c) - factor * cellAt(pivotRow, c)
     }
   }
-  const solution = rows.map((row) => row[8]!)
+  const solution = rows.map((row) => cellAt(row, 8))
   if (!solution.every(finite)) return null
-  return [solution[0]!, solution[1]!, solution[2]!, solution[3]!, solution[4]!, solution[5]!, solution[6]!, solution[7]!, 1]
+  return [cellAt(solution, 0), cellAt(solution, 1), cellAt(solution, 2), cellAt(solution, 3), cellAt(solution, 4), cellAt(solution, 5), cellAt(solution, 6), cellAt(solution, 7), 1]
 }
 
 /** Apply a homography to a 2D point; null when the point is on the line at infinity. */
@@ -569,10 +584,10 @@ export function shelfHomographyCss(matrix: ShelfMatrix3): string {
 /** Whether a homography is the identity within tolerance. */
 export function isIdentityShelfHomography(matrix: ShelfMatrix3, epsilon = 1e-9): boolean {
   const identity: ShelfMatrix3 = [1, 0, 0, 0, 1, 0, 0, 0, 1]
-  return matrix.every((value, index) => closeEnough(value, identity[index]!, epsilon))
+  return matrix.every((value, index) => closeEnough(value, identity[index] ?? Number.NaN, epsilon))
 }
 
-export interface ShelfFaceTransform {
+export type ShelfFaceTransform = {
   /** Projective map from the target element's local box to the measured face quad relative to the target's origin. */
   matrix: ShelfMatrix3
   /** CSS transform (`none` when the measured face is exactly the target box). */
@@ -606,7 +621,7 @@ export function shelfFaceTransform(
   return { matrix, css: identity ? 'none' : shelfHomographyCss(matrix), identity, quad, target }
 }
 
-export interface ShelfFlightFrame {
+export type ShelfFlightFrame = {
   /** Clamped progress: 0 the measured row face, 1 the hero target box. */
   progress: number
   matrix: ShelfMatrix3
@@ -634,7 +649,7 @@ export function shelfFlightFrame(
   if (t >= 1) return { progress: 1, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1], css: 'none', identity: true }
   const identity: ShelfMatrix3 = [1, 0, 0, 0, 1, 0, 0, 0, 1]
   const mix = 1 - t
-  const matrix = identity.map((value, index) => value + (start.matrix[index]! - value) * mix) as ShelfMatrix3
+  const matrix = identity.map((value, index) => value + ((start.matrix[index] ?? Number.NaN) - value) * mix) as ShelfMatrix3
   // Both ends have the last coefficient at 1; the lerp keeps it there.
   matrix[8] = 1
   const identityFrame = isIdentityShelfHomography(matrix)
@@ -683,7 +698,7 @@ export type ShelfFlightAbortReason =
   | 'target-changed'
   | 'cancel'
 
-export interface ShelfFlightLease {
+export type ShelfFlightLease = {
   readonly handle: ShelfRowBookHandle
   /** True until the flight finished, aborted or was disposed. */
   readonly active: boolean
@@ -797,7 +812,7 @@ export function createShelfFlightLease(
 export type ShelfVolumeFace = 'front' | 'back'
 export type ShelfFlipPhase = 'idle' | 'dragging' | 'settling'
 
-export interface ShelfFlipPointer {
+export type ShelfFlipPointer = {
   pointerId: number
   x: number
   y: number
@@ -806,7 +821,7 @@ export interface ShelfFlipPointer {
 }
 
 /** The live volume's flip state: committed face, current turn/tilt, drag/settle phase and drag samples. */
-export interface ShelfFlipState {
+export type ShelfFlipState = {
   face: ShelfVolumeFace
   /** Current turn in degrees, 0 (front) to 180 (back). */
   turn: number
@@ -963,7 +978,7 @@ export function shelfFlipMove(
   }
 }
 
-export interface ShelfFlipReleaseResult {
+export type ShelfFlipReleaseResult = {
   state: ShelfFlipState
   outcome: 'flip' | 'stay' | 'ignored'
   /** True when the press became a drag (a click that follows must not toggle too). */

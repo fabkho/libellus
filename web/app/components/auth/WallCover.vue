@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// One cover of the sign-in wall (components/auth/Frame.vue), drawn on a canvas rather than shown as an <img>.
-// The wall is decoration, but on a phone one of its covers was the page's largest contentful paint: an
-// <img> of 82 px (100 × 134 with the tilt) is a bigger candidate than the wordmark (10,168 px²), so LCP
-// moved from the form's 2.1 s to the moment the first cover arrived, 5.6 s (docs/perf/final-round.md,
-// finding 1). A canvas is not an LCP candidate; the cover still comes over the network, from the same URL,
-// at low priority, and `object-fit: cover` is done by hand here. Not announced (the wall is aria-hidden)
-// and not focusable. It fades in over the board when it has been drawn (docs/MOTION.md, Sign-in wall); with
-// Reduce Motion it is there at once. If the image fails, nothing is drawn and the board shows.
+// One cover of the sign-in wall (components/auth/Frame.vue), drawn on a canvas: an <img> made the cover
+// the page's LCP (form 2.1 s to 5.6 s, docs/perf/final-round.md, finding 1). Same URL, low priority, manual
+// object-fit: cover; aria-hidden, not focusable; fades in (docs/MOTION.md), Reduce Motion immediate; failure draws nothing.
 const props = defineProps<{ src: string }>()
 const emit = defineEmits<{ failed: [] }>()
 
@@ -19,11 +14,9 @@ const drawn = ref(false)
 
 onMounted(() => {
   const image = new Image()
-  // Read with CORS, deliberately: the worker keeps every cover asked for without it (`libellus-covers`,
-  // nuxt.config.ts, `request.mode === 'no-cors'`), and the wall is decoration on a screen nobody is signed in
-  // on — it would put sixteen catalogue covers into the member's cache right after signing out emptied it
-  // (e2e/device-data.spec.ts). A CORS read goes to the network, as a thumbhash's does. Apple sends
-  // `access-control-allow-origin: *`; were it ever to stop, nothing is drawn and the board shows.
+  // Read with CORS, deliberately: the worker keeps every cover asked for without it (nuxt.config.ts,
+  // request.mode === 'no-cors'), putting catalogue covers in a signed-out member's cache after sign-out emptied it
+  // (e2e/device-data.spec.ts). Apple sends access-control-allow-origin: *; else nothing is drawn and the board shows.
   image.crossOrigin = 'anonymous'
   image.decoding = 'async'
   image.fetchPriority = 'low'
@@ -42,7 +35,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <canvas ref="canvas" class="cover" :class="{ 'cover-in': drawn }" :width="WIDTH" :height="HEIGHT" />
+  <canvas
+    ref="canvas"
+    class="cover"
+    :class="{ 'cover-in': drawn }"
+    :width="WIDTH"
+    :height="HEIGHT"
+  />
 </template>
 
 <style scoped>

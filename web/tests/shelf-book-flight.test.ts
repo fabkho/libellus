@@ -282,9 +282,9 @@ describe('projection math and pose matching', () => {
     const matrix = solveShelfHomography(from, to)
     expect(matrix).not.toBeNull()
     for (let i = 0; i < 4; i++) {
-      const mapped = applyShelfHomography(matrix!, from[i]!)
-      expect(mapped![0]).toBeCloseTo(to[i]![0], 6)
-      expect(mapped![1]).toBeCloseTo(to[i]![1], 6)
+      const mapped = applyShelfHomography(need(matrix), need(from[i]))
+      expect(need(mapped)[0]).toBeCloseTo(need(to[i])[0], 6)
+      expect(need(mapped)[1]).toBeCloseTo(need(to[i])[1], 6)
     }
     expect(solveShelfHomography([[0, 0], [0, 0], [0, 0], [0, 0]], to)).toBeNull()
     expect(solveShelfHomography([[0, 0], [1, 1], [2, 2], [3, 3]], to)).toBeNull()
@@ -317,7 +317,7 @@ describe('projection math and pose matching', () => {
     const measure = measureOf()
     expect(shelfRectCorners(RECT)).toEqual([[100, 510], [240, 510], [240, 300], [100, 300]])
     expect(shelfFaceBox(measure, 'front')).toEqual(RECT)
-    const quad = shelfFaceQuad(measure, 'front')!
+    const quad = need(shelfFaceQuad(measure, 'front'))
     expect(quad).toEqual(shelfRectCorners(RECT))
     quad[0][0] = -999
     expect(measure.corners.front[0]).toEqual([100, 510])
@@ -326,46 +326,46 @@ describe('projection math and pose matching', () => {
 
   it('returns identity for an element already at the face box and maps local corners onto any other target', () => {
     const measure = measureOf()
-    const same = shelfFaceTransform(measure, 'front', RECT)!
+    const same = need(shelfFaceTransform(measure, 'front', RECT))
     expect(same.identity).toBe(true)
     expect(same.css).toBe('none')
     expect(isIdentityShelfHomography(same.matrix)).toBe(true)
     expect(shelfFaceTransform(measure, 'front', { ...RECT, width: 0 })).toBeNull()
     expect(shelfFaceTransform(measureOf({ corners: { ...measure.corners, front: [[0, 0], [1, 0], [2, 0], [3, 0]] as never } }), 'front', RECT)).toBeNull()
     const target = { left: 50, top: 120, width: 200, height: 300 }
-    const pose = shelfFaceTransform(measure, 'front', target)!
+    const pose = need(shelfFaceTransform(measure, 'front', target))
     expect(pose.identity).toBe(false)
     expect(pose.css.startsWith('matrix3d(')).toBe(true)
     const local = shelfLocalCorners(target.width, target.height)
     for (let i = 0; i < 4; i++) {
-      const mapped = applyShelfHomography(pose.matrix, local[i]!)!
-      expect(mapped[0]).toBeCloseTo(shelfRectCorners(RECT)[i]![0] - target.left, 6)
-      expect(mapped[1]).toBeCloseTo(shelfRectCorners(RECT)[i]![1] - target.top, 6)
+      const mapped = need(applyShelfHomography(pose.matrix, need(local[i])))
+      expect(mapped[0]).toBeCloseTo(need(shelfRectCorners(RECT)[i])[0] - target.left, 6)
+      expect(mapped[1]).toBeCloseTo(need(shelfRectCorners(RECT)[i])[1] - target.top, 6)
     }
   })
 
   it('interpolates the flight frame from the measured face (0) to identity (1) with clamped progress', () => {
     const measure = measureOf()
     const target = { left: 60, top: 140, width: 180, height: 270 }
-    const start = shelfFlightFrame(measure, 'front', target, 0)!
-    const atStart = shelfFaceTransform(measure, 'front', target)!
+    const start = need(shelfFlightFrame(measure, 'front', target, 0))
+    const atStart = need(shelfFaceTransform(measure, 'front', target))
     expect(start.progress).toBe(0)
     expect(start.matrix).toEqual(atStart.matrix)
     expect(start.identity).toBe(false)
     expect(start.css.startsWith('matrix3d(')).toBe(true)
-    const end = shelfFlightFrame(measure, 'front', target, 1)!
+    const end = need(shelfFlightFrame(measure, 'front', target, 1))
     expect(end).toMatchObject({ progress: 1, css: 'none', identity: true })
     expect(end.matrix).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1])
     // Clamping: out-of-range and non-finite progress land on the ends, never outside them.
-    expect(shelfFlightFrame(measure, 'front', target, -4)!.progress).toBe(0)
+    expect(need(shelfFlightFrame(measure, 'front', target, -4)).progress).toBe(0)
     expect(shelfFlightFrame(measure, 'front', target, 9)).toMatchObject({ progress: 1, identity: true })
-    expect(shelfFlightFrame(measure, 'front', target, Number.NaN)!.progress).toBe(0)
+    expect(need(shelfFlightFrame(measure, 'front', target, Number.NaN)).progress).toBe(0)
     expect(clampShelfProgress(-1)).toBe(0)
     expect(clampShelfProgress(0.42)).toBe(0.42)
     expect(clampShelfProgress(2)).toBe(1)
     expect(clampShelfProgress(Number.NaN)).toBe(0)
     // Halfway coefficients sit between the two homographies.
-    const mid = shelfFlightFrame(measure, 'front', target, 0.5)!
+    const mid = need(shelfFlightFrame(measure, 'front', target, 0.5))
     expect(mid.matrix[0]).toBeCloseTo((atStart.matrix[0] + 1) / 2, 6)
     expect(mid.matrix[8]).toBe(1)
     expect(shelfFlightFrame(measure, 'front', { ...target, height: 0 }, 0.5)).toBeNull()
@@ -418,7 +418,7 @@ describe('flight readiness gate', () => {
     expect(reduced).toMatchObject({ ok: false, reason: 'reduced-motion', source: null, visible: null, ratio: 0 })
     expect(shelfFlightMode(reduced)).toBe('2d')
 
-    const cases: Array<[unknown, string, ShelfFlightFallbackReason]> = [
+    const cases: [unknown, string, ShelfFlightFallbackReason][] = [
       [null, BOOK, 'no-handle'],
       [{ kind: 'shelf-row' }, BOOK, 'invalid-handle'],
       [handle, OTHER_BOOK, 'identity-mismatch'],
@@ -545,3 +545,8 @@ describe('cancellation lease and cleanup', () => {
     expect(() => lease.dispose()).not.toThrow()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

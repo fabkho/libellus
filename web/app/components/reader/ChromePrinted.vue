@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The printed page's chrome (#131 phase 2, the default style): while reading
-// only a folio at the foot (Reader.vue draws it into the paginator's band). On
-// a wide screen two pages face each other across a soft gutter. A tap in the
-// middle floats a small glass capsule up, as the tab bar floats elsewhere in
-// the app — Back, where you are, Search, Contents, Aa; the search palette
-// grows out of it (Search.vue).
+// Printed page chrome (#131 phase 2, default style): only a folio at the foot (Reader.vue draws it in the
+// paginator's band), two facing pages across a soft gutter on wide screens. A centre tap floats a glass
+// capsule (Back, position, Search, Contents, Aa) from which the search palette grows (Search.vue).
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { stepTick, tick } from '#layers/ui/app/utils/haptics'
 import type { ChromeInfo } from '~/utils/readerChrome'
@@ -25,14 +22,8 @@ const { t } = useI18n()
 const emit = defineEmits<{ back: []; contents: []; type: []; search: []; setHere: []; scrub: [fraction: number, final: boolean]; returnToOrigin: [] }>()
 
 // ------------------------------------------------------------ the scrubber
-//
-// The capsule's "12 % · 48 left" is where you are; tapped, the capsule grows
-// into a slider across the column (the palette's clip-path morph, over
-// `standard`), the page moving behind it as the thumb moves, a label over it
-// saying the chapter and the page. "p. 12" at its left goes back to where you
-// were; the check, a tap on the page, Back or Escape put it away.
-// Press and hold anywhere on the capsule and slide: the same scrubber opens
-// under the finger and follows it in one gesture (let go to stay there).
+// Tapping the capsule ("12 % · 48 left") grows it into a column-wide slider (clip-path morph over `standard`);
+// "p. 12" returns, check/tap/Back/Escape dismiss. Press and slide opens the same scrubber under the finger.
 const scrubbing = defineModel<boolean>('scrubbing', { required: true })
 const visible = ref(false)
 const value = ref(0)
@@ -91,7 +82,7 @@ watch(scrubbing, async (on) => {
         duration: durationToken('exit'),
         easing: easingToken('standard'),
         fill: 'forwards',
-      }).finished.catch(() => {})
+      }).finished.catch(() => undefined)
     }
     visible.value = false
     from = null
@@ -108,12 +99,8 @@ watch(
 )
 
 // ------------------------------------------------------------ haptics (utils/haptics.ts, as the progress wheel)
-//
-// Dragging: a light tick per detent (each page in a short book; one every
-// 1 % in a long one, so a fast drag is a purr, not a buzz — and never closer
-// than STEP_GAP_MS), a firmer one where a chapter begins, and one at either
-// end. Android vibrates; iOS has no Vibration API: it ticks only in taps
-// (opening the slider, "p. 20"), never while a finger drags, as the wheel.
+// Dragging ticks lightly per detent (each page in a short book, otherwise every 1 %, never closer than
+// STEP_GAP_MS), firmer at chapter starts and ends. Android vibrates; iOS ticks only in taps, never drags.
 let lastDetent: number | null = null
 let lastChapter: number | null = null
 function chapterIndexOf(f: number) {
@@ -224,21 +211,23 @@ function onCapsuleDown(event: PointerEvent) {
     x: event.clientX,
     y: event.clientY,
     id: event.pointerId,
-    timer: setTimeout(async () => {
-      hold = null
-      holding = true
-      swallowClick = true
-      tick()
-      resetFeel()
-      try {
-        target.setPointerCapture(event.pointerId)
-      } catch {
-        // as above
-      }
-      await openScrubber()
-      await nextTick()
-      dragging.value = true
-      value.value = props.info.fraction
+    timer: setTimeout(() => {
+      void (async () => {
+        hold = null
+        holding = true
+        swallowClick = true
+        tick()
+        resetFeel()
+        try {
+          target.setPointerCapture(event.pointerId)
+        } catch {
+          // as above
+        }
+        await openScrubber()
+        await nextTick()
+        dragging.value = true
+        value.value = props.info.fraction
+      })()
     }, 420),
   }
 }
@@ -273,11 +262,18 @@ function onCapsuleClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="gutter pointer-events-none fixed inset-y-0 left-1/2 z-10" aria-hidden="true" />
+  <div
+    class="gutter pointer-events-none fixed inset-y-0 left-1/2 z-10"
+    aria-hidden="true"
+  />
 
 
   <Transition name="capsule">
-    <div v-if="shown" class="capsule-wrap fixed inset-x-0 z-30 flex flex-col items-center gap-sm" data-testid="reader.capsule">
+    <div
+      v-if="shown"
+      class="capsule-wrap fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
+      data-testid="reader.capsule"
+    >
       <button
         v-if="info.behind"
         type="button"
@@ -290,7 +286,12 @@ function onCapsuleClick(event: MouseEvent) {
       </button>
       <!-- The search palette grows out of this capsule (BookSearch.vue), as the app's palette grows out of the tab bar. -->
       <!-- While the scrubber is open, its label stands where the progress note would. -->
-      <p v-if="visible" class="glass edge figures flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float" aria-live="polite" data-testid="reader.scrubLabel">
+      <p
+        v-if="visible"
+        class="glass edge figures flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float"
+        aria-live="polite"
+        data-testid="reader.scrubLabel"
+      >
         {{ label }}
       </p>
       <nav
@@ -304,7 +305,13 @@ function onCapsuleClick(event: MouseEvent) {
         @pointercancel="onCapsuleUp"
         @click.capture="onCapsuleClick"
       >
-        <UiRoundButton data-reader-morph="item" icon="back" :label="t('reader.back')" data-testid="reader.back" @click="$emit('back')" />
+        <UiRoundButton
+          data-reader-morph="item"
+          icon="back"
+          :label="t('reader.back')"
+          data-testid="reader.back"
+          @click="$emit('back')"
+        />
         <!-- The name starts with the "10 % · 108 left" it draws, then says what the button does (WCAG 2.5.3). -->
         <button
           type="button"
@@ -316,9 +323,27 @@ function onCapsuleClick(event: MouseEvent) {
         >
           {{ where }}
         </button>
-        <UiRoundButton icon="search" :label="t('reader.search')" data-reader-morph="search" :class="search === 'morph' && 'flying'" data-testid="reader.search" @click="$emit('search')" />
-        <UiRoundButton data-reader-morph="item" icon="contents" :label="t('reader.contents')" data-testid="reader.contents" @click="$emit('contents')" />
-        <UiRoundButton data-reader-morph="item" :label="t('reader.text')" data-testid="reader.type" @click="$emit('type')">
+        <UiRoundButton
+          icon="search"
+          :label="t('reader.search')"
+          data-reader-morph="search"
+          :class="search === 'morph' && 'flying'"
+          data-testid="reader.search"
+          @click="$emit('search')"
+        />
+        <UiRoundButton
+          data-reader-morph="item"
+          icon="contents"
+          :label="t('reader.contents')"
+          data-testid="reader.contents"
+          @click="$emit('contents')"
+        />
+        <UiRoundButton
+          data-reader-morph="item"
+          :label="t('reader.text')"
+          data-testid="reader.type"
+          @click="$emit('type')"
+        >
           <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
         </UiRoundButton>
       </nav>
@@ -340,7 +365,10 @@ function onCapsuleClick(event: MouseEvent) {
           data-testid="reader.scrubBack"
           @click="tick(), $emit('returnToOrigin')"
         >
-          <UiIcon name="repeat" :size="15" />{{ origin }}
+          <UiIcon
+            name="repeat"
+            :size="15"
+          />{{ origin }}
         </button>
         <div
           ref="track"
@@ -361,14 +389,36 @@ function onCapsuleClick(event: MouseEvent) {
           @pointercancel="onTrackUp"
           @keydown="onTrackKey"
         >
-          <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+          <span
+            class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong"
+            aria-hidden="true"
+          >
             <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
           </span>
-          <span v-for="(c, i) in chapters" :key="i" class="tick absolute top-1/2 bg-ink-ghost" :style="{ left: `${c.fraction * 100}%` }" aria-hidden="true" />
-          <span v-if="saved !== null" class="tick saved absolute top-1/2 bg-ink-faint" aria-hidden="true" />
-          <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="dragging && 'on'" aria-hidden="true" />
+          <span
+            v-for="(c, i) in chapters"
+            :key="i"
+            class="tick absolute top-1/2 bg-ink-ghost"
+            :style="{ left: `${c.fraction * 100}%` }"
+            aria-hidden="true"
+          />
+          <span
+            v-if="saved !== null"
+            class="tick saved absolute top-1/2 bg-ink-faint"
+            aria-hidden="true"
+          />
+          <span
+            class="thumb absolute top-1/2 rounded-pill bg-accent"
+            :class="dragging && 'on'"
+            aria-hidden="true"
+          />
         </div>
-        <UiRoundButton icon="check" :label="t('reader.slider.done')" data-testid="reader.scrubDone" @click="scrubbing = false" />
+        <UiRoundButton
+          icon="check"
+          :label="t('reader.slider.done')"
+          data-testid="reader.scrubDone"
+          @click="scrubbing = false"
+        />
       </section>
     </div>
   </Transition>

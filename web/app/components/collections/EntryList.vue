@@ -1,17 +1,5 @@
 <script setup lang="ts">
-// A Collection's Books in her order (D's collection): numbered like a reading
-// list, each row a small cover, the serif title, the author and the Status,
-// and a grip on the right. Dragging the grip lifts the row and the others make
-// room as it passes; letting go puts it there and saves the order (Follow the
-// finger: the row moves 1:1, the rest glide over `quick`). The grip is a
-// button, too: with it focused, the arrow keys move the Book one place up or
-// down (Home / End: to the top or the end), and a live region says where it
-// went. On a phone, holding a row still lifts it as well. Tapping a row opens
-// the Book (the owner-gated detail sheet in the shell, the page otherwise). `sorted` (the page shows a sort of her order, not her order): the rows are not for
-// moving then, so there is no grip (nothing to focus or drag) and holding a row does nothing.
-//
-// The finger's physics are `composables/useDragReorder.ts`; this screen says what the rows are, what a
-// move means and what it is called in her words, and nothing about pointers.
+// A Collection's Books in her order (D's collection): numbered rows with cover, serif title, author, Status and a grip (a button; arrows and Home/End move, a live region announces). Dragging lifts 1:1 and others glide over `quick`, holding lifts too, and tapping opens the Book (physics in composables/useDragReorder.ts). With `sorted` rows are not for moving: no grip, holding does nothing.
 import type { LibraryEntry } from '~/data/library'
 import { offsetsFor, useDragReorder } from '~/composables/useDragReorder'
 import { useBookStore } from '~/stores/book'
@@ -58,7 +46,10 @@ const { drag, settling, still, gripDown, rowDown, contextmenu, clickCapture, row
   canLift: () => !props.sorted,
   // The move reaches the store from here, never from the composable (which holds nothing of this app):
   // `move` takes the entry's id, so a list that changed under the finger never moves the wrong Book.
-  onCommit: (from, to) => collections.move(props.collectionId, props.entries[from]!.id, to),
+  onCommit: (from, to) => {
+    const entry = props.entries[from]
+    if (entry) collections.move(props.collectionId, entry.id, to)
+  },
   announce: (message) => (announcement.value = message),
   title: titleAt,
   msgs: {
@@ -114,7 +105,8 @@ async function onKeydown(event: KeyboardEvent, index: number) {
   if (to === null) return
   event.preventDefault()
   if (to < 0 || to >= count || to === index || drag.value) return
-  const entry = props.entries[index]!
+  const entry = props.entries[index]
+  if (!entry) return
   collections.move(props.collectionId, entry.id, to)
   announcement.value = t('collection.moved', { title: entry.book.title, place: to + 1, count })
   // The focus stays with the Book it moved.
@@ -125,7 +117,12 @@ async function onKeydown(event: KeyboardEvent, index: number) {
 
 <template>
   <div>
-    <ol ref="list" class="relative list-none" :class="(drag || still) && 'select-none'" data-testid="collection.entries">
+    <ol
+      ref="list"
+      class="relative list-none"
+      :class="(drag || still) && 'select-none'"
+      data-testid="collection.entries"
+    >
       <li
         v-for="(entry, index) in entries"
         :key="entry.id"
@@ -151,7 +148,10 @@ async function onKeydown(event: KeyboardEvent, index: number) {
           data-testid="collection.entryLink"
           @press="books.prefetch(entry.book.id)"
         >
-          <span class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint" aria-hidden="true">{{ place(index) }}</span>
+          <span
+            class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint"
+            aria-hidden="true"
+          >{{ place(index) }}</span>
           <UiCover
             decorative
             :title="entry.book.title"
@@ -163,11 +163,20 @@ async function onKeydown(event: KeyboardEvent, index: number) {
             :eager="index < 10"
           />
           <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-            <span class="book-title title-wrap text-body-large" data-testid="collection.entryTitle">{{ entry.book.title }}</span>
+            <span
+              class="book-title title-wrap text-body-large"
+              data-testid="collection.entryTitle"
+            >{{ entry.book.title }}</span>
             <span class="flex min-w-0 items-center gap-sm text-caption text-ink-muted">
               <span class="truncate">{{ authorsOf(entry) }}</span>
-              <span class="dot shrink-0" aria-hidden="true" />
-              <span class="shrink-0" :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'">{{ t(`status.${entry.status}`) }}</span>
+              <span
+                class="dot shrink-0"
+                aria-hidden="true"
+              />
+              <span
+                class="shrink-0"
+                :class="entry.status === 'reading' ? 'text-accent-ink' : 'text-ink-faint'"
+              >{{ t(`status.${entry.status}`) }}</span>
             </span>
           </span>
         </BookLink>
@@ -184,12 +193,27 @@ async function onKeydown(event: KeyboardEvent, index: number) {
           @keydown="onKeydown($event, index)"
           @click.prevent
         >
-          <UiIcon name="grip" :size="18" />
+          <UiIcon
+            name="grip"
+            :size="18"
+          />
         </button>
       </li>
     </ol>
-    <p v-if="!sorted" :id="hintId" class="sr-only">{{ t('collection.moveHint') }}</p>
-    <p class="sr-only" aria-live="polite" data-testid="collection.announcement">{{ announcement }}</p>
+    <p
+      v-if="!sorted"
+      :id="hintId"
+      class="sr-only"
+    >
+      {{ t('collection.moveHint') }}
+    </p>
+    <p
+      class="sr-only"
+      aria-live="polite"
+      data-testid="collection.announcement"
+    >
+      {{ announcement }}
+    </p>
   </div>
 </template>
 

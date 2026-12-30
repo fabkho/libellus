@@ -18,7 +18,7 @@ import { FONT_SIZES, LEADINGS, type ReaderSettings } from './settings'
 export type Flow = 'paginated' | 'scrolled'
 
 /** Colours the page takes, read from the reader's tokens (the iframe cannot see CSS variables). */
-export interface PageColors {
+export type PageColors = {
   surface: string
   ink: string
   inkMuted: string
@@ -28,7 +28,7 @@ export interface PageColors {
 }
 
 /** The app's families, as the page may use them: one `url()` per cut, in the order they are declared. */
-export interface PageFonts {
+export type PageFonts = {
   /** Serif, regular. */
   serif: string
   /** Serif, italic. */

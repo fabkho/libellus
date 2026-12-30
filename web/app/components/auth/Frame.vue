@@ -5,21 +5,9 @@ let wallWarm = false
 </script>
 
 <script setup lang="ts">
-// The way in (sign in, sign up, verify): a shelf in the dark with a lamp over
-// it, the mark rising above the wordmark, then the screen's form (default slot)
-// and its way out to the other screen (slot `footer`). The shelf is a wall of
-// real covers (see wall.ts), tilted and veiled; each stands on a cloth-coloured board that
-// shows from the first frame, until its image arrives, or instead of it when the image fails.
-//
-// The covers are decoration (aria-hidden), and on a phone they were the screen's largest contentful
-// paint, 5.6 s against 2.2 s without them (docs/perf/final-round.md, finding 1): twenty requests, a
-// megabyte, in front of the form. So they are not part of the first paint: the boards are, and the
-// covers are mounted once the form has been painted and the browser is idle (`afterPaint`), asked for
-// at low priority, and fade in over their board when they arrive (WallCover.vue, which draws each on a
-// canvas so a cover is never the LCP element; docs/MOTION.md, Sign-in wall).
-// They are asked for at the size they are drawn (`lg`, 240 × 360 for an 82 px slot), not the 600 × 900
-// the data holds. Only three rows: the fourth lies under a veil that is opaque from 48 % down
-// (it showed 0–2 % of a cover on a phone, ≤ 6 % on the tallest desktop; docs/covers.md).
+// Sign in/up/verify: shelf of cloth boards and wall of real covers (wall.ts), then the form (default slot) and `footer` slot.
+// Covers are decorative and deferred: boards paint first, covers mount after `afterPaint` at low priority and fade in (WallCover.vue canvas, never the LCP element; docs/MOTION.md "Sign-in wall").
+// Covers requested `lg` (240 × 360), only three rows (fourth under veil); docs/perf/final-round.md finding 1, docs/covers.md.
 import { WALL_COVERS } from './wall'
 
 defineProps<{ screen: string }>()
@@ -36,7 +24,7 @@ const WALL_COVER_COUNT = 15
 // The covers are mounted after the form is painted.
 const covers = ref(wallWarm)
 const failed = ref(new Set<number>())
-let cancel = () => {}
+let cancel = () => { /* noop */ }
 onMounted(() => {
   if (covers.value) return
   cancel = afterPaint(() => {
@@ -71,8 +59,16 @@ function afterPaint(run: () => void): () => void {
 
 <template>
   <main class="relative flex min-h-dvh flex-col overflow-hidden">
-    <div class="wall" aria-hidden="true">
-      <span v-for="(book, i) in WALL" :key="book.cover" class="spine" :style="{ background: `var(--color-cloth${book.cloth})` }">
+    <div
+      class="wall"
+      aria-hidden="true"
+    >
+      <span
+        v-for="(book, i) in WALL"
+        :key="book.cover"
+        class="spine"
+        :style="{ background: `var(--color-cloth${book.cloth})` }"
+      >
         <span class="rule" />
         <AuthWallCover
           v-if="covers && i < WALL_COVER_COUNT && !failed.has(i)"
@@ -81,17 +77,28 @@ function afterPaint(run: () => void): () => void {
         />
       </span>
     </div>
-    <div class="veil" aria-hidden="true" />
+    <div
+      class="veil"
+      aria-hidden="true"
+    />
 
     <div class="screen-inset relative flex flex-1 flex-col">
       <div class="mx-auto flex w-full max-w-(--size-max-content) flex-1 flex-col px-sm">
         <div class="lead" />
         <div class="text-center">
-          <AuthMark class="mb-xs" :data-testid="`${screen}.mark`" />
-          <p class="font-serif text-wordmark font-regular lowercase italic" :data-testid="`${screen}.brand`">
+          <AuthMark
+            class="mb-xs"
+            :data-testid="`${screen}.mark`"
+          />
+          <p
+            class="font-serif text-wordmark font-regular lowercase italic"
+            :data-testid="`${screen}.brand`"
+          >
             {{ t('app.name') }}
           </p>
-          <p class="mt-ms text-body text-ink-muted">{{ t('app.tagline') }}</p>
+          <p class="mt-ms text-body text-ink-muted">
+            {{ t('app.tagline') }}
+          </p>
         </div>
 
         <div class="mt-xxl flex flex-col gap-md">

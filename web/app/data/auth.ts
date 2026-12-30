@@ -217,13 +217,10 @@ export function createAuth(client: SupabaseClient) {
       const code = inviteCode.trim()
       if (!code) return { error: 'invite_required' }
 
-      // Pre-flight, so a wrong code fails against the field that caused it and
-      // no account is created a moment before the trigger would roll it back.
-      // The trigger still enforces the same rules when the account is created.
-      // The rpc throws on a fetch that never got an answer (postgrest-js does not wrap it):
-      // the connection, not the code.
-      let status: string | null = null
-      let rpcError: { message: string; code?: string } | null = null
+      // Pre-flight, so a wrong code fails against the field that caused it and no account is created a moment before the trigger would roll it back; the trigger still enforces the same rules when the account is created.
+      // The rpc throws on a fetch that never got an answer (postgrest-js does not wrap it): the connection, not the code.
+      let status: string | null
+      let rpcError: { message: string; code?: string } | null
       try {
         const { data, error } = await client.rpc('invite_code_status', { p_code: code })
         status = (data ?? null) as string | null
@@ -261,12 +258,8 @@ export function createAuth(client: SupabaseClient) {
     },
 
     /**
-     * `currentMember`, and whether the answer is only for want of a server: a
-     * stored session whose access token has expired is renewed first, and
-     * without a connection that fails (after about half a minute of retries).
-     * Then nobody is signed in as far as Supabase can say, yet the session is
-     * still on the device and will be renewed once the connection is back
-     * (issue #15: the app opens offline).
+     * `currentMember`, and whether the answer is only for want of a server: a stored session whose access token has expired is renewed first, and without a connection that fails (after about half a minute of retries).
+     * Then nobody is signed in as far as Supabase can say, yet the session is still on the device and will be renewed once the connection is back (issue #15: the app opens offline).
      */
     async restoreMember(): Promise<{ member: Member | null; unreachable: boolean }> {
       const { data, error } = await client.auth.getSession()
@@ -302,12 +295,8 @@ export function createAuth(client: SupabaseClient) {
     },
 
     /**
-     * Keeps the account's mail language right: `user_metadata.locale`, the key the sign-in code's template
-     * branches on (supabase/templates/magic_link.html). The language itself is a setting of the device
-     * (utils/locale.ts); this copies it to the account, so a sign-in code asked for from a signed-out device
-     * comes in the language the member last used. Reads the session on the device first and asks the network
-     * only when the account holds another value, so a start costs nothing once it is in step. Never throws:
-     * offline or refused, the next start tries again.
+     * Keeps the account's mail language right: `user_metadata.locale`, the key the sign-in code's template branches on (supabase/templates/magic_link.html). The language itself is a setting of the device (utils/locale.ts); this copies it to the account, so a sign-in code asked for from a signed-out device comes in the language the member last used.
+     * Reads the session on the device first and asks the network only when the account holds another value, so a start costs nothing once it is in step. Never throws: offline or refused, the next start tries again.
      */
     async saveLocale(locale: MailLocale): Promise<'saved' | 'unchanged' | 'failed'> {
       try {
@@ -327,16 +316,8 @@ export function createAuth(client: SupabaseClient) {
     },
 
     /**
-     * Deletes the signed-in member completely (issue #101): `delete_my_account`
-     * removes the sign-in and, by cascade, everything the member owns; shared
-     * Catalogue books, the Goodreads cache and the invite codes stay. Online
-     * only, refused before anything is sent otherwise (`online`). On success the
-     * session is dropped from this device too (`scope: 'local'`: the server has
-     * no session left to revoke). Nothing is removed when it fails, except
-     * perhaps her profile photo (#156): Storage files can only be deleted
-     * through the Storage API, so her folder in `avatars` is emptied first
-     * (the account stops naming a photo before its files go), and the
-     * database refuses the deletion (`photo_remains`) while anything is left.
+     * Deletes the signed-in member completely (issue #101): `delete_my_account` removes the sign-in and, by cascade, everything the member owns; shared Catalogue books, the Goodreads cache and the invite codes stay. Online only, refused before anything is sent otherwise (`online`).
+     * On success the session is dropped from this device too (`scope: 'local'`: the server has no session left to revoke). Nothing is removed when it fails, except perhaps her profile photo (#156): Storage files can only be deleted through the Storage API, so her folder in `avatars` is emptied first (the account stops naming a photo before its files go), and the database refuses the deletion (`photo_remains`) while anything is left.
      */
     async deleteAccount({ online = () => true }: { online?: () => boolean } = {}): Promise<{ error: DeleteAccountError | null }> {
       if (!online()) return { error: 'offline' }

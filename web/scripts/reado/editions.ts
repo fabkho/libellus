@@ -15,7 +15,7 @@ import { nodeFetch } from '../fable/node'
  * rate limit, no network) is not kept and is tried again next run.
  */
 
-export interface EditionResult {
+export type EditionResult = {
   /** The edition per ISBN-13. */
   found: Map<string, BookSnapshot>
   /** ISBNs neither source knows: reported, not imported. */

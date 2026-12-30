@@ -14,6 +14,9 @@
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "test:watch": "vitest",
+    "lint": "node scripts/check-lint-baseline.mjs && eslint . --max-warnings=0",
+    "lint:fix": "node scripts/check-lint-baseline.mjs && eslint . --fix --max-warnings=0",
+    "lint:prune": "eslint . --prune-suppressions",
     "e2e": "playwright test",
     "schema:snapshot": "node ../scripts/schema-snapshot/run.mjs",
     "csp:headers": "tsx scripts/csp-headers.ts",
@@ -43,7 +46,9 @@
     "perf:list": "tsx perf/list.ts",
     "perf:layers": "tsx perf/layers.ts",
     "perf:shelf-seed": "tsx perf/shelf-seed.ts",
-    "perf:shelf": "tsx --tsconfig .nuxt/tsconfig.json perf/shelf.ts"
+    "perf:shelf": "tsx --tsconfig .nuxt/tsconfig.json perf/shelf.ts",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "check:sfc": "tsx scripts/check-sfc.ts"
   },
   "dependencies": {
     "@fabkho/chat": "github:fabkho/chat#v0.1.0",
@@ -73,6 +78,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "10.0.1",
+    "@libellus/eslint-tooling": "workspace:*",
     "@nuxt/a11y": "1.0.0-alpha.1",
     "@nuxt/hints": "^1.1.7",
     "@playwright/test": "^1.66.1",
@@ -81,12 +88,17 @@
     "@types/papaparse": "^5.5.3",
     "@types/pg": "^8.23.1",
     "@vite-pwa/nuxt": "^2.0.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-no-comment-slop": "0.6.1",
+    "eslint-plugin-vue": "10.14.0",
+    "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "10.5.1"
   }
 }

@@ -73,7 +73,7 @@ import {
 } from './surface'
 import { createComicRenderCoordinator, type ComicRenderCoordinator, type ComicRenderState, type ComicRenderTarget } from './render'
 
-export interface ComicReaderOptions {
+export type ComicReaderOptions = {
   document: PageDocument
   viewportWidth: number
   viewportHeight: number
@@ -99,7 +99,7 @@ export interface ComicReaderOptions {
   onClose?: () => void
 }
 
-export interface ComicPagedView {
+export type ComicPagedView = {
   readonly ordinal: number
   readonly geometry: PageGeometry
   readonly viewport: ViewportGeometry
@@ -107,11 +107,11 @@ export interface ComicPagedView {
   readonly lease: PageRenderLease | null
 }
 
-export interface ComicVerticalView extends VerticalPageBox {
+export type ComicVerticalView = {
   readonly lease: PageRenderLease | null
-}
+} & VerticalPageBox
 
-export interface ComicReader {
+export type ComicReader = {
   readonly source: PageDocument
   readonly manifest: DocumentManifest
   readonly pageCount: ComputedRef<number>
@@ -253,8 +253,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
     decodedBytes: 0,
   })
 
-  let coordinator!: ComicRenderCoordinator
-  coordinator = createComicRenderCoordinator({
+  const coordinator = createComicRenderCoordinator({
     document: source,
     maxConcurrent: options.maxConcurrentRenders ?? 2,
     ...(options.maxDecodedBytes !== undefined ? { maxDecodedBytes: options.maxDecodedBytes } : {}),
@@ -327,7 +326,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   }
 
   const settings = computed(() => {
-    geometryVersion.value
+    void geometryVersion.value
     const input: ComicSettingsInput = {
       direction: directionOverride.value,
       spread: spreadMode.value,
@@ -339,7 +338,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   const direction = computed<ReadingDirection>(() => settings.value.direction)
   const pageCount = computed(() => count)
   const spreads = computed(() => {
-    geometryVersion.value
+    void geometryVersion.value
     return buildSurfaceSpreads({
       manifest,
       settings: settings.value,
@@ -373,15 +372,15 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   }
 
   const pagedFrame = computed<ComicPagedFrame | null>(() => {
-    geometryVersion.value
+    void geometryVersion.value
     if (mode.value !== 'paged' || count === 0) return null
     return pagedFrameFor(currentSpread.value, zoom.value, pan.value)
   })
   const zoomed = computed(() => mode.value === 'paged' && pagedFrame.value !== null && isPageZoomed(pagedFrame.value, viewport.width, viewport.height))
 
   const pagedViews = computed<readonly ComicPagedView[]>(() => {
-    renderVersion.value
-    geometryVersion.value
+    void renderVersion.value
+    void geometryVersion.value
     if (mode.value !== 'paged' || count === 0) return []
     const index = displayedSpreadIndex.value
     if (index === null || displayedGeneration.value !== visualGeneration.value) return []
@@ -397,7 +396,7 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   })
 
   const verticalLayout = computed(() => {
-    geometryVersion.value
+    void geometryVersion.value
     const pages = Array.from({ length: count }, (_, ordinal) => ({ ordinal, geometry: geometryOf(ordinal) }))
     return layoutVertical(pages, { viewportWidth: viewport.width, padding, gap: 0, rotation: rotation.value })
   })
@@ -405,8 +404,8 @@ export function createComicReader(options: ComicReaderOptions): ComicReader {
   const verticalSettled = computed(() => settledVerticalRange(verticalLayout.value, scrollTop.value, viewport.height))
 
   const verticalViews = computed<readonly ComicVerticalView[]>(() => {
-    renderVersion.value
-    geometryVersion.value
+    void renderVersion.value
+    void geometryVersion.value
     if (mode.value !== 'vertical' || count === 0) return []
     const mounted = new Set(verticalWindowInfo.value.mounted)
     return verticalLayout.value.items

@@ -11,15 +11,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Entry = { id: string; book: { id: string; description?: string | null } }
 
-let blurbsIn: () => void = () => {}
+let blurbsIn: () => void = () => { /* noop */ }
 const blurbs = new Map<string, string>()
 const genreIds = reactive<Record<string, string[] | undefined>>({})
-let genresIn: () => void = () => {}
+let _genresIn: () => void = () => { /* noop */ }
 const genres = {
   load: vi.fn(
     () =>
       new Promise<void>((resolve) => {
-        genresIn = resolve
+        _genresIn = resolve
       }),
   ),
   ofEntry: (entryId: string) => genreIds[entryId],
@@ -75,7 +75,7 @@ async function store() {
   vi.stubGlobal('useCoverHosts', () => ({ proxy: true, own: false }))
   vi.stubGlobal('useOnline', () => ref(true))
   vi.stubGlobal('isOnline', () => true)
-  vi.stubGlobal('reportError', () => {})
+  vi.stubGlobal('reportError', () => { /* noop */ })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)
@@ -94,8 +94,8 @@ beforeEach(() => {
   library.ensureDescriptions.mockClear()
   blurbs.clear()
   genres.load.mockClear()
-  genresIn = () => {}
-  for (const key of Object.keys(genreIds)) delete genreIds[key]
+  _genresIn = () => { /* noop */ }
+  for (const key of Object.keys(genreIds)) Reflect.deleteProperty(genreIds, key)
 })
 afterEach(() => {
   for (const pinia of pinias.splice(0)) pinia._e.stop()

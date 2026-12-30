@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// "Next in your series" on Home (#167): the series she has started — a work of it
-// she is reading or finished, Want to read alone does not start one — and has not
-// finished, each as the next work still open in it ("Book 3 of 10 · Discworld")
-// with her status of it or "+ Want to read", opening its Book's page. The latest
-// activity first (the database's `started_series`); five at most, and when there
-// are more (or she muted some) a pill, "See all n" with n the series she has open, opens all
-// of them in a sheet (HomeNextSheet). Each row has
-// a "..." (HomeNextMenu: Mute series, online only); a muted series leaves the list with
-// its motion and is found again in the sheet, under "Muted (n)", where it is unmuted.
-// The section stays while she has muted ones, with the same pill, so she can always get
-// to them; it hides only when nothing is started and nothing muted. The last
-// section of Home, so appearing after the lists moves nothing; kept on the device,
-// so it is there at once (offline too) the next time. A change plays like a list's
-// (`UiListMotion`, once the sheet that caused it has gone) and the section, when it
-// has something to say for the first time, opens its room (`UiReveal`).
+// "Next in your series" on Home (#167): started series (not Want to read alone) with an open next work,
+// latest first (`started_series`), five plus "See all n" sheet (HomeNextSheet); rows mute via HomeNextMenu.
+// Stays while anything is started or muted; kept on device, last on Home with UiListMotion/UiReveal.
 import type { StartedSeries } from '~/data/enrich'
 import { useLibraryStore } from '~/stores/library'
 import { useSeriesStore } from '~/stores/series'
@@ -60,9 +48,14 @@ watch(
 
 <template>
   <UiReveal :show="shown.length > 0 || hidden > 0">
-    <section data-testid="home.nextInSeries" data-page-reveal-item>
+    <section
+      data-testid="home.nextInSeries"
+      data-page-reveal-item
+    >
       <div class="flex h-(--size-touch) items-center justify-between">
-        <h2 class="eyebrow">{{ t('series.next') }}</h2>
+        <h2 class="eyebrow">
+          {{ t('series.next') }}
+        </h2>
         <UiSeeAll
           v-if="started.more || hidden > 0"
           dialog
@@ -73,7 +66,10 @@ watch(
           {{ t('series.seeAll', { count: started.all.length }) }}
         </UiSeeAll>
       </div>
-      <UiListMotion tag="ul" :aria-label="t('series.next')">
+      <UiListMotion
+        tag="ul"
+        :aria-label="t('series.next')"
+      >
         <HomeNextRow
           v-for="item in shown"
           :key="`${item.series.id}:${item.next.workId ?? item.next.title}`"
@@ -83,7 +79,15 @@ watch(
         />
       </UiListMotion>
     </section>
-    <HomeNextSheet v-model:open="more" :items="sheetItems" :muted="series.muted" @more="openMenu" />
-    <HomeNextMenu v-model:open="menuOpen" :item="menu" />
+    <HomeNextSheet
+      v-model:open="more"
+      :items="sheetItems"
+      :muted="series.muted"
+      @more="openMenu"
+    />
+    <HomeNextMenu
+      v-model:open="menuOpen"
+      :item="menu"
+    />
   </UiReveal>
 </template>

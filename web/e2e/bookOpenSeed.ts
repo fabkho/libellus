@@ -3,6 +3,11 @@ import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * A Home that scrolls, for the flows about opening a Book from it and coming back (e2e/book-open.spec.ts):
  * Books being read, Books waiting, and `series` started series whose next work is open ("Next in your
@@ -60,11 +65,11 @@ export async function seedHome(client: Parameters<typeof createLibrary>[0], { se
         `insert into public.works (openlibrary_key, title, first_year, kind, editions, fetched_at) values ($1, $2, 2019, 'novel', $3::jsonb, now()) returning id`,
         [key('W'), title, JSON.stringify(edition ? { en: edition } : {})],
       )
-      await sql(`insert into public.work_series (work_id, series_id, position, source) values ($1, $2, $3, 'openlibrary')`, [made!.id, row!.id, position])
-      return made!.id
+      await sql(`insert into public.work_series (work_id, series_id, position, source) values ($1, $2, $3, 'openlibrary')`, [defined(made).id, defined(row).id, position])
+      return defined(made).id
     }
     // Book 1: finished, which is what starts the series.
-    const first = (await library.addToLibrary(snapshot(`Saga ${i + 1} ${sag} One`, ['Tamsyn Muir'], 400), { status: 'finished', endedOn: today })).data!
+    const first = defined((await library.addToLibrary(snapshot(`Saga ${i + 1} ${sag} One`, ['Tamsyn Muir'], 400), { status: 'finished', endedOn: today })).data)
     const firstWork = await work(first.book.title, 1, null)
     await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'title')`, [first.book.id, firstWork])
     // Book 2: the next, in the Catalogue by its ISBN-13 (its page finds it there) and not in her Library.
@@ -79,8 +84,8 @@ export async function seedHome(client: Parameters<typeof createLibrary>[0], { se
       [title, ['Tamsyn Muir'], uniqueAppleId(), isbn13, TEST_PUBLISHER, cover],
     )
     // A Catalogue description is the server's to write, once it has checked the Book (a trigger clears one a client writes).
-    await sql('update public.books set description = $2, checked_at = now() where id = $1', [book!.id, description])
-    await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'isbn')`, [book!.id, nextWork])
+    await sql('update public.books set description = $2, checked_at = now() where id = $1', [defined(book).id, description])
+    await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'isbn')`, [defined(book).id, nextWork])
     seeded.push({ series: name, next: title, isbn13, description })
   }
   return seeded

@@ -3,11 +3,9 @@ import { storageUnavailableError } from './files'
 import type { ComicObjectWriter, OpenComicObjectWriter } from './comicStage'
 
 /**
- * OPFS job writer for comic staging (D1/S1). Runs only in the dedicated
- * worker: prefers `createSyncAccessHandle` with bounded 4 MiB slices (Safari
- * 15.2+ supports sync handles in dedicated workers; `createWritable` arrives
- * only in Safari 26) and falls back to `createWritable` plus `Blob.stream()`
- * where sync handles are missing. Never a main-thread sync handle and never a
+ * OPFS job writer for comic staging (D1/S1), only in the dedicated worker: prefers `createSyncAccessHandle` with bounded 4 MiB slices
+ * (Safari 15.2+ supports sync handles in dedicated workers; `createWritable` arrives only in Safari 26) and falls back to
+ * `createWritable` plus `Blob.stream()` where sync handles are missing. Never a main-thread sync handle and never a
  * whole-buffer fallback for large files.
  */
 
@@ -20,7 +18,9 @@ type SyncAccess = {
 
 function split(path: string): { dirs: string[]; name: string } {
   const parts = path.split('/').filter(Boolean)
-  return { dirs: parts.slice(0, -1), name: parts.at(-1)! }
+  const name = parts.pop()
+  if (name === undefined) throw new Error(`comic OPFS path has no name: ${path}`)
+  return { dirs: parts, name }
 }
 
 function isWorkerContext(): boolean {

@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The track of a buddy read (docs/plans/buddy-read-shared.md part B, the room): one hairline bar across the width, a tick at every
-// Section's end, and each member's avatar sitting in her Section — never at a page or a percent, nothing finer than a Section reaches
-// another member (part 5.5). Two members of one Section stand side by side, overlapping a little; her own avatar has the lamp ring.
-// Members with no Section yet ("not set") are not on the bar; the list under it names where everybody is, which is how a screen
-// reader meets the track (the bar itself is a picture). Under the bar: "You: Section 3 of 8" and "Where are you?", which opens the
-// marker sheet (`marker` is emitted; the page owns the sheet).
+// The track of a buddy read (docs/plans/buddy-read-shared.md part B, the room): one hairline bar, a tick at every Section's end, each member's avatar in her Section (never finer than a Section reaches another, part 5.5); same-Section avatars overlap a little; her own has the lamp ring.
+// Members with no Section yet are not on the bar; the list under it names where everybody is, which is how a screen reader meets the track (the bar is a picture).
+// Under the bar: "You: Section 3 of 8" and "Where are you?", opening the marker sheet (`marker` is emitted; the page owns the sheet).
 import type { BuddyRead } from '~/data/buddyReads'
 import { trackOf } from '~/utils/buddyRoom'
 
@@ -37,10 +34,22 @@ const youLine = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-sm" :aria-label="t('together.track.label')" data-testid="together.track">
-    <div class="bar relative" aria-hidden="true">
+  <section
+    class="flex flex-col gap-sm"
+    :aria-label="t('together.track.label')"
+    data-testid="together.track"
+  >
+    <div
+      class="bar relative"
+      aria-hidden="true"
+    >
       <span class="rail" />
-      <span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${tick}%` }" />
+      <span
+        v-for="tick in ticks"
+        :key="tick"
+        class="tick"
+        :style="{ left: `${tick}%` }"
+      />
       <span
         v-for="p in placed"
         :key="p.member.id"
@@ -50,17 +59,39 @@ const youLine = computed(() => {
         :data-testid="p.member.id === me ? 'together.track.me' : 'together.track.member'"
         :data-where="p.member.where?.kind"
       >
-        <FriendsAvatar :card="{ id: p.member.id, name: p.member.name, photo: p.member.photo }" single />
+        <FriendsAvatar
+          :card="{ id: p.member.id, name: p.member.name, photo: p.member.photo }"
+          single
+        />
       </span>
     </div>
 
-    <ul class="sr-only" data-testid="together.track.list">
-      <li v-for="m in read.members" :key="m.id">{{ nameOf(m.id, m.name) }}: {{ whereWords(m.where) }}</li>
+    <ul
+      class="sr-only"
+      data-testid="together.track.list"
+    >
+      <li
+        v-for="m in read.members"
+        :key="m.id"
+      >
+        {{ nameOf(m.id, m.name) }}: {{ whereWords(m.where) }}
+      </li>
     </ul>
 
     <div class="flex flex-wrap items-center justify-between gap-x-md">
-      <p class="text-subhead text-ink-muted" data-testid="together.track.you">{{ youLine }}</p>
-      <UiButton v-if="read.status !== 'archived'" tone="quiet" size="sm" data-testid="together.track.marker" @click="emit('marker')">
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="together.track.you"
+      >
+        {{ youLine }}
+      </p>
+      <UiButton
+        v-if="read.status !== 'archived'"
+        tone="quiet"
+        size="sm"
+        data-testid="together.track.marker"
+        @click="emit('marker')"
+      >
         {{ t('together.marker.open') }}
       </UiButton>
     </div>

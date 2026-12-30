@@ -30,21 +30,13 @@ import { toggledReaction } from '~/utils/roomThread'
 import { levelRank, rememberedLevel, rememberLevel } from '~/utils/noteVisibility'
 
 /**
- * Notes on a Book, her side (data/notes.ts, docs/plans/book-notes.md): the Notes page of a Book she opened, the thread of every chapter, what she wrote that is
- * still on its way, her chapter and the chapters she opened anyway. The one store for the Notes screens; it is only imported by those (tests/notes-entry.test.ts keeps
- * it out of the entry), and it **never loads the Realtime client**: notes are read when a screen opens, when the app comes back to the front and on a Refresh.
+ * Notes on a Book, her side (data/notes.ts, docs/plans/book-notes.md): the Notes page of a Book she opened, the thread of every chapter, what she wrote on its way, her chapter and the chapters she opened anyway. One store for Notes screens, imported only by them (tests/notes-entry.test.ts keeps it out of entry), and it **never loads Realtime**: reads happen when a screen opens, on return to foreground and on Refresh.
  *
- * - **The Notes page** is one call (`book_notes`): the chapters with counts, faces and her own chapter. A thread is read when a screen opens it (the newest 50, older
- *   ones on `loadOlder`).
- * - **The veil is the app's**: the server says which chapters are open to her (`open`), the device remembers the ones she opened anyway (`peek`); a chapter that is
- *   neither is **never asked for**: `openThread` refuses it before any call, so nothing of what was said in it reaches the device.
- * - **Sending is optimistic and queued** (the layer's `createSaveQueue`, as a buddy read's): a note shows at once as a bubble the queue sends in order, kept in
- *   `localStorage` across a reload; the stored row replaces the bubble by its client id; a refusal is handed back on the bubble for the screen to word.
- * - **A voice note** (only ever Only me) is a send too, in two steps, exactly as a buddy read's voice message: the recording is stored in the private bucket
- *   `note-voice` first (`sendVoice`: a bubble at once, playable from the device's own copy; no connection or a refusal makes it a failed bubble she can send
- *   again or delete: a recording is held in memory, not in the line, so a reload loses one that was not stored), then its post (`post_note_voice`, private, no
- *   level to give) joins the same queue as a text (retried with a pause, kept across a reload, a refusal handed back on the bubble). Nothing is signed or
- *   fetched for a recording until she presses play (`voiceUrl`: a URL of five minutes, kept for four).
+ * - **The Notes page** is one call (`book_notes`): chapters with counts, faces and her own chapter; a thread is read when a screen opens it (newest 50, older on `loadOlder`).
+ * - **The veil is the app's**: server says open chapters (`open`), device remembers ones she opened anyway (`peek`); neither is **never asked for** — `openThread` refuses before any call, so nothing said there reaches the device.
+ *
+ * - **Sending is optimistic and queued** (layer's `createSaveQueue`, as buddy reads): note shows at once as a bubble the queue sends in order, kept in `localStorage` across reload; stored row replaces bubble by client id; refusal is handed back on the bubble for the screen to word.
+ * - **A voice note** (only ever Only me) sends in two steps like a buddy voice message: recording stored in private bucket `note-voice` first (`sendVoice`: bubble at once playable from device copy; no connection or refusal makes a failed bubble she can send again or delete — recording is in memory, so a reload loses an unstored one), then its post (`post_note_voice`, private, no level) joins the same queue as text (retried with pause, kept across reload, refusal handed back). Nothing signed or fetched until play (`voiceUrl`: 5-minute URL kept 4).
  */
 
 type Thread = { messages: NoteBubble[]; loaded: boolean; more: boolean; loading: boolean; marked: string | null }
@@ -129,7 +121,9 @@ export const useNotesStore = defineStore('notes', () => {
   /** The state of a Book's page, as the reactive proxy holds it (what `??=` hands back is the plain object, whose changes nothing would see). */
   function pageState(bookId: string): PageState {
     if (!pages.value[bookId]) pages.value[bookId] = { page: null, error: null, loading: false }
-    return pages.value[bookId]!
+    const state = pages.value[bookId]
+    if (!state) throw new Error('page state missing')
+    return state
   }
 
   /** The Notes page of a Book, in one call. */
@@ -273,7 +267,9 @@ export const useNotesStore = defineStore('notes', () => {
     const key = keyOf(roomId, sectionId)
     // Through the reactive proxy, not the plain object `??=` hands back: its changes would be invisible to the screens.
     if (!threads.value[key]) threads.value[key] = { messages: [], loaded: false, more: false, loading: false, marked: null }
-    return threads.value[key]!
+    const t = threads.value[key]
+    if (!t) throw new Error('thread missing')
+    return t
   }
   /** The notes of a chapter, oldest first, what is on its way last. A chapter that is not open has none, whatever the store holds. */
   const messagesOf = (roomId: string, sectionId: string): NoteBubble[] => (view(roomId, sectionId)?.open ? (threads.value[keyOf(roomId, sectionId)]?.messages ?? []) : [])
@@ -389,6 +385,10 @@ export const useNotesStore = defineStore('notes', () => {
   let openingFor: string | null = null
 
   const nameOf = (): string | null => session.member?.name ?? null
+  function sectionOf(job: { threadId?: string | null }): string {
+    if (!job.threadId) throw new Error('note job missing sectionId')
+    return job.threadId
+  }
 
   /** Sends one queued note; the stored row (or the one a retry made before) replaces the bubble. */
   async function runSend(job: SendJob): Promise<JobOutcome> {
@@ -405,10 +405,11 @@ export const useNotesStore = defineStore('notes', () => {
     const gif = voice || photo ? null : noteGifOfJob(job)
     // A photo that waited too long is not posted: its object may be swept already (`PHOTO_QUEUE_MAX_AGE_MS`). A GIF has no object and waits as long as a text note.
     if (photo && Date.now() - Date.parse(job.createdAt) > PHOTO_QUEUE_MAX_AGE_MS) return { ok: false, retry: false, error: 'photo_missing', field: null }
+    const sectionId = sectionOf(job)
     const answer = photo
       ? await r.sendPhoto({
           roomId: job.conversationId,
-          sectionId: job.threadId!,
+          sectionId,
           clientId: job.clientId,
           path: notePhotoPath(member, job.conversationId, job.clientId, photo.mime),
           media: photo,
@@ -419,7 +420,7 @@ export const useNotesStore = defineStore('notes', () => {
       : gif
         ? await r.sendGif({
             roomId: job.conversationId,
-            sectionId: job.threadId!,
+            sectionId,
             clientId: job.clientId,
             gif,
             spoiler: job.spoiler === true,
@@ -429,7 +430,7 @@ export const useNotesStore = defineStore('notes', () => {
         : voice
       ? await r.sendVoice({
           roomId: job.conversationId,
-          sectionId: job.threadId!,
+          sectionId,
           clientId: job.clientId,
           path: notePath(member, job.conversationId, job.clientId, voice.mime),
           media: voice,
@@ -438,7 +439,7 @@ export const useNotesStore = defineStore('notes', () => {
         })
       : await r.post({
           roomId: job.conversationId,
-          sectionId: job.threadId!,
+          sectionId,
           clientId: job.clientId,
           body: job.body,
           spoiler: job.spoiler === true,
@@ -457,7 +458,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   /** A stored note came in (a send's answer): into its thread, and the chapter's count follows. */
   function arrived(bubble: NoteBubble) {
-    const sectionId = bubble.threadId!
+    const sectionId = sectionOf(bubble)
     const t = thread(bubble.conversationId, sectionId)
     const fresh = mergeNote(t.messages, bubble)
     const chapter = roomById(bubble.conversationId)?.room.chapters.find((c) => c.id === sectionId)
@@ -466,7 +467,7 @@ export const useNotesStore = defineStore('notes', () => {
 
   function refused(refusal: Refusal<SendJob>) {
     const job = refusal.payload
-    const bubble = thread(job.conversationId, job.threadId!).messages.find((m) => m.clientId === job.clientId && m.state !== 'sent')
+    const bubble = thread(job.conversationId, sectionOf(job)).messages.find((m) => m.clientId === job.clientId && m.state !== 'sent')
     if (bubble) {
       bubble.state = 'failed'
       bubble.error = refusal.error as NoteErrorCode
@@ -536,7 +537,7 @@ export const useNotesStore = defineStore('notes', () => {
     const snapshot = q.snapshot()
     waiting.value = snapshot.jobs.length
     const put = (job: SendJob, state: 'sending' | 'failed', error: string | null) => {
-      const list = thread(job.conversationId, job.threadId!).messages
+      const list = thread(job.conversationId, sectionOf(job)).messages
       if (list.some((m) => m.clientId === job.clientId)) return
       mergeNote(list, { ...pendingNote(job, member, nameOf()), state, error: error as NoteErrorCode | null })
     }
@@ -570,10 +571,11 @@ export const useNotesStore = defineStore('notes', () => {
     if (visibility === 'public' && !publicEnabled.value) return { ok: false, error: 'notes_public_off' }
     const since = epoch
     await ensureQueue()
-    if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
+    const q = queue
+    if (stale(since) || !q) return { ok: false, error: 'not_signed_in' }
     const job = noteJob({ roomId, sectionId, clientId: newId(), body, replyTo, createdAt: new Date().toISOString() }, visibility, spoiler)
     mergeNote(thread(roomId, sectionId).messages, pendingNote(job, member, nameOf(), quote))
-    queue!.enqueue(noteSendKey(job.clientId), job)
+    q.enqueue(noteSendKey(job.clientId), job)
     return { ok: true, clientId: job.clientId }
   }
 
@@ -596,7 +598,7 @@ export const useNotesStore = defineStore('notes', () => {
   function dropPreview(clientId: string) {
     const url = previews.value[clientId]
     if (url) URL.revokeObjectURL(url)
-    delete previews.value[clientId]
+    Reflect.deleteProperty(previews.value, clientId)
   }
 
   /**
@@ -643,7 +645,7 @@ export const useNotesStore = defineStore('notes', () => {
     const r = repo()
     if (!entry || !member) return
     const { job } = entry
-    const bubble = () => thread(job.conversationId, job.threadId!).messages.find((m) => m.clientId === clientId && m.state !== 'sent')
+    const bubble = () => thread(job.conversationId, sectionOf(job)).messages.find((m) => m.clientId === clientId && m.state !== 'sent')
     if (!r) {
       const b = bubble()
       if (b) Object.assign(b, { state: 'failed', error: 'offline' })
@@ -762,7 +764,7 @@ export const useNotesStore = defineStore('notes', () => {
     const r = repo()
     if (!entry || !member) return
     const { job } = entry
-    const bubble = () => thread(job.conversationId, job.threadId!).messages.find((m) => m.clientId === clientId && m.state !== 'sent')
+    const bubble = () => thread(job.conversationId, sectionOf(job)).messages.find((m) => m.clientId === clientId && m.state !== 'sent')
     if (!r) {
       const b = bubble()
       if (b) Object.assign(b, { state: 'failed', error: 'offline' })
@@ -798,10 +800,11 @@ export const useNotesStore = defineStore('notes', () => {
     if (!gifUrlOk(gif.url) || !gifDimensionsOk(gif.width, gif.height)) return { ok: false, error: 'gif_invalid' }
     const since = epoch
     await ensureQueue()
-    if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
+    const q = queue
+    if (stale(since) || !q) return { ok: false, error: 'not_signed_in' }
     const job = noteGifJob({ roomId, sectionId, clientId: newId(), replyTo, createdAt: new Date().toISOString() }, { url: gif.url, width: gif.width, height: gif.height }, visibility, spoiler)
     mergeNote(thread(roomId, sectionId).messages, pendingNote(job, member, nameOf(), quote))
-    queue!.enqueue(noteSendKey(job.clientId), job)
+    q.enqueue(noteSendKey(job.clientId), job)
     return { ok: true, clientId: job.clientId }
   }
 
@@ -899,9 +902,9 @@ export const useNotesStore = defineStore('notes', () => {
     if (answer.error) return answer.error
     const list = thread(roomId, sectionId).messages
     const at = list.findIndex((m) => m.id === noteId)
-    if (at >= 0 && !list[at]!.deletedAt) {
+    const gone = at >= 0 ? list[at] : undefined
+    if (gone && !gone.deletedAt) {
       // A voice note's sound or photo goes with it: the copy on this device and any URL signed for it.
-      const gone = list[at]!
       if (gone.voice?.path) signed.delete(gone.voice.path)
       if (gone.media?.path) signed.delete(gone.media.path)
       if (gone.clientId) dropPreview(gone.clientId)
@@ -955,7 +958,7 @@ export const useNotesStore = defineStore('notes', () => {
     signing.clear()
     peekMemo = null
     remembered.value = rememberedLevel(deviceStorage())
-    for (const key of Object.keys(viewing)) delete viewing[key]
+    for (const key of Object.keys(viewing)) Reflect.deleteProperty(viewing, key)
   }
 
   watch(

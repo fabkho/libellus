@@ -34,10 +34,10 @@ const { values: args } = parseArgs({
     trace: { type: 'boolean', default: false },
   },
 })
-const journeys = new Set(args.journey!.split(','))
+const journeys = new Set((args.journey ?? 'start,tabs,book,search,profile,revisit').split(','))
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const repoRoot = new URL('../..', import.meta.url).pathname
-const outDir = args.out || join(repoRoot, '.data/perf', args.label!)
+const outDir = args.out || join(repoRoot, '.data/perf', args.label ?? new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-'))
 mkdirSync(outDir, { recursive: true })
 
 export type StepResult = {
@@ -87,7 +87,7 @@ class Session {
     return Object.fromEntries(metrics.map((m) => [m.name, m.value]))
   }
   async gcMetrics(): Promise<Metrics> {
-    await this.cdp?.send('HeapProfiler.collectGarbage').catch(() => {})
+    await this.cdp?.send('HeapProfiler.collectGarbage').catch(() => { /* noop */ })
     return this.metrics()
   }
   async quiet(ms = 1000, cap = 30000) {
@@ -139,7 +139,7 @@ const visible = (testid: string, nth = 0) => (s: Session) => s.page.getByTestId(
 
 const STEPS: StepDef[] = [
   { id: 'b1-home-to-library', journey: 'tabs', label: 'Home → Library (tab)', act: (s) => s.tap('shell.tab.library'), ready: visible('library.entry') },
-  { id: 'b2-library-scroll', journey: 'tabs', label: 'Library: scroll to the bottom', act: (s) => s.scrollToBottom(), ready: async () => {}, settle: 600 },
+  { id: 'b2-library-scroll', journey: 'tabs', label: 'Library: scroll to the bottom', act: (s) => s.scrollToBottom(), ready: async () => { /* noop */ }, settle: 600 },
   { id: 'b3-library-to-profile', journey: 'tabs', label: 'Library → Profile (avatar)', act: (s) => s.tap('shell.avatar'), ready: visible('profile.figures'), settle: 1500 },
   {
     id: 'b4-profile-to-home',
@@ -177,7 +177,7 @@ const STEPS: StepDef[] = [
     ready: visible('search.result'),
     settle: 1500,
   },
-  { id: 'd3-search-close', journey: 'search', label: 'Search: close', act: (s) => s.tap('search.cancel'), ready: async () => {}, settle: 800 },
+  { id: 'd3-search-close', journey: 'search', label: 'Search: close', act: (s) => s.tap('search.cancel'), ready: async () => { /* noop */ }, settle: 800 },
   {
     id: 'e1-profile-open',
     journey: 'profile',
@@ -191,11 +191,11 @@ const STEPS: StepDef[] = [
     ready: visible('profile.figures'),
     settle: 2500,
   },
-  { id: 'e2-profile-back', journey: 'profile', label: 'Profile → back', act: (s) => s.page.goBack().then(() => {}), ready: visible('home.title'), settle: 800 },
+  { id: 'e2-profile-back', journey: 'profile', label: 'Profile → back', act: (s) => s.page.goBack().then(() => { /* noop */ }), ready: visible('home.title'), settle: 800 },
 ]
 
 /** Library ⇄ Profile by the tab bar and the avatar, the way a member goes back and forth. */
-const toLibrary = (s: Session) => s.page.getByTestId('shell.tab.library').count().then((n) => (n ? s.tap('shell.tab.library') : s.page.goBack().then(() => {})))
+const toLibrary = (s: Session) => s.page.getByTestId('shell.tab.library').count().then((n) => (n ? s.tap('shell.tab.library') : s.page.goBack().then(() => { /* noop */ })))
 /** What a quick revisit costs (journey `revisit`: all inside the freshness window, FRESH_MS) and what a visit after it costs (`window`: asked after 61 s of waiting). */
 const REVISIT: StepDef[] = [
   { id: 'f1-home-to-library', journey: 'revisit', label: 'Home → Library (first visit)', act: (s) => s.tap('shell.tab.library'), ready: visible('library.entry'), settle: 1500 },
@@ -233,7 +233,7 @@ async function runStep(s: Session, def: StepDef, dir: string): Promise<StepResul
     await cdpPage.send('Profiler.setSamplingInterval', { interval: 200 })
     await cdpPage.send('Profiler.start')
   }
-  if (args.trace && s.profile.engine === 'chromium') await s.page.context().browser()!.startTracing(s.page, { path: join(dir, `${def.id}.trace.json`), screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'loading', 'v8.execute', 'cc', 'viz'] })
+  if (args.trace && s.profile.engine === 'chromium') await s.page.context().browser()?.startTracing(s.page, { path: join(dir, `${def.id}.trace.json`), screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'loading', 'v8.execute', 'cc', 'viz'] })
   // The step's window starts at the page's clock now.
   const from = base.now
   const wallFrom = Date.now()
@@ -246,7 +246,7 @@ async function runStep(s: Session, def: StepDef, dir: string): Promise<StepResul
     readyMs = Date.now() - wallFrom
   } catch (e) {
     error = String((e as Error).message ?? e).split('\n')[0]
-    await s.page.screenshot({ path: join(dir, `${def.id}.error.png`) }).catch(() => {})
+    await s.page.screenshot({ path: join(dir, `${def.id}.error.png`) }).catch(() => { /* noop */ })
   }
   await sleep(def.settle ?? 1000)
   await s.quiet(400, 8000)
@@ -258,7 +258,7 @@ async function runStep(s: Session, def: StepDef, dir: string): Promise<StepResul
     const { profile } = await cdpPage.send('Profiler.stop')
     writeFileSync(join(dir, `${def.id}.cpuprofile`), JSON.stringify(profile))
   }
-  if (args.trace && s.profile.engine === 'chromium') await s.page.context().browser()!.stopTracing()
+  if (args.trace && s.profile.engine === 'chromium') await s.page.context().browser()?.stopTracing()
   const frames = snap.frames
   const stats = windowStats({ ...snap, frames }, from, snap.now)
   console.log(`    ${def.id.padEnd(24)} ready ${readyMs ?? '—'} ms  inp ${stats.inp?.ms ?? '—'}  loaf ${stats.loaf.n}/${stats.loaf.totalMs} ms  cls ${stats.cls.value}  ${error ? `ERROR ${error}` : ''}  (${Date.now() - t0} ms)`)
@@ -338,13 +338,14 @@ async function startStep(s: Session, kind: 'cold' | 'warm', dir: string): Promis
     status304: wire.filter((e) => e.status === 304).length,
     // Files sent more than once in the window (page + service worker, or twice by the page).
     twice: Object.entries(wire.reduce<Record<string, number>>((m, e) => ((m[e.path] = (m[e.path] ?? 0) + 1), m), {})).filter(([, n]) => n > 1).length,
-    twiceKb: Math.round(Object.entries(wire.reduce<Record<string, { n: number; b: number }>>((m, e) => ((m[e.path] ??= { n: 0, b: 0 }), m[e.path]!.n++, (m[e.path]!.b = e.bytes), m), {})).filter(([, v]) => v.n > 1).reduce((a, [, v]) => a + v.b * (v.n - 1), 0) / 102.4) / 10,
+    twiceKb: Math.round(Object.entries(wire.reduce<Record<string, { n: number; b: number }>>((m, e) => { const entry = (m[e.path] ??= { n: 0, b: 0 }); entry.n++; entry.b = e.bytes; return m }, {})).filter(([, v]) => v.n > 1).reduce((a, [, v]) => a + v.b * (v.n - 1), 0) / 102.4) / 10,
   }
   const ls = await s.page.evaluate(() => {
     let total = 0
     const keys: Record<string, number> = {}
     for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)!
+      const k = localStorage.key(i)
+      if (k === null) continue
       const n = (localStorage.getItem(k) ?? '').length
       total += n
       if (n > 5000) keys[k] = Math.round(n / 1024)
@@ -370,7 +371,7 @@ async function startStep(s: Session, kind: 'cold' | 'warm', dir: string): Promis
 }
 
 async function main() {
-  const profiles = args.profile!.split(',').map((p) => {
+  const profiles = (args.profile ?? 'slow4g-4x,chromium,webkit').split(',').map((p) => {
     const profile = PROFILES[p]
     if (!profile) throw new Error(`unknown profile ${p} (${Object.keys(PROFILES).join(', ')})`)
     return profile
@@ -409,7 +410,7 @@ async function main() {
           steps.push(await runStep(warm, def, dir))
         } catch (e) {
           console.log(`    ${def.id} failed: ${(e as Error).message.split('\n')[0]}`)
-          await warm.page.goto(`${warm.base}/`).catch(() => {})
+          await warm.page.goto(`${warm.base}/`).catch(() => { /* noop */ })
           await sleep(1500)
         }
       }

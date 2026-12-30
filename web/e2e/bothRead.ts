@@ -82,12 +82,12 @@ export async function friendWithSharedBooks(
     ] as const) {
       const [entry] = await sql<{ id: string }>(
         'insert into public.library_entries (member_id, book_id) values ($1, $2) returning id',
-        [member, book!.id],
+        [member, book?.id],
       )
       await sql(
         `insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating)
          values ($1, current_date - $2::int, current_date - $3::int, 'finished', $4)`,
-        [entry!.id, daysAgo + 14, daysAgo, unrated.includes(index) ? null : member === friend.id ? (disagree.includes(index) ? 8 : 18) : 20],
+        [entry?.id, daysAgo + 14, daysAgo, unrated.includes(index) ? null : member === friend.id ? (disagree.includes(index) ? 8 : 18) : 20],
       )
     }
   }

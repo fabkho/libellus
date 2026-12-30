@@ -1,10 +1,6 @@
 /**
- * EPUB files shared to the app (issue #131) wait in Cache Storage (`SHARED_EBOOKS_CACHE`) for
- * the member's tap: the service worker keeps them (public/sw-share.js, which has the same
- * limits) and pages/share.vue lists them and asks. Nothing here imports anything: `pendingShare`
- * says what waits under one id, `readShared` hands over the files of a share the member
- * confirmed, `discardShared` deletes shares. Pure over the slice of Cache Storage it needs, so
- * tests/share-target.test.ts runs it on an in-memory cache.
+ * EPUB files shared to the app (issue #131) wait in Cache Storage (`SHARED_EBOOKS_CACHE`) for the member's tap: the service worker keeps them (public/sw-share.js, which has the same limits) and pages/share.vue lists them and asks.
+ * `pendingShare` says what waits under one id, `readShared` hands over the files of a share the member confirmed, `discardShared` deletes shares. Nothing here imports anything; pure over the slice of Cache Storage it needs, so tests/share-target.test.ts runs it on an in-memory cache.
  */
 
 /** At most this many files of one share are kept, and each at most this large (the worker's limits). */
@@ -33,14 +29,17 @@ export type PendingShare = {
 const ID = /^[a-z0-9]{6,40}$/
 const idOf = (url: string) => new URL(url, 'https://libellus.invalid').pathname.split('/')[2] ?? ''
 const isListed = (value: unknown): value is Listed => {
-  const item = value as Listed | null
+  if (value === null || typeof value !== 'object') return false
+  const item = value as Record<string, unknown>
+  const index = item.index
+  const size = item.size
   return (
-    Boolean(item) &&
-    Number.isInteger(item!.index) &&
-    typeof item!.name === 'string' &&
-    typeof item!.size === 'number' &&
-    item!.size > 0 &&
-    item!.size <= SHARE_MAX_FILE_BYTES
+    typeof index === 'number' &&
+    Number.isInteger(index) &&
+    typeof item.name === 'string' &&
+    typeof size === 'number' &&
+    size > 0 &&
+    size <= SHARE_MAX_FILE_BYTES
   )
 }
 

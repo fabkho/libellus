@@ -5,11 +5,10 @@ import { scrubRoute, scrubText } from '~/data/errorLog'
  * Contact (supabase/migrations/20261024010000_feedback.sql): a member reports a bug, asks for a feature or
  * writes about something else from the Profile, without e-mail.
  *
- * Her side is one insert into `feedback` (RLS lets a member insert her own row and nothing else: she cannot
- * read it back, and the sheet needs no list). The database holds the rules again: 10 to 2000 characters, one
- * of three kinds, a context of at most 4000 bytes, and at most 5 messages an hour and 20 a day (refused with
- * `rate_limited`, HTTP 429). The instance's owner reads the inbox and marks messages handled through two
- * functions that refuse anyone else (`feedback_list_with_linear` for the page with delivery status,
+ * Her side is one insert into `feedback` (RLS lets a member insert her own row and nothing else: she cannot read it back, and the
+ * sheet needs no list). The database holds the rules again: 10 to 2000 characters, one of three kinds, a context of at most 4000
+ * bytes, and at most 5 messages an hour and 20 a day (refused with `rate_limited`, HTTP 429). The owner reads the inbox and
+ * marks messages handled through two functions that refuse anyone else (`feedback_list_with_linear` with delivery status,
  * `feedback_mark_handled`, `not_owner`).
  *
  * What the app attaches without being asked (`buildContext`, and the sheet says so in one line): the build,

@@ -9,7 +9,13 @@ defineSlots<{
 </script>
 
 <template>
-  <slot v-if="frame === 'page'" name="log" />
+  <slot
+    v-if="frame === 'page'"
+    name="log"
+  />
   <slot name="collections" />
-  <slot v-if="frame === 'sheet'" name="log" />
+  <slot
+    v-if="frame === 'sheet'"
+    name="log"
+  />
 </template>

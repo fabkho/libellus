@@ -22,18 +22,13 @@ import {
 import type { EbookFiles } from './files'
 
 /**
- * Bounded worker staging (D1/S1): copy the source into a unique immutable job
- * object once, hashing every chunk incrementally with the pinned
- * `@noble/hashes/sha2.js` while it is written, verify the writer's byte count,
- * flush/close and stored size (no second full-file read-back), then persist the
- * job descriptor and staged manifest. The main thread never gets a sync access
- * handle and there is no whole-buffer fallback for large files.
+ * Bounded worker staging (D1/S1): copy the source once into a unique immutable job object, hashing each chunk incrementally with pinned `@noble/hashes/sha2.js`, verify writer byte count, flush/close and stored size (no second full-file read-back), then persist the job descriptor and staged manifest. The main thread never gets a sync access handle and there is no whole-buffer fallback for large files.
  */
 
 /** Never a whole-buffer fallback; actual writer is `createOpfsComicWriter`. */
 export type ComicChunkHandler = (chunk: Uint8Array, offset: number) => Promise<void> | void
 
-export interface ComicObjectWriter {
+export type ComicObjectWriter = {
   /** Writes the blob in bounded chunks; calls `onChunk(chunk, offset)` before writing each chunk; returns actual bytes written. */
   write(blob: Blob, onChunk: ComicChunkHandler): Promise<number>
   flush?(): Promise<void>
@@ -167,7 +162,6 @@ export async function stageComicObject({ request, files, openWriter, checkLease,
   try {
     await writeJson(files, metaPath, baseJob)
     writer = await openWriter(partPath, { chunkSize: limits.workerSliceBytes })
-    const chunkSize = limits.workerSliceBytes
     const sourceHash = sha256.create()
     let sourceBytes = 0
     const written = await writer.write(request.file, async (chunk, offset) => {

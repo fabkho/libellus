@@ -11,6 +11,11 @@ import {
   uniqueEmail,
 } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Signing in is the same six-digit code as signing up. The rule worth holding
  * onto is that it must never quietly create an account: the invite code is the
@@ -46,7 +51,7 @@ describe('signing in with a mailed code', () => {
 
     const signedIn = await auth.currentMember()
     expect(signedIn).toEqual({ id: member.id, email: member.email, createdAt: expect.any(String) })
-    expect(Date.parse(signedIn!.createdAt!)).not.toBeNaN()
+    expect(Date.parse(need(need(signedIn).createdAt))).not.toBeNaN()
   })
 
   it('refuses a mistyped code and leaves the phone signed out', async () => {

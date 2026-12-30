@@ -171,7 +171,7 @@ export function sameName(a: string, b: string): boolean {
       .replace(/\p{M}/gu, '')
       .toLowerCase()
       // Letters with a stroke have no accent to drop.
-      .replace(/[łđøħ]/g, (c) => ({ ł: 'l', đ: 'd', ø: 'o', ħ: 'h' })[c]!)
+      .replace(/[łđøħ]/g, (c) => ({ ł: 'l', đ: 'd', ø: 'o', ħ: 'h' })[c] ?? c)
       .replace(/[.\s]+/g, ' ')
       .trim()
   return norm(a) === norm(b)
@@ -209,17 +209,22 @@ export function authorParts(names: readonly string[], linked: readonly BookAutho
   const keyOf = (name: string) => {
     const match = linked.find((a) => sameName(a.name, name))
     if (match) return match.key
-    if (names.length === 1 && linked.length === 1) return linked[0]!.key
+    if (names.length === 1 && linked.length === 1) {
+      const only = linked[0]
+      if (only) return only.key
+    }
     return undefined
   }
   const part = (name: string): AuthorPart => {
     const key = keyOf(name)
     return key ? { text: name, key } : { text: name }
   }
-  if (!names.length) return linked.length ? [{ text: linked[0]!.name, key: linked[0]!.key }] : []
-  if (names.length === 1) return [part(names[0]!)]
-  if (names.length === 2) return [part(names[0]!), { text: ' & ', separator: true }, part(names[1]!)]
-  return [part(names[0]!), { text: ` ${etAl}`, separator: true }]
+  const [first, second] = names
+  if (!names.length) return linked.length ? (linked[0] ? [{ text: linked[0].name, key: linked[0].key }] : []) : []
+  if (!first) return []
+  if (names.length === 1) return [part(first)]
+  if (names.length === 2 && second) return [part(first), { text: ' & ', separator: true }, part(second)]
+  return [part(first), { text: ` ${etAl}`, separator: true }]
 }
 
 /**
@@ -258,7 +263,8 @@ export function needsBuilding(key: string): boolean {
 /** The author a list row's author line opens: the first linked author in credit order, if any. */
 export function rowAuthorKey(linked: readonly BookAuthor[] | undefined): string | null {
   if (!linked?.length) return null
-  return [...linked].sort((a, b) => a.position - b.position)[0]!.key
+  const [first] = [...linked].sort((a, b) => a.position - b.position)
+  return first ? first.key : null
 }
 
 
@@ -266,8 +272,11 @@ export function rowAuthorKey(linked: readonly BookAuthor[] | undefined): string 
 export function authorInitials(name: string): string {
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   if (!words.length) return '?'
-  const first = [...words[0]!][0]!
-  const last = words.length > 1 ? [...words[words.length - 1]!][0]! : ''
+  const [firstWord] = words
+  if (!firstWord) return '?'
+  const first = [...firstWord][0] ?? ''
+  const lastWord = words.length > 1 ? words[words.length - 1] : undefined
+  const last = lastWord ? ([...lastWord][0] ?? '') : ''
   return (first + last).toLocaleUpperCase()
 }
 
@@ -325,10 +334,7 @@ export function moreFromAuthor(page: AuthorPage | null | undefined, current: Cur
     seen.add(id)
     if (!isCurrentWork(work, current)) others.push(work)
   }
-  // Her latest first, as her page's Novels and Other are: this is a teaser of what she has written last,
-  // not a reading order (the series' own order is her page's). Among the works of one year a work that
-  // opens a Book page comes first (the reader can tap through to it), never ahead of a newer work; the
-  // title settles the rest, so the order never depends on how her page arrived.
+  // Her latest first, as her page's Novels and Other are: a teaser of what she wrote last, not reading order (the series order is her page's). Within one year a work opening a Book page comes first, never ahead of a newer work; title settles the rest, so order never depends on how her page arrived.
   const works = [...others]
     .sort(
       (a, b) =>

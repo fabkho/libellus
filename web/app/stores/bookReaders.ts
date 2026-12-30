@@ -4,12 +4,7 @@ import { useSessionStore } from '~/stores/session'
 import { mergeReaders, READERS_SHOWN, readersWithout } from '~/utils/bookReaders'
 
 /**
- * Readers on a Book's page (social v2a, contract §1.5): the members she follows who hold the Book's work, read
- * when the Book's page shows (`load`, the first `READERS_SHOWN`) and, for *See all*, in pages (`loadAll`,
- * `loadMore`). Online only: offline, or on a refusal, the last list loaded for this Book in the session stays on
- * screen, and with none there is nothing to show, never an error. Nothing is kept on the device: signing out or
- * another member signing in forgets it, and so does a change of relation (a member who leaves her friends goes from
- * every list at once, `dropMember`; a follow or an accepted request makes every list stale, so the next view asks).
+ * Readers on a Book's page (social v2a, contract §1.5): the members she follows who hold the Book's work, read when the page shows (`load`, first `READERS_SHOWN`) and for *See all* in pages (`loadAll`, `loadMore`). Online only: offline or refused, the session's last list stays on screen; with none nothing is shown, never an error. Nothing is kept on the device: signing out or another member signing in forgets it, and relation changes do too (leaving friends removes her from every list via `dropMember`; a follow or accepted request makes every list stale so the next view asks).
  *
  * Per Book: `top` (what the section shows), `total` (how many in all), `all` (the sheet's rows, paged).
  */

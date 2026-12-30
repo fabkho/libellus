@@ -4,12 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { onRequest } from '../functions/csp-report.js'
 
 /**
- * `/csp-report` (functions/csp-report.js, issue #142): the report-only CSP's endpoint. It takes
- * both browsers' payload shapes, caps the body, keeps only a scrubbed directive + blocked
- * origin/keyword + page path, folds repeats, rate-limits each address in the isolate, and writes
- * through `log_client_error` with the anon key. A malformed or failed request still answers 202
- * (never an internal error); a non-POST is 405 and an oversized body 413. No network: Supabase is
- * a stub.
+ * `/csp-report` (functions/csp-report.js, issue #142): report-only CSP endpoint. Takes both browsers'
+ * payload shapes, caps body, keeps only scrubbed directive + blocked origin/keyword + page path, folds
+ * repeats, rate-limits each address in isolate, writes through `log_client_error` with anon key.
+ * Malformed/failed request still answers 202 (never internal error); non-POST 405, oversized body 413.
+ * No network: Supabase is a stub.
  */
 
 const ENDPOINT = 'https://betterreads.de/csp-report'
@@ -103,21 +102,21 @@ describe('the payload shapes', () => {
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(calls).toHaveLength(1)
     const [sent] = calls
-    expect(sent!.url).toBe('https://db.test/rest/v1/rpc/log_client_error')
-    expect(sent!.init.method).toBe('POST')
-    expect(sent!.init.headers).toMatchObject({
+    expect(need(sent).url).toBe('https://db.test/rest/v1/rpc/log_client_error')
+    expect(need(sent).init.method).toBe('POST')
+    expect(need(sent).init.headers).toMatchObject({
       apikey: 'anon-key',
       authorization: 'Bearer anon-key',
       'content-type': 'application/json',
       'x-forwarded-for': expect.stringMatching(/^203\.0\.113\./),
     })
-    expect(sent!.body).toEqual({
+    expect(need(sent).body).toEqual({
       p_kind: 'csp',
       p_message: 'script-src-elem blocked https://evil.example on /library',
       p_route: '/library',
       p_count: 1,
     })
-    const serialized = JSON.stringify(sent!.body)
+    const serialized = JSON.stringify(need(sent).body)
     for (const secret of ['blocked-secret', 'source-secret', 'payload-secret', 'referrer-secret', 'original-policy', 'user_agent', 'secret-agent', 'dune']) {
       expect(serialized).not.toContain(secret)
     }
@@ -266,3 +265,8 @@ describe('limits and failures', () => {
     expect(await thrown.text()).toBe('')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

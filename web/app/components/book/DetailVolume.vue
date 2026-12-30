@@ -1,19 +1,6 @@
 <script setup lang="ts">
-// The live 3D Book volume of the Book detail sheet (docs/plans/
-// book-detail-sheet-implementation.md, M1 volume): front cover, spine, page
-// edge and back, built in CSS 3D with no WebGL, no Three, no Regal import and
-// no second canvas. It is the sheet hero's live turn surface (M2 wires it into
-// the measured flight); the row's measured pose comes from the R2 handle via
-// utils/shelfBookFlight.ts.
-//
-// Faces are decoration (`aria-hidden`); the accessible control is one native
-// button overlay whose name says what activation shows, with a polite live
-// summary of the current face. A tap/click or Enter/Space flips, ArrowLeft and
-// ArrowRight show that face; horizontal pointer drag turns the volume (clamped
-// 0–180°) and vertical drag tilts it (clamped ±8°), settling to the midpoint/
-// flick side over ~450 ms. A vertical scroll cancels the drag and returns to
-// the committed face (pointercancel). Reduce Motion drops the 3D turn/tilt and
-// swaps the face flat with a short fade; missing artwork falls back to cloth.
+// The live 3D Book volume of the Book detail sheet (docs/plans/book-detail-sheet-implementation.md, M1 volume): front cover, spine, page edge and back in CSS 3D with no WebGL, Three, Regal import or second canvas; it is the sheet hero's live turn surface, the row's measured pose coming from the R2 handle via utils/shelfBookFlight.ts.
+// Faces are decoration (`aria-hidden`); one native button overlay names what activation shows, with a polite live summary of the current face. Tap/Enter/Space flips, ArrowLeft/Right show a face, horizontal drag turns (clamped 0–180°), vertical drag tilts (±8°), settling over ~450 ms; a vertical scroll cancels via pointercancel. Reduce Motion swaps faces flat; missing artwork falls back to cloth.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import {
   SHELF_FLIP_SETTLE_MS,
@@ -301,9 +288,18 @@ onBeforeUnmount(() => {
     @contextmenu.prevent
     @dragstart.prevent
   >
-    <div class="detail-volume__stage" aria-hidden="true">
-      <div class="detail-volume__book" @transitionend="onTransitionEnd">
-        <div class="detail-volume__face detail-volume__front" data-testid="book.volume.front">
+    <div
+      class="detail-volume__stage"
+      aria-hidden="true"
+    >
+      <div
+        class="detail-volume__book"
+        @transitionend="onTransitionEnd"
+      >
+        <div
+          class="detail-volume__face detail-volume__front"
+          data-testid="book.volume.front"
+        >
           <slot name="front">
             <img
               v-if="showCover"
@@ -314,28 +310,64 @@ onBeforeUnmount(() => {
               draggable="false"
               decoding="async"
               @error="coverFailed = true"
-            />
-            <div v-else class="detail-volume__cloth detail-volume__cloth--front" data-testid="book.volume.cloth">
+            >
+            <div
+              v-else
+              class="detail-volume__cloth detail-volume__cloth--front"
+              data-testid="book.volume.cloth"
+            >
               <span class="book-title text-caption text-balance">{{ title }}</span>
-              <span v-if="authorLine" class="figures text-meta">{{ authorLine }}</span>
+              <span
+                v-if="authorLine"
+                class="figures text-meta"
+              >{{ authorLine }}</span>
             </div>
           </slot>
         </div>
-        <div class="detail-volume__face detail-volume__spine" data-testid="book.volume.spine">
+        <div
+          class="detail-volume__face detail-volume__spine"
+          data-testid="book.volume.spine"
+        >
           <slot name="spine">
-            <span v-if="title" class="detail-volume__spine-title book-title">{{ title }}</span>
+            <span
+              v-if="title"
+              class="detail-volume__spine-title book-title"
+            >{{ title }}</span>
           </slot>
         </div>
-        <div class="detail-volume__face detail-volume__pageEdge" data-testid="book.volume.pageEdge">
+        <div
+          class="detail-volume__face detail-volume__pageEdge"
+          data-testid="book.volume.pageEdge"
+        >
           <slot name="pageEdge" />
         </div>
-        <div class="detail-volume__face detail-volume__back" data-testid="book.volume.back">
+        <div
+          class="detail-volume__face detail-volume__back"
+          data-testid="book.volume.back"
+        >
           <slot name="back">
             <div class="detail-volume__cloth detail-volume__cloth--back">
-              <p class="book-title text-caption text-balance">{{ title }}</p>
-              <p v-if="authorLine" class="figures text-meta">{{ authorLine }}</p>
-              <p v-if="description" class="detail-volume__blurb text-footnote">{{ description }}</p>
-              <p v-if="isbn13" class="figures text-meta">{{ t('book.backSummaryIsbn', { isbn: isbn13 }) }}</p>
+              <p class="book-title text-caption text-balance">
+                {{ title }}
+              </p>
+              <p
+                v-if="authorLine"
+                class="figures text-meta"
+              >
+                {{ authorLine }}
+              </p>
+              <p
+                v-if="description"
+                class="detail-volume__blurb text-footnote"
+              >
+                {{ description }}
+              </p>
+              <p
+                v-if="isbn13"
+                class="figures text-meta"
+              >
+                {{ t('book.backSummaryIsbn', { isbn: isbn13 }) }}
+              </p>
             </div>
           </slot>
         </div>
@@ -348,8 +380,16 @@ onBeforeUnmount(() => {
       :aria-describedby="summaryId"
       data-testid="book.volume.flip"
       @click="onClick"
-    ></button>
-    <p :id="summaryId" class="sr-only" role="status" aria-live="polite" data-testid="book.volume.summary">{{ summary }}</p>
+    />
+    <p
+      :id="summaryId"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      data-testid="book.volume.summary"
+    >
+      {{ summary }}
+    </p>
   </div>
 </template>
 

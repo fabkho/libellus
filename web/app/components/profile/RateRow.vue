@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The quick rating of the unrated sheet (issue #14): five stars under a row's
-// text, one real button each with the Book's name in it, so a read is rated
-// without leaving the sheet. A tap sets whole stars — a tap in the rating
-// control does the same (RatingInput.vue, "tap for whole stars"); quarters
-// stay there and in the Edit sheet. Hovering or focusing a star lights it and
-// the ones before it; `busy` holds this row's stars while its Rating is on its
-// way, so nothing lands twice under a finger. The star shape is UiStars'.
+// The quick rating of the unrated sheet (issue #14): five stars under a row's text, one real button each with the
+// Book's name in it, so a read is rated without leaving the sheet. A tap sets whole stars (RatingInput does the same;
+// quarters stay in Edit). Hovering or focusing lights it and those before. `busy` holds this row's stars while its Rating is sent. Star shape is UiStars'.
 import type { StatsRead } from '~/data/stats'
 import { tick } from '#layers/ui/app/utils/haptics'
 
@@ -48,7 +44,14 @@ const STAR = 'M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.4-4.1 
       @blur="lit = 0"
       @click="choose(star)"
     >
-      <svg viewBox="0 0 24 24" class="size-(--size-star)" aria-hidden="true"><path :d="STAR" fill="currentColor" /></svg>
+      <svg
+        viewBox="0 0 24 24"
+        class="size-(--size-star)"
+        aria-hidden="true"
+      ><path
+        :d="STAR"
+        fill="currentColor"
+      /></svg>
     </button>
   </div>
 </template>

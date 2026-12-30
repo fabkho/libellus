@@ -2,14 +2,8 @@ import { BOOK_FORMATS, isbnParts, type BookFormat, type BookSnapshot } from './b
 import { languageCode } from './editions'
 
 /**
- * "My edition isn't listed" (Change edition): the member's own edition, when
- * no source knows hers. What the form collects and how it becomes the snapshot
- * `use_own_edition` takes (library.ts, `useOwnEdition`). Title and author start
- * as the Book's she is changing; she can edit them or leave either blank for
- * the database to keep the current Book's. The format is the one thing she must
- * say. The database holds the same rules; the checks here only let the form say
- * what is wrong before anything is sent. Framework-free, so a native port copies
- * it 1:1.
+ * "My edition isn't listed" (Change edition): the member's own edition, when no source knows hers. What the form collects and how it becomes the snapshot `use_own_edition` takes (library.ts, `useOwnEdition`).
+ * Title and author start as the Book's she is changing; she can edit them or leave either blank for the database to keep the current Book's. The format is the one thing she must say. The database holds the same rules; the checks here only let the form say what is wrong before anything is sent. Framework-free, so a native port copies it 1:1.
  */
 
 /** What the form collects; everything but the format is text as typed. */

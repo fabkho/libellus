@@ -104,8 +104,8 @@ async function stores() {
   vi.stubGlobal('useOnline', () => online)
   vi.stubGlobal('isOnline', () => online.value)
   vi.stubGlobal('useSearchLanguages', () => ['en-US'])
-  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} })
-  vi.stubGlobal('document', { addEventListener: () => {}, visibilityState: 'visible' })
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => undefined })
+  vi.stubGlobal('document', { addEventListener: () => undefined, visibilityState: 'visible' })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)
@@ -121,7 +121,7 @@ const settle = async () => {
   await vi.advanceTimersByTimeAsync(0)
   await vi.advanceTimersByTimeAsync(0)
 }
-const ownIds = (search: Awaited<ReturnType<typeof stores>>['search']) => search.own.map((hit) => hit.entry!.id)
+const ownIds = (search: Awaited<ReturnType<typeof stores>>['search']) => search.own.map((hit) => hit.entry?.id)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
@@ -287,7 +287,7 @@ describe('the bounded own group in the screen', () => {
   it('renders the bounded group from the full logical list, with a stable Show all control', () => {
     const source = readFileSync(new URL('../app/components/search/Results.vue', import.meta.url), 'utf8')
     // Only the rendered rows are bounded; linking's picker still uses the whole `search.own`.
-    expect(source).toContain("const ownEntries = () => search.own.map((hit) => hit.entry!)")
+    expect(source).toContain("const ownEntries = () => search.own.flatMap((hit) => (hit.entry ? [hit.entry] : []))")
     expect(source).toContain('v-for="(hit, index) in shownOwn"')
     expect(source).toContain('ownGroupShown(search.own, allOwn.value)')
     expect(source).toContain('data-testid="search.ownAll"')

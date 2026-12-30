@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// In your friends, on a Book's page (social v2a, contract §1.5; the component and its ids are still `Readers`): the people she follows who
-// have the same work (any edition: reading it, finished, put down or wanting it), each in her most relevant state and as far as her profile shows it, finished
-// with a review first. The first `READERS_SHOWN` rows, then *See all {count}* at the right of the eyebrow, which
-// opens the sheet with all of them (BookReadersSheet). Only people she follows: a strangers' part (reviews of
-// members she does not follow) is a later version and goes under this section, not into it.
-//
-// Not there: for nobody (no section, no empty text), signed out, a Manual book, a Book that is not in the
-// Catalogue yet (a search result), nobody followed. Loading: two quiet rows of the rows' height under the eyebrow
-// (RowPlaceholder), only when she follows somebody, in a room that opens (UiReveal) and closes again when there
-// is nobody. Offline: the list last loaded for this Book in the session, else nothing, never an error.
-//
-// Props: `book` (the page's Book). Test ids: `book.readers` (the section), `book.readers.row` (a row),
-// `book.readers.all` (*See all*), `bookReaders` (the sheet).
+// In your friends, on a Book's page (social v2a, contract §1.5): people she follows with the same work, each in her
+// most relevant state, finished with a review first; first READERS_SHOWN rows, then *See all {count}* opening
+// BookReadersSheet. None for nobody/signed out/Manual/un-catalogued; offline: last session list, never an error. Props: `book`. Test ids: `book.readers` (section/.row/.all), `bookReaders`.
 import type { Book, BookSnapshot } from '~/data/books'
 import { useBookReadersStore } from '~/stores/bookReaders'
 import { useSessionStore } from '~/stores/session'
@@ -60,10 +50,23 @@ onMounted(() => {
 </script>
 
 <template>
-  <UiReveal :show="show" data-testid="book.readers">
-    <section class="flex flex-col px-ml pt-xl" :aria-labelledby="headingId" :aria-busy="pending || undefined">
+  <UiReveal
+    :show="show"
+    data-testid="book.readers"
+  >
+    <section
+      class="flex flex-col px-ml pt-xl"
+      :aria-labelledby="headingId"
+      :aria-busy="pending || undefined"
+    >
       <div class="mb-xs flex h-(--size-button-sm) items-center justify-between gap-md">
-        <h2 :id="headingId" class="eyebrow" data-testid="book.readersTitle">{{ t('book.readers.title') }}</h2>
+        <h2
+          :id="headingId"
+          class="eyebrow"
+          data-testid="book.readersTitle"
+        >
+          {{ t('book.readers.title') }}
+        </h2>
         <UiSeeAll
           v-if="total > rows.length && rows.length > 0"
           dialog
@@ -74,17 +77,44 @@ onMounted(() => {
           {{ t('book.readers.all', { count: count(total) }) }}
         </UiSeeAll>
       </div>
-      <div v-if="pending && rows.length === 0" class="flex flex-col" role="status" :aria-label="t('book.readers.loading')" data-testid="book.readers.loading">
-        <FriendsRowPlaceholder kind="person" :wave="0" />
-        <FriendsRowPlaceholder kind="person" :wave="0.1" />
+      <div
+        v-if="pending && rows.length === 0"
+        class="flex flex-col"
+        role="status"
+        :aria-label="t('book.readers.loading')"
+        data-testid="book.readers.loading"
+      >
+        <FriendsRowPlaceholder
+          kind="person"
+          :wave="0"
+        />
+        <FriendsRowPlaceholder
+          kind="person"
+          :wave="0.1"
+        />
       </div>
-      <ul v-else class="flex flex-col">
-        <li v-for="reader in rows" :key="reader.member.id" class="row">
-          <BookReaderRow :reader="reader" :title="book.title" />
+      <ul
+        v-else
+        class="flex flex-col"
+      >
+        <li
+          v-for="reader in rows"
+          :key="reader.member.id"
+          class="row"
+        >
+          <BookReaderRow
+            :reader="reader"
+            :title="book.title"
+          />
         </li>
       </ul>
     </section>
-    <BookReadersSheet v-if="bookId" v-model:open="sheet" :book-id="bookId" :title="book.title" />
+    <BookReadersSheet
+      v-if="bookId"
+      v-model:open="sheet"
+      :book-id="bookId"
+      :title="book.title"
+    />
   </UiReveal>
 </template>
 

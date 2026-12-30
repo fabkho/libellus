@@ -8,12 +8,8 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Her whole finished history, a page at a time (the shelf page's Stack): `memberFinished` through the
- * repository against the local stack, with real members. Her profile carries her newest twelve; the pile
- * that is her shelf must be all of them, so the pages have to walk past the twelfth in her profile's order
- * (the read's end, newest first) without repeating a row, and the read must stay behind the very same
- * guards (who may see her at all, her *Finished* switch, a hidden Book). The rules themselves are the
- * database's (supabase/tests/member_shelf_paging_test.sql).
+ * Her whole finished history, a page at a time (the shelf page's Stack): `memberFinished` through the repository against the local stack, with real members. Her profile carries her newest twelve; the pile that is her shelf must be all of them, so pages walk past the twelfth in her profile's order (the read's end, newest first) without repeating a row, under the same guards (who may see her, her *Finished* switch, a hidden Book).
+ * The rules themselves are the database's (supabase/tests/member_shelf_paging_test.sql).
  */
 
 const today = isoDay()
@@ -39,6 +35,11 @@ function book(title: string): BookSnapshot {
   }
 }
 
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value == null) throw new Error(`Fixture failed: no ${what}`)
+  return value
+}
+
 const social = (member: TestMember) => createSocial(member.client, { online: () => true })
 
 /** She follows him and he follows her: two members who see each other. */
@@ -56,7 +57,7 @@ async function finished(member: TestMember, title: string, back: number) {
     endedOn,
   })
   expect(added.error).toBeNull()
-  return added.data!
+  return required(added.data, 'entry')
 }
 
 describe('a member’s whole finished history, a page at a time', () => {
@@ -70,32 +71,33 @@ describe('a member’s whole finished history, a page at a time', () => {
     const newestFirst = entries.map((entry) => entry.book.title)
 
     // Her profile: the newest twelve, and a count of all fifteen.
-    const profile = (await social(ben).profile(ada.id)).data!
+    const profile = required((await social(ben).profile(ada.id)).data, 'profile')
     expect(profile.visible).toBe(true)
     if (!profile.visible) throw new Error('unreachable')
     expect(profile.finished.map((row) => row.book.title)).toEqual(newestFirst.slice(0, 12))
     expect(profile.counts.read).toBe(15)
 
     // Her shelf's read: all fifteen, page by page.
-    const first = (await social(ben).memberFinished(ada.id)).data!
+    const first = required((await social(ben).memberFinished(ada.id)).data, 'first page')
     expect(first).not.toBeNull()
-    expect(first!.total).toBe(15)
-    const titles = [...first!.items.map((row) => row.book.title)]
-    let cursor = first!.next
+    expect(first.total).toBe(15)
+    const titles = [...first.items.map((row) => row.book.title)]
+    let cursor = first.next
     let pages = 1
     while (cursor) {
-      const page = (await social(ben).memberFinished(ada.id, cursor)).data!
+      const page = required((await social(ben).memberFinished(ada.id, cursor)).data, 'page')
       expect(page).not.toBeNull()
-      titles.push(...page!.items.map((row) => row.book.title))
-      cursor = page!.next
+      titles.push(...page.items.map((row) => row.book.title))
+      cursor = page.next
       pages++
       expect(pages).toBeLessThan(10)
     }
     expect(titles).toEqual(newestFirst)
     expect(new Set(titles).size).toBe(15)
     // Every row carries what her profile's rows carry: the Book, the day it ended, her Rating and review.
-    expect(first!.items[0]).toMatchObject({
-      book: expect.objectContaining({ id: entries[0]!.book.id, title: entries[0]!.book.title }),
+    const firstEntry = required(entries[0], 'first entry')
+    expect(first.items[0]).toMatchObject({
+      book: expect.objectContaining({ id: firstEntry.book.id, title: firstEntry.book.title }),
       endedOn: addDays(today, -1),
       sessionId: expect.any(String),
       likes: 0,
@@ -108,15 +110,15 @@ describe('a member’s whole finished history, a page at a time', () => {
     const ben = await signUpMember()
     await connected(ada, ben)
     for (let i = 1; i <= 5; i++) await finished(ada, `Small ${i}`, i)
-    const first = (await social(ben).memberFinished(ada.id, null, 2)).data!
-    expect(first!.items).toHaveLength(2)
-    expect(first!.total).toBe(5)
-    const second = (await social(ben).memberFinished(ada.id, first!.next, 2)).data!
-    expect(second!.items).toHaveLength(2)
-    const third = (await social(ben).memberFinished(ada.id, second!.next)).data!
-    expect(third!.items).toHaveLength(1)
-    expect(third!.next).toBeNull()
-    expect([...first!.items, ...second!.items, ...third!.items].map((row) => row.book.title)).toEqual([
+    const first = required((await social(ben).memberFinished(ada.id, null, 2)).data, 'first page')
+    expect(first.items).toHaveLength(2)
+    expect(first.total).toBe(5)
+    const second = required((await social(ben).memberFinished(ada.id, first.next, 2)).data, 'second page')
+    expect(second.items).toHaveLength(2)
+    const third = required((await social(ben).memberFinished(ada.id, second.next)).data, 'third page')
+    expect(third.items).toHaveLength(1)
+    expect(third.next).toBeNull()
+    expect([...first.items, ...second.items, ...third.items].map((row) => row.book.title)).toEqual([
       runTitle('Small 1'),
       runTitle('Small 2'),
       runTitle('Small 3'),
@@ -132,7 +134,7 @@ describe('a member’s whole finished history, a page at a time', () => {
     await connected(ada, ben)
     for (let i = 1; i <= 3; i++) await finished(ada, `Clamped ${i}`, i)
     expect(SHELF_PAGE).toBe(100)
-    expect((await social(ben).memberFinished(ada.id, null, 100)).data!.items).toHaveLength(3)
+    expect(required((await social(ben).memberFinished(ada.id, null, 100)).data, 'page').items).toHaveLength(3)
     // The database's own ceiling, asked past it: the same rows, never a refusal. (Her own history is not a
     // profile she may ask for — `private.reachable` wants two members — so Ben asks, as the shelf page does.)
     const many = await ben.client.rpc('member_finished', { p_member: ada.id, p_after: null, p_limit: 5000 })
@@ -150,9 +152,9 @@ describe('a member’s whole finished history, a page at a time', () => {
     const library = createLibrary(ada.client)
     expect((await library.setHidden(hidden.id, true)).error).toBeNull()
 
-    const withHidden = (await social(ben).memberFinished(ada.id)).data!
-    expect(withHidden!.total).toBe(1)
-    expect(withHidden!.items.map((row) => row.book.title)).toEqual([runTitle('Shown')])
+    const withHidden = required((await social(ben).memberFinished(ada.id)).data, 'page with hidden')
+    expect(withHidden.total).toBe(1)
+    expect(withHidden.items.map((row) => row.book.title)).toEqual([runTitle('Shown')])
 
     // Her *Finished* switch off: the read does not happen at all (null), so the shelf page keeps its quiet state.
     expect((await social(ada).setSections({ finished: false })).error).toBeNull()
@@ -209,18 +211,18 @@ describe('her shelf\'s hundred: the row on her profile, and the first page of th
     const social = createSocial(ben.client, { online: () => true })
 
     // Her profile still carries a glance (twelve), which is what the row drew before #623.
-    const profile = (await social.profile(ada.id)).data!
+    const profile = required((await social.profile(ada.id)).data, 'profile')
     if (!profile.visible) throw new Error('unreachable')
     expect(profile.counts.read).toBe(150)
     expect(profile.finished).toHaveLength(12)
 
     // The row is fed `member_finished`'s first page: a hundred, newest first, its keyset still saying there is more.
-    const first = (await social.memberFinished(ada.id)).data!
+    const first = required((await social.memberFinished(ada.id)).data, 'first page')
     expect(first).not.toBeNull()
-    expect(first!.total).toBe(150)
-    expect(first!.items).toHaveLength(100)
-    expect(first!.next).not.toBeNull()
+    expect(first.total).toBe(150)
+    expect(first.items).toHaveLength(100)
+    expect(first.next).not.toBeNull()
     // The same hundred the page's hundred is: the newest rows of her history, not a different order.
-    expect(profile.finished.map((row) => row.book.title)).toEqual(first!.items.slice(0, 12).map((row) => row.book.title))
+    expect(profile.finished.map((row) => row.book.title)).toEqual(first.items.slice(0, 12).map((row) => row.book.title))
   })
 })

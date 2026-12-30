@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// "Contains spoilers" (social v2a, contract §1.1 and §3): the footer of the review box in the finish and
-// edit-read sheets (UiTextArea's `footer` slot, which opens once there is text). On, the review is folded for
-// a follower who has not finished the Book herself, which the line under the switch says. `v-model` is the
-// sheet's flag, off by default; the stores reset it when the review is emptied. `disabled` while the sheet
-// saves. The whole line is the switch (`role=switch`, 44 px high). Test id: `testid`
-// (`finish.spoilers`, `editSession.spoilers`).
+// "Contains spoilers" (social v2a, contract §1.1/§3): footer of review box in finish/edit-read sheets (UiTextArea `footer`, opens once there is text).
+// On, review is folded for followers who have not finished the Book; `v-model` is the sheet flag (off by default; stores reset it when review is emptied); `disabled` while saving.
+// Whole line is the switch (`role=switch`, 44 px high); `testid` (`finish.spoilers`, `editSession.spoilers`).
 const spoilers = defineModel<boolean>({ required: true })
 withDefaults(defineProps<{ disabled?: boolean; testid?: string }>(), { disabled: false, testid: 'review.spoilers' })
 
@@ -26,5 +23,10 @@ const hint = useId()
     {{ t('review.spoilers') }}
     <UiSwitch :on="spoilers" />
   </button>
-  <p :id="hint" class="-mt-xs pb-xs text-caption text-ink-faint">{{ t('review.spoilersHint') }}</p>
+  <p
+    :id="hint"
+    class="-mt-xs pb-xs text-caption text-ink-faint"
+  >
+    {{ t('review.spoilersHint') }}
+  </p>
 </template>

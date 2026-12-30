@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// "Who can see this" (docs/plans/book-notes.md part 2.3.3; docs/parity.md, *Notes, visibility*): the audience of her own note, changed after she wrote it, from the note's action
-// bar. A small sheet she opens herself with the three levels as a radio group (APG), the current one checked. **Narrowing applies at once** (the replies wider than the new level
-// are narrowed with it, the thread is read again); **Everyone** shows the one quiet line ("Visible to all members of BetterReads, with your name and photo. Just this note.") and
-// waits for **Make visible to everyone**. Everyone is offered only while the owner's switch is on. A refusal (a reply cannot be wider than the note it answers) stays in the sheet, worded.
-// **A voice note** (`voice`) is Only me or Friends (docs/parity.md, *Notes, a chapter*): the sheet shows those two levels, and one line why Everyone is not among them (the database
-// refuses a recording there too, `voice_private_only`); Everyone belongs to text, photo and GIF notes.
+// "Who can see this" (docs/plans/book-notes.md part 2.3.3; docs/parity.md, *Notes, visibility*): her own note's audience, changed after writing, from the note's action bar. A small sheet with the three levels as a radio group (APG), the current one checked. **Narrowing applies at once** (replies wider than the new level narrow with it, the thread is read again); **Everyone** shows one quiet line ("Visible to all members of BetterReads, with your name and photo. Just this note.") and waits for **Make visible to everyone**, offered only while the owner's switch is on. A refusal (a reply cannot be wider than its note) stays in the sheet.
+// **A voice note** (`voice`) is Only me or Friends (*Notes, a chapter*): the sheet shows those two levels and one line why Everyone is not among them (the database refuses too, `voice_private_only`); Everyone belongs to text, photo and GIF notes.
 import type { NoteErrorCode } from '~/data/notes'
 import { offeredLevels, type NoteLevel } from '~/utils/noteVisibility'
 import { noteErrorKey } from '~/utils/notes'
@@ -59,10 +55,20 @@ function pick(level: NoteLevel) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('notes.visibilitySheet.title')" :cancel="false" :action="t('notes.done')" testid="notes.visibilitySheet" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('notes.visibilitySheet.title')"
+    :cancel="false"
+    :action="t('notes.done')"
+    testid="notes.visibilitySheet"
+    @action="open = false"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <UiRowGroup>
-        <div role="radiogroup" :aria-label="t('notes.visibilitySheet.title')">
+        <div
+          role="radiogroup"
+          :aria-label="t('notes.visibilitySheet.title')"
+        >
           <button
             v-for="level in levels"
             :key="level"
@@ -78,21 +84,64 @@ function pick(level: NoteLevel) {
               <span class="block">{{ t(`notes.level.${level}`) }}</span>
               <span class="block text-footnote text-ink-faint">{{ t(`notes.level.${level}Hint`) }}</span>
             </span>
-            <UiIcon v-if="level === shown" name="check" :size="18" class="text-accent-ink" />
+            <UiIcon
+              v-if="level === shown"
+              name="check"
+              :size="18"
+              class="text-accent-ink"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <p v-if="voice" class="text-footnote text-ink-muted" data-testid="notes.visibilitySheet.voiceOnly">{{ t('notes.visibilitySheet.voiceOnly') }}</p>
+      <p
+        v-if="voice"
+        class="text-footnote text-ink-muted"
+        data-testid="notes.visibilitySheet.voiceOnly"
+      >
+        {{ t('notes.visibilitySheet.voiceOnly') }}
+      </p>
 
       <template v-if="choosing === 'public'">
-        <p class="text-footnote text-ink-muted" data-testid="notes.visibilitySheet.notice">{{ t('notes.level.publicNotice') }}</p>
-        <UiButton block :disabled="busy" :offline="!online" data-testid="notes.visibilitySheet.confirm" @click="apply('public')">{{ t('notes.visibilitySheet.makePublic') }}</UiButton>
+        <p
+          class="text-footnote text-ink-muted"
+          data-testid="notes.visibilitySheet.notice"
+        >
+          {{ t('notes.level.publicNotice') }}
+        </p>
+        <UiButton
+          block
+          :disabled="busy"
+          :offline="!online"
+          data-testid="notes.visibilitySheet.confirm"
+          @click="apply('public')"
+        >
+          {{ t('notes.visibilitySheet.makePublic') }}
+        </UiButton>
       </template>
 
-      <p v-if="!online" class="text-footnote text-ink-faint" data-testid="notes.visibilitySheet.offline">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="notes.visibilitySheet.error">{{ t(noteErrorKey(error)) }}</p>
-      <p class="sr-only" role="status" data-testid="notes.visibilitySheet.status">{{ said }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        data-testid="notes.visibilitySheet.offline"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="notes.visibilitySheet.error"
+      >
+        {{ t(noteErrorKey(error)) }}
+      </p>
+      <p
+        class="sr-only"
+        role="status"
+        data-testid="notes.visibilitySheet.status"
+      >
+        {{ said }}
+      </p>
     </div>
   </UiSheet>
 </template>

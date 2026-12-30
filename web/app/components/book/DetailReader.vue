@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// The Book reader host: the prose reader (components/reader/Reader.vue), the
-// comic surface (components/comics/ComicReader.vue), its loading room and the
-// approximate-resume question. Extracted from DetailBody (L1 nested): the body
-// keeps the `read` command and the reader/comic stores' lifecycle
-// (useBookDetailContent) and hands this host the narrow state it draws plus
-// the existing domain events. The reader is another top layer over the Book
-// sheet (both teleport to body and order themselves with `useModalLayer`), so
-// none of these controls sit inside the sheet's body scroller or swipe target.
+// Book reader host: prose reader (components/reader/Reader.vue), comic surface, loading room and
+// approximate-resume question. DetailBody keeps the `read` command and store lifecycle; this gets
+// narrow state and events. A top layer over the Book sheet (useModalLayer), outside its scroller/swipe.
 import { computed, defineAsyncComponent } from 'vue'
 import type { EbookRecord } from '~/data/ebooks/ebooks'
 import type { LibraryEntry } from '~/data/library'
@@ -200,7 +195,14 @@ const approximateModel = computed({
       <span>{{ t('comics.preparing') }}</span>
     </div>
   </Teleport>
-  <p v-if="comicReadFailed" class="mt-sm text-center text-caption text-error" role="alert" data-testid="book.comicReadFailed">{{ t(comicErrorKey(comicReadFailed)) }}</p>
+  <p
+    v-if="comicReadFailed"
+    class="mt-sm text-center text-caption text-error"
+    role="alert"
+    data-testid="book.comicReadFailed"
+  >
+    {{ t(comicErrorKey(comicReadFailed)) }}
+  </p>
   <component
     :is="ComicReader"
     v-if="openComicState && !approximateOffer"
@@ -222,15 +224,35 @@ const approximateModel = computed({
     @keep-awake-change="reader.settings.keepAwake = $event"
     @close="emit('closeComic', 'close')"
   />
-  <UiSheet v-model:open="approximateModel" :title="t('bookEbook.approxTitle')" testid="book.approxResume">
-    <div v-if="approximateOffer" class="flex flex-col gap-md px-xs pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted" data-testid="book.approxText">
+  <UiSheet
+    v-model:open="approximateModel"
+    :title="t('bookEbook.approxTitle')"
+    testid="book.approxResume"
+  >
+    <div
+      v-if="approximateOffer"
+      class="flex flex-col gap-md px-xs pt-xs pb-lg"
+    >
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="book.approxText"
+      >
         {{ t('bookEbook.approxText', { page: approximateOffer.page + 1, count: approximateOffer.count }) }}
       </p>
-      <UiButton tone="secondary" block data-testid="book.approxJump" @click="emit('approximateJump')">
+      <UiButton
+        tone="secondary"
+        block
+        data-testid="book.approxJump"
+        @click="emit('approximateJump')"
+      >
         {{ t('bookEbook.approxJump', { page: approximateOffer.page + 1 }) }}
       </UiButton>
-      <UiButton tone="quiet" block data-testid="book.approxStart" @click="emit('approximateStart')">
+      <UiButton
+        tone="quiet"
+        block
+        data-testid="book.approxStart"
+        @click="emit('approximateStart')"
+      >
         {{ t('bookEbook.approxStart') }}
       </UiButton>
     </div>

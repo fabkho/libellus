@@ -38,7 +38,7 @@ const BUILD_HAS_REGAL = /^(1|true)$/i.test(process.env.LIBELLUS_REGAL?.trim() ??
  */
 async function tapFrontBook(page: import('@playwright/test').Page) {
   const reel = page.locator(REEL)
-  const box = (await page.locator('.reel-card__view').boundingBox())!
+  const box = need((await page.locator('.reel-card__view').boundingBox()))
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     try {
@@ -78,7 +78,7 @@ test.describe('You both read, in 3D', () => {
       }
       w.__reel = { own: false, poster: false, section: [], chart: [], caption: [], fronts: [], statuses: 0, ringNames: [], ours: false }
       const sample = (): Sample => ({
-        height: document.querySelector('.regal-books-reel')!.getBoundingClientRect().height,
+        height: need(document.querySelector('.regal-books-reel')).getBoundingClientRect().height,
         front: document.querySelector('.reel-card')?.getAttribute('data-front') ?? null,
         title: document.querySelector('.reel-card [data-testid="member.bothRead.title"]')?.textContent ?? '',
         resting: document.querySelector('.reel-card')?.getAttribute('data-resting') ?? null,
@@ -118,10 +118,8 @@ test.describe('You both read, in 3D', () => {
       requestAnimationFrame(tick)
     })
     const viewer = await signedIn(page)
-    // A disagreement (the Book she rated far below you: a second line under the figures, which the held box has room for
-    // before her answer is known: it once grew 20 px when it came), covers on all but one Book (a Placeholder among them), and the NEWEST Book, the one the reel opens on, rated by
-    // neither of them: its caption has no pills row, which once made the card 50 px shorter at the first frame than
-    // once the next Book (rated) was in front.
+    // Disagreement (Book she rated far below you: second line under figures; once grew 20 px when answer came), covers on all but one Book (Placeholder),
+    // and newest Book (reel's first) rated by neither: caption has no pills row (once card 50 px shorter at first frame than once next rated Book was in front).
     const friend = await friendWithSharedBooks(viewer, 12, { covers: true, coverless: [1], unrated: [0], disagree: [3] })
     await page.goto(friendPath(friend))
     await expect(page.getByTestId('member.bothRead')).toBeVisible()
@@ -146,13 +144,13 @@ test.describe('You both read, in 3D', () => {
     expect(seen.ours, 'a skeleton or spinner of the section\'s own').toBe(false)
     expect(seen.first, "the reel's card was in the page before the canvas took over").toBeTruthy()
     // Every first frame starts on the first Book (index 0, the newest of hers), whether it plays or not.
-    expect(seen.first!.front, "the first frame's front Book").toBe('0')
-    expect(seen.ready!.front, 'still on the first Book when the canvas takes over').toBe('0')
-    expect(seen.ready!.title, "the caption is the first Book's").toMatch(/^Shared 1 \[/)
+    expect(need(seen.first).front, "the first frame's front Book").toBe('0')
+    expect(need(seen.ready).front, 'still on the first Book when the canvas takes over').toBe('0')
+    expect(need(seen.ready).title, "the caption is the first Book's").toMatch(/^Shared 1 \[/)
     expect(seen.fronts.slice(0, 2), 'the beat then brings the next Book forward').toEqual(['0', '1'])
     // The section holds its final box from its first paint (the held placeholder, the reel's empty stage, the canvas:
     // one height) and the chart under it never moves; no height change at the handover, and no band.
-    expect(Math.abs(seen.ready!.height - seen.first!.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(need(seen.ready).height - need(seen.first).height)).toBeLessThanOrEqual(1)
     expect(seen.section.length).toBeGreaterThan(10)
     // From the very first sampled frame (the held placeholder) to the last (the canvas, the beats): one height.
     expect(spread(seen.section), 'the section changed height while it loaded').toBeLessThanOrEqual(1)
@@ -208,7 +206,7 @@ test.describe('You both read, in 3D', () => {
     await expect(page.getByRole('button', { name: 'Pause slideshow' })).toBeVisible()
 
     // A horizontal drag on the arc: Manual, another Book in front, and it stays manual.
-    const box = (await page.locator('.reel-card__view').boundingBox())!
+    const box = need((await page.locator('.reel-card__view').boundingBox()))
     const y = box.y + box.height / 2
     const front = await reel.getAttribute('data-front')
     await page.mouse.move(box.x + box.width - 20, y)
@@ -243,7 +241,7 @@ test.describe('You both read, in 3D', () => {
     await expect(page.locator('.reel-card--ready')).toBeVisible({ timeout: 30_000 })
     // A tap on the Book in front takes it out, also mid-play (the owner's decision).
     await tapFrontBook(page)
-    const picked = (await reel.getAttribute('data-picked'))!
+    const picked = need((await reel.getAttribute('data-picked')))
     expect(picked, 'a Book taken out').toMatch(/^[0-9a-f-]{36}$/)
 
     // The sheet is the Stack's (`role=dialog`), and Regal draws it twice while the caption morphs into its title
@@ -266,7 +264,7 @@ test.describe('You both read, in 3D', () => {
 
     // Taken out again, Open book puts the Book back at once and pushes its page; Back comes home.
     await tapFrontBook(page)
-    const bookId = (await reel.getAttribute('data-picked'))!
+    const bookId = need((await reel.getAttribute('data-picked')))
     await page.getByRole('dialog').first().getByTestId('member.bothRead.openBook').click()
     await expect(page).toHaveURL(new RegExp(`/book/${bookId}$`))
     await page.goBack()
@@ -278,3 +276,8 @@ test.describe('You both read, in 3D', () => {
     await expect(page.locator(REEL), 'a return visit does not replay the round').not.toHaveAttribute('data-mode', 'playing')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

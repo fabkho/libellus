@@ -1,10 +1,5 @@
 /**
- * Where the reader is in a book, as the chrome and the progress writer read it
- * (#131 phase 2). foliate reports a relocation as its own fraction of the whole
- * file, a section index, the chapter from the table of contents and minutes
- * left; the reader's own place is a fraction of the *body* (back matter such as
- * Project Gutenberg's licence is not part of "the end"), with the facts the
- * chrome shows beside it.
+ * Where the reader is in a book, as the chrome and the progress writer read it (#131 phase 2): foliate reports a fraction of the whole file, section index, TOC chapter and minutes left; the reader's own place is a fraction of the *body* (back matter such as Project Gutenberg's licence is not "the end"), with the facts the chrome shows beside it.
  *
  * Framework-free: the paginator's numbers come in as a plain object, never as
  * the `<foliate-view>` element, so Vitest drives every case with a rectangle of
@@ -12,7 +7,7 @@
  */
 
 /** How far through the book, in words a member reads (the engine's `Relocation`, re-exported there). */
-export interface Relocation {
+export type Relocation = {
   /** How far through the body (the PG licence and other back matter after it do not count), 0–1. */
   fraction: number
   /** How far through the current section, 0–1. */
@@ -32,7 +27,7 @@ export interface Relocation {
 }
 
 /** foliate's `relocate` detail: its own fraction of the file, and what it knows about the place. */
-export interface RelocateDetail {
+export type RelocateDetail = {
   fraction: number
   cfi: string
   tocItem?: { label?: string; href?: string } | null
@@ -46,7 +41,7 @@ export interface RelocateDetail {
  * flow it is in. The engine reads them off the renderer element (`flow` is the
  * attribute, the rest are its properties) and passes them in.
  */
-export interface RelocationRenderer {
+export type RelocationRenderer = {
   /** The `flow` attribute: `'scrolled'` scrolls a chapter, anything else (or null) turns pages. */
   flow: string | null
   /** The page showing, 1-based, and how many there are (pages only). */

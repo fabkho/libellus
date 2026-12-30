@@ -22,15 +22,14 @@ import { goto, recordedApple, signedIn, untilStill } from './support'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import type { BookSnapshot } from '../app/data/books'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
- * Manga V1 privacy/network audit, Chromium on the static build + real local stack.
- * Two browser contexts (two members) with every request captured: during comic
- * import, open, read, failed replacement and unlink, no comic bytes, filename,
- * path/job hint, local cover, page text, copy hash, exact place or local metadata
- * may leave the device. Only the app's normal same-origin assets and the existing
- * Library/auth REST calls are allowed; the other member's context hears nothing
- * of them and `reader_places` stays prose-only. Evidence recorded in the test
- * annotations is redacted (counts and endpoint classes only, no tokens or bodies).
+ * Manga V1 privacy/network audit, Chromium on the static build + real local stack: two browser contexts (two members) with every request captured — during comic import, open, read, failed replacement and unlink, no comic bytes, filename, path/job hint, local cover, page text, copy hash, exact place or local metadata may leave the device.
+ * Only the app's normal same-origin assets and the existing Library/auth REST calls are allowed; the other member's context hears nothing of them and `reader_places` stays prose-only. Evidence recorded in the test annotations is redacted (counts and endpoint classes only, no tokens or bodies).
  */
 test.use({
   browserName: 'chromium',
@@ -93,11 +92,11 @@ function markedPdf(marker: string): Buffer {
   obs[catalog - 1] = Buffer.from(`<< /Type /Catalog /Pages ${pages} 0 R >>`)
   obs[pages - 1] = Buffer.from(`<< /Type /Pages /Kids [${kids.map((n) => `${n} 0 R`).join(' ')}] /Count 3 >>`)
   const chunks: Buffer[] = [Buffer.from('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n')]
-  let offset = chunks[0]!.length
+  let offset = need(chunks[0]).length
   const offsets: number[] = []
   for (let i = 0; i < obs.length; i++) {
     offsets[i] = offset
-    const obj = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), obs[i]!, Buffer.from('\nendobj\n')])
+    const obj = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), need(obs[i]), Buffer.from('\nendobj\n')])
     chunks.push(obj)
     offset += obj.length
   }
@@ -126,7 +125,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
   const entry = await shelveReading(member, 'Privacy Volume', 3)
 
   // Second member's live context, signed in and showing her own Library.
-  const other = await browser.newContext({ ...devices['iPhone 15'], baseURL: baseURL!, serviceWorkers: 'block', reducedMotion: 'reduce' })
+  const other = await browser.newContext({ ...devices['iPhone 15'], baseURL: need(baseURL), serviceWorkers: 'block', reducedMotion: 'reduce' })
   capture(other, 'B', requests)
   let otherPage: Page | undefined
   try {
@@ -134,7 +133,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     const ben = await signedIn(otherPage)
     const added = await createLibrary(ben.client).addToLibrary(book('Someone Else'), { status: 'want_to_read' })
     expect(added.error, 'second member add').toBeNull()
-    const otherEntry = added.data!
+    const otherEntry = need(added.data)
     await goto(otherPage, '/library')
     await untilStill(otherPage)
     await expect(otherPage.getByTestId('library.entryTitle')).toContainText(otherEntry.book.title)
@@ -144,7 +143,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     await pickFile(page, 'bookOptions.addEbook', pdf(fileName, markedPdf(marker)))
     await expect(page.getByTestId('book.ebook')).toContainText(en.bookEbook.pdfLine, { timeout: 20_000 })
     await expect(page.getByTestId('book.ebookReadiness')).toHaveText(en.comics.readiness.ready, { timeout: 25_000 })
-    const linked = (await comicRecords(page)).find((record) => record.state === 'linked')!
+    const linked = need((await comicRecords(page)).find((record) => record.state === 'linked'))
     expect(typeof linked.hash).toBe('string')
     const hash = String(linked.hash)
     const recordId = String(linked.id)
@@ -162,7 +161,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
       const parts = coverFile.split('/').filter(Boolean)
       let dir = root
       for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
-      const file = await (await dir.getFileHandle(parts.at(-1)!)).getFile()
+      const file = await (await dir.getFileHandle(need(parts.at(-1)))).getFile()
       const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer())
       return btoa(String.fromCharCode(...bytes))
     }, path)
@@ -179,11 +178,11 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     await expect(page.getByTestId('comic.pageIndicator')).toHaveText('Page 2 of 3')
     const key = placeKey(member.id, entry.id)
     const exactPlace = await page.evaluate((storageKey) => localStorage.getItem(storageKey), key)
-    expect(JSON.parse(exactPlace!)).toMatchObject({ page: 1 })
+    expect(JSON.parse(need(exactPlace))).toMatchObject({ page: 1 })
     await closeComic(page)
     const progressRequests = requests.slice(beforeProgress).filter((r) => new URL(r.url).pathname === '/rest/v1/rpc/update_progress')
     expect(progressRequests).toHaveLength(1)
-    const progressBody = JSON.parse(progressRequests[0]!.body) as Record<string, unknown>
+    const progressBody = JSON.parse(need(progressRequests[0]).body) as Record<string, unknown>
     expect(Object.keys(progressBody).sort()).toEqual(['p_day', 'p_entry_id', 'p_page', 'p_page_count', 'p_percent', 'p_set_page_count'])
     expect(progressBody.p_entry_id).toBe(entry.id)
     expect(progressBody.p_page).toBe(2)
@@ -194,7 +193,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
     await expect(page.getByTestId('book.ebookError')).toHaveText(en.comics.error.corrupt)
     const still = (await comicRecords(page)).filter((record) => record.state === 'linked')
     expect(still).toHaveLength(1)
-    expect(String(still[0]!.id)).toBe(recordId)
+    expect(String(need(still[0]).id)).toBe(recordId)
 
     // Cleanup: unlink removes the local record and bytes.
     await unlinkComic(page)
@@ -249,7 +248,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
 
     // Only the app and the local stack were contacted; no share/upload/storage endpoint; no reader_places writes.
     const stackOrigin = new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:55321').origin
-    const appOrigin = new URL(baseURL!).origin
+    const appOrigin = new URL(need(baseURL)).origin
     const classes = new Set<string>()
     let nonGetApp = 0
     const stackEndpoints: string[] = []
@@ -279,7 +278,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
 
     // The database holds no exact comic place and no other member's copy. `reader_places` stays prose-only.
     const rows = await sql<{ count: number }>('select count(*)::int as count from public.reader_places where member_id = $1', [member.id])
-    expect(rows[0]!.count).toBe(0)
+    expect(need(rows[0]).count).toBe(0)
     const locationWrites = requests.filter((r) => /reader_places/.test(r.url) || /\bcfi\b|file_hash|fraction/.test(r.body))
     expect(locationWrites).toEqual([])
 
@@ -292,7 +291,7 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
         requestClasses: [...classes].sort(),
         stackRestCalls: stackEndpoints.length,
         updateProgressCalls: progressRequests.length,
-        readerPlacesRows: rows[0]!.count,
+        readerPlacesRows: need(rows[0]).count,
         localCoverLocalOnly: coverPaths.length > 0,
         crossContextLeaks: 0,
       }),

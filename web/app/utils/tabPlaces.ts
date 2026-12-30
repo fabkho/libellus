@@ -1,22 +1,14 @@
 /**
- * Each tab keeps its place, as on iOS: Home and Library remember how far down
- * they were when the member left them, and going back to the tab lands there
- * again — from the tab bar, the search palette's tabs or a link. Every page of
- * the signed-in shell keeps its place the same way, so Back from a subpage
- * (the Profile's People, a member's page) lands where she left that page too:
- * what she left by pushing a page on top of it, the browser never saved, the
- * app remembers instead. Back and forward still use the place the browser
- * saved for that history entry when it has one, and a page entered from
- * outside the signed-in shell (the way in after a sign-out) starts at the
- * top. On a Back to a page that is not a tab root, the app's own remembered
- * place wins over the browser's save: a page that re-renders between the tap
- * and the push (a row appearing above, on a slow device) can leave the
- * browser's push-time save shrunk, and the member would land well above where
- * she left the page. Written when a navigation leaves a page of the shell
- * (ShellTabBar's router hook, while the old page is still in the document; the
- * router's scroll behaviour runs too late to read its scroll), read by the router's
- * scroll behaviour (app/router.options.ts). Framework-free, so the rule is
- * tested on its own (tests/tab-places.test.ts).
+ * Each tab keeps its place, as on iOS: Home and Library remember how far down they were, and
+ * returning lands there (tab bar, search palette tabs or link). Every shell page keeps its place too,
+ * so Back from a subpage lands where she left even though the browser did not save it. Back/forward
+ * still use the browser's saved place when it has one; entering from outside the shell starts at top.
+ *
+ * On Back to a non-tab-root page, the app's remembered place wins over the browser's push-time save
+ * (a page re-rendering between tap and push can shrink the browser's save and land well above).
+ * Written when a navigation leaves a shell page (ShellTabBar's router hook, while old page is still in
+ * document; router scroll behaviour runs too late), read by app/router.options.ts scrollBehaviour.
+ * Framework-free, rule tested on its own (tests/tab-places.test.ts).
  */
 
 /**
@@ -28,12 +20,12 @@ export const TAB_ROOTS: readonly string[] = ['/', '/library', '/friends']
 
 export const isTabRoot = (path: string, pushed = false) => !pushed && TAB_ROOTS.includes(path.length > 1 ? path.replace(/\/+$/, '') : path)
 
-export interface ScrollPlace {
+export type ScrollPlace = {
   left: number
   top: number
 }
 
-export interface Arrival {
+export type Arrival = {
   /** The path being entered. */
   to: string
   /** The page being entered is a pushed screen, though its path is a tab's (the Friends feed with its tab off). */
@@ -91,7 +83,7 @@ export const tabPlaces = createTabPlaces()
 export const PLACE_PATIENCE = 2000
 
 /** What `untilReachable` needs of the page; the router hands it the document's (app/router.options.ts). */
-export interface PageWatch {
+export type PageWatch = {
   /** How far down the page can be scrolled right now. */
   maxTop(): number
   /** Calls `changed` whenever the page's size may have changed; returns the undo. */
@@ -115,7 +107,7 @@ export type Reach = 'reachable' | 'member' | 'patience' | 'cancelled'
  * ends it early (a newer navigation took over).
  */
 export function untilReachable(place: ScrollPlace, page: PageWatch, patience = PLACE_PATIENCE) {
-  let end: (reach: Reach) => void = () => {}
+  let end: (reach: Reach) => void = () => { /* no-op */ }
   const reached = new Promise<Reach>((resolve) => {
     if (place.top <= page.maxTop()) return resolve('reachable')
     const stops: (() => void)[] = []
@@ -145,12 +137,12 @@ export const KEEP_PATIENCE = 1500
 export const KEEP_TOLERANCE = 2
 
 /** What `keepPlace` needs of the page: `untilReachable`'s, and where the page is now and a way to put it back. */
-export interface HeldPage extends PageWatch {
+export type HeldPage = {
   /** How far down the page is scrolled now. */
   top(): number
   /** Scrolls the page to `top` at once. */
   scrollTo(top: number): void
-}
+} & PageWatch
 
 /**
  * A page that has landed on its place keeps it for a moment. Rows that come in after it landed (Home's

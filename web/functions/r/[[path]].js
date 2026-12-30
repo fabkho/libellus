@@ -1,22 +1,6 @@
-// Cloudflare Pages Function (docs/HOSTING.md): the link previews and the images of a shared
-// reading page, `/r/<token>` and `/r/<token>/book/<id>` (issue #171). The app renders both pages
-// in the browser, which is enough for a visitor but not for the crawlers that make a preview of a
-// pasted link (WhatsApp, Signal, iMessage, Mastodon, Slack): they read the HTML and run no
-// JavaScript. So this answers those addresses with the same app shell, with the Open Graph tags
-// and the title written into its <head>, and serves `…/og.png` by asking the `reading-page-og`
-// edge function for the image once and keeping it at Cloudflare's edge.
-//
-// What it reads of her page comes from the two public database functions (`public_reading_page`,
-// `public_book_card`) with the anon key, exactly what the app reads. They return null for a token
-// that is off, renewed or never was: then this answers 404 — the shell all the same, so the app
-// shows its "no such page" screen — and an image address stops serving at once.
-//
-// Env (the Pages project, production only): NUXT_PUBLIC_SUPABASE_URL and
-// NUXT_PUBLIC_SUPABASE_ANON_KEY. A preview deployment has no backend, so there is nothing to ask:
-// the shell goes out as it is, noindex like every answer here. A Pages Function has no i18n and only
-// crawlers read it, so the words come from app/utils/previewText.ts (English and German, shared with the
-// image function): `?lang=de` on the address, which the app adds to the links of a member who uses German,
-// picks German; anything else is English, so links made before this one preview as they did.
+// Cloudflare Pages Function (docs/HOSTING.md): link previews and images of a shared reading page, `/r/<token>` and `/r/<token>/book/<id>` (issue #171). Crawlers (WhatsApp, Signal, iMessage, Mastodon, Slack) read HTML without JS, so this answers those addresses with the same app shell, Open Graph tags and title in <head>, and serves `…/og.png` by asking the `reading-page-og` edge function once and keeping it at Cloudflare's edge.
+// Page data comes from the two public database functions (`public_reading_page`, `public_book_card`) with the anon key exactly as the app reads; they return null for a token off, renewed or never existing: then this answers 404 — the same shell so the app shows "no such page", and an image address stops at once. Env (Pages production only): NUXT_PUBLIC_SUPABASE_URL and NUXT_PUBLIC_SUPABASE_ANON_KEY; a preview has no backend, so the shell goes out as-is, noindex like every answer.
+// No i18n in a Function and only crawlers read it, so words come from app/utils/previewText.ts (English/German, shared with the image function): `?lang=de` (added by the app for German members) picks German, anything else English as before.
 import { isHardcoverCover } from '../../app/data/hardcoverCover.ts'
 import { CSP_HEADERS } from '../../app/utils/csp.ts'
 import { previewLang, previewText } from '../../app/utils/previewText.ts'
@@ -31,13 +15,7 @@ const IMAGE = { width: 1200, height: 630 }
 const IMAGE_MAX_AGE = 86400
 
 /**
- * The headers `web/public/_headers` puts on every static answer. Pages applies that file to its
- * static assets only — a Function's response goes out as the Function wrote it — and `ASSETS.fetch`
- * hands back the asset without them too, so they are read off the shell's response where they are
- * there and set from here where they are not. The CSP and its reporting headers come from
- * `app/utils/csp.ts` (the same source the generated block of `web/public/_headers` is written
- * from); the rest stay in step with the `/*` rule there. The app shell is the same app under
- * `/r/` as everywhere else.
+ * The headers `web/public/_headers` puts on every static answer. Pages applies that file to static assets only — a Function's response goes out as written — and `ASSETS.fetch` hands back the asset without them, so they are read off the shell's response where present and set from here where absent. CSP and reporting headers come from `app/utils/csp.ts` (the same source as `web/public/_headers`'s generated block); the rest stay in step with the `/*` rule there. The app shell under `/r/` is the app everywhere else.
  */
 const SITE_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -49,13 +27,10 @@ const SITE_HEADERS = {
 }
 
 export async function onRequest(context) {
-  const { request, env, next } = context
+  const { request, env } = context
   const url = new URL(request.url)
   const match = url.pathname.match(ADDRESS)
-  // Anything else under /r/ leads nowhere either: a token is 22 characters, so an address that is
-  // not shaped like one cannot be a page. No database is asked; the answer is the same 404 as for
-  // a link that was renewed (the shell for the app's "no such page" screen, nothing for a picture).
-  // Not a static 200: the SPA fallback would tell a crawler and a link checker that the page exists.
+  // Anything else under /r/ leads nowhere: a token is 22 characters, so an address not shaped like one cannot be a page. No database is asked; the same 404 as a renewed link (the shell for the app's "no such page", nothing for a picture). Not a static 200: the SPA fallback would tell crawlers and link checkers the page exists.
   if (!match) return await onNoSuchAddress(context, url)
 
   const [, token, book, image] = match
@@ -90,7 +65,7 @@ async function onNoSuchAddress(context, url) {
  * edge under an address that carries the hash of what it shows, so a changed page gets a new one.
  */
 async function onImage(context, { token, book, backend, lang }) {
-  const { request, env, waitUntil } = context
+  const { request, waitUntil } = context
   const url = new URL(request.url)
   // No backend (a preview deployment): there is no page to draw, so the app's own icon stands in.
   if (!backend) return Response.redirect(new URL('/icon-512.png', url).toString(), 302)
@@ -109,7 +84,7 @@ async function onImage(context, { token, book, backend, lang }) {
   asked.searchParams.set('token', token)
   if (book) asked.searchParams.set('book', book)
   if (lang === 'de') asked.searchParams.set('lang', 'de')
-  let rendered = null
+  let rendered
   try {
     rendered = await fetch(asked.toString(), {
       headers: { apikey: backend.key, authorization: `Bearer ${backend.key}` },

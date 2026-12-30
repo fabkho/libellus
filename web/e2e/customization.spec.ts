@@ -8,6 +8,11 @@ import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { expectNoSideScroll, openSettings, signedIn, signedInAsOwner } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 test.use({ colorScheme: 'light' })
 
 /** Two reading Books, so Home can draw either the gallery or the ordinary list. */
@@ -17,7 +22,7 @@ async function seedReading(client: ReturnType<typeof createLibrary> extends neve
   for (const title of ['Orchard', 'Moonrise']) {
     const added = await library.addToLibrary(catalogueEdition(title), { status: 'reading', startedOn: isoDay() })
     expect(added.error).toBeNull()
-    ids.push(added.data!.id)
+    ids.push(defined(added.data).id)
   }
   return { library, ids }
 }
@@ -163,8 +168,8 @@ test('a member sees and changes Customization on this device, and Reset restores
     await expect(preview.getByTestId('customization.readingGallery')).toHaveAttribute('data-layout', 'accordion')
     const galleryBox = await preview.getByTestId('customization.readingGallery').boundingBox()
     const switchBox = await preview.getByTestId('customization.readingLayout').boundingBox()
-    expect(galleryBox!.x).toBeCloseTo(switchBox!.x, 0)
-    expect(galleryBox!.width).toBeCloseTo(switchBox!.width, 0)
+    expect(defined(galleryBox).x).toBeCloseTo(defined(switchBox).x, 0)
+    expect(defined(galleryBox).width).toBeCloseTo(defined(switchBox).width, 0)
     expect(await persisted(page, 'libellus-reading-layout')).toBe('accordion')
     await page.goto('/')
     await expect(page.getByTestId('home.readingGallery')).toHaveAttribute('data-layout', 'accordion')
@@ -284,7 +289,7 @@ test.describe('Customization at 200% text', () => {
         const text = input.locator('xpath=following-sibling::span[not(@aria-hidden)][1]')
         await expect(text).toHaveText(caption)
         expect(await text.evaluate((el) => {
-          const tile = el.parentElement!
+          const tile = defined(el.parentElement)
           const tileBox = tile.getBoundingClientRect()
           const range = document.createRange()
           range.selectNodeContents(el)
@@ -471,18 +476,18 @@ test('the Live shelf preview shows the three newest current reads read-only, mir
     for (const read of reads) {
       const added = await library.addToLibrary(read.book, { status: 'reading', startedOn: addDays(isoDay(), -read.daysAgo) })
       expect(added.error).toBeNull()
-      const entry = added.data!
+      const entry = defined(added.data)
       ids.push(entry.id)
       expect((await library.updateProgress(entry.id, { page: read.page })).error).toBeNull()
     }
     const before = await Promise.all(ids.map(async (id) => {
-      const entry = (await library.entry(id)).data!
+      const entry = defined((await library.entry(id)).data)
       return {
         status: entry.status,
         page: entry.latestSession?.progressPage ?? null,
         percent: entry.latestSession?.progressPercent ?? null,
         updatedAt: entry.latestSession?.progressUpdatedAt ?? null,
-        sessions: (await library.sessions(id)).data!.length,
+        sessions: defined((await library.sessions(id)).data).length,
       }
     }))
 
@@ -591,13 +596,13 @@ test('the Live shelf preview shows the three newest current reads read-only, mir
 
     // Gallery navigation and layout switching never wrote to the repository.
     for (const [index, id] of ids.entries()) {
-      const entry = (await library.entry(id)).data!
+      const entry = defined((await library.entry(id)).data)
       expect({
         status: entry.status,
         page: entry.latestSession?.progressPage ?? null,
         percent: entry.latestSession?.progressPercent ?? null,
         updatedAt: entry.latestSession?.progressUpdatedAt ?? null,
-        sessions: (await library.sessions(id)).data!.length,
+        sessions: defined((await library.sessions(id)).data).length,
       }).toEqual(before[index])
     }
   } finally {
@@ -642,7 +647,7 @@ test('with one current read, the preview shows that single card and the single h
   const library = createLibrary(member.client)
   const added = await library.addToLibrary(paperMoon(), { status: 'reading', startedOn: isoDay() })
   expect(added.error).toBeNull()
-  const entry = added.data!
+  const entry = defined(added.data)
   expect((await library.updateProgress(entry.id, { page: 52 })).error).toBeNull()
   try {
     await page.goto('/profile/customization')
