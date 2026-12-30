@@ -9,15 +9,8 @@ import { keepShell } from './offlineShell'
 import { goto, openSettings, recordedApple, signedIn } from './support'
 
 /**
- * Save offline, sync later (#93). The member updates her progress without a
- * connection: the card shows it at once, a quiet chip says it waits to sync, a
- * reload (still offline) keeps both, and once the connection is back it reaches
- * the database by itself and the chip goes. A change the database refuses on
- * sync (the read was ended on another device meanwhile) is undone on screen and
- * stays as a failure she can read and dismiss.
- *
- * Chromium with the files the page loaded kept for offline (`keepShell`), as in
- * delete-account-offline.spec.ts.
+ * Save offline, sync later (#93). The member updates progress without a connection: the card shows it at once, a quiet chip says it waits to sync, an offline reload keeps both, and once reconnected it reaches the database itself and the chip goes. A change the database refuses on sync (the read was ended on another device meanwhile) is undone on screen and stays as a failure she can read and dismiss.
+ * Chromium with the page's loaded files kept for offline (`keepShell`), as in delete-account-offline.spec.ts.
  */
 test.use({
   browserName: 'chromium',

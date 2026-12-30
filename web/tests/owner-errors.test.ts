@@ -18,12 +18,7 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * The client error log as the instance's owner reads it in the app: the last
- * days' errors grouped by kind and message, and the newest report of a group.
- * The pure part first (grouping, the filter, what counts as new, what Copy
- * puts on the clipboard), then the repository against the local stack: the
- * owner (named in `private.instance_owner`) is answered, any other member and
- * a signed-out client are refused, and nobody is answered while no owner is named.
+ * The client error log as the instance's owner reads it in the app: the last days' errors grouped by kind and message, and the newest report of a group. Pure part first (grouping, filter, what counts as new, what Copy puts on the clipboard), then the repository against the local stack: the owner (named in `private.instance_owner`) is answered, any other member and a signed-out client are refused, and nobody is answered while no owner is named.
  */
 
 const group = (over: Partial<OwnerErrorGroup> = {}): OwnerErrorGroup => ({

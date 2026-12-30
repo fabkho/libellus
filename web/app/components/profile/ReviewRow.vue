@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// One of her reviews on the own Profile, in the section and in its *See all* sheet (social v2a): the shape of a
-// member's Recently finished row (FriendsMemberFinishedRow) — small cover, serif title, author, her stars and the
-// day she finished it — and her review in the serif italic folded at four lines with More (FriendsMemberReview).
-// It is hers, so it is never folded for spoilers; one she flagged carries a small quiet "Spoilers" tag. The cover and
-// the title open the Book from the touch-down, the cover flying into its page (the title's link is the one for the
-// keyboard and screen readers; the cover's is hidden from both). Test ids: `<testid>` on the row's root (default
-// `profile.reviews.row`), `.cover`, `.book` (the links), `.title`, `.spoilers`.
+// One of her reviews on her own Profile and its *See all* sheet (social v2a): like a member's Recently finished row (FriendsMemberFinishedRow: small cover, serif title, author, stars, finished day) with her review in serif italic folded at four lines with More (FriendsMemberReview). Never folded for spoilers (it is hers); a flagged one carries a quiet "Spoilers" tag. Cover and title open the Book on touch-down, cover flying into its page (title link for keyboard and screen readers, cover link hidden from both). Test ids: `<testid>` (default `profile.reviews.row`), .cover, .book, .title, .spoilers.
 import type { ProfileReview } from '~/utils/profileReviews'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

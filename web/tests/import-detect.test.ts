@@ -9,12 +9,7 @@ import { MissingColumnsError, UnknownExportError } from '@/data/import/rows'
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * Which app wrote a file (#111): the member drops an export and BetterReads tells
- * Goodreads from Hardcover by the header alone, whatever a spreadsheet did to
- * it on the way (BOM, `;`, Excel's `sep=` line, Windows-1252, quoted or
- * re-cased header cells, columns in another order). A CSV of no supported app
- * is refused naming the app that wrote it when the header tells; a supported
- * app's export without the columns its rows need names the missing ones.
+ * Which app wrote a file (#111): the member drops an export and BetterReads tells Goodreads from Hardcover by the header alone, whatever a spreadsheet did on the way (BOM, `;`, Excel's `sep=` line, Windows-1252, quoted or re-cased header cells, columns in another order). A CSV of no supported app is refused naming the app that wrote it when the header tells; a supported app's export without the columns its rows need names the missing ones.
  */
 
 const fixture = (path: string) => readFileSync(new URL(`./fixtures/${path}`, import.meta.url), 'utf8')

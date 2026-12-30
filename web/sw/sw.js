@@ -1,13 +1,6 @@
-// The service worker (built by the PWA module's `buildSW` strategy: nuxt.config.ts, pwa.buildSW —
-// this file is swSrc, the precache manifest is injected at `self.__WB_MANIFEST` and the bundle is
-// emitted as /sw.js). Until @vite-pwa/nuxt 1 the generated worker took these features through the
-// `importScripts` generateSW option, which workbox-build 8 removed; now the worker is our own code.
+// The service worker (built by PWA module's `buildSW` strategy: nuxt.config.ts, pwa.buildSW — this file is swSrc, precache manifest injected at `self.__WB_MANIFEST` and bundle emitted as /sw.js). Until @vite-pwa/nuxt 1 the generated worker took these features via the `importScripts` generateSW option, removed by workbox-build 8; now the worker is our own code.
 //
-// The three feature scripts are importScripts'd, exactly as before (they are public files served at
-// fixed addresses, kept fresh by public/_headers):
-//   sw-sync.js   Background Sync for the outbox (#93)
-//   sw-share.js  the share target's POST (#91, #131)
-//   sw-push.js   Web Push ("Import done") and its notification click
+// Three feature scripts are importScripts'd as before (public files at fixed addresses, kept fresh by public/_headers): sw-sync.js (Background Sync for the outbox, #93), sw-share.js (share target POST, #91, #131), sw-push.js (Web Push "Import done" and its notification click).
 importScripts('/sw-sync.js', '/sw-share.js', '/sw-push.js')
 
 import { clientsClaim } from '@vite-pwa/workbox-swkit/core'

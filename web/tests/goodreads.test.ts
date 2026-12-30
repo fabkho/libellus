@@ -11,13 +11,7 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * Goodreads' rating on the book page (issue #69). The repository asks the
- * `goodreads-rating` edge function, which is never called here: a stand-in
- * for `functions.invoke` answers what the function answers
- * (supabase/functions/goodreads-rating has its own tests, on recorded Goodreads
- * responses). Then the cache as a member sees it, on the local stack: a
- * Library entry's Book carries its ISBN's found rating, a miss is no rating,
- * and a member cannot write the cache.
+ * Goodreads' rating on the book page (issue #69). The repository asks the `goodreads-rating` edge function, never called here: a stand-in for `functions.invoke` answers what the function answers (supabase/functions/goodreads-rating has its own tests on recorded responses). Then the cache as a member sees it on the local stack: a Library entry's Book carries its ISBN's found rating, a miss is no rating, and a member cannot write the cache.
  */
 
 function book(overrides: Partial<BookSnapshot> = {}): BookSnapshot {

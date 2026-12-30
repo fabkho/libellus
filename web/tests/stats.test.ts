@@ -22,12 +22,7 @@ import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The Profile's figures (issue #78) through the repository, against the local
- * stack: the member's closed reads with their Books, the Library counts and
- * the days of progress of the last weeks, and every figure worked out from
- * them by the rules in data/stats.ts (a year is the year a read ended,
- * re-reads included; the member's own page count first; days counted at both
- * ends; whole-star rows take 4.75 as four). Nothing of another member's.
+ * The Profile's figures (issue #78) through the repository, against the local stack: the member's closed reads with their Books, Library counts, days of progress of recent weeks, and every figure worked out by data/stats.ts rules (a year is the year a read ended, re-reads included; the member's own page count first; days counted at both ends; whole-star rows take 4.75 as four). Nothing of another member's.
  */
 
 function book(title: string, { author = 'Ursula K. Le Guin', pages = 300 as number | null } = {}): BookSnapshot {

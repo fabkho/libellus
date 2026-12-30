@@ -18,16 +18,9 @@ const inUiLayer = (path: string) => {
 /**
  * The base's plugins this app runs: one of each behaviour, never the app's and the base's side by side.
  *
- * - `touch-active` (press feedback on iPhone): the base's. It is the app's own plugin, word for word, so the app's
- *   copy went (wave 6a).
- * - `no-focus-zoom` (`maximum-scale=1` on iOS): held. Safari zooms in on a field set under 16 px; BetterReads' fields
- *   are 17 and 19 px (`text-callout`, `text-input`), so nothing here zooms, and the tag would only add what axe reads
- *   as a zoom limit (WCAG 1.4.4, `meta-viewport`). Bookretreats needs it for its 15 px composer: once BetterReads
- *   takes the base's composer, it comes back with it.
- * - `stranded-viewport` (iOS 26's viewport left panned or shrunk after the keyboard): the base's. Its `--viewport-pan` is
- *   read by everything fixed at the bottom: the base's tab bar, palette and sheets (`float-bottom`, `screen-bottom`), and
- *   BetterReads' own (the reader's bars and toasts, the import status, the link note), which subtract it from their
- *   `bottom` (tests/viewport-pan.test.ts keeps them to it).
+ * - `touch-active` (press feedback on iPhone): the base's; it is the app's own plugin word for word, so the app's copy went (wave 6a).
+ * - `no-focus-zoom` (`maximum-scale=1` on iOS): held. Safari zooms fields under 16 px; BetterReads' fields are 17 and 19 px (`text-callout`, `text-input`), so nothing zooms and the tag would only add what axe reads as a zoom limit (WCAG 1.4.4, `meta-viewport`). Bookretreats needs it for its 15 px composer; once BetterReads takes the base's composer it comes back.
+ * - `stranded-viewport` (iOS 26's viewport panned/shrunk after keyboard): the base's. Its `--viewport-pan` is read by everything fixed at bottom: base tab bar, palette and sheets (`float-bottom`, `screen-bottom`), and BetterReads' own (reader bars/toasts, import status, link note), which subtract it from `bottom` (tests/viewport-pan.test.ts keeps them to it).
  */
 const BASE_PLUGINS = ['touch-active', 'stranded-viewport']
 

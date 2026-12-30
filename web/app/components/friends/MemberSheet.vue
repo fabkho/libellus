@@ -1,22 +1,6 @@
 <script setup lang="ts">
-// What she can do about a member (social v1, U3): People's ⋯ on a row and, later, the ⋯ on a member's
-// profile. A bottom sheet titled with the member's name: Unfollow (when she follows the member),
-// Remove as follower (when the member follows her), Block in the danger colour, and a note under them
-// that the member isn't told. Unfollow and Remove act at once; Block asks first (`blockConfirm`).
-// Each action is done through stores/social.ts, which reads her lists again afterwards. Offline the
-// rows say Offline and wait.
-//
-// API:
-//   <FriendsMemberSheet v-model:open="open" :member="card" :following="…" :follower="…" @changed="…" />
-//  - `v-model:open`  shown or not. Closes itself after an action went through (or on Cancel).
-//  - `member`        the MemberCard the sheet is about; null while none is chosen (nothing shows).
-//  - `following`     she follows the member (offers Unfollow).
-//  - `follower`      the member follows her (offers Remove as follower).
-//  - `@changed`      `(action: 'unfollow' | 'remove' | 'block')` once the database accepted it, so the
-//                    screen under the sheet can update (a profile goes back to its Follow button; the
-//                    People lists are already read again by the store).
-// Which rows a relation gets is `memberActions` (utils/people.ts). Test ids: `memberSheet` (`.cancel`,
-// `.unfollow`, `.remove`, `.block`, `.error`), and the confirm `blockConfirm` (`.confirm`, `.cancel`).
+// What she can do about a member (social v1, U3; People's ⋯ and a member's profile): Unfollow if she follows, Remove as follower if the member follows her, Block in danger colour (asks first, `blockConfirm`); the member isn't told, Unfollow and Remove act at once through stores/social.ts (which rereads her lists), and offline rows say Offline and wait.
+// API: `v-model:open` (closes after an action or Cancel), `member` (MemberCard; null shows nothing), `following`, `follower`, `@changed` (action: 'unfollow' | 'remove' | 'block', after DB acceptance). Rows from `memberActions` (utils/people.ts). Test ids: `memberSheet` (.cancel, .unfollow, .remove, .block, .error), `blockConfirm` (.confirm, .cancel).
 import type { MemberCard } from '~/data/socialShapes'
 import { useSocialStore } from '~/stores/social'
 import { memberActions, type MemberAction } from '~/utils/people'

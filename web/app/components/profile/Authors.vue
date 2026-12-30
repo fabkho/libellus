@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// The authors read more than once (issue #78): a fan of up to three of their
-// covers, the name, a tally mark per read (every fifth followed by a gap, as
-// Home's tally), the count large and the average Rating in mono. While the
-// reading record loads (`figures` null), `limit` rows of placeholders in the
-// loading wave (docs/MOTION.md, Loading).
+// The authors read more than once (issue #78): a fan of up to three covers, name, tally marks per read (fifth followed by a gap, as Home's tally), large count and average Rating in mono. While the reading record loads (`figures` null), `limit` placeholder rows show the loading wave (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

@@ -3,12 +3,7 @@ import type { BookSnapshot } from '@/data/books'
 import { isNearWork, isSameWork, otherLanguage, rankEditions, sameAuthor, sameTitle, titleLanguage } from '@/data/import/editions'
 
 /**
- * When two records are one book (issue #111): `sameTitle` (a series prefix
- * before a dash, a subtitle after one, a series number with a colon, a volume
- * mark, the Goodreads series aside), `sameAuthor` (catalogue order, initials,
- * umlauts written out or dropped, a surname typo), the work's rule
- * `isSameWork` and its near miss `isNearWork`, and the ranking of one work's
- * editions (`rankEditions`). Invented titles and authors throughout; pure.
+ * When two records are one book (issue #111): `sameTitle` (series prefix before a dash, subtitle after one, series number with a colon, volume mark, Goodreads series aside), `sameAuthor` (catalogue order, initials, umlauts written out or dropped, surname typo), the work's rule `isSameWork` and near miss `isNearWork`, and ranking one work's editions (`rankEditions`). Invented titles and authors throughout; pure.
  */
 
 /** What a source found: the fields the same-work rule and the ranking look at. */

@@ -242,11 +242,7 @@ describe('applyUpdate', () => {
     expect(d.calls).toEqual(['check', 'skipWaiting', 'reload'])
   })
 
-  // The owner's fifty presses (2026-11-18, docs/proposals/app-update-2026-11-18.md): with `outdated` true and no
-  // waiting worker, "Update now" used to reload into the SAME old shell, so every press was a no-op and the sheet
-  // re-raised. This is that state, encoded: pressing again and again activates nothing and reloads nothing, and it
-  // says so (`false`) so the Profile row can tell the truth instead of pretending. Restoring the old
-  // expectation (['check', 'reload']) is restoring the bug.
+  // The owner's fifty presses (2026-11-18, docs/proposals/app-update-2026-11-18.md): with `outdated` true and no waiting worker, "Update now" used to reload the SAME old shell, every press a no-op and the sheet re-raised. This encodes that state: pressing again and again activates and reloads nothing, and it returns `false` so the Profile row tells the truth; restoring the old expectation (['check', 'reload']) restores the bug.
   it('reloads nothing when no worker waits — fifty presses are fifty no-ops, and it says so', async () => {
     const d = deps(undefined)
     expect(await applyUpdate(d)).toBe(false)
@@ -509,10 +505,7 @@ describe('the Cloudflare Pages headers (public/_headers)', () => {
     }
   }
 
-  // The worker and the scripts it imports have fixed names, and `importScripts` goes through the HTTP
-  // cache: without `no-cache` a change to one of them could take hours to be seen, and the app would
-  // never learn that a release is waiting (docs/parity.md "App update"). Live on libellus.fabkho.dev,
-  // read 2026-10-14: `curl -sI https://libellus.fabkho.dev/sw.js` answers `cache-control: no-cache`.
+  // The worker and the scripts it imports have fixed names, and `importScripts` goes through the HTTP cache: without `no-cache` a change to one could take hours to be seen and the app would never learn a release is waiting (docs/parity.md "App update"). Live on libellus.fabkho.dev, read 2026-10-14: `curl -sI https://libellus.fabkho.dev/sw.js` answers `cache-control: no-cache`.
   it('revalidates the worker, what it imports and the manifest every time', () => {
     for (const path of ['/sw.js', '/sw-sync.js', '/sw-share.js', '/sw-push.js', '/manifest.webmanifest']) {
       expect(rules[path]?.['Cache-Control'], path).toBe('no-cache')

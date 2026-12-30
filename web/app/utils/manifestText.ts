@@ -1,11 +1,5 @@
 /**
- * The web app manifest in German (German group B of #257). A manifest is one static file with no
- * per-language members: `name` and `short_name` are the brand (the same in both languages), but its
- * `description` and the three launcher shortcuts' names ("Search", "Update progress", "Library", shown when
- * the installed icon is long-pressed on Android) are words. The browser asks for the manifest with its own
- * `Accept-Language`, at install and at every update check, so `functions/manifest.webmanifest.js` answers a
- * German browser with this text and everyone else with the file as built. No imports: the Pages Function and
- * the tests both import it.
+ * The web app manifest in German (German group B of #257). A manifest is one static file with no per-language members: `name` and `short_name` are the brand (same in both languages), but `description` and the three launcher shortcuts' names ("Search", "Update progress", "Library", shown on long-press of the installed icon on Android) are words. The browser asks with its own `Accept-Language` at install and every update check, so `functions/manifest.webmanifest.js` answers a German browser with this text and everyone else with the built file. No imports: the Pages Function and tests both import it.
  */
 
 /** Whether the first language the request asks for that the app speaks is German (`de`, `de-AT`, …; `en` is not). */

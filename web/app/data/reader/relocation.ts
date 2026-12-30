@@ -1,10 +1,5 @@
 /**
- * Where the reader is in a book, as the chrome and the progress writer read it
- * (#131 phase 2). foliate reports a relocation as its own fraction of the whole
- * file, a section index, the chapter from the table of contents and minutes
- * left; the reader's own place is a fraction of the *body* (back matter such as
- * Project Gutenberg's licence is not part of "the end"), with the facts the
- * chrome shows beside it.
+ * Where the reader is in a book, as the chrome and the progress writer read it (#131 phase 2): foliate reports a fraction of the whole file, section index, TOC chapter and minutes left; the reader's own place is a fraction of the *body* (back matter such as Project Gutenberg's licence is not "the end"), with the facts the chrome shows beside it.
  *
  * Framework-free: the paginator's numbers come in as a plain object, never as
  * the `<foliate-view>` element, so Vitest drives every case with a rectangle of

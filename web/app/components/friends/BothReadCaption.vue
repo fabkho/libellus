@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// What stands under the Book in front of "You both read" (poster and reel alike): two glass pills, hers (her avatar
-// and her rating) and yours, then the Book's title and author. A pill is absent when its rating is: hers where she
-// shows no ratings (`hers.rating` null), yours where you gave none. Pills are drawn here by Libellus from its own
-// `BothRead`, never by Regal: the reel's `#tooltip` slot places this under the front Book, the poster puts it under
-// its own. Always the same height (see the template). Drawing only; the section hands in the item, her card and her name. `link`: the title and author are a
-// link to the Book's page (the still, which has no events of its own, and where the caption is what a tap can reach).
+// What stands under the Book in front of "You both read" (poster and reel alike): two glass pills, hers (avatar and rating) and yours, then title and author; a pill is absent when its rating is (hers when `hers.rating` is null, yours when none given). Drawn by Libellus from its own `BothRead`, never Regal; the reel's `#tooltip` slot places it under the front Book, the poster under its own; always the same height. Drawing only; `link` makes title and author a link to the Book (the still's only tap target).
 import type { BothRead, MemberCard } from '~/data/socialShapes'
 import { useAvatarStore } from '~/stores/avatar'
 import { useSessionStore } from '~/stores/session'

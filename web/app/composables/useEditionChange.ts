@@ -1,23 +1,7 @@
 /**
- * Change edition on the book page (docs/MOTION.md, Change edition; #61): the
- * page stays the same page (utils/bookPageKey.ts) and the hero turns from the
- * old Book into the new one. The old cover, title, author and facts and what
- * the Book is about are copied the moment before the page draws the new Book
- * (`capture`, in a pre-flush watcher), and laid over the new ones (`play`):
- * the old ones fade out as the new ones fade in, over `standard`, the light
- * they throw turns from the old cover's colours to the new one's, and the
- * content below slides from where it was to where it is now (a longer title
- * pushes it down). With Reduce Motion nothing slides.
- *
- * The hero, ambient light and About section are explicit refs into an explicit
- * coordinate root (a standalone page root or a sheet body); geometry is relative
- * to that root. The change waits, holding the old Book on screen, until the
- * layers above this host have fallen away (never the Book/Search/parent layers
- * beneath it) and the new cover's image is decoded (so the cover never
- * cross-fades into its thumbhash), the decode at most twice `sheet`; then the
- * new cover is shown whatever it has, and fades its image in itself.
- * Interruptible: a new change, leaving the page or the page going away ends a
- * running one at once, the new Book in place.
+ * Change edition on the book page (docs/MOTION.md, Change edition; #61): the page stays the same (utils/bookPageKey.ts) and the hero turns from old Book to new. `capture` copies the old cover, title, author, facts and About in a pre-flush watcher; `play` fades and cross-fires over `standard`, turns the ambient light to the new cover's colours, slides content as titles differ; Reduce Motion does not slide.
+ * The hero, ambient light and About are explicit refs into a coordinate root (page root or sheet body); geometry is relative to it. The change holds the old Book until layers above this host fall away (never the Book/Search/parent layers beneath) and the new cover decodes (so it never cross-fades into its thumbhash; at most twice `sheet`), then shows it whatever it has and fades its image in.
+ * Interruptible: a new change, leaving the page or the page going away ends a running one at once, the new Book in place.
  */
 import type { Ref } from 'vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'

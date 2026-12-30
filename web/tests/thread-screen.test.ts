@@ -700,10 +700,7 @@ describe('the shell of a thread screen', () => {
   })
 
   it('is ready on the very first frame of a re-entry, and says "loading" only for a thread that must be read', async () => {
-    // The owner's re-entry: the store already holds the thread (`loaded: true`), so the screen the page
-    // mounts with is `ready` before any tick, and `loading` — the skeleton — is never drawn over it. The
-    // old flap wrote `loading` on the mount's first tick (the watch that opens the thread had not run yet)
-    // and `ready` on the next, and the skeleton showed for a frame over a thread the store held.
+    // The owner's re-entry: the store already holds the thread (`loaded: true`), so the mounted screen is `ready` before any tick and `loading` (the skeleton) is never drawn over it. The old flap wrote `loading` on the mount's first tick (the watch opening the thread had not run yet) and `ready` on the next, showing the skeleton for a frame over a thread the store held.
     const reentry = mounted()
     expect(reentry.made.status.value, 'the first status the page draws').toBe('ready')
     await settle()

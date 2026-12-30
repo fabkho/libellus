@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// One mounted comic page. The parent coordinator owns the lease; this component only presents
-// its surface: a canvas lease mounts directly in the page host (no duplicate DOM canvas), a
-// bitmap/blob surface gets an object URL or a one-off painted canvas. Never inverts or recolours
-// the artwork; alt text comes from the page label/words.
+// One mounted comic page: presents the coordinator-owned lease's surface (canvas lease mounts directly in the page host; bitmap/blob uses an object URL or one-off painted canvas). Never inverts or recolours artwork; alt text comes from the page label/words.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { PageRenderLease } from '@libellus/reader-engine/types'
 

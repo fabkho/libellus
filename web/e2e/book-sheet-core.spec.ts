@@ -5,13 +5,7 @@ import { recordedShelf } from './shelfOwner'
 import { atLayer, endFromBook, recordedApple, signedInAsOwner, untilStill } from './support'
 
 /**
- * N2 core: the Book entry points moved to the owner-gated Book sheet (N1).
- * The core loop starts in Search and keeps Search mounted with its query,
- * results and list DOM while the Book sheet, Add, Start, Progress, Finish and
- * nested Options sit above it; Back closes Book back to the same results and
- * Escape closes only the top layer (child sheet, then Book, then Search).
- * Offline the Library row and Search's own result still open the Book sheet,
- * and the same top-layer Escape order holds.
+ * N2 core: the Book entry points moved to the owner-gated Book sheet (N1). The core loop starts in Search and keeps Search mounted with its query, results and list DOM while the Book sheet, Add, Start, Progress, Finish and nested Options sit above it; Back closes Book back to the same results, and Escape closes only the top layer (child sheet, then Book, then Search). Offline the Library row and Search's own result still open the Book sheet, and the same top-layer Escape order holds.
  */
 test.describe.configure({ mode: 'serial' })
 test.use({ viewport: { width: 390, height: 600 } })

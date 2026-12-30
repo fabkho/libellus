@@ -120,18 +120,7 @@ export function groupKeyframes(from: Rect | null, to: Rect | null, easing = 'lin
 type GroupFrame = { width?: string | number | null; height?: string | number | null; transform?: string | null; easing?: string }
 
 /**
- * Turns a `::view-transition-group` animation from width/height + transform into
- * transform alone: the group stays at its end size and is scaled from the start
- * size, so the compositor runs it and a busy main thread (the new page being
- * set up) cannot make it stutter. The browser's own keyframes animate width and
- * height, which runs layout on the main thread every frame. The snapshots in the
- * group are images at 100 % of its width, so they scale exactly as before: the
- * same pixels on every frame. A group that keeps its size gets scale 1, its
- * move unchanged. The scale works from the group's top left corner: the groups
- * need `transform-origin: 0 0` (main.css; set there, not in the keyframes, where
- * it would keep the animation off the compositor). Chrome's View Transitions
- * Toolkit (`optimizeGroupAnimations`) does the same. Returns false and leaves the animation alone when its
- * keyframes are not the browser's two.
+ * Turns a `::view-transition-group` animation from width/height + transform into transform alone: the group stays at its end size and scales from the start size, so the compositor runs it and a busy main thread cannot stutter (the browser's own keyframes animate width/height, running layout every frame). Snapshots are images at 100% width, so they scale exactly as before; a group keeping its size gets scale 1, its move unchanged. Scale works from the top-left corner, so groups need `transform-origin: 0 0` (main.css, not keyframes where it would leave the compositor); Chrome's VTT `optimizeGroupAnimations` does the same. Returns false and leaves the animation alone when its keyframes are not the browser's two.
  */
 export function scaleInsteadOfResize(effect: { getKeyframes(): GroupFrame[]; setKeyframes(frames: Keyframe[] | PropertyIndexedKeyframes): void }): boolean {
   const frames = effect.getKeyframes()

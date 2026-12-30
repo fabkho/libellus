@@ -1,17 +1,6 @@
 <script setup lang="ts">
-// The reading log of a Book being read, on its page under the actions (issue
-// #68, direction D): every day that read something, newest first, as a row:
-// the day ("Yesterday", "Fri", "3 Oct"), how much in the lamp colour ("+24",
-// "+5 %"; a day that went back, "−6", in the quiet ink) and where it ended
-// ("p. 212", "44 %"). The last 14 days show, *See all* opens the rest in place;
-// history starts with #68, so a read without any day of progress shows no log.
-// It opens in with the figures once the first save has booked a day (issue #79).
-//
-// Progress on an earlier day (docs/plans/backdated-progress.md §3.3): a row is a
-// button that opens the Update progress sheet on that day (edit it, or remove it),
-// and *Add day* in the head opens it on the newest day without an entry. Both leave
-// the sheet to the store (`openProgress(entry, { day })`); focus goes back to the
-// row or to Add day when the sheet closes (the row is gone after a Remove).
+// The reading log of a Book being read (issue #68, D): each day that read something, newest first, with day, change in lamp colour (negative in quiet ink) and ending place; last 14 days show, *See all* opens the rest, and a read with no day of progress shows no log. It opens once the first save books a day (#79).
+// A row opens Update progress on that day (edit/remove); *Add day* opens the newest empty day. Both call the store's `openProgress(entry, { day })`; focus returns to the row or Add day on close (docs/plans/backdated-progress.md §3.3).
 import type { LibraryEntry } from '~/data/library'
 import type { ReadingDays } from '~/composables/useReadingDays'
 import { addDayOf, logRowsOf, type LogRow } from '~/data/progressDayView'

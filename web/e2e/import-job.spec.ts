@@ -73,19 +73,8 @@ async function runnerEnds(jobId: string) {
 }
 
 /**
- * Realtime as a project whose Realtime was idle served it (20 October 2026): Playwright stands between the page and the stack's
- * socket. The join is answered at once, but the server's `postgres_changes` do not reach the page while `deaf` (the default: the
- * flows about a socket that heard nothing), and with `holdSystem` its word that her changes are subscribed (`system`, "Subscribed
- * to PostgreSQL") is kept back until `release()`. A flow that changes the job and expects the page to see it passes `deaf: false`
- * and waits for that word first (`whenSubscribed`).
- * `sockets` counts the sockets the page opened (a reconnect is one more), `missed` the changes that did not reach it; `joinedAt` is
- * when the join of her channel was answered.
- *
- * `subscribed` counts the sockets that were told it, once each (a reconnect's socket is one more), so `whenSubscribed` can ask
- * whether the feed that is up is the one that knows.
- *
- * Her context, not this page: the pill's flow closes the app and opens it again, and the feed of the page that comes after is the
- * same feed — its socket has to be watched too.
+ * Realtime as a project whose Realtime was idle served it (20 October 2026): Playwright stands between the page and the stack's socket. The join is answered at once, but server `postgres_changes` do not reach the page while `deaf` (default, flows about a socket that heard nothing), and `holdSystem` holds back its "Subscribed to PostgreSQL" word until `release()`; flows expecting the page to see a job change pass `deaf: false` and wait for that word first (`whenSubscribed`).
+ * `sockets` counts sockets the page opened (a reconnect is one more), `missed` changes that did not reach it, `joinedAt` when her channel's join was answered, `subscribed` sockets told once each (so `whenSubscribed` asks whether the up feed is the one that knows). Her context, not this page: the pill's flow closes and reopens the app; the feed after is the same feed, so its socket must be watched too.
  */
 async function realtimeBetween(page: Page, { holdSystem = false, deaf = true } = {}) {
   const gate = { sockets: 0, deaf, holdSystem, held: [] as string[], subscribed: 0, missed: 0, joinedAt: null as number | null, release: () => undefined }
@@ -136,15 +125,8 @@ async function realtimeBetween(page: Page, { holdSystem = false, deaf = true } =
 type FeedGate = Awaited<ReturnType<typeof realtimeBetween>>
 
 /**
- * Waits for the feed's own ready signal: the server's word that her `postgres_changes` are subscribed (`system`,
- * `{"extension":"postgres_changes","status":"ok"}`, data/importJobFeed.ts — what the watch reads the job on). The join's reply is
- * not it: the server sets her changes up after it, so a change made in between is never pushed, and the page learns of it only
- * from the read that follows that word. A change the flow makes before it can be lost until the silence net reads again 30 s
- * later: the release run of v1.25.0 (39497401199) waited ten seconds like that for a stopped job, on "a job that stopped is
- * tried again". Every change the flow makes lands after this word, so the page is told, and nothing waits on a sleep.
- *
- * `sockets` is how many the flow has already let go by: the app opened again opens another, and a flow that has just reopened it
- * waits for that one's word, not for the one the page before it had.
+ * Waits for the feed's own ready signal: the server's word that her `postgres_changes` are subscribed (`system`, `{"extension":"postgres_changes","status":"ok"}`, data/importJobFeed.ts — what the watch reads the job on). The join's reply is not it: the server sets changes up after it, so a change made in between is never pushed and the page learns of it only from the read that follows that word; a change before it can be lost until the silence net reads again 30 s later (release run v1.25.0, 39497401199, waited ten seconds like that for a stopped job on "a job that stopped is tried again"). Every change the flow makes lands after this word, so the page is told and nothing waits on a sleep.
+ * `sockets` is how many the flow has already let go by: the reopened app opens another, and a flow that just reopened it waits for that one's word, not the page before it's.
  */
 async function whenSubscribed(feed: FeedGate, sockets = 0) {
   await expect

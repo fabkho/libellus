@@ -8,16 +8,10 @@
  *   pnpm perf:shelf-seed && pnpm perf:serve &
  *   pnpm perf:shelf                       # everything: --only proof|numbers|sheet
  *
- * Writes screenshots, a video and numbers.json to SHELF_OUT (default /tmp/shelf-for-everyone) and
- * copies them to the repository's `.shots/` (ignored by git). At 390 × 844, as an iPhone 15.
- *   proof    a member with 40 Books: the Profile's row, the loading pile, the Stack, a Book out
- *            (front, back, spine), offline; a member with none: the empty states; a member with
- *            1,000: the pile, the Stack, a Book out. A video of the first.
- *   numbers  the 1,000-Book shelf on Chromium with the CPU 4x slower: what Home fetches of the 3D
- *            (nothing), time to the pile and to the Stack's first draw, frames while flinging the
- *            pile (gaps over 50 ms), JS heap, the typeset Spines alive and their texture memory.
- *   sheet    the colour rule on the contact sheet's twelve covers: before (the cover's most common
- *            colour as it is) and after (the guard rails, the ink by WCAG contrast).
+ * Writes screenshots, a video and numbers.json to SHELF_OUT (default /tmp/shelf-for-everyone) and copies them to the repository's `.shots/` (ignored by git), at 390 × 844 (iPhone 15).
+ *   proof    a member with 40 Books: Profile's row, loading pile, Stack, a Book out (front, back, spine), offline; a member with none: empty states; a member with 1,000: pile, Stack, Book out; a video of the first.
+ *   numbers  the 1,000-Book shelf on Chromium with CPU 4x slower: what Home fetches of the 3D (nothing), time to the pile and Stack's first draw, frames while flinging the pile (gaps over 50 ms), JS heap, live typeset Spines and texture memory.
+ *   sheet    the colour rule on the contact sheet's twelve covers: before (cover's most common colour as-is) and after (guard rails, ink by WCAG contrast).
  */
 import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// "Notify me when it's done" on the import page while the server's job is live (Web Push, stores/importPush.ts): the one button that
-// asks the browser's permission (on her tap, never on load), then "We'll notify you when it's done" with a way to turn it off, or why it
-// cannot be: blocked in the browser's settings, or an iPhone/iPad outside the Home Screen app (Safari has no push in a tab). Presentational:
-// the store's state comes in, her taps go out. The polite status says the change once; the words around it are plain text.
+// "Notify me when it's done" while the import job is live (Web Push, stores/importPush.ts): asks permission on her tap, never on load, then shows notification-on with a way to turn it off, or why not (blocked in browser settings, or iPhone/iPad outside the Home Screen app: Safari has no push in a tab). Presentational: store state in, taps out; polite status announces the change once.
 import type { PushView } from '~/stores/importPush'
 
 defineProps<{

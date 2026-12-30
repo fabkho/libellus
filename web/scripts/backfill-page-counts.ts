@@ -11,17 +11,9 @@
  * no cron, and can be pointed at a private stack; a recurring pipeline (teaching `enrich` a page count) is the bigger
  * job the proposal names as a *later* step, not this one.
  *
- * What it does, in that order:
- *   1. reads the candidates from the database — a finished read whose page count is unknown in both halves of the
- *      app's rule (`coalesce(entry.page_count_override, book.page_count) is null`, `readsWithoutPages`) on a Catalogue
- *      Book (`owner_id is null`) that has an ISBN (backfill/pageCounts.ts, `CANDIDATES_SQL`);
- *   2. asks `google-books` (`{ action: 'isbn' }`) about each Book's ISBN-13, one at a time, which is 17 requests for the
- *      owner's list — noise beside the function's 900-a-day budget, and its ≤1-day cache answers a second run for
- *      free. It stops at the first `unavailable` (budget spent, key missing, Google refused) rather than burning
- *      through the rest of the list against a closed door;
- *   3. prints what it would write, and with `--apply` writes each count through `private.set_edition_page_count`,
- *      which writes only where `page_count is null` and answers whether it did. Never a second write, never an
- *      overwrite, never `library_entries.page_count_override`.
+ * What it does, in order: 1. reads candidates — a finished read whose page count is unknown in both halves of the app's rule (`coalesce(entry.page_count_override, book.page_count) is null`, `readsWithoutPages`) on a Catalogue Book (`owner_id is null`) with an ISBN (backfill/pageCounts.ts, `CANDIDATES_SQL`);
+ * 2. asks `google-books` (`{ action: 'isbn' }`) about each Book's ISBN-13, one at a time (17 requests for the owner's list — noise beside the 900-a-day budget, and its ≤1-day cache answers a second run free), stopping at the first `unavailable` (budget spent, key missing, Google refused) instead of burning the rest against a closed door;
+ * 3. prints what it would write, and with `--apply` writes each count through `private.set_edition_page_count`, which writes only where `page_count is null` and answers whether it did — never a second write, never an overwrite, never `library_entries.page_count_override`.
  *
  * Both the read and the write go over one database connection, not PostgREST: the function lives in `private`, which
  * the API does not expose (supabase/config.toml, `[api] schemas`), so only a database session can call it — which is

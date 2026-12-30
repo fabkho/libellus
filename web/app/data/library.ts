@@ -642,18 +642,7 @@ export type Library = {
    */
   readAgain: (entryId: string, startedOn: string) => Promise<Result<LibraryEntry>>
   /**
-   * Records how far the member is in the open read: a page or a percent,
-   * exactly one (`ProgressValue`); the latest value replaces the one before.
-   * Returns the entry as it is now. Refused with `not_reading` (no open read)
-   * and `progress_invalid` (a page past the page count, a percent over 100).
-   * `total` is the member's own page count (issue #60), sent in the same call so the page
-   * is checked against it: `{ pageCount: 520 }` sets it, `{ pageCount: null }` goes back to
-   * the edition's, leaving `total` out does not touch it. With a total the value may be
-   * `null`: only the total changes and the read keeps its progress. `NO_PROGRESS` takes the
-   * read back to no progress at all (Undo of a first save, #104; a total may go with it).
-   * `day` is the member's own calendar day (`YYYY-MM-DD`, the store sends `isoDay()`): the
-   * value is booked on it in the read's progress by day (issue #68), in the same call.
-   * Left out, the database uses its UTC date; one outside a day of it is `date_invalid`.
+   * Records how far the member is in the open read: a page or a percent, exactly one (`ProgressValue`); the latest value replaces the one before, returning the entry as it is now. Refused with `not_reading` (no open read) and `progress_invalid` (page past page count, percent over 100). `total` is the member's own page count (#60), sent so the page checks against it: `{ pageCount: 520 }` sets it, `{ pageCount: null }` returns to the edition's, omitted leaves it; with a total the value may be `null` (only the total changes). `NO_PROGRESS` clears progress (Undo of first save, #104; a total may go too). `day` is the member's calendar day (`YYYY-MM-DD`, store sends `isoDay()`), booking the value on it (#68); omitted uses the database UTC date, off by more than a day is `date_invalid`.
    */
   updateProgress: (
     entryId: string,
@@ -670,13 +659,7 @@ export type Library = {
    */
   setReadTotal: (entryId: string, pageCount: number | null) => Promise<Result<LibraryEntry>>
   /**
-   * Progress on an earlier day (docs/plans/backdated-progress.md): where the member ended `day` (`YYYY-MM-DD`) of
-   * her open read, as a page or a percent. One row per day: a day that has one moves its end, a new one is added;
-   * the value is clamped between the neighbouring days, the next day then starts where this one ends, and the read's
-   * own value follows only when the days lead it and this is the latest (rules R1-R12, `data/progressDays.ts`
-   * has the same rules for the client). Returns the entry as it is now: the member's value may have moved, or not.
-   * Refused with `not_reading` (no open read, a finished one included), `progress_invalid`, `date_invalid` (a new day
-   * before the read began, or after tomorrow somewhere on Earth), `entry_not_found`. Waits in the outbox offline.
+   * Progress on an earlier day (docs/plans/backdated-progress.md): where the member ended `day` (`YYYY-MM-DD`) of her open read, page or percent. One row per day: an existing day moves its end, a new one is added; values clamp between neighbouring days, the next day starts where this one ends, and the read's own value follows only when the days lead it and this is latest (rules R1-R12, `data/progressDays.ts` mirrors them client-side). Returns the entry as it is now: the member's value may or may not have moved. Refused with `not_reading` (no open read, finished included), `progress_invalid`, `date_invalid` (new day before the read began or after tomorrow somewhere on Earth), `entry_not_found`. Waits in the outbox offline.
    */
   setProgressDay: (entryId: string, day: string, progress: ProgressValue) => Promise<Result<LibraryEntry>>
   /**
@@ -691,16 +674,7 @@ export type Library = {
    */
   progressDays: (sessionIds: readonly string[]) => Promise<Result<Record<string, ProgressDay[]>>>
   /**
-   * Points the entry at another edition (issue #41): the Book is found in the
-   * Catalogue or added with this snapshot, as `addToLibrary` does it (resolve
-   * a new Book's Cover first, like an add), and the entry keeps its reads,
-   * Ratings, reviews and places on Collections; a progress page past the new
-   * edition's last page becomes its last page (the member's own total, when she has set one,
-   * counts instead of the edition's, and stays with the entry). Returns the entry with its new
-   * Book. Refused with `edition_in_library` when the member has that edition
-   * as another entry. Picking the edition it already has changes nothing.
-   * `format`: the member's own word on the new edition's format (left out:
-   * the Book's own); her word on the old edition goes with the old edition.
+   * Points the entry at another edition (issue #41): the Book is found in the Catalogue or added with this snapshot as `addToLibrary` does (resolve a new Book's Cover first, like an add), keeping its reads, Ratings, reviews and Collection places; a progress page past the new edition's last page becomes its last page (her own total, when set, counts instead and stays with the entry). Returns the entry with its new Book. Refused with `edition_in_library` when she has that edition as another entry; picking the edition it has changes nothing. `format`: her word on the new edition's format (omitted: the Book's own); her word on the old edition goes with the old edition.
    */
   changeEdition: (entryId: string, book: BookSnapshot, format?: BookFormat | null) => Promise<Result<LibraryEntry>>
   /**

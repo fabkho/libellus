@@ -334,10 +334,7 @@ export function moreFromAuthor(page: AuthorPage | null | undefined, current: Cur
     seen.add(id)
     if (!isCurrentWork(work, current)) others.push(work)
   }
-  // Her latest first, as her page's Novels and Other are: this is a teaser of what she has written last,
-  // not a reading order (the series' own order is her page's). Among the works of one year a work that
-  // opens a Book page comes first (the reader can tap through to it), never ahead of a newer work; the
-  // title settles the rest, so the order never depends on how her page arrived.
+  // Her latest first, as her page's Novels and Other are: a teaser of what she wrote last, not reading order (the series order is her page's). Within one year a work opening a Book page comes first, never ahead of a newer work; title settles the rest, so order never depends on how her page arrived.
   const works = [...others]
     .sort(
       (a, b) =>

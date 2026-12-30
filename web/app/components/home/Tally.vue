@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// "Read in <year>: N" (D's tally): the year's label over tally marks — one
-// stroke per finished read, every fifth followed by a gap — and the count large
-// on the right. Counts finished sessions with an end date in the year, re-reads
-// included (data/library.ts, `readInYear`). A new mark (a Finish) lights up
-// in the lamp colour and settles into the row (docs/MOTION.md).
+// "Read in <year>: N" (D's tally): the year's label over tally marks (one stroke per finished read, every fifth followed by a gap) and the large count; counts finished sessions with an end date in the year, re-reads included (data/library.ts `readInYear`). A new mark (a Finish) lights in the lamp colour and settles in (docs/MOTION.md).
 import { numberFormat } from '~/utils/intl'
 import { yearlyGoalCaption } from '~/utils/readingGoalSurfaces'
 import { pageRevealActive } from '~/utils/pageReveal'

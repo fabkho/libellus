@@ -4,11 +4,7 @@ import type { FeatureIntro } from '~/copy/featureIntro'
 import { featureIntroKeydown, inertApp } from '~/utils/featureIntroSheet'
 import FeatureIntroArt from './FeatureIntroArt.vue'
 
-// A screen-edge "Good to know" introduction (copy/featureIntro.ts): a grabber, the eyebrow, the serif title, the ✕
-// and the tips as illustrated rows, and one full-width primary action. Plain data in, no screen's business in here:
-// any release defines an intro and mounts this sheet. ×, Escape, a tap on the dimmed backdrop and the action all
-// close it and emit `dismiss`; the action also emits `action` for the screen's own destination. The member's seen
-// state is the caller's (`useFeatureIntro`).
+// A screen-edge "Good to know" introduction (copy/featureIntro.ts): grabber, eyebrow, serif title, ✕, illustrated tip rows and one full-width primary action; plain data in, so any release can mount it. ×, Escape, backdrop tap and the action close it and emit `dismiss` (the action also emits `action` for the screen's destination); seen state is the caller's (`useFeatureIntro`).
 const props = withDefaults(defineProps<{ intro: FeatureIntro; testid?: string }>(), { testid: 'featureIntro' })
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ dismiss: []; action: [] }>()

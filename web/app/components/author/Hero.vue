@@ -1,16 +1,5 @@
 <script setup lang="ts">
-// The top of an author page (#167): the portrait in a ring (her initials
-// underneath, so the circle never empties while the photo decodes; initials
-// alone where no source has a portrait), the name, the life dates in mono, the
-// genres her works are in, and the Wikipedia intro, cut at five lines with
-// More. The credits the licences ask for sit under them: "From Wikipedia"
-// linking the article, and the portrait's author and licence linking the file.
-// With `loading` it is the same shape in placeholders.
-//
-// The genre chips are the page's filter (Wave C5): a chip toggles, and while any
-// is on it is pressed (`UiPill`, as the Library's filters are) and the works
-// below are those of the pressed genres. Which ones are on belongs to the page
-// (`activeGenres`), so the hero only says what it is given and asks for a toggle.
+// The top of an author page (#167): the portrait ring (initials while the photo decodes or when no source has one), name, life dates, the genre chips (the page's filter, pressed while `activeGenres` holds them) and the Wikipedia intro cut at five lines with More, plus the licence credits. With `loading` it is the same shape in placeholders.
 import type { AuthorHero } from '~/data/enrich'
 import type { GenreId } from '~/data/enrich'
 

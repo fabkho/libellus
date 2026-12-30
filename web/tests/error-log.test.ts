@@ -20,12 +20,7 @@ import { signUpMember } from './support/member'
 import { runTag, sql, stack } from './support/stack'
 
 /**
- * The client error log (data/errorLog.ts): what a report keeps of an error
- * (scrubbed, cut, noise left out), how the device's line folds, waits and sends,
- * and that a report sent through `log_client_error` lands in the database's own
- * log, for a member and for a signed-out device, against the local stack. The
- * database's own rules (limits, scrubbing again, who may read) are pgTAP's
- * (supabase/tests/client_errors_test.sql).
+ * The client error log (data/errorLog.ts): what a report keeps of an error (scrubbed, cut, noise left out), how the device's line folds, waits and sends, and that a report sent through `log_client_error` lands in the database's own log for a member and a signed-out device, against the local stack. The database's own rules (limits, scrubbing again, who may read) are pgTAP's (supabase/tests/client_errors_test.sql).
  */
 
 const CONTEXT: ErrorContext = { appVersion: 'test-build', userAgent: 'iOS 18.2 Safari 18.2', standalone: true }

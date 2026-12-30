@@ -1,23 +1,6 @@
 <script setup lang="ts">
-// What the search palette shows above its query (the overlay's default slot):
-// one list, best match at the bottom next to the query, the weaker ones
-// climbing away from the thumb and fading out at the top. Where a result
-// comes from is never shown (owner decision on #6): one field, one list that
-// fills as the sources answer, and one quiet loading state until the first
-// answer brings something.
-//
-// States: idle (nothing typed yet) · loading (no results yet) · results
-// (dimmed while a newer query is on its way) · no results · failed (no source
-// could answer). Offline the member's own Library answers instead (#15), and
-// one quiet line says so where the hint would be.
-// Her own Books the query is about come first, as a small group "In your
-// Library" next to the query (#131, `search.own`), at once and before any
-// source answers; the results the sources found follow without them. Opened by
-// Find book (`search.linking`), a tap picks a result for the ebook file
-// instead of opening its page (`pick`). Opened by a Collection's + (`search.target`), the + of a row
-// puts that Book on the Collection (one already on it shows a check) and the palette stays open for the
-// next one; the lines that would hint at searching name the Collection, and say that a Book new to the
-// Library goes onto Want to read.
+// What the search palette shows above its query (the overlay's default slot): one list, best match at the bottom next to the query, weaker results climbing away and fading at the top. Source is never shown (owner decision #6): one field, one list filling as sources answer, one quiet loading state until the first answer. States: idle, loading, results (dimmed while a newer query is pending), no results, failed (no source answered); offline the member's own Library answers (#15) with a quiet line where the hint would be.
+// Her own Books the query is about come first as a small group "In your Library" next to the query (#131, `search.own`), at once and before any source answers; source results follow without them. Find book (`search.linking`) makes a tap pick a result for the ebook file (`pick`) instead of opening its page. A Collection's + (`search.target`) makes a row's + add the Book (already on it shows a check) and keeps the palette open for the next; hints name the Collection and say a Book new to the Library goes onto Want to read.
 import { parseIsbn } from '~/data/books'
 import { useEbooksStore } from '~/stores/ebooks'
 import { useLibraryStore } from '~/stores/library'
@@ -129,11 +112,7 @@ const state = computed(() => {
   return 'none'
 })
 
-// Between loading and results (or back) the palette changes height, and it
-// grows from the query upwards: the room glides to its new height over
-// `standard` instead of jumping, the loading state fading out where it stood
-// and the first rows rising in over it (docs/MOTION.md, Search loading). With
-// Reduce Motion the height just changes.
+// Between loading and results the palette changes height and grows from the query upwards: the room glides to its new height over `standard` while the loading state fades out and the first rows rise in (docs/MOTION.md, Search loading); with Reduce Motion the height just changes.
 /**
  * How long a search waits before it shows a loading state at all: the typing
  * pause before a query goes out plus `quick`, so an answer that comes straight

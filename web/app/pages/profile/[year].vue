@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// A year in review (issue #78): pushed from the Profile — its "<year> in
-// review", a year's column under All, or a year's card — and lit by the
-// year's favourite cover. The year large, its four figures, its books month
-// by month as rows of covers with the month's count (an empty month is a
-// dash, nothing to make up for), the favourite, the ratings (a row opens the
-// books rated so), the genres (a row opens the Library filtered by it and the year), the records, the authors read more than once, and the
-// years either side. Figures and covers, never sentences.
+// A year in review (issue #78): pushed from the Profile's "<year> in review", a year's column under All or a year's card, lit by the year's favourite cover. Large year, four figures, books month by month as rows of covers with count (empty month is a dash), favourite, ratings and genres (rows open the books rated so / Library filtered by genre and year), records, authors read more than once, and neighbouring years. Figures and covers, never sentences.
 import { genreFiguresOf } from '~/data/enrich/genreFigures'
 import type { GenreId } from '~/data/enrich/genres'
 import { figuresOf, readsInMonth, yearsOf } from '~/data/stats'
@@ -51,10 +45,7 @@ const figures = computed(() => figuresOf(reads.value, year.value))
 const genresShown = computed(() => (loading.value ? bookGenres.loaded && bookGenres.any : genreFigures.value.genres.length > 0))
 const genreFigures = computed(() => genreFiguresOf(reads.value, year.value, bookGenres.ofEntry))
 const shelfBooks = computed(() => (shelf.available ? shelf.readIn(year.value) : []))
-// Until the reading record has come (or could not), the page stands in its final shape with
-// placeholders where the figures and covers go, as the Profile does (docs/MOTION.md, Loading):
-// every month with a cover, a favourite, the ratings, records and authors; whatever the year
-// turns out not to have closes smoothly (UiReveal).
+// Until the reading record arrives (or fails), the page stands in final shape with placeholders where figures and covers go, as Profile does (docs/MOTION.md, Loading): every month with a cover, a favourite, ratings, records and authors; whatever the year lacks closes smoothly (UiReveal).
 const loading = computed(() => !stats.record && !stats.loadError)
 const arriving = useArrival(() => loading.value)
 const hasYear = computed(() => !!stats.record && figures.value.books > 0)

@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A buddy read invitation waiting for her (W3): one raised row on Friends, above the feed: the Book's cover, "<Host> invited you to read
-// <Book> together", how many are in and how many Sections, then Join and Not now. Drawing only: the page that shows it answers the emits
-// through stores/buddyRead.ts (`answerInvite`) and decides when the row leaves. Never drawn with buddy reads off (the page asks first).
-//
-// Props: `invitation` (data/buddyReads.ts), `offline` (no connection: the buttons give way to one disabled Offline button), `busy` (a write on
-// its way: they wait). Emits `accept`, `decline`. Test ids: `buddyInvite.row`, `.accept`, `.decline`.
+// A buddy read invitation waiting for her (W3): one raised row on Friends above the feed — cover, "<Host> invited you to read <Book> together", member and Section counts, then Join and Not now. Drawing only: the page answers emits through stores/buddyRead.ts (`answerInvite`) and decides when the row leaves; never drawn with buddy reads off (the page asks first).
+// Props: `invitation` (data/buddyReads.ts), `offline` (buttons give way to one disabled Offline button), `busy` (a write on its way: they wait). Emits `accept`, `decline`. Test ids: `buddyInvite.row`, .accept, .decline.
 import type { BuddyInvitation } from '~/data/buddyReads'
 
 const props = withDefaults(defineProps<{ invitation: BuddyInvitation; offline?: boolean; busy?: boolean }>(), { offline: false, busy: false })

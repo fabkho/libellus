@@ -1,21 +1,5 @@
 <script setup lang="ts">
-// The days read lately (issue #78, A's calendar): five Monday-first weeks up
-// to today as dots, a day read larger the more pages it read, today in the
-// lamp colour; beside them the days read of the last 30 and the pages on a
-// day read. From the days of progress (issue #68), so it says since when they
-// are kept. Gentle on purpose: which days and how much, never a run to keep.
-//
-// While the reading record loads (`days` null) the calendar is already there,
-// today included (the weeks only depend on the date): its days quiet dots
-// that a soft wave crosses corner to corner, the figures beside them
-// placeholders. When the days come, each dot takes its size and tint in
-// place (docs/MOTION.md, Loading).
-//
-// A day that was read is a button (`pick`: the day) that opens the books it was
-// read in; a day not read stays a quiet dot, nothing to press. The button sits
-// over the dot, out of the grid's sizing (absolutely placed in the dot's cell): it
-// covers the cell and half the gaps around it, all the room the grid has, while the
-// dot keeps its size and the grid its shape.
+// The days read lately (issue #78, A's calendar): five Monday-first weeks up to today as dots (larger for more pages, today in lamp colour), beside them days read of the last 30 and pages on a day read; from progress days (#68), so it says since when kept; gentle on purpose, never a run to keep. While loading (`days` null) the calendar stands with quiet dots crossed by a soft wave and placeholder figures, dots taking size and tint in place when data arrives (docs/MOTION.md, Loading). A read day is a button (`pick`: day) opening its books, absolutely placed over the dot's cell and half the gaps so dot and grid keep their shape; unread days stay quiet dots.
 import { readingDaysSummary, type ReadingDay } from '~/data/stats'
 import { addDays, isoDay, parseDay } from '~/utils/dates'
 
