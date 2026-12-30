@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Signed-in shell: header with avatar, page, D's floating tab bar, search overlay; phone layout first, centred column on wide screens.
 // Tab pages name header in page meta (`definePageMeta({ layout:'tabs', screen, titleSize, dated, greeting })`); `screen` is test-ID/copy prefix, `tab:'friends'` is tab only when setting on (friends-tab middleware); pushed screens draw own top bar edge to edge, keep tab bar/search, stay alive going back (search works from every page; bar steps away while page scrolls down).
-// Top scroll edge: thin room-colour veil once content scrolls under clock (solid behind status bar, fading `ms` below; none under pushed top bar; shows only after scroll; never takes tap #62). `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
+// Edge-to-edge top: installed apps with `viewport-fit=cover` (Android's Chrome short-edges cutout opt-in) report the status bar as `env(safe-area-inset-top)`, and scrolled content runs under the system icons (clock, Wi-Fi, battery). The header's controls pad to `--bar-top` so they stay clear of them; no veil sits over the inset. `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
 import PageReveal from '~/components/shell/PageReveal.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
 import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
@@ -137,14 +137,6 @@ const titleSize = computed(() => (route.meta.titleSize === 'title' ? 'title' : '
 const { now, greeting } = useGreeting()
 const title = computed(() => (route.meta.greeting ? greeting.value : t(`${screen.value}.title`)))
 const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now.value, locale.value)) : undefined))
-
-const scrolled = ref(false)
-const measureScroll = () => (scrolled.value = window.scrollY > 0)
-onMounted(() => {
-  measureScroll()
-  window.addEventListener('scroll', measureScroll, { passive: true })
-})
-onUnmounted(() => window.removeEventListener('scroll', measureScroll))
 </script>
 
 <template>
@@ -195,12 +187,6 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
       </PageReveal>
     </main>
 
-    <div
-      class="scroll-edge pointer-events-none fixed inset-x-0 top-0 z-20"
-      :class="scrolled ? 'opacity-100' : 'opacity-0'"
-      aria-hidden="true"
-      data-testid="shell.scrollEdge"
-    />
     <ShellBookFlight />
     <ShellTabBar />
     <ShellImportStatus />
@@ -231,18 +217,3 @@ onUnmounted(() => window.removeEventListener('scroll', measureScroll))
     />
   </div>
 </template>
-
-<style scoped>
-/* Solid room colour behind the status bar's glyphs (the top inset), then a
-   short fade to nothing; the page shows through it unblurred. */
-.scroll-edge {
-  height: calc(var(--safe-area-top) + var(--spacing-ms));
-  background: linear-gradient(
-    to bottom,
-    var(--color-surface) var(--safe-area-top),
-    color-mix(in srgb, var(--color-surface) 70%, transparent) calc(var(--safe-area-top) + var(--spacing-xs)),
-    transparent
-  );
-  transition: opacity var(--duration-quick) var(--ease-standard);
-}
-</style>
