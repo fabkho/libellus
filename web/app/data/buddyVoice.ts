@@ -60,7 +60,7 @@ export function mimeOfPath(path: string | null): VoiceMime | null {
 export function sendablePeaks(peaks: readonly number[]): number[] {
   const clean = peaks.map((p) => Math.min(100, Math.max(0, Math.round(Number.isFinite(p) ? p : 0))))
   if (clean.length <= VOICE_MAX_PEAKS) return clean
-  return Array.from({ length: VOICE_MAX_PEAKS }, (_, i) => clean[Math.floor((i * clean.length) / VOICE_MAX_PEAKS)]!)
+  return Array.from({ length: VOICE_MAX_PEAKS }, (_, i) => clean[Math.floor((i * clean.length) / VOICE_MAX_PEAKS)] ?? 0)
 }
 
 /** A finished recording as the send takes it, or why it is not sent (the app words the reason). */
@@ -69,8 +69,9 @@ export type PreparedForSend = { ok: true; mime: VoiceMime; durationMs: number; p
 export function prepareVoice(voice: Pick<PreparedVoice, 'blob' | 'durationMs' | 'peaks'>): PreparedForSend {
   const reason = checkVoice(voice.blob, voice.durationMs, VOICE_LIMITS)
   if (reason) return { ok: false, reason }
-  // `checkVoice` has seen the type: it is one of the three.
-  return { ok: true, mime: voiceMime(voice.blob.type)!, durationMs: Math.min(Math.round(voice.durationMs), VOICE_MAX_MS), peaks: sendablePeaks(voice.peaks) }
+  const mime = voiceMime(voice.blob.type)
+  if (!mime) return { ok: false, reason: 'type' }
+  return { ok: true, mime, durationMs: Math.min(Math.round(voice.durationMs), VOICE_MAX_MS), peaks: sendablePeaks(voice.peaks) }
 }
 
 type VoiceJson = { path?: string | null; mime?: string | null; duration_ms?: number | null; peaks?: number[] | null }

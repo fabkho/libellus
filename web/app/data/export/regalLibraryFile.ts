@@ -333,10 +333,11 @@ export function validateLibraryFile(data: unknown): LibraryFileResult {
     return { ok: false, errors: [{ path: 'version', reason }] }
   }
 
+  const generatedDate = typeof data.generatedAt === 'string' ? DATE_TIME.exec(data.generatedAt)?.[1] ?? null : null
   if (
     typeof data.generatedAt !== 'string' ||
-    !DATE_TIME.test(data.generatedAt) ||
-    !isCalendarDate(DATE_TIME.exec(data.generatedAt)![1]!)
+    !generatedDate ||
+    !isCalendarDate(generatedDate)
   ) {
     check.fail(
       'generatedAt',

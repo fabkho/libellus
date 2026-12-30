@@ -112,7 +112,7 @@ describe('locale surface for the shipped EPUB + PDF product', () => {
         'comics.preparing',
       ]) {
         expect(keys[key], `${locale}: ${key}`).toBeTypeOf('string')
-        expect(keys[key]!.length, `${locale}: ${key}`).toBeGreaterThan(0)
+        expect((keys[key] ?? '').length, `${locale}: ${key}`).toBeGreaterThan(0)
       }
       for (const key of removed) expect(keys[key], `${locale}: ${key} is removed`).toBeUndefined()
     }

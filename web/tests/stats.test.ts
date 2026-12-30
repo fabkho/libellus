@@ -66,10 +66,15 @@ async function reads(entryId: string, rows: Read[]) {
   }
 }
 
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value == null) throw new Error(`Fixture failed: no ${what}`)
+  return value
+}
+
 async function member() {
   const m = await signUpMember()
   const library = createLibrary(m.client)
-  const add = async (title: string, options?: Parameters<typeof book>[1]) => (await library.addToLibrary(book(title, options))).data!
+  const add = async (title: string, options?: Parameters<typeof book>[1]) => required((await library.addToLibrary(book(title, options))).data, 'added entry')
   return { member: m, library, stats: createStats(m.client), add }
 }
 
@@ -204,14 +209,15 @@ describe('the record', () => {
     const today = isoDay()
     const { data, error } = await stats.record(today)
     expect(error).toBeNull()
-    expect(data!.reads).toEqual([])
-    expect(data!.wantToRead).toBe(1)
-    expect(data!.reading).toBe(0)
-    expect(data!.days).toHaveLength(DAYS_SHOWN)
-    expect(data!.days.at(-1)).toEqual({ day: today, read: false, pages: 0, reads: [] })
-    expect(data!.daysSince).toBeNull()
-    expect(figuresOf(data!.reads, 'all').books).toBe(0)
-    expect(yearsOf(data!.reads)).toEqual([])
+    const record = required(data, 'record')
+    expect(record.reads).toEqual([])
+    expect(record.wantToRead).toBe(1)
+    expect(record.reading).toBe(0)
+    expect(record.days).toHaveLength(DAYS_SHOWN)
+    expect(record.days.at(-1)).toEqual({ day: today, read: false, pages: 0, reads: [] })
+    expect(record.daysSince).toBeNull()
+    expect(figuresOf(record.reads, 'all').books).toBe(0)
+    expect(yearsOf(record.reads)).toEqual([])
   })
 
   it('works out the figures of a year and of all of them', async () => {
@@ -237,7 +243,7 @@ describe('the record', () => {
     await sql('update public.library_entries set page_count_override = 300 where id = $1', [messiah.id])
 
     const { data } = await stats.record(isoDay())
-    const record = data!
+    const record = required(data, 'record')
     expect(record.wantToRead).toBe(1)
     expect(record.reading).toBe(1)
     expect(record.reads.map((r) => r.book.title)).toEqual(
@@ -295,8 +301,11 @@ describe('the record', () => {
     const mort = await add('Mort', { pages: null })
     await library.startReading(eden.id, addDays(today, -5))
     await library.startReading(mort.id, addDays(today, -5))
-    const session = async (entryId: string) =>
-      (await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1', [entryId]))[0]!.id
+    const session = async (entryId: string) => {
+      const [row] = await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1', [entryId])
+      if (!row) throw new Error('Fixture failed: no session')
+      return row.id
+    }
     const day = (sessionId: string, offset: number, from: [number | null, number | null], to: [number | null, number | null]) =>
       sql(
         'insert into public.reading_progress_days (session_id, day, start_page, start_percent, end_page, end_percent) values ($1, $2, $3, $4, $5, $6)',
@@ -311,18 +320,21 @@ describe('the record', () => {
     await day(mortRead, -1, [null, 5], [null, 5]) // nothing read
 
     const { data } = await stats.record(today)
-    expect(data!.daysSince).toBe(addDays(today, -60))
+    const record = required(data, 'record')
+    expect(record.daysSince).toBe(addDays(today, -60))
     const figures = (index: number) => {
-      const { reads, ...day } = data!.days.at(index)!
-      return { ...day, titles: reads.map((r) => r.book.title) }
+      const day = record.days.at(index)
+      if (!day) throw new Error(`Fixture failed: no day ${index}`)
+      const { reads, ...rest } = day
+      return { ...rest, titles: reads.map((r) => r.book.title) }
     }
     // Both Books were read today (Mort by percent, so no pages): each is named, the open reads among them.
     expect(figures(-1)).toEqual({ day: today, read: true, pages: 20, titles: [runTitle('East of Eden'), runTitle('Mort')].sort() })
     expect(figures(-2)).toEqual({ day: addDays(today, -1), read: false, pages: 0, titles: [] }) // a day of no progress names nothing
     expect(figures(-3)).toEqual({ day: addDays(today, -2), read: true, pages: 30, titles: [runTitle('East of Eden')] })
-    expect(readingDaysSummary(data!.days)).toEqual({ read: 2, count: 30, perDay: 25 })
+    expect(readingDaysSummary(record.days)).toEqual({ read: 2, count: 30, perDay: 25 })
     // A read still going is named like any other, with the Book and nothing it has not got (no end, no outcome).
-    const eden0 = readsOnDay(data!.days, today).find((r) => r.book.title === runTitle('East of Eden'))!
+    const eden0 = required(readsOnDay(record.days, today).find((r) => r.book.title === runTitle('East of Eden')), 'eden read')
     expect(eden0).toMatchObject({ outcome: null, endedOn: null, startedOn: addDays(today, -5), pages: 608, nth: 0 })
   })
 
@@ -342,11 +354,12 @@ describe('the record', () => {
       addDays(today, -3),
     ])
     const { data } = await stats.record(today)
-    const onFirst = readsOnDay(data!.days, addDays(today, -16))
-    const onSecond = readsOnDay(data!.days, addDays(today, -3))
-    expect(onFirst).toEqual([data!.reads.find((r) => r.sessionId === first)])
-    expect(onSecond).toEqual([data!.reads.find((r) => r.sessionId === second)])
-    expect(onFirst[0]!.nth).toBe(1)
+    const record = required(data, 'record')
+    const onFirst = readsOnDay(record.days, addDays(today, -16))
+    const onSecond = readsOnDay(record.days, addDays(today, -3))
+    expect(onFirst).toEqual([record.reads.find((r) => r.sessionId === first)])
+    expect(onSecond).toEqual([record.reads.find((r) => r.sessionId === second)])
+    expect(onFirst[0]?.nth).toBe(1)
     expect(onSecond[0]).toMatchObject({ nth: 2, rating: 20, outcome: 'finished' })
   })
 
@@ -359,9 +372,10 @@ describe('the record', () => {
       [entry.id],
     )
     const { data } = await stats.record(isoDay())
-    expect(data!.reads).toHaveLength(1050)
-    expect(data!.reads.at(-1)!.nth).toBe(1050)
-    expect(figuresOf(data!.reads, 2020).books).toBe(366)
+    const record = required(data, 'record')
+    expect(record.reads).toHaveLength(1050)
+    expect(record.reads.at(-1)?.nth).toBe(1050)
+    expect(figuresOf(record.reads, 2020).books).toBe(366)
   })
 
   it("never counts another member's reads or days", async () => {
@@ -372,7 +386,7 @@ describe('the record', () => {
     await reads(a.id, [{ started: '2024-01-02', ended: '2024-02-01', rating: 12 }])
     await reads(b.id, [{ started: '2024-01-02', ended: '2024-02-01' }, { started: '2024-03-02', ended: '2024-04-01' }])
 
-    expect(figuresOf((await mine.stats.record(isoDay())).data!.reads, 'all').books).toBe(1)
-    expect(figuresOf((await theirs.stats.record(isoDay())).data!.reads, 'all').books).toBe(2)
+    expect(figuresOf(required((await mine.stats.record(isoDay())).data, 'record').reads, 'all').books).toBe(1)
+    expect(figuresOf(required((await theirs.stats.record(isoDay())).data, 'record').reads, 'all').books).toBe(2)
   })
 })

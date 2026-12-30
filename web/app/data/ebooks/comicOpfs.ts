@@ -20,7 +20,9 @@ type SyncAccess = {
 
 function split(path: string): { dirs: string[]; name: string } {
   const parts = path.split('/').filter(Boolean)
-  return { dirs: parts.slice(0, -1), name: parts.at(-1)! }
+  const name = parts.pop()
+  if (name === undefined) throw new Error(`comic OPFS path has no name: ${path}`)
+  return { dirs: parts, name }
 }
 
 function isWorkerContext(): boolean {

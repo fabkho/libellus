@@ -58,7 +58,8 @@ export function isTimedWrite(input: RequestInfo | URL, init?: RequestInit): bool
   const at = pathname.indexOf('/rest/v1/')
   if (at < 0) return false
   const rpc = pathname.slice(at + '/rest/v1/'.length).match(/^rpc\/([^/]+)/)
-  return !(rpc && UNTIMED_RPC.has(rpc[1]!))
+  const name = rpc?.[1]
+  return !(name && UNTIMED_RPC.has(name))
 }
 
 /**

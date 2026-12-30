@@ -38,7 +38,7 @@ describe('addManualBook', () => {
     })
 
     const wantToRead = await createLibrary(ida.client).entries('want_to_read')
-    expect(wantToRead.data?.map((e) => e.id)).toContain(entry!.id)
+    expect(wantToRead.data?.map((e) => e.id)).toContain(entry?.id)
   })
 
   it('needs only a title and an author', async () => {
@@ -50,7 +50,7 @@ describe('addManualBook', () => {
     })
 
     expect(error).toBeNull()
-    expect(entry!.book).toMatchObject({ isbn13: null, isbn10: null, pageCount: null, source: 'manual' })
+    expect(entry?.book).toMatchObject({ isbn13: null, isbn10: null, pageCount: null, source: 'manual' })
   })
 
   it('keeps an ISBN-10 and also finds the ISBN-13 for it', async () => {
@@ -62,7 +62,7 @@ describe('addManualBook', () => {
       isbn: '0-306-40615-2',
     })
 
-    expect(entry!.book).toMatchObject({ isbn10: '0306406152', isbn13: '9780306406157' })
+    expect(entry?.book).toMatchObject({ isbn10: '0306406152', isbn13: '9780306406157' })
   })
 
   it('refuses what the form refuses, with a code and nothing saved', async () => {
@@ -93,7 +93,8 @@ describe('addManualBook', () => {
       author: 'Ida Beispiel',
       isbn: '9783161484100',
     })
-    const bookId = entry!.book.id
+    const bookId = entry?.book.id
+    if (!bookId) throw new Error('Fixture failed: no entry')
 
     const idas = createLibrary(ida.client)
     expect((await idas.book(bookId)).data).toMatchObject({ id: bookId, source: 'manual' })

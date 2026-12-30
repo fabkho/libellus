@@ -29,7 +29,8 @@ const reactionsOn = async (readId: string) =>
 
 /** Two quick taps of a finger on `target` (inside the 300 ms the base counts a double tap in). */
 async function doubleTap(page: Page, target: Locator) {
-  const box = (await target.boundingBox())!
+  const box = await target.boundingBox()
+  if (!box) throw new Error('no bounding box')
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   await page.touchscreen.tap(x, y)
@@ -38,7 +39,8 @@ async function doubleTap(page: Page, target: Locator) {
 
 /** A swipe to the right over `target`, as a touch: down, a few moves, up (the pointer events of one finger). */
 async function swipeRight(target: Locator, distance = 110) {
-  const box = (await target.boundingBox())!
+  const box = await target.boundingBox()
+  if (!box) throw new Error('no bounding box')
   const y = box.y + box.height / 2
   const x = box.x + 40
   const touch = { pointerType: 'touch', pointerId: 11, isPrimary: true, button: 0, bubbles: true }
@@ -55,10 +57,13 @@ async function pair(page: Page, browser: import('@playwright/test').Browser) {
   await Promise.all([ida, benMember].map((member, i) => sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, i ? 'Ben' : 'Ida'])))
   await follows(ida, benMember)
   const made = await startRead(ida, { title: 'The Gesture Flow', parts: 2, link: true })
-  await joinRead(benMember, made.linkToken!)
+  if (!made.linkToken) throw new Error('Fixture failed: no link token')
+  await joinRead(benMember, made.linkToken)
   for (const member of [ida, benMember]) expect((await buddyOf(member).setHand(made.id, 1)).error).toBeNull()
-  const [first] = (await buddyOf(ida).read(made.id)).data!.chapters
-  return { context, ben, ida, benMember, made, section: first!.id, thread: `/together/${made.id}/${first!.id}` }
+  const read = (await buddyOf(ida).read(made.id)).data
+  const [first] = read?.chapters ?? []
+  if (!first) throw new Error('Fixture failed: no chapter')
+  return { context, ben, ida, benMember, made, section: first.id, thread: `/together/${made.id}/${first.id}` }
 }
 
 test('double tap, long press, right click and the React button, Reply and a swipe work in the real thread, on a text and a voice message @full', { tag: '@full' }, async ({ page: ida, browser }) => {

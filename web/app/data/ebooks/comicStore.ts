@@ -60,20 +60,22 @@ export async function acquireComicLease({
   return db.write(async (tx) => {
     const key = comicLeaseKey(memberId)
     const prev = await tx.getFolder<ComicLeaseRecord>(key)
-    const valid = prev && prev.version === 1 && prev.memberId === memberId && typeof prev.epoch === 'number'
-    const fresh = valid && now - prev!.heartbeatAt < limits.leaseStaleMs
-    if (fresh && prev!.ownerId === ownerId && prev!.jobId === jobId) {
-      const renewed: ComicLeaseRecord = { ...prev!, heartbeatAt: now }
-      await tx.putFolder(key, renewed)
-      return renewed
+    const valid = prev !== null && prev.version === 1 && prev.memberId === memberId && typeof prev.epoch === 'number'
+    if (prev && valid) {
+      const fresh = now - prev.heartbeatAt < limits.leaseStaleMs
+      if (fresh) {
+        if (prev.ownerId !== ownerId || prev.jobId !== jobId) throw comicError('busy')
+        const renewed: ComicLeaseRecord = { ...prev, heartbeatAt: now }
+        await tx.putFolder(key, renewed)
+        return renewed
+      }
     }
-    if (fresh) throw comicError('busy')
     const lease: ComicLeaseRecord = {
       version: 1,
       memberId,
       ownerId,
       jobId,
-      epoch: valid ? prev!.epoch + 1 : 1,
+      epoch: prev && valid ? prev.epoch + 1 : 1,
       heartbeatAt: now,
     }
     await tx.putFolder(key, lease)
@@ -194,7 +196,7 @@ async function queueGcInTx(tx: ComicTx, memberId: string, paths: readonly string
 
 const jobDirOfObjectPath = (path: string): string | null => {
   const match = /^(ebooks\/[^/]+\/comics\/objects\/[^/]+)\//.exec(path)
-  return match ? match[1]! : null
+  return match?.[1] ?? null
 }
 
 async function deleteGcPath(files: EbookFiles, path: string, referenced: ReadonlySet<string>): Promise<void> {
@@ -500,7 +502,9 @@ export async function publishComicCopy({
           await tx.putComic(linked)
           return { outcome: 'published', record: linked, duplicate: false, queued }
         }
-        const conflict = summarizeConflict(conflicts[0]!.partition, conflicts[0]!.record)
+        const [first] = conflicts
+        if (!first) throw comicError('unavailable')
+        const conflict = summarizeConflict(first.partition, first.record)
         const waiting: ComicRecord = { ...base, state: 'unlinked', candidates: [target.bookId], conflict }
         await tx.putComic(waiting)
         return { outcome: 'conflict', record: waiting, duplicate: false, queued: [] }
@@ -604,7 +608,9 @@ export async function linkComicToEntry({
     const stamp = now().toISOString()
     const queued: string[] = []
     if (conflicts.length && policy !== 'replace') {
-      const conflict = summarizeConflict(conflicts[0]!.partition, conflicts[0]!.record)
+      const [first] = conflicts
+      if (!first) throw comicError('unavailable')
+      const conflict = summarizeConflict(first.partition, first.record)
       const waiting: ComicRecord = { ...current, state: 'unlinked', bookId: null, entryId: null, candidates: [target.bookId], conflict, linkedAt: null }
       await tx.putComic(waiting)
       return { outcome: 'conflict', record: waiting, duplicate: false, queued: [] }

@@ -48,7 +48,7 @@ function stored(book: CoverBook, hosts: CoverHosts): { key: string; widths: numb
 
 /** The smallest stored width that is at least `pixels`; the widest when none is (nothing is upscaled, so nothing wider exists). */
 export function ownWidthFor(widths: readonly number[], pixels: number): number {
-  return widths.find((width) => width >= pixels) ?? widths[widths.length - 1]!
+  return widths.find((width) => width >= pixels) ?? widths.at(-1) ?? 0
 }
 
 /**
@@ -104,9 +104,10 @@ const CANDIDATE = /(\S+)\s+(\d+)w/g
  */
 export function coverPick(image: CoverImage, pixels: number): string | null {
   if (!image.srcset) return image.src
-  const candidates = [...image.srcset.matchAll(CANDIDATE)].map(([, url, width]) => ({ url: url!, width: Number(width) }))
+  const candidates = [...image.srcset.matchAll(CANDIDATE)].flatMap(([, url, width]) => (url ? [{ url, width: Number(width) }] : []))
   if (!candidates.length) return image.src
-  return (candidates.find((candidate) => candidate.width >= pixels) ?? candidates[candidates.length - 1]!).url
+  const best = candidates.find((candidate) => candidate.width >= pixels) ?? candidates[candidates.length - 1]
+  return best?.url ?? image.src
 }
 
 /**

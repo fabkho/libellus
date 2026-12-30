@@ -76,20 +76,27 @@ describe('the report', () => {
 
   it('at most three scripts', () => {
     const scripts = Array.from({ length: 5 }, (_, i) => ({ duration: 10 + i, invoker: `f${i}`, sourceURL: `${ORIGIN}/_nuxt/${i}.js` }))
-    const lines = loafReport(frame({ scripts }), context)!.detail.split('\n')
+    const report = loafReport(frame({ scripts }), context)
+    if (!report) throw new Error('no loaf report')
+    const lines = report.detail.split('\n')
     expect(lines.filter((line) => line.startsWith('  '))).toHaveLength(3)
     expect(lines.join('\n')).toContain('f4')
     expect(lines.join('\n')).not.toContain('f0')
   })
 
   it('a frame without scripts or parts says so, and leaves the missing parts out', () => {
-    const detail = loafReport({ startTime: 9000, duration: 250 }, context)!.detail
+    const report = loafReport({ startTime: 9000, duration: 250 }, context)
+    if (!report) throw new Error('no loaf report')
+    const detail = report.detail
     expect(detail).toBe('scripts: (none)\nload state: complete')
   })
 
   it('during: the event type of an interaction, `navigation` when the route changed, nothing otherwise', () => {
-    const during = (entry: LoafEntry, navigated = false) =>
-      loafReport(entry, { ...context, navigated })!.detail.split('\n').find((line) => line.startsWith('during:'))
+    const during = (entry: LoafEntry, navigated = false) => {
+      const report = loafReport(entry, { ...context, navigated })
+      if (!report) throw new Error('no loaf report')
+      return report.detail.split('\n').find((line) => line.startsWith('during:'))
+    }
     expect(during(frame())).toBeUndefined()
     expect(during(frame({ firstUIEventTimestamp: 9100 }))).toBe('during: interaction (click)')
     expect(during(frame({ firstUIEventTimestamp: 9100, scripts: [] }))).toBe('during: interaction')
@@ -99,12 +106,14 @@ describe('the report', () => {
   })
 
   it('carries no element, text, id, query or fragment', () => {
-    const detail = loafReport(
+    const report = loafReport(
       frame({
         scripts: [{ duration: 300, invoker: `${ORIGIN}/_nuxt/app.js?token=secret#frag`, sourceURL: 'https://covers.example.com/b/9780140449136.js?x=1', sourceFunctionName: 'f' }],
       }),
       context,
-    )!.detail
+    )
+    if (!report) throw new Error('no loaf report')
+    const detail = report.detail
     expect(detail).not.toMatch(/secret|frag|token|x=1|9780140449136/)
     expect(detail).toContain('/_nuxt/app.js (f) from covers.example.com 300 ms')
   })
@@ -112,11 +121,12 @@ describe('the report', () => {
   it('the error log takes it as kind `vitals`', () => {
     const reports: ErrorReport[] = []
     const log = createErrorLog({ send: null, online: () => true, route: () => '/library', onReport: (report) => reports.push(report) })
-    const report = loafReport(frame(), context)!
+    const report = loafReport(frame(), context)
+    if (!report) throw new Error('no loaf report')
     log.report('vitals', report.message, { stack: report.detail, route: '/library' })
     expect(reports).toHaveLength(1)
     expect(reports[0]).toMatchObject({ kind: 'vitals', message: 'LoAF 312 ms on /library', route: '/library' })
-    expect(reports[0]!.stack).toContain('scripts:')
+    expect(reports[0]?.stack).toContain('scripts:')
   })
 })
 

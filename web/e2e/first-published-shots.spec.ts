@@ -36,7 +36,8 @@ async function shelf(member: Awaited<ReturnType<typeof signedIn>>) {
     `insert into public.works (title, openlibrary_key, first_year) values ($1, $2, $3) returning id`,
     [TITLE, key, FIRST_YEAR],
   )
-  await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'openlibrary')`, [bookId, work!.id])
+  if (!work) throw new Error('Fixture failed: no work')
+  await sql(`insert into public.book_works (book_id, work_id, matched_by) values ($1, $2, 'openlibrary')`, [bookId, work.id])
   return bookId
 }
 

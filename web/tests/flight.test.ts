@@ -15,7 +15,9 @@ const STANDARD = 'cubic-bezier(0.2, 0, 0, 1)'
 
 /** Applies `translate(x, y) scale(sx, sy)` with origin 0 0 to a box laid out at `at`. */
 function drawn(at: typeof row, transform: string) {
-  const [x, y, sx, sy] = /translate\((.+)px, (.+)px\) scale\((.+), (.+)\)/.exec(transform)!.slice(1).map(Number) as [
+  const match = /translate\((.+)px, (.+)px\) scale\((.+), (.+)\)/.exec(transform)
+  if (!match) throw new Error(`not a translate/scale transform: ${transform}`)
+  const [x, y, sx, sy] = match.slice(1).map(Number) as [
     number,
     number,
     number,
@@ -121,7 +123,9 @@ describe('book pages', () => {
 
 /** The curve's progress at time `t` (0–1), by bisection on its x — the forward of `timeAt`. */
 function bezierY(easing: string, t: number): number {
-  const [x1, y1, x2, y2] = /cubic-bezier\(([^)]+)\)/.exec(easing)![1]!.split(',').map(Number) as [number, number, number, number]
+  const points = /cubic-bezier\(([^)]+)\)/.exec(easing)?.[1]
+  if (!points) throw new Error(`not a cubic-bezier easing: ${easing}`)
+  const [x1, y1, x2, y2] = points.split(',').map(Number) as [number, number, number, number]
   const b = (a: number, c: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * c * s ** 2 * (1 - s) + s ** 3
   let low = 0
   let high = 1

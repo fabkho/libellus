@@ -306,9 +306,10 @@ export async function titleCandidates(row: ImportBook, lookups: Lookups, signal?
   const aboutDnb = dnbQuestion(row)
   let askedDnb = false
   const askDnb = async () => {
-    if (askedDnb || !aboutDnb || !lookups.dnb) return
+    const dnb = lookups.dnb
+    if (askedDnb || !aboutDnb || !dnb) return
     askedDnb = true
-    const found = await ask((s) => lookups.dnb!.editions({ title: aboutDnb.title, authors: [...aboutDnb.authors] }, { signal: s }))
+    const found = await ask((s) => dnb.editions({ title: aboutDnb.title, authors: [...aboutDnb.authors] }, { signal: s }))
     if (found) keep(found)
     else incomplete = true
   }
@@ -328,7 +329,8 @@ export async function titleCandidates(row: ImportBook, lookups: Lookups, signal?
   if (!german && (all || !same.some((book) => book.coverUrl))) await askDnb()
   // Nothing of the row's work anywhere: Google Books, once. Its failure or silence is not `incomplete`.
   if (!same.length && lookups.google) {
-    const found = await asker(lookups, signal, () => { /* no-op */ })((s) => lookups.google!.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
+    const google = lookups.google
+    const found = await asker(lookups, signal, () => { /* no-op */ })((s) => google.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
     if (found?.length) keep(found)
   }
   return { same, near: nearEditions(row, pool).map(({ book }) => book), incomplete }
@@ -380,8 +382,9 @@ export async function catalogueFirst(row: ImportBook, lookups: Lookups, signal?:
 async function inRowLanguage(row: ImportBook, found: TitleCandidates, lookups: Lookups, ask: Ask): Promise<TitleCandidates> {
   const best = found.same[0]
   const work = found.same.find((book) => book.openLibraryWorkKey)?.openLibraryWorkKey
-  if (!best || !otherLanguage(row, best) || !work || !lookups.search.workEditions) return found
-  const editions = await ask((s) => lookups.search.workEditions!({ key: work, authors: row.authors }, { signal: s }))
+  const workEditions = lookups.search.workEditions
+  if (!best || !otherLanguage(row, best) || !work || !workEditions) return found
+  const editions = await ask((s) => workEditions({ key: work, authors: row.authors }, { signal: s }))
   if (!editions?.length) return found
   const seen = new Set(found.same.flatMap((book) => editionKeys(book)))
   const more = editions.filter((book) => !editionKeys(book).some((key) => seen.has(key)))
@@ -512,8 +515,9 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
     ...conflicts,
   }
   if (edition.unsure || !lookups.goodreads || row.source !== 'goodreads') return edition
+  const goodreads = lookups.goodreads
   // The last resort: Goodreads' cover of the file's own book (its id, else its title and author).
-  const answer = await ask((s) => lookups.goodreads!({ title: row.title, authors: row.authors, isbn13: row.isbn13, goodreadsBookId: row.sourceId }, s))
+  const answer = await ask((s) => goodreads({ title: row.title, authors: row.authors, isbn13: row.isbn13, goodreadsBookId: row.sourceId }, s))
   if (!answer || answer === 'blocked') return edition
   const covered = mergeCover(edition, { ...answer, kind: 'goodreads' })
   return covered ? { ...covered, goodreadsOnly: true } : edition
@@ -667,7 +671,9 @@ export async function eachLimited<T>(
     while (next < items.length) {
       if (signal?.aborted) throw abortError()
       const index = next++
-      await task(items[index]!, index)
+      const item = items[index]
+      if (item === undefined) break
+      await task(item, index)
     }
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
@@ -960,7 +966,10 @@ export function rememberingAnswers(lookups: Lookups): Lookups {
     if (known) return known
     const outcome = await lookups.search.search(query, options)
     if (!outcome.failed && !outcome.unanswered?.length) {
-      if (kept.size >= ANSWERS_KEPT) kept.delete(kept.keys().next().value!)
+      if (kept.size >= ANSWERS_KEPT) {
+        const oldest = kept.keys().next()
+        if (!oldest.done) kept.delete(oldest.value)
+      }
       kept.set(key, outcome)
     }
     return outcome
@@ -974,7 +983,10 @@ export function rememberingAnswers(lookups: Lookups): Lookups {
     const known = isbns.get(isbn)
     if (known) return known
     const found = await lookups.catalogue.search(query, signal)
-    if (isbns.size >= ANSWERS_KEPT) isbns.delete(isbns.keys().next().value!)
+    if (isbns.size >= ANSWERS_KEPT) {
+      const oldest = isbns.keys().next()
+      if (!oldest.done) isbns.delete(oldest.value)
+    }
     isbns.set(isbn, found)
     return found
   }
@@ -1037,12 +1049,13 @@ export function createBookImport(
         if (unknown.length) await lookups.search.primeIsbns(unknown, (row, book) => isSameWork(row, book), { signal })
       })().catch(() => { /* no-op */ })
       // The rows without an ISBN first: they need no batch answer and are looked up while it comes.
-      const order = rows.map((_, index) => index).sort((a, b) => Number(Boolean(rows[a]!.isbn13)) - Number(Boolean(rows[b]!.isbn13)) || a - b)
+      const order = rows.map((_, index) => index).sort((a, b) => Number(Boolean(rows[a]?.isbn13)) - Number(Boolean(rows[b]?.isbn13)) || a - b)
       await eachLimited(
         order,
         IMPORT_CONCURRENCY,
         async (index) => {
-          const row = rows[index]!
+          const row = rows[index]
+          if (!row) return
           if (row.isbn13) await primed
           const edition = await findEdition(row, lookups, signal)
           // Only what a source could not be asked about is asked again: a row every source answered is final.
@@ -1072,7 +1085,9 @@ export function createBookImport(
           Math.max(1, IMPORT_CONCURRENCY / 2),
           async (index) => {
             await pause(lookups.busyFor?.() ?? 0, second.signal)
-            const edition = await findEdition(rows[index]!, lookups, second.signal)
+            const row = rows[index]
+            if (!row) return
+            const edition = await findEdition(row, lookups, second.signal)
             // A second answer that is no better (unsure again, or nothing, where the first had found the work) leaves the first.
             const before = first.get(index)
             if (!(before?.via && (edition.unsure || !edition.via))) onEdition(index, edition)
@@ -1115,7 +1130,9 @@ export function createBookImport(
       let next = rows.length ? covered(0) : null
       for (let start = 0; start < rows.length; start += IMPORT_CHUNK) {
         if (!online()) return settle({ data: null, error: 'offline' })
-        const chunk = await next!
+        const pending = next
+        if (!pending) return settle({ data: null, error: 'offline' })
+        const chunk = await pending
         next = start + IMPORT_CHUNK < rows.length ? covered(start + IMPORT_CHUNK) : null
         const written = await writeRows(client, chunk)
         if (written.error) return settle(written)

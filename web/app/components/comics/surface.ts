@@ -559,23 +559,24 @@ export type VerticalAnchor = {
 }
 
 export function verticalAnchorAt(layout: VerticalLayout, scrollTop: number): VerticalAnchor {
-  if (!layout.items.length) return { ordinal: 0, fraction: 0 }
+  const first = layout.items[0]
+  if (!first) return { ordinal: 0, fraction: 0 }
   const y = Math.max(0, Number.isFinite(scrollTop) ? scrollTop : 0)
-  const first = layout.items[0]!
   if (y <= first.top) return { ordinal: first.ordinal, fraction: 0 }
   for (const item of layout.items) {
     if (y >= item.top && y < item.top + item.height) {
       return { ordinal: item.ordinal, fraction: item.height > 0 ? Math.min(1, Math.max(0, (y - item.top) / item.height)) : 0 }
     }
   }
-  const last = layout.items.at(-1)!
+  const last = layout.items.at(-1) ?? first
   return { ordinal: last.ordinal, fraction: 1 }
 }
 
 export function verticalScrollTopForAnchor(layout: VerticalLayout, anchor: VerticalAnchor): number {
-  if (!layout.items.length) return 0
+  const [first] = layout.items
+  if (!first) return 0
   const ordinal = clampOrdinal(anchor.ordinal, layout.items.length)
-  const item = layout.items.find((candidate) => candidate.ordinal === ordinal) ?? layout.items[0]!
+  const item = layout.items.find((candidate) => candidate.ordinal === ordinal) ?? first
   const fraction = Math.min(1, Math.max(0, Number.isFinite(anchor.fraction) ? anchor.fraction : 0))
   return item.top + fraction * item.height
 }

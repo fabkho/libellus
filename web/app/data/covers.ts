@@ -29,7 +29,9 @@ function toBase64(bytes: Uint8Array): string {
 const hex = (rgb: readonly number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 
 function distance(a: readonly number[], b: readonly number[]): number {
-  return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
+  const [ar = 0, ag = 0, ab = 0] = a
+  const [br = 0, bg = 0, bb = 0] = b
+  return Math.hypot(ar - br, ag - bg, ab - bb)
 }
 
 /**
@@ -42,8 +44,8 @@ export function coverColors(pixels: Pixels): CoverColors {
   const buckets = new Map<number, { count: number; sum: [number, number, number] }>()
   const { data } = pixels
   for (let i = 0; i + 3 < data.length; i += 4) {
-    if (data[i + 3]! < 128) continue
-    const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!]
+    if ((data[i + 3] ?? 0) < 128) continue
+    const [r, g, b] = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0]
     const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
     const bucket = buckets.get(key) ?? { count: 0, sum: [0, 0, 0] }
     bucket.count++
@@ -156,8 +158,8 @@ export function isPlaceholderImage(pixels: Pixels): boolean {
   let low = 255
   let high = 0
   for (let i = 0; i + 3 < data.length; i += 4) {
-    if (data[i + 3]! < 128) continue
-    const luma = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!
+    if ((data[i + 3] ?? 0) < 128) continue
+    const luma = 0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)
     low = Math.min(low, luma)
     high = Math.max(high, luma)
   }

@@ -146,12 +146,13 @@ export type UiText = { cancel: string; close: string; sheet: string; offline: st
 /** Sets `value` at a dotted `path` in `target`, creating the nested objects on the way (`chat.reply.you`). */
 export const setPath = (target: Record<string, unknown>, path: string, value: string): void => {
   const parts = path.split('.')
+  const last = parts.pop() ?? ''
   let at = target
-  for (const part of parts.slice(0, -1)) {
+  for (const part of parts) {
     at[part] ??= {}
     at = at[part] as Record<string, unknown>
   }
-  at[parts[parts.length - 1]!] = value
+  at[last] = value
 }
 
 /**

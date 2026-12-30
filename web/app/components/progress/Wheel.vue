@@ -60,7 +60,7 @@ onMounted(() => {
   measure()
   if (typeof ResizeObserver === 'undefined') return
   drumWatcher = new ResizeObserver(measure)
-  drumWatcher.observe(drum.value!)
+  if (drum.value) drumWatcher.observe(drum.value)
 })
 onBeforeUnmount(() => drumWatcher?.disconnect())
 
@@ -168,7 +168,9 @@ function onPointercancel(event: PointerEvent) {
 
 /** A tap: on the centre row it types; above or below, it steps there. */
 function tap(event: PointerEvent) {
-  const rect = drum.value!.getBoundingClientRect()
+  const el = drum.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
   const rows = tappedRow(event.clientY - (rect.top + rect.height / 2), row.value)
   if (rows === 0) return startTyping()
   model.value = Math.min(Math.max(model.value + rows, props.min), props.max)

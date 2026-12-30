@@ -132,26 +132,34 @@ describe('N3 discovery controller behavior', () => {
   it('replaces Book A with Book B as one 2D request (fresh id, no stale ?with=), and edition replace keeps ?with=', async () => {
     const { controller, load } = setup()
     await controller.openBook(bookWith(BOOK_A, FRIEND), { origin: 'standard' })
-    const firstId = controller.request.value!.id
-    expect(controller.request.value!.withMember).toBe(FRIEND)
+    const opened = controller.request.value
+    if (!opened) throw new Error('Fixture failed: no request')
+    const firstId = opened.id
+    expect(opened.withMember).toBe(FRIEND)
     // Series/author WorkRow taps another Book while the first is open: one detail layer, fresh request id.
     expect(await controller.openBook(`/book/${BOOK_B}`, { origin: 'standard' })).toBe('opened')
-    expect(controller.request.value!.id).not.toBe(firstId)
+    const next = controller.request.value
+    if (!next) throw new Error('Fixture failed: no request')
+    expect(next.id).not.toBe(firstId)
     expect(controller.request.value).toMatchObject({ key: BOOK_B, href: `/book/${BOOK_B}`, origin: 'standard' })
-    expect(controller.request.value!.withMember).toBeUndefined()
+    expect(next.withMember).toBeUndefined()
     expect(load).toHaveBeenCalledTimes(1)
     // Same target is a no-op; an edition change keeps the same request id and the supported query.
     expect(await controller.openBook(`/book/${BOOK_B}`, { origin: 'standard' })).toBe('ignored')
     await controller.openBook(bookWith(BOOK_A, FRIEND), { origin: 'standard' })
-    const editionId = controller.request.value!.id
+    const edition = controller.request.value
+    if (!edition) throw new Error('Fixture failed: no request')
+    const editionId = edition.id
     controller.replaceKey(BOOK_B)
     expect(controller.request.value).toMatchObject({ id: editionId, key: BOOK_B, href: `/book/${BOOK_B}?with=${FRIEND}` })
   })
 
   it('uses 2D standard origin for both-read reel open, never a shelf/3D origin', async () => {
     const { controller } = setup()
-    expect(await controller.openBook(bookPathOf({ id: BOOK_A, manual: false })!, { origin: 'standard' })).toBe('opened')
-    expect(controller.request.value!.origin).toBe('standard')
+    const bookPath = bookPathOf({ id: BOOK_A, manual: false })
+    if (!bookPath) throw new Error('Fixture failed: no book path')
+    expect(await controller.openBook(bookPath, { origin: 'standard' })).toBe('opened')
+    expect(controller.request.value?.origin).toBe('standard')
   })
 
   it('keeps legacy page navigation for non-owner, wide, unsupported query, standalone Book and failed lazy chunk', async () => {

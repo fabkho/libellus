@@ -21,7 +21,8 @@ import { sweepRun } from '../tests/support/stack'
 const args = process.argv.slice(2)
 const flag = (name: string, fallback: string) => {
   const at = args.indexOf(`--${name}`)
-  return at >= 0 && args[at + 1] ? args[at + 1]! : fallback
+  const value = at >= 0 ? args[at + 1] : undefined
+  return value ? value : fallback
 }
 const BASE = flag('base', 'http://localhost:3066')
 const RUNS = Number(flag('runs', '2'))
@@ -92,7 +93,8 @@ async function measure(page: Page, query: string, run: number): Promise<Measure>
   // The keyboard would be down by now on a phone: blur the query.
   await page.getByTestId('search.query').blur()
   const list = page.getByTestId('search.results')
-  const box = (await list.boundingBox())!
+  const box = await list.boundingBox()
+  if (!box) throw new Error('no results box')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   const scrollStartAt = await page.evaluate(() => {
     ;(window as unknown as { __scrolling: () => void }).__scrolling()
@@ -138,7 +140,7 @@ try {
       await cdp.send('Network.emulateNetworkConditions', FAST_4G)
       try {
         measures.push(await measure(page, query, run))
-        process.stdout.write(`run ${run} · ${query}: ${measures.at(-1)!.rows.length} rows\n`)
+        process.stdout.write(`run ${run} · ${query}: ${measures.at(-1)?.rows.length ?? 0} rows\n`)
       } catch (error) {
         process.stdout.write(`run ${run} · ${query}: failed (${(error as Error).message.split('\n')[0]})\n`)
       }
@@ -155,13 +157,16 @@ writeFileSync(OUT, JSON.stringify(measures, null, 2))
 // ------------------------------------------------------------------ the report
 
 const sorted = (values: number[]) => [...values].sort((a, b) => a - b)
-const at = (values: number[], q: number) => (values.length ? Math.round(sorted(values)[Math.min(values.length - 1, Math.floor(values.length * q))]!) : NaN)
+const at = (values: number[], q: number) => {
+  const value = sorted(values)[Math.min(values.length - 1, Math.floor(values.length * q))]
+  return value === undefined ? NaN : Math.round(value)
+}
 const host = (src: string | null) => (!src ? 'none' : /mzstatic/.test(src) ? 'apple' : /openlibrary|archive\.org/.test(src) ? 'openlibrary' : 'other')
 
 function summarise(label: string, list: Measure[]) {
   const rows = list.flatMap((m) => m.rows.filter((r) => r.visibleAt !== null))
   const withImage = rows.filter((r) => r.src)
-  const waits = withImage.filter((r) => r.loadedAt !== null).map((r) => Math.max(0, r.loadedAt! - r.visibleAt!))
+  const waits = withImage.flatMap((r) => (r.loadedAt === null || r.visibleAt === null ? [] : [Math.max(0, r.loadedAt - r.visibleAt)]))
   const never = withImage.filter((r) => r.loadedAt === null).length
   const slow = waits.filter((w) => w > 1000).length
   const instant = waits.filter((w) => w === 0).length

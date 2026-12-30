@@ -332,8 +332,9 @@ export const useCollectionsStore = defineStore('collections', () => {
     const from = current.entries.findIndex((entry) => entry.id === entryId)
     if (from < 0 || from === to || to < 0 || to >= current.entries.length) return
     const entries = [...current.entries]
-    const [moved] = entries.splice(from, 1)
-    entries.splice(to, 0, moved!)
+    const moved = entries.splice(from, 1)[0]
+    if (!moved) return
+    entries.splice(to, 0, moved)
     setEntries(id, entries)
     reorderError.value = null
     const order = entries.map((e) => e.id)

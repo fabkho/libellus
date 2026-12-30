@@ -122,7 +122,7 @@ export async function signedIn(
   if (!throughTheScreens) await handSession(page, kept)
   if (!importHint) {
     await page.addInitScript(
-      ([key, id]) => localStorage.setItem(key!, JSON.stringify({ ...JSON.parse(localStorage.getItem(key!) ?? '{}'), [id!]: 'imported' })),
+      ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
       [IMPORT_HINT_KEY, member.id],
     )
   }
@@ -180,7 +180,7 @@ export async function signedInAsOwner(page: Page) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()))
   }, INSTALL_HINT_KEY)
   await page.addInitScript(
-    ([key, id]) => localStorage.setItem(key!, JSON.stringify({ ...JSON.parse(localStorage.getItem(key!) ?? '{}'), [id!]: 'imported' })),
+    ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
     [IMPORT_HINT_KEY, owner.id],
   )
   const { kept, storage } = sessionStorageInMemory()
@@ -334,7 +334,8 @@ export async function settledBox(locator: Locator) {
       { intervals: [100] },
     )
     .toBe(true)
-  return last!
+  if (!last) throw new Error('the element never had a box')
+  return last
 }
 
 /**

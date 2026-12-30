@@ -43,6 +43,12 @@ import { PENDING_SIGN_IN_KEY } from '@/utils/signedOutRoute'
  * session store runs.
  */
 
+function entryOf<K, V>(map: Map<K, V>, key: K): V {
+  const value = map.get(key)
+  if (value === undefined) throw new Error(`no entry for ${String(key)}`)
+  return value
+}
+
 function storage(): DeviceStorage & { keys: () => string[]; all: () => string } {
   const items = new Map<string, string>()
   return {
@@ -95,10 +101,10 @@ function indexedDb() {
           transaction(names: string[]) {
             const tx = {} as IDBTransaction
             later(() => {
-              for (const store of names) stores.get(store)!.clear()
+              for (const store of names) entryOf(stores, store).clear()
               tx.oncomplete?.(new Event('complete'))
             })
-            return Object.assign(tx, { objectStore: (store: string) => ({ clear: () => void stores.get(store)!.clear() }) })
+            return Object.assign(tx, { objectStore: (store: string) => ({ clear: () => void entryOf(stores, store).clear() }) })
           },
           close: () => undefined,
         }
@@ -247,8 +253,8 @@ describe('a session that ended by itself (F11)', () => {
     // Her Library, her descriptions, her ebook records: gone. Her outbox: kept.
     expect(readSavedMember(device.local)).toBeNull()
     expect(readDescriptions(device.local, A.id)).toBeNull()
-    expect(device.stores.get('outbox')!.size).toBe(1)
-    for (const store of Object.keys(LOCAL_STORES).filter((name) => name !== 'outbox')) expect(device.stores.get(store)!.size).toBe(0)
+    expect(entryOf(device.stores, 'outbox').size).toBe(1)
+    for (const store of Object.keys(LOCAL_STORES).filter((name) => name !== 'outbox')) expect(entryOf(device.stores, store).size).toBe(0)
     expect(device.databases.databases.has('workbox-expiration')).toBe(false)
     expect([...device.caches.held].sort()).toEqual(['libellus-barcode-decoder', 'libellus-reader'])
     expect(device.removed()).toEqual(['ebooks'])
@@ -272,11 +278,11 @@ describe('a session that ended by itself (F11)', () => {
     const databases = indexedDb()
     const db = await openLocalDatabase(databases)
     db.close()
-    for (const store of databases.databases.get(LOCAL_DATABASE)!.values()) store.set('k', 'v')
+    for (const store of entryOf(databases.databases, LOCAL_DATABASE).values()) store.set('k', 'v')
     await clearLocalDatabase(databases, LOCAL_DATABASE, { keep: ['outbox'] })
-    const stores = databases.databases.get(LOCAL_DATABASE)!
-    expect(stores.get('outbox')!.size).toBe(1)
-    expect(stores.get('ebooks')!.size).toBe(0)
+    const stores = entryOf(databases.databases, LOCAL_DATABASE)
+    expect(entryOf(stores, 'outbox').size).toBe(1)
+    expect(entryOf(stores, 'ebooks').size).toBe(0)
   })
 })
 

@@ -138,15 +138,17 @@ for (const width of [360, 390]) {
     await untilStill(page)
     const box = await page.getByTestId('shell.tabs').boundingBox()
     expect(box).not.toBeNull()
-    expect(box!.x).toBeGreaterThanOrEqual(0)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+    if (!box) throw new Error('no tab bar box')
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
     // Centred on the screen (the capsule is `left: 50%`).
-    expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(1.5)
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1.5)
     for (const key of ['home', 'library', 'friends', 'search']) {
       const tab = await page.getByTestId(`shell.tab.${key}`).boundingBox()
-      expect(tab!.width).toBeGreaterThan(40)
-      expect(tab!.x).toBeGreaterThanOrEqual(box!.x - 0.5)
-      expect(tab!.x + tab!.width).toBeLessThanOrEqual(box!.x + box!.width + 0.5)
+      if (!tab) throw new Error(`no tab box for ${key}`)
+      expect(tab.width).toBeGreaterThan(40)
+      expect(tab.x).toBeGreaterThanOrEqual(box.x - 0.5)
+      expect(tab.x + tab.width).toBeLessThanOrEqual(box.x + box.width + 0.5)
     }
   })
 }

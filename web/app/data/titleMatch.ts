@@ -36,7 +36,7 @@ export const NUMBER_WORDS: Record<string, string> = {
 export function volumeOf(title: string): string | null {
   const match = /\b(?:volume|vol|band|bd|teil|book|buch|part|tome)\.?\s*(\d{1,3}|[a-zäöü]+)\b/i.exec(title.replace(/#/g, ' '))
   if (!match) return null
-  const word = match[1]!.toLowerCase()
+  const word = (match[1] ?? '').toLowerCase()
   return /^\d+$/.test(word) ? String(Number(word)) : (NUMBER_WORDS[word] ?? null)
 }
 
@@ -51,12 +51,14 @@ export const sameVolume = (a: string, b: string): boolean => {
 export const COMPANION = /\b(?:summary|summaries|zusammenfassung|study guide|workbook|sparknotes|cliffsnotes|analysis of)\b/i
 
 /** Lower case, accents gone, `&` as "and", punctuation and spaces collapsed to single spaces. */
+const FOLDED: Record<string, string> = { ł: 'l', đ: 'd', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe' }
+
 export function normaliseTitle(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[łđøßæœ]/g, (c) => ({ ł: 'l', đ: 'd', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe' })[c]!)
+    .replace(/[łđøßæœ]/g, (c) => FOLDED[c] ?? c)
     .replace(/&/g, ' and ')
     .replace(/['’`]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -150,7 +152,8 @@ function close(a: string[], b: string[]): boolean {
     // Ember of Salt", "The Art of …" are books about it) and never more.
     if (!extra.length) return false
     if (at === 'start') return extra.length <= 2 && extra.every((word) => STOP.has(word))
-    return extra.length === 1 && !/^(?:\d+|ii|iii|iv|vi|vii|viii|ix|x)$/.test(extra[0]!) && !COMPANION_WORDS.has(extra[0]!)
+    const word = extra[0]
+    return extra.length === 1 && word !== undefined && !/^(?:\d+|ii|iii|iv|vi|vii|viii|ix|x)$/.test(word) && !COMPANION_WORDS.has(word)
   }
   // Else a high overlap: the same telling words but one (a little word more or less never counts).
   const ours = telling(short)

@@ -503,7 +503,9 @@ describe('the Cloudflare Pages headers (public/_headers)', () => {
     if (!/^\s/.test(line)) rules[(current = line.trim())] = {}
     else {
       const [name, ...value] = line.trim().split(':')
-      rules[current]![name!.trim()] = value.join(':').trim()
+      const rule = rules[current]
+      if (!rule || !name) throw new Error(`_headers line outside a section: ${line}`)
+      rule[name.trim()] = value.join(':').trim()
     }
   }
 

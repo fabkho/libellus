@@ -33,14 +33,17 @@ export type PendingShare = {
 const ID = /^[a-z0-9]{6,40}$/
 const idOf = (url: string) => new URL(url, 'https://libellus.invalid').pathname.split('/')[2] ?? ''
 const isListed = (value: unknown): value is Listed => {
-  const item = value as Listed | null
+  if (value === null || typeof value !== 'object') return false
+  const item = value as Record<string, unknown>
+  const index = item.index
+  const size = item.size
   return (
-    Boolean(item) &&
-    Number.isInteger(item!.index) &&
-    typeof item!.name === 'string' &&
-    typeof item!.size === 'number' &&
-    item!.size > 0 &&
-    item!.size <= SHARE_MAX_FILE_BYTES
+    typeof index === 'number' &&
+    Number.isInteger(index) &&
+    typeof item.name === 'string' &&
+    typeof size === 'number' &&
+    size > 0 &&
+    size <= SHARE_MAX_FILE_BYTES
   )
 }
 

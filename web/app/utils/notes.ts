@@ -217,7 +217,8 @@ export function noteItems(bubbles: readonly NoteBubble[], ctx: NoteThreadContext
   if (!items.length) return []
   const byKey = new Map(bubbles.map((b) => [b.clientId ?? b.id, b]))
   return items.map((item) => {
-    const bubble = byKey.get(item.key)!
+    const bubble = byKey.get(item.key)
+    if (!bubble) throw new Error(`note item ${item.key} has no bubble`)
     return { ...item, ...(bubble.spoiler === true ? { spoiler: true } : {}), visibility: bubble.visibility, effectiveVisibility: bubble.effectiveVisibility, quote: bubble.quote, moderated: bubble.moderated, authorPhoto: bubble.author.photo, editedAt: bubble.editedAt }
   })
 }
