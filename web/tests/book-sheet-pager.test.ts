@@ -12,6 +12,7 @@ import {
   pagerAxis,
   pagerIndex,
   pagerNeighbour,
+  pagerPrefetchKeys,
   pagerSettle,
   rubberBandOffset,
   sanitizePagerKeys,
@@ -52,6 +53,16 @@ describe('Book sheet pager pure rules', () => {
     expect(pagerNeighbour(['a', 'b', 'c'], 1, 'prev')).toBe('a')
     expect(pagerNeighbour(['a', 'b'], 0, 'prev')).toBeNull()
     expect(pagerNeighbour(['a', 'b'], 1, 'next')).toBeNull()
+  })
+
+  it('warms the target and the peek edge behind it when a swipe starts', () => {
+    expect(pagerPrefetchKeys(['a', 'b', 'c', 'd'], 0, 'next')).toEqual(['b', 'c'])
+    expect(pagerPrefetchKeys(['a', 'b', 'c', 'd'], 2, 'next')).toEqual(['d'])
+    expect(pagerPrefetchKeys(['a', 'b', 'c', 'd'], 3, 'next')).toEqual([])
+    expect(pagerPrefetchKeys(['a', 'b', 'c', 'd'], 0, 'prev')).toEqual([])
+    expect(pagerPrefetchKeys(['a', 'b', 'c', 'd'], 2, 'prev')).toEqual(['b', 'a'])
+    expect(pagerPrefetchKeys(['a'], 0, 'next')).toEqual([])
+    expect(pagerPrefetchKeys([], 0, 'next')).toEqual([])
   })
 
   it('locks the axis with horizontal dominance and damps travel at the ends', () => {
@@ -289,6 +300,18 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).toContain(".book-sheet-peek[data-side='next'] .book-sheet-peek-reveal")
     expect(sheet).toContain(".book-sheet-peek[data-side='prev'] .book-sheet-peek-reveal")
     expect(sheet).toMatch(/@keyframes book-sheet-peek-reveal \{\s*from \{\s*opacity: 0;\s*translate: var\(--book-sheet-peek-from, 0 0\)/)
+  })
+
+  it('warms the upcoming neighbour on swipe start and fades the new peek edge in after commit', () => {
+    const sheet = read('components/book/DetailSheet.vue')
+    expect(sheet).toContain('pagerPrefetchKeys(pagerKeys.value, pagerIndexNow.value, direction)')
+    expect(sheet).toContain('warmPagerKey(key)')
+    expect(sheet).toContain('coverPrefetch(book, \'xl\', coverHosts, dpr)')
+    expect(sheet).toContain('pagerCommitted ? \'book-sheet-peek-enter\' : undefined')
+    expect(sheet).toContain(':key="`prev-${prevKey}`"')
+    expect(sheet).toContain(':key="`next-${nextKey}`"')
+    expect(sheet).toContain('@keyframes book-sheet-peek-enter')
+    expect(sheet).toMatch(/\.book-sheet-peek-enter \{\s*animation: book-sheet-peek-enter var\(--duration-sheet\) var\(--ease-standard\) both/)
   })
 })
 })

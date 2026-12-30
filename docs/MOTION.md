@@ -306,7 +306,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond an end). The scroll clip opens the sides
   in step with the top, covering both peeks at 64 px without reflow. On horizontal intent the incoming
   card draws its header, metadata, reading actions, About and Notes pair from the same components and
-  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. It lifts and undims over the centre-to-centre distance, including the gap.
+  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from, and the
+  target plus the neighbour beyond it are warmed (page + cover) before the commit. A newly exposed peek edge
+  after pagination fades/slides in from its viewport side instead of popping. It lifts and undims over the centre-to-centre distance, including the gap.
   A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
   against the sheet's vertical scroll/dismiss and ignored on controls, horizontal scrollers and child
   layers; release settles on distance or a directional flick (`standard`) and replaces the layer address; a swipe begun while a settle is still running queues behind it (bounded, newest dropped past four) and runs after the commit's DOM update, so fast successive swipes all land.

@@ -5,6 +5,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
+import { useBookStore } from '~/stores/book'
+import { useLibraryStore } from '~/stores/library'
+import { useSearchStore } from '~/stores/search'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
@@ -12,7 +15,9 @@ import { useBookSheetCoverMotion } from '~/composables/useBookSheetCoverMotion'
 import { liveBookPagerKeys } from '~/composables/useBookPagerSource'
 import { useBookSheetPager } from '~/composables/useBookSheetPager'
 import BookSheetPeek from '~/components/book/SheetPeek.vue'
-import { mergePagerKeys, pagerIndex, pagerNeighbour } from '~/utils/bookSheetPager'
+import { mergePagerKeys, pagerIndex, pagerNeighbour, pagerPrefetchKeys } from '~/utils/bookSheetPager'
+import { coverPrefetch } from '~/utils/coverRef'
+import { preloadImage } from '~/utils/preload'
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ, layerSurfaceZ } from '~/utils/readerLayer'
@@ -210,6 +215,34 @@ watch(
 )
 const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortCoverFlight)
 
+const pagerCommitted = ref(false)
+const bookStore = useBookStore()
+const libraryStore = useLibraryStore()
+const searchStore = useSearchStore()
+const coverHosts = { ...useCoverHosts(), proxy: false }
+
+/** The Book a peek edge will show, from the caches the live sheet and SheetPeek already read. */
+function pagerPeekBook(key: string) {
+  const entry = libraryStore.entryByKey.get(key) ?? bookStore.page(key)?.entry ?? null
+  return entry?.book ?? bookStore.page(key)?.book ?? searchStore.seenBook(key) ?? null
+}
+
+/** Warm the Book page and its cover as soon as a swipe starts, so the neighbour revealed after commit is ready. */
+function warmPagerKey(key: string): void {
+  bookStore.prefetch(key)
+  const warmCover = () => {
+    const book = pagerPeekBook(key)
+    if (!book) return
+    const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+    preloadImage(coverPrefetch(book, 'xl', coverHosts, dpr))
+  }
+  if (pagerPeekBook(key)) {
+    warmCover()
+    return
+  }
+  void bookStore.load(key).then(warmCover, () => undefined)
+}
+
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
   nextKey: () => nextKey.value,
@@ -222,9 +255,19 @@ const pager = useBookSheetPager({
   },
   panel: () => panelEl.value,
   cards: () => [prevPeekEl.value, nextPeekEl.value],
-  onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
+  onCommit: (key) => {
+    pagerCommitted.value = true
+    emit('paginate', key, [...pagerKeys.value])
+  },
 })
 const pagerDragging = pager.dragging
+watch(
+  () => pager.incoming.value,
+  (direction) => {
+    if (!direction) return
+    for (const key of pagerPrefetchKeys(pagerKeys.value, pagerIndexNow.value, direction)) warmPagerKey(key)
+  },
+)
 
 /**
  * The compact header observes the sentinel at the end of the hero title against
@@ -321,6 +364,7 @@ function onReplaceKey(key: string) {
 function onAfterLeave() {
   settleFlight()
   settleCoverMotion()
+  pagerCommitted.value = false
   panelEl.value = null
   prevPeekEl.value = null
   nextPeekEl.value = null
@@ -441,8 +485,10 @@ onBeforeUnmount(() => disposeCoverMotion())
     >
       <div
         v-if="prevKey"
+        :key="`prev-${prevKey}`"
         ref="prevPeekEl"
         class="book-sheet-peek"
+        :class="pagerCommitted ? 'book-sheet-peek-enter' : undefined"
         data-side="prev"
         data-testid="book.sheet.peekPrev"
         :data-key="prevKey"
@@ -456,8 +502,10 @@ onBeforeUnmount(() => disposeCoverMotion())
       </div>
       <div
         v-if="nextKey"
+        :key="`next-${nextKey}`"
         ref="nextPeekEl"
         class="book-sheet-peek"
+        :class="pagerCommitted ? 'book-sheet-peek-enter' : undefined"
         data-side="next"
         data-testid="book.sheet.peekNext"
         :data-key="nextKey"
@@ -861,7 +909,8 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
   }
-  .book-sheet-peek-reveal {
+  .book-sheet-peek-reveal,
+  .book-sheet-peek-enter {
     animation: none;
   }
 }
@@ -1085,13 +1134,13 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 /* The incoming neighbour fades/slides in from its own edge when a drag reveals it. */
 .book-sheet-peek-reveal {
-  animation: book-sheet-peek-reveal var(--duration-standard) var(--ease-sheet) both;
+  animation: book-sheet-peek-reveal var(--duration-sheet) var(--ease-standard) both;
 }
 .book-sheet-peek[data-side='next'] .book-sheet-peek-reveal {
-  --book-sheet-peek-from: var(--spacing-lg) 0;
+  --book-sheet-peek-from: var(--spacing-xl) 0;
 }
 .book-sheet-peek[data-side='prev'] .book-sheet-peek-reveal {
-  --book-sheet-peek-from: calc(-1 * var(--spacing-lg)) 0;
+  --book-sheet-peek-from: calc(-1 * var(--spacing-xl)) 0;
 }
 @keyframes book-sheet-peek-reveal {
   from {
@@ -1101,6 +1150,26 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   to {
     opacity: 1;
     translate: 0 0;
+  }
+}
+/* The newly exposed neighbour edge after a pager commit fades/slides in from its viewport side. */
+.book-sheet-peek-enter {
+  animation: book-sheet-peek-enter var(--duration-sheet) var(--ease-standard) both;
+}
+.book-sheet-peek[data-side='next'].book-sheet-peek-enter {
+  --book-sheet-peek-enter-x: var(--spacing-lg);
+}
+.book-sheet-peek[data-side='prev'].book-sheet-peek-enter {
+  --book-sheet-peek-enter-x: calc(-1 * var(--spacing-lg));
+}
+@keyframes book-sheet-peek-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--book-sheet-peek-enter-x, 0px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 /* Single-tap alternative to the swipe, inside the active panel's edge padding (not inert). */
