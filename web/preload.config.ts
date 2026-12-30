@@ -25,12 +25,12 @@ export const preloadHints = defineNuxtModule({
       nuxt.hook('build:manifest', (manifest) => {
         const entry = Object.values(manifest).find((chunk) => chunk.isEntry)
         if (!entry) return
-        entry.imports ??= []
+        const imports = (entry.imports ??= [])
         const add = (key: string) => {
           const chunk = manifest[key]
           if (!chunk) return
           chunk.preload = true
-          if (!entry.imports!.includes(key)) entry.imports!.push(key)
+          if (!imports.includes(key)) imports.push(key)
         }
 
         const criticalFont = /^(?:geist-latin-(?:300|400|500)|geist-mono-latin-(?:400|500)|newsreader-latin-500)-normal\.[^.]+\.woff2$/

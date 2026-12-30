@@ -23,6 +23,11 @@ import {
 import { addDays, daysBetween, mondayOf, weekNumberOf } from '@/utils/dates'
 import { statsSheetReads, statsSheetWithYear } from '@/utils/statsSheet'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Profile's chart by month or by week (WP-08, data/statsChart.ts): ISO weeks (Monday first) bucketed by the day
  * a read ended, the windows and their ends, and the figures of a window. Days are calendar days (`YYYY-MM-DD`),
@@ -135,9 +140,9 @@ describe('the weeks window', () => {
     expect(range.weekStart).toBe('2026-03-23')
     const cols = columnsOf([], range, 2026)
     expect(cols).toHaveLength(WEEKS_SHOWN)
-    expect(cols[0]!.start).toBe('2026-03-23')
-    expect(cols.at(-1)!.start).toBe('2026-06-15')
-    expect(cols.at(-1)!.end).toBe('2026-06-21')
+    expect(need(cols[0]).start).toBe('2026-03-23')
+    expect(need(cols.at(-1)).start).toBe('2026-06-15')
+    expect(need(cols.at(-1)).end).toBe('2026-06-21')
     expect(cols.map((c) => c.number)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25])
     expect(litColumn(cols, today)).toBe(13)
   })
@@ -151,16 +156,16 @@ describe('the weeks window', () => {
   it('runs through New Year: the last week of a year and week 1 sit side by side', () => {
     const cols = columnsOf([], { ...range, weekStart: '2025-11-17' }, 2026)
     expect(cols.map((c) => c.number)).toEqual([47, 48, 49, 50, 51, 52, 1, 2, 3, 4, 5, 6, 7])
-    expect(cols[6]!.start).toBe('2025-12-29')
-    expect(cols[6]!.end).toBe('2026-01-04')
+    expect(need(cols[6]).start).toBe('2025-12-29')
+    expect(need(cols[6]).end).toBe('2026-01-04')
   })
 
   it('runs through an ISO week 53', () => {
     const cols = columnsOf([], { ...range, weekStart: '2020-10-05' }, 2026)
     expect(cols.map((c) => c.number)).toEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53])
-    expect(cols.at(-1)!.end).toBe('2021-01-03')
+    expect(need(cols.at(-1)).end).toBe('2021-01-03')
     const next = columnsOf([], { ...range, weekStart: '2021-01-04' }, 2026)
-    expect(next[0]!.number).toBe(1)
+    expect(need(next[0]).number).toBe(1)
   })
 
   it('puts a read in the week its end date falls in, Sunday and Monday on either side', () => {
@@ -174,7 +179,7 @@ describe('the weeks window', () => {
     ]
     const cols = columnsOf(reads, range, 2026)
     expect(cols.map((c) => c.count)).toEqual([2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-    expect(ids(cols[0]!.reads)).toEqual(['sun', 'first'])
+    expect(ids(need(cols[0]).reads)).toEqual(['sun', 'first'])
     expect(ids(readsInWeek(reads, '2026-03-23'))).toEqual(['sun', 'first'])
   })
 
@@ -183,8 +188,8 @@ describe('the weeks window', () => {
     const week = readsInWeek(reads, '2025-12-29')
     expect(ids(week)).toEqual(['before', 'on', 'after'])
     const cols = columnsOf(reads, { ...range, weekStart: '2025-11-17' }, 2026)
-    expect(cols[6]!.count).toBe(3)
-    expect(cols[7]!.count).toBe(1)
+    expect(need(cols[6]).count).toBe(3)
+    expect(need(cols[7]).count).toBe(1)
   })
 
   it('leaves out a read without an end date, an abandoned one and a read still going', () => {
@@ -201,13 +206,13 @@ describe('the weeks window', () => {
       const spring = columnsOf(reads, { ...range, weekStart: '2026-03-16' }, 2026)
       expect(spring.map((c) => c.start)).toEqual(Array.from({ length: 13 }, (_, w) => addDays('2026-03-16', 7 * w)))
       expect(spring.every((c) => daysBetween(c.start, c.end) === 6)).toBe(true)
-      expect(ids(spring[1]!.reads)).toEqual(['a', 'b'])
-      expect(ids(spring[2]!.reads)).toEqual(['c'])
+      expect(ids(need(spring[1]).reads)).toEqual(['a', 'b'])
+      expect(ids(need(spring[2]).reads)).toEqual(['c'])
       // …and falls back on Sunday 25 Oct (a 169-hour week).
       const autumn = columnsOf(reads, { ...range, weekStart: '2026-10-05' }, 2026)
       expect(autumn.map((c) => c.number)).toEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53])
-      expect(ids(autumn[2]!.reads)).toEqual(['d'])
-      expect(ids(autumn[3]!.reads)).toEqual(['e'])
+      expect(ids(need(autumn[2]).reads)).toEqual(['d'])
+      expect(ids(need(autumn[3]).reads)).toEqual(['e'])
       // The newest window from a day in each zone's own summer.
       expect(newestWeekStartOf('2026-07-01')).toBe('2026-04-06')
     })
@@ -220,9 +225,9 @@ describe('the months window', () => {
     const cols = columnsOf(reads, { mode: 'months', weekStart: '2026-03-23' }, 2026)
     expect(cols.map((c) => c.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     expect(cols.map((c) => c.count)).toEqual([2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-    expect(cols[1]!.end).toBe('2026-02-28')
-    expect(columnsOf([], { mode: 'months', weekStart: '2026-03-23' }, 2024)[1]!.end).toBe('2024-02-29')
-    expect(cols[11]!.end).toBe('2026-12-31')
+    expect(need(cols[1]).end).toBe('2026-02-28')
+    expect(need(columnsOf([], { mode: 'months', weekStart: '2026-03-23' }, 2024)[1]).end).toBe('2024-02-29')
+    expect(need(cols[11]).end).toBe('2026-12-31')
   })
 
   it('lights the month today is in', () => {

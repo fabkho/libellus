@@ -34,6 +34,11 @@ import type {
   PdfWorkerPort,
 } from '../src/formats/pdf/runtime'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/pdf')
 
 function fixture(name: string): Uint8Array {
@@ -206,7 +211,7 @@ describe('PDF adapter contract and detection', () => {
     const calls: [number, number][] = []
     await adapter.detect(memoryLocalBytes(linearized, { calls }), ctx)
     expect(calls).toHaveLength(1)
-    expect(calls[0]![1]).toBeLessThanOrEqual(1024)
+    expect(need(calls[0])[1]).toBeLessThanOrEqual(1024)
     const controller = new AbortController()
     controller.abort()
     await expectReaderError(adapter.detect(memoryLocalBytes(linearized), context({ signal: controller.signal })), 'canceled')
@@ -231,7 +236,7 @@ describe('bounded range transport', () => {
     invalidBase.push(transport.transport as unknown as FakeRangeBase)
     transport.transport.requestDataRange(-1, 10)
     expect(errors[0]?.code).toBe('bad_range')
-    expect(invalidBase[0]!.aborted).toBe(true)
+    expect(need(invalidBase[0]).aborted).toBe(true)
     expect(transport.isAborted()).toBe(true)
     expect(transport.stats().errors).toBe(1)
 
@@ -428,12 +433,12 @@ describe('open/inspect with real PDF.js parsing', () => {
       expect(stats.length).toBeGreaterThan(0)
       const last = [...stats].reverse().find((snapshot) => !snapshot.aborted)
       expect(last).toBeDefined()
-      expect(last!.requests).toBeGreaterThanOrEqual(1)
-      expect(last!.bytesReturned).toBeGreaterThan(0)
-      expect(last!.bytesReturned).toBeLessThanOrEqual(last!.bytesRequested)
-      expect(last!.maxRequestBytes).toBeLessThanOrEqual(65_536)
-      expect(last!.errors).toBe(0)
-      expect(stats[stats.length - 1]!.errors).toBe(0)
+      expect(need(last).requests).toBeGreaterThanOrEqual(1)
+      expect(need(last).bytesReturned).toBeGreaterThan(0)
+      expect(need(last).bytesReturned).toBeLessThanOrEqual(need(last).bytesRequested)
+      expect(need(last).maxRequestBytes).toBeLessThanOrEqual(65_536)
+      expect(need(last).errors).toBe(0)
+      expect(need(stats[stats.length - 1]).errors).toBe(0)
 
       const doc = await adapter.open(memoryLocalBytes(bytes), manifest, context())
       expect(portStats).toEqual({ created: 2, terminated: 1 })
@@ -486,7 +491,7 @@ describe('open/inspect with real PDF.js parsing', () => {
     )
     expect(manifest.pageCount).toBe(3)
     expect(captured).not.toBeNull()
-    const params = captured! as Record<string, unknown>
+    const params = need(captured) as Record<string, unknown>
     expect(params.disableStream).toBe(true)
     expect(params.disableAutoFetch).toBe(true)
     expect(params.rangeChunkSize).toBe(resolveReaderLimits().pdfRangeChunkBytes)
@@ -501,7 +506,7 @@ describe('open/inspect with real PDF.js parsing', () => {
 
     captured = null
     await adapter.inspect(memoryLocalBytes(bytes), context())
-    const bare = captured! as Record<string, unknown>
+    const bare = need(captured) as Record<string, unknown>
     expect('cMapUrl' in bare).toBe(false)
     expect('standardFontDataUrl' in bare).toBe(false)
     expect('iccUrl' in bare).toBe(false)
@@ -513,7 +518,7 @@ describe('open/inspect with real PDF.js parsing', () => {
       memoryLocalBytes(bytes),
       context({ limits: resolveReaderLimits({ pdfRangeChunkBytes: 2048, pdfRangeMaxRequestBytes: 1024 }) }),
     )
-    expect((captured! as Record<string, unknown>).rangeChunkSize).toBe(1024)
+    expect((need(captured) as Record<string, unknown>).rangeChunkSize).toBe(1024)
   })
 
   it('refuses parsed encryption, password prompts, corrupt, empty and non-PDF inputs with typed errors', async () => {
@@ -672,15 +677,15 @@ describe('rendering, geometry and leases', () => {
     const bytes = fixture('nonlinearized.pdf')
     const manifest = await adapter.inspect(memoryLocalBytes(bytes), context())
     const doc = await adapter.open(memoryLocalBytes(bytes), manifest, context())
-    const prepareText = doc.prepareText!
+    const prepareText = need(doc.prepareText)
     const full: SourceRect = { x: 0, y: 0, width: 600, height: 900 }
     const layer = await prepareText.call(doc, 0, full)
     expect(layer).not.toBeNull()
-    expect(layer!.page).toBe(0)
-    expect(layer!.sourceBounds).toEqual(full)
-    expect(layer!.text).toContain('Fixture page 1')
-    expect(layer!.items).toHaveLength(1)
-    const item = layer!.items[0]!
+    expect(need(layer).page).toBe(0)
+    expect(need(layer).sourceBounds).toEqual(full)
+    expect(need(layer).text).toContain('Fixture page 1')
+    expect(need(layer).items).toHaveLength(1)
+    const item = need(need(layer).items[0])
     expect(item.text).toContain('Fixture page 1')
     expect(item.x).toBeGreaterThan(50)
     expect(item.x).toBeLessThan(70)
@@ -690,22 +695,22 @@ describe('rendering, geometry and leases', () => {
     expect(item.height).toBeGreaterThan(0)
     expect(item.x + item.width).toBeLessThanOrEqual(600)
     expect(item.y + item.height).toBeLessThanOrEqual(900)
-    expect(layer!.text.length).toBeLessThanOrEqual(16_000)
-    layer!.release()
-    expect(layer!.items).toHaveLength(0)
-    layer!.release()
+    expect(need(layer).text.length).toBeLessThanOrEqual(16_000)
+    need(layer).release()
+    expect(need(layer).items).toHaveLength(0)
+    need(layer).release()
 
     const away = await prepareText.call(doc, 0, { x: 0, y: 0, width: 10, height: 10 })
     expect(away).toBeNull()
 
     const rotated = await prepareText.call(doc, 1, { x: 0, y: 0, width: 900, height: 600 })
     expect(rotated).not.toBeNull()
-    const rotatedItem = rotated!.items[0]!
+    const rotatedItem = need(need(rotated).items[0])
     expect(rotatedItem.x).toBeGreaterThanOrEqual(0)
     expect(rotatedItem.y).toBeGreaterThanOrEqual(0)
     expect(rotatedItem.x + rotatedItem.width).toBeLessThanOrEqual(901)
     expect(rotatedItem.y + rotatedItem.height).toBeLessThanOrEqual(601)
-    rotated!.release()
+    need(rotated).release()
 
     await expectReaderError(prepareText.call(doc, 0, { x: 0, y: 0, width: 0, height: 10 }), 'bad_range')
     await expectReaderError(prepareText.call(doc, 5, full), 'unavailable')
@@ -730,7 +735,7 @@ class FakeWorker {
   }
   addEventListener(type: string, listener: (event: unknown) => void): void {
     if (!this.listeners.has(type)) this.listeners.set(type, new Set())
-    this.listeners.get(type)!.add(listener)
+    need(this.listeners.get(type)).add(listener)
   }
   removeEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.get(type)?.delete(listener)
@@ -754,15 +759,15 @@ describe('worker failure handling and open timeout', () => {
       expect(runtime.openTimeoutMs).toBe(PDF_OPEN_TIMEOUT_MS)
       const port = runtime.createWorkerPort()
       expect(FakeWorker.instances).toHaveLength(1)
-      const instance = FakeWorker.instances[0]!
+      const instance = need(FakeWorker.instances[0])
       expect(String(instance.url)).toContain('comic-pdf-worker')
       expect(instance.options).toEqual({ type: 'module', name: 'pdfjs-worker' })
       const failures: ReaderError[] = []
       port.onFailure((error) => failures.push(error))
       instance.emit('messageerror')
       expect(failures).toHaveLength(1)
-      expect(failures[0]!.code).toBe('unavailable')
-      expect(failures[0]!.detail).toBe('worker-messageerror')
+      expect(need(failures[0]).code).toBe('unavailable')
+      expect(need(failures[0]).detail).toBe('worker-messageerror')
       port.terminate()
       expect(instance.terminated).toBe(1)
       expect(instance.listeners.get('error')?.size ?? 0).toBe(0)
@@ -775,10 +780,10 @@ describe('worker failure handling and open timeout', () => {
       const second = runtime.createWorkerPort()
       const secondFailures: ReaderError[] = []
       second.onFailure((error) => secondFailures.push(error))
-      FakeWorker.instances[1]!.emit('error')
+      need(FakeWorker.instances[1]).emit('error')
       expect(secondFailures[0]?.detail).toBe('worker-error')
       second.terminate()
-      expect(FakeWorker.instances[1]!.terminated).toBe(1)
+      expect(need(FakeWorker.instances[1]).terminated).toBe(1)
     } finally {
       if (originalWorker === undefined) delete (globalThis as { Worker?: unknown }).Worker
       else (globalThis as { Worker?: unknown }).Worker = originalWorker
@@ -1136,8 +1141,8 @@ describe('in-flight cancellation, close and lease disposal', () => {
     expect(state.renders).toHaveLength(1)
     controller.abort()
     await expectReaderError(aborted, 'canceled')
-    expect(state.renders[0]!.cancelled).toBe(true)
-    const canvas0 = state.renders[0]!.canvas
+    expect(need(state.renders[0]).cancelled).toBe(true)
+    const canvas0 = need(state.renders[0]).canvas
     expect(canvas0.width).toBe(0)
     expect(canvas0.height).toBe(0)
     // The page proxy stays warm in the small LRU (no per-lease cleanup) and is cleaned up on close.
@@ -1156,10 +1161,10 @@ describe('in-flight cancellation, close and lease disposal', () => {
     await expectReaderError(first, 'canceled')
     await expectReaderError(second, 'canceled')
     await closing
-    expect(state.renders[1]!.cancelled).toBe(true)
-    expect(state.renders[2]!.cancelled).toBe(true)
-    expect(state.renders[1]!.canvas.width).toBe(0)
-    expect(state.renders[2]!.canvas.width).toBe(0)
+    expect(need(state.renders[1]).cancelled).toBe(true)
+    expect(need(state.renders[2]).cancelled).toBe(true)
+    expect(need(state.renders[1]).canvas.width).toBe(0)
+    expect(need(state.renders[2]).canvas.width).toBe(0)
     expect(state.portTerminated).toBe(2)
     expect(state.bindingDestroyed).toBeGreaterThanOrEqual(1)
     expect(state.taskDestroyed).toBe(2)
@@ -1178,7 +1183,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
     const geometry = await doc.describePage(0)
     const viewport = computeViewport(geometry, { viewportWidth: 360, viewportHeight: 640, fit: 'page', rotation: 0, dpr: 1 })
 
-    const textPromise = doc.prepareText!(0, { x: 0, y: 0, width: 600, height: 900 })
+    const textPromise = need(doc.prepareText)(0, { x: 0, y: 0, width: 600, height: 900 })
     await flush()
     await flush()
     expect(state.pendingText).not.toBeNull()
@@ -1187,7 +1192,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
     await flush()
     await flush()
     expect(state.renders).toHaveLength(1)
-    expect(state.renders[0]!.task.promise).toBeInstanceOf(Promise)
+    expect(need(state.renders[0]).task.promise).toBeInstanceOf(Promise)
 
     // Simulate a completed render by creating a second doc whose render resolves immediately
     await doc.close()
@@ -1271,14 +1276,14 @@ describe('in-flight cancellation, close and lease disposal', () => {
     const lease = await doc.preparePage(0, { viewport, generation: 2 })
     expect(lease.generation).toBe(2)
     expect(state.canvases).toHaveLength(1)
-    expect(state.canvases[0]!.width).toBe(360)
-    expect(state.canvases[0]!.height).toBe(540)
+    expect(need(state.canvases[0]).width).toBe(360)
+    expect(need(state.canvases[0]).height).toBe(540)
     lease.cancel()
-    expect(state.canvases[0]!.width).toBe(0)
-    expect(state.canvases[0]!.height).toBe(0)
+    expect(need(state.canvases[0]).width).toBe(0)
+    expect(need(state.canvases[0]).height).toBe(0)
     lease.cancel()
     lease.release()
-    expect(state.canvases[0]!.width).toBe(0)
+    expect(need(state.canvases[0]).width).toBe(0)
     await doc.close()
     expect(state.portTerminated).toBe(2)
   })
@@ -1451,7 +1456,7 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const opened = await openWith(doc)
-    const outline = await opened.outline!()
+    const outline = await need(opened.outline)()
     expect(outline).toEqual([
       { label: 'Chapter One', page: 1, depth: 0 },
       { label: 'Section A', page: 2, depth: 1 },
@@ -1481,14 +1486,14 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const opened = await openWith(doc)
-    const bounded = await opened.outline!()
+    const bounded = await need(opened.outline)()
     expect(bounded.length).toBeGreaterThan(1)
     for (const item of bounded) {
       expect(item.depth).toBeLessThanOrEqual(MAX_PDF_OUTLINE_DEPTH)
       expect(item.label.length).toBeLessThanOrEqual(MAX_PDF_OUTLINE_LABEL_CHARS)
       expect(item.label).not.toMatch(/[\n\r]/)
     }
-    expect(bounded[0]!.label.endsWith('…')).toBe(true)
+    expect(need(bounded[0]).label.endsWith('…')).toBe(true)
     await opened.close()
 
     const manyDoc: PdfDocumentLike = {
@@ -1504,7 +1509,7 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const manyOpened = await openWith(manyDoc)
-    expect(await manyOpened.outline!()).toHaveLength(MAX_PDF_OUTLINE_ITEMS)
+    expect(await need(manyOpened.outline)()).toHaveLength(MAX_PDF_OUTLINE_ITEMS)
     await manyOpened.close()
 
     const noOutlineDoc: PdfDocumentLike = {
@@ -1517,7 +1522,7 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const noOutline = await openWith(noOutlineDoc)
-    expect(await noOutline.outline!()).toEqual([])
+    expect(await need(noOutline.outline)()).toEqual([])
     await noOutline.close()
 
     const failingDoc: PdfDocumentLike = {
@@ -1533,7 +1538,7 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const failing = await openWith(failingDoc)
-    expect(await failing.outline!()).toEqual([])
+    expect(await need(failing.outline)()).toEqual([])
     await failing.close()
 
     const partialDoc: PdfDocumentLike = {
@@ -1552,7 +1557,7 @@ describe('bounded PDF outline resolver', () => {
       },
     }
     const partial = await openWith(partialDoc)
-    expect(await partial.outline!()).toEqual([{ label: 'Numeric array only', page: 0, depth: 0 }])
+    expect(await need(partial.outline)()).toEqual([{ label: 'Numeric array only', page: 0, depth: 0 }])
     await partial.close()
   })
 
@@ -1574,7 +1579,7 @@ describe('bounded PDF outline resolver', () => {
     }
     const opened = await openWith(doc)
     const controller = new AbortController()
-    const pending = opened.outline!(controller.signal)
+    const pending = need(opened.outline)(controller.signal)
     await flush()
     controller.abort()
     await expectReaderError(pending, 'canceled')
@@ -1596,6 +1601,6 @@ describe('bounded PDF outline resolver', () => {
     }
     const closedOpened = await openWith(closedDoc)
     await closedOpened.close()
-    await expectReaderError(closedOpened.outline!(), 'canceled')
+    await expectReaderError(need(closedOpened.outline)(), 'canceled')
   })
 })

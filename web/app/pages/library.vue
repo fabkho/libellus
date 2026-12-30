@@ -74,7 +74,8 @@ function onTabsKeydown(event: KeyboardEvent) {
   const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: SEGMENTS.length - 1 }[event.key]
   if (to === undefined) return
   event.preventDefault()
-  segment.value = SEGMENTS[(to + SEGMENTS.length) % SEGMENTS.length]!
+  const next = SEGMENTS[(to + SEGMENTS.length) % SEGMENTS.length]
+  segment.value = next ?? segment.value
   void nextTick(() => tabsEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus())
 }
 

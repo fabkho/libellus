@@ -16,7 +16,7 @@ describe('the rating control', () => {
   it('puts each quarter where the stars fill to', () => {
     // 3.75 stars: three whole stars, three quarters of the fourth star's shape.
     const fills = starFills(15)
-    expect(ratingX(15, SIZE, GAP)).toBeCloseTo(3 * (SIZE + GAP) + fills[3]! * SIZE)
+    expect(ratingX(15, SIZE, GAP)).toBeCloseTo(3 * (SIZE + GAP) + need(fills[3]) * SIZE)
     expect(ratingX(20, SIZE, GAP)).toBeCloseTo(4 * (SIZE + GAP) + (20.6 / 24) * SIZE)
     for (let q = 1; q <= 20; q++) expect(ratingX(q, SIZE, GAP)).toBeGreaterThan(ratingX(q - 1, SIZE, GAP))
   })
@@ -70,3 +70,8 @@ describe('calendar days', () => {
     expect(daysSpanned('2026-10-05', '2026-10-03')).toBe(1)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -273,12 +273,12 @@ export async function runCoverUpgrade(list: UpgradeList, deps: CoverUpgradeDeps)
 
     // 3. Apple by ISBN, 40 at a time.
     const asked = new Set<string>()
-    const byIsbn = todo().filter((row) => row.isbn13)
+    const byIsbn = todo().filter((row): row is typeof row & { isbn13: string } => Boolean(row.isbn13))
     for (let from = 0; from < byIsbn.length; from += APPLE_ISBN_BATCH) {
       if (stopped()) return paused
       const batch = byIsbn.slice(from, from + APPLE_ISBN_BATCH)
       // An ISBN the import's own lookup already asked Apple for costs nothing (`primedApple`).
-      const fresh = batch.filter((row) => search.primedApple(row.isbn13!) === undefined)
+      const fresh = batch.filter((row) => search.primedApple(row.isbn13) === undefined)
       if (fresh.length) {
         for (const row of fresh) asked.add(row.bookId)
         counters.asked += fresh.length
@@ -286,7 +286,7 @@ export async function runCoverUpgrade(list: UpgradeList, deps: CoverUpgradeDeps)
           await pace()
           counters.calls++
           const { failed } = await search.primeIsbns(
-            fresh.map((row) => ({ isbn13: row.isbn13!, title: row.title, authors: row.authors })),
+            fresh.map((row) => ({ isbn13: row.isbn13, title: row.title, authors: row.authors })),
             (row, book) => isSameWork({ title: row.title, authors: [...row.authors] }, book),
             { signal },
           )
@@ -302,7 +302,7 @@ export async function runCoverUpgrade(list: UpgradeList, deps: CoverUpgradeDeps)
         }
       }
       for (const row of batch) {
-        const book: BookSnapshot | null | undefined = search.primedApple(row.isbn13!)
+        const book: BookSnapshot | null | undefined = search.primedApple(row.isbn13)
         // Not answered, or Apple has no such edition: the title search below may still find the work's.
         if (!book) continue
         if (await take(row, book.coverUrl)) continue

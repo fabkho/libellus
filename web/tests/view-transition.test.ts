@@ -92,28 +92,35 @@ describe('the ring group’s keyframes from the boxes we measured', () => {
   const ring = { left: 160.5, top: 118, width: 72, height: 72 }
 
   it('push: starts as the avatar, scaled down from the ring’s size, and ends at the ring at scale 1', () => {
-    const [from, to] = groupKeyframes(header, ring, 'ease')!
+    const keyframes = groupKeyframes(header, ring, 'ease')
+    if (!keyframes) throw new Error('no keyframes')
+    const [from, to] = keyframes
     expect(from).toEqual({ transform: `translate(337px, 62px) scale(${32 / 72}, ${32 / 72})`, easing: 'ease' })
     expect(to).toEqual({ transform: 'translate(160.5px, 118px) scale(1, 1)' })
   })
 
   it('back: starts as the ring, scaled up from the avatar’s size, and ends at the avatar', () => {
-    const [from, to] = groupKeyframes(ring, header)!
+    const keyframes = groupKeyframes(ring, header)
+    if (!keyframes) throw new Error('no keyframes')
+    const [from, to] = keyframes
     expect(from).toEqual({ transform: 'translate(160.5px, 118px) scale(2.25, 2.25)', easing: 'linear' })
     expect(to).toEqual({ transform: 'translate(337px, 62px) scale(1, 1)' })
   })
 
   it('scales by one factor in both axes', () => {
-    const [from] = groupKeyframes(header, { ...ring, height: 80 })!
-    expect(from!.transform).toMatch(/scale\(([\d.]+), \1\)$/)
+    const keyframes = groupKeyframes(header, { ...ring, height: 80 })
+    const [from] = keyframes ?? []
+    expect(from?.transform).toMatch(/scale\(([\d.]+), \1\)$/)
   })
 
   it('scrolled: the boxes are as the viewport shows them, a Back into a header scrolled partly out of view included', () => {
     const scrolled = { left: 337, top: -10, width: 32, height: 32 }
     expect(usableRect(scrolled, phone)).toEqual(scrolled)
-    const [from, to] = groupKeyframes(ring, usableRect(scrolled, phone))!
-    expect(from!.transform).toContain('translate(160.5px, 118px)')
-    expect(to!.transform).toBe('translate(337px, -10px) scale(1, 1)')
+    const keyframes = groupKeyframes(ring, usableRect(scrolled, phone))
+    if (!keyframes) throw new Error('no keyframes')
+    const [from, to] = keyframes
+    expect(from?.transform).toContain('translate(160.5px, 118px)')
+    expect(to?.transform).toBe('translate(337px, -10px) scale(1, 1)')
   })
 
   it('falls back (null) without a box, or with one that is not drawn or off screen', () => {

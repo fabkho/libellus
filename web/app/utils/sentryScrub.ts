@@ -95,7 +95,7 @@ export function deviceContexts(userAgent: string): DeviceContexts {
   const android = /\bAndroid (\d+(?:\.\d+)?)/.exec(userAgent)
   if (ios) {
     out.os = { name: 'iOS', version: `${ios[2]}.${ios[3]}` }
-    out.device = { family: ios[1]! }
+    out.device = { family: ios[1] ?? '' }
   } else if (android) {
     out.os = { name: 'Android', version: android[1] }
     out.device = { family: 'Android' }

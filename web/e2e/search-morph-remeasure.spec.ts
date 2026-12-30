@@ -70,7 +70,8 @@ test('a mid-open viewport resize re-measures the search morph', async ({ page })
   // (SearchOverlay.vue, RESIZE_PX): the re-play fires and the morph re-measures against the moved box.
   expect(before.capsuleTop).not.toBeNull()
   expect(after.capsuleTop).not.toBeNull()
-  expect(Math.abs(after.capsuleTop! - before.capsuleTop!)).toBeGreaterThan(24)
+  if (before.capsuleTop === null || after.capsuleTop === null) throw new Error('the capsule has no top')
+  expect(Math.abs(after.capsuleTop - before.capsuleTop)).toBeGreaterThan(24)
   expect(after.viewportHeight).toBeLessThan(600)
 
   // Close again, the ordinary way, so no layer is left open for the next test.

@@ -31,7 +31,7 @@ export function useNearView(root: Ref<HTMLElement | null>, margin = '100% 0px') 
           const added = entries
             .filter((entry) => entry.isIntersecting)
             .map((entry) => (entry.target as HTMLElement).dataset.nearKey)
-            .filter((key): key is string => Boolean(key) && !near.value.has(key!))
+            .filter((key): key is string => typeof key === 'string' && key !== '' && !near.value.has(key))
           if (added.length) near.value = new Set([...near.value, ...added])
         },
         { root: element, rootMargin: margin },

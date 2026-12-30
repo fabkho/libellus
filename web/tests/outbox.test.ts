@@ -87,7 +87,7 @@ describe('a write made offline', () => {
     const member = await signUpMember()
     const phone = device(member)
     const added = phone.keep(await phone.library.addToLibrary(book('The Lathe of Heaven'), { status: 'want_to_read' }))
-    const entryId = added.data!.id
+    const entryId = must(added.data).id
 
     phone.state.offline = true
     const started = phone.keep(await phone.library.startReading(entryId, addDays(today, -2)))
@@ -127,10 +127,10 @@ describe('a write made offline', () => {
     const phone = device(member)
     const added = phone.keep(await phone.library.addToLibrary(book('The Dispossessed'), { status: 'reading', startedOn: today }))
     phone.state.offline = true
-    phone.keep(await phone.library.updateProgress(added.data!.id, { page: 50 }, undefined, today))
-    const undone = phone.keep(await phone.library.updateProgress(added.data!.id, NO_PROGRESS, undefined, today))
+    phone.keep(await phone.library.updateProgress(must(added.data).id, { page: 50 }, undefined, today))
+    const undone = phone.keep(await phone.library.updateProgress(must(added.data).id, NO_PROGRESS, undefined, today))
     // What the device shows meanwhile: no progress at all.
-    expect(undone.data!.latestSession).toMatchObject({ progressPage: null, progressPercent: null, progressUpdatedAt: null })
+    expect(must(undone.data).latestSession).toMatchObject({ progressPage: null, progressPercent: null, progressUpdatedAt: null })
     expect(phone.outbox.items().map((item) => item.args)).toEqual([
       expect.objectContaining({ p_page: 50 }),
       expect.objectContaining({ p_page: null, p_percent: null, p_clear: true }),
@@ -139,7 +139,7 @@ describe('a write made offline', () => {
     phone.state.offline = false
     const report = await phone.outbox.flush()
     expect(report).toMatchObject({ refused: [], waiting: 0 })
-    expect((await server(member, added.data!.id))?.latestSession).toMatchObject({
+    expect((await server(member, must(added.data).id))?.latestSession).toMatchObject({
       progressPage: null,
       progressPercent: null,
       progressUpdatedAt: null,
@@ -151,19 +151,19 @@ describe('a write made offline', () => {
     const phone = device(member)
     const added = phone.keep(await phone.library.addToLibrary(book('Always Coming Home'), { status: 'reading', startedOn: today }))
     phone.state.offline = true
-    phone.keep(await phone.library.updateProgress(added.data!.id, { page: 50 }, undefined, today))
+    phone.keep(await phone.library.updateProgress(must(added.data).id, { page: 50 }, undefined, today))
     phone.state.offline = false
     // Online again, but the first write has not synced: the second must not overtake it.
-    phone.keep(await phone.library.updateProgress(added.data!.id, { page: 80 }, undefined, today))
+    phone.keep(await phone.library.updateProgress(must(added.data).id, { page: 80 }, undefined, today))
     expect(phone.outbox.items().map((item) => item.args.p_page)).toEqual([50, 80])
-    expect((await server(member, added.data!.id))?.latestSession?.progressPage).toBeNull()
+    expect((await server(member, must(added.data).id))?.latestSession?.progressPage).toBeNull()
     await phone.outbox.flush()
-    expect((await server(member, added.data!.id))?.latestSession?.progressPage).toBe(80)
+    expect((await server(member, must(added.data).id))?.latestSession?.progressPage).toBe(80)
     // The line is empty: the next write goes straight to the database again.
-    const direct = await phone.library.updateProgress(added.data!.id, { page: 90 }, undefined, today)
+    const direct = await phone.library.updateProgress(must(added.data).id, { page: 90 }, undefined, today)
     expect(phone.outbox.items()).toHaveLength(0)
     expect(isLocalId(direct.data?.latestSession?.id)).toBe(false)
-    expect((await server(member, added.data!.id))?.latestSession?.progressPage).toBe(90)
+    expect((await server(member, must(added.data).id))?.latestSession?.progressPage).toBe(90)
   })
 
   it('adds a Catalogue Book under a local id, and the writes behind it follow the database\'s id', async () => {
@@ -171,14 +171,14 @@ describe('a write made offline', () => {
     const phone = device(member)
     // The Book is in the Catalogue (someone added it); the member removed hers.
     const first = await phone.library.addToLibrary(book('The Dispossessed', 380))
-    const catalogued: Book = first.data!.book
-    await phone.library.removeFromLibrary(first.data!.id)
+    const catalogued: Book = must(first.data).book
+    await phone.library.removeFromLibrary(must(first.data).id)
 
     phone.state.offline = true
     expect((await phone.library.addToLibrary(book('A search result'))).error).toBe('offline')
     const added = phone.keep(await phone.library.addToLibrary(catalogued, { status: 'reading', startedOn: today }))
     expect(added.error).toBeNull()
-    const localEntry = added.data!.id
+    const localEntry = must(added.data).id
     expect(isLocalId(localEntry)).toBe(true)
     expect(added.data).toMatchObject({ status: 'reading', book: { id: catalogued.id } })
     expect((await phone.library.addToLibrary(catalogued)).error).toBe('already_in_library')
@@ -188,7 +188,7 @@ describe('a write made offline', () => {
     phone.state.offline = false
     const report = await phone.outbox.flush()
     expect(report.refused).toEqual([])
-    const realId = (await createLibrary(member.client).entryForBook(catalogued.id)).data!.id
+    const realId = must((await createLibrary(member.client).entryForBook(catalogued.id)).data).id
     expect(isLocalId(realId)).toBe(false)
     expect((await server(member, realId))?.latestSession).toMatchObject({ outcome: 'abandoned', abandonReason: 'Not now.', progressPage: 30 })
     // A write made later with the local id still finds the entry.
@@ -209,10 +209,10 @@ describe('sending', () => {
     const b = phone.keep(await phone.library.addToLibrary(book('Lavinia'), { status: 'reading', startedOn: today }))
 
     phone.state.offline = true
-    phone.keep(await phone.library.finish(a.data!.id, { endedOn: today }))
-    phone.keep(await phone.library.updateProgress(b.data!.id, { page: 12 }, undefined, today))
+    phone.keep(await phone.library.finish(must(a.data).id, { endedOn: today }))
+    phone.keep(await phone.library.updateProgress(must(b.data).id, { page: 12 }, undefined, today))
     // Meanwhile, on another device, the first read is abandoned.
-    await createLibrary(member.client).abandon(a.data!.id, { endedOn: today })
+    await createLibrary(member.client).abandon(must(a.data).id, { endedOn: today })
 
     phone.state.offline = false
     const report = await phone.outbox.flush()
@@ -220,10 +220,10 @@ describe('sending', () => {
     expect(report.refused).toEqual([expect.objectContaining({ action: 'finish_reading', code: 'not_reading', domain: 'library', about: runTitle('The Word for World Is Forest') })])
     expect(phone.outbox.failures()).toHaveLength(1)
     // The database stays as the other device left it; the store reads it again to undo what the phone showed.
-    expect((await server(member, a.data!.id))?.latestSession?.outcome).toBe('abandoned')
-    expect((await server(member, b.data!.id))?.latestSession?.progressPage).toBe(12)
+    expect((await server(member, must(a.data).id))?.latestSession?.outcome).toBe('abandoned')
+    expect((await server(member, must(b.data).id))?.latestSession?.progressPage).toBe(12)
 
-    await phone.outbox.dismiss(report.refused[0]!.id)
+    await phone.outbox.dismiss(must(report.refused[0]).id)
     expect(phone.outbox.failures()).toEqual([])
   })
 
@@ -245,7 +245,7 @@ describe('sending', () => {
     const phone = device(member, { send, storage })
     const added = phone.keep(await phone.library.addToLibrary(book('Four Ways to Forgiveness'), { status: 'want_to_read' }))
     phone.state.offline = true
-    phone.keep(await phone.library.startReading(added.data!.id, today))
+    phone.keep(await phone.library.startReading(must(added.data).id, today))
     phone.state.offline = false
 
     const outbox = createOutbox({ memberId: member.id, storage, send, now: () => clock })
@@ -253,13 +253,13 @@ describe('sending', () => {
     expect(outbox.items()).toHaveLength(1)
     const lost = await outbox.flush()
     expect(lost).toMatchObject({ taken: [], waiting: 1 })
-    expect((await server(member, added.data!.id))?.status).toBe('reading')
+    expect((await server(member, must(added.data).id))?.status).toBe('reading')
 
     clock += backoff(1)
     const again = await outbox.flush()
     // Sent again: a replay, not `already_reading`, and no second read.
     expect(again).toMatchObject({ refused: [], waiting: 0 })
-    expect((await createLibrary(member.client).sessions(added.data!.id)).data).toHaveLength(1)
+    expect((await createLibrary(member.client).sessions(must(added.data).id)).data).toHaveLength(1)
   })
 })
 
@@ -361,17 +361,17 @@ describe('Collections offline', () => {
     const phone = device(member)
     const one = phone.keep(await phone.library.addToLibrary(book('Tehanu')))
     const two = phone.keep(await phone.library.addToLibrary(book('Tales from Earthsea')))
-    const shelf = (await phone.collectionsRepo.create(runTitle('Earthsea'))).data!
+    const shelf = must((await phone.collectionsRepo.create(runTitle('Earthsea'))).data)
     phone.collections.set(shelf.id, shelf)
-    await phone.collectionsRepo.addEntry(shelf.id, one.data!.book)
+    await phone.collectionsRepo.addEntry(shelf.id, must(one.data).book)
 
     phone.state.offline = true
     expect((await phone.collectionsRepo.rename(shelf.id, `  ${runTitle('Archipelago')} `)).data?.name).toBe(runTitle('Archipelago'))
     // A Book in her Library can go onto it; one that is not (a search result) cannot, offline.
-    expect((await phone.collectionsRepo.addEntry(shelf.id, two.data!.book)).data?.id).toBe(two.data!.id)
+    expect((await phone.collectionsRepo.addEntry(shelf.id, must(two.data).book)).data?.id).toBe(must(two.data).id)
     expect((await phone.collectionsRepo.addEntry(shelf.id, book('Not in her Library'))).error).toBe('offline')
-    expect((await phone.collectionsRepo.reorder(shelf.id, [two.data!.id, one.data!.id])).error).toBeNull()
-    expect((await phone.collectionsRepo.removeEntry(shelf.id, one.data!.id)).error).toBeNull()
+    expect((await phone.collectionsRepo.reorder(shelf.id, [must(two.data).id, must(one.data).id])).error).toBeNull()
+    expect((await phone.collectionsRepo.removeEntry(shelf.id, must(one.data).id)).error).toBeNull()
     expect((await phone.collectionsRepo.rename('00000000-0000-4000-8000-000000000000', 'x')).error).toBe('offline')
     // Making a Collection stays online-only.
     expect((await phone.collectionsRepo.create(runTitle('Later'))).error).toBe('offline')
@@ -379,9 +379,9 @@ describe('Collections offline', () => {
     phone.state.offline = false
     const report = await phone.outbox.flush()
     expect(report.refused).toEqual([])
-    const synced = (await phone.collectionsRepo.get(shelf.id)).data!
+    const synced = must((await phone.collectionsRepo.get(shelf.id)).data)
     expect(synced.name).toBe(runTitle('Archipelago'))
-    expect(synced.entries.map((entry) => entry.id)).toEqual([two.data!.id])
+    expect(synced.entries.map((entry) => entry.id)).toEqual([must(two.data).id])
   })
 })
 
@@ -443,3 +443,8 @@ describe('applyWrite / applyWrites', () => {
     expect(applyWrites(after, writes)).toEqual(after)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

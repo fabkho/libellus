@@ -4,6 +4,11 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { finger, MIC, pair, rows, watchBucket, watchLive } from './buddyVoice'
 import { goto } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Hold to record, as the base's composer has it since @fabkho/ui 0.11 (docs/parity.md, "Buddy read, a thread"): HOLD the microphone and the recording starts, LET GO and it is sent;
  * slide UP (70 px) and it is LOCKED (it goes on without the finger, and waits for Send); slide LEFT (90 px) and let go and it is thrown away; a tap (under 300 ms) is
@@ -127,8 +132,8 @@ test('hold and let go sends one message, live for the other; slide up locks and 
     await ida.waitForTimeout(2000)
     const [sent] = await rows(made.id)
     expect(await rows(made.id)).toHaveLength(1)
-    expect(sent!.ms).toBeGreaterThanOrEqual(1_500)
-    expect(sent!.ms).toBeLessThan(9_000)
+    expect(need(sent).ms).toBeGreaterThanOrEqual(1_500)
+    expect(need(sent).ms).toBeLessThan(9_000)
     await expect(voices(ida)).toHaveCount(1)
     expect(asked.filter((a) => a.startsWith('POST '))).toHaveLength(1)
 

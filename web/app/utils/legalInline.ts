@@ -19,8 +19,8 @@ export function parseInline(source: string): InlinePart[] {
     const at = match.index ?? 0
     if (at > last) parts.push({ kind: 'text', text: source.slice(last, at) })
     if (match[1] !== undefined) parts.push({ kind: 'placeholder', text: `[[${match[1]}]]` })
-    else if (match[2] !== undefined) parts.push({ kind: 'link', text: match[2], href: match[3]! })
-    else parts.push({ kind: 'bold', text: match[4]! })
+    else if (match[2] !== undefined) parts.push({ kind: 'link', text: match[2], href: match[3] ?? '' })
+    else parts.push({ kind: 'bold', text: match[4] ?? '' })
     last = at + match[0].length
   }
   if (last < source.length) parts.push({ kind: 'text', text: source.slice(last) })

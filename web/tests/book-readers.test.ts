@@ -161,7 +161,9 @@ describe('Readers through the repository, against the stack', () => {
     await follows(ada, ben)
     await follows(cy, ben)
 
-    const mine = (await createLibrary(ben.client).addToLibrary(edition('Mine', work), { status: 'want_to_read' })).data!
+    const entryResult = await createLibrary(ben.client).addToLibrary(edition('Mine', work), { status: 'want_to_read' })
+    const mine = entryResult.data
+    if (!mine) throw new Error('Fixture failed: no entry')
     const today = isoDay()
     expect((await createLibrary(ada.client).addToLibrary(edition('Hers', work), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'Loved it.' })).error).toBeNull()
     expect((await createLibrary(cy.client).addToLibrary(edition('Cys', work), { status: 'reading', startedOn: today })).error).toBeNull()
@@ -169,24 +171,27 @@ describe('Readers through the repository, against the stack', () => {
 
     const answer = await createSocial(ben.client).bookReaders(mine.book.id)
     expect(answer.error).toBeNull()
-    expect(answer.data!.total).toBe(2)
-    expect(answer.data!.items.map((r) => [r.member.id, r.state, r.rating, r.review])).toEqual([
+    const data = answer.data
+    if (!data) throw new Error('Fixture failed: no answer')
+    expect(data.total).toBe(2)
+    expect(data.items.map((r) => [r.member.id, r.state, r.rating, r.review])).toEqual([
       [ada.id, 'finished', 18, 'Loved it.'],
       [cy.id, 'reading', null, null],
     ])
-    expect(answer.data!.next).toBeNull()
-    expect(answer.data!.items[0]!.sessionId).toBeTruthy()
+    expect(data.next).toBeNull()
+    expect(data.items[0]?.sessionId).toBeTruthy()
 
     // A page of one, then the next by the cursor.
-    const first = (await createSocial(ben.client).bookReaders(mine.book.id, null, 1)).data!
-    expect(first.items.map((r) => r.member.id)).toEqual([ada.id])
-    expect(first.next).not.toBeNull()
-    const second = (await createSocial(ben.client).bookReaders(mine.book.id, first.next, 1)).data!
-    expect(second.items.map((r) => r.member.id)).toEqual([cy.id])
-    expect(second.next).toBeNull()
+    const firstPage = (await createSocial(ben.client).bookReaders(mine.book.id, null, 1)).data
+    if (!firstPage) throw new Error('Fixture failed: no first page')
+    expect(firstPage.items.map((r) => r.member.id)).toEqual([ada.id])
+    expect(firstPage.next).not.toBeNull()
+    const secondPage = (await createSocial(ben.client).bookReaders(mine.book.id, firstPage.next, 1)).data
+    expect(secondPage?.items.map((r) => r.member.id)).toEqual([cy.id])
+    expect(secondPage?.next).toBeNull()
 
     // The stranger, who follows nobody, sees nobody; a Book nobody reads: an empty page.
-    const none = (await createSocial(stranger.client).bookReaders(mine.book.id)).data!
+    const none = (await createSocial(stranger.client).bookReaders(mine.book.id)).data
     expect(none).toEqual({ total: 0, items: [], next: null })
     expect((await createSocial(ben.client).bookReaders(crypto.randomUUID())).data).toEqual({ total: 0, items: [], next: null })
   })

@@ -100,15 +100,16 @@ describe('starting a job from a file, on the device', () => {
     expect(started).toEqual({ ok: true, jobId: 'job-1', already: 0, total: BOOKS })
 
     const [call] = startCalls(calls)
-    expect(call!.args).toMatchObject({ p_source: 'goodreads', p_device: 'dev-start-job-test', p_already: 0, p_languages: ['en', 'de'] })
-    const rows = call!.args.p_rows as Record<string, unknown>[]
+    if (!call) throw new Error('no start call')
+    expect(call.args).toMatchObject({ p_source: 'goodreads', p_device: 'dev-start-job-test', p_already: 0, p_languages: ['en', 'de'] })
+    const rows = call.args.p_rows as Record<string, unknown>[]
     expect(rows).toHaveLength(BOOKS)
     // Every row is what the server takes: a key of its own, its Collections, its session.
     expect(new Set(rows.map((row) => row.key)).size).toBe(BOOKS)
     for (const row of rows) expect(row).toHaveProperty('collections')
     // A CSV has no zip-only argument: its start is the call it always was.
-    expect(call!.args).not.toHaveProperty('p_collection_order')
-    expect(call!.args).not.toHaveProperty('p_empty_collections')
+    expect(call.args).not.toHaveProperty('p_collection_order')
+    expect(call.args).not.toHaveProperty('p_empty_collections')
   })
 
   it('leaves out the books she has already, by import key and by title under another edition, and says how many', async () => {
@@ -162,14 +163,18 @@ describe('starting a job from a file, on the device', () => {
     )
     expect(keeper.error).toBeNull()
 
-    const { started, calls } = await startWith(ada, { importKeys: new Map([[second, held.data!.id]]) })
+    const heldEntry = held.data
+    if (!heldEntry) throw new Error('Fixture failed: no held entry')
+    const { started, calls } = await startWith(ada, { importKeys: new Map([[second, heldEntry.id]]) })
     // One book behind the file's row, and one she holds under another edition: both kept back.
     expect(started).toEqual({ ok: true, jobId: 'job-1', already: 2, total: BOOKS - 2 })
-    const rows = startCalls(calls)[0]!.args.p_rows as Record<string, unknown>[]
+    const [firstCall] = startCalls(calls)
+    if (!firstCall) throw new Error('no start call')
+    const rows = firstCall.args.p_rows as Record<string, unknown>[]
     expect(rows.map((row) => row.key)).not.toContain(second)
     expect(rows.map((row) => row.key)).not.toContain('goodreads:1001')
     expect(rows).toHaveLength(BOOKS - 2)
-    expect(startCalls(calls)[0]!.args).toMatchObject({ p_already: 2 })
+    expect(firstCall.args).toMatchObject({ p_already: 2 })
   })
 
   it('starts no job when every book of the file is in her Library already: nothing new is not a refusal', async () => {

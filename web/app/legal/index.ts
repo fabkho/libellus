@@ -28,4 +28,4 @@ export function placeholdersOf(document: LegalDocument): string[] {
 }
 
 /** Every placeholder on the pages that are on: what docs/legal-checklist.md lists. */
-export const allPlaceholders = (): string[] => [...new Set(Object.values(ACTIVE_DOCUMENTS).flatMap((document) => placeholdersOf(document!)))]
+export const allPlaceholders = (): string[] => [...new Set(Object.values(ACTIVE_DOCUMENTS).flatMap((document) => (document ? placeholdersOf(document) : [])))]

@@ -148,11 +148,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function parseBookKey(key: string): BookKey | null {
   if (UUID.test(key)) return { kind: 'catalogue', id: key.toLowerCase() }
   const apple = /^apple-(\d+)$/.exec(key)
-  if (apple) return { kind: 'apple', appleId: apple[1]! }
+  const appleId = apple?.[1]
+  if (appleId) return { kind: 'apple', appleId }
   const openLibrary = /^ol-(OL\d+M)$/.exec(key)
-  if (openLibrary) return { kind: 'openlibrary', editionKey: openLibrary[1]! }
+  const editionKey = openLibrary?.[1]
+  if (editionKey) return { kind: 'openlibrary', editionKey }
   const isbn = /^isbn-(\d{13})$/.exec(key)
-  if (isbn && isValidIsbn13(isbn[1]!)) return { kind: 'isbn', isbn13: isbn[1]! }
+  const isbn13 = isbn?.[1]
+  if (isbn13 && isValidIsbn13(isbn13)) return { kind: 'isbn', isbn13 }
   return null
 }
 

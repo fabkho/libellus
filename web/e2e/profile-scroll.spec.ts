@@ -23,7 +23,7 @@ test('back from People restores the Profile scroll position', async ({ page }) =
   // The row on screen where a member taps it (as friends.spec.ts does): Playwright's
   // click must have nothing to scroll.
   await page.evaluate(() => {
-    document.querySelector('[data-testid="profile.people"]')!.scrollIntoView({ block: 'center' })
+    need(document.querySelector('[data-testid="profile.people"]')).scrollIntoView({ block: 'center' })
   })
   await untilStill(page)
 
@@ -50,3 +50,8 @@ test('back from People restores the Profile scroll position', async ({ page }) =
     )
     .toBeLessThan(4)
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

@@ -15,8 +15,10 @@ import { appUrl } from './env'
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const browser = await launch(PROFILES.chromium!)
-const context = await newContext(browser, PROFILES.chromium!, await memberSession())
+const chromiumProfile = PROFILES.chromium
+if (!chromiumProfile) throw new Error('missing chromium profile')
+const browser = await launch(chromiumProfile)
+const context = await newContext(browser, chromiumProfile, await memberSession())
 const page = await context.newPage()
 const cdp = await context.newCDPSession(page)
 await page.goto(`${appUrl('chromium')}/`)
@@ -27,14 +29,19 @@ const result: Record<string, Record<string, number>> = {}
 for (const rate of [1, 4, 6]) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate })
   result[`${rate}x`] = await page.evaluate(async () => {
-    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+    const median = (xs: number[]) => {
+      const value = [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+      if (value === undefined) throw new Error('empty samples')
+      return value
+    }
     const time = (f: () => void) => {
       const t = performance.now()
       f()
       return performance.now() - t
     }
     const key = 'libellus.library'
-    const text = localStorage.getItem(key)!
+    const text = localStorage.getItem(key)
+    if (text === null) throw new Error('missing library copy')
     const reads: number[] = []
     const parses: number[] = []
     const stringifies: number[] = []
@@ -54,5 +61,5 @@ await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 mkdirSync(new URL('../../.data/perf', import.meta.url).pathname, { recursive: true })
 writeFileSync(new URL('../../.data/perf/probe.json', import.meta.url), JSON.stringify(result, null, 2))
 console.log('| CPU | copy KB | getItem ms | JSON.parse ms | JSON.stringify ms | setItem ms |\n| --- | ---: | ---: | ---: | ---: | ---: |')
-for (const [rate, r] of Object.entries(result)) console.log(`| ${rate} | ${r.copyKb} | ${r.readMs!.toFixed(1)} | ${r.parseMs!.toFixed(1)} | ${r.stringifyMs!.toFixed(1)} | ${r.writeMs!.toFixed(1)} |`)
+for (const [rate, r] of Object.entries(result)) console.log(`| ${rate} | ${r.copyKb} | ${r.readMs?.toFixed(1)} | ${r.parseMs?.toFixed(1)} | ${r.stringifyMs?.toFixed(1)} | ${r.writeMs?.toFixed(1)} |`)
 await browser.close()

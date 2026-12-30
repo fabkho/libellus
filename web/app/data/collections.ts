@@ -304,7 +304,8 @@ export function createCollections(client: SupabaseClient, { online = () => true,
         const entry = 'id' in book ? queue.entryForBook(book.id) : null
         if (!entry) return OFFLINE
         const waiting = await queued('add_to_collection', collectionId, { p_collection: collectionId, p_book }, entry.id)
-        return waiting!.error ? waiting! : { data: entry, error: null }
+        if (waiting?.error) return waiting
+        return { data: entry, error: null }
       }
       if (!online()) return OFFLINE
       const added = await client.rpc('add_to_collection', { p_collection: collectionId, p_book })

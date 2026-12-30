@@ -21,6 +21,8 @@ import {
 import type { FetchLike } from '@/data/fetching'
 import type { ProbeImage } from '@/data/covers'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The import's background cover resolver (data/coverFill.ts): siblings, Open Library
  * in batches, a paced search, its breaker and budget, and the merge into an edition.
@@ -137,14 +139,14 @@ describe('Open Library in batches', () => {
     const requests: string[][] = []
     const covers: Record<string, string> = {}
     const rows = Array.from({ length: OPENLIBRARY_BATCH + 5 }, (_, i) => wanted(i + 1, { isbn10: `34530${String(i + 1).padStart(4, '0')}` }))
-    for (const row of rows) covers[row.row.isbn13!] = OL(Number(row.row.isbn13!.slice(-4)) + 100)
+    for (const row of rows) covers[must(row.row.isbn13)] = OL(Number(row.row.isbn13?.slice(-4)) + 100)
     const { found, onFound } = collect()
     const fill = createCoverFill({ fetch: openLibrary(covers, requests), search: noSearch, probe: goodProbe, onFound, batchWaitMs: 5 })
     for (const row of rows) fill.add(row)
     await fill.settled(2000)
     expect(requests.map((keys) => keys.length)).toEqual([OPENLIBRARY_BATCH * 2, 5 * 2])
-    expect(requests[0]).toContain(`ISBN:${rows[0]!.row.isbn13}`)
-    expect(requests[0]).toContain(`ISBN:${rows[0]!.row.isbn10}`)
+    expect(requests[0]).toContain(`ISBN:${rows[0]?.row.isbn13}`)
+    expect(requests[0]).toContain(`ISBN:${rows[0]?.row.isbn10}`)
     expect(Object.keys(found)).toHaveLength(rows.length)
     expect(found['goodreads:1']).toMatchObject({ source: 'openlibrary', coverUrl: OL(101) })
     expect(fill.calls().openlibrary).toBe(2)
@@ -155,7 +157,7 @@ describe('Open Library in batches', () => {
     const { found, onFound } = collect()
     const w = wanted(1)
     const fill = createCoverFill({
-      fetch: openLibrary({ [w.row.isbn13!]: 'https://example.test/c.jpg' }),
+      fetch: openLibrary({ [must(w.row.isbn13)]: 'https://example.test/c.jpg' }),
       search: noSearch,
       probe: goodProbe,
       onFound,
@@ -244,7 +246,7 @@ describe('the paced search', () => {
     const { onFound } = collect()
     const fill = createCoverFill({
       fetch: openLibrary({}),
-      search: { searchCovers: async (query: string) => ({ results: [found(Number(query.match(/\d+/)![0]))], pending: false, failed: false }) as never },
+      search: { searchCovers: async (query: string) => ({ results: [found(Number(query.match(/\d+/)?.[0]))], pending: false, failed: false }) as never },
       probe: goodProbe,
       onFound,
       batchWaitMs: 0,
@@ -354,7 +356,7 @@ describe('the paced search', () => {
     // The waits between the searches grew: 5 s × 2^n after each failure, never below the gap.
     const waits = time.waited.filter((ms) => ms > 0)
     expect(waits.length).toBeGreaterThan(1)
-    expect(waits[waits.length - 1]!).toBeGreaterThan(waits[0]!)
+    expect(must(waits[waits.length - 1])).toBeGreaterThan(must(waits[0]))
     // And it stops: nothing more is asked afterwards.
     fill.add(wanted(11))
     await fill.settled(1000)
@@ -400,7 +402,7 @@ describe('the paced search', () => {
     const { found: filled, onFound } = collect()
     const fill = createCoverFill({
       fetch: openLibrary({}),
-      search: { searchCovers: async (query: string) => (searched++, { results: [found(Number(query.match(/\d+/)![0]))], pending: false, failed: false }) as never },
+      search: { searchCovers: async (query: string) => (searched++, { results: [found(Number(query.match(/\d+/)?.[0]))], pending: false, failed: false }) as never },
       probe: goodProbe,
       onFound,
       batchWaitMs: 0,
@@ -467,7 +469,7 @@ describe('the work\'s other editions at Open Library', () => {
     fill.holdSearch(false)
     await fill.settled(1000)
     expect(filled[w.key]).toMatchObject({ source: 'work', kind: 'sameWork', coverUrl: OL(77) })
-    const asked = new URL(seen.find((url) => url.includes('/search.json'))!)
+    const asked = new URL(must(seen.find((url) => url.includes('/search.json'))))
     expect(asked.searchParams.get('title')).toBe('Der Roman 1')
     expect(asked.searchParams.get('author')).toBe('Anna Autorin')
     expect(fill.calls().work).toBe(1)
@@ -578,9 +580,9 @@ describe('merging a found cover', () => {
     const lent = { coverUrl: OL(1), coverThumbhash: 'a', coverColors: null }
     const ebook = { coverUrl: APPLE(1), coverThumbhash: 'b', coverColors: null }
     const edition: Edition = { book: snapshot({ isbn13: '9783453441088' }), via: null, unsure: false }
-    const first = mergeCover(edition, { ...lent, kind: 'sameWork' })!
+    const first = must(mergeCover(edition, { ...lent, kind: 'sameWork' }))
     expect(first).toMatchObject({ filled: true, coverKind: 'sameWork' })
-    const better = mergeCover(first, { ...ebook, kind: 'ebook' })!
+    const better = must(mergeCover(first, { ...ebook, kind: 'ebook' }))
     expect(better.coverFrom?.coverUrl).toBe(APPLE(1))
     expect(better.coverKind).toBe('ebook')
     expect(mergeCover(better, { ...lent, kind: 'sameWork' })).toBeNull()
@@ -593,7 +595,7 @@ describe('merging a found cover', () => {
   const edition = (over: Partial<Edition>): Edition => ({ book: snapshot(), via: 'isbn', unsure: false, ...over })
 
   it('puts the cover on the Book of an edition a source found', () => {
-    const merged = mergeCover(edition({}), found)!
+    const merged = must(mergeCover(edition({}), found))
     expect(merged.filled).toBe(true)
     expect(merged.book.coverUrl).toBe(OL(5))
     expect(merged.book.coverThumbhash).toBe('abc')
@@ -602,7 +604,7 @@ describe('merging a found cover', () => {
 
   it('lends it as coverFrom when only the file knows the edition, which keeps its own ISBN and no cover', () => {
     const own = snapshot({ source: 'import', isbn13: '9783453441088' })
-    const merged = mergeCover(edition({ book: own, via: null }), found)!
+    const merged = must(mergeCover(edition({ book: own, via: null }), found))
     expect(merged.book.coverUrl).toBeNull()
     expect(merged.book.isbn13).toBe('9783453441088')
     expect(merged.coverFrom?.coverUrl).toBe(OL(5))
@@ -610,7 +612,7 @@ describe('merging a found cover', () => {
 
   it('puts the cover on a Manual book itself: nothing else is hers to lend it', () => {
     const edition: Edition = { book: snapshot({ source: 'manual', isbn13: null }), via: null, unsure: false }
-    const next = mergeCover(edition, { coverUrl: APPLE(1), coverThumbhash: 'b', coverColors: null })!
+    const next = must(mergeCover(edition, { coverUrl: APPLE(1), coverThumbhash: 'b', coverColors: null }))
     expect(next.book.coverUrl).toBe(APPLE(1))
     expect(next.coverFrom).toBeUndefined()
   })

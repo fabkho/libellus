@@ -50,9 +50,10 @@ function dates(read: ReadingSession): string {
 
 /** How long the read ran, both ends counted: "day 13" while it is open (as the status line says), "13 days" once closed. Unknown when a day is missing. */
 function days(read: ReadingSession): string {
-  if (!read.startedOn || (read.outcome && !read.endedOn)) return ''
+  if (!read.startedOn) return ''
   if (!read.outcome) return t('history.day', { day: dayOfRead(read.startedOn) })
-  const count = daysSpanned(read.startedOn, read.endedOn!)
+  if (!read.endedOn) return ''
+  const count = daysSpanned(read.startedOn, read.endedOn)
   return t('history.days', { count }, count)
 }
 

@@ -115,8 +115,8 @@ describe('the menu of the split send button', () => {
     expect(view(true, 'private').map(([value, disabled]) => [value, disabled])).toEqual([['private', false], ['friends', true], ['public', true]])
     expect(view(true, 'public').every(([, disabled]) => !disabled)).toBe(true)
     const held = noteSendOptions(true, 'friends', words)
-    expect(held.find((o) => o.value === 'public')!.hint).toBe(words.heldBack)
-    expect(held.find((o) => o.value === 'friends')!.hint).toBe('Your friends')
+    expect(held.find((o) => o.value === 'public')?.hint).toBe(words.heldBack)
+    expect(held.find((o) => o.value === 'friends')?.hint).toBe('Your friends')
   })
 })
 

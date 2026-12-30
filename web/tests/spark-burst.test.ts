@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { progressAt } from '#layers/ui/app/utils/motion'
 import { sparkOpacity, sparkProgress, sparkRays } from '~/utils/sparkBurst'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /** The `standard` easing token (design/tokens.json), the curve the spark runs on. */
 const STANDARD = 'cubic-bezier(0.2, 0, 0, 1)'
 
@@ -59,9 +64,9 @@ describe('spark burst', () => {
     expect(rays).toHaveLength(4)
     const angles = rays.map((ray) => Math.atan2(ray.sin, ray.cos))
     const expected = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]
-    angles.forEach((angle, index) => expect(angle).toBeCloseTo(expected[index]!, 12))
+    angles.forEach((angle, index) => expect(angle).toBeCloseTo(defined(expected[index]), 12))
     for (let index = 1; index < angles.length; index++) {
-      expect(angles[index]! - angles[index - 1]!).toBeCloseTo((Math.PI * 2) / 4, 12)
+      expect(defined(angles[index]) - defined(angles[index - 1])).toBeCloseTo((Math.PI * 2) / 4, 12)
     }
     expect(rays.map((ray) => ray.cos)).toEqual([0, 1, 0, -1].map((value) => expect.closeTo(value, 12)))
   })

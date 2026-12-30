@@ -22,7 +22,7 @@ const books = useBookStore()
 const headingId = useId()
 // The row's title: yours, hers by name, or neutral on a member's page that has no name to give.
 const rowTitle = computed(() => (!props.foreign ? t('profile.year.favourites') : props.name ? t('profile.year.favouritesOf', { name: props.name }) : t('profile.year.favouritesNeutral')))
-const read = computed(() => (props.reads?.length === 1 ? props.reads[0]! : null))
+const read = computed(() => (props.reads?.length === 1 ? props.reads[0] ?? null : null))
 const row = computed(() => (props.reads && props.reads.length > 1 ? props.reads.map((r) => ({ book: r.book })) : null))
 const to = (book: { id: string }) => {
   const found = props.reads?.find((r) => r.book.id === book.id)

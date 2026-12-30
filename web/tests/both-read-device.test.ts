@@ -63,28 +63,33 @@ describe('the device copy of You both read', () => {
   it('writes the whitelisted keys only: nothing else of an answer reaches the device', () => {
     const storage = memory()
     saveBothRead(storage, 'ada', 'ida', [read(1, { review: 'a secret review', email: 'ida@example.com', pages: 300 })], NOW)
-    const raw = storage.getItem(DEVICE_BOTH_READ_KEY)!
+    const raw = storage.getItem(DEVICE_BOTH_READ_KEY)
+    if (!raw) throw new Error('nothing saved')
     expect(raw).not.toMatch(/secret|example\.com|pages|review|email/)
-    const [item] = readBothRead(storage, 'ada', 'ida', NOW)!
-    expect(Object.keys(item!).sort()).toEqual(['book', 'hers', 'mine'])
-    expect(Object.keys(item!.book).sort()).toEqual(['authors', 'coverColors', 'coverKey', 'coverThumbhash', 'coverUrl', 'coverWidths', 'id', 'manual', 'title', 'unverified', 'year'])
-    expect(Object.keys(item!.mine).sort()).toEqual(['endedOn', 'rating'])
+    const stored = readBothRead(storage, 'ada', 'ida', NOW)
+    const [item] = stored ?? []
+    if (!item) throw new Error('Fixture failed: no stored item')
+    expect(Object.keys(item).sort()).toEqual(['book', 'hers', 'mine'])
+    expect(Object.keys(item.book).sort()).toEqual(['authors', 'coverColors', 'coverKey', 'coverThumbhash', 'coverUrl', 'coverWidths', 'id', 'manual', 'title', 'unverified', 'year'])
+    expect(Object.keys(item.mine).sort()).toEqual(['endedOn', 'rating'])
   })
 
   it('keeps the key and widths of the stored copy, checked: junk is as good as none, and an older copy without them reads as none', () => {
     const storage = memory()
     saveBothRead(storage, 'ada', 'ida', [read(1), read(2, { coverKey: 'not-a-key' }), read(3, { coverWidths: ['wide', 5, 99999] }), read(4, { coverKey: null, coverWidths: null })], NOW)
-    const items = readBothRead(storage, 'ada', 'ida', NOW)!
-    expect(items[0]!.book).toMatchObject({ coverKey: KEY, coverWidths: [120, 240, 360, 600] })
-    expect(items[1]!.book).toMatchObject({ coverKey: null, coverWidths: null })
-    expect(items[2]!.book, 'a key with no usable width is no copy').toMatchObject({ coverKey: null, coverWidths: null })
-    expect(items[3]!.book).toMatchObject({ coverKey: null, coverWidths: null })
+    const items = readBothRead(storage, 'ada', 'ida', NOW)
+    if (!items) throw new Error('Fixture failed: no saved books')
+    expect(items[0]?.book).toMatchObject({ coverKey: KEY, coverWidths: [120, 240, 360, 600] })
+    expect(items[1]?.book).toMatchObject({ coverKey: null, coverWidths: null })
+    expect(items[2]?.book, 'a key with no usable width is no copy').toMatchObject({ coverKey: null, coverWidths: null })
+    expect(items[3]?.book).toMatchObject({ coverKey: null, coverWidths: null })
     // A v1 copy written before the fields existed is still this shape: its Books read without a copy (the fallback chain).
     const old = read(5) as unknown as { book: Record<string, unknown> }
     delete old.book.coverKey
     delete old.book.coverWidths
     storage.setItem(DEVICE_BOTH_READ_KEY, JSON.stringify({ version: DEVICE_BOTH_READ_VERSION, data: { memberId: 'ada', friends: { ida: { savedAt: NOW.toISOString(), items: [old] } } } }))
-    expect(readBothRead(storage, 'ada', 'ida', NOW)![0]!.book).toMatchObject({ id: 'b5', coverKey: null, coverWidths: null })
+    const restored = readBothRead(storage, 'ada', 'ida', NOW)?.[0]
+    expect(restored?.book).toMatchObject({ id: 'b5', coverKey: null, coverWidths: null })
   })
 
   it('is ignored when old, of another version, torn or foreign', () => {
@@ -107,9 +112,9 @@ describe('the device copy of You both read', () => {
     expect(readBothRead(storage, 'ada', 'f1', NOW)).toBeNull()
     expect(readBothRead(storage, 'ada', `f${BOTH_READ_FRIENDS + 1}`, NOW)).not.toBeNull()
     saveBothRead(storage, 'ada', 'big', Array.from({ length: BOTH_READ_BOOKS + 50 }, (_, i) => read(i)), new Date(NOW.getTime() + 60_000))
-    const big = readBothRead(storage, 'ada', 'big', NOW)!
+    const big = readBothRead(storage, 'ada', 'big', NOW)
     expect(big).toHaveLength(BOTH_READ_BOOKS)
-    expect(big[0]!.book.id).toBe('b0')
+    expect(big?.[0]?.book.id).toBe('b0')
   })
 
   it('goes when asked (her section went off), and an empty answer keeps nothing', () => {

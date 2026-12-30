@@ -2,6 +2,8 @@ import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { openProfile, signedInAsOwner } from './support'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Regal comes in two chunks (regal.config.ts): `regal-reel` (the reel, three.js, TresJS) and `regal` (what only the
  * owner's Stack, Row and Bookcase use), the first fetched by a friend's page alone. Your shelf is the second's one
@@ -19,7 +21,7 @@ test("the owner's shelf (the row on her Profile and the Stack) still loads with 
   const chunks = new Set<string>()
   page.on('request', (request) => {
     const match = request.url().match(/\/_nuxt\/(regal(?:-[a-z]+)?)\.[^/]+\.js$/)
-    if (match) chunks.add(match[1]!)
+    if (match) chunks.add(must(match[1]))
   })
   await recordedShelf(page)
   await signedInAsOwner(page)

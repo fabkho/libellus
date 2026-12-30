@@ -108,7 +108,7 @@ describe('Book entry activation through the N1 controller', () => {
     controller.afterLeave()
     expect(controller.request.value).toBeNull()
     expect(restored).toHaveLength(1)
-    expect(restored[0]!.trigger).toBe(link)
+    expect(need(restored[0]).trigger).toBe(link)
     link.remove()
   })
 
@@ -355,3 +355,8 @@ describe('N2 core entry points source contracts', () => {
     }
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

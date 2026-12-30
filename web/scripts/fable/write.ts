@@ -270,7 +270,7 @@ export async function writeImport(
 
     // Gone from the plan first, so a corrected read never meets its old self.
     for (const row of existing) {
-      if (wanted.has(row.import_key!)) continue
+      if (row.import_key !== null && wanted.has(row.import_key)) continue
       result.sessions.deleted++
       if (!dryRun) check(await client.from('reading_sessions').delete().eq('id', row.id), 'Deleting a stale session')
     }
@@ -322,8 +322,8 @@ export async function writeImport(
     'Reading the imported entries',
   ) as EntryRow[]
   for (const row of imported) {
-    if (planned.has(row.import_key!)) continue
-    result.entries.stale.push(row.import_key!)
+    if (row.import_key !== null && planned.has(row.import_key)) continue
+    if (row.import_key !== null) result.entries.stale.push(row.import_key)
     if (options.prune) {
       result.entries.pruned++
       if (!dryRun) check(await client.from('library_entries').delete().eq('id', row.id), 'Pruning a stale entry')

@@ -5,6 +5,11 @@ import { buddyOf, follows, joinRead, startRead } from '../tests/support/buddy'
 import { sql } from '../tests/support/stack'
 import { goto, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * A page reference inside a buddy read's message, drawn as the same chip a note has (utils/pageRefs.ts;
  * components/notes/PageRef.vue; docs/plans/page-refs.md, slice 2): Ida writes `S. 120: the sentence that struck me` in a
@@ -89,10 +94,10 @@ async function pair(page: Page, browser: import('@playwright/test').Browser) {
   await Promise.all([ida, benMember].map((member, i) => sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [member.id, i ? 'Ben' : 'Ida'])))
   await follows(ida, benMember)
   const made = await startRead(ida, { title: 'Page Refs', parts: 2, link: true })
-  await joinRead(benMember, made.linkToken!)
+  await joinRead(benMember, defined(made.linkToken))
   for (const member of [ida, benMember]) expect((await buddyOf(member).setHand(made.id, 1)).error).toBeNull()
-  const [first] = (await buddyOf(ida).read(made.id)).data!.chapters
-  return { context, ben, idaMember: ida, benMember, made, section: first!.id, thread: `/together/${made.id}/${first!.id}` }
+  const [first] = defined((await buddyOf(ida).read(made.id)).data).chapters
+  return { context, ben, idaMember: ida, benMember, made, section: defined(first).id, thread: `/together/${made.id}/${defined(first).id}` }
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -160,7 +165,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(answerChip).toHaveText(ANSWER.chip)
         await expect(answerChip).toHaveAttribute('aria-label', ANSWER.label)
         // The body's own span, beside the quote: its words, and nothing the quote added.
-        expect(await answerChip.evaluate((element) => element.parentElement!.textContent)).toBe(ANSWER.body)
+        expect(await answerChip.evaluate((element) => defined(element.parentElement).textContent)).toBe(ANSWER.body)
 
         // And Ida sees the same thing live: the quote drawn correctly over a message that holds a reference.
         const there = bubble(page, ANSWER.body)

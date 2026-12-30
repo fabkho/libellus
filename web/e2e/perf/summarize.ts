@@ -17,7 +17,8 @@ const runs = files.map((name) => (JSON.parse(readFileSync(join(dir, name), 'utf8
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = sorted.length >> 1
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+  if (sorted.length % 2) return sorted[middle] ?? 0
+  return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
 }
 /** Per window of ten rounds: the median, or for what is mostly 0 (dropped frames, long frames) the sum. */
 const measures: [string, (r: Round) => number, 'median' | 'sum'?][] = [

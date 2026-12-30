@@ -54,7 +54,7 @@ async function reading(title: string, startedOn: string, pageCount: number | nul
   const library = createLibrary(member.client)
   const added = await library.addToLibrary(book(title, pageCount), { status: 'reading', startedOn })
   const entry = added.data as LibraryEntry
-  return { member, library, entry, session: entry.latestSession!.id }
+  return { member, library, entry, session: must(entry.latestSession).id }
 }
 
 describe('progress by day, through the repository', () => {
@@ -67,30 +67,30 @@ describe('progress by day, through the repository', () => {
 
     const { data, error } = await library.progressDays([session])
     expect(error).toBeNull()
-    expect(data![session]).toEqual([{ day: today, start: null, end: { page: 55 } }])
+    expect(must(data)[session]).toEqual([{ day: today, start: null, end: { page: 55 } }])
   })
 
   it('has no day where the day ends where it began: an Undo takes it back', async () => {
     const { library, entry, session } = await reading('Undo', today)
     await library.updateProgress(entry.id, { page: 40 }, undefined, today)
     await library.updateProgress(entry.id, { page: 0 }, undefined, today)
-    expect((await library.progressDays([session])).data![session]).toEqual([])
+    expect(must((await library.progressDays([session])).data)[session]).toEqual([])
   })
 
   it('takes a read\'s first value, set long after it began, as where it already was', async () => {
     const { library, entry, session } = await reading('Begun before', addDays(today, -9))
     await library.updateProgress(entry.id, { page: 200 }, undefined, today)
-    expect((await library.progressDays([session])).data![session]).toEqual([])
+    expect(must((await library.progressDays([session])).data)[session]).toEqual([])
     await library.updateProgress(entry.id, { page: 224 }, undefined, today)
-    expect((await library.progressDays([session])).data![session]).toEqual([{ day: today, start: { page: 200 }, end: { page: 224 } }])
+    expect(must((await library.progressDays([session])).data)[session]).toEqual([{ day: today, start: { page: 200 }, end: { page: 224 } }])
   })
 
   it('refuses a day no time zone has now, and changes nothing', async () => {
     const { library, entry } = await reading('Far day', today)
     const { error } = await library.updateProgress(entry.id, { page: 10 }, undefined, addDays(today, 3))
     expect(error).toBe('date_invalid')
-    const listed = (await library.entries('reading')).data!.find((e) => e.id === entry.id)
-    expect(listed!.latestSession!.progressPage).toBeNull()
+    const listed = must((await library.entries('reading')).data).find((e) => e.id === entry.id)
+    expect(must(must(listed).latestSession).progressPage).toBeNull()
   })
 
   it('answers only for the member\'s own reads', async () => {
@@ -197,3 +197,8 @@ describe('what the book page shows of a read (issue #79)', () => {
     expect(progressShownOf({ page: 0 }, null)).toBe('none')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

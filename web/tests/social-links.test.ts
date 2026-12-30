@@ -55,9 +55,9 @@ describe('the address of a stored link', () => {
       ['reado', 'karla'],
     ]
     for (const [platform, handle] of samples) {
-      const url = new URL(socialLinkUrl(platform, handle)!)
+      const url = new URL(must(socialLinkUrl(platform, handle)))
       expect(url.protocol).toBe('https:')
-      expect(SOCIAL_PLATFORMS.find((p) => p.id === platform)!.hosts).toContain(url.hostname)
+      expect(must(SOCIAL_PLATFORMS.find((p) => p.id === platform)).hosts).toContain(url.hostname)
       expect(url.search + url.hash + url.username + url.password + url.port).toBe('')
     }
   })
@@ -312,7 +312,7 @@ describe('the repository, against the stack', () => {
     const ada = await signUpMember()
     const links = repo(ada)
     expect(await links.save({ instagram: 'javascript:alert(1)' }, 'followers')).toEqual({ data: null, error: 'link_invalid', platform: 'instagram' })
-    expect((await links.mine()).data!.links).toEqual([])
+    expect(must((await links.mine()).data).links).toEqual([])
   })
 
   it("maps the database's refusal of a handle the client let through, with its platform", async () => {
@@ -351,6 +351,11 @@ describe('the repository, against the stack', () => {
     expect(await links.mine()).toEqual({ data: null, error: 'offline' })
     expect(await links.save({ goodreads: '42' }, 'followers')).toEqual({ data: null, error: 'offline' })
     expect(await links.of(ada.id)).toEqual({ data: null, error: 'offline' })
-    expect((await repo(ada).mine()).data!.links).toEqual([])
+    expect(must((await repo(ada).mine()).data).links).toEqual([])
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

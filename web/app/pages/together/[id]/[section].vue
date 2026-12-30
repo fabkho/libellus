@@ -78,6 +78,8 @@ const missing = computed(() => (!read.value && (error.value === 'not_found' || s
 // ------------------------------------------------------------------ the thread screen
 
 const EMOJIS = BUDDY_EMOJI
+const likeEmoji = EMOJIS[0]
+if (!likeEmoji) throw new Error('BUDDY_EMOJI is empty')
 const quoteWords = computed(() => ({ deleted: t('uiText.chat.reply.deleted'), someone: t('member.someone'), you: t('uiText.chat.reply.you'), voice: t('uiText.chat.reply.voice') }))
 const voicePlayer = useVoicePlayer()
 
@@ -108,7 +110,7 @@ const screen = useThreadScreen(
   }),
   {
     emojis: EMOJIS,
-    likeEmoji: EMOJIS[0]!,
+    likeEmoji,
     canLike: () => !archived.value,
     canWrite: () => !archived.value,
     quoteWords: () => quoteWords.value,

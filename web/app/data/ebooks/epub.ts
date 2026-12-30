@@ -59,9 +59,9 @@ function attributes(source: string): Record<string, string> {
   const attrs: Record<string, string> = {}
   for (const match of source.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
     const value = decodeEntities(match[2] ?? match[3] ?? '')
-    attrs[match[1]!] = value
+    attrs[match[1] ?? ''] = value
     // Also by local name ("opf:scheme" → "scheme"), unless the plain one is there too.
-    const local = match[1]!.split(':').pop()!
+    const local = (match[1] ?? '').split(':').pop() ?? ''
     if (!(local in attrs)) attrs[local] = value
   }
   return attrs
@@ -77,7 +77,7 @@ function elements(xml: string, localName: string): Element[] {
   const name = localName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const pattern = new RegExp(`<((?:[\\w.-]+:)?${name})(?=[\\s/>])([^>]*?)(?:/>|>([\\s\\S]*?)</\\1\\s*>)`, 'g')
   return [...xml.matchAll(pattern)].map((match) => ({
-    name: match[1]!,
+    name: match[1] ?? '',
     attrs: attributes(match[2] ?? ''),
     text: decodeEntities((match[3] ?? '').replace(/<[^>]*>/g, ''))
       .normalize('NFC')
@@ -173,7 +173,7 @@ export function readPackage(opf: string, opfPath: string): EpubMetadata {
 
 /** A zip path from the OPF's folder and an href relative to it (`../Images/c.jpg`, `%20`). */
 export function resolvePath(base: string, href: string): string {
-  let path = href.split('#')[0]!
+  let path = href.split('#')[0] ?? ''
   try {
     path = decodeURIComponent(path)
   } catch {
@@ -250,7 +250,9 @@ export function readEpub(bytes: Uint8Array, { cover = true }: { cover?: boolean 
   }
   const opfPath = packagePath(files)
   if (!opfPath) throw new EpubError('no_package')
-  const metadata = readPackage(decodeXml(files[opfPath]!), opfPath)
+  const opf = files[opfPath]
+  if (!opf) throw new EpubError('no_package')
+  const metadata = readPackage(decodeXml(opf), opfPath)
   let image: Uint8Array | null = null
   if (cover && metadata.coverPath) {
     try {

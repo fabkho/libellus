@@ -19,11 +19,11 @@ const arg = (name: string, fallback: string) => {
   return at < 0 ? fallback : (process.argv[at + 1] ?? fallback)
 }
 const has = (name: string) => process.argv.includes(`--${name}`)
-const profile = PROFILES[arg('profile', 'slow4g-4x')]!
+const profile = need(PROFILES[arg('profile', 'slow4g-4x')])
 const runs = Number(arg('runs', '5'))
 const settle = Number(arg('settle', '9000'))
 const path = has('path') ? arg('path', '/') : '/'
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+const median = (xs: number[]) => need([...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)])
 const kb = (n: number) => (n / 1024).toFixed(1)
 
 const browser = await launch(profile)
@@ -47,10 +47,15 @@ for (let i = 0; i < runs; i++) {
   const all = app()
   rows.push({ shown: sumShown, settled: all.reduce((a, e) => a + e.transfer, 0), files: all.length, filesShown, ms, final: new URL(page.url()).pathname })
   last = all.map((e) => `${kb(e.transfer).padStart(6)} ${new URL(e.url).pathname}`)
-  const r = rows.at(-1)!
+  const r = need(rows.at(-1))
   console.log(`run ${i + 1}: shown ${kb(r.shown)} KB in ${r.filesShown} files (${r.ms} ms) · after ${settle / 1000}s ${kb(r.settled)} KB in ${r.files} files · at ${r.final}`)
   await context.close()
 }
 await browser.close()
 console.log(`${profile.name} ${path}: median shown ${kb(median(rows.map((r) => r.shown)))} KB · median after settle ${kb(median(rows.map((r) => r.settled)))} KB · files ${median(rows.map((r) => r.files))} · tap-free time to form ${median(rows.map((r) => r.ms))} ms`)
 if (has('files')) console.log(last.join('\n'))
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

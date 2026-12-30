@@ -43,6 +43,12 @@ const pagesLine = computed(() => {
   if (pages.missing) return t('profile.figures.pagesMissing', { count: count(pages.missing) })
   return pages.perBook !== null ? t('profile.figures.pagesPerBook', { count: count(pages.perBook) }) : ''
 })
+const pagesValue = computed(() => {
+  const f = props.figures
+  if (!f) return null
+  const value = pagesFigure(f).value
+  return value === null ? '–' : large(value)
+})
 const averageLine = computed(() => {
   const f = props.figures
   if (!f) return ''
@@ -54,7 +60,7 @@ const cells = computed(() => {
   const f = props.figures
   return [
     { key: 'books', label: t('profile.figures.books'), value: f && count(f.books), line: booksLine.value, lineTestid: 'profile.booksLine', edge: 'border-r-(length:--stroke-hairline) border-b-(length:--stroke-hairline) pr-md' },
-    { key: 'pages', label: t('profile.figures.pages'), value: f && (pagesFigure(f).value === null ? '–' : large(pagesFigure(f).value!)), line: pagesLine.value, edge: 'border-b-(length:--stroke-hairline) pl-md' },
+    { key: 'pages', label: t('profile.figures.pages'), value: pagesValue.value, line: pagesLine.value, edge: 'border-b-(length:--stroke-hairline) pl-md' },
     { key: 'average', label: t('profile.figures.average'), value: f && stars(f.average), line: averageLine.value, edge: 'border-r-(length:--stroke-hairline) pr-md' },
     {
       key: 'daysABook',

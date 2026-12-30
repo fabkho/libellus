@@ -30,7 +30,7 @@ function record(fields: Partial<ReadingTrackerBook>): ReadingTrackerBook {
 }
 
 const entry = (fields: Partial<ReadingTrackerBook>, lang?: 'de' | 'en'): ImportEntry =>
-  mapFableLibrary([record(fields)], lang ? { books: { 'rec-1': { lang } } } : {}).entries[0]!
+  must(mapFableLibrary([record(fields)], lang ? { books: { 'rec-1': { lang } } } : {}).entries[0])
 
 /** A cover-like image: two colours, so it is no blank stand-in. */
 function picture(width: number, height: number): ProbedImage {
@@ -73,8 +73,8 @@ describe('lookupEdition', () => {
 
     expect(found.apple).toEqual({ id: '1504159680', via: 'isbn', isbn13: '9780000000026', description: 'A blurb.' })
     expect(found.cover).toMatchObject({ url: ARTWORK_LARGE, source: 'apple', width: 600, height: 900 })
-    expect(found.cover!.thumbhash).toMatch(/^[A-Za-z0-9+/]+=*$/)
-    expect(found.cover!.colors).toEqual({ dominant: expect.stringMatching(/^#[0-9a-f]{6}$/), secondary: expect.stringMatching(/^#[0-9a-f]{6}$/) })
+    expect(must(found.cover).thumbhash).toMatch(/^[A-Za-z0-9+/]+=*$/)
+    expect(must(found.cover).colors).toEqual({ dominant: expect.stringMatching(/^#[0-9a-f]{6}$/), secondary: expect.stringMatching(/^#[0-9a-f]{6}$/) })
     // Apple knows the edition: nobody else is asked, and Fable's cover never is.
     expect(asked.some((url) => url.includes('openlibrary') || url.includes('fable'))).toBe(false)
 
@@ -83,8 +83,8 @@ describe('lookupEdition', () => {
       appleId: '1504159680',
       isbn13: '9780000000026',
       coverUrl: ARTWORK_LARGE,
-      coverThumbhash: found.cover!.thumbhash,
-      coverColors: found.cover!.colors,
+      coverThumbhash: must(found.cover).thumbhash,
+      coverColors: must(found.cover).colors,
       description: 'A blurb.',
     })
   })
@@ -139,7 +139,7 @@ describe('lookupEdition', () => {
 
   it("tries the owner's pinned cover first and takes it at any size", async () => {
     const { deps } = sources({}, { 'https://example.com/pinned.jpg': picture(300, 450) })
-    const book = mapFableLibrary([record({ isbn13: '9780000000026' })], { books: { 'rec-1': { coverUrl: 'https://example.com/pinned.jpg' } } }).entries[0]!
+    const book = must(mapFableLibrary([record({ isbn13: '9780000000026' })], { books: { 'rec-1': { coverUrl: 'https://example.com/pinned.jpg' } } }).entries[0])
     expect((await lookupEdition(book, deps)).cover).toMatchObject({ source: 'pinned', url: 'https://example.com/pinned.jpg' })
   })
 
@@ -208,3 +208,8 @@ describe('titleScore', () => {
     expect(titleScore('The Copper Field', 'The Glass Orchard')).toBe(0)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

@@ -148,7 +148,10 @@ function chunkGroup(chunk: BundleChunk): ComicAssetGroupId | null {
     const group = comicGroupForModule(id)
     if (group) groups.add(group)
   }
-  if (groups.size === 1) return [...groups][0]!
+  if (groups.size === 1) {
+    const [only] = groups
+    if (only) return only
+  }
   if (groups.size > 1) return groups.has('pdf') ? 'pdf' : 'shared'
   return null
 }
@@ -453,7 +456,7 @@ export const comicAssetsModule = defineNuxtModule({
         }
         const notice = /(?:^|\/)(?:LICEN[CS]E|NOTICE)(?:_[^/]+)?$/i
         server.middlewares.use((req, res, next) => {
-          const path = (req.url ?? '').split('?', 1)[0]!
+          const path = (req.url ?? '').split('?', 1)[0] ?? ''
           const body = helpers.sources.get(path)
           if (!body) return next()
           const ext = /\.[a-z0-9]+$/i.exec(path)?.[0]?.toLowerCase() ?? ''

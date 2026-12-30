@@ -110,7 +110,7 @@ export function buildEpub(spec: EpubSpec): Uint8Array {
     const chapters = chapterFiles(spec)
     spec.chapters.forEach((chapter, i) => {
       // `head` and `markup` go in as written (unescaped): a crafted page's own markup.
-      files[`${base}${chapters[i]!.href}`] = xhtml(
+      files[`${base}${need(chapters[i]).href}`] = xhtml(
         chapter.title,
         `<h2>${esc(chapter.title)}</h2>${chapter.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}${chapter.markup ?? ''}`,
         chapter.markup ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : '',
@@ -120,7 +120,7 @@ export function buildEpub(spec: EpubSpec): Uint8Array {
     if (spec.version === 3)
       files[`${base}nav.xhtml`] = xhtml(
         spec.title,
-        `<nav epub:type="toc"><ol>${spec.chapters.map((chapter, i) => `<li><a href="${chapters[i]!.href}">${esc(chapter.title)}</a></li>`).join('')}</ol></nav>`,
+        `<nav epub:type="toc"><ol>${spec.chapters.map((chapter, i) => `<li><a href="${need(chapters[i]).href}">${esc(chapter.title)}</a></li>`).join('')}</ol></nav>`,
         ' xmlns:epub="http://www.idpf.org/2007/ops"',
       )
   } else files[`${base}text/chapter-1.xhtml`] = xhtml(spec.title, `<p>${esc(spec.body ?? spec.title)}</p>`)
@@ -194,4 +194,9 @@ export const prideAndPrejudiceWithIsbn = (isbn13: string): EpubSpec => ({
 export function withCheckDigit(first12: string): string {
   const sum = [...first12].reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0)
   return `${first12}${(10 - (sum % 10)) % 10}`
+}
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
 }

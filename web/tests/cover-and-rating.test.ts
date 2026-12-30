@@ -3,6 +3,8 @@ import { rgbaToThumbHash } from 'thumbhash'
 import { CLOTH_COUNT, NEUTRAL_GLOW, clothOf, formatAuthors, glowOf, thumbhashDataUrl } from '#layers/ui/app/utils/cloth'
 import { ratingText, starFills } from '@/utils/rating'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 describe('a rating', () => {
   it.each([
     [1, '0.25'],
@@ -40,8 +42,8 @@ describe('a cover', () => {
     // A white cover with an indigo figure glows indigo, not grey.
     const glow = glowOf({ dominant: '#f4f4f2', secondary: '#2b2f8f' })
     const [r, g, b] = glow.a.split(' ').map(Number)
-    expect(b).toBeGreaterThan(r!)
-    expect(b).toBeGreaterThan(g!)
+    expect(b).toBeGreaterThan(must(r))
+    expect(b).toBeGreaterThan(must(g))
     expect(glowOf(null)).toEqual(NEUTRAL_GLOW)
   })
 

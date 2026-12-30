@@ -172,7 +172,9 @@ export const useAvatarStore = defineStore('avatar', () => {
         return false
       }
       if (member !== session.member?.id) return false
-      const photo = { path: result.data.path!, large: files.large, small: files.small }
+      const path = result.data?.path
+      if (!path) return false
+      const photo = { path, large: files.large, small: files.small }
       await show(photo)
       loadedFor = member
       await keep(member, photo)

@@ -6,6 +6,8 @@ import { isOwnCoverKey, isOwnCoverWidth, ownCopy, ownCoverObject, ownCoverUrl, o
 import { bookFromRow, type BookRow } from '@/data/library'
 import { publicBookFromRow } from '@/data/readingPage'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The one decision of a cover's image (utils/coverRef.ts): our stored copy at the width that is sharp, else `/cover`,
  * else the source; never another artwork on the way (docs/plans/owned-covers.md §1, §9 PR 4). Pure: no network, no stack.
@@ -168,7 +170,7 @@ describe('the chain never changes the artwork', () => {
       const rest = image.fallbacks
       // The fallbacks are today's chain: `/cover` first (a host it serves), then the source's own addresses.
       expect(rest).toEqual(coverChain(coverSrc(book.coverUrl, size, true), size))
-      for (const url of rest) expect(artworkOf(url), `${size}: ${url}`).toBe(artworkOf(book.coverUrl!))
+      for (const url of rest) expect(artworkOf(url), `${size}: ${url}`).toBe(artworkOf(must(book.coverUrl)))
       expect(rest.at(-1)).not.toContain('/c/')
       expect(rest).not.toContain(image.src)
     }

@@ -37,7 +37,8 @@ export function parseColor(input: string): Rgba | null {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(text)
   if (hex) {
     // A short form is one digit a channel, alpha included; doubling each digit is what makes it rgba.
-    const digits = hex[1]!.length <= 4 ? [...hex[1]!].map((d) => d + d).join('') : hex[1]!
+    const group = hex[1] ?? ''
+    const digits = group.length <= 4 ? [...group].map((d) => d + d).join('') : group
     const n = parseInt(digits, 16)
     return digits.length === 8
       ? { r: (n >>> 24) & 255, g: (n >>> 16) & 255, b: (n >>> 8) & 255, a: (n & 255) / 255 }
@@ -45,7 +46,7 @@ export function parseColor(input: string): Rgba | null {
   }
   const fn = /^rgba?\(\s*([^)]*?)\s*\)$/.exec(text)
   if (!fn) return null
-  const parts = fn[1]!.split(/\s*[,/]\s*|\s+/).filter(Boolean)
+  const parts = (fn[1] ?? '').split(/\s*[,/]\s*|\s+/).filter(Boolean)
   if (parts.length !== 3 && parts.length !== 4) return null
   const channel = (part: string) => (part.endsWith('%') ? (parseFloat(part) / 100) * 255 : parseFloat(part))
   const [r, g, b] = parts.slice(0, 3).map(channel) as [number, number, number]

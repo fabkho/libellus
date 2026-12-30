@@ -36,7 +36,7 @@ describe('statsSheetReads', () => {
     read('March again', '2025-03-20', { rating: 16 }),
     read('June', '2025-06-01', { pages: null }),
   ]
-  const days: ReadingDay[] = [{ day: '2025-03-02', read: true, pages: 10, reads: [reads[1]!] }]
+  const days: ReadingDay[] = [{ day: '2025-03-02', read: true, pages: 10, reads: reads.slice(1, 2) }]
 
   it('is empty for no sheet', () => {
     expect(statsSheetReads(null, reads, days)).toEqual([])

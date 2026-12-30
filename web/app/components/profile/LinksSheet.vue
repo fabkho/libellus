@@ -54,7 +54,8 @@ function move(index: number, by: -1 | 1) {
   if (to < 0 || to >= drafts.value.length) return
   const list = [...drafts.value]
   const [draft] = list.splice(index, 1)
-  list.splice(to, 0, draft!)
+  if (!draft) return
+  list.splice(to, 0, draft)
   drafts.value = list
 }
 

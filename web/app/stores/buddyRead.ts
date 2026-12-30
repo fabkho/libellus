@@ -372,10 +372,11 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     if (!/[^\s\u00a0\u200b\p{Cc}]/u.test(body) || body.length > 2000) return { ok: false, error: 'message_body_invalid' }
     const since = epoch
     await ensureQueue()
-    if (stale(since) || !queue) return { ok: false, error: 'not_signed_in' }
+    const sendQueue = queue
+    if (stale(since) || !sendQueue) return { ok: false, error: 'not_signed_in' }
     const job: SendJob = { conversationId: readId, threadId: sectionId, clientId: newId(), kind: 'text', body, replyTo, spoiler: false, createdAt: new Date().toISOString() }
     mergeBubble(thread(readId, sectionId).messages, pendingBubble(job, member, nameOf(readId, member)))
-    queue!.enqueue(buddySendKey(job.clientId), job)
+    sendQueue.enqueue(buddySendKey(job.clientId), job)
     return { ok: true, clientId: job.clientId }
   }
 
@@ -578,7 +579,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   const create = (input: CreateBuddyRead) => act(null, (r) => r.create(input))
   const invite = (readId: string, members: string[]) => act(readId, (r) => r.invite(readId, members))
   const setLink = (readId: string, on: boolean, renew = false) => act(readId, (r) => r.link(readId, on, renew))
-  const target = (token: string) => (repo() ? repo()!.target(token) : Promise.resolve(unavailable<null>()))
+  const target = (token: string) => {
+    const r = repo()
+    return r ? r.target(token) : Promise.resolve(unavailable<null>())
+  }
   const join = async (token: string) => {
     const answer = await act(null, (r) => r.join(token))
     if (!answer.error) void loadMine()
@@ -603,9 +607,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       if (read) {
         read.me = answer.data
         read.readThrough = answer.data.readThrough
-        const self = read.members.find((m) => m.id === me.value)
+        const memberId = me.value
+        const self = read.members.find((m) => m.id === memberId)
         if (self) self.where = answer.data.where
-        read.marks = read.marks.filter((m) => m.memberId !== me.value).concat({ memberId: me.value!, readThrough: answer.data.readThrough })
+        if (memberId) read.marks = read.marks.filter((m) => m.memberId !== memberId).concat({ memberId, readThrough: answer.data.readThrough })
       }
     }
     return answer
@@ -646,13 +651,17 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       if (!threads.value[keyOf(readId, sectionId)]?.loaded && reads.value[readId]) void load(readId)
       return
     }
-    if (list[at]!.deletedAt) return
+    const message = list[at]
+    if (!message || message.deletedAt) return
     const read = reads.value[readId]
     if (read) bumpCounts(read, sectionId, { count: -1 })
-    list[at] = tombstoneOf(list[at]!, new Date().toISOString())
+    list[at] = tombstoneOf(message, new Date().toISOString())
   }
 
-  const report = async (messageId: string, reason: ReportReason, note: string | null = null) => (repo() ? repo()!.report(messageId, reason, note) : unavailable())
+  const report = async (messageId: string, reason: ReportReason, note: string | null = null) => {
+    const r = repo()
+    return r ? r.report(messageId, reason, note) : unavailable()
+  }
 
   // ------------------------------------------------------------------ the veil
 
@@ -759,8 +768,8 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   async function reacted(e: Extract<BuddyLiveEvent, { type: 'reaction' }>) {
     const r = repo()
     if (!r) return
-    for (const key of Object.keys(threads.value)) {
-      const bubble = threads.value[key]!.messages.find((m) => m.id === e.messageId)
+    for (const thread of Object.values(threads.value)) {
+      const bubble = thread.messages.find((m) => m.id === e.messageId)
       if (!bubble || bubble.conversationId !== e.readId) continue
       // Her own, already shown by her tap.
       if (e.memberId === me.value && (bubble.reactions.find((x) => x.mine)?.emoji ?? null) === e.emoji) return
@@ -782,7 +791,10 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   function readsInUse(): Set<string> {
     const used = new Set<string>()
     for (const hold of holds) if (hold.read) used.add(hold.read)
-    for (const [key, count] of Object.entries(viewing)) if (count > 0) used.add(key.split('#')[0]!)
+    for (const [key, count] of Object.entries(viewing)) if (count > 0) {
+      const readId = key.split('#')[0]
+      if (readId) used.add(readId)
+    }
     // A read the database refused her (`forgotten`) is not asked for again by the channel: each resync would be one more 404 for a screen that already says
     // "not available". The screen asks itself when she comes back to it (`load` clears it).
     for (const id of used) if (forgotten.value[id]) used.delete(id)
@@ -993,6 +1005,9 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     // live
     retain,
     reset,
-    countsOf: (readId: string, sectionId: string | null) => (reads.value[readId] ? countsOf(reads.value[readId]!, sectionId) : null),
+    countsOf: (readId: string, sectionId: string | null) => {
+      const read = reads.value[readId]
+      return read ? countsOf(read, sectionId) : null
+    },
   }
 })

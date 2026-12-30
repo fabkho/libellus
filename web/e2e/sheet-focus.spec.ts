@@ -53,7 +53,7 @@ test.describe('a rising sheet on Android, motion on', () => {
     const fieldAt = log.findIndex((entry) => entry.target === 'accountName.input')
     expect(panelAt, 'the panel had focus first').toBeGreaterThanOrEqual(0)
     expect(fieldAt, 'then the field').toBeGreaterThan(panelAt)
-    expect(log[fieldAt]!.moving, 'the field took focus after data-moving cleared').toBe(false)
+    expect(log[fieldAt]?.moving, 'the field took focus after data-moving cleared').toBe(false)
   })
 
   test('focus the member put inside the sheet during the rise is not taken away', async ({ page }) => {

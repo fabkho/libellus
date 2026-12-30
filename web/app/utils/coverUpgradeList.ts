@@ -28,12 +28,12 @@ type Stored = { members: Record<string, UpgradeList[]> }
 
 const isRow = (row: unknown): row is UpgradeRow => {
   const value = row as UpgradeRow | null
-  return Boolean(value) && typeof value!.bookId === 'string' && typeof value!.title === 'string' && Array.isArray(value!.authors)
+  return value != null && typeof value.bookId === 'string' && typeof value.title === 'string' && Array.isArray(value.authors)
 }
 
 const isList = (list: unknown): list is UpgradeList => {
   const value = list as UpgradeList | null
-  return Boolean(value) && typeof value!.id === 'string' && typeof value!.at === 'number' && Array.isArray(value!.rows) && value!.rows.every(isRow)
+  return value != null && typeof value.id === 'string' && typeof value.at === 'number' && Array.isArray(value.rows) && value.rows.every(isRow)
 }
 
 function readAll(storage: Pick<UpgradeStorage, 'getItem'>): Stored {

@@ -68,7 +68,9 @@ export function cleanTitle(title: string, authors: readonly string[] = []): stri
   }
   // "<author> - <title>", as a file name often is.
   const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(text)
-  if (dash && authors.some((author) => sameAuthor(dash[1]!.replace(/,/g, ' '), author))) text = dash[2]!
+  const name = dash?.[1]
+  const part = dash?.[2]
+  if (name && part && authors.some((author) => sameAuthor(name.replace(/,/g, ' '), author))) text = part
   return text || original
 }
 
@@ -121,14 +123,15 @@ export function sameAuthor(a: string, b: string): boolean {
   const x = words(a)
   const y = words(b)
   if (!x.length || !y.length) return false
-  if (x.at(-1) === y.at(-1) && x.at(-1)!.length > 1) return true
+  const last = x.at(-1)
+  if (last !== undefined && last === y.at(-1) && last.length > 1) return true
   return within(x, y) || within(y, x)
 }
 
 /** Whether the file names the Book's first author among its own. */
 export function authorFits(file: Named, book: Pick<Book, 'authors'>): boolean {
   const first = book.authors[0]
-  return Boolean(first) && fileAuthors(file).some((author) => sameAuthor(author, first!))
+  return first !== undefined && fileAuthors(file).some((author) => sameAuthor(author, first))
 }
 
 /** The ISBNs a Book is known by (its ISBN-13, its ISBN-10 as ISBN-13). */
@@ -140,14 +143,16 @@ export function isbnsOfBook(book: Pick<Book, 'isbn13' | 'isbn10'>): string[] {
 export function matchEbook(file: Pick<EpubMetadata, 'title' | 'authors' | 'isbns'>, entries: readonly LibraryEntry[]): EbookMatch {
   if (file.isbns.length) {
     const byIsbn = entries.filter((entry) => isbnsOfBook(entry.book).some((isbn) => file.isbns.includes(isbn)))
-    if (byIsbn.length === 1) return { kind: 'linked', entry: byIsbn[0]!, by: 'isbn' }
+    const linked = byIsbn[0]
+    if (byIsbn.length === 1 && linked) return { kind: 'linked', entry: linked, by: 'isbn' }
     if (byIsbn.length > 1) return { kind: 'ambiguous', candidates: byIsbn }
   }
   const title = fileTitle(file)
   if (!title) return { kind: 'none' }
   const titled = entries.filter((entry) => sameTitle(title, entry.book.title))
   const both = titled.filter((entry) => authorFits(file, entry.book))
-  if (both.length === 1) return { kind: 'linked', entry: both[0]!, by: 'title' }
+  const linked = both[0]
+  if (both.length === 1 && linked) return { kind: 'linked', entry: linked, by: 'title' }
   if (both.length > 1) return { kind: 'ambiguous', candidates: both }
   if (titled.length) return { kind: 'ambiguous', candidates: titled }
   return { kind: 'none' }

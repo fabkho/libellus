@@ -63,7 +63,7 @@ describe('createTapWarmer (a tap, not a finger that scrolls)', () => {
   it('warms a finger that stays down for the wait', () => {
     const { tap, warmed, fire, timers } = rig()
     tap.down('a', 10, 10)
-    expect([...timers.values()][0]!.ms).toBe(80)
+    expect(need([...timers.values()][0]).ms).toBe(80)
     expect(warmed).toEqual([])
     fire()
     expect(warmed).toEqual(['a'])
@@ -119,3 +119,8 @@ describe('createTapWarmer (a tap, not a finger that scrolls)', () => {
     expect(warmed).toEqual(['b'])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

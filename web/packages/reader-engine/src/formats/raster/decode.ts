@@ -269,9 +269,8 @@ export function createRasterDecodeManager(options: RasterDecodeManagerOptions = 
     return slot
   }
 
-  function makeLease(slot: DecodeSlot): RasterDecodeLease {
+  function makeLease(slot: DecodeSlot, bitmap: ImageBitmap): RasterDecodeLease {
     const probe = slot.probe
-    const bitmap = slot.bitmap!
     const coded = bitmap.width === probe.width && bitmap.height === probe.height
     const orientation = coded ? probe.orientation : 1
     let released = false
@@ -354,7 +353,7 @@ export function createRasterDecodeManager(options: RasterDecodeManagerOptions = 
       slot.state = 'active'
       slot.detachCaller?.()
       slot.detachCaller = undefined
-      return makeLease(slot)
+      return makeLease(slot, bitmap)
     } catch (error) {
       const cancelled = closed || Boolean(signal?.aborted) || slot.state === 'released' || slot.controller.signal.aborted
       if (slot.state !== 'released') releaseSlot(slot)

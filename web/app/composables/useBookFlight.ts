@@ -810,7 +810,7 @@ function pop(departure: Departure, to: RouteLocationNormalized) {
     // The hero's own image (large) flies the whole way, opaque, and stays until the row has its own
     // decoded (`handOff`): the list's image is sized for its row, so it is never shown blown up on the way.
     const top = departure.coverShown && departure.copy
-    if (top) copies.push(departure.copy!)
+    if (top) copies.push(top)
     flight.fly = flyAt(heroBox, copies, departure.radius)
     layers.over.appendChild(flight.fly)
     // Without the hero's image (it was not on screen when Back was tapped) the row's image goes to its
@@ -915,7 +915,10 @@ function fadeAway(fly: HTMLElement) {
 function remember(path: string, origin: Origin) {
   origins.delete(path)
   origins.set(path, origin)
-  if (origins.size > ORIGINS_KEPT) origins.delete(origins.keys().next().value!)
+  if (origins.size > ORIGINS_KEPT) {
+    const oldest = origins.keys().next().value
+    if (oldest !== undefined) origins.delete(oldest)
+  }
 }
 
 /** Takes a flight off the screen at once. */

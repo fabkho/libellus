@@ -42,12 +42,13 @@ const NAMES = 'Anna Fischer|Ben Schulz|Clara Engel|David Graf|Elena Vogel|Lukas 
 export function proofCovers(count = 40): ProofCover[] {
   const covers = [...CONTACT_SHEET]
   for (let i = covers.length; i < count; i++) {
-    const base = CONTACT_SHEET[i % CONTACT_SHEET.length]!
+    const base = CONTACT_SHEET[i % CONTACT_SHEET.length]
+    if (!base) break
     covers.push({
       ...base,
       n: i + 1,
       title: `${i % 3 === 0 ? 'The ' : ''}${TITLE_A[i % TITLE_A.length]} ${TITLE_B[(i * 5) % TITLE_B.length]}`,
-      author: NAMES[i % NAMES.length]!,
+      author: NAMES[i % NAMES.length] ?? '',
       ground: turn(base.ground, (i * 37) % 360),
       accent: turn(base.accent, (i * 37) % 360),
     })

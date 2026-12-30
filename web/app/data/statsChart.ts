@@ -146,7 +146,11 @@ export function canStep(range: ChartRange, bounds: ChartBounds, scope: ChartScop
  */
 export function stepRange(range: ChartRange, bounds: ChartBounds, scope: ChartScope, direction: -1 | 1): { range: ChartRange; year: StatsYear } {
   if (!canStep(range, bounds, scope, direction)) return { range, year: scope.year }
-  if (scope.year === 'all' || range.mode === 'months') return { range, year: stepYear(scope, direction)! }
+  if (scope.year === 'all' || range.mode === 'months') {
+    const year = stepYear(scope, direction)
+    if (year === null) return { range, year: scope.year }
+    return { range, year }
+  }
   return { range: { ...range, weekStart: addDays(range.weekStart, 7 * WEEKS_SHOWN * direction) }, year: scope.year }
 }
 
@@ -183,10 +187,10 @@ export function litColumn(columns: readonly ChartColumn[], today: string): numbe
 /** What sits under the chart: the books of the window, their pages (reads without a count leave out) and the mean Rating in quarters. */
 export function windowFigures(columns: readonly ChartColumn[]): { books: number; pages: number; average: number | null } {
   const reads = columns.flatMap((c) => c.reads)
-  const rated = reads.filter((r) => r.rating !== null)
+  const ratings = reads.flatMap((r) => (r.rating === null ? [] : [r.rating]))
   return {
     books: reads.length,
     pages: reads.reduce((sum, r) => sum + (r.pages ?? 0), 0),
-    average: rated.length ? rated.reduce((sum, r) => sum + r.rating!, 0) / rated.length : null,
+    average: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : null,
   }
 }

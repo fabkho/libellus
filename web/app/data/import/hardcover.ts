@@ -100,7 +100,7 @@ export function hardcoverAuthors(value: string): string[] {
       .filter(Boolean)
       .map((credit) => {
         const role = /^(.*?)\s*\(([^()]*)\)$/.exec(credit)
-        return role ? { name: tidy(role[1]!), role: tidy(role[2]!) } : { name: credit, role: null }
+        return role ? { name: tidy(role[1] ?? ''), role: tidy(role[2] ?? '') } : { name: credit, role: null }
       }),
   )
 }
@@ -118,7 +118,7 @@ export function hardcoverSeries(value: string): string | null {
   if (!first) return null
   const position = /^(.*?)\s*\(#?\s*([\d.]+)\)$/.exec(first)
   if (!position) return first
-  return seriesWithPosition(position[1]!, Number(position[2]))
+  return seriesWithPosition(position[1] ?? '', Number(position[2]))
 }
 
 /** `Owned, Favourites (#19)` → `['Owned', 'Favourites']`. */
@@ -215,8 +215,9 @@ export function mapHardcoverRow(row: Row, index: number, today: string): ImportB
     if (statusName === 'paused') problems.push({ code: 'paused' })
     // The open read: the latest one without a finish; the finished ones before it stay as reads.
     const open = [...reads].reverse().find((read) => !read.endedOn) ?? null
-    session = { startedOn: open?.startedOn ?? addedOn ?? today, endedOn: null, outcome: null, rating: null, review: null }
-    earlierReads = reads.filter((read) => read !== open && read.endedOn && read.endedOn <= session!.startedOn!)
+    const startedOn = open?.startedOn ?? addedOn ?? today
+    session = { startedOn, endedOn: null, outcome: null, rating: null, review: null }
+    earlierReads = reads.filter((read) => read !== open && read.endedOn && read.endedOn <= startedOn)
     if (rating !== null || review) problems.push({ code: 'notFinishedRating' })
   } else {
     status = 'want_to_read'

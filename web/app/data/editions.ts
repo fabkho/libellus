@@ -74,7 +74,7 @@ const MARC_TO_ISO: Record<string, string> = {
 export function languageCode(language: string | null | undefined): string | null {
   const code = language?.trim().toLowerCase()
   if (!code) return null
-  const primary = code.split(/[-_]/)[0]!
+  const primary = code.split(/[-_]/)[0] ?? code
   return MARC_TO_ISO[primary] ?? primary
 }
 
@@ -174,7 +174,8 @@ const FILLABLE = ['isbn13', 'isbn10', 'pageCount', 'year', 'language', 'publishe
 function representative(books: readonly (Book | BookSnapshot)[]): Book | BookSnapshot {
   const catalogued = books.find((book) => 'id' in book)
   if (catalogued) return catalogued
-  const lead = books.find((book) => book.source === 'apple') ?? books[0]!
+  const lead = books.find((book) => book.source === 'apple') ?? books[0]
+  if (!lead) throw new Error('editions: no books to merge')
   const filled: BookSnapshot = { ...lead }
   for (const other of books) {
     if (other === lead) continue
@@ -341,7 +342,11 @@ export function appendEditions(shown: readonly EditionCandidate[], merged: reado
   const sameRow = (a: EditionCandidate, b: EditionCandidate): boolean => {
     const left = recordsOf(a)
     const right = recordsOf(b)
-    if (left.length === 1 && right.length === 1) return sameEdition(left[0]!, right[0]!)
+    if (left.length === 1 && right.length === 1) {
+      const [leftOnly] = left
+      const [rightOnly] = right
+      if (leftOnly && rightOnly) return sameEdition(leftOnly, rightOnly)
+    }
     const conflict = left.some((one) => right.some((other) => differentSourceRecord(one, other)))
     if (conflict) return false
     const keys = new Set(left.flatMap((book) => editionKeys(book)))
@@ -504,6 +509,8 @@ export function createEditions(options: {
 
   function asks(book: Book): Partial<Record<EditionSourceName, Ask>> {
     const catalogue = options.catalogue
+    const dnb = options.dnb
+    const google = options.google
     return {
       ...(catalogue ? { catalogue: async (book: Book, signal?: AbortSignal) => titled(book, await catalogue.search(editionsQuery(book), signal)) } : {}),
       work: async (book, signal) => {
@@ -513,12 +520,12 @@ export function createEditions(options: {
       apple: async (book, signal) => searchWithTitleFallback(apple.search, book, signal),
       openlibrary: async (book, signal) => searchWithTitleFallback(openLibrary.search, book, signal),
       // Only where German is in play: the member's language, or the book's own.
-      ...(options.dnb && wantsGerman(options.languages, book)
-        ? { dnb: async (found: Book, signal?: AbortSignal) => (await options.dnb!.editions(found, { signal })).filter((edition) => isEditionOf(found, edition)) }
+      ...(dnb && wantsGerman(options.languages, book)
+        ? { dnb: async (found: Book, signal?: AbortSignal) => (await dnb.editions(found, { signal })).filter((edition) => isEditionOf(found, edition)) }
         : {}),
       // One question (title and first author), whatever the language: German editions the others lack come from here.
-      ...(options.google
-        ? { google: async (found: Book, signal?: AbortSignal) => (await options.google!.editions(found, { signal })).filter((edition) => isEditionOf(found, edition)) }
+      ...(google
+        ? { google: async (found: Book, signal?: AbortSignal) => (await google.editions(found, { signal })).filter((edition) => isEditionOf(found, edition)) }
         : {}),
     }
   }
@@ -544,14 +551,16 @@ export function createEditions(options: {
     }
 
     await Promise.all(
-      names.map((name) =>
-        sources[name]!(book, signal).then(
+      names.map((name) => {
+        const ask = sources[name]
+        if (!ask) return Promise.resolve()
+        return ask(book, signal).then(
           (found) => void (answers[name] = found),
           () => void failures.add(name),
         ).then(() => {
           if (!signal?.aborted) onUpdate?.(outcome())
-        }),
-      ),
+        })
+      }),
     )
     if (signal?.aborted) throw abortError()
     return outcome()
@@ -572,7 +581,8 @@ export function createEditions(options: {
     if (signal?.aborted) throw abortError()
     const answers: Partial<Record<IsbnSourceName, (Book | BookSnapshot)[]>> = {}
     settled.forEach((result, index) => {
-      if (result.status === 'fulfilled') answers[asked[index]![0]] = result.value
+      const askedAt = asked[index]
+      if (result.status === 'fulfilled' && askedAt) answers[askedAt[0]] = result.value
     })
     let edition = isbnEdition(book, isbn13, answers)
     // None of them has it: a German edition may be in the National Library (a last resort, asked alone).

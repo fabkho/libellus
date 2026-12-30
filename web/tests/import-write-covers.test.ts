@@ -57,7 +57,7 @@ describe('writing rows', () => {
     }
     const client = {
       rpc: async (_name: string, args: { p_rows: { key: string }[] }) => {
-        events.push(`write:${args.p_rows[0]!.key}`)
+        events.push(`write:${need(args.p_rows[0]).key}`)
         await new Promise((resolve) => setTimeout(resolve, 30))
         return { data: args.p_rows.map((row) => ({ key: row.key, outcome: 'added', entry_id: 'e' })), error: null }
       },
@@ -132,8 +132,8 @@ describe('writing with covers found meanwhile', () => {
     })
     expect(result.error).toBeNull()
     expect(refreshed).toHaveLength(rows.length)
-    expect(written[0]!.p_rows.every((row) => !row.book?.cover_url)).toBe(true)
-    expect(written[1]!.p_rows[0]!.book).toMatchObject({ cover_url: found, cover_thumbhash: 'hash' })
+    expect(need(written[0]).p_rows.every((row) => !row.book?.cover_url)).toBe(true)
+    expect(need(need(written[1]).p_rows[0]).book).toMatchObject({ cover_url: found, cover_thumbhash: 'hash' })
   })
 
   it('does not resolve a cover again that the fill found with its thumbhash', async () => {
@@ -142,7 +142,7 @@ describe('writing with covers found meanwhile', () => {
     const row: ImportRow = { ...rowOf(1), book: { ...snapshot(1), coverUrl: 'https://covers.openlibrary.org/b/id/7-L.jpg', coverThumbhash: 'hash' } }
     await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => { /* noop */ } })
     expect(probed).toEqual([])
-    expect(written[0]!.p_rows[0]!.book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/7-L.jpg', cover_thumbhash: 'hash' })
+    expect(need(need(written[0]).p_rows[0]).book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/7-L.jpg', cover_thumbhash: 'hash' })
   })
 
   it('lends the cover the fill found for an edition only the file knows, without probing it again', async () => {
@@ -154,7 +154,7 @@ describe('writing with covers found meanwhile', () => {
       coverFrom: { ...snapshot(2), coverUrl: 'https://covers.openlibrary.org/b/id/9-L.jpg', coverThumbhash: 'lent' },
     }
     await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => { /* noop */ } })
-    expect(written[0]!.p_rows[0]!.book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg', cover_thumbhash: 'lent' })
+    expect(need(need(written[0]).p_rows[0]).book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg', cover_thumbhash: 'lent' })
     // Its own ISBN was tried for a cover (the Open Library by-ISBN step); the lent image was not read again.
     expect(probed.every((url) => !url.includes('/b/id/9-'))).toBe(true)
   })
@@ -171,7 +171,7 @@ describe('handing found covers to the Catalogue', () => {
           if (failFill) throw new Error('rpc down')
           return { data: 0, error: null }
         }
-        return { data: args.p_rows!.map((row) => ({ key: row.key, outcome: row.key === 'goodreads:3' ? 'failed' : 'added', entry_id: 'e', error: row.key === 'goodreads:3' ? 'book_invalid' : undefined })), error: null }
+        return { data: need(args.p_rows).map((row) => ({ key: row.key, outcome: row.key === 'goodreads:3' ? 'failed' : 'added', entry_id: 'e', error: row.key === 'goodreads:3' ? 'book_invalid' : undefined })), error: null }
       },
     }) as unknown as SupabaseClient
   const importer = (c: SupabaseClient) =>
@@ -195,7 +195,7 @@ describe('handing found covers to the Catalogue', () => {
     expect(result.error).toBeNull()
     const fills = calls.filter((call) => call.name === 'fill_book_covers')
     expect(fills).toHaveLength(1)
-    expect(fills[0]!.args.p_covers).toEqual([
+    expect(need(fills[0]).args.p_covers).toEqual([
       { isbn13: snapshot(1).isbn13, cover_url: 'https://covers.openlibrary.org/b/id/1-L.jpg', cover_thumbhash: 'hash', cover_dominant: '#112233', cover_secondary: '#445566' },
       { book_id: 'b2', cover_url: 'https://covers.openlibrary.org/b/id/2-L.jpg', cover_thumbhash: 'h2', cover_dominant: null, cover_secondary: null },
     ])
@@ -213,7 +213,7 @@ describe('handing found covers to the Catalogue', () => {
     await importer(client()).write(rows, { onWritten: () => { /* noop */ } })
     const fills = calls.filter((call) => call.name === 'fill_book_covers')
     expect(fills).toHaveLength(1)
-    expect(fills[0]!.args.p_covers?.map((cover) => cover.cover_url)).toEqual([GR(1), GR(2)])
+    expect(need(fills[0]).args.p_covers?.map((cover) => cover.cover_url)).toEqual([GR(1), GR(2)])
   })
 
   it('writes the import whatever that call says', async () => {
@@ -503,3 +503,8 @@ describe('finding an edition by title', () => {
     expect(asked).toHaveLength(1)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

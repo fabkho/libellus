@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { LEGAL_DOCUMENTS } from '@/legal'
 import { LEGAL_LANGS } from '@/legal/types'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * betterreads.de is the main address; libellus.fabkho.dev is an alias that stays (docs/HOSTING.md, "Addresses"). This keeps the
  * old address from creeping back into what a member or a visitor reads, and into the files that name the address of the
@@ -82,7 +87,7 @@ describe('the old address', () => {
     const privacy = JSON.stringify(LEGAL_DOCUMENTS.privacy)
     expect(privacy.toLowerCase()).not.toContain(OLD)
     const about = (lang: 'en' | 'de') => {
-      const section = LEGAL_DOCUMENTS.imprint[lang].sections.find((s) => s.id === 'about')!
+      const section = need(LEGAL_DOCUMENTS.imprint[lang].sections.find((s) => s.id === 'about'))
       return section.blocks.map((block) => ('p' in block ? block.p : '')).join(' ')
     }
     for (const lang of LEGAL_LANGS) {

@@ -9,6 +9,11 @@ import { createManualBooks } from '@/data/manualBooks'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The device's questions about what she has already (data/import/dedupe.ts), asked directly: whether she holds a row's book
  * under any edition (`libraryIndex`, `libraryTitleIndex`, `entryFor`) and which entries an earlier import of a supported
@@ -69,17 +74,17 @@ describe('what she has already, on the device side of the import', () => {
     const held = libraryIndex(entries)
 
     // The Book itself, and a source's snapshot of the same edition: its ISBN is enough.
-    expect(held(added.data!.book)?.id).toBe(added.data!.id)
-    const { id: _id, ...asSnapshot } = added.data!.book
-    expect(held(asSnapshot as never)?.id).toBe(added.data!.id)
+    expect(held(need(added.data).book)?.id).toBe(need(added.data).id)
+    const { id: _id, ...asSnapshot } = need(added.data).book
+    expect(held(asSnapshot as never)?.id).toBe(need(added.data).id)
     // A Manual book is told by its title and first author, whichever way she capitalised the title.
-    const manualHers = entries.find((entry) => entry.id === manual.data!.id)!.book
-    expect(held({ ...manualHers, title: manualHers.title.toUpperCase() } as never)?.id).toBe(manual.data!.id)
+    const manualHers = need(entries.find((entry) => entry.id === need(manual.data).id)).book
+    expect(held({ ...manualHers, title: manualHers.title.toUpperCase() } as never)?.id).toBe(need(manual.data).id)
     // Another edition of anything else: nothing of hers.
     expect(held({ ...(asSnapshot as object), isbn13: uniqueIsbn(), appleId: uniqueAppleId(), openLibraryEditionKey: null } as never)).toBeNull()
     // `entryFor` is the same question, one Book at a time.
-    expect(entryFor(added.data!.book, entries)?.id).toBe(added.data!.id)
-    expect(entryFor({ ...added.data!.book, id: 'no-such-book' } as never, entries)).toBeNull()
+    expect(entryFor(need(added.data).book, entries)?.id).toBe(need(added.data).id)
+    expect(entryFor({ ...need(added.data).book, id: 'no-such-book' } as never, entries)).toBeNull()
   })
 
   it('finds the entry she holds under another edition by work title and surname, and leaves a namesake or another day alone', async () => {
@@ -89,7 +94,7 @@ describe('what she has already, on the device side of the import', () => {
     const mine = await library.addToLibrary(snapshot({ title, authors: ['Mira Okafor'], isbn13: uniqueIsbn() }), { status: 'finished', endedOn: '2024-03-09' })
     expect(mine.error).toBeNull()
     // Change edition: her entry's Book is no longer the one this row's ISBN finds.
-    const changed = await library.changeEdition(mine.data!.id, snapshot({ title: `${title}: Volume One`, authors: ['M. Okafor'], isbn13: uniqueIsbn() }))
+    const changed = await library.changeEdition(need(mine.data).id, snapshot({ title: `${title}: Volume One`, authors: ['M. Okafor'], isbn13: uniqueIsbn() }))
     expect(changed.error).toBeNull()
     // The same title, another author: another book.
     const namesake = await library.addToLibrary(snapshot({ title, authors: ['Someone Else'], isbn13: uniqueIsbn() }), { status: 'want_to_read' })
@@ -97,15 +102,15 @@ describe('what she has already, on the device side of the import', () => {
 
     const entries = await createCatalogueSearch(ada.client).libraryEntries()
     const owned = libraryTitleIndex(entries)
-    expect(owned(row({ title, authors: ['Mira Okafor'] }))?.id).toBe(mine.data!.id)
+    expect(owned(row({ title, authors: ['Mira Okafor'] }))?.id).toBe(need(mine.data).id)
     expect(owned(row({ title, authors: ['Nobody At All'] }))).toBeNull()
     // A finished row whose read ended on another day is another read of it.
     expect(owned(row({ title, authors: ['Mira Okafor'], session: { ...row().session, endedOn: '2020-01-01' } }))).toBeNull()
     // No end day known, or not a finished row: the title and the author are enough.
-    expect(owned(row({ title, authors: ['Mira Okafor'], session: { ...row().session, endedOn: null } }))?.id).toBe(mine.data!.id)
-    expect(owned(row({ title, authors: ['Mira Okafor'], status: 'want_to_read', session: null }))?.id).toBe(mine.data!.id)
+    expect(owned(row({ title, authors: ['Mira Okafor'], session: { ...row().session, endedOn: null } }))?.id).toBe(need(mine.data).id)
+    expect(owned(row({ title, authors: ['Mira Okafor'], status: 'want_to_read', session: null }))?.id).toBe(need(mine.data).id)
     // A subtitle is dropped from the work title, so the row with one is the same book.
-    expect(owned(row({ title: `${title}: A Novel`, authors: ['Mira Okafor'] }))?.id).toBe(mine.data!.id)
+    expect(owned(row({ title: `${title}: A Novel`, authors: ['Mira Okafor'] }))?.id).toBe(need(mine.data).id)
     // Another volume of the same series is another book.
     expect(owned(row({ title: `${title}: Volume Two`, authors: ['Mira Okafor'] }))).toBeNull()
   })
@@ -118,29 +123,29 @@ describe('what she has already, on the device side of the import', () => {
     expect(first.error).toBeNull()
     const entries = await createCatalogueSearch(ada.client).libraryEntries()
     // The file's other row of this work made that entry: it is another edition she shelved, not a match.
-    const siblings = libraryTitleIndex(entries, new Map([['goodreads:2', first.data!.id]]))
+    const siblings = libraryTitleIndex(entries, new Map([['goodreads:2', need(first.data).id]]))
     expect(siblings(row({ title, authors: ['Mira Okafor'], otherKeys: ['goodreads:2'] }))).toBeNull()
     // Another row of the file did not make it: it is hers, under another edition.
-    expect(siblings(row({ title, authors: ['Mira Okafor'], otherKeys: ['goodreads:9'] }))?.id).toBe(first.data!.id)
+    expect(siblings(row({ title, authors: ['Mira Okafor'], otherKeys: ['goodreads:9'] }))?.id).toBe(need(first.data).id)
     // A row with no other keys at all (the last of its work in the file) is hers as well.
-    expect(libraryTitleIndex(entries)(row({ title, authors: ['Mira Okafor'] }))?.id).toBe(first.data!.id)
+    expect(libraryTitleIndex(entries)(row({ title, authors: ['Mira Okafor'] }))?.id).toBe(need(first.data).id)
   })
 
   it("answers the keys of every entry an import of a supported app made, and no other entry's", async () => {
     const ada = await signUpMember()
     const library = createLibrary(ada.client)
-    const goodreads = (await library.addToLibrary(snapshot({ title: runTitle('Imported Once') }), { status: 'finished', endedOn: '2024-03-09' })).data!
-    const other = (await library.addToLibrary(snapshot({ title: runTitle('Another App') }), { status: 'want_to_read' })).data!
+    const goodreads = need((await library.addToLibrary(snapshot({ title: runTitle('Imported Once') }), { status: 'finished', endedOn: '2024-03-09' })).data)
+    const other = need((await library.addToLibrary(snapshot({ title: runTitle('Another App') }), { status: 'want_to_read' })).data)
     // An entry the app added carries no key, and is none of the file's rows.
-    const added = (await library.addToLibrary(snapshot({ title: runTitle('By Hand') }), { status: 'want_to_read' })).data!
+    const added = need((await library.addToLibrary(snapshot({ title: runTitle('By Hand') }), { status: 'want_to_read' })).data)
     await sql('update public.library_entries set import_key = $1 where id = $2', [`goodreads:${goodreads.id}`, goodreads.id])
     await sql('update public.library_entries set import_key = $1 where id = $2', [`reado:${other.id}`, other.id])
 
     const keys = await importedKeys(ada.client)
     expect(keys.error).toBeNull()
     // The supported app's key, and only it: another app's entry is not one this file's rows would meet again.
-    expect([...keys.data!]).toEqual([[`goodreads:${goodreads.id}`, goodreads.id]])
-    expect(keys.data!.has(`reado:${other.id}`)).toBe(false)
-    expect(keys.data!.has(added.id)).toBe(false)
+    expect([...need(keys.data)]).toEqual([[`goodreads:${goodreads.id}`, goodreads.id]])
+    expect(need(keys.data).has(`reado:${other.id}`)).toBe(false)
+    expect(need(keys.data).has(added.id)).toBe(false)
   })
 })

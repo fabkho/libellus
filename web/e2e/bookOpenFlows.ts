@@ -133,16 +133,16 @@ export function bookOpenFlows() {
 
       const [first] = seeded
       const row = page.getByTestId('home.nextLink').first()
-      await expect(row.getByTestId('home.nextTitle')).toHaveText(first!.next)
+      await expect(row.getByTestId('home.nextTitle')).toHaveText(need(first).next)
       const undo = await slowStack(page)
       await watchFrames(page)
       await row.tap()
 
       // 1. The tapped card's own words are the hero's, long before the Book's answer.
-      await expect(page.getByTestId('book.title')).toHaveText(first!.next)
+      await expect(page.getByTestId('book.title')).toHaveText(need(first).next)
       await expect.poll(async () => (await framesOf(page)).heroAt, { message: 'the hero was drawn' }).toBeGreaterThan(0)
       const opened = await framesOf(page)
-      expect(opened.hero).toBe(first!.next)
+      expect(opened.hero).toBe(need(first).next)
       expect(opened.heroAt - opened.tapAt, 'tap to the hero drawn (ms)').toBeLessThan(HERO_WITHIN_MS)
       // The cover and where the Book stands in its series are the card's too; the rest waits, in the shape of what comes.
       await expect(page.getByTestId('book.hero').locator('[data-cover]')).toBeVisible()
@@ -163,7 +163,7 @@ export function bookOpenFlows() {
         title: await boxOf(page, 'book.title'),
         series: await boxOf(page, 'book.seriesPreview'),
         button: await page.getByTestId('book.actionsLoading').evaluate((el) => {
-          const box = el.lastElementChild!.getBoundingClientRect()
+          const box = need(el.lastElementChild).getBoundingClientRect()
           return { top: Math.round(box.top + scrollY), height: Math.round(box.height) }
         }),
       }
@@ -172,7 +172,7 @@ export function bookOpenFlows() {
       await expect(page.getByTestId('book.description')).toContainText('The second book of Saga 1', { timeout: 20_000 })
       await expect(page.getByTestId('book.add')).toBeVisible()
       await expect(page.getByTestId('book.authors')).toContainText('Tamsyn Muir')
-      await expect(page.getByTestId('book.title')).toHaveText(first!.next)
+      await expect(page.getByTestId('book.title')).toHaveText(need(first).next)
       await expect(page.getByTestId('book.loadingStatus')).toHaveText('')
       await expect(page.getByTestId('book.authorsLoading')).toHaveCount(0)
       await untilStill(page)
@@ -228,7 +228,7 @@ export function bookOpenFlows() {
       const undo = await slowStack(page, 5000)
       await watchFrames(page)
       await row.tap()
-      await expect(page.getByTestId('book.title')).toHaveText(seeded[1]!.next)
+      await expect(page.getByTestId('book.title')).toHaveText(need(seeded[1]).next)
       await expect(page.getByTestId('book.actionsLoading')).toBeVisible()
       await untilStill(page)
       await resetFrames(page)
@@ -246,7 +246,7 @@ export function bookOpenFlows() {
       const card = page.getByTestId('home.entry').nth(2)
       await expect(card).toBeInViewport({ ratio: 1 })
       const was = await page.evaluate(() => Math.round(scrollY))
-      const title = (await card.getByTestId('home.entryTitle').textContent())!.trim()
+      const title = need((await card.getByTestId('home.entryTitle').textContent())).trim()
       const undo = await slowStack(page)
       await watchFrames(page)
       await card.tap()
@@ -299,12 +299,12 @@ export function bookOpenFlows() {
     test('a Book opened cold (an address, a reload) shows its shape, then the Book', async ({ page }) => {
       const { seeded } = await seededHome(page, { series: 1, reading: 1, wanted: 1 })
       const undo = await slowStack(page, 1500)
-      await page.goto(`/book/isbn-${seeded[0]!.isbn13}`)
+      await page.goto(`/book/isbn-${need(seeded[0]).isbn13}`)
       await expect(page.getByTestId('book.loading')).toBeVisible()
       await expect(page.getByTestId('book.actionsLoading')).toBeVisible()
       await expect(page.getByTestId('book.aboutLoading')).toBeVisible()
       await expect(page.getByTestId('book.title')).toHaveCount(0)
-      await expect(page.getByTestId('book.title')).toHaveText(seeded[0]!.next, { timeout: 20_000 })
+      await expect(page.getByTestId('book.title')).toHaveText(need(seeded[0]).next, { timeout: 20_000 })
       await expect(page.getByTestId('book.add')).toBeVisible()
       await expect(page.getByTestId('book.loading')).toHaveCount(0)
       await undo()
@@ -319,4 +319,9 @@ export function bookOpenFlows() {
       await expect(page.getByTestId('book.title')).toHaveCount(0)
     })
   })
+}
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
 }

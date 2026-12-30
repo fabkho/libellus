@@ -37,7 +37,8 @@ import { coverSrc } from '../app/utils/cover'
 const args = process.argv.slice(2)
 const flag = (name: string, fallback: string) => {
   const at = args.indexOf(`--${name}`)
-  return at >= 0 && args[at + 1] ? args[at + 1]! : fallback
+  const value = args[at + 1]
+  return at >= 0 && value ? value : fallback
 }
 const OUT = flag('out', '/tmp/libellus-63')
 const LANGUAGES = [flag('lang', 'de'), 'en']
@@ -146,7 +147,9 @@ async function pool<T, R>(items: readonly T[], limit: number, work: (item: T) =>
     Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (next < items.length) {
         const index = next++
-        out[index] = await work(items[index]!)
+        const item = items[index]
+        if (item === undefined) throw new Error('cover-diagnosis: missing item')
+        out[index] = await work(item)
       }
     }),
   )

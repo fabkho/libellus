@@ -5,6 +5,11 @@ import { createLibrary } from '@/data/library'
 import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Collections through the repository, against the local stack, as real
  * signed-in members (issue #14). Test Books carry the run tag and a fresh
@@ -54,11 +59,11 @@ describe('create, rename, delete', () => {
     expect(scifi.data).toMatchObject({ name: 'Sci-fi', count: 0, covers: [] })
     const gifts = await collections.create('Gifts')
 
-    const list = (await collections.list()).data!
+    const list = need((await collections.list()).data)
     // Last edited first: a new Collection is edited when it is made.
     expect(list.map((c) => c.name)).toEqual(['Gifts', 'Sci-fi'])
-    expect(list[0]!.id).toBe(gifts.data!.id)
-    expect(list[1]!.id).toBe(scifi.data!.id)
+    expect(need(list[0]).id).toBe(need(gifts.data).id)
+    expect(need(list[1]).id).toBe(need(scifi.data).id)
 
     expect((await collections.create('SCI-FI')).error).toBe('name_taken')
     expect((await collections.create('  ')).error).toBe('name_invalid')
@@ -68,7 +73,7 @@ describe('create, rename, delete', () => {
   it('renames a Collection, not onto another of her names', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
     await collections.create('Gifts')
 
     const renamed = await collections.rename(scifi.id, 'Science fiction')
@@ -82,8 +87,8 @@ describe('create, rename, delete', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const gifts = (await collections.create('Gifts')).data!
-    const entry = (await collections.addEntry(gifts.id, book('The Dispossessed'))).data!
+    const gifts = need((await collections.create('Gifts')).data)
+    const entry = need((await collections.addEntry(gifts.id, book('The Dispossessed'))).data)
 
     expect((await collections.delete(gifts.id)).error).toBeNull()
 
@@ -99,17 +104,17 @@ describe('the list is last edited first', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const first = (await collections.create('First')).data!
-    const second = (await collections.create('Second')).data!
-    const third = (await collections.create('Third')).data!
-    const names = async () => (await collections.list()).data!.map((c) => c.name)
+    const first = need((await collections.create('First')).data)
+    const second = need((await collections.create('Second')).data)
+    const third = need((await collections.create('Third')).data)
+    const names = async () => need((await collections.list()).data).map((c) => c.name)
     expect(await names()).toEqual(['Third', 'Second', 'First'])
 
     await collections.rename(first.id, 'First, renamed')
     expect(await names()).toEqual(['First, renamed', 'Third', 'Second'])
 
-    const one = (await library.addToLibrary(book('Tehanu'))).data!
-    const two = (await library.addToLibrary(book('The Farthest Shore'))).data!
+    const one = need((await library.addToLibrary(book('Tehanu'))).data)
+    const two = need((await library.addToLibrary(book('The Farthest Shore'))).data)
     await collections.addEntry(second.id, one.book)
     expect(await names()).toEqual(['Second', 'First, renamed', 'Third'])
 
@@ -127,7 +132,7 @@ describe('the list is last edited first', () => {
     // Reading one Collection (or its page) edits nothing.
     await collections.get(first.id)
     expect(await names()).toEqual(['Second', 'Third', 'First, renamed'])
-    const times = (await collections.list()).data!.map((c) => Date.parse(c.updatedAt))
+    const times = need((await collections.list()).data).map((c) => Date.parse(c.updatedAt))
     expect(times).toEqual([...times].sort((a, b) => b - a))
   })
 })
@@ -146,7 +151,7 @@ describe('sortByEdited', () => {
     const expected = sortByEdited(rows).map((x) => x.id)
     expect(expected).toEqual(['4', '1', '2', '3'])
     expect(sortByEdited([...rows].reverse()).map((x) => x.id)).toEqual(expected)
-    expect(sortByEdited([rows[2]!, rows[0]!, rows[3]!, rows[1]!]).map((x) => x.id)).toEqual(expected)
+    expect(sortByEdited([need(rows[2]), need(rows[0]), need(rows[3]), need(rows[1])]).map((x) => x.id)).toEqual(expected)
   })
 
   it('compares instants, not strings (offsets and fractions)', () => {
@@ -167,31 +172,31 @@ describe('addEntry', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
     const leftHand = book('The Left Hand of Darkness')
 
     const { data: entry, error } = await collections.addEntry(scifi.id, leftHand)
 
     expect(error).toBeNull()
     expect(entry).toMatchObject({ status: 'want_to_read', book: { title: leftHand.title, appleId: leftHand.appleId } })
-    expect((await library.entries('want_to_read')).data!.map((e) => e.id)).toContain(entry!.id)
-    expect((await collections.get(scifi.id)).data!.entries.map((e) => e.id)).toEqual([entry!.id])
+    expect(need((await library.entries('want_to_read')).data).map((e) => e.id)).toContain(need(entry).id)
+    expect(need((await collections.get(scifi.id)).data).entries.map((e) => e.id)).toEqual([need(entry).id])
   })
 
   it('takes a Book already in her Library by its id, without a second entry', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const added = (await library.addToLibrary(book('Lathe of Heaven'))).data!
-    const scifi = (await collections.create('Sci-fi')).data!
-    const favourites = (await collections.create('Favourites')).data!
+    const added = need((await library.addToLibrary(book('Lathe of Heaven'))).data)
+    const scifi = need((await collections.create('Sci-fi')).data)
+    const favourites = need((await collections.create('Favourites')).data)
 
     const onScifi = await collections.addEntry(scifi.id, added.book)
     const onFavourites = await collections.addEntry(favourites.id, added.book)
 
     expect(onScifi.data?.id).toBe(added.id)
     expect(onFavourites.data?.id).toBe(added.id)
-    expect((await library.entries('want_to_read')).data!.filter((e) => e.book.id === added.book.id)).toHaveLength(1)
+    expect(need((await library.entries('want_to_read')).data).filter((e) => e.book.id === added.book.id)).toHaveLength(1)
     // Non-exclusive: the entry is on both.
     expect(new Set((await collections.memberships(added.id)).data)).toEqual(new Set([scifi.id, favourites.id]))
   })
@@ -200,8 +205,8 @@ describe('addEntry', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const snapshot = book('Rocannon\'s World')
-    const added = (await createLibrary(ida.client).addToLibrary(snapshot)).data!
-    const scifi = (await collections.create('Sci-fi')).data!
+    const added = need((await createLibrary(ida.client).addToLibrary(snapshot)).data)
+    const scifi = need((await collections.create('Sci-fi')).data)
 
     expect((await collections.addEntry(scifi.id, snapshot)).data?.id).toBe(added.id)
   })
@@ -209,7 +214,7 @@ describe('addEntry', () => {
   it('refuses the same Book twice on one Collection', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
     const snapshot = book('Planet of Exile')
     await collections.addEntry(scifi.id, snapshot)
 
@@ -219,7 +224,7 @@ describe('addEntry', () => {
   it('refuses a Book that cannot enter the Catalogue, and a Collection that is not there', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
 
     expect((await collections.addEntry(scifi.id, book('Nothing', { appleId: null }))).error).toBe('book_invalid')
     await collections.delete(scifi.id)
@@ -231,28 +236,28 @@ describe('the list and one Collection', () => {
   it('shows each Collection with its size and the covers of its first four, in her order', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
     const titles = ['One', 'Two', 'Three', 'Four', 'Five'].map((t) => runTitle(t))
     const entries = []
     for (const title of titles) {
-      entries.push((await collections.addEntry(scifi.id, book(title, { title }))).data!)
+      entries.push(need((await collections.addEntry(scifi.id, book(title, { title }))).data))
     }
     // The last one first: the mosaic follows her order, not the order added.
-    await collections.reorder(scifi.id, [entries[4]!.id, ...entries.slice(0, 4).map((e) => e.id)])
+    await collections.reorder(scifi.id, [need(entries[4]).id, ...entries.slice(0, 4).map((e) => e.id)])
 
-    const [summary] = (await collections.list()).data!
+    const [summary] = need((await collections.list()).data)
     expect(summary).toMatchObject({ id: scifi.id, name: 'Sci-fi', count: 5 })
-    expect(summary!.covers.map((b) => b.title)).toEqual([titles[4], titles[0], titles[1], titles[2]])
-    expect(summary!.covers[0]!.coverUrl).toBe(entries[4]!.book.coverUrl)
+    expect(need(summary).covers.map((b) => b.title)).toEqual([titles[4], titles[0], titles[1], titles[2]])
+    expect(need(need(summary).covers[0]).coverUrl).toBe(need(entries[4]).book.coverUrl)
   })
 
   it('reads one Collection with its entries and their Books', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
-    const entry = (await collections.addEntry(scifi.id, book('The Word for World Is Forest'))).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
+    const entry = need((await collections.addEntry(scifi.id, book('The Word for World Is Forest'))).data)
 
-    const read = (await collections.get(scifi.id)).data!
+    const read = need((await collections.get(scifi.id)).data)
     expect(read).toMatchObject({ id: scifi.id, name: 'Sci-fi' })
     expect(read.entries).toEqual([entry])
     expect((await collections.get('not-a-uuid')).data).toBeNull()
@@ -262,21 +267,21 @@ describe('the list and one Collection', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
-    const first = (await collections.addEntry(scifi.id, book('Always Coming Home'))).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
+    const first = need((await collections.addEntry(scifi.id, book('Always Coming Home'))).data)
     // In the Library before it is on the Collection: its Library time is earlier than its Collection time.
-    const owned = (await library.addToLibrary(book('The Dispossessed'))).data!
+    const owned = need((await library.addToLibrary(book('The Dispossessed'))).data)
     await new Promise((resolve) => setTimeout(resolve, 20))
-    const second = (await collections.addEntry(scifi.id, owned.book)).data!
+    const second = need((await collections.addEntry(scifi.id, owned.book)).data)
 
-    const read = (await collections.get(scifi.id)).data!
-    expect(Object.keys(read.addedAt!).sort()).toEqual([first.id, second.id].sort())
-    const stamp = (id: string) => Date.parse(read.addedAt![id]!)
+    const read = need((await collections.get(scifi.id)).data)
+    expect(Object.keys(need(read.addedAt)).sort()).toEqual([first.id, second.id].sort())
+    const stamp = (id: string) => Date.parse(need(need(read.addedAt)[id]))
     expect(stamp(second.id)).toBeGreaterThan(stamp(first.id))
     expect(stamp(second.id)).toBeGreaterThan(Date.parse(owned.addedAt))
     // Reordering moves the Book, not the time it was put on.
     await collections.reorder(scifi.id, [second.id, first.id])
-    const moved = (await collections.get(scifi.id)).data!
+    const moved = need((await collections.get(scifi.id)).data)
     expect(moved.entries.map((e) => e.id)).toEqual([second.id, first.id])
     expect(moved.addedAt).toEqual(read.addedAt)
   })
@@ -287,14 +292,14 @@ describe('removeEntry and reorder', () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
     const library = createLibrary(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
-    const gifts = (await collections.create('Gifts')).data!
-    const entry = (await collections.addEntry(scifi.id, book('Malafrena'))).data!
+    const scifi = need((await collections.create('Sci-fi')).data)
+    const gifts = need((await collections.create('Gifts')).data)
+    const entry = need((await collections.addEntry(scifi.id, book('Malafrena'))).data)
     await collections.addEntry(gifts.id, entry.book)
 
     expect((await collections.removeEntry(scifi.id, entry.id)).error).toBeNull()
 
-    expect((await collections.get(scifi.id)).data!.entries).toEqual([])
+    expect(need((await collections.get(scifi.id)).data).entries).toEqual([])
     expect((await collections.memberships(entry.id)).data).toEqual([gifts.id])
     expect((await library.entryForBook(entry.book.id)).data?.id).toBe(entry.id)
     expect((await collections.removeEntry(scifi.id, entry.id)).error).toBe('not_in_collection')
@@ -303,18 +308,18 @@ describe('removeEntry and reorder', () => {
   it('keeps the order she gives, and refuses one that is out of date', async () => {
     const ida = await signUpMember()
     const collections = createCollections(ida.client)
-    const scifi = (await collections.create('Sci-fi')).data!
-    const a = (await collections.addEntry(scifi.id, book('A'))).data!
-    const b = (await collections.addEntry(scifi.id, book('B'))).data!
-    const c = (await collections.addEntry(scifi.id, book('C'))).data!
-    const order = async () => (await collections.get(scifi.id)).data!.entries.map((e) => e.id)
+    const scifi = need((await collections.create('Sci-fi')).data)
+    const a = need((await collections.addEntry(scifi.id, book('A'))).data)
+    const b = need((await collections.addEntry(scifi.id, book('B'))).data)
+    const c = need((await collections.addEntry(scifi.id, book('C'))).data)
+    const order = async () => need((await collections.get(scifi.id)).data).entries.map((e) => e.id)
     expect(await order()).toEqual([a.id, b.id, c.id])
 
     expect((await collections.reorder(scifi.id, [c.id, a.id, b.id])).error).toBeNull()
     expect(await order()).toEqual([c.id, a.id, b.id])
 
     // Something was added elsewhere since: the old list no longer fits.
-    const d = (await collections.addEntry(scifi.id, book('D'))).data!
+    const d = need((await collections.addEntry(scifi.id, book('D'))).data)
     expect((await collections.reorder(scifi.id, [a.id, b.id, c.id])).error).toBe('order_mismatch')
     expect(await order()).toEqual([c.id, a.id, b.id, d.id])
   })
@@ -326,8 +331,8 @@ describe('privacy', () => {
     const max = await signUpMember()
     const idas = createCollections(ida.client)
     const maxs = createCollections(max.client)
-    const scifi = (await idas.create('Sci-fi')).data!
-    const entry = (await idas.addEntry(scifi.id, book('The Telling'))).data!
+    const scifi = need((await idas.create('Sci-fi')).data)
+    const entry = need((await idas.addEntry(scifi.id, book('The Telling'))).data)
 
     expect((await maxs.list()).data).toEqual([])
     expect((await maxs.get(scifi.id)).data).toBeNull()

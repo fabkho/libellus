@@ -364,11 +364,11 @@ describe('formats and her own edition in the Library', () => {
 
     const paperback = await library.setFormat(added.id, 'paperback')
     expect(paperback.error).toBeNull()
-    expect(paperback.data!.formatOverride).toBe('paperback')
-    expect(formatOf(paperback.data!.book, paperback.data!.formatOverride)).toBe('paperback')
-    expect((await library.book(added.book.id)).data!.format).toBe('ebook')
+    expect(need(paperback.data).formatOverride).toBe('paperback')
+    expect(formatOf(need(paperback.data).book, need(paperback.data).formatOverride)).toBe('paperback')
+    expect(need((await library.book(added.book.id)).data).format).toBe('ebook')
     // Her word equal to the Book's is none.
-    expect((await library.setFormat(added.id, 'ebook')).data!.formatOverride).toBeNull()
+    expect(need((await library.setFormat(added.id, 'ebook')).data).formatOverride).toBeNull()
   })
 
   it('changes to an edition with the format she says it is', async () => {
@@ -417,7 +417,7 @@ describe('formats and her own edition in the Library', () => {
     const added = (await library.addToLibrary(edition('I Am Legend', { pageCount: 312 }), {
       status: 'finished', startedOn: addDays(today, -30), endedOn: addDays(today, -20), rating: 16,
     })).data as LibraryEntry
-    const readsBefore = (await library.sessions(added.id)).data!
+    const readsBefore = need((await library.sessions(added.id)).data)
 
     const own = ownEditionSnapshot({
       ...newOwnEditionDraft(added.book),
@@ -434,8 +434,8 @@ describe('formats and her own edition in the Library', () => {
       formatOverride: null,
       book: { title: runTitle('I Am Legend (My copy)'), authors: ['Richard Matheson-Test'], source: 'manual', format: 'paperback', isbn13: LEGEND_ISBN, pageCount: 176, year: 2022, publisher: 'Gollancz', language: 'en' },
     })
-    expect((await library.sessions(added.id)).data!.map((read) => read.id)).toEqual(readsBefore.map((read) => read.id))
-    expect((await createLibrary(max.client).book(data!.book.id)).data).toBeNull()
+    expect(need((await library.sessions(added.id)).data).map((read) => read.id)).toEqual(readsBefore.map((read) => read.id))
+    expect((await createLibrary(max.client).book(need(data).book.id)).data).toBeNull()
 
     // Without a format it is refused, and an ISBN that does not add up too.
     expect((await library.useOwnEdition(added.id, { ...own, format: null })).error).toBe('book_invalid')
@@ -462,3 +462,8 @@ describe('formats and her own edition in the Library', () => {
     expect((await offline.useOwnEdition(added.id, ownEditionSnapshot({ ...newOwnEditionDraft(added.book), format: 'ebook' }))).error).toBe('offline')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

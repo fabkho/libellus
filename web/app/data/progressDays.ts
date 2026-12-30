@@ -89,18 +89,19 @@ export function amountOf(day: ProgressDay, pageCount: number | null): number {
 }
 
 /** Days between two calendar days (`to` later), whatever the clock does in between. */
+function dayUtc(day: string): number {
+  const [y = NaN, m = NaN, d = NaN] = day.split('-').map(Number)
+  return Date.UTC(y, m - 1, d)
+}
+
+/** Days between two calendar days (`to` later), whatever the clock does in between. */
 function daysFrom(from: string, to: string): number {
-  const [a, b] = [from, to].map((day) => {
-    const [y, m, d] = day.split('-').map(Number)
-    return Date.UTC(y!, m! - 1, d!)
-  })
-  return Math.round((b! - a!) / 86_400_000)
+  return Math.round((dayUtc(to) - dayUtc(from)) / 86_400_000)
 }
 
 /** The day `count` days before `day`. */
 function dayBefore(day: string, count: number): string {
-  const [y, m, d] = day.split('-').map(Number)
-  return new Date(Date.UTC(y!, m! - 1, d! - count)).toISOString().slice(0, 10)
+  return new Date(dayUtc(day) - count * 86_400_000).toISOString().slice(0, 10)
 }
 
 /** The last `count` days up to today, oldest first, with what was read on each (the card's chart and the reading page's). */
@@ -312,7 +313,7 @@ export function dayEdit(days: readonly ProgressDay[], day: string, value: Progre
     if ('percent' in value && (value.percent < 0 || value.percent > 100)) return unchanged
     if (!cur && ctx.startedOn && day < ctx.startedOn) return unchanged
   }
-  const unit: ProgressMode = remove ? (cur!.end && 'page' in cur!.end ? 'page' : 'percent') : 'page' in value ? 'page' : 'percent'
+  const unit: ProgressMode = remove ? (cur?.end && 'page' in cur.end ? 'page' : 'percent') : 'page' in value ? 'page' : 'percent'
   const startValue = startOf(place)
   const start = valueIn(startValue, unit, pageCount) ?? 0
   const range = rangeOf(place, ctx, unit)
@@ -351,11 +352,12 @@ export function dayEdit(days: readonly ProgressDay[], day: string, value: Progre
   const latest = !result.some((d) => d.day > day)
   if (!leads || !latest) return { days: result, current, currentChanged: false }
   const written = pairOf(end)
-  if (written.page === null && written.percent === null) {
-    return { days: result, current: null, currentChanged: current !== null }
-  }
   const page = written.page !== null && pageCount !== null ? Math.min(written.page, Math.max(pageCount, 0)) : written.page
-  const after: ProgressValue = page !== null ? { page } : { percent: written.percent! }
+  const percent = written.percent
+  let after: ProgressValue
+  if (page !== null) after = { page }
+  else if (percent !== null) after = { percent }
+  else return { days: result, current: null, currentChanged: current !== null }
   if (current && valueIn(current, unit, pageCount) === valueIn(after, unit, pageCount)) {
     return { days: result, current, currentChanged: false }
   }

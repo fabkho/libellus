@@ -6,6 +6,8 @@ import { goodreadsAdapter } from '@/data/import/goodreads'
 import { hardcoverAdapter } from '@/data/import/hardcover'
 import { MissingColumnsError, UnknownExportError } from '@/data/import/rows'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Which app wrote a file (#111): the member drops an export and BetterReads tells
  * Goodreads from Hardcover by the header alone, whatever a spreadsheet did to
@@ -65,9 +67,9 @@ describe('detectExport', () => {
   })
 
   it('names the columns a supported export lacks', () => {
-    const hardcoverHeader = hardcover.split('\n')[0]!
+    const hardcoverHeader = must(hardcover.split('\n')[0])
     expect(refusal(hardcoverHeader.replace(',Status,', ','))).toEqual({ source: 'hardcover', missing: ['Status'] })
-    const goodreadsHeader = goodreads.replace(/^\uFEFF/, '').split(/\r?\n/)[0]!
+    const goodreadsHeader = must(goodreads.replace(/^\uFEFF/, '').split(/\r?\n/)[0])
     expect(refusal(goodreadsHeader.replace(',Exclusive Shelf', '').replace(/(^|,)Author(?=,)/, ''))).toEqual({
       source: 'goodreads',
       missing: ['Author', 'Exclusive Shelf'],
@@ -95,7 +97,7 @@ describe('parseExport, whatever a spreadsheet did to the file', () => {
 
   it('reads header cells in another case or with stray spaces, and columns in another order', () => {
     const [header, ...lines] = hardcover.split('\n')
-    const shouting = [header!.replace('Hardcover Book ID', ' hardcover book id ').replace('Date Finished', 'DATE FINISHED'), ...lines].join('\n')
+    const shouting = [header?.replace('Hardcover Book ID', ' hardcover book id ').replace('Date Finished', 'DATE FINISHED'), ...lines].join('\n')
     expect(parseExport(shouting, TODAY).books[0]).toEqual(plain.books[0])
 
     const { columns, rows } = readCsv(hardcover)

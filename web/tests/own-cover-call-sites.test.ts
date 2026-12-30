@@ -96,9 +96,9 @@ type File = { path: string; text: string; proxy: boolean | null; hosts: string |
  */
 function hostsOf(text: string): { proxy: boolean | null; hosts: string | null } {
   const direct = DIRECT.exec(text)
-  if (direct) return { proxy: false, hosts: direct[1]! }
+  if (direct) return { proxy: false, hosts: must(direct[1]) }
   const own = OWN.exec(text)
-  return own ? { proxy: true, hosts: own[1]! } : { proxy: null, hosts: null }
+  return own ? { proxy: true, hosts: must(own[1]) } : { proxy: null, hosts: null }
 }
 
 /**
@@ -120,17 +120,17 @@ function calls(text: string): { kind: 'coverImage' | 'coverPrefetch' | 'row'; si
       const ratio = (dpr ?? '').trim()
       return {
         kind: kind === 'Prefetch' ? ('coverPrefetch' as const) : ('coverImage' as const),
-        size: named(size!),
-        hosts: hosts!,
+        size: named(must(size)),
+        hosts: must(hosts),
         dpr: /^\d+$/.test(ratio) ? Number(ratio) : /devicePixelRatio/.test(ratio) ? 2 : 1,
       }
     }),
-    ...rows.map(([, size, hosts]) => ({ kind: 'row' as const, size: named(size!), hosts: hosts!, dpr: 1 })),
+    ...rows.map(([, size, hosts]) => ({ kind: 'row' as const, size: named(must(size)), hosts: must(hosts), dpr: 1 })),
   ]
 }
 
 /** The addresses of a `srcset`, without their widths. */
-const candidates = (srcset: string | null) => (srcset ? srcset.split(', ').map((candidate) => candidate.split(' ')[0]!) : [])
+const candidates = (srcset: string | null) => (srcset ? srcset.split(', ').map((candidate) => must(candidate.split(' ')[0])) : [])
 
 const files: File[] = sources(APP).map((path) => {
   const text = readFileSync(path, 'utf8')
@@ -184,10 +184,10 @@ describe('every cover of a Book goes through coverImage', () => {
       for (const call of asked) {
         for (const size of call.size ? [call.size] : SIZES) {
           for (const url of [APPLE, OL]) {
-            const hosts = { proxy: file.proxy!, own: false }
+            const hosts = { proxy: must(file.proxy), own: false }
             const book = { coverUrl: url }
             // `coverImage` at the switch off is `ui.cover.sources` of today: the same src, srcset, sizes and fallbacks.
-            const src = coverSrc(url, size, file.proxy!)
+            const src = coverSrc(url, size, must(file.proxy))
             const today = { src, srcset: coverSrcset(src, size), sizes: coverSizes(size), fallbacks: coverChain(src, size).filter((next) => next !== src) }
             expect({ path, size, image: coverImage(book, size, hosts) }).toEqual({ path, size, image: today })
             if (call.kind === 'coverPrefetch') {
@@ -230,3 +230,8 @@ describe('the service worker keeps our copies, and signing out empties them', ()
     expect(MEMBER_CACHES).toContain('libellus-own-covers')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

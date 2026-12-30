@@ -4,6 +4,11 @@ import { chapterFromJson, marksOf, messageFromJson, readFromJson, whereFromJson,
 import { bumpCounts, clearUnread, countsOf, mergeBubble, pendingBubble, sentBubble, settleBubbles, tombstoneOf, type BuddyBubble } from '@/utils/buddyRead'
 import { toggledReaction } from '@/utils/roomThread'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /** The pure rules of a buddy read thread (utils/buddyRead.ts) and the shapes (data/buddyReads.ts): no database, no store. */
 
 const stored = (id: string, over: Partial<BuddyBubble> = {}): BuddyBubble =>
@@ -118,10 +123,10 @@ describe('the numbers of a thread', () => {
     bumpCounts(read, 's', { count: 1, unread: 1 })
     expect(countsOf(read, 's')).toMatchObject({ count: 3, unread: 3 })
     bumpCounts(read, 's', { count: -9 })
-    expect(countsOf(read, 's')!.count).toBe(0)
+    expect(defined(countsOf(read, 's')).count).toBe(0)
     clearUnread(read, 's')
     clearUnread(read, null)
-    expect([countsOf(read, 's')!.unread, read.room.unread]).toEqual([0, 0])
+    expect([defined(countsOf(read, 's')).unread, read.room.unread]).toEqual([0, 0])
     bumpCounts(read, 'nope', { count: 1 })
   })
 })

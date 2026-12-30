@@ -39,9 +39,8 @@ export function decodeZipName(bytes: Uint8Array, utf8Flag: boolean): string {
     }
   }
   let out = ''
-  for (const i of bytes.keys()) {
-    const byte = bytes[i]!
-    out += byte < 0x80 ? String.fromCharCode(byte) : CP437_HIGH[byte - 0x80]!
+  for (const byte of bytes) {
+    out += byte < 0x80 ? String.fromCharCode(byte) : (CP437_HIGH[byte - 0x80] ?? '')
   }
   return out
 }

@@ -52,7 +52,8 @@ test('a refused message can be deleted and does not come back after a reload; ho
       link: true,
     })
     if (created.error) throw new Error(`Fixture failed: ${created.error}`)
-    await joinRead(annaMember, created.data.linkToken!)
+    if (!created.data.linkToken) throw new Error('Fixture failed: no link token')
+    await joinRead(annaMember, created.data.linkToken)
     for (const body of [IMG, JS_LINK, SCRIPT, `[click](${JS_LINK})`]) {
       const posted = await buddyOf(idaMember).post({ readId: created.data.id, sectionId: null, clientId: crypto.randomUUID(), body })
       if (posted.error) throw new Error(`Fixture failed: ${posted.error}`)
@@ -125,8 +126,11 @@ test('a message that arrives live into a Section she has not opened shows nothin
       link: true,
     })
     if (created.error) throw new Error(`Fixture failed: ${created.error}`)
-    await joinRead(annaMember, created.data.linkToken!)
-    const second = (await buddyOf(annaMember).read(created.data.id)).data!.chapters.find((c) => c.position === 2)!
+    if (!created.data.linkToken) throw new Error('Fixture failed: no link token')
+    await joinRead(annaMember, created.data.linkToken)
+    const readData = (await buddyOf(annaMember).read(created.data.id)).data
+    const second = readData?.chapters.find((c) => c.position === 2)
+    if (!second) throw new Error('Fixture failed: no second chapter')
 
     // Which of her requests ask for the words of that Section.
     const asked: string[] = []

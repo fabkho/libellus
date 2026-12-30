@@ -66,7 +66,7 @@ describe('her reads of a Book', () => {
     expect(readOfBook(reads, undefined)).toBeNull()
   })
 
-  const mine = reads[2]!
+  const mine = must(reads[2])
   const catalogue = (id: string) => ({ id, source: 'openlibrary' })
 
   it('offers to open the read she is in, held or not', () => {
@@ -231,3 +231,8 @@ describe('where the screens put the entry points (read from the sources)', () =>
     expect(home).toContain('onActivated(')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

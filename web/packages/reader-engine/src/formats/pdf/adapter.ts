@@ -85,7 +85,7 @@ function hasPdfHeader(bytes: Uint8Array): boolean {
       bytes[i + 3] === 0x46 && // F
       bytes[i + 4] === 0x2d // -
     ) {
-      const version = bytes[i + 5]!
+      const version = bytes[i + 5] ?? 0
       if (version >= 0x30 && version <= 0x39) return true
     }
   }
@@ -667,6 +667,12 @@ function textItemRect(
   if (!Array.isArray(transform) || transform.length < 6) return null
   const [a, b, c, d, e, f] = transform as number[]
   if (
+    typeof a !== 'number' ||
+    typeof b !== 'number' ||
+    typeof c !== 'number' ||
+    typeof d !== 'number' ||
+    typeof e !== 'number' ||
+    typeof f !== 'number' ||
     !Number.isFinite(a) ||
     !Number.isFinite(b) ||
     !Number.isFinite(c) ||
@@ -682,26 +688,27 @@ function textItemRect(
   ) {
     return null
   }
-  const lenX = Math.hypot(a!, b!)
-  const lenY = Math.hypot(c!, d!)
-  const ux = lenX > 1e-9 ? a! / lenX : 1
-  const uy = lenX > 1e-9 ? b! / lenX : 0
-  const vx = lenY > 1e-9 ? c! / lenY : 0
-  const vy = lenY > 1e-9 ? d! / lenY : 1
+  const lenX = Math.hypot(a, b)
+  const lenY = Math.hypot(c, d)
+  const ux = lenX > 1e-9 ? a / lenX : 1
+  const uy = lenX > 1e-9 ? b / lenX : 0
+  const vx = lenY > 1e-9 ? c / lenY : 0
+  const vy = lenY > 1e-9 ? d / lenY : 1
   const corners: [number, number][] = [
-    [e!, f!],
-    [e! + width * ux, f! + width * uy],
-    [e! + height * vx, f! + height * vy],
-    [e! + width * ux + height * vx, f! + width * uy + height * vy],
+    [e, f],
+    [e + width * ux, f + width * uy],
+    [e + height * vx, f + height * vy],
+    [e + width * ux + height * vx, f + width * uy + height * vy],
   ]
   const matrix = viewportTransform.length >= 6 ? viewportTransform : [1, 0, 0, 1, 0, 0]
+  const [m0 = 1, m1 = 0, m2 = 0, m3 = 1, m4 = 0, m5 = 0] = matrix
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
   for (const [x, y] of corners) {
     const [tx, ty] = applyMatrix(
-      [matrix[0]!, matrix[1]!, matrix[2]!, matrix[3]!, matrix[4]!, matrix[5]!],
+      [m0, m1, m2, m3, m4, m5],
       x,
       y,
     )
@@ -1082,10 +1089,11 @@ function createPageDocument(
       if (!dest) return null
       let destination = dest
       if (typeof dest === 'string') {
-        if (typeof doc.getDestination !== 'function') return null
+        const getDestination = doc.getDestination
+        if (typeof getDestination !== 'function') return null
         try {
           destination = await raceWith(
-            Promise.resolve().then(() => doc.getDestination!(dest)),
+            Promise.resolve().then(() => getDestination.call(doc, dest)),
             {
               signal,
               failure: failure.signal,
@@ -1104,10 +1112,11 @@ function createPageDocument(
       if (typeof ref === 'number') {
         index = ref
       } else if (ref && typeof ref === 'object') {
-        if (typeof doc.getPageIndex !== 'function') return null
+        const getPageIndex = doc.getPageIndex
+        if (typeof getPageIndex !== 'function') return null
         try {
           index = await raceWith(
-            Promise.resolve().then(() => doc.getPageIndex!(ref)),
+            Promise.resolve().then(() => getPageIndex.call(doc, ref)),
             {
               signal,
               failure: failure.signal,
@@ -1128,8 +1137,10 @@ function createPageDocument(
     try {
       let raw: unknown
       try {
+        const getOutline = doc.getOutline
+        if (typeof getOutline !== 'function') return []
         raw = await raceWith(
-          Promise.resolve().then(() => doc.getOutline!()),
+          Promise.resolve().then(() => getOutline.call(doc)),
           {
             signal,
             failure: failure.signal,

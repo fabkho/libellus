@@ -183,7 +183,9 @@ for (const size of SIZES) {
       test.use({ colorScheme: theme, viewport: size.viewport })
 
       test('the sheet, a Rating and its Undo, and everything rated', async ({ page }) => {
-        await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), ['libellus-theme', theme])
+        await page.addInitScript(([key, value]) => {
+          if (typeof key === 'string' && typeof value === 'string') localStorage.setItem(key, value)
+        }, ['libellus-theme', theme])
         mkdirSync(OUT, { recursive: true })
         const run = `${size.name}-${theme}`
         await threeUnrated(page)

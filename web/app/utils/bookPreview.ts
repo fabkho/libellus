@@ -41,7 +41,10 @@ export function rememberPreview(key: string | null | undefined, preview: BookPre
   // The newest last, so the oldest is the one that goes.
   previews.delete(key)
   previews.set(key, preview)
-  if (previews.size > PREVIEWS_KEPT) previews.delete(previews.keys().next().value!)
+  if (previews.size > PREVIEWS_KEPT) {
+    const oldest = previews.keys().next()
+    if (!oldest.done) previews.delete(oldest.value)
+  }
 }
 
 /** What the page can show of the Book at `key` before its own answer, if a list handed anything over. */

@@ -27,8 +27,8 @@ const exported = (dirs: string[]) => {
   const names = new Set<string>()
   for (const file of dirs.flatMap((dir) => files(dir, /\.ts$/))) {
     const source = readFileSync(file, 'utf8')
-    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(match[1]!)
-    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of match[1]!.split(',')) names.add(name.trim().split(/\s+as\s+/).pop()!)
+    for (const match of source.matchAll(/^export (?:async )?(?:function|const|let|class|interface|type|enum) ([\w$]+)/gm)) names.add(must(match[1]))
+    for (const match of source.matchAll(/^export \{([^}]+)\}/gm)) for (const name of must(match[1]).split(',')) names.add(must(name.trim().split(/\s+as\s+/).pop()))
   }
   return names
 }
@@ -51,7 +51,7 @@ describe('the shared UI base does not take over what the app has', () => {
 
   it('keeps every Ui* component the app has pointing at the app', (ctx) => {
     if (!prepared()) return ctx.skip()
-    const own = files(join(web, 'app/components/ui'), /\.vue$/).map((file) => `Ui${file.split('/').pop()!.replace('.vue', '')}`)
+    const own = files(join(web, 'app/components/ui'), /\.vue$/).map((file) => `Ui${must(file.split('/').pop()).replace('.vue', '')}`)
     const lines = readFileSync(components, 'utf8').split('\n')
     expect(own.length).toBeGreaterThan(0)
     for (const name of own) {
@@ -61,3 +61,8 @@ describe('the shared UI base does not take over what the app has', () => {
     }
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

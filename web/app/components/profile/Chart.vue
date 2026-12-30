@@ -100,16 +100,20 @@ const modeTitle = computed(() => (byYear.value ? t('profile.byYear') : mode.valu
 const label = computed(() => {
   if (byYear.value) return t('profile.allYears')
   if (mode.value === 'months') return String(props.year)
-  const first = columns.value[0]!
-  const last = columns.value[columns.value.length - 1]!
+  const first = columns.value[0]
+  const last = columns.value[columns.value.length - 1]
+  if (!first || !last) return ''
   const from = first.start.slice(0, 4)
   const to = last.end.slice(0, 4)
   return `${t('profile.weekLabel', { week: `${first.number}–${last.number}` })} · ${from === to ? to : `${from}/${to.slice(2)}`}`
 })
 /** The window's dates, the weeks' caption: "23 Mar – 21 Jun 2026", across a year end "15 Dec 2025 – 15 Mar 2026". */
 const dates = computed(() => {
-  const start = columns.value[0]!.start
-  const end = columns.value[columns.value.length - 1]!.end
+  const first = columns.value[0]
+  const last = columns.value[columns.value.length - 1]
+  if (!first || !last) return ''
+  const start = first.start
+  const end = last.end
   const dayMonth = dateFormat(locale.value, { day: 'numeric', month: 'short' })
   const left = start.slice(0, 4) === end.slice(0, 4) ? dayMonth.format(parseDay(start)) : `${dayMonth.format(parseDay(start))} ${start.slice(0, 4)}`
   return `${left} – ${dayMonth.format(parseDay(end))} ${end.slice(0, 4)}`

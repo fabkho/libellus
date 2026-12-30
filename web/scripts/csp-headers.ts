@@ -17,7 +17,7 @@ if (start < 0) {
   process.exit(1)
 }
 let end = start + 1
-while (end < lines.length && /^[ \t]+\S/.test(lines[end]!)) end++
+while (end < lines.length && /^[ \t]+\S/.test(lines[end] ?? '')) end++
 const names = Object.keys(CSP_HEADERS)
 const kept = lines.slice(start + 1, end).filter((line) => !names.some((name) => line.trim().startsWith(`${name}:`)))
 const generated = names.map((name) => `  ${name}: ${CSP_HEADERS[name as keyof typeof CSP_HEADERS]}`)

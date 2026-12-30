@@ -7,6 +7,11 @@ import { createLibrary } from '@/data/library'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The 1,000-row cap against the real PostgREST (perf F4): a member with 1,150 entries, all added at
  * the same instant and every read ending the same day (so only the id tells them apart), reads every one of them through the Library
@@ -46,14 +51,14 @@ describe('a Library past PostgREST\'s max_rows', () => {
     const finished = await createLibrary(member.client).entries('finished')
     expect(finished.error).toBeNull()
     expect(finished.data).toHaveLength(ENTRIES)
-    expect(new Set(finished.data!.map((e) => e.id)).size).toBe(ENTRIES)
+    expect(new Set(defined(finished.data).map((e) => e.id)).size).toBe(ENTRIES)
 
     const copy = await createCatalogueSearch(member.client).libraryEntries()
     expect(new Set(copy.map((e) => e.id)).size).toBe(ENTRIES)
 
     const genres = await createBookGenres(member.client).library()
     expect(genres.error).toBeNull()
-    expect(new Set(genres.data!.map((g) => g.entryId)).size).toBe(ENTRIES)
+    expect(new Set(defined(genres.data).map((g) => g.entryId)).size).toBe(ENTRIES)
   })
 
   it('a Collection page reads all its entries: max_rows cuts the rows embedded under one Collection too', async () => {
@@ -76,13 +81,13 @@ describe('a Library past PostgREST\'s max_rows', () => {
     const collections = createCollections(member.client)
     const listed = await collections.list()
     expect(listed.error).toBeNull()
-    const id = listed.data![0]!.id
+    const id = defined(defined(listed.data)[0]).id
     // The cut itself, as a plain embedded read meets it.
     const plain = await member.client.from('collections').select('id, entries:collection_entries(entry_id)').eq('id', id).single()
     expect((plain.data as { entries: unknown[] }).entries).toHaveLength(1000)
 
     const found = await collections.get(id)
     expect(found.data?.entries).toHaveLength(ENTRIES)
-    expect(new Set(found.data!.entries.map((e) => e.id)).size).toBe(ENTRIES)
+    expect(new Set(defined(found.data).entries.map((e) => e.id)).size).toBe(ENTRIES)
   })
 })

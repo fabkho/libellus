@@ -23,7 +23,8 @@ export const median = (xs: number[]) => {
   const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b)
   if (!s.length) return NaN
   const m = Math.floor(s.length / 2)
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2
+  const at = (index: number) => s[index] ?? NaN
+  return s.length % 2 ? at(m) : (at(m - 1) + at(m)) / 2
 }
 /** Spread as (max − min) / median, the harness's noise measure: above 15 % a series is repeated at a lower load. */
 export const spread = (xs: number[]) => {
@@ -105,9 +106,13 @@ export function netStats(entries: NetEntry[], from: number, to: number) {
     const out: Record<string, { n: number; kb: number }> = {}
     for (const e of list) {
       const k = key(e)
-      out[k] ??= { n: 0, kb: 0 }
-      out[k]!.n++
-      out[k]!.kb += e.transfer / 1024
+      let bucket = out[k]
+      if (!bucket) {
+        bucket = { n: 0, kb: 0 }
+        out[k] = bucket
+      }
+      bucket.n++
+      bucket.kb += e.transfer / 1024
     }
     for (const v of Object.values(out)) v.kb = round(v.kb, 1)
     return out

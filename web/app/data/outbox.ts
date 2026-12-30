@@ -229,7 +229,8 @@ export function createOutbox({
       silent = 0
     }
     while (state.items.length) {
-      const item = state.items[0]!
+      const item = state.items[0]
+      if (!item) break
       if (item.retryAt > now()) {
         report.retryAt = item.retryAt
         break

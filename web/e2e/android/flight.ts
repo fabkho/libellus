@@ -36,7 +36,7 @@ const { values: args } = parseArgs({
     serial: { type: 'string' },
   },
 })
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 const DELAY = { warm: 0, normal: 150, slow: 1500 }[args.network as 'warm' | 'normal' | 'slow'] ?? 150
@@ -103,7 +103,7 @@ async function signIn(page: Page, email: string) {
 
 /** Where the page's (0, 0) is on the screen, in device pixels (a calibration tap the page swallows). */
 async function pageOrigin(page: Page) {
-  const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number) as [number, number]
+  const [width, height] = must(shell('wm size').match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number) as [number, number]
   const at = { x: Math.round(width / 2), y: Math.round(height / 2) }
   const seen = page.evaluate(
     () =>
@@ -112,7 +112,9 @@ async function pageOrigin(page: Page) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          const touch = event.touches[0]
+          if (!touch) throw new Error('No touch point')
+          resolve({ x: touch.clientX, y: touch.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -124,7 +126,7 @@ async function pageOrigin(page: Page) {
 }
 
 async function main() {
-  const appPort = new URL(args.base!).port
+  const appPort = new URL(must(args.base)).port
   for (const port of [appPort, new URL(stack.url).port]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
 
@@ -144,7 +146,7 @@ async function main() {
   const cdp = await page.context().newCDPSession(page)
   // A fresh start: no session, no service worker or caches from another build on this origin.
   await page.goto(`${args.base}/sign-in`).catch(() => undefined)
-  await cdp.send('Storage.clearDataForOrigin', { origin: new URL(args.base!).origin, storageTypes: 'all' })
+  await cdp.send('Storage.clearDataForOrigin', { origin: new URL(must(args.base)).origin, storageTypes: 'all' })
   // The service worker's cover cache would fetch the made-up covers itself, past the route below.
   await cdp.send('Network.enable')
   await cdp.send('Network.setBypassServiceWorker', { bypass: true })
@@ -165,7 +167,7 @@ async function main() {
   await sleep(400)
 
   const row = page.getByTestId('library.entry').nth(1).locator('[data-cover]')
-  const box = (await row.boundingBox())!
+  const box = must((await row.boundingBox()))
   const frames: { t: number; data: string }[] = []
   cdp.on('Page.screencastFrame', (frame) => {
     frames.push({ t: frame.metadata.timestamp ?? 0, data: frame.data })
@@ -180,20 +182,20 @@ async function main() {
   await sleep(Math.max(1200, DELAY + 900))
   await cdp.send('Page.stopScreencast')
   const tappedAt = (await page.evaluate(() => (window as unknown as { __tapAt: number }).__tapAt)) / 1000
-  const hero = (await page.getByTestId('book.hero').locator('[data-cover]').boundingBox())!
+  const hero = must((await page.getByTestId('book.hero').locator('[data-cover]').boundingBox()))
 
   // From the last frame before the tap, every frame; the strip shows up to ten of the first ones that changed.
   const shot = frames.filter((frame) => frame.t >= tappedAt - 0.05)
   const decoded = await Promise.all(shot.map((frame) => sharp(Buffer.from(frame.data, 'base64')).toBuffer({ resolveWithObject: true })))
-  const scale = decoded[0]!.info.width / (await page.evaluate(() => innerWidth))
+  const scale = must(decoded[0]).info.width / (await page.evaluate(() => innerWidth))
   // The part of the screen the cover flies through.
   const area = {
     left: 0,
     top: Math.max(0, Math.round((hero.y - 16) * scale)),
-    width: Math.round(Math.min(decoded[0]!.info.width, (hero.x + hero.width + 24) * scale)),
+    width: Math.round(Math.min(must(decoded[0]).info.width, (hero.x + hero.width + 24) * scale)),
     height: Math.round((box.y + box.height - hero.y + 32) * scale),
   }
-  area.height = Math.min(area.height, decoded[0]!.info.height - area.top)
+  area.height = Math.min(area.height, must(decoded[0]).info.height - area.top)
   // The screencast sends a frame only when the screen changed: up to ten from the tap on.
   const changed = decoded.map((frame) => frame.data)
   const picks = changed.slice(0, 10)
@@ -208,9 +210,9 @@ async function main() {
   // The hero up close: as the cover lands, and every 100 ms after, for half a second.
   const heroArea = { left: Math.round(hero.x * scale), top: Math.round(hero.y * scale), width: Math.round(hero.width * scale), height: Math.round(hero.height * scale) }
   const settledFrom = shot.findIndex((frame) => frame.t > tappedAt + 0.25)
-  const heroPicks = [0, 0.1, 0.2, 0.3, 0.5, 0.8].map((after) => shot.findIndex((frame) => frame.t >= shot[Math.max(settledFrom, 0)]!.t + after)).map((i) => (i < 0 ? shot.length - 1 : i))
-  const heroTiles = await Promise.all(heroPicks.map((i) => sharp(decoded[i]!.data).extract(heroArea).resize({ width: Math.floor(1000 / heroPicks.length) }).jpeg().toBuffer({ resolveWithObject: true })))
-  await sharp({ create: { width: heroTiles[0]!.info.width * heroTiles.length, height: heroTiles[0]!.info.height, channels: 3, background: '#000' } })
+  const heroPicks = [0, 0.1, 0.2, 0.3, 0.5, 0.8].map((after) => shot.findIndex((frame) => frame.t >= must(shot[Math.max(settledFrom, 0)]).t + after)).map((i) => (i < 0 ? shot.length - 1 : i))
+  const heroTiles = await Promise.all(heroPicks.map((i) => sharp(must(decoded[i]).data).extract(heroArea).resize({ width: Math.floor(1000 / heroPicks.length) }).jpeg().toBuffer({ resolveWithObject: true })))
+  await sharp({ create: { width: must(heroTiles[0]).info.width * heroTiles.length, height: must(heroTiles[0]).info.height, channels: 3, background: '#000' } })
     .composite(heroTiles.map((tile, i) => ({ input: tile.data, left: i * tile.info.width, top: 0 })))
     .jpeg({ quality: 88 })
     .toFile(join(OUT, `${args.name}-${args.network}-hero.jpg`))
@@ -230,3 +232,8 @@ main().then(
     process.exit(1)
   },
 )
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

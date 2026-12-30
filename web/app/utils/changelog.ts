@@ -100,19 +100,22 @@ export function releaseNotes(changelog: string, version: string): ReleaseNotes {
     if (!inRelease) continue
     const section = /^###\s+(.+)$/.exec(line)
     if (section) {
-      kind = sectionKind(section[1]!)
+      kind = sectionKind(section[1] ?? '')
       continue
     }
     const bullet = /^[*-]\s+(.+)$/.exec(line)
     if (!bullet || !kind) continue
-    const item = friendlyItem(bullet[1]!)
+    const item = friendlyItem(bullet[1] ?? '')
     if (!item) continue
     const list = items.get(kind) ?? []
     if (!list.includes(item)) list.push(item)
     items.set(kind, list)
   }
 
-  notes.sections = SECTION_ORDER.filter((k) => items.has(k)).map((k) => ({ kind: k, items: items.get(k)! }))
+  notes.sections = SECTION_ORDER.flatMap((k) => {
+    const list = items.get(k)
+    return list ? [{ kind: k, items: list }] : []
+  })
   return notes
 }
 

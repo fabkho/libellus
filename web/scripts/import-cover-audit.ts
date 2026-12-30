@@ -152,6 +152,12 @@ const live = pacedFetch(countedFetch as never, { gapMs: { 'itunes.apple.com': 25
 const searcher = createSearch({ fetch: live, languages: ['de-DE', 'en-US'], catalogue })
 const repository = createBookImport(client, { lookups: { catalogue, search: searcher }, probe })
 
+function at<T>(items: readonly (T | null | undefined)[], index: number): T {
+  const item = items[index]
+  if (item == null) throw new Error(`no item at ${index}`)
+  return item
+}
+
 const books = parsed.books
 const editions: (Edition | null)[] = books.map(() => null)
 /** What the lookup gave each row, before any fill: the row's first look at a cover. */
@@ -190,8 +196,8 @@ const fill = createCoverFill({
 })
 
 function wantCover(index: number) {
-  const book = books[index]!
-  const edition = editions[index]!
+  const book = at(books, index)
+  const edition = at(editions, index)
   const wanted = !edition.unsure && !hasCover(edition)
   if (mode === 'before') return
   const goodreadsId = /^goodreads:(\d{1,20})$/.exec(book.key)?.[1]
@@ -235,8 +241,8 @@ const rows: ImportRow[] = books.map((book, index) => ({
   otherKeys: book.otherKeys,
   addedOn: book.addedOn,
   collections: book.shelves,
-  book: editions[index]!.book,
-  coverFrom: editions[index]!.coverFrom ?? null,
+  book: at(editions, index).book,
+  coverFrom: at(editions, index).coverFrom ?? null,
 }))
 const writeStart = performance.now()
 const written = await repository.write(rows, {
@@ -254,7 +260,7 @@ const wallSeconds = seconds(wallStart)
 if (args.dump) {
   const { writeFileSync } = await import('node:fs')
   const bare = books.flatMap((book, index) => {
-    const e = editions[index]!
+    const e = at(editions, index)
     if (hasCover(e)) return []
     const kind = 'id' in e.book ? 'catalogue' : e.via === 'isbn' ? `isbn-${e.book.source}` : e.via === 'title' ? `title-${e.book.source}` : e.book.source === 'manual' ? 'manual' : e.book.isbn13 ? 'file-isbn' : 'file'
     return [{ key: book.key, title: book.title, authors: book.authors, isbn13: book.isbn13, isbn10: book.isbn10, binding: book.binding, language: book.language, year: book.year, pages: book.pageCount, kind, source: e.book.source, matchedIsbn13: e.book.isbn13, workKey: e.book.openLibraryWorkKey ?? e.alternatives?.find((b) => b.openLibraryWorkKey)?.openLibraryWorkKey ?? null, alternatives: (e.alternatives ?? []).length, alternativesWithCover: (e.alternatives ?? []).filter((b) => b.coverUrl).length, coverFromSet: Boolean(e.coverFrom), unsure: e.unsure }]
@@ -304,7 +310,7 @@ const importKeys = await sql<{ import_key: string; bare: boolean }>(
 const bareAfter = new Set(importKeys.filter((row) => row.bare).map((row) => row.import_key))
 const lost: Record<string, number> = {}
 books.forEach((book, index) => {
-  const e = editions[index]!
+  const e = at(editions, index)
   if (!hasCover(e) || !bareAfter.has(book.key)) return
   const url = e.book.coverUrl ?? e.coverFrom?.coverUrl ?? ''
   const where = e.book.coverUrl ? 'own' : 'borrowed'
@@ -374,7 +380,7 @@ const coverSizes = {
 
 const resolved = { catalogue: 0, byIsbnApple: 0, byIsbnOpenLibrary: 0, byTitleApple: 0, byTitleOpenLibrary: 0, fromFileWithIsbn: 0, fromFileWithoutIsbn: 0, unsure: 0 }
 books.forEach((book, index) => {
-  const e = lookedUp[index]!
+  const e = at(lookedUp, index)
   if ('id' in e.book) resolved.catalogue++
   else if (e.via === 'isbn') {
     if (e.book.source === 'apple') resolved.byIsbnApple++
@@ -395,7 +401,7 @@ type Split = { noMatch: number; noCover: number; probablyFine: number; unidentif
 function split(editionsNow: (Edition | null)[], rule: 'old' | 'new'): Split {
   const out: Split = { noMatch: 0, noCover: 0, probablyFine: 0 }
   books.forEach((book, index) => {
-    const edition = editionsNow[index]!
+    const edition = at(editionsNow, index)
     const matched = Boolean(edition.via) && edition.book.source !== 'import'
     const verdict = matched ? 'matched' : 'fromFile'
     const noCover = matched && !edition.book.coverUrl
@@ -426,7 +432,8 @@ if (sampleFields) {
     [member.id],
   )
   const picked = [...lacking].sort(() => Math.random() - 0.5).slice(0, sampleFields)
-  fields = { sampled: picked.length, olRecord: 0, olPages: 0, olLanguage: 0, olWorkDescription: 0, olWorkKey: 0, dnbRecord: 0, dnbPages: 0, dnbLanguage: 0, dnbYear: 0, anyPages: 0 }
+  const stats = { sampled: picked.length, olRecord: 0, olPages: 0, olLanguage: 0, olWorkDescription: 0, olWorkKey: 0, dnbRecord: 0, dnbPages: 0, dnbLanguage: 0, dnbYear: 0, anyPages: 0 }
+  fields = stats
   const get = async (url: string) => {
     try {
       const response = await fetch(url, { headers: { 'User-Agent': 'libellus-import-assessment/1.0' }, signal: AbortSignal.timeout(20_000) })
@@ -440,33 +447,33 @@ if (sampleFields) {
     const record = await get(`https://openlibrary.org/isbn/${isbn13}.json`)
     if (record) {
       const edition = (await record.json()) as { number_of_pages?: number; languages?: unknown[]; works?: { key: string }[] }
-      fields.olRecord!++
+      stats.olRecord++
       if (edition.number_of_pages) {
-        fields.olPages!++
+        stats.olPages++
         pages = true
       }
-      if (edition.languages?.length) fields.olLanguage!++
+      if (edition.languages?.length) stats.olLanguage++
       const work = edition.works?.[0]?.key
       if (work) {
-        fields.olWorkKey!++
+        stats.olWorkKey++
         const w = await get(`https://openlibrary.org${work}.json`)
-        if (w && (await w.json() as { description?: unknown }).description) fields.olWorkDescription!++
+        if (w && (await w.json() as { description?: unknown }).description) stats.olWorkDescription++
       }
     }
     const sru = await get(`https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=${encodeURIComponent(`isbn=${isbn13}`)}&recordSchema=oai_dc&maximumRecords=1`)
     if (sru) {
       const xml = await sru.text()
       if (/<dc:title/.test(xml)) {
-        fields.dnbRecord!++
+        stats.dnbRecord++
         if (/<dc:format>[^<]*\d+\s*(S\.|Seiten|pages)/i.test(xml)) {
-          fields.dnbPages!++
+          stats.dnbPages++
           pages = true
         }
-        if (/<dc:language[^>]*>[a-z]{3}</.test(xml)) fields.dnbLanguage!++
-        if (/<dc:date>\s*\d{4}/.test(xml)) fields.dnbYear!++
+        if (/<dc:language[^>]*>[a-z]{3}</.test(xml)) stats.dnbLanguage++
+        if (/<dc:date>\s*\d{4}/.test(xml)) stats.dnbYear++
       }
     }
-    if (pages) fields.anyPages!++
+    if (pages) stats.anyPages++
     await new Promise((resolve) => setTimeout(resolve, 600))
   }
 }

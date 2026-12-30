@@ -6,7 +6,9 @@ import { newClient } from './support/stack'
 /** The account's server-side creation time, as Supabase Auth reports it. */
 async function createdAtOf(client: Parameters<typeof createAuth>[0]) {
   const { data } = await client.auth.getUser()
-  return data.user!.created_at
+  const user = data.user
+  if (!user) throw new Error('signed-up member has no user')
+  return user.created_at
 }
 
 /**
@@ -28,7 +30,7 @@ describe('a name as it is kept', () => {
 
   it('is cut at the longest the greeting takes, whole characters only', () => {
     expect(cleanName('a'.repeat(MEMBER_NAME_MAX + 5))).toHaveLength(MEMBER_NAME_MAX)
-    expect([...cleanName('🙂'.repeat(MEMBER_NAME_MAX + 1))!]).toHaveLength(MEMBER_NAME_MAX)
+    expect([...(cleanName('🙂'.repeat(MEMBER_NAME_MAX + 1)) ?? '')]).toHaveLength(MEMBER_NAME_MAX)
   })
 })
 

@@ -4,6 +4,8 @@ import { sql } from './support/stack'
 import { signUpMember, type TestMember } from './support/member'
 import { befriend, makeChapters, notesOf, shelveBook, sharedBook, writeNote } from './support/notes'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The notes repository through real RPCs on the local stack (data/notes.ts; the functions are supabase/migrations/20261116010000_book_notes.sql, their
  * rules are pgTAP's, supabase/tests/book_notes_test.sql). What this keeps: every call answers the shape the screens read, each refusal becomes its code,
@@ -19,7 +21,7 @@ let mo: TestMember
 let switchWas = false
 
 beforeAll(async () => {
-  switchWas = (await sql<{ public_enabled: boolean }>('select public_enabled from private.notes_settings'))[0]!.public_enabled
+  switchWas = (await sql<{ public_enabled: boolean }>('select public_enabled from private.notes_settings'))[0]?.public_enabled
   await sql('update private.notes_settings set public_enabled = true, updated_at = now()')
   ;[ida, anna, mo] = await Promise.all([signUpMember(), signUpMember(), signUpMember()])
   await befriend(ida, anna)
@@ -30,7 +32,7 @@ async function room(parts = 4) {
   const snapshot = sharedBook('Shared')
   const [idaBook] = await Promise.all([shelveBook(ida, snapshot), shelveBook(anna, snapshot), shelveBook(mo, snapshot)])
   const made = await makeChapters(ida, idaBook, parts)
-  return { bookId: idaBook, room: made, chapter: (n: number) => made.chapters.find((c) => c.position === n)!.id }
+  return { bookId: idaBook, room: made, chapter: (n: number) => made.chapters.find((c) => c.position === n)?.id }
 }
 
 const bodies = async (member: TestMember, r: Awaited<ReturnType<typeof room>>, n: number) =>
@@ -68,15 +70,15 @@ describe('the chapters of a Book', () => {
 
     const made = await notesOf(ida).setChapters(idaBook, 12)
     expect(made.error).toBeNull()
-    expect(made.data!.room!.chapterCount).toBe(12)
-    expect(made.data!.room!.chapters).toHaveLength(13)
-    expect(made.data!.room!.chapters.at(-1)).toMatchObject({ kind: 'end', position: 13 })
+    expect(made.data?.room?.chapterCount).toBe(12)
+    expect(made.data?.room?.chapters).toHaveLength(13)
+    expect(made.data?.room?.chapters.at(-1)).toMatchObject({ kind: 'end', position: 13 })
 
     const second = await notesOf(anna).setChapters(annaBook, 30)
     expect(second.error).toBe('chapters_already_set')
     const shown = await notesOf(anna).page(annaBook)
-    expect(shown.data!.room!.chapterCount).toBe(12)
-    expect(shown.data!.room!.id).toBe(made.data!.room!.id)
+    expect(shown.data?.room?.chapterCount).toBe(12)
+    expect(shown.data?.room?.id).toBe(made.data?.room?.id)
   })
 
   it('refuses a count out of range, and a member without the Book writes nothing but may read', async () => {
@@ -93,7 +95,7 @@ describe('the chapters of a Book', () => {
     const r = await room(3)
     const ids = r.room.chapters.map((c) => c.id)
     expect((await notesOf(ida).addChapters(r.room.id, 2)).error).toBeNull()
-    const grown = (await notesOf(ida).page(r.bookId)).data!.room!
+    const grown = must((await notesOf(ida).page(r.bookId)).data?.room)
     expect(grown.chapterCount).toBe(5)
     expect(grown.chapters.slice(0, 3).map((c) => c.id)).toEqual(ids.slice(0, 3))
 
@@ -103,7 +105,7 @@ describe('the chapters of a Book', () => {
     const r = await room(10)
     const mine = notesOf(anna)
     expect((await mine.setChapter(r.room.id, 7)).data).toMatchObject({ chapter: 7, hand: true })
-    expect((await mine.page(r.bookId)).data!.room!.me).toMatchObject({ chapter: 7, hand: true })
+    expect((await mine.page(r.bookId)).data?.room?.me).toMatchObject({ chapter: 7, hand: true })
     expect((await mine.setChapter(r.room.id, null, true)).data).toMatchObject({ finished: true, hand: true })
     expect((await mine.setChapter(r.room.id, 99)).error).toBe('invalid_chapter')
     expect((await mine.setChapter(r.room.id, null)).data).toMatchObject({ hand: false })
@@ -123,7 +125,7 @@ describe('who sees a note', () => {
     expect(await bodies(mo, r, 2)).toEqual(['for everyone'])
 
     // The counts follow the same rule, per reader.
-    const count = async (member: TestMember) => (await notesOf(member).page(r.bookId)).data!.room!.chapters.find((c) => c.position === 2)!.count
+    const count = async (member: TestMember) => (await notesOf(member).page(r.bookId)).data?.room?.chapters.find((c) => c.position === 2)?.count
     expect([await count(ida), await count(anna), await count(mo)]).toEqual([3, 2, 1])
   })
 
@@ -132,12 +134,12 @@ describe('who sees a note', () => {
     await writeNote(ida, r.room, r.chapter(3), 'friends note', 'friends')
     await writeNote(mo, r.room, r.chapter(4), 'public note', 'public')
 
-    const anna_ = (await notesOf(anna).summary(r.bookId)).data!
+    const anna_ = must((await notesOf(anna).summary(r.bookId)).data)
     expect(anna_.friends).toMatchObject({ count: 1, authorCount: 1, firstChapter: 3, lastChapter: 3 })
     expect(anna_.friends.authors.map((a) => a.id)).toEqual([ida.id])
     expect(anna_.public).toEqual({ count: 1, authorCount: 1 })
 
-    const mo_ = (await notesOf(mo).summary(r.bookId)).data!
+    const mo_ = must((await notesOf(mo).summary(r.bookId)).data)
     expect(mo_.friends.count).toBe(0)
     expect(mo_.public.count).toBe(0)
   })
@@ -146,17 +148,17 @@ describe('who sees a note', () => {
     const r = await room(12)
     await writeNote(ida, r.room, r.chapter(2), 'in chapter two', 'friends')
     await writeNote(ida, r.room, r.chapter(12), 'in the last chapter', 'friends')
-    const whole = r.room.chapters.find((c) => c.kind === 'end')!
+    const whole = must(r.room.chapters.find((c) => c.kind === 'end'))
     await writeNote(ida, r.room, whole.id, 'about the whole book', 'friends')
     expect(whole.position).toBe(13)
-    const summary = (await notesOf(anna).summary(r.bookId)).data!
+    const summary = must((await notesOf(anna).summary(r.bookId)).data)
     expect(summary.friends).toMatchObject({ count: 3, firstChapter: 2, lastChapter: 12 })
   })
 
   it('has no chapter range for a note on the whole book alone', async () => {
     const r = await room(12)
-    await writeNote(ida, r.room, r.room.chapters.find((c) => c.kind === 'end')!.id, 'only the whole book', 'friends')
-    const summary = (await notesOf(anna).summary(r.bookId)).data!
+    await writeNote(ida, r.room, r.room.chapters.find((c) => c.kind === 'end')?.id, 'only the whole book', 'friends')
+    const summary = must((await notesOf(anna).summary(r.bookId)).data)
     expect(summary.friends).toMatchObject({ count: 1, firstChapter: null, lastChapter: null })
   })
 
@@ -174,19 +176,19 @@ describe('who sees a note', () => {
     // Ida narrows her own note: Anna's friends-level reply stays, Mo never saw either.
     const publicBase = await writeNote(ida, r.room, chapter, 'public base', 'public')
     const publicReply = await writeNote(mo, r.room, chapter, 'Mo answers publicly', 'public', publicBase.id)
-    expect((await notesOf(mo).messages(r.room.id, chapter)).data!.items.find((i) => i.id === publicReply.id)!.quote).toMatchObject({ kind: 'note' })
+    expect((await notesOf(mo).messages(r.room.id, chapter)).data?.items.find((i) => i.id === publicReply.id)?.quote).toMatchObject({ kind: 'note' })
     expect((await notesOf(ida).setVisibility(publicBase.id, 'private')).error).toBeNull()
     // The reply (wider than its parent now) was narrowed with it: Mo's own note stays his, and its quote is hidden for Anna and Ida's parent is gone for her.
-    const afterForAnna = (await notesOf(anna).messages(r.room.id, chapter)).data!.items
+    const afterForAnna = (await notesOf(anna).messages(r.room.id, chapter)).data?.items
     expect(afterForAnna.find((i) => i.id === publicReply.id)).toBeUndefined()
-    const afterForMo = (await notesOf(mo).messages(r.room.id, chapter)).data!.items.find((i) => i.id === publicReply.id)!
+    const afterForMo = must((await notesOf(mo).messages(r.room.id, chapter)).data?.items.find((i) => i.id === publicReply.id))
     expect(afterForMo.quote).toEqual({ kind: 'hidden' })
 
     // A deleted parent reads removed, never its words.
     expect((await notesOf(ida).deleteNote(base.id)).error).toBeNull()
-    const removed = (await notesOf(anna).messages(r.room.id, chapter)).data!.items.find((i) => i.id === answer.id)!
+    const removed = must((await notesOf(anna).messages(r.room.id, chapter)).data?.items.find((i) => i.id === answer.id))
     expect(removed.quote).toEqual({ kind: 'removed' })
-    const tomb = (await notesOf(anna).messages(r.room.id, chapter)).data!.items.find((i) => i.id === base.id)!
+    const tomb = must((await notesOf(anna).messages(r.room.id, chapter)).data?.items.find((i) => i.id === base.id))
     expect(tomb).toMatchObject({ body: '', deletedAt: expect.any(String), moderated: false, reactions: [] })
   })
 
@@ -210,8 +212,8 @@ describe('who sees a note', () => {
     expect(edited.data).toMatchObject({ id: note.id, body: 'a thought', visibility: 'friends', createdAt: note.createdAt, editedAt: expect.any(String) })
     expect(await bodies(anna, r, 1)).toEqual(['a thought'])
     // Anna reads the correction, never the words it replaced.
-    const asAnna = (await notesOf(anna).messages(r.room.id, chapter)).data!.items.find((i) => i.id === note.id)!
-    expect(asAnna).toMatchObject({ body: 'a thought', editedAt: edited.data!.editedAt })
+    const asAnna = must((await notesOf(anna).messages(r.room.id, chapter)).data?.items.find((i) => i.id === note.id))
+    expect(asAnna).toMatchObject({ body: 'a thought', editedAt: edited.data?.editedAt })
 
     // A note that is not hers is not found; blank, too long and a tombstone are refused with their codes.
     expect((await notesOf(anna).editNote(r.room.id, note.id, 'not mine')).error).toBe('not_found')
@@ -229,9 +231,9 @@ describe('writing and reading', () => {
     const post = () => notesOf(ida).post({ roomId: r.room.id, sectionId: r.chapter(1), clientId, body: 'once', visibility: 'friends' })
     const first = await post()
     const again = await post()
-    expect(again.data!.id).toBe(first.data!.id)
+    expect(again.data?.id).toBe(first.data?.id)
     expect(first.data).toMatchObject({ clientId, conversationId: r.room.id, threadId: r.chapter(1), senderId: ida.id, kind: 'text', visibility: 'friends', effectiveVisibility: 'friends' })
-    const seen = (await notesOf(anna).messages(r.room.id, r.chapter(1))).data!.items[0]!
+    const seen = must((await notesOf(anna).messages(r.room.id, r.chapter(1))).data?.items[0])
     expect(seen.clientId).toBeNull()
   })
 
@@ -250,10 +252,10 @@ describe('writing and reading', () => {
     const r = await room()
     const chapter = r.chapter(1)
     for (let i = 1; i <= 5; i++) await writeNote(ida, r.room, chapter, `note ${i}`)
-    const first = (await notesOf(ida).messages(r.room.id, chapter, { limit: 3 })).data!
+    const first = must((await notesOf(ida).messages(r.room.id, chapter, { limit: 3 })).data)
     expect(first.items.map((i) => i.body)).toEqual(['note 3', 'note 4', 'note 5'])
     expect(first.more).toBe(true)
-    const older = (await notesOf(ida).messages(r.room.id, chapter, { before: first.items[0]!.createdAt, limit: 3 })).data!
+    const older = must((await notesOf(ida).messages(r.room.id, chapter, { before: first.items[0]?.createdAt, limit: 3 })).data)
     expect(older.items.map((i) => i.body)).toEqual(['note 1', 'note 2'])
     expect(older.more).toBe(false)
     expect(NOTES_PAGE).toBe(50)
@@ -271,10 +273,10 @@ describe('writing and reading', () => {
     const seen: string[] = []
     let cursor: { before: string; beforeId: string } | null = null
     for (let pages = 0; pages < 10; pages++) {
-      const page = (await notesOf(anna).messages(r.room.id, chapter, { ...(cursor ?? {}), limit: 5 })).data!
+      const page = must((await notesOf(anna).messages(r.room.id, chapter, { ...(cursor ?? {}), limit: 5 })).data)
       seen.unshift(...page.items.map((i) => i.id))
       if (!page.more) break
-      cursor = { before: page.items[0]!.createdAt, beforeId: page.items[0]!.id }
+      cursor = { before: page.items[0]?.createdAt, beforeId: page.items[0]?.id }
     }
     expect(seen).toHaveLength(12)
     expect(new Set(seen).size).toBe(12)
@@ -286,15 +288,15 @@ describe('writing and reading', () => {
     const chapter = r.chapter(1)
     const note = await writeNote(ida, r.room, chapter, 'react to me')
     expect((await notesOf(anna).react(note.id, '❤️')).error).toBeNull()
-    const seen = (await notesOf(anna).messages(r.room.id, chapter)).data!.items[0]!
+    const seen = must((await notesOf(anna).messages(r.room.id, chapter)).data?.items[0])
     expect(seen.reactions).toEqual([{ emoji: '❤️', count: 1, mine: true }])
-    expect((await notesOf(ida).messages(r.room.id, chapter)).data!.items[0]!.reactions).toEqual([{ emoji: '❤️', count: 1, mine: false }])
+    expect((await notesOf(ida).messages(r.room.id, chapter)).data?.items[0]?.reactions).toEqual([{ emoji: '❤️', count: 1, mine: false }])
     expect((await notesOf(anna).react(note.id, '🙂')).error).toBe('invalid_emoji')
     expect((await notesOf(mo).react(note.id, '❤️')).error).toBe('not_found')
     expect((await notesOf(anna).react(note.id, null)).error).toBeNull()
 
     await notesOf(anna).setChapter(r.room.id, 1)
-    const unread = async () => (await notesOf(anna).page(r.bookId)).data!.room!.chapters.find((c) => c.position === 1)!.unread
+    const unread = async () => (await notesOf(anna).page(r.bookId)).data?.room?.chapters.find((c) => c.position === 1)?.unread
     expect(await unread()).toBe(1)
     expect((await notesOf(anna).markRead(r.room.id, chapter, seen.createdAt)).error).toBeNull()
     expect(await unread()).toBe(0)
@@ -313,7 +315,7 @@ describe('moderation', () => {
     const private_ = await writeNote(ida, r.room, chapter, 'hidden', 'private')
     expect((await notesOf(mo).report(private_.id, 'spam')).error).toBe('not_found')
     const rows = await sql<{ n: number }>(`select count(*)::int n from public.feedback where kind = 'report' and context ->> 'note' = $1`, [note.id])
-    expect(rows[0]!.n).toBe(1)
+    expect(rows[0]?.n).toBe(1)
   })
 
   it('lets only the owner remove a note and flip the switch', async () => {
@@ -332,11 +334,11 @@ describe('moderation', () => {
       expect((await notesOf(mo).config()).data).toEqual({ publicEnabled: false })
       expect(await bodies(mo, r, 1)).toEqual([])
       expect(await bodies(anna, r, 1)).toEqual(['was public'])
-      const mine = (await notesOf(ida).messages(r.room.id, r.chapter(1))).data!.items.find((i) => i.id === note.id)!
+      const mine = must((await notesOf(ida).messages(r.room.id, r.chapter(1))).data?.items.find((i) => i.id === note.id))
       expect(mine).toMatchObject({ visibility: 'public', effectiveVisibility: 'friends' })
       const refused = await notesOf(ida).post({ roomId: r.room.id, sectionId: r.chapter(1), clientId: crypto.randomUUID(), body: 'now', visibility: 'public' })
       expect(refused.error).toBe('notes_public_off')
-      expect((await notesOf(mo).summary(r.bookId)).data!.public.count).toBe(0)
+      expect((await notesOf(mo).summary(r.bookId)).data?.public.count).toBe(0)
     } finally {
       await sql('update private.notes_settings set public_enabled = true, updated_at = now()')
     }

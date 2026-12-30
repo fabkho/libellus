@@ -5,6 +5,11 @@ import { createReadingPages } from '@/data/readingPage'
 import { signUpMember, type TestMember } from './support/member'
 import { newClient, sql, uniqueEmail, visitorClient } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The waitlist on a reading page (issue #171): the pure part (the address check the form makes before it
  * asks, the list the owner reads, what Copy puts on the clipboard), then the repository against the local
@@ -60,7 +65,7 @@ describe('the repository', () => {
     owner = await signUpMember()
     other = await signUpMember()
     await createAuth(owner.client).setName('Ada')
-    token = (await createReadingPages(owner.client).setOn(true)).data!.token!
+    token = need(need((await createReadingPages(owner.client).setOn(true)).data).token)
     before = (await sql<{ owner_id: string | null }>('select owner_id from private.instance_owner'))[0]?.owner_id ?? null
   })
   afterAll(async () => {
@@ -76,8 +81,8 @@ describe('the repository', () => {
     const address = uniqueEmail('wl-join')
     expect(await visitor().join(address, token)).toEqual({ error: null })
 
-    const list = (await createWaitlist(owner.client).list()).data!
-    const ours = list.find((e) => e.email === address)!
+    const list = need((await createWaitlist(owner.client).list()).data)
+    const ours = need(list.find((e) => e.email === address))
     expect(ours).toMatchObject({ source: 'reading_page', memberName: 'Ada', invitedAt: null, note: null })
     // Never the token or her id.
     expect(JSON.stringify(list)).not.toContain(token)
@@ -119,13 +124,13 @@ describe('the repository', () => {
     const address = uniqueEmail('wl-owner')
     await visitor().join(address, token)
     const repo = createWaitlist(owner.client)
-    const find = async () => (await repo.list()).data!.find((e) => e.email === address)
-    const id = (await find())!.id
+    const find = async () => need((await repo.list()).data).find((e) => e.email === address)
+    const id = need(await find()).id
 
     expect(await repo.setInvited([id], true)).toEqual({ data: 1, error: null })
-    expect((await find())!.invitedAt).toBeInstanceOf(Date)
+    expect(need(await find()).invitedAt).toBeInstanceOf(Date)
     expect(await repo.setInvited([id], false)).toEqual({ data: 1, error: null })
-    expect((await find())!.invitedAt).toBeNull()
+    expect(need(await find()).invitedAt).toBeNull()
 
     expect(await repo.remove(id)).toEqual({ data: true, error: null })
     expect(await find()).toBeUndefined()
@@ -239,7 +244,7 @@ describe('inviting', () => {
       await sql('update private.instance_owner set owner_id = $1', [owner.id])
       const address = uniqueEmail('wl-invite')
       await createWaitlist(visitorClient()).join(address, null)
-      const id = (await createWaitlist(owner.client).list()).data!.find((e) => e.email === address)!.id
+      const id = need(need((await createWaitlist(owner.client).list()).data).find((e) => e.email === address)).id
 
       const first = await owner.client.rpc('owner_waitlist_prepare_invite', { p_id: id })
       expect(first.error).toBeNull()
@@ -247,7 +252,7 @@ describe('inviting', () => {
       const again = await owner.client.rpc('owner_waitlist_prepare_invite', { p_id: id })
       expect(again.data).toEqual(first.data)
       // Preparing does not mark her invited: the function does that once the mail went out.
-      expect((await createWaitlist(owner.client).list()).data!.find((e) => e.email === address)!.invitedAt).toBeNull()
+      expect(need(need((await createWaitlist(owner.client).list()).data).find((e) => e.email === address)).invitedAt).toBeNull()
 
       for (const client of [other.client, newClient()]) {
         const { data, error } = await client.rpc('owner_waitlist_prepare_invite', { p_id: id })

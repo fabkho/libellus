@@ -210,7 +210,8 @@ describe('how the thread draws a voice message', () => {
       removed: false,
       media: { kind: 'voice', url: VOICE_UNSIGNED, path: `${READ}/${BEN}/${CLIENT}.m4a`, mime: 'audio/mp4', durationMs: 5400, peaks: [10, 40, 100], removed: false },
     })
-    expect(item!.media!.url).not.toMatch(/^https?:/)
+    if (!item?.media) throw new Error('no media item')
+    expect(item.media.url).not.toMatch(/^https?:/)
   })
 
   it('has no URL for a recording still on its way that this device has no copy of (the line restored after a reload): the play button is off until it is stored', () => {

@@ -472,7 +472,8 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
 
   function pump() {
     while (!stopped && active < parallel && lane.length) {
-      const item = lane.shift()!
+      const item = lane.shift()
+      if (!item) break
       active++
       void check(item)
         .catch(() => finish(item, null))
@@ -648,12 +649,13 @@ export function createCoverFill(options: CoverFillOptions): CoverFill {
   }
 
   async function askGoodreads(item: Item) {
+    if (!goodreadsFn) return goodreadsEnded(item, null)
     const { row, goodreadsId } = item.wanted
     calls.goodreads++
     let url: string | null | 'blocked' | 'later'
     try {
       url = await withIn(
-        goodreadsFn!({ title: row.title, authors: row.authors, isbn13: row.isbn13 ?? item.wanted.book.isbn13 ?? null, goodreadsBookId: goodreadsId ?? null }),
+        goodreadsFn({ title: row.title, authors: row.authors, isbn13: row.isbn13 ?? item.wanted.book.isbn13 ?? null, goodreadsBookId: goodreadsId ?? null }),
         COVER_CALL_TIMEOUT_MS,
       )
     } catch {

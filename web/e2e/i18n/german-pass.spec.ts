@@ -166,7 +166,7 @@ class Pass {
 async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   const library = createLibrary(client)
   const add = async (snapshot: BookSnapshot, reads: [string, string, number | null, ('finished' | 'abandoned')?][]) => {
-    const entry = (await library.addToLibrary(snapshot)).data!
+    const entry = must((await library.addToLibrary(snapshot)).data)
     for (const [started, ended, rating, outcome = 'finished'] of reads) {
       await sql('insert into public.reading_sessions (entry_id, started_on, ended_on, outcome, rating) values ($1, $2, $3, $4, $5)', [entry.id, started, ended, outcome, rating])
     }
@@ -186,7 +186,7 @@ async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   const eden = await add(book('East of Eden', 'John Steinbeck', 608), [])
   await library.startReading(eden.id, addDays(today, -2))
   const [read] = await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1', [eden.id])
-  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [read!.id, today])
+  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [must(read).id, today])
   for (let i = 0; i < 3; i++) {
     await library.addToLibrary(book(`Reviewed ${i + 1}`, 'Ada Fenn', 200), {
       status: 'finished',
@@ -247,7 +247,9 @@ for (const size of SIZES) {
         await page.route(SHELF_LIBRARY_SRC, (route) =>
           route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(new URL('../../tests/fixtures/shelf/library.json', import.meta.url), 'utf8') }),
         )
-        await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), ['libellus-theme', theme])
+        await page.addInitScript(([key, value]) => {
+          if (typeof key === 'string' && typeof value === 'string') localStorage.setItem(key, value)
+        }, ['libellus-theme', theme])
 
         // The way in, signed out: German from the phone's language, nothing chosen.
         await page.goto('/sign-in')
@@ -453,4 +455,9 @@ for (const size of SIZES) {
       })
     })
   }
+}
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
 }

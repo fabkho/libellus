@@ -76,7 +76,7 @@ const decode = (text: string) =>
 /** The text of every `<dc:tag …>…</dc:tag>` in a record, entities decoded. */
 function elements(record: string, tag: string): string[] {
   const found: string[] = []
-  for (const match of record.matchAll(new RegExp(`<dc:${tag}\\b[^>]*>([\\s\\S]*?)</dc:${tag}>`, 'g'))) found.push(decode(match[1]!).trim())
+  for (const match of record.matchAll(new RegExp(`<dc:${tag}\\b[^>]*>([\\s\\S]*?)</dc:${tag}>`, 'g'))) found.push(decode(match[1] ?? '').trim())
   return found
 }
 
@@ -88,13 +88,13 @@ export function parseDnb(xml: string): DnbRecord[] {
   if (/<(?:\w+:)?diagnostic\b/.test(xml)) throw new DnbError(decode(/<(?:\w+:)?message>([\s\S]*?)</.exec(xml)?.[1] ?? 'diagnostic').slice(0, 200))
   const records: DnbRecord[] = []
   for (const match of xml.matchAll(/<recordData>([\s\S]*?)<\/recordData>/g)) {
-    const record = match[1]!
+    const record = match[1] ?? ''
     const rawTitle = elements(record, 'title')[0]
     if (!rawTitle) continue
     const idn = /<dc:identifier[^>]*xsi:type="dnb:IDN"[^>]*>(\d+)</.exec(record)?.[1] ?? null
     const isbn13s = [...record.matchAll(/<dc:identifier\b([^>]*)>([\s\S]*?)<\/dc:identifier>/g)]
-      .filter((identifier) => /xsi:type="tel:ISBN"/.test(identifier[1]!))
-      .map((identifier) => /^[\dxX-]{10,17}/.exec(decode(identifier[2]!).trim())?.[0] ?? '')
+      .filter((identifier) => /xsi:type="tel:ISBN"/.test(identifier[1] ?? ''))
+      .map((identifier) => /^[\dxX-]{10,17}/.exec(decode(identifier[2] ?? '').trim())?.[0] ?? '')
       .map((text) => toIsbn13(text))
       .filter((isbn): isbn is string => Boolean(isbn))
     const pages = /(\d{1,5})\s*(?:S\.|Seiten|Bl\.)/.exec(elements(record, 'format')[0] ?? '')?.[1]
@@ -120,21 +120,21 @@ export function parseDnb(xml: string): DnbRecord[] {
  * Spiele`, `Grischa, Band 3: Lodernde Schwingen`) gives way to the title after it.
  */
 export function dnbTitle(raw: string): string {
-  const main = raw.replace(/^\[[^\]]*\]\s*;\s*/, '').split(' / ')[0]!.trim()
+  const main = (raw.replace(/^\[[^\]]*\]\s*;\s*/, '').split(' / ')[0] ?? '').trim()
   const numbered = /^.+?(?:,\s*(?:Band|Bd\.?|Teil|Buch)\s*\d+\s*[:.]|\s\d{1,3}\.)\s+(\S.*)$/i.exec(main)
-  if (numbered) return numbered[1]!.trim()
-  const [first, ...rest] = main.split(/\s+:\s+/)
+  if (numbered) return (numbered[1] ?? '').trim()
+  const [first = '', ...rest] = main.split(/\s+:\s+/)
   const sub = rest.join(': ').trim()
-  if (!sub) return first!.trim()
+  if (!sub) return first.trim()
   // "Reihe 1 : Titel", "Reihe, Band 3 : Titel": the volume number marks the series.
-  if (/(?:^|[\s,])(?:Band|Bd\.?|Teil|Vol\.?|Volume|Buch)?\s*\d+\s*$/i.test(first!)) return sub
-  return `${first!.trim()}: ${sub}`
+  if (/(?:^|[\s,])(?:Band|Bd\.?|Teil|Vol\.?|Volume|Buch)?\s*\d+\s*$/i.test(first)) return sub
+  return `${first.trim()}: ${sub}`
 }
 
 /** `Nachname, Vorname [Verfasser]` → `Vorname Nachname`; the authors first, translators, artists and readers left out. */
 export function dnbAuthors(creators: readonly string[]): string[] {
   const parsed = creators.map((creator) => {
-    const roles = [...creator.matchAll(/\[([^\]]+)\]/g)].map((role) => role[1]!.toLowerCase())
+    const roles = [...creator.matchAll(/\[([^\]]+)\]/g)].map((role) => (role[1] ?? '').toLowerCase())
     const [family, given] = creator.replace(/\s*\[[^\]]*\]/g, '').split(',').map((part) => part.trim())
     return { name: given ? `${given} ${family}` : (family ?? ''), roles }
   })

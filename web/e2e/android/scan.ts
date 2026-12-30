@@ -31,6 +31,11 @@ import { openLibraryAnswer } from '../../tests/support/openLibrary'
 import { signUpMember } from '../../tests/support/member'
 import { emailCooldown, readMailedCode, stack } from '../../tests/support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 type BarcodeDetectorLike = {
   getSupportedFormats(): Promise<string[]>
   new (options: { formats: string[] }): { detect(source: CanvasImageSource): Promise<{ rawValue: string; format: string }[]> }
@@ -45,12 +50,12 @@ const { values: args } = parseArgs({
     allow: { type: 'boolean', default: false },
   },
 })
-const OUT = args.out!
+const OUT = need(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
-const adb = (...command: string[]) => execFileSync(ADB, ['-s', args.serial!, ...command], { maxBuffer: 64 * 1024 * 1024 })
+const adb = (...command: string[]) => execFileSync(ADB, ['-s', need(args.serial), ...command], { maxBuffer: 64 * 1024 * 1024 })
 const shell = (command: string) => adb('shell', command).toString()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const ISBN = '9783641264864' // Piranesi, German edition: recorded (tests/fixtures)
@@ -62,7 +67,7 @@ async function screenshot(name: string) {
 
 /** A real finger on an element: the page's origin from one calibration tap (see smoke.ts). */
 async function tapReal(page: Page, testid: string) {
-  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number) as [number, number]
+  const [w, h] = need(shell('wm size').match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number) as [number, number]
   const at = { x: Math.round(w / 2), y: Math.round(h / 2) }
   const seen = page.evaluate(
     () =>
@@ -71,7 +76,7 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: need(event.touches[0]).clientX, y: need(event.touches[0]).clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -121,14 +126,14 @@ const DRAW_EAN13 = `(isbn) => {
 
 async function main() {
   const apiPort = new URL(stack.url).port
-  for (const port of [new URL(args.base!).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(need(args.base)).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
 
   const browser = await chromium.connectOverCDP('http://localhost:9333')
   // Several tabs may be open: the one on screen is the visible one.
   let page: Page | undefined
   for (const candidate of browser.contexts().flatMap((context) => context.pages()))
-    if (candidate.url().startsWith(args.base!) && (await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false))) page = candidate
+    if (candidate.url().startsWith(need(args.base)) && (await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false))) page = candidate
   console.log('tab', page?.url())
   if (!page) throw new Error('No Chrome tab open: open Chrome on the device first.')
   await page.context().addInitScript('window.__name = (fn) => fn')
@@ -190,7 +195,7 @@ async function main() {
     // The prompt is photographed above. Answering it with a tap is unreliable (its place moves with the
     // toolbar, and a dismissed prompt is remembered: three Backs and Chrome blocks the site), so it is
     // answered over the DevTools protocol, the way a member's "Allow while visiting the site" would.
-    const origin = new URL(args.base!).origin
+    const origin = new URL(need(args.base)).origin
     await (await browser.newBrowserCDPSession()).send('Browser.setPermission', { permission: { name: 'videoCapture' }, setting: 'granted', origin } as never)
     await page.getByTestId('scan.close').click()
     await sleep(500)
@@ -214,7 +219,7 @@ async function main() {
     const canvas = (0, eval)(draw)(isbn)
     const frame = document.createElement('canvas')
     frame.width = 720; frame.height = 540
-    const c = frame.getContext('2d')!
+    const c = need(frame.getContext('2d'))
     const paint = () => {
       c.fillStyle = '#222'; c.fillRect(0, 0, 720, 540)
       const scale = 0.9 * 720 / canvas.width

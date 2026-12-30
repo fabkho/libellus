@@ -59,7 +59,7 @@ function open() {
   const rows = Array.from(el.querySelectorAll('[data-intro-row]'))
   if (!rows.length) return
   rows.forEach(hold)
-  observer = new IntersectionObserver((entries) => {
+  const created = new IntersectionObserver((entries) => {
     // Rows that come into view together run top to bottom; one scrolled to later starts at once.
     const seen = entries.filter((entry) => entry.isIntersecting).sort((a, b) => (a.target.compareDocumentPosition(b.target) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     seen.forEach((entry, i) => {
@@ -67,7 +67,8 @@ function open() {
       slideIn(entry.target, rowDelay(i, seen.length))
     })
   })
-  rows.forEach((row) => observer!.observe(row))
+  observer = created
+  rows.forEach((row) => created.observe(row))
 }
 onMounted(() => {
   if (!props.loading) open()

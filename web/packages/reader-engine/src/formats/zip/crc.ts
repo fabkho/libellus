@@ -21,7 +21,7 @@ const TABLE = (() => {
 export function crc32Update(state: number, chunk: Uint8Array): number {
   let c = state >>> 0
   for (const byte of chunk) {
-    c = TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8)
+    c = (TABLE[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8)
   }
   return c >>> 0
 }

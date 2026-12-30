@@ -45,7 +45,11 @@ export function libraryIndex(entries: readonly LibraryEntry[]): (book: Book | Bo
       book.appleId && `apple:${book.appleId}`,
       book.openLibraryEditionKey && `ol:${book.openLibraryEditionKey}`,
     ]
-    for (const key of keys) if (key && byKey.has(key)) return byKey.get(key)!
+    for (const key of keys) {
+      if (!key) continue
+      const entry = byKey.get(key)
+      if (entry) return entry
+    }
     return null
   }
 }

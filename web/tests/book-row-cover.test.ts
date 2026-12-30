@@ -69,7 +69,8 @@ describe('a page opened from a work’s row', () => {
     const books = await store()
     books.seedCover(EDITION_PAGE, ROW)
     await books.load(EDITION_PAGE)
-    const book = books.page(EDITION_PAGE)!.book!
+    const book = books.page(EDITION_PAGE)?.book
+    if (!book) throw new Error('Fixture failed: no book')
     expect(lookupIsbn).toHaveBeenCalledWith('9780060512750')
     expect(book.coverUrl).toBe(ROW)
     expect(book.coverThumbhash).toBeNull()
@@ -82,21 +83,21 @@ describe('a page opened from a work’s row', () => {
     const books = await store()
     books.seedCover(EDITION_PAGE, null)
     await books.load(EDITION_PAGE)
-    expect(books.page(EDITION_PAGE)!.book!.coverUrl).toBeNull()
+    expect(books.page(EDITION_PAGE)?.book?.coverUrl).toBeNull()
   })
 
   it('keeps what the source said where the row showed that very cover', async () => {
     const books = await store()
     books.seedCover(EDITION_PAGE, snapshot().coverUrl)
     await books.load(EDITION_PAGE)
-    expect(books.page(EDITION_PAGE)!.book!.coverThumbhash).toBe('apple-hash')
+    expect(books.page(EDITION_PAGE)?.book?.coverThumbhash).toBe('apple-hash')
   })
 
   it('takes the row’s cover on a page already loaded from elsewhere', async () => {
     const books = await store()
     await books.load(EDITION_PAGE)
     books.seedCover(EDITION_PAGE, ROW)
-    expect(books.page(EDITION_PAGE)!.book!.coverUrl).toBe(ROW)
+    expect(books.page(EDITION_PAGE)?.book?.coverUrl).toBe(ROW)
   })
 
   it('shows a Catalogue Book as stored (the row showed the Catalogue’s cover too)', async () => {
@@ -105,12 +106,12 @@ describe('a page opened from a work’s row', () => {
     const books = await store()
     books.seedCover(EDITION_PAGE, ROW)
     await books.load(EDITION_PAGE)
-    expect(books.page(EDITION_PAGE)!.book!.coverUrl).toBe('https://covers.openlibrary.org/b/id/1-L.jpg')
+    expect(books.page(EDITION_PAGE)?.book?.coverUrl).toBe('https://covers.openlibrary.org/b/id/1-L.jpg')
   })
 
   it('is the source’s as before when no row named a cover (a link, a reload)', async () => {
     const books = await store()
     await books.load(EDITION_PAGE)
-    expect(books.page(EDITION_PAGE)!.book!.coverUrl).toBe(snapshot().coverUrl)
+    expect(books.page(EDITION_PAGE)?.book?.coverUrl).toBe(snapshot().coverUrl)
   })
 })

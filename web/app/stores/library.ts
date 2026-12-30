@@ -179,8 +179,14 @@ export const useLibraryStore = defineStore('library', () => {
     // What the lists on screen know that the new ones do not (a snapshot's description, an older copy's).
     keepDescriptionsOf(STATUSES.flatMap((status) => lists[status]))
     // The writes still waiting, laid over what the database has (issue #93).
+    const loadedLists = results.map((result) => {
+      if (result.data === null) throw new Error('library list missing data')
+      return result.data
+    })
+    const [want_to_read, reading, finished] = loadedLists
+    if (!want_to_read || !reading || !finished) throw new Error('library status missing')
     const merged = applyWrites(
-      { want_to_read: results[0]!.data!, reading: results[1]!.data!, finished: results[2]!.data! },
+      { want_to_read, reading, finished },
       sync.items,
     )
     // What did not change stays the object it was, and a list that did not change the

@@ -39,9 +39,9 @@ test('Ida starts a buddy read, Anna joins, a message arrives live, a Section sta
     // The read, through the RPCs: Ida follows nobody, Anna follows nobody, the link is on.
     await follows(idaMember, annaMember)
     const made = await startRead(idaMember, { title: 'The Buddy Flow', parts: 3, link: true })
-    await joinRead(annaMember, made.linkToken!)
-    const sections = (await buddyOf(idaMember).read(made.id)).data!.chapters
-    const second = sections.find((c) => c.position === 2)!
+    await joinRead(annaMember, must(made.linkToken))
+    const sections = must((await buddyOf(idaMember).read(made.id)).data).chapters
+    const second = must(sections.find((c) => c.position === 2))
 
     // Anna's room first: its thread is open when Ida writes, so what arrives, arrives live.
     await goto(anna, `/together/${made.id}`)
@@ -156,12 +156,12 @@ test('a Section has no Spoiler chip, and a comment flagged Spoiler in the old da
   await sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [anna.id, 'Anna'])
   await follows(idaMember, anna)
   const made = await startRead(idaMember, { title: 'The Marks Flow', parts: 3, link: true })
-  await joinRead(anna, made.linkToken!)
-  const first = (await buddyOf(idaMember).read(made.id)).data!.chapters.find((c) => c.position === 1)!
+  await joinRead(anna, must(made.linkToken))
+  const first = must(must((await buddyOf(idaMember).read(made.id)).data).chapters.find((c) => c.position === 1))
   const said = await buddyOf(anna).post({ readId: made.id, sectionId: first.id, clientId: crypto.randomUUID(), body: 'The twist is in the well' })
   expect(said.error).toBeNull()
   // The mark is gone from the app; the database column is not, and a handful of old messages carry it.
-  await sql(`update public.buddy_messages set spoiler = true where id = $1`, [said.data!.id])
+  await sql(`update public.buddy_messages set spoiler = true where id = $1`, [must(said.data).id])
 
   // Section 1 is not open to Ida yet (her marker has read through none): "Show anyway" opens it. Its composer is the field and send (the microphone while it is empty), and nothing else.
   await goto(ida, `/together/${made.id}/${first.id}`)
@@ -234,9 +234,9 @@ test('Read together on a Book that is not in her Library adds it as Currently re
   await expect(page).toHaveURL(roomUrl)
 
   // Anna writes in the room: Home's card says one is new, and the ⋯ of the card offers the room, not a second read.
-  const readId = roomUrl.split('/').pop()!
+  const readId = must(roomUrl.split('/').pop())
   await follows(ida, anna)
-  await joinRead(anna, (await buddyOf(ida).read(readId)).data!.linkToken!)
+  await joinRead(anna, must(must((await buddyOf(ida).read(readId)).data).linkToken))
   const posted = await buddyOf(anna).post({ readId, sectionId: null, clientId: crypto.randomUUID(), body: 'Hello from the room' })
   if (posted.error) throw new Error(`Fixture failed: ${posted.error}`)
   await goto(page, '/')
@@ -299,3 +299,8 @@ test('the Book page offers Read together in every state of the Book, and says wh
   await expect(page.getByTestId('book.together.summary')).toContainText(en.together.where.section.replace('{n}', '1'))
   await expect(page.getByTestId('book.together.start')).toHaveCount(0)
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

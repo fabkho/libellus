@@ -117,7 +117,8 @@ async function progress(): Promise<Progress> {
        from public.import_jobs j where j.id = $1`,
     [jobId],
   )
-  return row!
+  if (!row) throw new Error('import job progress: no row')
+  return row
 }
 
 const phaseAt: Record<'matched' | 'covered' | 'written', number | null> = { matched: null, covered: null, written: null }
@@ -238,7 +239,7 @@ try {
   for (const line of log.split('\n')) {
     if (/import-job: \S+ chunk (more|done|paused):/.test(line)) {
       logCounts.chunkLines++
-      const state = /chunk (more|done|paused):/.exec(line)![1] as 'more' | 'paused'
+      const state = /chunk (more|done|paused):/.exec(line)?.[1]
       if (state === 'more') logCounts.more++
       if (state === 'paused') logCounts.paused++
     }
@@ -249,9 +250,11 @@ try {
     const unsure = /goodreads covers for \d+ rows: \d+ found, \d+ none, (\d+) unsure/.exec(line)
     if (unsure) logCounts.goodreadsUnsure += Number(unsure[1])
     const logged = /^\[Error\] (\w+)/.exec(line)
-    if (logged) errorLines[logged[1]!] = (errorLines[logged[1]!] ?? 0) + 1
+    const name = logged?.[1]
+    if (name) errorLines[name] = (errorLines[name] ?? 0) + 1
     const sourceAsks = /import-job: asked (\{.*\})/.exec(line)
-    if (sourceAsks) for (const [name, count] of Object.entries(JSON.parse(sourceAsks[1]!) as Record<string, number>)) asked[name] = (asked[name] ?? 0) + count
+    const asks = sourceAsks?.[1]
+    if (asks) for (const [name, count] of Object.entries(JSON.parse(asks) as Record<string, number>)) asked[name] = (asked[name] ?? 0) + count
   }
 } catch {
   logRead = false

@@ -3,6 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 // The domain grouping of the schema snapshot (supabase/schema-snapshot/functions/<domain>/).
 //
 // scripts/schema-snapshot/snapshot.sql has to stay one self-contained file (the release's drift
@@ -23,7 +28,7 @@ function inlinedDomains(): Record<string, string> {
   const end = sql.indexOf('\n  ),', start)
   expect(end, 'the domains list is closed').toBeGreaterThan(start)
   const out: Record<string, string> = {}
-  for (const m of sql.slice(start, end).matchAll(/\('([^']+)',\s*'([^']+)'\)/g)) out[m[1]!] = m[2]!
+  for (const m of sql.slice(start, end).matchAll(/\('([^']+)',\s*'([^']+)'\)/g)) out[need(m[1])] = need(m[2])
   return out
 }
 
@@ -93,8 +98,8 @@ describe('schema snapshot domains', () => {
         `${key} is in domains.json under ${domain}: one file expected there, found ${mine.map((file) => `${file.folder}/${file.name}`).join(', ') || 'none'}`,
       ).toBe(1)
       expect(
-        mine[0]!.folder,
-        `${mine[0]!.name} is filed under ${mine[0]!.folder}; domains.json files ${key} under ${domain}`,
+        need(mine[0]).folder,
+        `${need(mine[0]).name} is filed under ${need(mine[0]).folder}; domains.json files ${key} under ${domain}`,
       ).toBe(domain)
     }
   })

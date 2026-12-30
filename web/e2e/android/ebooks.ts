@@ -37,6 +37,8 @@ import { createLibrary } from '../../app/data/library'
 import { signUpMember } from '../../tests/support/member'
 import { emailCooldown, readMailedCode, runTitle, stack, TEST_PUBLISHER, uniqueAppleId } from '../../tests/support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3126' },
@@ -45,12 +47,12 @@ const { values: args } = parseArgs({
     step: { type: 'string', default: 'setup' },
   },
 })
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
-const adb = (...command: string[]) => execFileSync(ADB, ['-s', args.serial!, ...command], { maxBuffer: 64 * 1024 * 1024 })
+const adb = (...command: string[]) => execFileSync(ADB, ['-s', must(args.serial), ...command], { maxBuffer: 64 * 1024 * 1024 })
 const shell = (command: string) => adb('shell', command).toString()
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -61,7 +63,7 @@ async function screenshot(name: string) {
 
 /** A real finger on an element: the page's origin from one calibration tap (see smoke.ts). */
 async function tapReal(page: Page, testid: string) {
-  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number) as [number, number]
+  const [w, h] = shell('wm size').match(/(\d+)x(\d+)\s*$/)?.slice(1).map(Number) as [number, number]
   const at = { x: Math.round(w / 2), y: Math.round(h / 2) }
   const seen = page.evaluate(
     () =>
@@ -70,7 +72,7 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: event.touches[0]?.clientX, y: event.touches[0]?.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -111,7 +113,7 @@ const book = (title: string, author: string): BookSnapshot => ({
 async function appPage(): Promise<Page> {
   const browser = await chromium.connectOverCDP('http://localhost:9333')
   for (const candidate of browser.contexts().flatMap((context) => context.pages())) {
-    if (!candidate.url().startsWith(args.base!)) continue
+    if (!candidate.url().startsWith(must(args.base))) continue
     const standalone = await candidate.evaluate(() => matchMedia('(display-mode: standalone)').matches && document.visibilityState === 'visible').catch(() => false)
     if (standalone) return candidate
   }
@@ -143,7 +145,7 @@ async function share(page: Page, names: string[]) {
 
 async function main() {
   const apiPort = new URL(stack.url).port
-  for (const port of [new URL(args.base!).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
+  for (const port of [new URL(must(args.base)).port, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
   const page = await appPage()
   // tsx names the functions it compiles (`__name`); the pages they run in need it too.
@@ -168,7 +170,7 @@ async function main() {
       ['Dracula', 'Bram Stoker'],
       ['Anna Karenina', 'Leo Tolstoy'],
     ] as const)
-      entries.push((await library.addToLibrary(book(title, author), { status: 'want_to_read' })).data!)
+      entries.push(must((await library.addToLibrary(book(title, author), { status: 'want_to_read' })).data))
     writeFileSync(memberFile, JSON.stringify({ email: member.email, books: entries.map((entry) => ({ id: entry.book.id, title: entry.book.title })) }, null, 2))
     await page.reload()
     await page.getByTestId('home.title').waitFor()
@@ -203,7 +205,7 @@ async function main() {
     )
   }
   if (args.step === 'book' && member) {
-    await page.goto(`${args.base}/book/${member.books[0]!.id}`)
+    await page.goto(`${args.base}/book/${member.books[0]?.id}`)
     await page.getByTestId('book.ebook').waitFor()
     await sleep(1000)
     await screenshot('3-book-linked')

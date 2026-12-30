@@ -367,7 +367,7 @@ export function createEbooks({
     for await (const item of epubsIn(root)) found.push(item)
     const before = await records.list(memberId)
     const gone = await missing(before)
-    const byPath = new Map(before.filter((r) => r.folderPath).map((r) => [r.folderPath!, r]))
+    const byPath = new Map(before.flatMap((r) => (r.folderPath ? [[r.folderPath, r] as const] : [])))
     const results: Added[] = []
     let done = 0
     onProgress?.(done, found.length)
@@ -379,9 +379,10 @@ export function createEbooks({
         results.push({ ok: false, name: path, error: 'storage' })
       }
       if (file) {
-        const same = (r: EbookRecord) => !gone.has(r.id) && r.size === file!.size && r.lastModified === file!.lastModified
+        const current = file
+        const same = (r: EbookRecord) => !gone.has(r.id) && r.size === current.size && r.lastModified === current.lastModified
         const atPath = byPath.get(path)
-        const moved = atPath && same(atPath) ? null : before.find((r) => same(r) && r.name === file!.name)
+        const moved = atPath && same(atPath) ? null : before.find((r) => same(r) && r.name === current.name)
         if (atPath && same(atPath)) {
           results.push(await again(atPath, entries))
         } else if (moved) {

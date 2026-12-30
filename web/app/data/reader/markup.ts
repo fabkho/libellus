@@ -94,7 +94,7 @@ const PASSTHROUGH = /^\s*(?:(?:image|audio|video|font)\/[\w.+-]+|text\/vtt|appli
 
 /** What a resource's media type means here: markup to parse, a stylesheet, or bytes shown as they are. */
 function kindOf(type: string): MarkupType | 'xml' | 'css' | null {
-  const essence = type.split(';')[0]!.trim().toLowerCase()
+  const essence = (type.split(';')[0] ?? '').trim().toLowerCase()
   if (essence === 'text/css') return 'css'
   if (essence === 'text/html') return 'text/html'
   if (essence === 'application/xhtml+xml') return 'application/xhtml+xml'

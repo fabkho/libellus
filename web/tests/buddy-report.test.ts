@@ -5,6 +5,11 @@ import { buddyOf, follows, joinRead, startRead } from './support/buddy'
 import { signUpMember, type TestMember } from './support/member'
 import { sql } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Reporting a buddy read's message (W4; the function is `report_buddy_message`, supabase/migrations/20261113030000_buddy_read_messages.sql):
  * what the screen sends (`reportInput`) arrives as one `report` in the owner's inbox with the reason and the note, a short excerpt, the read,
@@ -39,12 +44,12 @@ describe('a report through the screen’s own input', () => {
     const ben = await signUpMember()
     await follows(ada, ben)
     const made = await startRead(ada, { title: 'Reported' })
-    await joinRead(ben, made.linkToken!)
-    const section = (await buddyOf(ada).read(made.id)).data!.chapters[0]!.id
+    await joinRead(ben, need(made.linkToken))
+    const section = need(need((await buddyOf(ada).read(made.id)).data).chapters[0]).id
     const long = 'A rude remark. '.repeat(40)
-    const sent = (await buddyOf(ada).post({ readId: made.id, sectionId: section, clientId: crypto.randomUUID(), body: long })).data!
+    const sent = need((await buddyOf(ada).post({ readId: made.id, sectionId: section, clientId: crypto.randomUUID(), body: long })).data)
 
-    const input = reportInput('harassment', '  She keeps doing this.  ')!
+    const input = need(reportInput('harassment', '  She keeps doing this.  '))
     expect(input).toEqual({ reason: 'harassment', note: 'She keeps doing this.' })
     expect((await buddyOf(ben).report(sent.id, input.reason, input.note)).error).toBeNull()
     expect((await buddyOf(ben).report(sent.id, 'spam', null)).error).toBeNull()
@@ -52,18 +57,18 @@ describe('a report through the screen’s own input', () => {
     const rows = await sql<{ kind: string; body: string; ctx: Record<string, string> }>('select kind, body, context as ctx from public.feedback where member_id = $1', [ben.id])
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ kind: 'report', body: 'Buddy read report: harassment\n\nShe keeps doing this.' })
-    expect(rows[0]!.ctx).toMatchObject({ buddy_read: made.id, section, message: sent.id, author: ada.id })
-    expect(rows[0]!.ctx.excerpt!.length).toBe(300)
+    expect(need(rows[0]).ctx).toMatchObject({ buddy_read: made.id, section, message: sent.id, author: ada.id })
+    expect(need(need(rows[0]).ctx.excerpt).length).toBe(300)
 
     const inbox = await createFeedback(owner.client).list({ limit: 100 })
-    expect(inbox.data!.find((item) => item.context.message === sent.id)).toMatchObject({ kind: 'report', memberEmail: ben.email })
+    expect(need(inbox.data).find((item) => item.context.message === sent.id)).toMatchObject({ kind: 'report', memberEmail: ben.email })
   })
 
   it('refuses what the screen would not send, and a member inserting a report by hand', async () => {
     const ada = await signUpMember()
     expect(reportInput('nonsense', 'x')).toBeNull()
     const made = await startRead(ada, { title: 'Hand made' })
-    const note = (await buddyOf(ada).post({ readId: made.id, sectionId: null, clientId: crypto.randomUUID(), body: 'Mine' })).data!
+    const note = need((await buddyOf(ada).post({ readId: made.id, sectionId: null, clientId: crypto.randomUUID(), body: 'Mine' })).data)
     expect((await buddyOf(ada).report(note.id, 'spam')).error).toBe('report_self')
     const forged = await ada.client.from('feedback').insert({ kind: 'report', body: 'A forged report, long enough.' })
     expect(forged.error?.code).toBe('42501')

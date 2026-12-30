@@ -42,7 +42,7 @@ const { values: args } = parseArgs({
     cpu: { type: 'string', default: '4' },
   },
 })
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'coverreturn'
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -151,13 +151,16 @@ async function main() {
   }
   await sleep(600)
   const row = page.getByTestId('library.entry').nth(1).locator('[data-cover]')
-  const rowBox = (await row.boundingBox())!
+  const rowBox = must((await row.boundingBox()))
   await row.tap()
   await page.getByTestId('book.hero').waitFor()
   // The book page's own image is in and showing before it is closed.
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="book.hero"] [data-cover] img')!).opacity === '1')
+  await page.waitForFunction(() => {
+    const image = document.querySelector('[data-testid="book.hero"] [data-cover] img')
+    return image !== null && getComputedStyle(image).opacity === '1'
+  })
   await sleep(500)
-  const hero = (await page.getByTestId('book.hero').locator('[data-cover]').boundingBox())!
+  const hero = must((await page.getByTestId('book.hero').locator('[data-cover]').boundingBox()))
 
   const cdp = await context.newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(args.cpu) })
@@ -209,7 +212,7 @@ async function main() {
 
   const shot = frames.filter((frame) => frame.t >= tappedAt - 0.05)
   const decoded = await Promise.all(shot.map((frame) => sharp(Buffer.from(frame.data, 'base64')).toBuffer({ resolveWithObject: true })))
-  const scale = decoded[0]!.info.width / 412
+  const scale = must(decoded[0]).info.width / 412
   const left = Math.max(0, Math.min(hero.x, rowBox.x) - 12)
   const right = Math.min(412, Math.max(hero.x + hero.width, rowBox.x + rowBox.width) + 12)
   const area = {
@@ -218,7 +221,7 @@ async function main() {
     width: Math.round((right - left) * scale),
     height: Math.round((rowBox.y + rowBox.height - hero.y + 16) * scale),
   }
-  area.height = Math.min(area.height, decoded[0]!.info.height - area.top)
+  area.height = Math.min(area.height, must(decoded[0]).info.height - area.top)
   // The screencast sends a frame only when the screen changed: the first ten from the tap on, two rows of five.
   const picks = decoded.slice(0, 10).map((frame) => frame.data)
   const columns = 5
@@ -237,7 +240,10 @@ async function main() {
   await sleep(500)
   await row.tap()
   await page.getByTestId('book.hero').waitFor()
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="book.hero"] [data-cover] img')!).opacity === '1')
+  await page.waitForFunction(() => {
+    const image = document.querySelector('[data-testid="book.hero"] [data-cover] img')
+    return image !== null && getComputedStyle(image).opacity === '1'
+  })
   await sleep(500)
   await page.evaluate(() => Object.assign(window, { __freeze: true }))
   if (args.close === 'gesture') await page.goBack()
@@ -251,7 +257,7 @@ async function main() {
         if (!(animation instanceof CSSTransition) && !(animation instanceof CSSAnimation)) animation.currentTime = p * 200
     }, at)
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    const at2 = (await page.getByTestId('shell.flightCover').boundingBox())!
+    const at2 = must((await page.getByTestId('shell.flightCover').boundingBox()))
     stills.push(await page.screenshot({ clip: { x: Math.max(0, at2.x - 6), y: Math.max(0, at2.y - 6), width: Math.max(at2.width, 40) + 12, height: Math.max(at2.height, 60) + 12 } }))
   }
   const still = await Promise.all(stills.map((data) => sharp(data).resize({ width: 140, height: 210, fit: 'contain', background: '#808080' }).jpeg().toBuffer()))
@@ -271,3 +277,8 @@ main().then(
     process.exit(1)
   },
 )
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

@@ -10,6 +10,11 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, goto, openProfile, recordedApple, signedIn, untilStill } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Progress on an earlier day, the sheet's day switch (docs/plans/backdated-progress.md §3, PR 3 of 5): a member who forgot
  * to update records a day by the pill (Yesterday) or by the platform's date input (any other day), sees the range the
@@ -75,11 +80,11 @@ async function reader(
   const library = createLibrary(member.client)
   if (finished) {
     // The Profile shows her reading days once she has finished a book.
-    const dune = (await library.addToLibrary(book('Dune', 896))).data!
+    const dune = need((await library.addToLibrary(book('Dune', 896))).data)
     await sql(`insert into public.reading_sessions (entry_id, started_on, ended_on, outcome) values ($1, $2, $3, 'finished')`, [dune.id, ago(40), ago(30)])
   }
-  const entry = (await library.addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: ago(20) })).data!
-  const session = entry.latestSession!.id
+  const entry = need((await library.addToLibrary(book('Piranesi', 480), { status: 'reading', startedOn: ago(20) })).data)
+  const session = need(entry.latestSession).id
   for (const [days, start, end] of rows) {
     await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, $3, $4)', [session, ago(days), start, end])
   }
@@ -97,7 +102,7 @@ async function daysOf(session: string) {
   )
   return rows.map((row) => [Math.round((parseDay(today).getTime() - parseDay(row.day).getTime()) / 86_400_000), row.start_page, row.end_page])
 }
-const progressOf = async (session: string) => (await sql<{ progress_page: number | null }>('select progress_page from public.reading_sessions where id = $1', [session]))[0]!.progress_page
+const progressOf = async (session: string) => need((await sql<{ progress_page: number | null }>('select progress_page from public.reading_sessions where id = $1', [session]))[0]).progress_page
 
 /** Types a number into the wheel: a tap on its centre, the number, Enter. */
 async function typeOn(page: Page, value: number, shows = value) {
@@ -340,7 +345,7 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
 async function expectFits(page: Page, where: string) {
   await expectNoSideScroll(page, where)
   await untilStill(page)
-  const centres = await page.evaluate((ids) => ids.map((id) => { const box = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect(); return box.y + box.height / 2 }), [
+  const centres = await page.evaluate((ids) => ids.map((id) => { const box = need(document.querySelector(`[data-testid="${id}"]`)).getBoundingClientRect(); return box.y + box.height / 2 }), [
     'progress.day.today',
     'progress.day.yesterday',
     'progress.day.pick',

@@ -5,6 +5,11 @@ import { addDays, isoDay } from '../app/utils/dates'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { goto, openSettings, signedIn, untilStill } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The scrim of a sheet and the Android status bar (utils/statusBarDim.ts, issue A6).
  *
@@ -29,7 +34,7 @@ test('the scrim covers the whole viewport and the status bar takes its colour wh
 
   const probe = await scrim.evaluate((el) => {
     const box = el.getBoundingClientRect()
-    const viewport = window.visualViewport!
+    const viewport = need(window.visualViewport)
     const containing: string[] = []
     for (let node = el.parentElement; node; node = node.parentElement) {
       const style = getComputedStyle(node)
@@ -86,7 +91,7 @@ test('a confirmation over a sheet dims the status bar once more, and closing it 
     },
     { status: 'finished', startedOn: addDays(isoDay(), -9), endedOn: addDays(isoDay(), -3) },
   )
-  await goto(page, `/book/${added.data!.book.id}`)
+  await goto(page, `/book/${need(added.data).book.id}`)
   await untilStill(page)
   const tags = () => page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content))
   const before = await tags()

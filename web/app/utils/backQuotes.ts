@@ -65,8 +65,8 @@ export function parseQuoteLine(rawLine: string): BackQuote | null {
   for (const pattern of QUOTE_LINES) {
     const match = pattern.exec(line)
     if (!match) continue
-    const text = trimText(match[1]!)
-    const source = trimSource(match[2]!)
+    const text = trimText(match[1] ?? '')
+    const source = trimSource(match[2] ?? '')
     if (!text || !source) continue
     return { text, source }
   }

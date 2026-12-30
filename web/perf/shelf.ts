@@ -138,7 +138,8 @@ async function proof(browser: Browser) {
 
     // A Book without a cover of its own would be the Placeholder's cloth; here a scroll down the pile.
     const canvas = page.locator('[data-testid="shelf.stage"] canvas').first()
-    const box = (await canvas.boundingBox())!
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('shelf: canvas has no bounding box')
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     for (let i = 0; i < 8; i++) {
       await page.mouse.wheel(0, 260)
@@ -221,7 +222,7 @@ async function measure(browser: Browser) {
   numbers.gpu = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2')
     const info = gl?.getExtension('WEBGL_debug_renderer_info')
-    return info ? gl!.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
+    return info && gl ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
   })
   // The precache: the service worker's list never names the 3D.
   numbers.regalInPrecache = await page.evaluate(async () => (await (await fetch('/sw.js')).text()).match(/regal(?:-[a-z]+)?\.[\w-]+\.js/g)?.length ?? 0)
@@ -241,7 +242,8 @@ async function measure(browser: Browser) {
 
   // Fling down the pile and back, sampling every frame.
   const canvas = page.locator('[data-testid="shelf.stage"] canvas').first()
-  const box = (await canvas.boundingBox())!
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('shelf: canvas has no bounding box')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.evaluate(() => {
     const perf = (window as unknown as { __perf: { frames: number[]; sampling: boolean } }).__perf
@@ -264,7 +266,7 @@ async function measure(browser: Browser) {
     perf.sampling = false
     return perf.frames
   })
-  const gaps = frames.slice(1).map((t, i) => t - frames[i]!)
+  const gaps = frames.slice(1).map((t, i) => t - (frames[i] ?? NaN))
   const sorted = [...gaps].sort((a, b) => a - b)
   const quantile = (p: number) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0)
   numbers.fling = {

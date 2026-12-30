@@ -62,12 +62,21 @@ export function planIssue(plan: SetupPlan): 'count' | 'pages' | null {
 export function sectionsOf(plan: SetupPlan, label: (range: ChapterRange) => string, endLabel: string): { sections: BuddySectionInput[]; from: SectionsFrom; pageCount: number | null } | null {
   if (planIssue(plan)) return null
   const ranges = partsIn(plan)
-  const parts: BuddySectionInput[] = ranges.map((range) =>
-    plan.from === 'count'
-      ? { kind: 'part', label: label(range), toFraction: fourPlaces(range.to / plan.count!) }
-      : { kind: 'part', label: label(range), startPage: range.startPage!, endPage: range.endPage!, toFraction: fourPlaces(Math.min(1, range.endPage! / plan.pageCount!)) },
-  )
-  for (let i = 1; i < parts.length; i++) if (parts[i]!.toFraction <= parts[i - 1]!.toFraction) return null
+  const parts: BuddySectionInput[] = ranges.map((range) => {
+    if (plan.from === 'count') {
+      if (plan.count == null) throw new Error('missing count')
+      return { kind: 'part', label: label(range), toFraction: fourPlaces(range.to / plan.count) }
+    }
+    const { startPage, endPage } = range
+    const { pageCount } = plan
+    if (startPage == null || endPage == null || pageCount == null) throw new Error('missing pages')
+    return { kind: 'part', label: label(range), startPage, endPage, toFraction: fourPlaces(Math.min(1, endPage / pageCount)) }
+  })
+  for (let i = 1; i < parts.length; i++) {
+    const current = parts[i]
+    const previous = parts[i - 1]
+    if (current && previous && current.toFraction <= previous.toFraction) return null
+  }
   return {
     sections: [...parts, { kind: 'end', label: endLabel, toFraction: 1 }],
     from: plan.from,
@@ -78,7 +87,8 @@ export function sectionsOf(plan: SetupPlan, label: (range: ChapterRange) => stri
 /** `YYYY-MM-DD` as a day count, for comparing days without a time zone. */
 const dayNumber = (day: string): number => {
   const [y, m, d] = day.split('-').map(Number)
-  return Math.round(Date.UTC(y!, m! - 1, d!) / 86_400_000)
+  if (y === undefined || m === undefined || d === undefined) return NaN
+  return Math.round(Date.UTC(y, m - 1, d) / 86_400_000)
 }
 
 /** Whether a start day is one the database takes: a real day within a year of `today` (both `YYYY-MM-DD`). */

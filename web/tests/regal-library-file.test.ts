@@ -45,7 +45,7 @@ describe('the Regal library file validator (port)', () => {
   it('reports JSON that does not parse, is not an object, or is another version', () => {
     const truncated = errorsOf(fixtureText('invalid/truncated.json'))
     expect(truncated).toHaveLength(1)
-    expect(truncated[0]!.reason).toMatch(/^is not valid JSON/)
+    expect(need(truncated[0]).reason).toMatch(/^is not valid JSON/)
     expect(errorsOf(fixtureText('invalid/not-an-object.json'))).toEqual([{ path: '', reason: 'must be a JSON object, got an array' }])
     expect(errorsOf(fixtureText('invalid/wrong-version.json'))).toEqual([{ path: 'version', reason: 'must be 2, got 1' }])
     expect(pathsOf(errorsOf(fixtureText('invalid/reading-tracker-export.json')))).toEqual(['version'])
@@ -88,7 +88,7 @@ describe('the Regal library file validator (port)', () => {
       'books[3].rating',
       'books[4].id',
     ])
-    const reason = (path: string) => errors.find((error) => error.path === path)!.reason
+    const reason = (path: string) => need(errors.find((error) => error.path === path)).reason
     expect(reason('books[2].dateRead')).toBe('must be a date as YYYY-MM-DD or null, got "2026-02-30"')
     expect(reason('books[2].rating')).toBe('must be quarter stars from 0 to 5 (0, 0.25 … 5) or null, got 4.3')
     expect(reason('books[4].id')).toBe('must be unique, "too-many-stars" is also books[3].id')
@@ -131,7 +131,7 @@ describe.skipIf(!regalValidator || !existsSync(regalValidator))('Regal’s own v
   ]
 
   it.each(files)('agrees with the port on %s', async (name) => {
-    const regal = (await import(/* @vite-ignore */ regalValidator!)) as { parseLibraryFile: (text: string) => LibraryFileResult }
+    const regal = (await import(/* @vite-ignore */ need(regalValidator))) as { parseLibraryFile: (text: string) => LibraryFileResult }
     const text = fixtureText(name)
     expect(parseLibraryFile(text)).toEqual(regal.parseLibraryFile(text))
     if (!name.startsWith('invalid/')) expect(regal.parseLibraryFile(text).ok).toBe(true)
@@ -139,7 +139,12 @@ describe.skipIf(!regalValidator || !existsSync(regalValidator))('Regal’s own v
 
   it('has the same fixtures as the checkout', () => {
     for (const name of files.filter((file) => file !== 'libellus-export.json')) {
-      expect(fixtureText(name), name).toBe(readFileSync(join(regalDir!, 'tests/fixtures/library-file', name), 'utf8'))
+      expect(fixtureText(name), name).toBe(readFileSync(join(need(regalDir), 'tests/fixtures/library-file', name), 'utf8'))
     }
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

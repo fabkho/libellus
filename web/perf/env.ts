@@ -14,7 +14,10 @@ function keys() {
   if (process.env.PERF_ANON_KEY && process.env.PERF_SERVICE_KEY) return (known = { anon: process.env.PERF_ANON_KEY, service: process.env.PERF_SERVICE_KEY })
   const dir = process.env.PERF_STACK_DIR ?? '/tmp/libellus-perf-stack'
   const status = JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/^[^{]*/, '')) as Record<string, string>
-  return (known = { anon: status.ANON_KEY!, service: status.SERVICE_ROLE_KEY! })
+  const anon = status.ANON_KEY
+  const service = status.SERVICE_ROLE_KEY
+  if (!anon || !service) throw new Error('supabase status has no anon or service key')
+  return (known = { anon, service })
 }
 export const env = {
   supabaseUrl: process.env.PERF_SUPABASE_URL ?? `http://127.0.0.1:${stackPort}`,

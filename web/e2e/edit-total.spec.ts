@@ -8,6 +8,11 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { test } from './fixtures'
 import { expectAccessible, recordedApple, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Her page count in the Edit read sheet (issue #60): the sheet that fixes a finished read's dates,
  * Rating and review carries the count that counts for the entry (`pageCountOf`: her override, else the
@@ -174,7 +179,7 @@ for (const size of SIZES) {
       test.use({ colorScheme: theme, viewport: size.viewport })
 
       test('the Edit read sheet with her page count', async ({ page }) => {
-        await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), ['libellus-theme', theme])
+        await page.addInitScript(([key, value]) => localStorage.setItem(defined(key), defined(value)), ['libellus-theme', theme])
         mkdirSync(OUT, { recursive: true })
         const run = `${size.name}-${theme}`
         await finishedRead(page)

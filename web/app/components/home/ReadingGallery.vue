@@ -42,7 +42,7 @@ const visible = computed(() => {
     const i = book.index
     const d = offset(i, center)
     const away = Math.abs(d)
-    const open = widths.value[i]!
+    const open = widths.value[i] ?? 0
     const prefix = before
     before += open
     const accordion = props.layout === 'accordion'

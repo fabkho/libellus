@@ -12,6 +12,11 @@ import { keepShell } from './offlineShell'
 import { openReader, shelve, withEbook } from './readerSupport'
 import { goto, recordedApple, signedIn, untilStill } from './support'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Manga V1 PDF critical path (I1): the real static build, real PDF.js worker
  * and PDF assets, the D1 comic store in the device's origin private file system
@@ -62,11 +67,11 @@ function onePagePdf(): Buffer {
   objects[catalog - 1] = Buffer.from(`<< /Type /Catalog /Pages ${pages} 0 R >>`)
   objects[pages - 1] = Buffer.from(`<< /Type /Pages /Kids [${page} 0 R] /Count 1 >>`)
   const chunks: Buffer[] = [Buffer.from('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n')]
-  let offset = chunks[0]!.length
+  let offset = defined(chunks[0]).length
   const offsets: number[] = []
   for (let i = 0; i < objects.length; i++) {
     offsets[i] = offset
-    const obj = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), objects[i]!, Buffer.from('\nendobj\n')])
+    const obj = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), defined(objects[i]), Buffer.from('\nendobj\n')])
     chunks.push(obj)
     offset += obj.length
   }
@@ -104,7 +109,7 @@ async function shelveReading(member: TestMember, title: string, pageCount: numbe
     status: 'reading',
     startedOn: addDays(isoDay(), -1),
   })
-  const entry = added.data!
+  const entry = defined(added.data)
   if (progressPage !== null) {
     await sql('update public.reading_sessions set progress_page = $2, progress_updated_at = now() where entry_id = $1 and outcome is null', [entry.id, progressPage])
   }
@@ -250,7 +255,7 @@ async function clearComicCaches(page: Page) {
 }
 
 test('links a PDF, reads it, resumes the exact place offline, syncs ordinary progress, finishes explicitly and cleans up', async ({ page, baseURL }) => {
-  const network = await keepShell(page, baseURL!)
+  const network = await keepShell(page, defined(baseURL))
   const member = await signedIn(page)
   const entry = await shelveReading(member, 'PDF Flow', 3)
   await linkPdf(page, entry, 'flow.pdf', pdfFixture('linearized.pdf'))
@@ -316,7 +321,7 @@ test('a failed replacement preserves the old PDF copy and keeps it readable', as
   const entry = await shelveReading(member, 'PDF Replace', 3)
   await linkPdf(page, entry, 'old.pdf', pdfFixture('linearized.pdf'))
   const before = await comicRecords(page)
-  const linked = before.find((record) => record.state === 'linked')!
+  const linked = defined(before.find((record) => record.state === 'linked'))
   const oldPath = String(linked.path)
   expect((await localFiles(page)).filter((path) => path.endsWith('/part.bin'))).toHaveLength(1)
 
@@ -327,7 +332,7 @@ test('a failed replacement preserves the old PDF copy and keeps it readable', as
   // The old record and its bytes are still there, linked, and the old PDF still reads.
   const after = await comicRecords(page)
   expect(after.filter((record) => record.state === 'linked')).toHaveLength(1)
-  expect(String(after.find((record) => record.state === 'linked')!.id)).toBe(String(linked.id))
+  expect(String(defined(after.find((record) => record.state === 'linked')).id)).toBe(String(linked.id))
   expect(await localFiles(page)).toContain(oldPath)
 
   await page.reload()
@@ -343,10 +348,10 @@ test('restore, jump, zoom, rotation and backwards turns write no Library progres
   const member = await signedIn(page)
   const entry = await shelveReading(member, 'PDF Still', 3)
   await linkPdf(page, entry, 'still.pdf', pdfFixture('linearized.pdf'))
-  const linked = (await comicRecords(page)).find((record) => record.state === 'linked')!
+  const linked = defined((await comicRecords(page)).find((record) => record.state === 'linked'))
   // A saved exact local place makes opening a restore; it must not write Library progress.
   await page.evaluate(
-    ([key, place]) => localStorage.setItem(key!, JSON.stringify(place)),
+    ([key, place]) => localStorage.setItem(defined(key), JSON.stringify(place)),
     [
       placeKey(member.id, entry.id),
       {

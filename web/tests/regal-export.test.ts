@@ -171,9 +171,9 @@ describe('regalBook', () => {
   })
 
   it('takes the date read, Rating and review from the last finished read and counts every finish', () => {
-    const hyperion = regalBook(library().find((e) => e.book.title === 'Hyperion')!)
+    const hyperion = regalBook(must(library().find((e) => e.book.title === 'Hyperion')))
     expect(hyperion).toMatchObject({ dateStarted: '2024-05-01', dateRead: '2023-01-30', rating: 5, review: 'Better the second time.', readCount: 2 })
-    const dune = regalBook(library().find((e) => e.book.title === 'Dune')!)
+    const dune = regalBook(must(library().find((e) => e.book.title === 'Dune')))
     expect(dune).toMatchObject({ status: 'dnf', dateStarted: '2024-06-01', dateRead: '2020-08-15', rating: 0.25, readCount: 1 })
     expect(dune.review).toBeUndefined()
   })
@@ -187,7 +187,7 @@ describe('regalBook', () => {
   })
 
   it('leaves out what is unknown instead of writing null', () => {
-    const stoner = regalBook(library().find((e) => e.book.title === 'Stoner')!, { timeZone: 'UTC' })
+    const stoner = regalBook(must(library().find((e) => e.book.title === 'Stoner')), { timeZone: 'UTC' })
     expect(stoner).toEqual({
       id: '00000000-0000-4000-8000-000000000007',
       title: 'Stoner',
@@ -199,12 +199,12 @@ describe('regalBook', () => {
   })
 
   it('takes only http(s) Covers', () => {
-    const ruin = regalBook(library().find((e) => e.book.title === 'Ruin')!)
+    const ruin = regalBook(must(library().find((e) => e.book.title === 'Ruin')))
     expect(ruin.assets).toBeUndefined()
   })
 
   it('takes the member’s own page count over the edition’s (issue #60)', () => {
-    const sower = library().find((e) => e.book.title === 'Parable of the Sower')!
+    const sower = must(library().find((e) => e.book.title === 'Parable of the Sower'))
     expect(regalBook(sower).pages).toBe(345)
     expect(regalBook({ ...sower, pageCountOverride: 512 }).pages).toBe(512)
     expect(regalBook({ ...sower, pageCountOverride: null }).pages).toBe(345)
@@ -279,11 +279,11 @@ describe('readMemberLibrary', () => {
       review: 'Dreams that change the world.',
     })
     expect(wanted.error ?? reread.error).toBeNull()
-    expect((await library.readAgain(reread.data!.id, '2024-02-01')).error).toBeNull()
+    expect((await library.readAgain(must(reread.data).id, '2024-02-01')).error).toBeNull()
 
     const entries = await readMemberLibrary(member.client, member.id)
-    expect(entries.map((e) => e.id).sort()).toEqual([wanted.data!.id, reread.data!.id].sort())
-    const lathe = entries.find((e) => e.id === reread.data!.id)!
+    expect(entries.map((e) => e.id).sort()).toEqual([must(wanted.data).id, must(reread.data).id].sort())
+    const lathe = must(entries.find((e) => e.id === must(reread.data).id))
     expect(lathe.pageCountOverride).toBeNull()
     expect(lathe.sessions.map((s) => [s.startedOn, s.outcome])).toEqual([
       ['2024-02-01', null],
@@ -292,7 +292,7 @@ describe('readMemberLibrary', () => {
 
     const file = exportRegalLibrary(entries, { generatedAt: GENERATED_AT })
     expect(validateLibraryFile(file).ok).toBe(true)
-    expect(file.books.find((b) => b.id === reread.data!.book.id)).toMatchObject({
+    expect(file.books.find((b) => b.id === must(reread.data).book.id)).toMatchObject({
       status: 'currently-reading',
       dateStarted: '2024-02-01',
       dateRead: '2020-01-20',
@@ -301,7 +301,7 @@ describe('readMemberLibrary', () => {
       readCount: 1,
       pages: 200,
     })
-    expect(file.books.find((b) => b.id === wanted.data!.book.id)).toMatchObject({ status: 'to-read' })
+    expect(file.books.find((b) => b.id === must(wanted.data).book.id)).toMatchObject({ status: 'to-read' })
   })
 })
 
@@ -353,7 +353,7 @@ describe('carryArt', () => {
       { id: '00000000-0000-4000-8000-000000000006', title: 'Dune', from: 'fable-dune', by: 'work' },
     ])
     expect(unmatched.map((book) => book.title)).toEqual(['Ruin', 'Stoner'])
-    const kindred = file.books.find((book) => book.title === 'Kindred')!
+    const kindred = must(file.books.find((book) => book.title === 'Kindred'))
     expect(kindred.assets).toEqual({
       front: 'https://books.example.com/v2/9780807083697/front.webp',
       palette: { background: '#000000', text: '#ffffff', accent: '#ff0000' },
@@ -363,7 +363,7 @@ describe('carryArt', () => {
       spineColor: '#111111',
       source: 'ai',
     })
-    expect(file.books.find((book) => book.title === 'Dune')!.assets).toEqual({
+    expect(must(file.books.find((book) => book.title === 'Dune')).assets).toEqual({
       front: 'https://cdn.example.com/dune.webp',
       spine: 'https://books.example.com/v2/dune/spine.webp',
     })
@@ -374,7 +374,7 @@ describe('carryArt', () => {
 
   it('keeps the BetterReads Cover where a face cannot be resolved, and is the same on every run', () => {
     const once = carryArt(exported(), published, (ref) => (ref.startsWith('http') ? ref : null))
-    expect(once.file.books.find((book) => book.title === 'Kindred')!.assets).toEqual({
+    expect(must(once.file.books.find((book) => book.title === 'Kindred')).assets).toEqual({
       front: 'https://is1-ssl.mzstatic.com/image/thumb/kindred/600x900bb.jpg',
       palette: { background: '#000000', text: '#ffffff', accent: '#ff0000' },
       spineColor: '#111111',
@@ -402,3 +402,8 @@ describe('the library file feeds a public shelf: no Hardcover cover', () => {
     expect(regalAssets(null, colours)).toMatchObject({ palette: expect.anything() })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

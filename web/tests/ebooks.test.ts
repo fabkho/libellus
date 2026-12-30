@@ -19,6 +19,11 @@ import {
   withCheckDigit,
 } from './support/epub'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Ebook files linked to Books (issue #131, phase 1): what an EPUB says about
  * itself, how it is matched to a Book in the Library, and how the device keeps
@@ -312,7 +317,7 @@ describe('the files on the device', () => {
     expect(record).toMatchObject({ state: 'linked', bookId: moby.book.id, entryId: moby.id, source: 'share', name: 'pg2701.epub', lastModified: null })
     expect(record.path).toMatch(new RegExp(`^ebooks/${MEMBER}/[0-9a-f]{32}-${bytes.length}\\.epub$`))
     expect(files.saved.get(record.path)).toEqual(bytes)
-    expect(files.saved.get(record.coverPath!)).toEqual(TINY_JPEG)
+    expect(files.saved.get(defined(record.coverPath))).toEqual(TINY_JPEG)
   })
 
   it('knows the same file shared again, picked or found under another name: one record, one copy', async () => {
@@ -378,9 +383,9 @@ describe('the files on the device', () => {
     const [linked] = await ebooks.rematch([dracula])
     expect(linked).toMatchObject({ id: waiting.record.id, state: 'linked', bookId: dracula.book.id })
 
-    await ebooks.unlink(linked!)
+    await ebooks.unlink(defined(linked))
     expect(await ebooks.list()).toEqual([])
-    expect(files.saved.has(linked!.path)).toBe(false)
+    expect(files.saved.has(defined(linked).path)).toBe(false)
 
     const again = (await ebooks.add(file(buildEpub(ANNA_KARENINA_STANDARD)), { source: 'share', name: 'a.epub', lastModified: null }, [])) as { record: EbookRecord }
     const ignored = await ebooks.ignore(again.record)
@@ -461,7 +466,7 @@ describe('the files on the device', () => {
     const first = await ebooks.scan(folder.handle, library)
     expect(first.report).toMatchObject({ total: 4, linked: 1, needsYou: 3 })
     const list = await ebooks.list()
-    const byName = (name: string) => list.find((r) => r.name === name)!
+    const byName = (name: string) => defined(list.find((r) => r.name === name))
     // Choose book between two editions; Ignore; the second Moby Dick replaces the first.
     await ebooks.link(byName('Hyperion.epub'), hyperionAgain)
     await ebooks.ignore(byName('Dracula.epub'))
@@ -485,7 +490,7 @@ describe('the files on the device', () => {
     expect(await ebooks.list()).toHaveLength(4)
 
     // A record read before the reading was fixed is read again from its copy and matched again; its link stays.
-    const old = (await ebooks.list()).find((r) => r.name === 'Hyperion.epub')!
+    const old = defined((await ebooks.list()).find((r) => r.name === 'Hyperion.epub'))
     await records.put({ ...old, reader: undefined, metadata: { ...old.metadata, title: 'Hyperion (2011)(1)' } })
     await ebooks.scan(folder.handle, library)
     expect((await ebooks.list()).find((r) => r.name === 'Hyperion.epub')).toMatchObject({ state: 'linked', bookId: hyperionAgain.book.id, reader: EPUB_READER_VERSION, metadata: { title: 'Hyperion' } })
@@ -501,7 +506,7 @@ describe('the files on the device', () => {
     const { ebooks, records } = setup()
     const folder = fakeFolder({ 'Disquiet Gods.epub': buildEpub({ version: 3, title: 'Disquiet Gods', creators: [{ name: 'Christopher Ruocchio' }] }) })
     await ebooks.scan(folder.handle, [])
-    const waiting = (await ebooks.list())[0]!
+    const waiting = defined((await ebooks.list())[0])
     expect(waiting.state).toBe('unlinked')
     // As an older matcher left it: waiting, without candidates.
     await records.put({ ...waiting, candidates: [] })
@@ -523,7 +528,7 @@ function fakeFolder(initial: Record<string, Uint8Array>) {
         for (const path of files.keys()) {
           if (!path.startsWith(prefix)) continue
           const rest = path.slice(prefix.length)
-          const name = rest.split('/')[0]!
+          const name = defined(rest.split('/')[0])
           if (children.has(name)) continue
           children.add(name)
           if (rest.includes('/')) yield [name, dir(`${prefix}${name}/`)]
@@ -536,7 +541,7 @@ function fakeFolder(initial: Record<string, Uint8Array>) {
                 name,
                 async getFile() {
                   opened.push(full)
-                  const found = files.get(full)!
+                  const found = defined(files.get(full))
                   return new File([found.bytes as Uint8Array<ArrayBuffer>], name, { lastModified: found.lastModified })
                 },
               },
@@ -550,11 +555,11 @@ function fakeFolder(initial: Record<string, Uint8Array>) {
     handle: dir(''),
     opened,
     move(from: string, to: string) {
-      files.set(to, files.get(from)!)
+      files.set(to, defined(files.get(from)))
       files.delete(from)
     },
     replace(path: string, bytes: Uint8Array) {
-      files.set(path, { bytes, lastModified: files.get(path)!.lastModified + 60_000 })
+      files.set(path, { bytes, lastModified: defined(files.get(path)).lastModified + 60_000 })
     },
   }
 }
@@ -566,7 +571,7 @@ describe('the page as the device last showed it', () => {
     const ignored = { id: 'b-1', memberId: 'm1', state: 'ignored', name: 'b.epub' } as EbookRecord
     const folder = { handle: {} as FileSystemDirectoryHandle, name: 'Books', pickedAt: '2026-10-01T00:00:00Z', scannedAt: '2026-10-06T09:00:00Z' }
     saveEbooksSnapshot(storage, 'm1', { records: [record, ignored], missing: new Set(['a-1']), folder })
-    const snapshot = readEbooksSnapshot(storage, 'm1')!
+    const snapshot = defined(readEbooksSnapshot(storage, 'm1'))
     expect(snapshot.records.map((r) => r.id)).toEqual(['a-1'])
     expect(snapshot.missing).toEqual(['a-1'])
     expect(snapshot.folder).toEqual({ name: 'Books', pickedAt: '2026-10-01T00:00:00Z', scannedAt: '2026-10-06T09:00:00Z' })

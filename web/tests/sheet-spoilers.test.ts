@@ -48,7 +48,7 @@ function codeOf(script: string): string {
 /** What the script declares itself: consts, lets, functions, imports' named bindings and macros' models. */
 function declaredIn(script: string): Set<string> {
   const names = new Set<string>()
-  for (const match of script.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) names.add(match[1]!)
+  for (const match of script.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)) names.add(need(match[1]))
   for (const match of script.matchAll(/\bimport\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"]/g)) {
     for (const part of (match[1] ?? '').replace(/[{}]/g, ',').split(',')) {
       const name = part.trim().split(/\s+as\s+/).pop()?.replace(/^\*\s*/, '')
@@ -146,3 +146,8 @@ describe('the edit-read sheet, opened', () => {
     expect(history.draft.reviewSpoilers).toBe(false)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

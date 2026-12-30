@@ -119,13 +119,13 @@ describe('Book sheet rendered volume root', () => {
 
     const root = host.querySelector<HTMLElement>('[data-testid="book.volume"]')
     expect(root).not.toBeNull()
-    expect(root!.classList.contains('detail-volume')).toBe(true)
-    expect(root!.querySelector('[data-testid="book.volume.flip"]')).not.toBeNull()
+    expect(root?.classList.contains('detail-volume')).toBe(true)
+    expect(root?.querySelector('[data-testid="book.volume.flip"]') ?? null).not.toBeNull()
     expect(host.querySelector('[data-testid="book.sheet.volume"]')).toBeNull()
     // The same selectors DetailSheet and useShelfBookFlight use find this node.
     expect(host.querySelector('[data-testid="book.cover"] [data-testid="book.volume"]')).toBe(root)
     expect(host.querySelector('[data-testid="book.cover"] [data-testid="book.sheet.volume"]')).toBeNull()
-    expect(root!.getAttribute('data-face')).toBe('front')
+    expect(root?.getAttribute('data-face')).toBe('front')
     app.unmount()
   })
 

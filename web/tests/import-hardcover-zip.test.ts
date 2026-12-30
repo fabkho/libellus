@@ -41,8 +41,8 @@ describe('reading the zip', () => {
     // activities.json is not even JSON in the fixture: it would throw if it were read.
     const { account } = fullAccount()
     const exp = await readHardcoverZip(account.zip())
-    expect(exp.userBooks.length).toBe(account.records().user_books!.length)
-    expect(exp.lists.length).toBe(account.records().lists!.length)
+    expect(exp.userBooks.length).toBe(need(account.records().user_books).length)
+    expect(exp.lists.length).toBe(need(account.records().lists).length)
     expect(exp.manifest.userId).toBe(account.userId)
     // Cached contributors everywhere: the credits' files are not read either.
     expect(exp.contributions).toEqual([])
@@ -137,7 +137,7 @@ describe('reading the zip', () => {
       const inflated = await new Promise<Record<string, Uint8Array>>((resolve, reject) => unzip(zip, {}, (error, files) => (error ? reject(error) : resolve(files))))
       expect(big.length).toBeGreaterThan(600_000)
       // 600,000 > 512 kB: the worker path; the output is the declared size, not the real one.
-      expect(inflated['a.json']!.length).toBe(600_000)
+      expect(need(inflated['a.json']).length).toBe(600_000)
       // So the reader never holds more than the sum it checked, and the cut JSON does not parse: a clear refusal.
       const { account } = fullAccount()
       const lying = lieAboutSize(account.zip(), 'user_books.json', 40)
@@ -191,7 +191,7 @@ describe('reading the zip', () => {
       const work = account.book({ title: 'Test Book: Credits', authors: ['Cora Credit', ['Tom Translator', 'Translator']] })
       account.shelve(work, { status: 1 })
       const file = await mapped(account)
-      expect(file.books[0]!.authors).toEqual(['Cora Credit'])
+      expect(need(file.books[0]).authors).toEqual(['Cora Credit'])
     })
 
     it('uses another role only when no author is left (the CSV rule), the edition first', async () => {
@@ -215,14 +215,14 @@ describe('reading the zip', () => {
       account.credits = 'contributions'
       const chosen = account.edition(work)
       account.shelve(work, { status: 1, edition: chosen })
-      expect((await mapped(account)).books[0]!.authors).toEqual(['Cora Credit'])
+      expect(need((await mapped(account)).books[0]).authors).toEqual(['Cora Credit'])
     })
 
     it('does not read them when every book has its own: a broken file there is no error', async () => {
       const account = new Account()
       account.shelve(account.book({ title: 'Test Book: Cached' }), { status: 1 })
       const file = await mapped(account, { raw: { contributions: 'not json', authors: 'not json' } })
-      expect(file.books[0]!.authors).toEqual(['Tessa Test'])
+      expect(need(file.books[0]).authors).toEqual(['Tessa Test'])
     })
   })
 })
@@ -239,12 +239,12 @@ describe('the mapping of a library book', () => {
     return found
   }
   const skippedTitles = () => file.skipped.map((skip) => skip.title)
-  const isbnOf = (name: string) => account.records().editions!.find((edition) => edition.book_id === ids[name])!.isbn_13 as string
+  const isbnOf = (name: string) => need(need(account.records().editions).find((edition) => edition.book_id === ids[name])).isbn_13 as string
 
   it('one row per entry of the library, the key and source id of the CSV (Hardcover Book ID)', () => {
     expect(row('Read once')).toMatchObject({ source: 'hardcover', key: `hardcover:${ids['Read once']}`, sourceId: String(ids['Read once']) })
     const statuses = file.books.filter((book) => !book.problems.some((problem) => problem.code === 'fromList'))
-    expect(statuses.length).toBe(account.records().user_books!.length - 1)
+    expect(statuses.length).toBe(need(account.records().user_books).length - 1)
     expect(file.skipped.filter((skip) => skip.problem.code === 'notShelved').map((skip) => skip.title)).toContain('Test Book: Ignored')
   })
 
@@ -297,11 +297,11 @@ describe('the mapping of a library book', () => {
     // A start after that month is a real mistake: dropped, told.
     small.shelve(small.book({ title: 'Test Book: L' }), { status: 3, reads: [{ started: '2023-07-02', finished: '2023-06-01', precision: 2 }] })
     const [month, year, late] = (await mapped(small)).books
-    expect(month!.session).toMatchObject({ startedOn: '2023-06-10', endedOn: '2023-06-10' })
-    expect(month!.problems).toEqual([])
-    expect(year!.session).toMatchObject({ startedOn: '2021-05-04', endedOn: '2021-05-04' })
-    expect(late!.session).toMatchObject({ startedOn: null, endedOn: '2023-06-01' })
-    expect(late!.problems).toContainEqual({ code: 'dateInvalid' })
+    expect(need(month).session).toMatchObject({ startedOn: '2023-06-10', endedOn: '2023-06-10' })
+    expect(need(month).problems).toEqual([])
+    expect(need(year).session).toMatchObject({ startedOn: '2021-05-04', endedOn: '2021-05-04' })
+    expect(need(late).session).toMatchObject({ startedOn: null, endedOn: '2023-06-01' })
+    expect(need(late).problems).toContainEqual({ code: 'dateInvalid' })
   })
 
   it('reads in order, undated first: dated earlier reads keep their days, the undated add to extraReads', () => {
@@ -401,7 +401,7 @@ describe('the mapping of a library book', () => {
       const works = small.book({ title: 'Test Book: Null edition', authors: ['Nora Null'] })
       const edition = small.edition(works, { isbn13: testIsbn(950), pages: 123, language: 'de', publisher: 'Null Press' })
       small.shelve(works, { status: 1, edition })
-      small.records().editions!.find((rec) => rec.id === edition)!.book_id = null
+      need(need(small.records().editions).find((rec) => rec.id === edition)).book_id = null
       const book = (await mapped(small)).books.find((one) => one.sourceId === String(works))
       expect(book).toMatchObject({ title: 'Test Book: Null edition', authors: ['Nora Null'], isbn13: null, pageCount: null, language: null, publisher: null })
     })
@@ -429,7 +429,7 @@ describe('the mapping of a library book', () => {
         year: 2003,
       })
       // Matching the ISBN that belongs to Elzelina does not replace the row's metadata: it falls back to a private Manual book, flagged.
-      const matched = await findEdition(book!, {
+      const matched = await findEdition(need(book), {
         catalogue: { search: async () => [] },
         search: {
           lookupIsbn: async () => ({
@@ -494,7 +494,7 @@ describe('the mapping of a library book', () => {
 
   describe('the cover hint', () => {
     it('the edition’s cached image on the Hardcover host with a short side of 150 px or more', () => {
-      const edition = account.records().editions!.find((one) => one.book_id === ids['Read once'])!
+      const edition = need(need(account.records().editions).find((one) => one.book_id === ids['Read once']))
       expect(row('Read once').coverHint).toEqual({ url: `https://assets.hardcover.app/test/${edition.id}.jpg`, width: 400, height: 600 })
     })
 
@@ -529,13 +529,13 @@ describe('lists → Collections (option A)', () => {
   const row = (name: string) => file.books.find((book) => book.sourceId === String(ids[name]))
 
   it('a library book gets the names of her lists it is on', () => {
-    expect(row('Read once')!.shelves).toEqual(['Test Ranked'])
-    expect(row('Read twice')!.shelves).toEqual(['Test Plain'])
-    expect(row('Want')!.shelves).toEqual(['Test Ranked'])
+    expect(need(row('Read once')).shelves).toEqual(['Test Ranked'])
+    expect(need(row('Read twice')).shelves).toEqual(['Test Plain'])
+    expect(need(row('Want')).shelves).toEqual(['Test Ranked'])
   })
 
   it('a book only on her lists is a Want to read row of its own, problem fromList, in its Collections', () => {
-    const only = row('List only one')!
+    const only = need(row('List only one'))
     expect(only).toMatchObject({
       source: 'hardcover',
       key: `hardcover:${ids['List only one']}`,
@@ -551,7 +551,7 @@ describe('lists → Collections (option A)', () => {
     expect(file.books.filter((book) => book.sourceId === String(ids['List only one'])).length).toBe(1)
     expect(only.addedOn).toBe('2024-01-15')
     expect(row('List only two')).toMatchObject({ shelves: ['Test Ranked'], authors: ['Lena Lister'] })
-    expect(row('List only three')!.shelves).toEqual(['Test Plain'])
+    expect(need(row('List only three')).shelves).toEqual(['Test Plain'])
   })
 
   it('a list-only book takes the edition its list entry names, else the book’s default', () => {
@@ -578,9 +578,9 @@ describe('lists → Collections (option A)', () => {
     const small = new Account()
     const list = small.list('Test Ties', { ranked: true })
     const [a, b, c] = ['A', 'B', 'C'].map((title) => small.book({ title: `Test Book: ${title}` }))
-    small.onList(list, a!, { position: 1, addedAt: '2024-05-02T00:00:00.000Z' })
-    small.onList(list, b!, { position: 1, addedAt: '2024-05-01T00:00:00.000Z' })
-    small.onList(list, c!, { position: 1, addedAt: '2024-05-01T00:00:00.000Z' })
+    small.onList(list, need(a), { position: 1, addedAt: '2024-05-02T00:00:00.000Z' })
+    small.onList(list, need(b), { position: 1, addedAt: '2024-05-01T00:00:00.000Z' })
+    small.onList(list, need(c), { position: 1, addedAt: '2024-05-01T00:00:00.000Z' })
     expect((await mapped(small)).collectionOrder).toEqual([{ name: 'Test Ties', keys: [b, c, a].map((id) => `hardcover:${id}`) }])
   })
 
@@ -618,18 +618,18 @@ describe('zip and CSV of one account', () => {
   function csvOf(account: Account): string {
     const { user_books, user_book_reads, books, editions, lists, list_books, publishers, languages, book_series, series } = account.records() as Record<string, Record<string, unknown>[]>
     const byId = (rows: Record<string, unknown>[], id: unknown) => rows.find((rec) => rec.id === id)
-    const rows = user_books!.map((entry) => {
-      const book = byId(books!, entry.book_id)!
-      const edition = byId(editions!, entry.edition_id)
-      const reads = user_book_reads!.filter((read) => read.user_book_id === entry.id)
-      const link = book_series!.find((one) => one.book_id === book.id)
+    const rows = need(user_books).map((entry) => {
+      const book = need(byId(need(books), entry.book_id))
+      const edition = byId(need(editions), entry.edition_id)
+      const reads = need(user_book_reads).filter((read) => read.user_book_id === entry.id)
+      const link = need(book_series).find((one) => one.book_id === book.id)
       const credits = ((edition?.cached_contributors as unknown[] | undefined)?.length ? edition : book).cached_contributors as { author: { name: string }; contribution: string }[]
-      const named = lists!.filter((list) => list_books!.some((on) => on.list_id === list.id && on.book_id === book.id)).map((list) => list.name)
+      const named = need(lists).filter((list) => need(list_books).some((on) => on.list_id === list.id && on.book_id === book.id)).map((list) => list.name)
       const status = ['', 'Want to Read', 'Currently Reading', 'Read', 'Paused', 'Did Not Finish', 'Ignored'][entry.status_id as number]
       return {
         Title: edition?.title ?? book.title,
         Author: credits.map((credit) => (credit.contribution === 'Author' ? credit.author.name : `${credit.author.name} (${credit.contribution})`)).join(', '),
-        Series: link ? `${String(byId(series!, link.series_id)!.name)} (#${String(link.position)})` : '',
+        Series: link ? `${String(need(byId(need(series), link.series_id)).name)} (#${String(link.position)})` : '',
         Status: status,
         'Hardcover Book ID': String(book.id),
         'Hardcover Edition ID': edition ? String(edition.id) : '',
@@ -637,9 +637,9 @@ describe('zip and CSV of one account', () => {
         'ISBN 13': edition?.isbn_13 ?? '',
         Binding: edition?.edition_format ?? '',
         Pages: String(edition?.pages ?? book.pages ?? ''),
-        'Language Code': edition?.language_id ? byId(languages!, edition.language_id)!.code2 : '',
+        'Language Code': edition?.language_id ? need(byId(need(languages), edition.language_id)).code2 : '',
         'Publish Date': edition?.release_date ?? '',
-        Publisher: edition?.publisher_id ? byId(publishers!, edition.publisher_id)!.name : '',
+        Publisher: edition?.publisher_id ? need(byId(need(publishers), edition.publisher_id)).name : '',
         Lists: named.join(', '),
         'Date Added': entry.date_added ?? '',
         'Date Started': reads.map((read) => read.started_at ?? '').join(', '),
@@ -682,7 +682,7 @@ describe('zip and CSV of one account', () => {
     expect(csv.length).toBe(4)
     expect(zip.length).toBe(4)
     for (const fromCsv of csv) {
-      const fromZip = zip.find((book) => book.key === fromCsv.key)!
+      const fromZip = need(zip.find((book) => book.key === fromCsv.key))
       expect(fromZip, fromCsv.title).toBeDefined()
       for (const field of SHARED) expect(fromZip[field], `${fromCsv.title}: ${field}`).toEqual(fromCsv[field])
       const { progress: _progress, ...session } = fromZip.session ?? { progress: null }
@@ -694,8 +694,8 @@ describe('zip and CSV of one account', () => {
     const account = parityAccount()
     const [zip] = (await mapped(account)).books
     const [csv] = parseExport(csvOf(account), TODAY).books
-    expect(Object.keys(zip!).sort()).toEqual([...Object.keys(csv!), 'coverHint'].sort())
-    expect(Object.keys(zip!.session!).sort()).toEqual([...Object.keys(csv!.session!), 'progress'].sort())
+    expect(Object.keys(need(zip)).sort()).toEqual([...Object.keys(need(csv)), 'coverHint'].sort())
+    expect(Object.keys(need(need(zip).session)).sort()).toEqual([...Object.keys(need(need(csv).session)), 'progress'].sort())
   })
 
   it('a zip after a CSV (or the other way round) adds nothing twice: the same key', async () => {
@@ -723,13 +723,13 @@ describe('what the upload does with a zip', () => {
     const hints = prepared.rows.filter((row) => (row as { coverHint?: { url: string } | null }).coverHint)
     expect(hints.length).toBeGreaterThan(0)
     for (const row of hints) expect((row as { coverHint: { url: string } }).coverHint.url).toMatch(/^https:\/\/assets\.hardcover\.app\//)
-    const editionId = account.records().editions!.find((one) => one.book_id === ids['Read once'])!.id
-    expect(prepared.rows.find((row) => row.key === `hardcover:${ids['Read once']!}`)).toMatchObject({
+    const editionId = need(need(account.records().editions).find((one) => one.book_id === ids['Read once'])).id
+    expect(prepared.rows.find((row) => row.key === `hardcover:${need(ids['Read once'])}`)).toMatchObject({
       coverHint: { url: `https://assets.hardcover.app/test/${editionId}.jpg`, width: 400, height: 600 },
     })
     const progress = (id: number) => (prepared.rows.find((row) => row.key === `hardcover:${id}`) as { session: { progress?: unknown } }).session.progress
-    expect(progress(ids['Reading page']!)).toEqual({ page: 120 })
-    expect(progress(ids['DNF day']!)).toEqual({ page: 80 })
+    expect(progress(need(ids['Reading page']))).toEqual({ page: 120 })
+    expect(progress(need(ids['DNF day']))).toEqual({ page: 80 })
     const listOnly = prepared.rows.find((row) => row.title === 'Test Book: List only one')
     expect(listOnly).toMatchObject({ status: 'want_to_read', collections: ['Test Ranked', 'Test Plain'] })
     // What the server takes, as it is: the lists are kept with the job.
@@ -752,9 +752,9 @@ describe('what the upload does with a zip', () => {
 
   it('an oversize row is trimmed without its review and keeps its progress', async () => {
     const { account, ids } = fullAccount()
-    const book = (await mapped(account)).books.find((one) => one.sourceId === String(ids['DNF day']))!
+    const book = need((await mapped(account)).books.find((one) => one.sourceId === String(ids['DNF day'])))
     expect(book.session?.progress).toEqual({ page: 80 })
-    const row = uploadRow({ ...book, session: { ...book.session!, review: 'x'.repeat(30_000) } }) as { session: Record<string, unknown>; problems: unknown[] }
+    const row = uploadRow({ ...book, session: { ...need(book.session), review: 'x'.repeat(30_000) } }) as { session: Record<string, unknown>; problems: unknown[] }
     expect(row.session.review).toBeNull()
     expect(row.problems).toEqual([])
     expect(row.session.progress).toEqual({ page: 80 })
@@ -762,7 +762,7 @@ describe('what the upload does with a zip', () => {
 
   it('uploadRow keeps the cover hint, the session’s progress and everything else', async () => {
     const { account, ids } = fullAccount()
-    const book = (await mapped(account)).books.find((one) => one.sourceId === String(ids['Reading page']))!
+    const book = need((await mapped(account)).books.find((one) => one.sourceId === String(ids['Reading page'])))
     expect(book.coverHint).not.toBeNull()
     expect(book.session?.progress).toEqual({ page: 120 })
     const row = uploadRow(book) as { session: Record<string, unknown>; coverHint?: unknown }
@@ -775,12 +775,12 @@ describe('what the upload does with a zip', () => {
     const { account, ids } = fullAccount()
     const books = (await mapped(account)).books
     const argumentOf = (id: number) => {
-      const book = books.find((one) => one.sourceId === String(id))!
+      const book = need(books.find((one) => one.sourceId === String(id)))
       return importArguments({ ...book, collections: [], book: { title: book.title, authors: book.authors } as never }) as Record<string, unknown>
     }
-    expect(argumentOf(ids['Reading page']!).progress).toEqual({ page: 120 })
-    expect(argumentOf(ids['DNF day']!).progress).toEqual({ page: 80 })
-    expect(argumentOf(ids['Reading percent']!).progress).toEqual({ percent: 42 })
+    expect(argumentOf(need(ids['Reading page'])).progress).toEqual({ page: 120 })
+    expect(argumentOf(need(ids['DNF day'])).progress).toEqual({ page: 80 })
+    expect(argumentOf(need(ids['Reading percent'])).progress).toEqual({ percent: 42 })
     const csv = parseExport(new TextDecoder().decode(new Uint8Array(readFileSync(new URL('./fixtures/hardcover/hardcover_export.csv', import.meta.url)))), TODAY)
     for (const book of csv.books) {
       expect('progress' in importArguments({ ...book, collections: [], book: { title: book.title, authors: book.authors } as never })).toBe(false)
@@ -794,7 +794,7 @@ describe('what the upload does with a zip', () => {
     const manyLists = Array.from({ length: 600 }, (_, i) => ({ name: `L${i}`, keys: ['hardcover:1'] }))
     expect(limitLists(manyLists, []).collectionOrder.length).toBe(LIST_LIMITS.lists)
     expect(limitLists([], Array.from({ length: 600 }, (_, i) => `E${i}`)).emptyCollections.length).toBe(LIST_LIMITS.lists)
-    expect(limitLists([{ name: 'Long', keys: keys(10_500) }], []).collectionOrder[0]!.keys.length).toBe(LIST_LIMITS.keys)
+    expect(need(limitLists([{ name: 'Long', keys: keys(10_500) }], []).collectionOrder[0]).keys.length).toBe(LIST_LIMITS.keys)
     // Lists that together are over the byte cap: whole lists past it are dropped, the ones before stay.
     const heavy = Array.from({ length: 40 }, (_, i) => ({ name: `H${i}`, keys: keys(5_000, `h${i}-`) }))
     const trimmed = limitLists(heavy, []).collectionOrder
@@ -823,8 +823,8 @@ describe('what the upload does with a zip', () => {
     await startImportJob(client as never, base)
     await startImportJob(client as never, { ...base, collectionOrder: [], emptyCollections: [] })
     await startImportJob(client as never, { ...base, collectionOrder: [{ name: 'A', keys: ['hardcover:1'] }], emptyCollections: ['B'] })
-    expect(Object.keys(calls[0]!).sort()).toEqual(['p_already', 'p_device', 'p_languages', 'p_rows', 'p_source'])
-    expect(Object.keys(calls[1]!).sort()).toEqual(Object.keys(calls[0]!).sort())
+    expect(Object.keys(need(calls[0])).sort()).toEqual(['p_already', 'p_device', 'p_languages', 'p_rows', 'p_source'])
+    expect(Object.keys(need(calls[1])).sort()).toEqual(Object.keys(need(calls[0])).sort())
     expect(calls[2]).toMatchObject({ p_collection_order: [{ name: 'A', keys: ['hardcover:1'] }], p_empty_collections: ['B'] })
   })
 
@@ -870,3 +870,8 @@ describe('a big library', () => {
     expect(file.collectionOrder?.[0]?.keys.length).toBe(1000)
   }, 120_000)
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

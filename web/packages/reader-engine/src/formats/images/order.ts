@@ -91,7 +91,7 @@ export function orderImageSetEntries(
   if (spec === 'incoming') return entries.slice()
   const sortedNames = sortRasterPaths(entries.map((entry) => entry.name))
   const byName = new Map(entries.map((entry) => [entry.name, entry]))
-  const natural = sortedNames.map((name) => byName.get(name)!)
+  const natural = sortedNames.flatMap((name) => byName.get(name) ?? [])
   if (spec === 'reverse') {
     natural.reverse()
     return natural

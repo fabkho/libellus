@@ -3,6 +3,8 @@ import { computed, reactive, readonly, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MemberProfile } from '../app/data/socialShapes'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /** The member profile store follows a change of relation at once (social v1, gate 2, M4), with the auto-imports stood in. */
 
 /**
@@ -57,7 +59,7 @@ vi.mock('~/stores/social', () => ({
     memberFinished: async (_id: string, after: Page['next'] = null) => {
       finishedCalls.push(after)
       if (finishedGate) await finishedGate
-      return finishedAnswers.length > 0 ? finishedAnswers.shift()! : { data: null, error: null }
+      return finishedAnswers.length > 0 ? must(finishedAnswers.shift()) : { data: null, error: null }
     },
   }),
 }))

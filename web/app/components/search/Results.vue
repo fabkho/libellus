@@ -51,7 +51,7 @@ function pick(hit: SearchHit) {
 }
 
 /** Her entries as the group shows them (read when search opened). */
-const ownEntries = () => search.own.map((hit) => hit.entry!)
+const ownEntries = () => search.own.flatMap((hit) => (hit.entry ? [hit.entry] : []))
 
 // Aimed at a Collection (its + opened search): the Books already on it, and the adds on their way.
 const targetName = computed(() => search.target?.name ?? null)

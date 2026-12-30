@@ -72,13 +72,13 @@ describe('applyOverrides', () => {
     expect(report.dropped.map((item) => item.id).sort()).toEqual([id(10), id(11)])
     expect(report.warnings).toEqual(['Override "deadbeef" matches 0 tracker records; ignored.'])
 
-    const fox = books.find((book) => book.id === id(9))!
+    const fox = must(books.find((book) => book.id === id(9)))
     // Read in German: Fable's English cover and blurb belonged to the other edition.
     expect(fox).toMatchObject({ title: 'Der Fuchs im Schnee', isbn13: '9783000000010', isbn: null, coverUrl: null, description: null, language: 'de', mergedIds: [id(10)] })
     // The merged record's review fills the gap; its missing dates take nothing away.
     expect(fox.session).toMatchObject({ startedAt: '2022-12-01T00:00:00.000Z', finishedAt: '2022-12-20T00:00:00.000Z', rating: 4, review: 'Loved it.' })
 
-    const classic = books.find((book) => book.id === id(12))!
+    const classic = must(books.find((book) => book.id === id(12)))
     expect(classic).toMatchObject({ author: 'Gus Specimen', pinnedCoverUrl: 'https://example.com/pinned.jpg' })
     expect(classic.session).toMatchObject({ startedAt: '2020-04-01T00:00:00.000Z', finishedAt: '2020-05-05T00:00:00.000Z' })
   })
@@ -142,7 +142,7 @@ describe('mapFableLibrary', () => {
   describe('reads the tracker has no shelf for', () => {
     // The tracker knows only read, want-to-read and dnf: an open read hides on any of them.
     const one = (fields: Partial<ReadingTrackerBook>, more: Overrides = {}) =>
-      mapFableLibrary([{ ...records[0]!, id: 'one', title: 'Solo', ...fields }], more).entries[0]!
+      must(mapFableLibrary([{ ...must(records[0]), id: 'one', title: 'Solo', ...fields }], more).entries[0])
     const started = (start: string) => ({ startedAt: `${start}T00:00:00.000Z`, finishedAt: null, rating: null, review: null, dnfAt: null, dnfReason: null })
 
     it('makes a read with a start and no finish or DNF date on Want to read Currently reading', () => {
@@ -169,7 +169,7 @@ describe('mapFableLibrary', () => {
 
     it('lets the overrides decide first: a finish date there closes the read', () => {
       // On Want to read a finish date proves nothing about a read: left out, and said so.
-      const plan = mapFableLibrary([{ ...records[0]!, id: 'one', shelf: 'want-to-read', session: started('2026-05-25') }], { books: { one: { dateRead: '2026-05-31' } } })
+      const plan = mapFableLibrary([{ ...must(records[0]), id: 'one', shelf: 'want-to-read', session: started('2026-05-25') }], { books: { one: { dateRead: '2026-05-31' } } })
       expect(plan.entries[0]).toMatchObject({ status: 'want_to_read', sessions: [] })
       expect(plan.report.unmapped).toEqual([expect.objectContaining({ id: 'one', reason: expect.stringMatching(/end date on a Want to read/) })])
       expect(one({ shelf: 'read', session: started('2026-05-25') }, { books: { one: { dateRead: '2026-05-31' } } })).toMatchObject({
@@ -180,8 +180,8 @@ describe('mapFableLibrary', () => {
   })
 
   it('reports what it cannot carry over as it was, instead of guessing', () => {
-    expect(entryFor(8).sessions[0]!.rating).toBeNull()
-    expect(entryFor(6).sessions[0]!.rating).toBeNull()
+    expect(must(entryFor(8).sessions[0]).rating).toBeNull()
+    expect(must(entryFor(6).sessions[0]).rating).toBeNull()
     const reasons = Object.fromEntries(plan.report.unmapped.map((item) => [item.id, item.reason]))
     expect(reasons[id(8)]).toMatch(/rating 3.3/)
     expect(reasons[id(6)]).toMatch(/did not finish/)
@@ -216,13 +216,13 @@ describe('mapFableLibrary', () => {
       description: 'A tale — of lanterns & vales.',
       language: 'en',
     })
-    expect(mapFableLibrary([{ ...records[0]!, title: 'Morning Rime (Rime Saga, #3)' }]).entries[0]!.book.title).toBe('Morning Rime')
+    expect(must(mapFableLibrary([{ ...must(records[0]), title: 'Morning Rime (Rime Saga, #3)' }]).entries[0]).book.title).toBe('Morning Rime')
   })
 
   it('keys every entry and session by the Fable record it came from, the same on every run', () => {
     expect(new Set(plan.entries.map((entry) => entry.key)).size).toBe(plan.entries.length)
     for (const entry of plan.entries) {
-      expect(entry.key).toBe(importKey(entry.trackerIds[0]!))
+      expect(entry.key).toBe(importKey(must(entry.trackerIds[0])))
       for (const session of entry.sessions) expect(entry.trackerIds.map(importKey)).toContain(session.key)
     }
     expect(mapFableLibrary(records, overrides)).toEqual(plan)
@@ -238,3 +238,8 @@ describe('mapFableLibrary', () => {
     })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

@@ -20,6 +20,11 @@ import {
 } from '@/data/progress'
 import { addDays, isoDay } from '@/utils/dates'
 import { signUpMember } from './support/member'
+
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value == null) throw new Error(`Fixture failed: no ${what}`)
+  return value
+}
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
@@ -73,33 +78,33 @@ describe('updateProgress', () => {
       status: 'reading',
       latestSession: { outcome: null, progressPage: 212, progressPercent: null },
     })
-    expect(data!.latestSession!.progressUpdatedAt).toEqual(expect.any(String))
+    expect(required(data, 'progress').latestSession?.progressUpdatedAt).toEqual(expect.any(String))
     // What a list loads is the same.
-    const listed = (await library.entries('reading')).data!.find((e) => e.id === entry.id)
-    expect(listed!.latestSession).toMatchObject({ progressPage: 212 })
+    const listed = required((await library.entries('reading')).data, 'entries').find((e) => e.id === entry.id)
+    expect(listed?.latestSession).toMatchObject({ progressPage: 212 })
   })
 
   it('keeps only the latest value: a new page replaces it, a percent replaces a page', async () => {
     const { library, entry } = await reading('Jonathan Strange')
     await library.updateProgress(entry.id, { page: 120 })
     await library.updateProgress(entry.id, { page: 40 })
-    expect(progressOf((await library.entry(entry.id)).data!.latestSession)).toEqual({ page: 40 })
+    expect(progressOf(required((await library.entry(entry.id)).data, 'entry').latestSession)).toEqual({ page: 40 })
 
     const { data } = await library.updateProgress(entry.id, { percent: 45 })
 
-    expect(progressOf(data!.latestSession)).toEqual({ percent: 45 })
-    expect(data!.latestSession).toMatchObject({ progressPage: null, progressPercent: 45 })
+    expect(progressOf(required(data, 'progress').latestSession)).toEqual({ percent: 45 })
+    expect(required(data, 'progress').latestSession).toMatchObject({ progressPage: null, progressPercent: 45 })
     expect((await library.sessions(entry.id)).data).toHaveLength(1)
   })
 
   it('takes the last page and page 0, and a percentage on a Book without a page count', async () => {
     const { library, entry } = await reading('Last page')
-    expect((await library.updateProgress(entry.id, { page: 480 })).data!.latestSession).toMatchObject({ progressPage: 480 })
-    expect((await library.updateProgress(entry.id, { page: 0 })).data!.latestSession).toMatchObject({ progressPage: 0 })
+    expect(required((await library.updateProgress(entry.id, { page: 480 })).data, 'progress').latestSession).toMatchObject({ progressPage: 480 })
+    expect(required((await library.updateProgress(entry.id, { page: 0 })).data, 'progress').latestSession).toMatchObject({ progressPage: 0 })
 
     const bare = await reading('No page count', null)
     const { data } = await bare.library.updateProgress(bare.entry.id, { percent: 30 })
-    expect(data!.latestSession).toMatchObject({ progressPercent: 30, progressPage: null })
+    expect(required(data, 'progress').latestSession).toMatchObject({ progressPercent: 30, progressPage: null })
   })
 
   it('goes back to none with NO_PROGRESS, not to page 0 (Undo of a first save, #104)', async () => {
@@ -109,15 +114,15 @@ describe('updateProgress', () => {
     const { data, error } = await library.updateProgress(entry.id, NO_PROGRESS, undefined, today)
 
     expect(error).toBeNull()
-    expect(data!.latestSession).toMatchObject({ progressPage: null, progressPercent: null, progressUpdatedAt: null })
-    expect(progressOf(data!.latestSession)).toBeNull()
+    expect(required(data, 'progress').latestSession).toMatchObject({ progressPage: null, progressPercent: null, progressUpdatedAt: null })
+    expect(progressOf(required(data, 'progress').latestSession)).toBeNull()
     // The same from a percent, and together with her own total.
     await library.updateProgress(entry.id, { percent: 30 }, undefined, today)
     const withTotal = await library.updateProgress(entry.id, NO_PROGRESS, { pageCount: 300 }, today)
     expect(withTotal.data).toMatchObject({ pageCountOverride: 300, latestSession: { progressPage: null, progressPercent: null } })
     // Nothing to clear is no error; a later value is a first value again.
     expect((await library.updateProgress(entry.id, NO_PROGRESS)).error).toBeNull()
-    expect((await library.updateProgress(entry.id, { page: 5 })).data!.latestSession).toMatchObject({ progressPage: 5 })
+    expect(required((await library.updateProgress(entry.id, { page: 5 })).data, 'progress').latestSession).toMatchObject({ progressPage: 5 })
   })
 
   it('refuses a page past the page count, a percent over 100 and negative numbers', async () => {
@@ -129,14 +134,14 @@ describe('updateProgress', () => {
     expect((await library.updateProgress(entry.id, { percent: 101 })).error).toBe('progress_invalid')
     expect((await library.updateProgress(entry.id, { percent: -1 })).error).toBe('progress_invalid')
     // Nothing of that reached the read.
-    expect(progressOf((await library.entry(entry.id)).data!.latestSession)).toEqual({ page: 100 })
+    expect(progressOf(required((await library.entry(entry.id)).data, 'entry').latestSession)).toEqual({ page: 100 })
   })
 
   it('is refused without an open read', async () => {
     const member = await signUpMember()
     const library = createLibrary(member.client)
-    const want = (await library.addToLibrary(book('Not started'))).data!
-    const done = (await library.addToLibrary(book('Done'), { status: 'finished', endedOn: today })).data!
+    const want = required((await library.addToLibrary(book('Not started'))).data, 'want entry')
+    const done = required((await library.addToLibrary(book('Done'), { status: 'finished', endedOn: today })).data, 'done entry')
 
     expect((await library.updateProgress(want.id, { page: 10 })).error).toBe('not_reading')
     expect((await library.updateProgress(done.id, { page: 10 })).error).toBe('not_reading')
@@ -147,7 +152,7 @@ describe('updateProgress', () => {
     const other = await signUpMember()
     const { error } = await createLibrary(other.client).updateProgress(mine.entry.id, { page: 10 })
     expect(error).toBe('entry_not_found')
-    expect((await mine.library.entry(mine.entry.id)).data!.latestSession).toMatchObject({ progressPage: null })
+    expect(required((await mine.library.entry(mine.entry.id)).data, 'entry').latestSession).toMatchObject({ progressPage: null })
   })
 
   it('is refused offline before anything is sent', async () => {
@@ -155,7 +160,7 @@ describe('updateProgress', () => {
     const offline = createLibrary(member.client, { online: () => false })
     expect(await offline.updateProgress(entry.id, { page: 10 })).toEqual({ data: null, error: 'offline' })
     const online = createLibrary(member.client)
-    expect((await online.entry(entry.id)).data!.latestSession).toMatchObject({ progressPage: null })
+    expect(required((await online.entry(entry.id)).data, 'entry').latestSession).toMatchObject({ progressPage: null })
   })
 
   it('stays on the closed read when it is finished or abandoned, and Read again starts with none', async () => {
@@ -163,17 +168,17 @@ describe('updateProgress', () => {
     await library.updateProgress(entry.id, { page: 300 })
 
     const finished = await library.finish(entry.id, { endedOn: today })
-    expect(finished.data!.latestSession).toMatchObject({ outcome: 'finished', progressPage: 300 })
+    expect(required(finished.data, 'finished').latestSession).toMatchObject({ outcome: 'finished', progressPage: 300 })
     expect((await library.updateProgress(entry.id, { page: 310 })).error).toBe('not_reading')
 
     const again = await library.readAgain(entry.id, today)
-    expect(again.data!.latestSession).toMatchObject({ outcome: null, progressPage: null, progressPercent: null, progressUpdatedAt: null })
+    expect(required(again.data, 'again').latestSession).toMatchObject({ outcome: null, progressPage: null, progressPercent: null, progressUpdatedAt: null })
 
     await library.updateProgress(entry.id, { percent: 60 })
     const abandoned = await library.abandon(entry.id, { endedOn: today })
-    expect(abandoned.data!.latestSession).toMatchObject({ outcome: 'abandoned', progressPercent: 60 })
+    expect(required(abandoned.data, 'abandoned').latestSession).toMatchObject({ outcome: 'abandoned', progressPercent: 60 })
     // The earlier read kept its own value.
-    const sessions = (await library.sessions(entry.id)).data!
+    const sessions = required((await library.sessions(entry.id)).data, 'sessions')
     expect(sessions.map((s) => s.progressPage ?? s.progressPercent)).toEqual([60, 300])
   })
 })
@@ -193,14 +198,14 @@ describe('the member\'s own page count (#60)', () => {
 
     expect(error).toBeNull()
     expect(data).toMatchObject({ pageCountOverride: 560, book: { pageCount: 480 }, latestSession: { progressPage: 500 } })
-    expect(pageCountOf(data!)).toBe(560)
+    expect(pageCountOf(required(data, 'progress'))).toBe(560)
     // What every list and the entry load carries it too.
-    expect((await library.entry(entry.id)).data!.pageCountOverride).toBe(560)
-    expect((await library.entries('reading')).data!.find((e) => e.id === entry.id)!.pageCountOverride).toBe(560)
+    expect(required((await library.entry(entry.id)).data, 'entry').pageCountOverride).toBe(560)
+    expect(required((await library.entries('reading')).data, 'entries').find((e) => e.id === entry.id)?.pageCountOverride).toBe(560)
     // Later updates are checked against it without sending it again.
     expect((await library.updateProgress(entry.id, { page: 560 })).error).toBeNull()
     expect((await library.updateProgress(entry.id, { page: 561 })).error).toBe('progress_invalid')
-    expect((await library.entry(entry.id)).data!.pageCountOverride).toBe(560)
+    expect(required((await library.entry(entry.id)).data, 'entry').pageCountOverride).toBe(560)
   })
 
   it('goes back to the edition\'s with a null total, and a total equal to it is none', async () => {
@@ -237,7 +242,7 @@ describe('the member\'s own page count (#60)', () => {
     for (const pageCount of [0, -4, PAGE_CEILING + 1]) {
       expect((await library.updateProgress(entry.id, { page: 10 }, { pageCount })).error).toBe('progress_invalid')
     }
-    const now = (await library.entry(entry.id)).data!
+    const now = required((await library.entry(entry.id)).data, 'entry')
     expect(now).toMatchObject({ pageCountOverride: 560, latestSession: { progressPage: 100 } })
   })
 
@@ -249,7 +254,7 @@ describe('the member\'s own page count (#60)', () => {
 
     expect(error).toBeNull()
     expect(data).toMatchObject({ pageCountOverride: 250, book: { pageCount: null }, latestSession: { progressPage: 120 } })
-    expect(pageCountOf(data!)).toBe(250)
+    expect(pageCountOf(required(data, 'progress'))).toBe(250)
     expect((await library.updateProgress(entry.id, { page: 251 })).error).toBe('progress_invalid')
   })
 
@@ -264,7 +269,7 @@ describe('the member\'s own page count (#60)', () => {
 
     await library.updateProgress(entry.id, null, { pageCount: 500 })
 
-    const reads = (await library.sessions(entry.id)).data!
+    const reads = required((await library.sessions(entry.id)).data, 'sessions')
     expect(reads.map((read) => read.progressPage)).toEqual([500, 500])
   })
 
@@ -272,7 +277,7 @@ describe('the member\'s own page count (#60)', () => {
     const { member, library, entry } = await reading('Not yours')
     const other = await signUpMember()
     expect((await createLibrary(other.client).updateProgress(entry.id, { page: 10 }, { pageCount: 99 })).error).toBe('entry_not_found')
-    expect((await library.entry(entry.id)).data!.pageCountOverride).toBeNull()
+    expect(required((await library.entry(entry.id)).data, 'entry').pageCountOverride).toBeNull()
 
     expect(await createLibrary(member.client, { online: () => false }).updateProgress(entry.id, null, { pageCount: 99 })).toEqual({
       data: null,
@@ -290,7 +295,7 @@ describe('the member\'s own page count (#60)', () => {
     const { data } = await library.changeEdition(entry.id, book('Moves (other edition)', 320))
 
     expect(data).toMatchObject({ pageCountOverride: 500, book: { pageCount: 320 }, latestSession: { progressPage: 450 } })
-    expect(pageCountOf(data!)).toBe(500)
+  expect(pageCountOf(required(data, 'progress'))).toBe(500)
 
     // Without a total of her own, the new edition's page count cuts, as before.
     const plain = await reading('Moves plain')

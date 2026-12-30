@@ -3,6 +3,11 @@ import { addDayOf, dayFromPicker, dayPillsOf, dayRangeOf, LOG_ROWS, logRowOf, lo
 import { dayBoundsOf, readingLogOf, type ProgressDay } from '@/data/progressDays'
 import { addDays } from '@/utils/dates'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * What the Update progress sheet shows on an earlier day (docs/plans/backdated-progress.md §3, PR 3), as the client
  * works it out without a screen: which day pill is lit, what the date input may hand back, and the range line's two
@@ -129,7 +134,7 @@ describe('the reading log\'s rows', () => {
     const log = Array.from({ length: 31 }, (_, i) => ({ day: ago(i + 1), amount: 5, end: 100 - i }))
     const view = logRowsOf(log)
     expect(view.rows).toHaveLength(LOG_ROWS)
-    expect(view.rows[0]!.day).toBe(ago(1))
+    expect(need(view.rows[0]).day).toBe(ago(1))
     expect(view.more).toBe(31 - LOG_ROWS)
     expect(logRowsOf(log, true)).toMatchObject({ more: 0 })
     expect(logRowsOf(log, true).rows).toHaveLength(31)

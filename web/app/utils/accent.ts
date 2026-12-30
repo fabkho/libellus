@@ -54,7 +54,7 @@ const WEIGHTS = [0.2126, 0.7152, 0.0722]
 function luminance(rgb: number[]) {
   return rgb.reduce((sum, channel, i) => {
     const c = channel / 255
-    return sum + WEIGHTS[i]! * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    return sum + (WEIGHTS[i] ?? Number.NaN) * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
   }, 0)
 }
 

@@ -49,7 +49,7 @@ export function openLibraryAnswer(url: URL): unknown {
   const name = isbn
     ? `isbn-${isbn}`
     : edition
-      ? `edition-${edition[1]!.toUpperCase()}`
+      ? `edition-${edition[1]?.toUpperCase()}`
       : `search-${RECORDED_TERMS[q] ?? 'nothing'}`
   return read(name) ?? { numFound: 0, docs: [] }
 }

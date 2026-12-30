@@ -56,8 +56,8 @@ describe('the Library lists (data/library.ts, entries)', () => {
     const { data, error } = await createLibrary(client).entries('finished')
     expect(error).toBeNull()
     expect(data).toHaveLength(2500)
-    expect(data!.map((e) => e.id)).toEqual(table.map((r) => r.id))
-    expect(new Set(data!.map((e) => e.id)).size).toBe(2500)
+    expect(data?.map((e) => e.id)).toEqual(table.map((r) => r.id))
+    expect(new Set((data ?? []).map((e) => e.id)).size).toBe(2500)
     expect(requests.map((r) => [r.from, r.to])).toEqual([[0, 999], [1000, 1999], [2000, 2999]])
     // The pages are of the server's size, never above it: a bigger one would be cut and look like the last.
     expect(PAGE_SIZE).toBeLessThanOrEqual(MAX_ROWS)
@@ -85,10 +85,10 @@ describe('the Library lists (data/library.ts, entries)', () => {
   it('a row two pages both carried (a write between them) is listed once', async () => {
     const table = library(1500)
     // The table as the second page saw it: its first row is the first page's last, moved down by an insert.
-    const overlapped = [...table.slice(0, 1000), table[999]!, ...table.slice(1000)]
+    const overlapped = [...table.slice(0, 1000), ...table.slice(999)]
     const { data } = await createLibrary(fakeClient(() => overlapped).client).entries('finished')
     expect(data).toHaveLength(1500)
-    expect(new Set(data!.map((e) => e.id)).size).toBe(1500)
+    expect(new Set((data ?? []).map((e) => e.id)).size).toBe(1500)
   })
 
   it('a failed page is the error, and no partial list', async () => {
@@ -127,7 +127,7 @@ describe('the other whole-table reads', () => {
     const rows = Array.from({ length: 1200 }, (_, i) => ({ session_id: 's1', day: `d${pad(i)}`, start_page: i, start_percent: null, end_page: i + 1, end_percent: null }))
     const { client, requests } = fakeClient(() => rows)
     const { data } = await createLibrary(client).progressDays(['s1'])
-    expect(data!.s1).toHaveLength(1200)
+    expect(data?.s1).toHaveLength(1200)
     expect(requests.map((r) => r.orders)).toEqual([['session_id', 'day'], ['session_id', 'day']])
   })
 })

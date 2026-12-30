@@ -212,9 +212,8 @@ async function buildManifest(
 ): Promise<DocumentManifest> {
   const structure = await analyzeArchive(resource, limits, signal)
   const descriptors: DocumentPage[] = []
-  for (let ordinal = 0; ordinal < structure.pages.length; ordinal += 1) {
+  for (const [ordinal, entry] of structure.pages.entries()) {
     if (signal?.aborted) throw readerError('canceled', 'aborted')
-    const entry = structure.pages[ordinal]!
     const probe = await probeEntryHeader(resource, entry, limits, signal)
     descriptors.push({
       ordinal,

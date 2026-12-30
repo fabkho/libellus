@@ -82,7 +82,7 @@ function rawColour(book: ColouredBook): { raw: string; source: BookColourSource 
     const average = thumbhashAverage(book.coverThumbhash)
     if (average) return { raw: average, source: 'thumbhash' }
   }
-  return { raw: CLOTHS[clothOf(book.title) - 1]!, source: 'cloth' }
+  return { raw: CLOTHS[clothOf(book.title) - 1] ?? CLOTHS[0], source: 'cloth' }
 }
 
 /** A thumbhash's average colour, `#rrggbb`; null for none or a broken one. */

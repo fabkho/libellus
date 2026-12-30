@@ -19,25 +19,27 @@ const opens = computed(() => Boolean(props.count))
 const goal = computed(() => yearlyGoalCaption(props.count, props.goalBooks))
 const goalCaption = computed(() => {
   const state = goal.value
-  if (!state) return null
+  const goalBooks = props.goalBooks
+  if (!state || goalBooks == null) return null
   if (state.state === 'met') return t('home.tallyGoal.met')
   return t('home.tallyGoal.progress', {
-    goal: numberFormat(locale.value).format(props.goalBooks!),
+    goal: numberFormat(locale.value).format(goalBooks),
     remaining: numberFormat(locale.value).format(state.remaining),
-  }, props.goalBooks!)
+  }, goalBooks)
 })
 const label = computed(() => {
   const state = goal.value
-  if (!state) {
+  const goalBooks = props.goalBooks
+  if (!state || goalBooks == null) {
     return props.count === null ? t('home.readIn', { year: props.year }) : t('home.readInLabel', { year: props.year, count: props.count })
   }
   if (state.state === 'met') return t('home.tallyGoal.metLabel', { year: props.year, count: props.count })
   return t('home.tallyGoal.progressLabel', {
     year: props.year,
     count: props.count,
-    goal: numberFormat(locale.value).format(props.goalBooks!),
+    goal: numberFormat(locale.value).format(goalBooks),
     remaining: numberFormat(locale.value).format(state.remaining),
-  }, props.goalBooks!)
+  }, goalBooks)
 })
 
 // Only a mark added to a count already shown lights up; the first count to

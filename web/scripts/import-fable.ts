@@ -111,7 +111,8 @@ async function lookUp(entries: ImportEntry[]): Promise<{ entries: ImportEntry[];
   const worker = async () => {
     while (next < entries.length) {
       const index = next++
-      const entry = entries[index]!
+      const entry = entries[index]
+      if (!entry) break
       const key = lookupKey(entry)
       const cached = args['refresh-covers'] ? undefined : cache.get(key)
       if (cached || args.offline) {

@@ -10,7 +10,7 @@ import type { BuddyCard, BuddyWhere } from '~/data/buddyReads'
 export const UNREAD_SHOWN_MAX = 99
 
 /** A Book she can start a buddy read of: a Catalogue Book. A Manual book is her own record and has no work to read together (`buddy_book_invalid`). */
-export const canReadTogether = (book: { source: string } | null | undefined): boolean => Boolean(book) && book!.source !== 'manual'
+export const canReadTogether = (book: { source: string } | null | undefined): boolean => book != null && book.source !== 'manual'
 
 /** The reads that are going on, in the order the server gave them (newest start first). */
 export const activeReads = (reads: readonly BuddyCard[] | null | undefined): BuddyCard[] => (reads ?? []).filter((read) => read.status === 'active')

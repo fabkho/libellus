@@ -5,6 +5,11 @@ import { createLibrary } from '@/data/library'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Goodreads' rating on the book page (issue #69). The repository asks the
  * `goodreads-rating` edge function, which is never called here: a stand-in
@@ -81,7 +86,7 @@ describe('the repository', () => {
   it('asks with the ISBN-10 converted, and not at all offline', async () => {
     const { client, asked } = functions(() => ({ data: { status: 'not_found' }, error: null }))
     await createGoodreads(client).rating(book({ isbn13: null, isbn10: '0061803200' }))
-    expect((asked[0]!.body as { isbn13: string }).isbn13).toBe('9780061803208')
+    expect((need(asked[0]).body as { isbn13: string }).isbn13).toBe('9780061803208')
 
     expect(await createGoodreads(client, { online: () => false }).rating(book())).toEqual({ data: null, error: 'offline' })
     expect(await createGoodreads(client, { online: () => false }).rating(book({ isbn13: null }))).toEqual({
@@ -130,7 +135,7 @@ describe('the repository', () => {
     ])
     // Every other Book still sends its title and authors.
     await repository.rating(book({ source: 'openlibrary' }))
-    expect(asked[2]!.body).toEqual({ isbn13: '9780061803208', title: expect.any(String), authors: ['Terry Pratchett'] })
+    expect(need(asked[2]).body).toEqual({ isbn13: '9780061803208', title: expect.any(String), authors: ['Terry Pratchett'] })
   })
 
   it('remembers a Book by its ISBN-13, else by title and first author; nothing to ask with is no key', () => {
@@ -206,15 +211,15 @@ describe('the cache, as a member sees it', () => {
     const { data: withMiss } = await library.addToLibrary(book({ isbn13: missed, title: runTitle('Unknown') }))
 
     const { data: entries } = await library.entries('want_to_read')
-    const byId = new Map(entries!.map((entry) => [entry.id, entry]))
-    expect(byId.get(withRating!.id)!.book.goodreads).toEqual({
+    const byId = new Map(need(entries).map((entry) => [entry.id, entry]))
+    expect(need(byId.get(need(withRating).id)).book.goodreads).toEqual({
       goodreadsId: '6388978',
       rating: 4.32,
       ratingsCount: 137875,
       reviewsCount: 6116,
     })
-    expect(byId.get(withMiss!.id)!.book.goodreads).toBeUndefined()
-    expect((await library.book(withRating!.book.id)).data?.goodreads?.goodreadsId).toBe('6388978')
+    expect(need(byId.get(need(withMiss).id)).book.goodreads).toBeUndefined()
+    expect((await library.book(need(withRating).book.id)).data?.goodreads?.goodreadsId).toBe('6388978')
 
     // The rows themselves are readable, and only readable.
     const { data: rows } = await ida.client.from('goodreads_ratings').select('isbn13, status').in('isbn13', [found, missed])
@@ -227,7 +232,7 @@ describe('the cache, as a member sees it', () => {
     expect(write.error ?? write.data).toBeTruthy()
     expect(write.data ?? []).toHaveLength(0)
     const [row] = await sql<{ rating: string }>('select rating from public.goodreads_ratings where isbn13 = $1', [found])
-    expect(row!.rating).toBe('4.32')
+    expect(need(row).rating).toBe('4.32')
   })
 })
 

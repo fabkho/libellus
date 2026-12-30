@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { onRequestGet } from '../functions/manifest.webmanifest.js'
 import { germanManifest, prefersGerman } from '@/utils/manifestText'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * The manifest in German (German group B of #257): a browser whose first language the app speaks is German gets
  * the German description and shortcut names with `lang: de`; every other request gets the built manifest as
@@ -64,7 +69,7 @@ describe('the manifest answer', () => {
     expect(response.headers.get('vary')).toBe('Accept-Language')
     // It is a translation, not a rewrite: the built object is not touched.
     expect(BUILT.lang).toBe('en')
-    expect(germanManifest(BUILT).shortcuts![3]!.name).toBe('Later')
+    expect(defined(defined(germanManifest(BUILT).shortcuts)[3]).name).toBe('Later')
   })
 
   it('hands the asset back as it is when it is missing or is not JSON, even to a German browser', async () => {

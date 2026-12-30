@@ -28,7 +28,11 @@ const rand = () => {
   state = (Math.imul(state ^ (state >>> 15), 2246822507) + 0x6d2b79f5) >>> 0
   return state / 4294967296
 }
-const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]!
+const pick = <T>(xs: readonly T[]): T => {
+  const value = xs[Math.floor(rand() * xs.length)]
+  if (value === undefined) throw new Error('seed: cannot pick from an empty list')
+  return value
+}
 const between = (a: number, b: number) => a + Math.floor(rand() * (b - a + 1))
 
 const WORDS =
@@ -38,7 +42,7 @@ const WORDS =
 const sentence = () => {
   const n = between(8, 22)
   const s = Array.from({ length: n }, () => pick(WORDS)).join(' ')
-  return s[0]!.toUpperCase() + s.slice(1) + '.'
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.'
 }
 const paragraph = (chars: number) => {
   let s = ''
@@ -84,6 +88,11 @@ function thumbs(): { hash: string; dominant: string; secondary: string }[] {
 }
 void sharp // sharp is only needed by perf/covers.ts; imported here so a missing native build fails early.
 const TH = thumbs()
+const themeAt = (n: number) => {
+  const theme = TH[n % TH.length]
+  if (!theme) throw new Error('seed: no theme')
+  return theme
+}
 
 type Book = { id: string; title: string; authors: string[]; isbn13: string; pages: number; year: number; lang: string; publisher: string; description: string; format: string; n: number }
 const uuid = (key: string) => {
@@ -168,9 +177,9 @@ try {
         chunk.map((b) => b.publisher),
         chunk.map((b) => b.description),
         chunk.map((b) => b.format),
-        chunk.map((b) => TH[b.n % TH.length]!.hash),
-        chunk.map((b) => TH[b.n % TH.length]!.dominant),
-        chunk.map((b) => TH[b.n % TH.length]!.secondary),
+        chunk.map((b) => themeAt(b.n).hash),
+        chunk.map((b) => themeAt(b.n).dominant),
+        chunk.map((b) => themeAt(b.n).secondary),
         chunk.map((b) => b.n),
       ],
     )
@@ -277,7 +286,11 @@ try {
   for (let c = 0; c < 4; c++) {
     const id = uuid(`collection:${c}`)
     await q(`insert into public.collections (id, member_id, name, position) values ($1, $2, $3, $4)`, [id, MEMBER_ID, ['Summer', 'Classics', 'To lend', 'Favourites'][c], c])
-    for (let p = 0; p < 10; p++) await q(`insert into public.collection_entries (collection_id, entry_id, position) values ($1, $2, $3)`, [id, entries[c * 10 + p]!.id, p])
+    for (let p = 0; p < 10; p++) {
+      const entry = entries[c * 10 + p]
+      if (!entry) throw new Error('seed: missing collection entry')
+      await q(`insert into public.collection_entries (collection_id, entry_id, position) values ($1, $2, $3)`, [id, entry.id, p])
+    }
   }
   await q('commit')
 } catch (e) {

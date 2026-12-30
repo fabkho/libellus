@@ -56,6 +56,11 @@ import { clearLocalData, forgetMemberData, type DeviceEnvironment, type DeviceSt
 import { createComicWorkerBridge, type ComicWorkerLike } from '@/utils/comicIngestWorker'
 import type { EbookRecord } from '@/data/ebooks/ebooks'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * D1 comic local copies: bounded worker staging/hash, admission/quota, lease
  * and session fence, publish-before-retire link transactions, GC/reconcile,
@@ -351,9 +356,9 @@ describe('comic staging: bounded writer, exact identity, hash and size checks', 
     expect(result.path).toBe(`ebooks/${MEMBER}/comics/objects/job-1/part.bin`)
     expect(observed).toEqual([2, 1])
     expect(files.saved.get(result.path)).toEqual(bytes)
-    expect(files.saved.get(result.coverPath!)).toEqual(new Uint8Array([7, 7, 7]))
+    expect(files.saved.get(need(result.coverPath))).toEqual(new Uint8Array([7, 7, 7]))
     expect(result.staged).toMatchObject({ version: 1, identity: result.identity, manifest: manifest() })
-    const job = JSON.parse(new TextDecoder().decode(files.saved.get(comicJobMetaPath(MEMBER, 'job-1'))!)) as Record<string, unknown>
+    const job = JSON.parse(new TextDecoder().decode(need(files.saved.get(comicJobMetaPath(MEMBER, 'job-1'))))) as Record<string, unknown>
     expect(job).toMatchObject({
       version: 1,
       memberId: MEMBER,
@@ -635,7 +640,7 @@ describe('publish-before-retire link transactions, conflict and GC', () => {
       const staged = await stageBytes({ files, bytes: new TextEncoder().encode('fence-bytes'), lease, jobId: 'job-fence' })
       const storage = memoryStorage()
       const fence = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-1', now: () => 1000 })
-      const token = fence.capture()!
+      const token = need(fence.capture())
       let writes = 0
       const guarded: ComicDb = {
         read: (fn) => store.db.read(fn),
@@ -665,7 +670,7 @@ describe('publish-before-retire link transactions, conflict and GC', () => {
     const store = memoryComicDb()
     const storage = memoryStorage()
     const fence = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-1', now: () => 1000 })
-    const token = fence.capture()!
+    const token = need(fence.capture())
     const library = createComicLibrary({ memberId: MEMBER, db: store.db, files, storage, ownerId: 'owner-1', fence })
     const lease = await library.acquireLease('job-fence-ok')
     const staged = await stageBytes({ files, bytes: new TextEncoder().encode('fence-ok'), lease, jobId: 'job-fence-ok' })
@@ -718,14 +723,14 @@ describe('duplicate, missing copy and reader dispose hook', () => {
     const { files, store, published } = await setupPublished({ target: BLOCK })
     const [record] = await store.db.read((tx) => tx.listComics(MEMBER))
     expect(record?.state).toBe('linked')
-    expect(await comicReadiness(record!, files)).toMatchObject({ state: 'ready', copyPresent: true, offlineReady: true })
-    files.saved.delete(record!.path)
+    expect(await comicReadiness(need(record), files)).toMatchObject({ state: 'ready', copyPresent: true, offlineReady: true })
+    files.saved.delete(need(record).path)
     expect((await store.db.read((tx) => tx.listComics(MEMBER)))[0]?.state).toBe('linked')
-    expect(await comicReadiness(record!, files)).toEqual({ state: 'missing_copy', copyPresent: false, offlineReady: false })
-    expect(await comicReadiness(record!, files, { assetsMissing: ['comic-pdf-worker'] })).toMatchObject({ state: 'missing_copy' })
+    expect(await comicReadiness(need(record), files)).toEqual({ state: 'missing_copy', copyPresent: false, offlineReady: false })
+    expect(await comicReadiness(need(record), files, { assetsMissing: ['comic-pdf-worker'] })).toMatchObject({ state: 'missing_copy' })
     // A present copy with missing code/assets is a separate state.
-    files.saved.set(record!.path, new TextEncoder().encode('comic volume bytes'))
-    expect(await comicReadiness(record!, files, { assetsMissing: ['comic-pdf-worker'] })).toMatchObject({
+    files.saved.set(need(record).path, new TextEncoder().encode('comic volume bytes'))
+    expect(await comicReadiness(need(record), files, { assetsMissing: ['comic-pdf-worker'] })).toMatchObject({
       state: 'missing_assets',
       copyPresent: true,
       offlineReady: false,
@@ -734,10 +739,10 @@ describe('duplicate, missing copy and reader dispose hook', () => {
     const reconciled = await reconcileComicMember({ db: store.db, files, memberId: MEMBER, now: () => new Date(Date.parse('2026-10-07T10:00:00Z')) })
     expect(reconciled.missing).toEqual([])
     // Record stays linked (not unlinked/missing code) and local bytes are bounded range reads.
-    const bytes = await comicLocalBytes(files, record!).slice(0, 5)
+    const bytes = await comicLocalBytes(files, need(record)).slice(0, 5)
     expect(new TextDecoder().decode(bytes)).toBe('comic')
-    await expect(comicLocalBytes(files, record!).slice(0, 999)).rejects.toMatchObject({ code: 'bad_range' })
-    expect(published.record.id).toBe(record!.id)
+    await expect(comicLocalBytes(files, need(record)).slice(0, 999)).rejects.toMatchObject({ code: 'bad_range' })
+    expect(published.record.id).toBe(need(record).id)
   })
 
   it('calls the reader-owned dispose hook before unlink/ignore and deletes only after the commit', async () => {
@@ -900,7 +905,7 @@ describe('reconcile, old/new compatibility, old-client wipe and restore', () => 
     const detach = fence.attach(target)
     const lost: string[] = []
     fence.onLost((reason) => void lost.push(reason))
-    const token = fence.capture()!
+    const token = need(fence.capture())
     expect(readComicSessionMarker(storage)?.memberId).toBe(MEMBER)
     expect(() => fence.check(token)).not.toThrow()
     // Another tab signs in as B: marker changes; storage event fences this tab.
@@ -915,7 +920,7 @@ describe('reconcile, old/new compatibility, old-client wipe and restore', () => 
 
     // Old client wipe removes every libellus.* key (marker included); storage event fences the live tab.
     const fence2 = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-2', now: () => 3000 })
-    const token2 = fence2.capture()!
+    const token2 = need(fence2.capture())
     const lost2: string[] = []
     fence2.onLost((reason) => void lost2.push(reason))
     clearLocalData(storage)
@@ -937,7 +942,7 @@ describe('reconcile, old/new compatibility, old-client wipe and restore', () => 
     const { published } = await setupPublished({ files, store, target: BLOCK })
     files.saved.set(`ebooks/${MEMBER}/epub-1.epub`, new Uint8Array([1]))
     const fence3 = createComicSessionFence({ storage, memberId: MEMBER, ownerId: 'owner-3', now: () => 4000 })
-    const token3 = fence3.capture()!
+    const token3 = need(fence3.capture())
     let cleaned = false
     fence3.onLost(async (reason) => {
       if (reason === 'signed_out') {
@@ -1073,7 +1078,7 @@ describe('worker bridge: cancellable jobs, no main-thread fallback', () => {
     const published = await library.publish(draftOf(staged), { lease, target: BLOCK })
     expect(published.record.state).toBe('linked')
     expect(await library.list()).toHaveLength(1)
-    const record = (await library.list())[0]!
+    const record = need((await library.list())[0])
     expect(await library.readiness(record)).toMatchObject({ state: 'ready', copyPresent: true })
     expect(new TextDecoder().decode(await library.localBytes(record).slice(0, 3))).toBe('lib')
     library.hooks.register(record.id, () => undefined)

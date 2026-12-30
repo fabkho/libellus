@@ -5,6 +5,11 @@ import { validateLibraryFile } from '../app/data/export/regalLibraryFile'
 import type { BothRead } from '../app/data/socialShapes'
 import { bookColour } from '../app/utils/bookColour'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * "You both read" as Regal's reel (data/bothReadReel.ts): the document carries only the whitelisted keys of a
  * friend's data (the privacy test), manual and unverified Books, colours, cover sizes, the cap. Synthetic data.
@@ -63,26 +68,26 @@ describe('bothReadReelDocument', () => {
     const items = [item(), item(), item()]
     const doc = docOf(items)
     expect(doc.books.map((b) => b.id)).toEqual(items.map((i) => i.book.id))
-    expect(doc.books[0]).toMatchObject({ title: items[0]!.book.title, authors: ['A. Writer', 'B. Writer'] })
+    expect(doc.books[0]).toMatchObject({ title: need(items[0]).book.title, authors: ['A. Writer', 'B. Writer'] })
   })
 
   it('asks for every cover at the Book\'s height times the pixel ratio (coverAt): one address for the front and the rest', () => {
     const only = item()
     for (const dpr of [1, 2, 3]) {
       const [book] = bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr } }).books
-      expect(book!.assets!.front).toBe(coverFor(only.book.coverUrl, { height: REEL_BOOK_HEIGHT, dpr }))
-      expect(book!.assets!.pile, 'no second copy: the poster, the preload and the textures name the one address').toBeUndefined()
-      expect(book!.assets!.color).toBe(bookColour(only.book).colour)
+      expect(need(need(book).assets).front).toBe(coverFor(only.book.coverUrl, { height: REEL_BOOK_HEIGHT, dpr }))
+      expect(need(need(book).assets).pile, 'no second copy: the poster, the preload and the textures name the one address').toBeUndefined()
+      expect(need(need(book).assets).color).toBe(bookColour(only.book).colour)
     }
     // 300 px tall is 200 px wide: the 240 box at 1×, 400 → 480 at 2×, 600 at 3×.
-    expect(bothReadReelDocument([only], { outside: OUTSIDE }).books[0]!.assets!.front).toContain('240x360')
-    expect(bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 2 } }).books[0]!.assets!.front).toContain('480x720')
-    expect(bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 3 } }).books[0]!.assets!.front).toContain('600x900')
+    expect(need(need(bothReadReelDocument([only], { outside: OUTSIDE }).books[0]).assets).front).toContain('240x360')
+    expect(need(need(bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 2 } }).books[0]).assets).front).toContain('480x720')
+    expect(need(need(bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 3 } }).books[0]).assets).front).toContain('600x900')
   })
 
   it('on a Pages build the covers come through our own cache, on the page\'s origin, CORS-clean for the canvas', () => {
     const only = item()
-    const front = bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 2, proxy: true, origin: 'https://libellus.example' } }).books[0]!.assets!.front!
+    const front = need(need(need(bothReadReelDocument([only], { outside: OUTSIDE, covers: { dpr: 2, proxy: true, origin: 'https://libellus.example' } }).books[0]).assets).front)
     const url = new URL(front)
     expect(url.origin + url.pathname).toBe('https://libellus.example/cover')
     // The cover at the sized address the edge keys its cache by (utils/coverSize.ts), not the stored spelling.
@@ -97,26 +102,26 @@ describe('bothReadReelDocument', () => {
     const key = 'c0ffeec0ffeec0ffeec0ffeec0ffeec0'
     const keyed = item({ coverKey: key, coverWidths: [120, 240, 360, 600] })
     const front = (covers: Parameters<typeof bothReadReelDocument>[1]['covers']) =>
-      bothReadReelDocument([keyed], { outside: OUTSIDE, covers }).books[0]!.assets!.front
+      need(need(bothReadReelDocument([keyed], { outside: OUTSIDE, covers }).books[0]).assets).front
     // 300 px tall is 200 px wide: 400 device px at 2×, so the 600 stored width (the widest); 240 at 1×.
     expect(front({ dpr: 2, own: true, origin: 'https://libellus.example' })).toBe(`https://libellus.example/c/${key}/600`)
     expect(front({ dpr: 1, own: true, origin: 'https://libellus.example' })).toBe(`https://libellus.example/c/${key}/240`)
     // Off is today's address, key or no key (nothing keeps a copy it cannot check).
     expect(front({ dpr: 2, own: false })).toBe(coverFor(keyed.book.coverUrl, { height: REEL_BOOK_HEIGHT, dpr: 2 }))
     expect(front({ dpr: 2 })).toBe(coverFor(keyed.book.coverUrl, { height: REEL_BOOK_HEIGHT, dpr: 2 }))
-    expect(bothReadReelDocument([keyed], { outside: OUTSIDE, covers: { dpr: 2, own: true } }).books[0]!.assets!.front).toBe(`/c/${key}/600`)
+    expect(need(need(bothReadReelDocument([keyed], { outside: OUTSIDE, covers: { dpr: 2, own: true } }).books[0]).assets).front).toBe(`/c/${key}/600`)
   })
 
   it('a Book without a cover has no image and its Placeholder’s colour', () => {
     const bare = item({ coverUrl: null, coverColors: null })
     const [book] = docOf([bare]).books
-    expect(book!.assets).toEqual({ color: bookColour(bare.book).colour })
+    expect(need(book).assets).toEqual({ color: bookColour(bare.book).colour })
   })
 
   it('a Manual book is drawn as any other', () => {
     const [book] = docOf([item({ manual: true })]).books
-    expect(book!.title).toMatch(/^Shared/)
-    expect(book!.assets!.front).toBeTruthy()
+    expect(need(book).title).toMatch(/^Shared/)
+    expect(need(need(book).assets).front).toBeTruthy()
   })
 
   it('an unverified Book is the one string: no title, authors or cover of it reach the document', () => {
@@ -124,7 +129,7 @@ describe('bothReadReelDocument', () => {
     const doc = docOf([secret])
     const text = JSON.stringify(doc)
     expect(doc.books[0]).toMatchObject({ title: OUTSIDE, authors: [] })
-    expect(doc.books[0]!.assets).toEqual({ color: bookColour({ title: OUTSIDE, coverUrl: null, coverColors: null, coverThumbhash: null }).colour })
+    expect(need(doc.books[0]).assets).toEqual({ color: bookColour({ title: OUTSIDE, coverUrl: null, coverColors: null, coverThumbhash: null }).colour })
     expect(text).not.toContain('Secret')
     expect(text).not.toContain('mzstatic')
   })
@@ -132,7 +137,7 @@ describe('bothReadReelDocument', () => {
   it('caps the reel at the newest 24 and keeps a Book once', () => {
     const many = Array.from({ length: 300 }, () => item())
     expect(docOf(many).books).toHaveLength(BOTH_READ_REEL_LIMIT)
-    expect(docOf(many).books[0]!.id).toBe(many[0]!.book.id)
+    expect(need(docOf(many).books[0]).id).toBe(need(many[0]).book.id)
     const again = item()
     expect(reelItems([again, item(), again])).toHaveLength(2)
     expect(docOf(many, 5).books).toHaveLength(5)
@@ -153,9 +158,9 @@ describe('sameReelBooks', () => {
   it('breaks when a Book, its cover or the order changes', () => {
     const items = [item(), item()]
     const base = docOf(items)
-    expect(sameReelBooks(base, docOf([items[1]!, items[0]!]))).toBe(false)
-    expect(sameReelBooks(base, docOf([items[0]!]))).toBe(false)
-    expect(sameReelBooks(base, docOf([items[0]!, item({ coverUrl: null })]))).toBe(false)
+    expect(sameReelBooks(base, docOf([need(items[1]), need(items[0])]))).toBe(false)
+    expect(sameReelBooks(base, docOf([need(items[0])]))).toBe(false)
+    expect(sameReelBooks(base, docOf([need(items[0]), item({ coverUrl: null })]))).toBe(false)
   })
   it('changes with the language of the one string an unverified Book shows', () => {
     const items = [item({ unverified: true })]

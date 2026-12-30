@@ -54,7 +54,10 @@ export function linksFromJson(raw: unknown): ProfileLink[] {
     if (!isSocialPlatform(platform) || !isSocialHandle(platform, handle) || seen.has(platform)) continue
     seen.set(platform, handle)
   }
-  return SOCIAL_PLATFORM_IDS.filter((p) => seen.has(p)).map((platform) => ({ platform, handle: seen.get(platform)! }))
+  return SOCIAL_PLATFORM_IDS.flatMap((platform) => {
+    const handle = seen.get(platform)
+    return handle === undefined ? [] : [{ platform, handle }]
+  })
 }
 
 function mineFromJson(json: LinksJson | null): MyProfileLinks {

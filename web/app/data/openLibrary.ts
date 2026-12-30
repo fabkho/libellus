@@ -90,7 +90,7 @@ export function openLibraryCoverAt(url: string, size: OpenLibraryCoverSize): str
 /** `/books/OL61022665M` → `OL61022665M`. */
 function bareKey(key: string | undefined): string | null {
   const match = /(OL\d+[MW])$/.exec(key ?? '')
-  return match ? match[1]! : null
+  return match?.[1] ?? null
 }
 
 /** Library-catalogue punctuation at the end of a title ("Piranesi.", "Emma /") goes. */

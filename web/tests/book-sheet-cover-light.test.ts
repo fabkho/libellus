@@ -134,9 +134,9 @@ describe('Cover light compact observer against the body sentinel', () => {
     expect(control.compact.value).toBe(false)
     expect(control.headerInset.value).toBe(0)
     expect(instances).toHaveLength(1)
-    expect(instances[0]!.options.root).toBe(bodyEl)
-    expect(instances[0]!.options.rootMargin).toBe('-0px 0px 0px 0px')
-    expect(instances[0]!.observed).toContain(sentinelEl)
+    expect(instances[0]?.options.root).toBe(bodyEl)
+    expect(instances[0]?.options.rootMargin).toBe('-0px 0px 0px 0px')
+    expect(instances[0]?.observed).toContain(sentinelEl)
 
     // Scrolled until the title's end passed the body top: compact.
     rects = { ...rects, sentinel: { top: -12, bottom: -12, left: 20, right: 20 } }
@@ -152,8 +152,8 @@ describe('Cover light compact observer against the body sentinel', () => {
     control.evaluate()
     expect(control.headerInset.value).toBe(64)
     expect(control.compact.value).toBe(false)
-    expect(instances.at(-1)!.options.rootMargin).toBe('-64px 0px 0px 0px')
-    expect(instances[0]!.disconnected).toBe(true)
+    expect(instances.at(-1)?.options.rootMargin).toBe('-64px 0px 0px 0px')
+    expect(instances[0]?.disconnected).toBe(true)
 
     rects = { ...rects, sentinel: { top: 60, bottom: 60, left: 20, right: 20 } }
     control.evaluate()

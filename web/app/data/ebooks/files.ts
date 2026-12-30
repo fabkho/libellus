@@ -52,7 +52,7 @@ export type EbookFiles = {
 
 function split(path: string): { dirs: string[]; name: string } {
   const parts = path.split('/').filter(Boolean)
-  return { dirs: parts.slice(0, -1), name: parts.at(-1)! }
+  return { dirs: parts.slice(0, -1), name: parts.at(-1) ?? '' }
 }
 
 const notFound = (error: unknown) => error instanceof DOMException && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
@@ -152,7 +152,8 @@ export function opfsFiles(root: () => Promise<FileSystemDirectoryHandle> = () =>
   return {
     async write(path, data) {
       const { dirs, name } = split(path)
-      const dir = (await folder(dirs, true))!
+      const dir = await folder(dirs, true)
+      if (!dir) throw storageUnavailableError()
       const file = await dir.getFileHandle(name, { create: true })
       if ('createWritable' in file && typeof file.createWritable === 'function') {
         const writable = await file.createWritable()
@@ -237,7 +238,7 @@ export function memoryFiles(): EbookFiles & { saved: Map<string, Uint8Array> } {
     },
     async read(path) {
       const bytes = saved.get(path)
-      return bytes ? new File([bytes as Uint8Array<ArrayBuffer>], path.split('/').pop()!) : null
+      return bytes ? new File([bytes as Uint8Array<ArrayBuffer>], path.split('/').pop() ?? '') : null
     },
     async size(path) {
       return saved.get(path)?.length ?? null
@@ -255,8 +256,8 @@ export function memoryFiles(): EbookFiles & { saved: Map<string, Uint8Array> } {
         if (!key.startsWith(prefix)) continue
         const rest = key.slice(prefix.length)
         if (!rest) continue
-        const [first, ...tail] = rest.split('/')
-        found.set(first!, tail.length ? 'directory' : 'file')
+        const [first = '', ...tail] = rest.split('/')
+        found.set(first, tail.length ? 'directory' : 'file')
         if (tail.length) for (let index = 1; index < rest.split('/').length; index++) {
           const parts = rest.split('/')
           found.set(parts.slice(0, index).join('/'), 'directory')

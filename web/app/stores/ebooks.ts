@@ -226,7 +226,9 @@ export const useEbooksStore = defineStore('ebooks', () => {
       return entry && current && current.id !== record.id ? { entry, current } : null
     }
     if (record.candidates.length !== 1) return null
-    const entry = library.entryForBook(record.candidates[0]!)
+    const candidate = record.candidates[0]
+    if (!candidate) return null
+    const entry = library.entryForBook(candidate)
     const current = entry ? linkFor(entry) : null
     return entry && current && current.id !== record.id ? { entry, current } : null
   }
@@ -1271,7 +1273,8 @@ export const useEbooksStore = defineStore('ebooks', () => {
   async function folderGranted(): Promise<boolean> {
     const root = folder.value?.handle as PermissionHandle | undefined
     try {
-      return Boolean(root) && (await root!.queryPermission?.({ mode: 'read' })) === 'granted'
+      if (!root) return false
+      return (await root.queryPermission?.({ mode: 'read' })) === 'granted'
     } catch {
       return false
     }

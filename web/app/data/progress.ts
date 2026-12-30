@@ -60,7 +60,8 @@ export function progressPercentOf(progress: ProgressValue | null, pageCount: num
 export function progressReachedEnd(progress: ProgressValue | null, pageCount: number | null): boolean {
   if (!progress) return false
   if ('percent' in progress) return progress.percent >= 100
-  return Boolean(pageCount) && progress.page >= pageCount!
+  if (!pageCount) return false
+  return progress.page >= pageCount
 }
 
 /**

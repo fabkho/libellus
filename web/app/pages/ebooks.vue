@@ -81,7 +81,12 @@ const SCAN_HINT_AFTER_MS = 20 * 60 * 60_000
  * or a permission prompt unasked (owner, #131): only her tap on Scan again.
  */
 const scanHint = computed(
-  () => Boolean(scannedAt.value) && !scanning.value && (scannedAt.value!.getTime() < ebooks.openedAt || now.value - scannedAt.value!.getTime() > SCAN_HINT_AFTER_MS),
+  () => {
+    const at = scannedAt.value
+    if (!at || scanning.value) return false
+    const scannedMs = at.getTime()
+    return scannedMs < ebooks.openedAt || now.value - scannedMs > SCAN_HINT_AFTER_MS
+  },
 )
 const scannedWhen = computed(() =>
   scannedAt.value && !scanning.value ? t('ebooks.folder.scanned', { when: relativeTime(scannedAt.value, Math.max(now.value, Date.now()), locale.value) }) : null,

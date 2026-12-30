@@ -7,6 +7,11 @@ import { parseReadingTracker, type Overrides } from '@/data/import/readingTracke
 import { mapRows } from '@/data/import/rows'
 import type { Row } from '@/data/import/csv'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * A review that is only a rating is a rating, not a review (utils/ratingReview.ts; tests/rating-review.test.ts pins
  * the forms), in every importer that reads free-text reviews: Goodreads, Hardcover and the Fable tracker. The text's
@@ -17,7 +22,7 @@ const TODAY = '2026-10-21'
 
 describe('Goodreads', () => {
   const goodreads = (review: string, rating = '0', shelf = 'read') =>
-    mapRows(goodreadsAdapter, [{ 'Book Id': '1', Title: 'A Book', Author: 'An Author', 'Exclusive Shelf': shelf, 'My Rating': rating, 'My Review': review, 'Date Read': '2026/09/01' } as Row], TODAY).books[0]!
+    defined(mapRows(goodreadsAdapter, [{ 'Book Id': '1', Title: 'A Book', Author: 'An Author', 'Exclusive Shelf': shelf, 'My Rating': rating, 'My Review': review, 'Date Read': '2026/09/01' } as Row], TODAY).books[0])
 
   it('takes a rating-only review as the rating, rounded down, and keeps no review', () => {
     for (const [text, quarters] of [['4.6', 18], ['5/5', 20], ['4.5/5', 18], ['4.6/10', 18], ['3', 12], ['4,9', 19], ['4.5 ★', 18]] as const) {
@@ -59,7 +64,7 @@ describe('Goodreads', () => {
 
 describe('Hardcover', () => {
   const hardcover = (review: string, rating = '') =>
-    mapRows(hardcoverAdapter, [{ 'Hardcover Book ID': '1', Title: 'A Book', Author: 'An Author', Status: 'Read', Rating: rating, Review: review, 'Date Finished': '2026-09-01' } as Row], TODAY).books[0]!
+    defined(mapRows(hardcoverAdapter, [{ 'Hardcover Book ID': '1', Title: 'A Book', Author: 'An Author', Status: 'Read', Rating: rating, Review: review, 'Date Finished': '2026-09-01' } as Row], TODAY).books[0])
 
   it('reads the same rule', () => {
     expect(hardcover('4.6').session).toMatchObject({ rating: 18, review: null })
@@ -73,12 +78,12 @@ describe('Hardcover', () => {
 describe('the Fable tracker', () => {
   const { books: records } = parseReadingTracker(readFileSync(new URL('./fixtures/fable/reading-list.json', import.meta.url), 'utf8'))
   const overrides = JSON.parse(readFileSync(new URL('./fixtures/fable/overrides.json', import.meta.url), 'utf8')) as Overrides
-  const finished = records.find((record) => record.session?.finishedAt && !record.session?.dnfAt)!
+  const finished = defined(records.find((record) => record.session?.finishedAt && !record.session?.dnfAt))
   const mapped = (rating: number | null, review: string | null) =>
-    mapFableLibrary(
-      [{ ...finished, id: 'solo-0001', session: { ...finished.session!, rating, review } }],
+    defined(defined(mapFableLibrary(
+      [{ ...finished, id: 'solo-0001', session: { ...defined(finished.session), rating, review } }],
       { ...overrides, merge: [], pinned: [] } as Overrides,
-    ).entries[0]!.sessions[0]!
+    ).entries[0]).sessions[0])
 
   it('reads the same rule', () => {
     expect(mapped(null, '4.6')).toMatchObject({ rating: 18, review: null })

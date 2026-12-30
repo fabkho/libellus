@@ -92,9 +92,10 @@ function outPath(): string {
 }
 
 function statuses(): KnownReadingStatus[] {
-  const list = args.statuses!.split(',').map((status) => status.trim()).filter(Boolean)
+  const given = args.statuses ?? DEFAULT_STATUSES.join(',')
+  const list = given.split(',').map((status) => status.trim()).filter(Boolean)
   const unknown = list.filter((status) => !STATUSES.includes(status as KnownReadingStatus))
-  if (unknown.length || !list.length) fail(`unknown --statuses "${args.statuses}" (from ${STATUSES.join(', ')})`)
+  if (unknown.length || !list.length) fail(`unknown --statuses "${given}" (from ${STATUSES.join(', ')})`)
   return list as KnownReadingStatus[]
 }
 

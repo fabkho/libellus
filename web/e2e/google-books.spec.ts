@@ -7,6 +7,11 @@ import type { GoogleVolume } from '../app/data/googleBooksRecord'
 import { test } from './fixtures'
 import { recordedApple, signedIn } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Google Books as the last source (issue #305, docs/parity.md "Google Books"): a book only Google knows is found in the Search
  * Palette like any other, opened, and added, and nothing on the way says where it came from. The `google-books` function
@@ -113,12 +118,12 @@ test('a book only Google knows is found in Search, opened and added; nothing say
     [member.id],
   )
   expect(stored).toMatchObject({ source: 'import', language: 'de', page_count: 412, cover_key: null })
-  expect(stored!.cover_url).toBe(VOLUME.coverUrl)
+  expect(need(stored).cover_url).toBe(VOLUME.coverUrl)
   const [queued] = await sql<{ n: string }>(
     `select count(*)::text as n from private.cover_store_queue q join public.books b on b.id = q.book_id where b.isbn13 = $1 and b.owner_id is null`,
     [ISBN13],
   )
-  expect(queued!.n).toBe('0')
+  expect(need(queued).n).toBe('0')
 
   // Back in Search it is hers: the status where the + was, still without a word of its origin.
   await page.getByTestId('book.back').click()

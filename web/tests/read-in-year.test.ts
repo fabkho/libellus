@@ -5,6 +5,11 @@ import { addDays, isoDay } from '@/utils/dates'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * "Read in <year>" on Home (issue #8) through the repository, against the local
  * stack: the finished sessions with an end date in the calendar year, re-reads
@@ -47,7 +52,7 @@ async function sessions(entryId: string, rows: Row[]) {
 async function memberWithEntry(title = 'The Dispossessed') {
   const member = await signUpMember()
   const library = createLibrary(member.client)
-  const entry = (await library.addToLibrary(book(title))).data!
+  const entry = need((await library.addToLibrary(book(title))).data)
   return { member, library, entry }
 }
 
@@ -91,7 +96,7 @@ describe('readInYear', () => {
 
   it('counts every Book finished in the year, not only the entry whose latest read it is', async () => {
     const { member, library, entry } = await memberWithEntry('First')
-    const other = (await createLibrary(member.client).addToLibrary(book('Second'))).data!
+    const other = need((await createLibrary(member.client).addToLibrary(book('Second'))).data)
     await sessions(entry.id, [{ started: '2024-01-02', ended: '2024-02-01' }])
     await sessions(other.id, [{ started: '2023-03-02', ended: '2023-04-01' }, { started: '2024-03-02', ended: '2024-04-01' }])
     expect(await library.readInYear(2024)).toEqual({ data: 2, error: null })

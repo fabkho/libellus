@@ -29,7 +29,8 @@ async function runsOf(messages: Locator) {
       const face = row.querySelector('[data-testid="buddyThread.face"]')?.textContent?.trim() ?? null
       // A run starts at the row that carries the name (or the first row: hers carry none).
       if (name !== null || !runs.length) runs.push({ name, face: null, count: 0 })
-      const run = runs.at(-1)!
+      const run = runs.at(-1)
+      if (!run) continue
       run.count++
       if (face !== null) run.face = face
     }
@@ -47,8 +48,9 @@ test('a room of three: two other members writing one after the other are two run
   await follows(h, m)
   await follows(h, b)
   const made = await startRead(h, { title: 'Three Voices', parts: 2, link: true })
-  await joinRead(m, made.linkToken!)
-  await joinRead(b, made.linkToken!)
+  if (!made.linkToken) throw new Error('Fixture failed: no link token')
+  await joinRead(m, made.linkToken)
+  await joinRead(b, made.linkToken)
   const post = (who: typeof h, body: string) => buddyOf(who).post({ readId: made.id, sectionId: null, clientId: crypto.randomUUID(), body })
   // Bram twice, Mara twice, Bram once, Mara once: four runs by two people, none of them the viewer's.
   for (const [who, body] of [[b, 'Bram one'], [b, 'Bram two'], [m, 'Mara one'], [m, 'Mara two'], [b, 'Bram three'], [m, 'Mara three']] as const) {
@@ -87,7 +89,8 @@ test('removed while the room or a thread is open: "not available" at once, with 
   for (const where of ['room', 'thread'] as const) {
     // A read of its own each round: a member who was removed is not let in again by the same link.
     const made = await startRead(h, { title: `Removed Soon ${where}`, parts: 2, link: true })
-    await joinRead(mm, made.linkToken!)
+    if (!made.linkToken) throw new Error('Fixture failed: no link token')
+    await joinRead(mm, made.linkToken)
     await goto(mara, where === 'room' ? `/together/${made.id}` : `/together/${made.id}/room`)
     await expect(where === 'room' ? mara.getByTestId('together.title') : mara.getByTestId('together.thread.title')).toBeVisible()
     // Hanna removes her; the page hears it live, with no reload. A few seconds are all it takes.
@@ -106,7 +109,8 @@ test('entering a thread with the keyboard puts the focus in it; the link page lo
   const h = await signUpMember()
   await follows(h, mm)
   const made = await startRead(h, { title: 'Keyboard Way', parts: 2, link: true })
-  await joinRead(mm, made.linkToken!)
+  if (!made.linkToken) throw new Error('Fixture failed: no link token')
+  await joinRead(mm, made.linkToken)
 
   await goto(mara, `/together/${made.id}`)
   await expect(mara.getByTestId('together.title')).toBeVisible()

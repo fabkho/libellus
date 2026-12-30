@@ -124,7 +124,7 @@ describe('a book page, cleaned', () => {
 
   it('carries its own policy first in its head: no script, no frame, nothing from outside the book', () => {
     const doc = parse(clean('', '<p>text</p>'))
-    const first = doc.querySelector('head')!.firstElementChild!
+    const first = need(need(doc.querySelector('head')).firstElementChild)
     expect(first.localName).toBe('meta')
     expect(first.getAttribute('http-equiv')).toBe('Content-Security-Policy')
     expect(SECTION_CSP).toContain("script-src 'none'")
@@ -237,3 +237,8 @@ describe('a book’s resources, as foliate turns them into blobs', () => {
     }
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

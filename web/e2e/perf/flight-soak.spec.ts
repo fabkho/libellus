@@ -162,7 +162,7 @@ async function flightOf(page: Page): Promise<Flight> {
     let worst = 0
     const frames = perf.frames.filter((t) => t >= startAt && t <= landAt)
     for (let i = 1; i < frames.length; i++) {
-      const gap = frames[i]! - frames[i - 1]!
+      const gap = (frames[i] ?? 0) - (frames[i - 1] ?? 0)
       worst = Math.max(worst, gap)
       if (gap > FRAME * 1.5) dropped += Math.round(gap / FRAME) - 1
     }
@@ -200,7 +200,8 @@ async function stateOf(page: Page, cdp: CDPSession | null): Promise<State> {
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = sorted.length >> 1
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+  if (sorted.length % 2) return sorted[middle] ?? 0
+  return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
 }
 /** Least-squares slope per round. */
 const slope = (values: number[]) => {
@@ -290,7 +291,8 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
     const seen = new Set<string>()
     for (const cover of document.querySelectorAll('[data-flight="page"] a[href^="/book/"] [data-cover]')) {
       const box = cover.getBoundingClientRect()
-      if (box.top >= 60 && box.bottom <= innerHeight - 100 && box.width > 0) seen.add(cover.closest('a')!.getAttribute('href')!)
+      const link = cover.closest('a')?.getAttribute('href')
+      if (box.top >= 60 && box.bottom <= innerHeight - 100 && box.width > 0 && link) seen.add(link)
     }
     return [...seen]
   })
@@ -327,7 +329,8 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
   const rounds: Round[] = []
   const baseline = await stateOf(page, cdp)
   for (let round = 1; round <= ROUNDS; round++) {
-    const href = hrefs[(round - 1) % hrefs.length]!
+    const href = hrefs[(round - 1) % hrefs.length]
+    if (!href) throw new Error('no cover to open')
     Object.assign(traffic, { requests: 0, failed: 0, bytes: 0 })
     const roundAt = await page.evaluate(() => performance.now())
     const inFlightAtPush = traffic.inFlight

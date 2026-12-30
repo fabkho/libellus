@@ -14,6 +14,11 @@ import {
 import { signUpMember, type TestMember } from './support/member'
 import { newClient, sql } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Contact (supabase/migrations/20261024010000_feedback.sql): the text rules the sheet checks before it asks,
  * the context the device attaches (what goes in, and that no token or address with one ever does), the owner's
@@ -99,7 +104,7 @@ describe('the context', () => {
 
   it('cuts the browser string and takes no address, token or id out of it', () => {
     const long = buildContext(device({ userAgent: `Mozilla ${'x'.repeat(500)}` }))
-    expect(long.userAgent!.length).toBeLessThanOrEqual(USER_AGENT_MAX)
+    expect(need(long.userAgent).length).toBeLessThanOrEqual(USER_AGENT_MAX)
     const leaky = buildContext(device({ userAgent: 'Agent ada@example.org eyJabcd.eyJabcd.abcdef5 5e1f0000-0000-4000-8000-000000000023' }))
     expect(leaky.userAgent).not.toMatch(/ada@example\.org|eyJabcd|5e1f0000/)
   })
@@ -214,7 +219,7 @@ describe('the repository', () => {
       [ada.id],
     )
     expect(row).toMatchObject({ member_id: ada.id, kind: 'bug', body: 'The sheet will not close on my phone.' })
-    expect(row!.ctx).toMatchObject({ route: '/profile', displayMode: 'browser' })
+    expect(need(row).ctx).toMatchObject({ route: '/profile', displayMode: 'browser' })
     // Not even her own row can be read back.
     const read = await ada.client.from('feedback').select('*')
     expect(read.error?.code).toBe('42501')
@@ -243,7 +248,7 @@ describe('the repository', () => {
   it('shows the owner the inbox with who wrote it, and nobody else', async () => {
     const list = await createFeedback(owner.client).list({ limit: 100 })
     expect(list.error).toBeNull()
-    const ours = list.data!.find((item) => item.text === 'The sheet will not close on my phone.')!
+    const ours = need(need(list.data).find((item) => item.text === 'The sheet will not close on my phone.'))
     expect(ours).toMatchObject({ kind: 'bug', memberEmail: ada.email, handledAt: null, delivery: { state: 'pending' } })
     expect(ours.context).toMatchObject({ route: '/profile' })
 
@@ -253,21 +258,21 @@ describe('the repository', () => {
 
   it('pages the inbox with the time of the last message', async () => {
     const feedback = createFeedback(owner.client)
-    const first = (await feedback.list({ limit: 2 })).data!
+    const first = need((await feedback.list({ limit: 2 })).data)
     expect(first).toHaveLength(2)
-    const next = (await feedback.list({ limit: 2, before: first.at(-1)!.cursor })).data!
-    expect(next.map((item) => item.id)).not.toContain(first[0]!.id)
-    expect(next.map((item) => item.id)).not.toContain(first[1]!.id)
+    const next = need((await feedback.list({ limit: 2, before: need(first.at(-1)).cursor })).data)
+    expect(next.map((item) => item.id)).not.toContain(need(first[0]).id)
+    expect(next.map((item) => item.id)).not.toContain(need(first[1]).id)
   })
 
   it('lets the owner mark a message handled and open again; nobody else', async () => {
     const feedback = createFeedback(owner.client)
-    const id = (await feedback.list({ limit: 100 })).data!.find((item) => item.text === 'The sheet will not close on my phone.')!.id
+    const id = need(need((await feedback.list({ limit: 100 })).data).find((item) => item.text === 'The sheet will not close on my phone.')).id
     expect(await createFeedback(ada.client).markHandled(id, true)).toEqual({ data: null, error: 'not_owner' })
     expect(await feedback.markHandled(id, true)).toEqual({ data: true, error: null })
-    expect((await feedback.list({ limit: 100 })).data!.find((item) => item.id === id)!.handledAt).toBeInstanceOf(Date)
+    expect(need(need((await feedback.list({ limit: 100 })).data).find((item) => item.id === id)).handledAt).toBeInstanceOf(Date)
     expect(await feedback.markHandled(id, false)).toEqual({ data: true, error: null })
-    expect((await feedback.list({ limit: 100 })).data!.find((item) => item.id === id)!.handledAt).toBeNull()
+    expect(need(need((await feedback.list({ limit: 100 })).data).find((item) => item.id === id)).handledAt).toBeNull()
     expect(await feedback.markHandled('00000000-0000-4000-8000-000000000000', true)).toEqual({ data: false, error: null })
   })
 })

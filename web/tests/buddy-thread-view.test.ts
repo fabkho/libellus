@@ -49,7 +49,7 @@ describe('the veil in a thread', () => {
 
   it('names the author from the message, else from the members; a reaction of hers is her own', () => {
     const [a, b] = roomItems([bubble('5', { authorName: null }), bubble('6', { reactions: [{ emoji: '❤️', count: 1, mine: true }] })], ctx())
-    expect(a!.author).toBe('Ben')
+    expect(need(a).author).toBe('Ben')
     expect(b).toMatchObject({ myReaction: '❤️', reactions: [{ emoji: '❤️', count: 1, mine: true }] })
   })
 })
@@ -80,7 +80,7 @@ describe('the report', () => {
   })
 
   it('cuts a note to what the database keeps, by characters, never in the middle of one', () => {
-    const note = reportInput('other', '📚'.repeat(1200))!.note!
+    const note = need(need(reportInput('other', '📚'.repeat(1200))).note)
     expect([...note]).toHaveLength(1000)
     expect(note.endsWith('📚')).toBe(true)
   })
@@ -120,10 +120,10 @@ describe('the rows of the room', () => {
 
   it('names who is in an open Section, and the whole book’s readers when it is open', () => {
     expect(rows[1]).toMatchObject({ title: 'One', unread: 1 })
-    expect(rows[1]!.faces.map((f) => f.id)).toEqual(['cy'])
+    expect(need(rows[1]).faces.map((f) => f.id)).toEqual(['cy'])
     const open = roomRows(readOf(), () => ({ open: true, veiled: false, showTitle: true, showUnread: true }))
-    expect(open[2]!.faces.map((f) => f.id)).toEqual(['ada', 'ben'])
-    expect(open[4]!.faces.map((f) => f.id)).toEqual(['di'])
+    expect(need(open[2]).faces.map((f) => f.id)).toEqual(['ada', 'ben'])
+    expect(need(open[4]).faces.map((f) => f.id)).toEqual(['di'])
   })
 
   it('draws a Section the view does not know as veiled, so nothing leaks on a doubt', () => {
@@ -144,7 +144,7 @@ describe('the track', () => {
     const placed = trackOf(readOf().members, 3, 'ben', 9)
     expect(placed.map((p) => p.member.id)).toEqual(['cy', 'ben', 'ada', 'di'])
     const at = placed.map((p) => p.at)
-    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(9 - 1e-9)
+    for (let i = 1; i < at.length; i++) expect(need(at[i]) - need(at[i - 1])).toBeGreaterThanOrEqual(9 - 1e-9)
     expect(Math.min(...at)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...at)).toBeLessThanOrEqual(100)
     const crowd = Array.from({ length: 12 }, (_, i) => member(`m${i}`, { kind: 'end' }))
@@ -193,7 +193,7 @@ describe('a message that was refused', () => {
   })
 
   it('may be tried again when it was the connection, the limit or a failure nobody explained', () => {
-    for (const code of ['unknown', 'message_rate_limited', 'busy'] as const) expect(roomItems([failed(code)], ctx())[0]!.permanent, code).toBe(false)
+    for (const code of ['unknown', 'message_rate_limited', 'busy'] as const) expect(need(roomItems([failed(code)], ctx())[0]).permanent, code).toBe(false)
   })
 
   it('is never permanent while it is on its way or stored', () => {
@@ -243,7 +243,7 @@ describe('what a row says about its number, and a Section in the viewer’s word
 
 describe('the runs of a thread (UiChatThread `sameRun`)', () => {
   // The base's `follows`: a row follows the one before it when it is an item and `sameRun(before, item)` holds (a day separator in between ends the run).
-  const run = (items: ReturnType<typeof roomItems>) => items.map((item, i) => (i > 0 && sameAuthorRun(items[i - 1]!, item) ? 'follows' : 'starts'))
+  const run = (items: ReturnType<typeof roomItems>) => items.map((item, i) => (i > 0 && sameAuthorRun(need(items[i - 1]), item) ? 'follows' : 'starts'))
   const of = (...senders: string[]) =>
     roomItems(senders.map((who, i) => bubble(String(i + 1), { senderId: who, authorName: who })), ctx({ me: 'ada' }))
 
@@ -268,3 +268,8 @@ describe('the runs of a thread (UiChatThread `sameRun`)', () => {
     expect(run(items)).toEqual(['starts', 'follows', 'starts'])
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

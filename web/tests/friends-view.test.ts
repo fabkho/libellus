@@ -19,6 +19,12 @@ const BEN = { id: 'ben', name: 'Ben', photo: null }
 const CLARA = { id: 'clara', name: 'Clara', photo: null }
 const TOM = { id: 'tom', name: 'Tom', photo: null }
 
+function friendAt(view: ReturnType<typeof friendsView>, index = 0) {
+  const friend = view.friends[index]
+  if (!friend) throw new Error(`Fixture failed: no friend ${index}`)
+  return friend
+}
+
 function book(id: string) {
   return { id, title: `Book ${id}`, authors: [], year: null, coverUrl: null, coverThumbhash: null, coverColors: null, manual: false }
 }
@@ -107,7 +113,7 @@ describe('the card', () => {
     const view = friendsView(feed(...three, entry(CLARA, 'finished', 'b4', 20)), options)
     // Anna's three are one batch row; the newest finish that stands alone is Clara's.
     expect(view.card?.member.id).toBe('clara')
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['batchFinished:3'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['batchFinished:3'])
   })
 
   it('is one at most: the older finish stays in the list', () => {
@@ -149,7 +155,7 @@ describe('the card leaves the list', () => {
     )
     // The finish and its review are the card; Anna's three "want" stay a batch.
     expect(view.card?.book.id).toBe('b4')
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['batchWant:3'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['batchWant:3'])
   })
 })
 
@@ -164,8 +170,8 @@ describe('a member\u2019s row', () => {
       options,
     )
     expect(view.friends).toHaveLength(1)
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['started', 'want'])
-    expect(view.friends[0]!.books.map((b) => b.id)).toEqual(['b1', 'b2'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['started', 'want'])
+    expect(friendAt(view).books.map((b) => b.id)).toEqual(['b1', 'b2'])
   })
 
   it('a batch is one phrase, and names its Books in the fan', () => {
@@ -173,26 +179,26 @@ describe('a member\u2019s row', () => {
       feed(entry(ANNA, 'want', 'b1', 3), entry(ANNA, 'want', 'b2', 4), entry(ANNA, 'want', 'b3', 5), entry(ANNA, 'want', 'b4', 6)),
       options,
     )
-    const [anna] = view.friends
-    expect(anna!.phrases).toEqual([{ type: 'batch', key: 'batchWant', count: 4 }])
-    expect(anna!.books.map((b) => b.id)).toEqual(['b1', 'b2', 'b3'])
+    const anna = friendAt(view)
+    expect(anna.phrases).toEqual([{ type: 'batch', key: 'batchWant', count: 4 }])
+    expect(anna.books.map((b) => b.id)).toEqual(['b1', 'b2', 'b3'])
   })
 
   it('two single entries of one kind are one phrase with both Books, newest first', () => {
     const view = friendsView(feed(entry(TOM, 'want', 'b1', 2), entry(TOM, 'want', 'b2', 3), entry(TOM, 'started', 'b3', 4)), options)
-    expect(view.friends[0]!.phrases).toEqual([{ type: 'entry', verb: 'want', books: [expect.objectContaining({ id: 'b1' }), expect.objectContaining({ id: 'b2' })] }])
-    expect(view.friends[0]!.books.map((b) => b.id)).toEqual(['b1', 'b2'])
+    expect(friendAt(view).phrases).toEqual([{ type: 'entry', verb: 'want', books: [expect.objectContaining({ id: 'b1' }), expect.objectContaining({ id: 'b2' })] }])
+    expect(friendAt(view).books.map((b) => b.id)).toEqual(['b1', 'b2'])
   })
 
   it('two events of different kinds stay two phrases', () => {
     const view = friendsView(feed(entry(BEN, 'started', 'b1', 2), entry(BEN, 'want', 'b2', 3)), options)
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['started', 'want'])
-    expect(view.friends[0]!.phrases.map((p) => (p.type === 'entry' ? p.books.length : 0))).toEqual([1, 1])
+    expect(verbs(friendAt(view).phrases)).toEqual(['started', 'want'])
+    expect(friendAt(view).phrases.map((p) => (p.type === 'entry' ? p.books.length : 0))).toEqual([1, 1])
   })
 
   it('a started and a started-again entry are two kinds of verb, so two phrases', () => {
     const view = friendsView(feed(entry(BEN, 'started', 'b1', 2, { again: true }), entry(BEN, 'started', 'b2', 3)), options)
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['startedAgain', 'started'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['startedAgain', 'started'])
   })
 
   it('a batch next to a single entry of the same kind stays two phrases', () => {
@@ -200,12 +206,12 @@ describe('a member\u2019s row', () => {
       feed(entry(ANNA, 'want', 'b1', 2 + 24), entry(ANNA, 'want', 'b2', 3), entry(ANNA, 'want', 'b3', 4), entry(ANNA, 'want', 'b4', 5)),
       options,
     )
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['batchWant:3', 'want'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['batchWant:3', 'want'])
   })
 
   it('a started-again entry keeps its own verb', () => {
     const view = friendsView(feed(entry(BEN, 'started', 'b1', 2, { again: true })), options)
-    expect(verbs(view.friends[0]!.phrases)).toEqual(['startedAgain'])
+    expect(verbs(friendAt(view).phrases)).toEqual(['startedAgain'])
   })
 
   it('the fan has three covers at most, each Book once', () => {
@@ -220,16 +226,16 @@ describe('a member\u2019s row', () => {
       { now: NOW, dayOf },
     )
     // The finish is Anna's card; her row is the batch of three, then the start: four Books, three covers.
-    expect(view.friends[0]!.books.map((b) => b.id)).toEqual(['b1', 'b2', 'b3'])
+    expect(friendAt(view).books.map((b) => b.id)).toEqual(['b1', 'b2', 'b3'])
     const twice = friendsView(feed(entry(BEN, 'started', 'b1', 1), entry(BEN, 'abandoned', 'b1', 2)), options)
-    expect(twice.friends[0]!.books.map((b) => b.id)).toEqual(['b1'])
+    expect(friendAt(twice).books.map((b) => b.id)).toEqual(['b1'])
   })
 
   it('the day is her newest event\u2019s', () => {
     const view = friendsView(feed(entry(BEN, 'started', 'b1', 2), entry(BEN, 'want', 'b2', 30)), options)
-    expect(view.friends[0]!.day).toBe('2026-10-09')
+    expect(friendAt(view).day).toBe('2026-10-09')
     const older = friendsView(feed(entry(BEN, 'started', 'b1', 30), entry(BEN, 'want', 'b2', 31)), options)
-    expect(older.friends[0]!.day).toBe('2026-10-08')
+    expect(friendAt(older).day).toBe('2026-10-08')
   })
 })
 
@@ -268,7 +274,7 @@ describe('the list', () => {
     expect(view.card).toBeNull()
     expect(view.friends.map((f) => f.member.id)).toEqual(['ben', 'anna', 'tom'])
     // Anna's old finish is no card, so it is her second phrase.
-    expect(verbs(view.friends[1]!.phrases)).toEqual(['want', 'finished'])
+    expect(verbs(friendAt(view, 1).phrases)).toEqual(['want', 'finished'])
   })
 })
 
@@ -279,7 +285,7 @@ describe('what a tap on a member\u2019s row opens', () => {
       { ...options, now: new Date(NOW.getTime() + 40 * DAY) },
     )
     // Her two newest rows are the review (b1) and the finish (b1): one read; b2 is the third, left out of the sentence.
-    expect(view.friends[0]!.entries.map((e) => e.book.id)).toEqual(['b1'])
+    expect(friendAt(view).entries.map((e) => e.book.id)).toEqual(['b1'])
   })
 
   it('of a batch is all of its entries, not only the three covers of the fan', () => {
@@ -287,15 +293,15 @@ describe('what a tap on a member\u2019s row opens', () => {
       feed(entry(ANNA, 'want', 'b1', 3), entry(ANNA, 'want', 'b2', 4), entry(ANNA, 'want', 'b3', 5), entry(ANNA, 'want', 'b4', 6)),
       options,
     )
-    expect(view.friends[0]!.entries.map((e) => e.book.id)).toEqual(['b1', 'b2', 'b3', 'b4'])
-    expect(view.friends[0]!.books).toHaveLength(3)
+    expect(friendAt(view).entries.map((e) => e.book.id)).toEqual(['b1', 'b2', 'b3', 'b4'])
+    expect(friendAt(view).books).toHaveLength(3)
   })
 
   it('has the kind they share, or none for a mix', () => {
     const view = friendsView(feed(entry(BEN, 'started', 'b1', 1), entry(BEN, 'want', 'b2', 2)), options)
-    expect(entriesKind(view.friends[0]!.entries)).toBeNull()
+    expect(entriesKind(friendAt(view).entries)).toBeNull()
     const same = friendsView(feed(entry(BEN, 'want', 'b1', 1), entry(BEN, 'want', 'b2', 2)), options)
-    expect(entriesKind(same.friends[0]!.entries)).toBe('want')
+    expect(entriesKind(friendAt(same).entries)).toBe('want')
     expect(entriesKind([])).toBeNull()
   })
 })

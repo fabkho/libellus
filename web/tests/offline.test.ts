@@ -25,6 +25,11 @@ import { isoDay } from '@/utils/dates'
 import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Offline (issue #15) through the data layer: the member's Library is kept on
  * the device after a load and read back on the next start, it belongs to that
@@ -83,9 +88,9 @@ async function memberWithLibrary(storage = browserStorage()) {
   const member = await signUpMember(storage)
   const library = createLibrary(member.client)
   const collections = createCollections(member.client)
-  const want = (await library.addToLibrary(book('Halls of Tide'))).data!
-  const reading = (await library.addToLibrary(book('The Night Lamp', 'Pell Ravenscar'), { status: 'reading', startedOn: '2026-09-20' })).data!
-  const finished = (
+  const want = defined((await library.addToLibrary(book('Halls of Tide'))).data)
+  const reading = defined((await library.addToLibrary(book('The Night Lamp', 'Pell Ravenscar'), { status: 'reading', startedOn: '2026-09-20' })).data)
+  const finished = defined((
     await library.addToLibrary(book('Winter Pages', 'Ilse Varga'), {
       status: 'finished',
       startedOn: '2026-08-01',
@@ -93,8 +98,8 @@ async function memberWithLibrary(storage = browserStorage()) {
       rating: 18,
       review: 'Cold and warm at once.',
     })
-  ).data!
-  const shelf = (await collections.create('Nightstand')).data!
+  ).data)
+  const shelf = defined((await collections.create('Nightstand')).data)
   await collections.addEntry(shelf.id, want.book)
   await collections.addEntry(shelf.id, reading.book)
   return { member, storage, library, collections, want, reading, finished, shelf }
@@ -106,11 +111,11 @@ describe("the device's copy of the Library", () => {
 
     // A load, as the Library store does it: the three lists, then the copy.
     const lists = Object.fromEntries(
-      await Promise.all(STATUSES.map(async (status) => [status, (await library.entries(status)).data!] as const)),
+      await Promise.all(STATUSES.map(async (status) => [status, defined((await library.entries(status)).data)] as const)),
     ) as Record<EntryStatus, Awaited<ReturnType<typeof library.entries>>['data'] & object>
     expect(saveLibrary(storage, { member: { id: member.id, email: member.email }, lists, readInYear: { year: 2026, count: 1 } })).toBe(true)
-    const list = (await collections.list()).data!
-    const opened = (await collections.get(shelf.id)).data!
+    const list = defined((await collections.list()).data)
+    const opened = defined((await collections.get(shelf.id)).data)
     expect(saveCollections(storage, { memberId: member.id, list, collections: [opened], memberships: {} })).toBe(true)
 
     // The next start: nothing but the storage.
@@ -118,7 +123,7 @@ describe("the device's copy of the Library", () => {
     expect(saved?.member).toEqual({ id: member.id, email: member.email })
     expect(saved?.lists).toEqual(lists)
     expect(saved?.lists.finished[0]?.latestSession).toMatchObject({
-      id: finished.latestSession!.id,
+      id: defined(finished.latestSession).id,
       endedOn: '2026-08-20',
       rating: 18,
       review: 'Cold and warm at once.',
@@ -139,7 +144,7 @@ describe("the device's copy of the Library", () => {
   it("is only ever the member's own: another member starting on the device gets none of it", async () => {
     const storage = browserStorage()
     const { member, library } = await memberWithLibrary(storage)
-    const want = (await library.entries('want_to_read')).data!
+    const want = defined((await library.entries('want_to_read')).data)
     saveLibrary(storage, { member: { id: member.id, email: member.email }, lists: { want_to_read: want, reading: [], finished: [] }, readInYear: null })
     saveCollections(storage, { memberId: member.id, list: [], collections: [], memberships: {} })
 
@@ -151,7 +156,7 @@ describe("the device's copy of the Library", () => {
   it('is cleared when the member signs out, with the session', async () => {
     const storage = browserStorage()
     const { member, library } = await memberWithLibrary(storage)
-    const want = (await library.entries('want_to_read')).data!
+    const want = defined((await library.entries('want_to_read')).data)
     saveLibrary(storage, { member: { id: member.id, email: member.email }, lists: { want_to_read: want, reading: [], finished: [] }, readInYear: null })
     saveCollections(storage, { memberId: member.id, list: [], collections: [], memberships: {} })
     storage.setItem('libellus-theme', 'dark')
@@ -228,7 +233,7 @@ describe("the device's copy of the Library", () => {
 describe("the device's copy of the reading record", () => {
   it('is what the last load saw, read back for the same member only, and forgotten with the Library', async () => {
     const { member, storage } = await memberWithLibrary()
-    const record = (await createStats(member.client).record(isoDay())).data!
+    const record = defined((await createStats(member.client).record(isoDay())).data)
     expect(record.reads.map((r) => r.book.title)).toEqual([runTitle('Winter Pages')])
 
     expect(saveStats(storage, member.id, record)).toBe(true)
@@ -280,17 +285,17 @@ describe('writes without a connection', () => {
     online = true
     const added = await library.addToLibrary(snapshot)
     expect(added.error).toBeNull()
-    expect((await library.startReading(added.data!.id, '2026-10-01')).data?.status).toBe('reading')
+    expect((await library.startReading(defined(added.data).id, '2026-10-01')).data?.status).toBe('reading')
     online = false
-    expect(await library.finish(added.data!.id, { endedOn: '2026-10-02' })).toEqual({ data: null, error: 'offline' })
+    expect(await library.finish(defined(added.data).id, { endedOn: '2026-10-02' })).toEqual({ data: null, error: 'offline' })
 
     // The history's writes (#11) too: editing a read, deleting it, removing the Book.
-    const read = (await library.entry(added.data!.id)).data!.latestSession!
+    const read = defined(defined((await library.entry(defined(added.data).id)).data).latestSession)
     const edit = { startedOn: '2026-09-30', endedOn: '', rating: null, review: '', abandonReason: '' }
-    expect(await library.updateSession(added.data!.id, read, edit)).toEqual({ data: null, error: 'offline' })
-    expect(await library.deleteSession(added.data!.id, read.id)).toEqual({ data: null, error: 'offline' })
-    expect(await library.removeFromLibrary(added.data!.id)).toEqual({ data: null, error: 'offline' })
-    const still = (await library.entry(added.data!.id)).data!
+    expect(await library.updateSession(defined(added.data).id, read, edit)).toEqual({ data: null, error: 'offline' })
+    expect(await library.deleteSession(defined(added.data).id, read.id)).toEqual({ data: null, error: 'offline' })
+    expect(await library.removeFromLibrary(defined(added.data).id)).toEqual({ data: null, error: 'offline' })
+    const still = defined((await library.entry(defined(added.data).id)).data)
     expect(still.latestSession).toMatchObject({ id: read.id, startedOn: '2026-10-01' })
   })
 })
@@ -298,7 +303,7 @@ describe('writes without a connection', () => {
 describe('search without a connection', () => {
   it("finds the member's own Books by title, author or ISBN, best match first", async () => {
     const { library } = await memberWithLibrary()
-    const entries = (await Promise.all(STATUSES.map((status) => library.entries(status)))).flatMap((r) => r.data!)
+    const entries = (await Promise.all(STATUSES.map((status) => library.entries(status)))).flatMap((r) => defined(r.data))
 
     expect(searchLibrary(entries, 'halls').map((r) => r.book.title)).toEqual([runTitle('Halls of Tide')])
     expect(searchLibrary(entries, 'varga').map((r) => r.book.title)).toEqual([runTitle('Winter Pages')])

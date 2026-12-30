@@ -53,7 +53,7 @@ export function languageCode(value: string | null | undefined): string | null {
   }
   if (named[text]) return named[text]
   const short = /^([a-z]{2})(?:[-_][a-z]+)?$/.exec(text)
-  return short ? short[1]! : null
+  return short?.[1] ?? null
 }
 
 /**
@@ -65,9 +65,9 @@ export function languageCode(value: string | null | undefined): string | null {
 export function titleLanguage(title: string): string | null {
   // An edition that says its language in brackets ("(Svensk utgåva)", "(German Edition)", "(édition française)").
   for (const [, aside] of title.matchAll(/[([]([^()[\]]*)[)\]]/g)) {
-    if (!EDITION_WORD.test(aside!)) continue
-    const named = aside!.toLowerCase().split(/[^\p{L}]+/u).find((word) => EDITION_LANGUAGES[word])
-    if (named) return EDITION_LANGUAGES[named]!
+    if (!aside || !EDITION_WORD.test(aside)) continue
+    const named = aside.toLowerCase().split(/[^\p{L}]+/u).map((word) => EDITION_LANGUAGES[word]).find(Boolean)
+    if (named) return named
   }
   const words = title.toLowerCase().split(/[^\p{L}]+/u)
   const told = [
@@ -77,7 +77,7 @@ export function titleLanguage(title: string): string | null {
     ['fr', words.some((word) => FRENCH_WORDS.has(word))],
   ] as const
   const said = told.filter(([, yes]) => yes)
-  return said.length === 1 ? said[0]![0] : null
+  return said.length === 1 ? said[0]?.[0] ?? null : null
 }
 const GERMAN_WORDS = new Set(['der', 'die', 'das', 'und', 'von', 'des', 'dem', 'den', 'ein', 'eine', 'einer', 'im', 'mit', 'zum', 'zur', 'auf', 'aus', 'nicht'])
 const ENGLISH_WORDS = new Set(['the', 'of', 'and', 'a', 'an', 'to', 'with', 'from', 'for', 'is', 'my'])
@@ -246,7 +246,8 @@ export function titleForms(title: string): { full: string; main: string; head: s
   const colon = bare.split(':')
   const full = form(bare)
   // "Nordic Tales 1: Cold Water": what follows the colon of a numbered series is the book's own title.
-  const afterColon = colon.length > 1 && /\d\s*$/.test(colon[0]!) ? form(colon.slice(1).join(':')) : null
+  const head = colon[0] ?? ''
+  const afterColon = colon.length > 1 && /\d\s*$/.test(head) ? form(colon.slice(1).join(':')) : null
   return {
     full,
     main: workTitle(bare),
@@ -318,14 +319,21 @@ const inOrder = (name: string) => (/^[^,]+,\s*[^,]+$/.test(name.trim()) && !/,\s
 /** The edit distance of two words, a swap of neighbours counting one (Damerau, restricted). */
 function distance(a: string, b: string): number {
   const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)))
+  const cell = (i: number, j: number): number => {
+    const value = rows[i]?.[j]
+    if (value === undefined) throw new Error('distance cell missing')
+    return value
+  }
   for (let i = 1; i <= a.length; i++) {
+    const row = rows[i]
+    if (!row) throw new Error('distance row missing')
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1
-      rows[i]![j] = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost)
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i]![j] = Math.min(rows[i]![j]!, rows[i - 2]![j - 2]! + 1)
+      row[j] = Math.min(cell(i - 1, j) + 1, cell(i, j - 1) + 1, cell(i - 1, j - 1) + cost)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(cell(i, j), cell(i - 2, j - 2) + 1)
     }
   }
-  return rows[a.length]![b.length]!
+  return cell(a.length, b.length)
 }
 
 /** A name's surname with its umlauts written out ("Müller" → "mueller"), the way an ASCII catalogue spells it. */
@@ -357,7 +365,7 @@ export function sameAuthor(a: string, b: string): boolean {
 const asides = (title: string): string[] => {
   const unbracketed = title.replace(/\s*[([][^()[\]]*[)\]]/g, ' ')
   const after = unbracketed.split(/[:|–—]|\s+-\s+/).slice(1).join(' ')
-  return [...title.matchAll(/[([]([^()[\]]*)[)\]]/g)].map(([, aside]) => aside!.trim()).concat(after)
+  return [...title.matchAll(/[([]([^()[\]]*)[)\]]/g)].map(([, aside]) => (aside ?? '').trim()).concat(after)
 }
 
 /**
@@ -368,7 +376,7 @@ const asides = (title: string): string[] => {
 const LATIN = /\p{Script=Latin}/u
 const crossScript = (title: string): boolean => {
   const own = LATIN.test(title.replace(/\s*[([][^()[\]]*[)\]]/g, ' '))
-  return [...title.matchAll(/[([]([^()[\]]*)[)\]]/g)].some(([, aside]) => Boolean(aside) && LATIN.test(aside!) !== own)
+  return [...title.matchAll(/[([]([^()[\]]*)[)\]]/g)].some(([, aside]) => !!aside && LATIN.test(aside) !== own)
 }
 
 /**
@@ -394,9 +402,9 @@ export function isSameWork(row: Pick<ImportBook, 'title'> & { authors: readonly 
   if (!crossScript(found.title) && asides(found.title).some(notAlone) && !asides(row.title).some(notAlone)) return false
   const bare = splitSeriesTitle(found.title).title.replace(/\s*[([][^()[\]]*[)\]]/g, ' ')
   if (/\p{L}/u.test(bare) && !normalize(bare)) return false
-  const wanted = row.authors[0]
-  const named = Boolean(wanted && surname(wanted))
-  const byAuthor = named && found.authors.some((name) => sameAuthor(wanted!, name))
+  const author = row.authors[0] ?? ''
+  const named = Boolean(author && surname(author))
+  const byAuthor = named && found.authors.some((name) => sameAuthor(author, name))
   // A found record that adds a co-author the row does not name is not its edition: a novel is not the
   // play adaptation credited to Shirley Jackson and F. Andrew Leslie.
   if (named && found.authors.some((name) => Boolean(name) && !row.authors.some((ours) => sameAuthor(ours, name)))) return false
@@ -428,8 +436,8 @@ const telling = (title: string) => titleForms(title).full.split(' ').filter((wor
  */
 export function isNearWork(row: Pick<ImportBook, 'title' | 'authors'>, found: Pick<BookSnapshot, 'title' | 'authors'>): boolean {
   if (!sameVolume(row.title, found.title)) return false
-  const wanted = row.authors[0]
-  const byAuthor = Boolean(wanted) && found.authors.some((name) => sameAuthor(wanted!, name))
+  const wanted = row.authors[0] ?? ''
+  const byAuthor = Boolean(wanted) && found.authors.some((name) => sameAuthor(wanted, name))
   if (!byAuthor) return Boolean(found.authors.length) && sameTitle(row.title, found.title)
   const ours = telling(row.title)
   const theirs = telling(found.title)

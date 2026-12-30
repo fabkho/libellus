@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CollectionSummary } from '@/data/collections'
 import { createFreshness } from '@/utils/fresh'
 
+const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
+  if (value == null) throw new Error(what)
+  return value
+}
+
 /**
  * Refetch gating beyond Home and Library (perf, after #255): the Profile's record, the genres and the
  * Collections' list are not asked for again within the freshness window of their last answer
@@ -207,10 +212,10 @@ describe('the Profile\'s record (stores/stats.ts)', () => {
     const first = stats.load({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     libraryStub.changes++
-    answers[0]!({ data: { ...finished, wantToRead: 1 }, error: null })
+    defined(answers[0])({ data: { ...finished, wantToRead: 1 }, error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.record).toBe(2)
-    answers[1]!({ data: { ...finished, wantToRead: 2 }, error: null })
+    defined(answers[1])({ data: { ...finished, wantToRead: 2 }, error: null })
     await first
     expect(stats.record?.wantToRead).toBe(2)
     // The second read was asked after the change: it stands.
@@ -315,10 +320,10 @@ describe('her genres (stores/genres.ts)', () => {
     const first = genres.load({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     libraryStub.roster++
-    answers[0]!({ data: [], error: null })
+    defined(answers[0])({ data: [], error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.genres).toBe(2)
-    answers[1]!({ data: [{ entryId: 'e9', bookId: 'b9', genres: ['crime'], overridden: false }], error: null })
+    defined(answers[1])({ data: [{ entryId: 'e9', bookId: 'b9', genres: ['crime'], overridden: false }], error: null })
     await first
     expect(genres.ofEntry('e9')).toEqual(['crime'])
   })
@@ -362,7 +367,7 @@ describe('the Collections\' list (stores/collections.ts)', () => {
     expect(calls.list).toBe(1)
 
     expect(await collections.rename('c1', 'Renamed')).toBeNull()
-    expect(collections.list[0]!.name).toBe('Renamed')
+    expect(defined(collections.list[0]).name).toBe('Renamed')
     await collections.loadList({ ifStale: true })
     expect(calls.list).toBe(2)
     await collections.loadList({ ifStale: true })
@@ -376,10 +381,10 @@ describe('the Collections\' list (stores/collections.ts)', () => {
     const first = collections.loadList({ ifStale: true })
     await vi.advanceTimersByTimeAsync(0)
     const forced = collections.loadList()
-    answers[0]!({ data: [summary('old')], error: null })
+    defined(answers[0])({ data: [summary('old')], error: null })
     await vi.advanceTimersByTimeAsync(0)
     expect(calls.list).toBe(2)
-    answers[1]!({ data: [summary('new')], error: null })
+    defined(answers[1])({ data: [summary('new')], error: null })
     await Promise.all([first, forced])
     expect(collections.list.map((c) => c.id)).toEqual(['new'])
   })

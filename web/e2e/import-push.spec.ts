@@ -6,6 +6,11 @@ import { clearImportWorld, lockImportWorld, sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, goto, signedIn } from './support'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * "Notify me when it's done" on the import page (Web Push, stores/importPush.ts, docs/parity.md): offered once her job is live, never
  * before; the browser's permission is asked on her tap and not on load; then "We'll notify you" (with a way to turn it off), the browser's
@@ -140,7 +145,7 @@ test('the button comes with the job, asks nothing until she taps, then says she 
   expect(await asked(page)).toEqual({ asked: 1, subscribed: 1 })
   const saved = await subscriptions(member.id)
   expect(saved).toHaveLength(1)
-  expect(saved[0]!.endpoint).toMatch(/^https:\/\/push\.example\.test\/send\//)
+  expect(need(saved[0]).endpoint).toMatch(/^https:\/\/push\.example\.test\/send\//)
   await expectAccessible(page, 'import running, notify on')
   await shot(page, 'notify-on')
 
