@@ -131,7 +131,7 @@ function checkCssText(text, abs) {
 
 function checkHtml(text, abs) {
   // CSS in <style> blocks and inline style attributes still may not fetch.
-  checkCssText(text, abs)
+  checkCssText(stripComments(text, 'css'), abs)
   // Resource-loading attributes on tags (anchors are navigations, not resources).
   const tagRe = /<(link|script|img|iframe|source|video|audio|embed|object|track|input)\b([^>]*)>/gi
   let m

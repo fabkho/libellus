@@ -122,11 +122,35 @@ function fenceClose(line, fence) {
 function scanFences(lines, rel) {
   const hidden = new Array(lines.length).fill(false)
   let open = null
+  let comment = false
+  let indented = false
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]
     if (open) {
       hidden[i] = true
       if (fenceClose(line, open)) open = null
+      continue
+    }
+    if (comment) {
+      hidden[i] = true
+      if (line.includes('-->')) comment = false
+      continue
+    }
+    if (line.includes('<!--')) {
+      hidden[i] = true
+      if (!line.includes('-->')) comment = true
+      continue
+    }
+    if (indented) {
+      if (line.trim() === '' || /^(?: {4}|\t)/.test(line)) {
+        hidden[i] = true
+        continue
+      }
+      indented = false
+    }
+    if ((i === 0 || lines[i - 1].trim() === '') && /^(?: {4}|\t)/.test(line)) {
+      indented = true
+      hidden[i] = true
       continue
     }
     const m = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
@@ -182,13 +206,13 @@ function delimiterRow(line) {
   return cells.every(c => /^:?-+:?$/.test(c)) ? cells : null
 }
 
-function checkTables(lines, fenceHidden, inlineLines, rel) {
+function checkTables(lines, fenceHidden, rel) {
   for (let i = 1; i < lines.length; i += 1) {
     if (fenceHidden[i]) continue
-    const delim = delimiterRow(inlineLines[i])
+    const delim = delimiterRow(lines[i])
     if (!delim) continue
     if (fenceHidden[i - 1] || lines[i - 1].trim() === '') continue
-    const header = splitRow(inlineLines[i - 1])
+    const header = splitRow(lines[i - 1])
     if (!header.hasPipe && header.cells.length < 2) continue
     if (header.cells.length !== delim.length) {
       report(
@@ -202,7 +226,7 @@ function checkTables(lines, fenceHidden, inlineLines, rel) {
     while (j < lines.length) {
       if (fenceHidden[j]) break
       if (lines[j].trim() === '') break
-      const row = splitRow(inlineLines[j])
+      const row = splitRow(lines[j])
       if (!row.hasPipe) break
       if (row.cells.length !== expected) {
         report(
@@ -233,20 +257,32 @@ function githubSlug(text) {
 }
 
 function headingAnchors(lines, fenceHidden) {
-  const anchors = new Set()
-  const seen = new Map()
+  const used = new Set()
+  const add = (text) => {
+    const base = githubSlug(text)
+    if (!base) return
+    let slug = base
+    let n = 1
+    while (used.has(slug)) slug = `${base}-${n++}`
+    used.add(slug)
+  }
   for (let i = 0; i < lines.length; i += 1) {
     if (fenceHidden[i]) continue
     const m = lines[i].match(/^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/)
-    if (!m) continue
-    const text = (m[2] || '').replace(/[ \t]+#+[ \t]*$/, '')
-    const base = githubSlug(text)
-    if (!base) continue
-    const count = seen.get(base) ?? 0
-    seen.set(base, count + 1)
-    anchors.add(count === 0 ? base : `${base}-${count}`)
+    if (m) {
+      add((m[2] || '').replace(/[ \t]+#+[ \t]*$/, ''))
+      continue
+    }
+    if (
+      i + 1 < lines.length &&
+      lines[i].trim() !== '' &&
+      !fenceHidden[i + 1] &&
+      /^ {0,3}(=+|-+)[ \t]*$/.test(lines[i + 1])
+    ) {
+      add(lines[i].trim())
+    }
   }
-  return anchors
+  return used
 }
 
 function safeDecode(value) {
@@ -415,7 +451,7 @@ function checkFile(abs, explicit) {
   inspected += 1
   const fenceHidden = scanFences(lines, rel)
   const inlineLines = lines.map((line, i) => (fenceHidden[i] ? '' : maskInlineCode(line)))
-  checkTables(lines, fenceHidden, inlineLines, rel)
+  checkTables(lines, fenceHidden, rel)
   checkLinks(lines, fenceHidden, inlineLines, abs, rel)
 }
 
