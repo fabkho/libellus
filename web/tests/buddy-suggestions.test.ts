@@ -11,6 +11,11 @@ import {
   type SuggestionInput,
 } from '@/utils/buddySuggestions'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Potential buddy reads (utils/buddySuggestions.ts): the ranking and the rules about what is never suggested, as a pure function (plain Node).
  * What the friend hides arrives as `null`, and the function never has anything else of hers than what her profile shows.
@@ -59,12 +64,12 @@ describe('what ranks first', () => {
     const hers = book('Piranesi', 'Susanna Clarke', { id: 'her-edition', coverUrl: 'https://covers.test/hers.jpg' })
     const theirs = book('Piranesi', 'Susanna Clarke', { id: 'their-edition', coverUrl: 'https://covers.test/theirs.jpg' })
     const [first] = suggestBuddyReads(input({ mine: { want: [hers] }, friend: { want: [theirs], done: [] } }))
-    expect(first!.book.id).toBe('her-edition')
+    expect(need(first).book.id).toBe('her-edition')
     const [other] = suggestBuddyReads(
       input({ mine: { finished: [{ book: book('Jonathan Strange', 'Susanna Clarke') }] }, friend: { want: [theirs], done: [] } }),
     )
-    expect(other!.book.id).toBe('their-edition')
-    expect(other!.reason).toEqual({ kind: 'author_yours', author: 'Susanna Clarke' })
+    expect(need(other).book.id).toBe('their-edition')
+    expect(need(other).reason).toEqual({ kind: 'author_yours', author: 'Susanna Clarke' })
   })
 
   it('takes the same Book in another edition for the same Book (title and first author), and a Book once however many lists name it', () => {
@@ -72,7 +77,7 @@ describe('what ranks first', () => {
     const b = book('The name of the rose!', 'Eco, Umberto')
     const result = suggestBuddyReads(input({ mine: { want: [a], reading: [] }, friend: { want: [b], reading: [b], done: [] } }))
     expect(result).toHaveLength(1)
-    expect(result[0]!.reason.kind).toBe('both_want')
+    expect(need(result[0]).reason.kind).toBe('both_want')
     expect(workKey(a)).toBe(workKey(b))
     expect(authorKey('Clarke, Susanna')).toBe(authorKey('Susanna Clarke'))
   })
@@ -84,7 +89,7 @@ describe('what ranks first', () => {
         friend: { want: [], done: [{ book: book('Parable of the Sower', 'Octavia E. Butler') }] },
       }),
     )
-    expect(result!.reason).toEqual({ kind: 'author_theirs', author: 'Octavia E. Butler' })
+    expect(need(result).reason).toEqual({ kind: 'author_theirs', author: 'Octavia E. Butler' })
   })
 
   it('does not take a put-down Book for taste', () => {

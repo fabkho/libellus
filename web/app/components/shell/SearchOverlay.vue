@@ -218,9 +218,10 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
   ]
   const capsule = document.querySelector<HTMLElement>('[data-morph="capsule"]')
   const icon = document.querySelector<HTMLElement>('[data-morph="search"]')
-  const glyphIcon = glyph.value?.querySelector('svg')
+  const glyphEl = glyph.value
+  const glyphIcon = glyphEl?.querySelector('svg')
   // No tab bar to grow out of (a layout without one): fade in place.
-  if (!capsule || !icon || !body.value || !palette.value || !glyphIcon) {
+  if (!capsule || !icon || !body.value || !palette.value || !glyphEl || !glyphIcon) {
     return [
       [veil.value, veilFrames],
       [palette.value, fade(0, 1, 0)],
@@ -327,14 +328,14 @@ function morphFrames(): [HTMLElement | null, Keyframe[]][] {
     ],
     [trail.value, fade(0, 1, STAGE.row)],
     [
-      glyph.value,
+      glyphEl,
       [
         {
           transform: `translate(${travel.x}px, ${travel.y}px) scale(${travel.scale})`,
           color: getComputedStyle(icon).color,
           offset: 0,
         },
-        { transform: 'none', color: getComputedStyle(glyph.value!).color, offset: 1 },
+        { transform: 'none', color: getComputedStyle(glyphEl).color, offset: 1 },
       ],
     ],
     ...tabFrames,

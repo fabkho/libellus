@@ -7,6 +7,11 @@ import { isoDay } from '@/utils/dates'
 import { signUpMember, type TestMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /** Apple artwork, on a host `private.cover_allowed` lets through (an off-list cover is stored as none). */
 const APPLE_COVER = 'https://is1-ssl.mzstatic.com/image/thumb/Publication/v4/aa/bb/cc/x/600x900bb.jpg'
 /** What the Cover step answers with at send time: another Apple cover, distinct from the snapshot's. */
@@ -84,7 +89,7 @@ describe('an optimistic add', () => {
     expect(added.error).toBeNull()
     // Online and nothing waiting: a plain add would have asked the database. This one did not.
     expect(await onServer(member)).toEqual([])
-    expect(isLocalId(added.data!.id)).toBe(true)
+    expect(isLocalId(need(added.data).id)).toBe(true)
     expect(added.data).toMatchObject({ status: 'want_to_read', latestSession: null, book: { title: hit.title, id: bookKey(hit) } })
     expect(phone.outbox.items()).toHaveLength(1)
     expect(phone.outbox.items()[0]).toMatchObject({ action: 'add_to_library', coverPending: true, about: hit.title })
@@ -93,9 +98,9 @@ describe('an optimistic add', () => {
     expect(report).toMatchObject({ refused: [], waiting: 0 })
     const [entry] = await onServer(member)
     expect(entry).toMatchObject({ status: 'want_to_read', book: { title: hit.title, appleId: hit.appleId } })
-    expect(isLocalId(entry!.id)).toBe(false)
+    expect(isLocalId(need(entry).id)).toBe(false)
     // The page key the optimistic entry was reached by is one of the Catalogue's Book's own.
-    expect(sourceKeys(entry!.book)).toContain(added.data!.book.id)
+    expect(sourceKeys(need(entry).book)).toContain(need(added.data).book.id)
   })
 
   it('shows Currently reading and Finished with their first read, as the database will make it', async () => {
@@ -135,7 +140,7 @@ describe('an optimistic add', () => {
     const phone = device(member)
     const added = phone.keep(await phone.library.addToLibrary(result('Dawn'), undefined, { optimistic: true }))
     // The add has not synced: the line holds, so the next write waits behind it instead of overtaking it.
-    const started = phone.keep(await phone.library.startReading(added.data!.id, today))
+    const started = phone.keep(await phone.library.startReading(need(added.data).id, today))
     expect(started.data).toMatchObject({ status: 'reading' })
     expect(phone.outbox.items().map((item) => item.action)).toEqual(['add_to_library', 'start_reading'])
 
@@ -162,7 +167,7 @@ describe('an optimistic add', () => {
     await phone.outbox.flush()
     expect(prepared).toEqual([hit.title])
     const [entry] = await onServer(member)
-    expect(entry!.book.coverUrl).toBe(RESOLVED_COVER)
+    expect(need(entry).book.coverUrl).toBe(RESOLVED_COVER)
   })
 
   it('still sends a Book whose Cover could not be resolved', async () => {
@@ -224,7 +229,7 @@ describe('an optimistic add', () => {
     const entries = await onServer(member)
     const shown = applyWrites({ want_to_read: entries, reading: [], finished: [] }, waiting)
     expect(shown.want_to_read).toHaveLength(1)
-    expect(isLocalId(shown.want_to_read[0]!.id)).toBe(false)
+    expect(isLocalId(need(shown.want_to_read[0]).id)).toBe(false)
   })
 
   it('waits when the device is offline, and goes when it is back', async () => {
@@ -255,7 +260,7 @@ describe('an optimistic add', () => {
     phone.state.signedIn = false
     const added = await phone.library.addToLibrary(result('Mind of My Mind'), undefined, { optimistic: true })
     expect(added.error).toBeNull()
-    expect(isLocalId(added.data!.id)).toBe(false)
+    expect(isLocalId(need(added.data).id)).toBe(false)
     expect(phone.outbox.items()).toEqual([])
     expect(await onServer(member)).toHaveLength(1)
   })

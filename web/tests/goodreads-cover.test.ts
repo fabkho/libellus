@@ -17,6 +17,11 @@ import { verifyCover, type ProbeImage } from '@/data/covers'
 import type { FetchLike } from '@/data/fetching'
 import { createGoodreadsCover } from '@/data/goodreadsCover'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Goodreads cover, the last-resort source (docs/covers.md): the fill's last stage and the client that
  * asks the function for it. Stubs only: no test here reaches Goodreads or the function.
@@ -210,8 +215,8 @@ describe('the Goodreads stage of the cover fill', () => {
     fill.holdSearch(false)
     await fill.settled(1000)
     expect(at).toHaveLength(3)
-    expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(COVER_FILL_GOODREADS_GAP_MS)
-    expect(at[2]! - at[1]!).toBeGreaterThanOrEqual(COVER_FILL_GOODREADS_GAP_MS)
+    expect(need(at[1]) - need(at[0])).toBeGreaterThanOrEqual(COVER_FILL_GOODREADS_GAP_MS)
+    expect(need(at[2]) - need(at[1])).toBeGreaterThanOrEqual(COVER_FILL_GOODREADS_GAP_MS)
   })
 
   it('gives its lane up AT ONCE on blocked (not after three failures), tells onBlocked once, and the rows go on without a cover', async () => {
@@ -287,8 +292,8 @@ describe('the Goodreads stage of the cover fill', () => {
     const answers: Record<string, ('later' | string | null)[]> = { '1': ['later', 'cover'], '2': ['cover'], '3': ['later', 'later'] }
     const { fill, found, time } = setup({
       goodreads: async (query) => {
-        calls.push(query.goodreadsBookId!)
-        const answer = answers[query.goodreadsBookId!]!.shift()!
+        calls.push(need(query.goodreadsBookId))
+        const answer = need(need(answers[need(query.goodreadsBookId)]).shift())
         return answer === 'cover' ? GR(Number(query.goodreadsBookId)) : answer
       },
     })
@@ -329,8 +334,8 @@ describe('the Goodreads stage of the cover fill', () => {
     await fill.settled(1000)
     expect(GOODREADS_LATER_RUN).toBe(3)
     // After the third in a row, the fourth waits out the pause.
-    expect(at[3]! - at[2]!).toBeGreaterThanOrEqual(GOODREADS_LATER_PAUSE_MS)
-    expect(at[1]! - at[0]!).toBeLessThan(GOODREADS_LATER_PAUSE_MS)
+    expect(need(at[3]) - need(at[2])).toBeGreaterThanOrEqual(GOODREADS_LATER_PAUSE_MS)
+    expect(need(at[1]) - need(at[0])).toBeLessThan(GOODREADS_LATER_PAUSE_MS)
   })
 
   it('a book Goodreads has no cover for is no failure: the next row is asked', async () => {
@@ -437,8 +442,8 @@ describe('the Goodreads stage of the cover fill', () => {
     const edition = { book: snapshot(), via: null } as never
     const first = mergeCover(edition, { coverUrl: GR(1), coverThumbhash: null, coverColors: null, kind: 'goodreads' })
     expect(first).toMatchObject({ filled: true, coverKind: 'goodreads' })
-    expect(mergeCover(first!, { coverUrl: GR(2), coverThumbhash: null, coverColors: null, kind: 'goodreads' })).toBeNull()
-    expect(mergeCover(first!, { coverUrl: OL(1), coverThumbhash: null, coverColors: null, kind: 'sameWork' })?.coverKind).toBe('sameWork')
+    expect(mergeCover(need(first), { coverUrl: GR(2), coverThumbhash: null, coverColors: null, kind: 'goodreads' })).toBeNull()
+    expect(mergeCover(need(first), { coverUrl: OL(1), coverThumbhash: null, coverColors: null, kind: 'sameWork' })?.coverKind).toBe('sameWork')
   })
 })
 

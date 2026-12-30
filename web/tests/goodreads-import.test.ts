@@ -15,6 +15,11 @@ import { signUpMember } from './support/member'
 import { openLibraryAnswer } from './support/openLibrary'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Goodreads import (#40) through its repository, against the local stack,
  * as real signed-in members: each book's edition found the way search finds
@@ -114,8 +119,8 @@ const rowsOf = (books: readonly ImportBook[], editions: readonly Edition[]): Imp
     otherKeys: book.otherKeys,
     addedOn: book.addedOn,
     collections: book.shelves,
-    book: editions[index]!.book,
-    coverFrom: editions[index]!.coverFrom ?? null,
+    book: need(editions[index]).book,
+    coverFrom: need(editions[index]).coverFrom ?? null,
   }))
 
 describe('importing a Goodreads export', () => {
@@ -145,13 +150,13 @@ describe('importing a Goodreads export', () => {
       [null, false, 'import'],
     ])
     const entries = await catalogue.libraryEntries()
-    expect(editions.map((edition) => entryFor(edition.book, entries)?.id ?? null)).toEqual([null, null, null, owned.data!.id, null])
+    expect(editions.map((edition) => entryFor(edition.book, entries)?.id ?? null)).toEqual([null, null, null, need(owned.data).id, null])
 
     const seen: string[] = []
     const first = await importer.write(rowsOf(books, editions), { onWritten: (chunk) => seen.push(...chunk.map((o) => o.outcome)) })
     expect(first.error).toBeNull()
-    expect(first.data!.map((outcome) => outcome.outcome)).toEqual(['added', 'added', 'added', 'in_library', 'added'])
-    expect(seen).toEqual(first.data!.map((outcome) => outcome.outcome))
+    expect(need(first.data).map((outcome) => outcome.outcome)).toEqual(['added', 'added', 'added', 'in_library', 'added'])
+    expect(seen).toEqual(need(first.data).map((outcome) => outcome.outcome))
 
     const stored = await sql<{ title: string; status: string; source: string; owner_id: string | null; sessions: unknown }>(
       `select b.title, e.status, b.source, b.owner_id,
@@ -190,9 +195,9 @@ describe('importing a Goodreads export', () => {
 
     // The same file again: nothing new, whatever the lookups find this time.
     const keys = await importedKeys(member.client)
-    expect([...keys.data!.keys()].sort()).toEqual(['goodreads:11', 'goodreads:12', 'goodreads:13', 'goodreads:15'])
+    expect([...need(keys.data).keys()].sort()).toEqual(['goodreads:11', 'goodreads:12', 'goodreads:13', 'goodreads:15'])
     const again = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
-    expect(again.data!.map((outcome) => outcome.outcome)).toEqual(['imported', 'imported', 'imported', 'in_library', 'imported'])
+    expect(need(again.data).map((outcome) => outcome.outcome)).toEqual(['imported', 'imported', 'imported', 'in_library', 'imported'])
     const [counts] = await sql<{ entries: number; sessions: number; manual: number }>(
       `select (select count(*)::int from public.library_entries where member_id = $1) as entries,
               (select count(*)::int from public.reading_sessions s join public.library_entries e on e.id = s.entry_id
@@ -212,10 +217,10 @@ describe('importing a Goodreads export', () => {
       const catalogue = createCatalogueSearch(member.client)
       const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
       const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
-      expect(written.data!.every((outcome) => outcome.outcome === 'added')).toBe(true)
+      expect(need(written.data).every((outcome) => outcome.outcome === 'added')).toBe(true)
     }
     const [shared] = await sql<{ books: number }>('select count(*)::int as books from public.books where isbn13 = $1', [isbns.read])
-    expect(shared!.books).toBe(1)
+    expect(need(shared).books).toBe(1)
     // Max, importing second, found Ida's import Books in the Catalogue by their ISBN.
   })
 
@@ -233,7 +238,7 @@ describe('importing a Goodreads export', () => {
     )
     expect(mine.error).toBeNull()
     const other = await library.changeEdition(
-      mine.data!.id,
+      need(mine.data).id,
       snapshot({ title: `${runTitle('Harbour Lights')}: A Novel`, authors: ['M. Okafor'], isbn13: uniqueIsbn(), appleId: uniqueAppleId() }),
     )
     expect(other.error).toBeNull()
@@ -247,23 +252,23 @@ describe('importing a Goodreads export', () => {
     const catalogue = createCatalogueSearch(member.client)
     const entries = await catalogue.libraryEntries()
     const owned = libraryTitleIndex(entries)
-    expect(owned(harbour)?.id).toBe(mine.data!.id)
+    expect(owned(harbour)?.id).toBe(need(mine.data).id)
     expect(owned(fieldNotes)).toBeNull()
     // A finished row whose read ended on another day is another read of it (or another book).
-    const otherDay = { ...harbour, session: { ...harbour.session!, endedOn: '2020-01-01' } }
+    const otherDay = { ...harbour, session: { ...need(harbour.session), endedOn: '2020-01-01' } }
     expect(owned(otherDay)).toBeNull()
     // No end day known, or not a finished row: the title and author are enough.
-    expect(owned({ ...harbour, session: { ...harbour.session!, endedOn: null } })?.id).toBe(mine.data!.id)
-    expect(owned({ ...harbour, status: 'want_to_read', session: null })?.id).toBe(mine.data!.id)
+    expect(owned({ ...harbour, session: { ...need(harbour.session), endedOn: null } })?.id).toBe(need(mine.data).id)
+    expect(owned({ ...harbour, status: 'want_to_read', session: null })?.id).toBe(need(mine.data).id)
 
     const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
     const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
     expect(written.error).toBeNull()
-    expect(written.data![0]).toMatchObject({ key: harbour.key, outcome: 'in_library', entryId: mine.data!.id })
-    expect(written.data!.slice(1).map((outcome) => outcome.outcome)).toEqual(['added', 'added', 'added', 'added'])
+    expect(need(written.data)[0]).toMatchObject({ key: harbour.key, outcome: 'in_library', entryId: need(mine.data).id })
+    expect(need(written.data).slice(1).map((outcome) => outcome.outcome)).toEqual(['added', 'added', 'added', 'added'])
     const [counts] = await sql<{ entries: number }>('select count(*)::int as entries from public.library_entries where member_id = $1', [member.id])
     // Hers (2) and four new ones, not five.
-    expect(counts!.entries).toBe(6)
+    expect(need(counts).entries).toBe(6)
   })
 
   it('writes what real exports carry: earlier reads, a did-not-finish shelf, shelves as Collections, two editions of one work (#111)', async () => {
@@ -282,7 +287,7 @@ describe('importing a Goodreads export', () => {
     const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
     const written = await importer.write(rowsOf(tagged, await matchAll(importer, tagged)), { onWritten: () => { /* noop */ } })
     expect(written.error).toBeNull()
-    expect(written.data!.every((outcome) => outcome.outcome === 'added')).toBe(true)
+    expect(need(written.data).every((outcome) => outcome.outcome === 'added')).toBe(true)
 
     const entries = await sql<{ key: string; status: string; reads: number; abandoned: number; pages: number | null; shelves: string[] | null }>(
       `select e.import_key as key, e.status::text as status, e.page_count_override as pages,
@@ -293,7 +298,7 @@ describe('importing a Goodreads export', () => {
          from public.library_entries e where e.member_id = $1`,
       [member.id],
     )
-    const entry = (key: string) => entries.find((row) => row.key === key)!
+    const entry = (key: string) => need(entries.find((row) => row.key === key))
     expect(entries).toHaveLength(books.length)
     // Read Count 2: two finished reads; a re-read under way: one earlier finished read.
     expect(entry('goodreads:2001')).toMatchObject({ status: 'finished', reads: 2, shelves: ['favourites'] })
@@ -469,7 +474,7 @@ describe('pacing', () => {
     const answers = await Promise.all([1, 2, 3].map(() => paced('https://itunes.apple.com/lookup?isbn=1')))
     expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200])
     expect(at).toHaveLength(4)
-    const gaps = at.slice(1).map((time, index) => time - at[index]!)
+    const gaps = at.slice(1).map((time, index) => time - need(at[index]))
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(25)
   })
 })

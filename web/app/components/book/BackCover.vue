@@ -30,7 +30,8 @@ const canvasHost = useTemplateRef<HTMLElement>('canvasHost')
 const rgb = (hex: string): [number, number, number] => {
   const match = /^#?([\da-f]{6})$/i.exec(hex.trim())
   if (!match) return [0, 0, 0]
-  const full = match[1]!
+  const full = match[1]
+  if (!full) return [0, 0, 0]
   return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16)) as [number, number, number]
 }
 

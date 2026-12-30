@@ -134,7 +134,10 @@ export default defineNuxtConfig({
   $production: {
     hooks: {
       'pages:extend': (pages: { path: string }[]) => {
-        for (let i = pages.length - 1; i >= 0; i--) if (pages[i]!.path.startsWith('/prototype')) pages.splice(i, 1)
+        for (let i = pages.length - 1; i >= 0; i--) {
+          const page = pages[i]
+          if (page?.path.startsWith('/prototype')) pages.splice(i, 1)
+        }
       },
     },
   },

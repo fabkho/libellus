@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CodeRequest } from '@/data/auth'
 import { CODE_COOLDOWN_MS, CODE_SENT_KEY, recentCode } from '@/utils/codeCooldown'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Asking for a code (stores/session.ts) with the server's one-mail-per-address-per-20-s in mind: signing in
  * again right after signing out must not send a second mail, and a refusal for it is not a dead end.
@@ -75,7 +80,7 @@ describe('asking for a sign-in code', () => {
     await session.submitEmail('ada@example.com')
     await session.verify('123456')
     // What signing out leaves (data/localData.ts): the record of the code, spent.
-    expect(JSON.parse(items.get(CODE_SENT_KEY)!)).toMatchObject({ used: true })
+    expect(JSON.parse(need(items.get(CODE_SENT_KEY)))).toMatchObject({ used: true })
     session.changeEmail()
 
     vi.setSystemTime(NOW + 5_000)

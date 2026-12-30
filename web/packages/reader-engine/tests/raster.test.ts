@@ -25,6 +25,11 @@ import type {
 } from '@libellus/reader-engine/raster'
 import type { LocalBytes, ReaderError } from '@libellus/reader-engine/types'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/raster')
 
 function fixture(name: string): Uint8Array {
@@ -137,7 +142,7 @@ function fakeCoverRuntime(blobBytes = 16) {
 
 function applyMatrix(matrix: readonly number[], x: number, y: number): [number, number] {
   const [a, b, c, d, e, f] = matrix
-  return [a! * x + c! * y + e!, b! * x + d! * y + f!]
+  return [need(a) * x + need(c) * y + need(e), need(b) * x + need(d) * y + need(f)]
 }
 
 describe('raster probe: static JPEG/PNG/WebP signatures and dimensions', () => {
@@ -329,7 +334,7 @@ describe('raster decode manager: budgets, leases and cleanup', () => {
     const manager = createRasterDecodeManager({ runtime })
     const lease = await manager.decode(fixture('tiny.png'))
     expect(spy).toHaveBeenCalledTimes(1)
-    const [blob, options] = spy.mock.calls[0]!
+    const [blob, options] = need(spy.mock.calls[0])
     expect(blob.type).toBe('image/png')
     expect(options).toEqual({ imageOrientation: 'none' })
     expect(lease).toMatchObject({

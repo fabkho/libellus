@@ -15,6 +15,11 @@ import {
 } from '../app/utils/bookColour'
 import { clothOf } from '#layers/ui/app/utils/cloth'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The owner's rule for Your shelf (utils/bookColour.ts): one colour per Book,
  * its cover's most common one, inside guard rails so the pile looks like a
@@ -136,14 +141,14 @@ describe('bookColour: where the colour comes from', () => {
     const pixels = new Uint8Array(16 * 16 * 4)
     for (let i = 0; i < pixels.length; i += 4) pixels.set([0xc0, 0x5a, 0x3c, 255], i)
     const hash = btoa(String.fromCharCode(...rgbaToThumbHash(16, 16, pixels)))
-    const average = thumbhashAverage(hash)!
+    const average = need(thumbhashAverage(hash))
     const colour = bookColour(book({ coverColors: null, coverThumbhash: hash }))
     expect(colour.source).toBe('thumbhash')
     expect(colour.raw).toBe(average)
     const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(average.slice(i, i + 2), 16))
-    expect(Math.abs(r! - 0xc0)).toBeLessThan(12)
-    expect(Math.abs(g! - 0x5a)).toBeLessThan(12)
-    expect(Math.abs(b! - 0x3c)).toBeLessThan(12)
+    expect(Math.abs(need(r) - 0xc0)).toBeLessThan(12)
+    expect(Math.abs(need(g) - 0x5a)).toBeLessThan(12)
+    expect(Math.abs(need(b) - 0x3c)).toBeLessThan(12)
   })
 
   it('takes the Placeholder cover\'s cloth for a Book without a cover, by title, stable', () => {

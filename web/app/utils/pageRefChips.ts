@@ -32,7 +32,8 @@ export function refChips(previous: readonly RefChip[], refs: readonly PageRef[],
     const found = previous.findIndex((chip, at) => !claimed.has(at) && chip.ref.raw === ref.raw)
     if (found >= 0) {
       claimed.add(found)
-      byRef.set(index, previous[found]!.id)
+      const chip = previous[found]
+      if (chip) byRef.set(index, chip.id)
     }
   })
   // Pass 2: one being completed or erased at its end — one raw is the other's prefix (and they are not the same text, which
@@ -44,7 +45,8 @@ export function refChips(previous: readonly RefChip[], refs: readonly PageRef[],
     )
     if (found >= 0) {
       claimed.add(found)
-      byRef.set(index, previous[found]!.id)
+      const chip = previous[found]
+      if (chip) byRef.set(index, chip.id)
     }
   })
   return refs.map((ref, index) => ({ id: byRef.get(index) ?? allocate(), ref }))

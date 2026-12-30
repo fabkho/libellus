@@ -9,7 +9,7 @@ export function initialsOf(email: string, name?: string | null): string {
   if (named.length) {
     return named
       .slice(0, 2)
-      .map((word) => [...word][0]!)
+      .map((word) => [...word][0] ?? '')
       .join('')
       .toLocaleUpperCase()
   }
@@ -17,7 +17,7 @@ export function initialsOf(email: string, name?: string | null): string {
   const words = local.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   const letters =
     words.length >= 2
-      ? [...(words[0] ?? '')][0]! + [...(words[1] ?? '')][0]!
+      ? ([...(words[0] ?? '')][0] ?? '') + ([...(words[1] ?? '')][0] ?? '')
       : [...(words[0] ?? '')].slice(0, 2).join('')
   return letters.toLocaleUpperCase() || '?'
 }

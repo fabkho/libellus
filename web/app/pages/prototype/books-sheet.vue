@@ -26,7 +26,7 @@ const reads = computed<StatsRead[]>(() =>
         id: `fake-${i}`,
         createdAt: day.toISOString(),
         title,
-        authors: AUTHORS[i % AUTHORS.length]!,
+        authors: AUTHORS[i % AUTHORS.length] ?? [],
         isbn13: null,
         isbn10: null,
         pageCount: 200 + i,

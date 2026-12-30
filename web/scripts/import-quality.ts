@@ -276,6 +276,11 @@ const repository = createBookImport(client, { lookups: lookups as never, probe }
 // ------------------------------------------------------------------------------------------- the lookup
 
 const editions: (Edition | null)[] = books.map(() => null)
+const editionAt = (index: number): Edition => {
+  const edition = editions[index]
+  if (!edition) throw new Error(`import-quality: no edition for row ${index}`)
+  return edition
+}
 const fill = createCoverFill({
   fetch: live,
   search: searcher,
@@ -290,18 +295,21 @@ const fill = createCoverFill({
   },
   onFound(key, found) {
     const index = books.findIndex((book) => book.key === key)
-    const next = editions[index] && mergeCover(editions[index]!, found)
+    const edition = editions[index]
+    const next = edition && mergeCover(edition, found)
     if (next) editions[index] = next
   },
 })
 const hasCover = (edition: Edition) => Boolean(edition.book.coverUrl || edition.coverFrom?.coverUrl)
 const matched = (edition: Edition) => Boolean(edition.via) && edition.book.source !== 'import'
 const wantCover = (index: number) => {
-  const edition = editions[index]!
-  const goodreadsId = /^goodreads:(\d{1,20})$/.exec(books[index]!.key)?.[1]
+  const edition = editions[index]
+  const book = books[index]
+  if (!edition || !book) return
+  const goodreadsId = /^goodreads:(\d{1,20})$/.exec(book.key)?.[1]
   if (fillSeconds && !edition.unsure && !hasCover(edition))
-    fill.add({ key: books[index]!.key, row: books[index]!, book: edition.book, alternatives: edition.alternatives, ...(goodreadsId ? { goodreadsId } : {}) })
-  else fill.drop(books[index]!.key)
+    fill.add({ key: book.key, row: book, book: edition.book, alternatives: edition.alternatives, ...(goodreadsId ? { goodreadsId } : {}) })
+  else fill.drop(book.key)
 }
 
 await repository.match(books, {
@@ -338,7 +346,7 @@ if (openPicker) {
   // Before the fix the sheet had a lookup of its own (data/editions.ts, an unpaced `fetch`).
   const before = fixed ? null : createEditions({ fetch: observed(network), languages, catalogue })
   for (const [index, book] of books.entries()) {
-    const edition = editions[index]!
+    const edition = editionAt(index)
     if (tierOf(book, edition).tier !== 'needsLook') continue
     const at = calls.length
     let offered: number
@@ -379,9 +387,9 @@ if (writeRows) {
     otherKeys: book.otherKeys,
     addedOn: book.addedOn,
     collections: [],
-    book: editions[index]!.book,
-    coverFrom: editions[index]!.coverFrom ?? null,
-    coverFilled: editions[index]!.filled,
+    book: editionAt(index).book,
+    coverFrom: editionAt(index).coverFrom ?? null,
+    coverFilled: editionAt(index).filled,
   }))
   const outcomes = writtenOutcomes
   const result = await repository.write(pending, { onWritten: (chunk) => void outcomes.push(...chunk) })
@@ -487,8 +495,9 @@ const baseline = process.env.LIBELLUS_IMPORT_BASELINE
   ? (JSON.parse(readFileSync(process.env.LIBELLUS_IMPORT_BASELINE, 'utf8')) as { rows: number; external: { apple: number; openlibrary: number; dnb: number; goodreads: number; total: number } })
   : null
 const rows = books.map((book, index) => {
-  const edition = editions[index]!
-  const first = lookedUp[index]!
+  const edition = editionAt(index)
+  const first = lookedUp[index]
+  if (!first) throw new Error(`import-quality: no looked-up edition for row ${index}`)
   const { tier, shownCover } = tierOf(book, edition)
   const own = callsOf(book)
   const titled = own.some((call) => call.what === 'title')

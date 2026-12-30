@@ -193,10 +193,12 @@ async function go(to: SetupStep) {
   heading.value?.focus()
 }
 const next = () => {
-  if (ready.value && stepAt.value < SETUP_STEPS.length - 1) void go(SETUP_STEPS[stepAt.value + 1]!)
+  const to = SETUP_STEPS[stepAt.value + 1]
+  if (ready.value && to) void go(to)
 }
 const back = () => {
-  if (stepAt.value > 0) void go(SETUP_STEPS[stepAt.value - 1]!)
+  const to = SETUP_STEPS[stepAt.value - 1]
+  if (to) void go(to)
 }
 
 const stepTitle = computed(() => t(`together.setup.steps.${step.value}`))

@@ -7,6 +7,11 @@ import { copyLink, shareLink } from '@/utils/shareLink'
 import { signUpMember } from './support/member'
 import { newClient, runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Share with friends (issue #171), through the repository against the local
  * stack: she turns her page on and gets an address; anyone, signed out, reads
@@ -41,8 +46,8 @@ async function memberWithBooks() {
   const member = await signUpMember()
   const library = createLibrary(member.client)
   const today = isoDay()
-  const finished = (await library.addToLibrary(book('Finished Well'), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'A review of mine' })).data!
-  const wanted = (await library.addToLibrary(book('Wanted Later'))).data!
+  const finished = need((await library.addToLibrary(book('Finished Well'), { status: 'finished', startedOn: today, endedOn: today, rating: 18, review: 'A review of mine' })).data)
+  const wanted = need((await library.addToLibrary(book('Wanted Later'))).data)
   return { member, finished, wanted, pages: createReadingPages(member.client) }
 }
 
@@ -51,25 +56,25 @@ describe('her reading page', () => {
     const { pages } = await memberWithBooks()
     expect((await pages.settings()).data).toEqual({ token: null, sections: { reading: true, year: true, favourites: true, finished: true, shelf: true } })
 
-    const on = (await pages.setOn(true)).data!
+    const on = need((await pages.setOn(true)).data)
     expect(on.token).toMatch(READING_PAGE_TOKEN)
-    expect(readingPagePath(on.token!)).toBe(`/r/${on.token}`)
-    expect((await pages.settings()).data!.token).toBe(on.token)
+    expect(readingPagePath(need(on.token))).toBe(`/r/${on.token}`)
+    expect(need((await pages.settings()).data).token).toBe(on.token)
   })
 
   it('shows anyone, signed out, the sections she left on and nothing else', async () => {
     const { pages, finished } = await memberWithBooks()
-    const { token } = (await pages.setOn(true)).data!
+    const { token } = need((await pages.setOn(true)).data)
     const visitor = createReadingPages(newClient())
 
-    const page = (await visitor.publicPage(token!)).data!
+    const page = need((await visitor.publicPage(need(token))).data)
     expect(page.finished?.[0]).toMatchObject({ book: { title: finished.book.title, coverColors: { dominant: '#112233', secondary: '#445566' } }, rating: 18, review: null })
     expect(page.favourites?.map((f) => f.book.title)).toEqual([finished.book.title])
     expect(page.year?.books).toBe(1)
     expect(page.shelf).toEqual({ kind: 'covers', books: [expect.objectContaining({ title: finished.book.title })] })
 
     await pages.setSections({ finished: false, shelf: false })
-    const fewer = (await visitor.publicPage(token!)).data!
+    const fewer = need((await visitor.publicPage(need(token))).data)
     expect(fewer.finished).toBeUndefined()
     expect(fewer.shelf).toBeUndefined()
     expect(fewer.sections).toMatchObject({ finished: false, shelf: false, favourites: true })
@@ -77,8 +82,8 @@ describe('her reading page', () => {
 
   it('is gone at its old address after a new link, and entirely once off', async () => {
     const { pages } = await memberWithBooks()
-    const first = (await pages.setOn(true)).data!.token!
-    const second = (await pages.renewLink()).data!.token!
+    const first = need(need((await pages.setOn(true)).data).token)
+    const second = need(need((await pages.renewLink()).data).token)
     const visitor = createReadingPages(newClient())
 
     expect(second).not.toBe(first)
@@ -97,22 +102,22 @@ describe('a Book card', () => {
     const visitor = createReadingPages(newClient())
     expect((await pages.shareBook(wanted.book.id, false)).error).toBe('reading_page_off')
 
-    const { token } = (await pages.setOn(true)).data!
-    expect((await visitor.publicCard(token!, wanted.book.id)).data).toBeNull()
+    const { token } = need((await pages.setOn(true)).data)
+    expect((await visitor.publicCard(need(token), wanted.book.id)).data).toBeNull()
 
     expect((await pages.shareBook(wanted.book.id, false)).data).toEqual({ bookId: wanted.book.id, review: false })
-    expect((await visitor.publicCard(token!, wanted.book.id)).data).toMatchObject({ status: 'want_to_read', book: { title: wanted.book.title } })
-    expect(bookCardPath(token!, wanted.book.id)).toBe(`/r/${token}/book/${wanted.book.id}`)
+    expect((await visitor.publicCard(need(token), wanted.book.id)).data).toMatchObject({ status: 'want_to_read', book: { title: wanted.book.title } })
+    expect(bookCardPath(need(token), wanted.book.id)).toBe(`/r/${token}/book/${wanted.book.id}`)
 
-    expect((await visitor.publicCard(token!, finished.book.id)).data).toMatchObject({ rating: 18, review: null })
+    expect((await visitor.publicCard(need(token), finished.book.id)).data).toMatchObject({ rating: 18, review: null })
     await pages.shareBook(finished.book.id, true)
     expect((await pages.sharedBook(finished.book.id)).data).toEqual({ bookId: finished.book.id, review: true })
-    expect((await visitor.publicCard(token!, finished.book.id)).data!.review).toBe('A review of mine')
-    expect((await visitor.publicPage(token!)).data!.finished![0]!.review).toBe('A review of mine')
+    expect(need((await visitor.publicCard(need(token), finished.book.id)).data).review).toBe('A review of mine')
+    expect(need(need(need((await visitor.publicPage(need(token))).data).finished)[0]).review).toBe('A review of mine')
 
     await pages.unshareBook(wanted.book.id)
     expect((await pages.sharedBook(wanted.book.id)).data).toBeNull()
-    expect((await visitor.publicCard(token!, wanted.book.id)).data).toBeNull()
+    expect((await visitor.publicCard(need(token), wanted.book.id)).data).toBeNull()
   })
 
   it('is nothing for an address of the wrong shape, without asking', async () => {

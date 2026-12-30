@@ -68,7 +68,10 @@ async function join() {
   outcome.value = 'copy'
 }
 
-const goRoom = () => navigateTo(roomPath(target.value!.id), { replace: true })
+const goRoom = () => {
+  const room = target.value
+  if (room) return navigateTo(roomPath(room.id), { replace: true })
+}
 const goHome = () => navigateTo('/', { replace: true })
 
 const heading = useTemplateRef<HTMLElement>('heading')
@@ -80,7 +83,7 @@ watch(outcome, async () => {
 
 const host = computed(() => target.value?.host?.name?.trim() || t('member.someone'))
 const names = computed(() => (target.value?.members ?? []).map((m) => m.name?.trim() || t('member.someone')))
-const faces = computed(() => (target.value?.members ?? []).map((m, i) => ({ initials: initialsOf('', m.name), photo: null, label: names.value[i]! })))
+const faces = computed(() => (target.value?.members ?? []).map((m, i) => ({ initials: initialsOf('', m.name), photo: null, label: names.value[i] ?? '' })))
 
 onMounted(open)
 </script>

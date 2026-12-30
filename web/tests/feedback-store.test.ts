@@ -3,6 +3,11 @@ import { computed, reactive, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildContext, type Feedback, type FeedbackItem } from '@/data/feedback'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Contact sheet's logic (stores/feedback.ts) with the repository stood in: the draft is kept when a
  * send fails and when the sheet closes, a message that went through starts the next one empty, a send
@@ -167,7 +172,7 @@ describe('the owner’s inbox', () => {
     await s.load()
     await s.loadMore()
     expect(befores).toEqual([null, 'c29'])
-    expect(s.items!.map((i) => i.id).filter((id) => id === '29')).toHaveLength(1)
+    expect(need(s.items).map((i) => i.id).filter((id) => id === '29')).toHaveLength(1)
     expect(s.items).toHaveLength(31)
   })
 
@@ -190,12 +195,12 @@ describe('the owner’s inbox', () => {
     await s.load()
     expect(await s.markHandled('1', true)).toBe(false)
     expect(s.writeError).toBe('offline')
-    expect(s.items![0]!.handledAt).toBeNull()
+    expect(need(need(s.items)[0]).handledAt).toBeNull()
 
     answer = 'ok'
     expect(await s.markHandled('1', true)).toBe(true)
     expect(s.writeError).toBeNull()
-    expect(s.items![0]!.handledAt).toBeInstanceOf(Date)
+    expect(need(need(s.items)[0]).handledAt).toBeInstanceOf(Date)
     expect(s.openCount).toBe(0)
     expect(await s.markHandled('1', false)).toBe(true)
     expect(s.openCount).toBe(1)

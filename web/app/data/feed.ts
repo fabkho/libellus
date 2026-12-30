@@ -105,7 +105,8 @@ export function feedDays(entries: readonly FeedEntry[], dayOf: (at: string) => s
       const placed = new Set<string>()
       for (const entry of list) {
         const key = `${entry.member.id}\u0000${entry.kind}`
-        const group = groups.get(key)!
+        const group = groups.get(key)
+        if (!group) continue
         if (group.length < BATCH_FROM) {
           rows.push({ type: 'entry', entry })
         } else if (!placed.has(key)) {

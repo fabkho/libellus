@@ -25,8 +25,8 @@ export function isoDay(date: Date = new Date()): string {
 
 /** `YYYY-MM-DD` → that day at local midnight (never shifted by the time zone, as `new Date(day)` would be). */
 export function parseDay(day: string): Date {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(year!, month! - 1, date!)
+  const [year = NaN, month = NaN, date = NaN] = day.split('-').map(Number)
+  return new Date(year, month - 1, date)
 }
 
 /** The day `count` days after (or before) a day. */
@@ -38,8 +38,8 @@ export function addDays(day: string, count: number): string {
 
 /** Whole calendar days from one day to a later one (0 for the same day), daylight saving or not. */
 export function daysBetween(from: string, to: string): number {
-  const [a, b] = [parseDay(from), parseDay(to)].map((d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-  return Math.round((b! - a!) / 86_400_000)
+  const [a = NaN, b = NaN] = [parseDay(from), parseDay(to)].map((d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  return Math.round((b - a) / 86_400_000)
 }
 
 /**

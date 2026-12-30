@@ -4,6 +4,11 @@ import { BOOK_COLUMNS, createLibrary, LIST_BOOK_COLUMNS } from '@/data/library'
 import { signUpMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * The Library actions through the repository, against the local stack, as
  * real signed-in members (SPEC.md, Testing). Test Books carry the run tag and
@@ -58,7 +63,7 @@ describe('addToLibrary', () => {
     })
 
     const wantToRead = await library.entries('want_to_read')
-    expect(wantToRead.data?.map((e) => e.id)).toContain(entry!.id)
+    expect(wantToRead.data?.map((e) => e.id)).toContain(need(entry).id)
   })
 
   it('fails clearly when the member already has the Book', async () => {
@@ -84,9 +89,9 @@ describe('addToLibrary', () => {
       coverUrl: null,
     })
 
-    expect(maxs!.book.id).toBe(idas!.book.id)
-    expect(maxs!.book.title).toBe(first.title)
-    expect(maxs!.book.coverUrl).toBe(first.coverUrl)
+    expect(need(maxs).book.id).toBe(need(idas).book.id)
+    expect(need(maxs).book.title).toBe(first.title)
+    expect(need(maxs).book.coverUrl).toBe(first.coverUrl)
   })
 
   it('matches a Book by ISBN-13 across source ids', async () => {
@@ -97,7 +102,7 @@ describe('addToLibrary', () => {
 
     const { data: maxs } = await createLibrary(max.client).addToLibrary(book({ isbn13, appleId: uniqueAppleId() }))
 
-    expect(maxs!.book.id).toBe(idas!.book.id)
+    expect(need(maxs).book.id).toBe(need(idas).book.id)
   })
 
   it('refuses a Book it could never find again', async () => {
@@ -117,9 +122,9 @@ describe('the Want to read list', () => {
     const newer = await idas.addToLibrary(book({ title: runTitle('Newer') }))
     const maxs = await createLibrary(max.client).addToLibrary(book({ title: runTitle('Max only') }))
 
-    const list = (await idas.entries('want_to_read')).data!.map((entry) => entry.id)
-    expect(list.indexOf(newer.data!.id)).toBeLessThan(list.indexOf(older.data!.id))
-    expect(list).not.toContain(maxs.data!.id)
+    const list = need((await idas.entries('want_to_read')).data).map((entry) => entry.id)
+    expect(list.indexOf(need(newer.data).id)).toBeLessThan(list.indexOf(need(older.data).id))
+    expect(list).not.toContain(need(maxs.data).id)
     expect((await idas.entries('reading')).data).toEqual([])
   })
 })
@@ -133,12 +138,12 @@ describe('reading the Catalogue', () => {
     const { data: entry } = await createLibrary(ida.client).addToLibrary(piranesi)
 
     const maxs = createLibrary(max.client)
-    expect((await maxs.catalogueBook({ appleId: piranesi.appleId! })).data?.id).toBe(entry!.book.id)
-    expect((await maxs.catalogueBook({ isbn13 })).data?.id).toBe(entry!.book.id)
-    expect((await maxs.book(entry!.book.id)).data?.title).toBe(piranesi.title)
+    expect((await maxs.catalogueBook({ appleId: need(piranesi.appleId) })).data?.id).toBe(need(entry).book.id)
+    expect((await maxs.catalogueBook({ isbn13 })).data?.id).toBe(need(entry).book.id)
+    expect((await maxs.book(need(entry).book.id)).data?.title).toBe(piranesi.title)
     // The Book is shared; Ida's entry for it is not.
-    expect((await maxs.entryForBook(entry!.book.id)).data).toBeNull()
-    expect((await createLibrary(ida.client).entryForBook(entry!.book.id)).data?.id).toBe(entry!.id)
+    expect((await maxs.entryForBook(need(entry).book.id)).data).toBeNull()
+    expect((await createLibrary(ida.client).entryForBook(need(entry).book.id)).data?.id).toBe(need(entry).id)
   })
 
   it('tells search which results are already in the Library', async () => {
@@ -148,8 +153,8 @@ describe('reading the Catalogue', () => {
     const elsewhere = uniqueAppleId()
     await library.addToLibrary(inLibrary)
 
-    const statuses = (await library.statusesByAppleId([inLibrary.appleId!, elsewhere])).data!
-    expect(statuses.get(inLibrary.appleId!)?.status).toBe('want_to_read')
+    const statuses = need((await library.statusesByAppleId([need(inLibrary.appleId), elsewhere])).data)
+    expect(statuses.get(need(inLibrary.appleId))?.status).toBe('want_to_read')
     expect(statuses.has(elsewhere)).toBe(false)
   })
 
@@ -159,9 +164,9 @@ describe('reading the Catalogue', () => {
     const catalogued = book()
     await createLibrary(ida.client).addToLibrary(catalogued)
 
-    const covers = (await createLibrary(max.client).catalogueByAppleId([catalogued.appleId!, uniqueAppleId()])).data!
+    const covers = need((await createLibrary(max.client).catalogueByAppleId([need(catalogued.appleId), uniqueAppleId()])).data)
     expect([...covers.keys()]).toEqual([catalogued.appleId])
-    expect(covers.get(catalogued.appleId!)).toMatchObject({
+    expect(covers.get(need(catalogued.appleId))).toMatchObject({
       coverThumbhash: catalogued.coverThumbhash,
       coverColors: catalogued.coverColors,
     })
@@ -184,19 +189,19 @@ describe('the lists carry no description (perf F4)', () => {
     const ida = await signUpMember()
     const library = createLibrary(ida.client)
     const piranesi = book()
-    const added = (await library.addToLibrary(piranesi)).data!
+    const added = need((await library.addToLibrary(piranesi)).data)
     // A client never stores a description for a Catalogue Book (the check writes it, from the source): the blurb
     // is a source's, here set as the check sets it.
     await sql('update public.books set description = $2 where id = $1', [added.book.id, piranesi.description])
 
     expect(added.book.description).toBeNull()
-    expect((await library.entries('want_to_read')).data![0]!.book.description).toBeNull()
-    expect((await library.entryForBook(added.book.id)).data!.book.description).toBeNull()
+    expect(need(need((await library.entries('want_to_read')).data)[0]).book.description).toBeNull()
+    expect(need((await library.entryForBook(added.book.id)).data).book.description).toBeNull()
     // The same Book, from the lists, still says everything else a list shows.
-    expect((await library.entries('want_to_read')).data![0]!.book).toMatchObject({ title: piranesi.title, pageCount: 272, coverColors: piranesi.coverColors })
+    expect(need(need((await library.entries('want_to_read')).data)[0]).book).toMatchObject({ title: piranesi.title, pageCount: 272, coverColors: piranesi.coverColors })
 
-    expect((await library.book(added.book.id)).data!.description).toBe(piranesi.description)
-    const asked = (await library.descriptions([added.book.id, crypto.randomUUID()])).data!
+    expect(need((await library.book(added.book.id)).data).description).toBe(piranesi.description)
+    const asked = need((await library.descriptions([added.book.id, crypto.randomUUID()])).data)
     expect(asked.get(added.book.id)).toBe(piranesi.description)
     expect(asked.size).toBe(1)
   })
@@ -204,11 +209,11 @@ describe('the lists carry no description (perf F4)', () => {
   it('descriptions asks in pieces, null where a Book has none', async () => {
     const ida = await signUpMember()
     const library = createLibrary(ida.client)
-    const bare = (await library.addToLibrary(book({ description: null }))).data!
-    const told = (await library.addToLibrary(book())).data!
+    const bare = need((await library.addToLibrary(book({ description: null }))).data)
+    const told = need((await library.addToLibrary(book())).data)
     await sql('update public.books set description = $2 where id = $1', [told.book.id, book().description])
     const ids = [bare.book.id, told.book.id, ...Array.from({ length: 90 }, () => crypto.randomUUID())]
-    const asked = (await library.descriptions(ids)).data!
+    const asked = need((await library.descriptions(ids)).data)
     expect(asked.get(bare.book.id)).toBeNull()
     expect(asked.get(told.book.id)).toBe(book().description)
     expect(await library.descriptions([])).toEqual({ data: new Map(), error: null })

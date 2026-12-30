@@ -15,6 +15,11 @@ import {
 import { signUpMember } from './support/member'
 import { sql } from './support/stack'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * "Notify me when it's done" (data/pushSubscription.ts): where Web Push is offered (the iPhone outside the Home Screen is told how, the
  * browsers without it are not asked), the permission question that only her tap opens, what is saved on the server for her browser
@@ -81,7 +86,7 @@ describe('where it is offered', () => {
   it('the server key must be a VAPID public key (65 bytes, uncompressed) or the button does nothing', () => {
     const key = applicationServerKey(SERVER_KEY)
     expect(key).toHaveLength(65)
-    expect(key![0]).toBe(4)
+    expect(need(key)[0]).toBe(4)
     expect(applicationServerKey('')).toBeNull()
     expect(applicationServerKey('short')).toBeNull()
     expect(applicationServerKey('A'.repeat(87))).toBeNull()
@@ -118,9 +123,9 @@ describe('her tap', () => {
     expect(await enablePush(ada.client, phone.port, { publicKey: SERVER_KEY, locale: 'de' })).toBe('on')
     expect(phone.log.asked).toBe(1)
     expect(phone.log.subscribed).toHaveLength(1)
-    expect(Array.from(phone.log.subscribed[0]!)).toEqual(Array.from(applicationServerKey(SERVER_KEY)!))
+    expect(Array.from(need(phone.log.subscribed[0]))).toEqual(Array.from(need(applicationServerKey(SERVER_KEY))))
     const saved = await ada.client.from('push_subscriptions').select('endpoint, p256dh, auth, locale, member_id')
-    expect(saved.data).toEqual([{ endpoint: phone.state.held!.endpoint, p256dh: 'B'.repeat(87), auth: 'a'.repeat(22), locale: 'de', member_id: ada.id }])
+    expect(saved.data).toEqual([{ endpoint: need(phone.state.held).endpoint, p256dh: 'B'.repeat(87), auth: 'a'.repeat(22), locale: 'de', member_id: ada.id }])
   })
 
   it('a browser that already holds a subscription keeps it (the same address), and it becomes hers', async () => {
@@ -162,7 +167,7 @@ describe('her tap', () => {
     const ada = await signUpMember()
     const phone = browser('granted')
     await enablePush(ada.client, phone.port, { publicKey: SERVER_KEY, locale: 'en' })
-    const endpoint = phone.state.held!.endpoint
+    const endpoint = need(phone.state.held).endpoint
     await disablePush(ada.client, phone.port)
     expect(phone.log.unsubscribed).toBe(1)
     expect((await ada.client.from('push_subscriptions').select('endpoint')).data).toEqual([])

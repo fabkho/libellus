@@ -123,7 +123,7 @@ const screen = useThreadScreen(
   }),
   {
     emojis: NOTE_EMOJI,
-    likeEmoji: NOTE_EMOJI[0]!,
+    likeEmoji: NOTE_EMOJI[0] ?? '',
     canLike: () => true,
     canWrite: () => true,
     quoteWords: () => quoteWords.value,
@@ -142,7 +142,11 @@ const screen = useThreadScreen(
 const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, quoteFor, replyChip, retry, discard, react, answer, actionsOf, action, deleteOpen, deleteBusy, deleteError, deleteText, confirmDelete, reportId, reportOpen, onPress: voicePress, status, error, showOpen, showAnyway, back, refresh } = screen
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
-const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!
+const noteOf = (item: { key: string }): NoteItem => {
+  const found = byKey.value.get(item.key)
+  if (!found) throw new Error(`no note ${item.key}`)
+  return found
+}
 
 /** The Spoiler chip's per-draft flag (the rail's toggle): sent with the next note and off again after; the page is one per thread, so a thread change resets it too. */
 const spoiler = ref(false)
@@ -169,7 +173,10 @@ async function photoPicked(event: Event) {
   const file = input.files?.[0] ?? null
   input.value = ''
   if (!file) return
-  const sent = await store.sendPhoto(room.value!.id, chapter.value!.id, file, level.value, {
+  const roomId = room.value?.id
+  const chapterId = chapter.value?.id
+  if (!roomId || !chapterId) return
+  const sent = await store.sendPhoto(roomId, chapterId, file, level.value, {
     replyTo: replyTo.value?.id ?? null,
     quote: quoteOfNote(replyTo.value),
     spoiler: spoiler.value,
@@ -190,7 +197,10 @@ const gifFeeds = computed(() => ({ trending: t('notes.gif.trending'), booktok: t
 async function pickGif(gif: GifItem) {
   if (!gifOpen.value) return
   gifOpen.value = false
-  const sent = await store.sendGif(room.value!.id, chapter.value!.id, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
+  const roomId = room.value?.id
+  const chapterId = chapter.value?.id
+  if (!roomId || !chapterId) return
+  const sent = await store.sendGif(roomId, chapterId, { url: gif.url, width: gif.sentWidth, height: gif.sentHeight }, level.value, {
     replyTo: replyTo.value?.id ?? null,
     quote: quoteOfNote(replyTo.value),
     spoiler: spoiler.value,

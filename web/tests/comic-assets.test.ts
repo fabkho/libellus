@@ -39,6 +39,10 @@ import {
 } from '@/utils/comicChunks'
 import { cachedComicReadiness, comicLoaderFailureState } from '@/data/reader/offlineReadiness'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
 
 const enc = (text: string) => new TextEncoder().encode(text)
 const bytes = (value: Uint8Array | number[]) => new Uint8Array(value)
@@ -246,7 +250,7 @@ describe('comic manifest parsing and cache routes', () => {
       comicGroupCacheName('pdf', manifest.groups.pdf.revision),
     ])
     expect(routes.every((route) => route.handler === 'CacheFirst' && route.options.comic === true)).toBe(true)
-    const pdf = routes.find((route) => route.options.cacheName === manifest.groups.pdf.cacheName)!
+    const pdf = need(routes.find((route) => route.options.cacheName === manifest.groups.pdf.cacheName))
     expect(pdf.options.expiration).toEqual({ maxEntries: manifest.groups.pdf.files.length, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true })
     expect(pdf.urlPattern({ url: new URL('https://app.test/pdfjs/wasm/jbig2.wasm') })).toBe(true)
     expect(pdf.urlPattern({ url: new URL('https://app.test/_nuxt/comic-pdf.Cd34_5-f.js') })).toBe(true)
@@ -311,8 +315,8 @@ describe('comic build closure', () => {
     }
     const { manifest, replacedCodeChunks } = collectComicManifest({ bundle, helpers: helpers(), buildId: 'build-1' })
     expect(replacedCodeChunks).toBe(2)
-    expect(bundle['_nuxt/comic-pdf.Cd34_5-f.js']!.code).not.toContain(COMIC_MANIFEST_MARKER)
-    expect(bundle['_nuxt/comic-pdf.Cd34_5-f.js']!.code).toContain('\\"version\\":1')
+    expect(need(bundle['_nuxt/comic-pdf.Cd34_5-f.js']).code).not.toContain(COMIC_MANIFEST_MARKER)
+    expect(need(bundle['_nuxt/comic-pdf.Cd34_5-f.js']).code).toContain('\\"version\\":1')
     expect(manifest.groups.pdf.files).toEqual(expect.arrayContaining([
       '/_nuxt/comic-pdf.Cd34_5-f.js',
       '/_nuxt/comic-pdf.Dep12_3-d.js',
@@ -387,7 +391,7 @@ describe('PDF.js licence notices (B4)', () => {
     for (const path of LICENCE_PATHS) {
       const source = helpers.sources.get(path)
       expect(source, path).toBeDefined()
-      expect(source!.equals(readFileSync(join(root, PACKAGE_PATHS[path]!))), `${path} matches package bytes`).toBe(true)
+      expect(need(source).equals(readFileSync(join(root, need(PACKAGE_PATHS[path])))), `${path} matches package bytes`).toBe(true)
       expect(helpers.files.some((file) => file.path === path), `${path} is not a runtime manifest file`).toBe(false)
     }
     expect([...helpers.sources.keys()].some((path) => /QUICKJS/i.test(path))).toBe(false)
@@ -407,7 +411,7 @@ describe('PDF.js licence notices (B4)', () => {
       for (const path of helpers.notices) {
         const dest = join(publicDir, path.slice(1))
         await mkdir(dirname(dest), { recursive: true })
-        await writeFile(dest, helpers.sources.get(path)!)
+        await writeFile(dest, need(helpers.sources.get(path)))
       }
       await writeFile(join(publicDir, 'sw.js'), `const caches = ['${manifest.groups.pdf.cacheName}']; const precache = [{ url: "index.html", revision: null }]`)
       await writeFile(join(publicDir, 'index.html'), '<!doctype html><html><body></body></html>')

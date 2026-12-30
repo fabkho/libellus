@@ -8,6 +8,11 @@ import { expect, test } from '@playwright/test'
 import { readPrecacheManifest, precacheFile } from '../perf/precache'
 import { isComicAssetName } from '../comic.assets'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Manga V1 release-gate build audit, against the real generated static output
  * (`.output-e2e/public`, made by `pnpm e2e:build`). Runs in `e2e-assets`, after the
@@ -30,7 +35,7 @@ type ComicManifest = { version: number; buildId: string; pdfHelperRevision: stri
 function readSwManifest(sw: string): ComicManifest {
   const match = /`(\{"version":1,"buildId":.*?\})`/.exec(sw)
   if (!match) throw new Error('No comic asset manifest found in sw.js')
-  return JSON.parse(match[1]!) as ComicManifest
+  return JSON.parse(need(match[1])) as ComicManifest
 }
 
 function fileList(dir: string): string[] {
@@ -53,8 +58,8 @@ function sha256(bytes: Buffer): string {
 async function staticImports(code: string): Promise<string[]> {
   const found: string[] = []
   for (const match of code.matchAll(/(?:from\s*|import\s*)["']([^"']+\.js)["']/g)) {
-    if (!match[1]!.startsWith('.')) continue
-    found.push(match[1]!)
+    if (!need(match[1]).startsWith('.')) continue
+    found.push(need(match[1]))
   }
   return found
 }
@@ -64,7 +69,7 @@ async function closure(rootPath: string, roots: string[]): Promise<string[]> {
   const seen = new Set<string>()
   const queue = roots.map((path) => posix.normalize(path.startsWith('/') ? path : `/${path}`))
   while (queue.length) {
-    const path = queue.shift()!
+    const path = need(queue.shift())
     if (seen.has(path)) continue
     seen.add(path)
     const file = join(rootPath, path.replace(/^\//, ''))
@@ -98,7 +103,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   expect(html).not.toMatch(/\/_nuxt\/comic|\/pdfjs\//)
 
   // Entry JS closure: scripts and modulepreload chunks referenced by index.html, followed statically.
-  const entryRoots = [...html.matchAll(/(?:src|href)="(\/_nuxt\/[^"]+\.js)"/g)].map((m) => new URL(m[1]!, 'http://build.invalid').pathname)
+  const entryRoots = [...html.matchAll(/(?:src|href)="(\/_nuxt\/[^"]+\.js)"/g)].map((m) => new URL(need(m[1]), 'http://build.invalid').pathname)
   expect(entryRoots.length).toBeGreaterThan(0)
   const entryClosure = await closure(root, entryRoots)
   const entryBodies = new Map(await Promise.all(entryClosure.map(async (path) => [path, await readFile(join(root, path.slice(1)), 'utf8')] as const)))
@@ -132,10 +137,10 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
   expect(comic.buildId).toBeTruthy()
   expect(Object.keys(comic.groups).sort()).toEqual(['pdf', 'shared'])
   for (const group of ['shared', 'pdf']) {
-    expect(comic.groups[group]!.files.length, `${group} group is empty`).toBeGreaterThan(0)
-    expect(comic.groups[group]!.bytes).toBeLessThanOrEqual(32 * 1024 * 1024)
-    expect(sw).toContain(comic.groups[group]!.cacheName)
-    for (const path of comic.groups[group]!.files) expect(listed, `manifest file missing ${path}`).toContain(path)
+    expect(need(comic.groups[group]).files.length, `${group} group is empty`).toBeGreaterThan(0)
+    expect(need(comic.groups[group]).bytes).toBeLessThanOrEqual(32 * 1024 * 1024)
+    expect(sw).toContain(need(comic.groups[group]).cacheName)
+    for (const path of need(comic.groups[group]).files) expect(listed, `manifest file missing ${path}`).toContain(path)
   }
   const manifestFiles = new Set(comic.files.map((file) => file.path))
   expect(listed.filter((path) => /\/comic-(?:cbz|images)(?:[.-]|$)/.test(path))).toEqual([])
@@ -200,7 +205,7 @@ test('the emitted static build keeps comic code, workers and PDF.js helpers out 
     await new Promise<void>((ready, reject) => {
       server.once('error', reject)
       server.once('exit', (code) => reject(new Error(`Static fixture exited (${code})`)))
-      server.stdout!.once('data', () => ready())
+      need(server.stdout).once('data', () => ready())
     })
     const requests: string[] = []
     page.on('request', (request) => {

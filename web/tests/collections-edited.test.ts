@@ -6,6 +6,11 @@ import type { CollectionSummary } from '@/data/collections'
 import type { LibraryEntry } from '@/data/library'
 import { heldOrder } from '@/utils/editedOrder'
 
+function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
+  if (value == null) throw new Error(`${label} is missing`)
+  return value as NonNullable<T>
+}
+
 /**
  * Collections are listed by last edited (docs/parity.md, Collections): the store stamps a Collection it
  * changes and moves it to the top at once, with or without a connection (the change waits in the outbox, the
@@ -69,7 +74,7 @@ const repository = {
   get: async (id: string) => ({ data: null, error: null, id }),
   memberships: async () => ({ data: [] as string[], error: null }),
   create: async (name: string) => ({ data: summary('new', name, new Date().toISOString(), 0), error: null }),
-  rename: async (id: string, name: string) => ({ data: { ...server.find((c) => c.id === id)!, name }, error: null }),
+  rename: async (id: string, name: string) => ({ data: { ...need(server.find((c) => c.id === id)), name }, error: null }),
   delete: async () => ({ data: true, error: null }),
   addEntry: async (_id: string, b: Book) => ({ data: entry(`e-${b.id}`), error: null }),
   removeEntry: async () => ({ data: true, error: null }),
@@ -126,7 +131,7 @@ describe('the list the store keeps', () => {
     const collections = await store()
     expect(await collections.rename('classics', 'Old books')).toBeNull()
     expect(names(collections.list)).toEqual(['Old books', 'Sci-fi', 'Gifts'])
-    expect(collections.list[0]!.updatedAt).toBe(new Date(T0).toISOString())
+    expect(need(collections.list[0]).updatedAt).toBe(new Date(T0).toISOString())
   })
 
   it('moves a Collection to the top when a Book is put on it, even offline with writes waiting', async () => {
@@ -148,7 +153,7 @@ describe('the list the store keeps', () => {
     outbox = 1
     expect(await collections.removeEntry('classics', 'e1')).toBeNull()
     expect(names(collections.list)).toEqual(['Classics', 'Sci-fi', 'Gifts'])
-    expect(collections.list[0]!.count).toBe(0)
+    expect(need(collections.list[0]).count).toBe(0)
 
     vi.setSystemTime(T0 + 60_000)
     await collections.rename('gifts', 'Presents')

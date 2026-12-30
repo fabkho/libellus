@@ -19,7 +19,8 @@ export function qrCode(text: string): QrCode {
   const { data, size, version } = encode(text, { ecc: 'M', border: 0 })
   let path = ''
   for (let y = 0; y < size; y++) {
-    const row = data[y]!
+    const row = data[y]
+    if (!row) continue
     for (let x = 0; x < size; x++) {
       if (!row[x]) continue
       let run = 1

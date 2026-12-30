@@ -127,7 +127,8 @@ export const useSocialStore = defineStore('social', () => {
       const ended = { following: read.following.length < PEOPLE_PAGE, followers: read.followers.length < PEOPLE_PAGE }
       for (const list of ['following', 'followers'] as const) {
         while (!ended[list] && read[list].length < had[list]) {
-          const last = read[list].at(-1)!
+          const last = read[list].at(-1)
+          if (!last) break
           const more = await (list === 'following' ? r.peoplePage('following', last) : r.peoplePage('followers', last))
           if (member !== session.member?.id) return
           // A page that fails leaves the list as far as it got; the end mark asks again.
