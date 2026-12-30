@@ -51,15 +51,9 @@ export function compactAtGeometry(input: CompactGeometry): boolean {
 }
 
 /**
- * The cover-derived atmosphere tones, or null when there is nothing to light
- * (missing/loading/error). Cover `#rrggbb` colours pass through two bounded
- * derivations: saturation capped, then lightness searched into an ink-safe
- * luminance band. The dark room uses ~0.028 (72 % jacket / 56 % glow under
- * light ink); the light/sepia rooms use the quiet ~0.70 variants (26 % tint
- * under dark ink) so ink, ink-muted and ink-faint stay >= 4.5 on every cover,
- * pale or saturated, instead of following the raw cover into the sheet.
- * Placeholder cloth tokens stay CSS tokens; their quiet variant is a
- * mostly-surface color-mix so it also keeps the light ink contrast.
+ * Cover-derived atmosphere tones, or null when there is nothing to light. Colours pass
+ * saturation/lightness into an ink-safe luminance band (~0.028 dark, quiet ~0.70 for
+ * light ink >= 4.5); placeholder cloth tokens stay CSS tokens via mostly-surface color-mix.
  */
 const SHEET_TONE_MAX_SATURATION = 0.6
 const SHEET_TONE_MAX_LIGHTNESS = 0.34

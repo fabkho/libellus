@@ -1109,7 +1109,7 @@ describe('Navigation abort and ordered flight layer rank', () => {
       h.flushTimers()
       if (leavePromise) await leavePromise
       expect(h.cloneLayers(), stage).toHaveLength(0)
-      expect(h.states.at(-1)!.volume, stage).toBeNull()
+      expect(must(h.states.at(-1)).volume, stage).toBeNull()
       expect(h.calls.filter((call) => call === 'release'), stage).toHaveLength(stage === 'open' ? 1 : 2)
       expect(h.listeners.size, stage).toBe(0)
       expect(h.win.count('resize'), stage).toBe(0)
@@ -1125,7 +1125,7 @@ describe('Navigation abort and ordered flight layer rank', () => {
         expect(h.cloneLayers()).toHaveLength(0)
         expect(h.calls.filter((call) => call === 'release')).toHaveLength(1)
       } else {
-        expect(leave!.doneCalls).toBe(1)
+        expect(must(leave).doneCalls).toBe(1)
       }
       expect(h.animations.some((anim) => anim.element === h.panel && anim.options.duration === SHELF_FADE_MS), stage).toBe(true)
       expect(h.movers.size, stage).toBe(0)

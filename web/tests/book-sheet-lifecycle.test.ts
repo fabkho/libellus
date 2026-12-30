@@ -9,13 +9,12 @@ import { createScannerLookup } from '../app/utils/scannerLookup'
 import { openManualBook } from '../app/utils/manualSubmit'
 import type { ShelfRowBookHandle } from '../app/utils/shelfRowBridge'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
- * Sol review lifecycle fixes: a cold lazy Book open belongs to the route/layer it
- * started on (Search closing via Back/Escape, tab/route switch), the scanner's ISBN
- * lookup aborts and its post-nextTick handoff is stale-guarded on every close/unmount
- * path, the exposed request keeps the R2 shelf handle/tuple identity (shallow
- * readonly), focus returns without scrolling a nonzero list, and Manual submit
- * consumes the form before opening the created Book.
+ * Lifecycle fixes: cold lazy Book open belongs to the route/layer it started on,
+ * scanner lookup aborts and stale-guards its post-nextTick handoff, the request keeps
+ * the shelf handle/tuple identity (shallow readonly), and focus restoration skips scroll.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')
@@ -187,13 +186,16 @@ describe('N1 shallow readonly request contract', () => {
     const trigger = document.createElement('a')
     const { controller } = setup()
     expect(await controller.openBook(`/book/${BOOK_A}`, { origin: 'standard', trigger, shelf: handle })).toBe('opened')
-    expect(controller.request.value!.shelf).toBe(handle)
-    expect(controller.request.value!.trigger).toBe(trigger)
-    expect(controller.request.value!.shelf!.measure).toBe(measure)
-    expect(controller.request.value!.shelf!.initial!.camera.position).toBe(cameraPosition)
-    expect(controller.request.value!.shelf!.initial!.corners.front).toBe(corners)
+    const request = must(controller.request.value)
+    const shelf = must(request.shelf)
+    const initial = must(shelf.initial)
+    expect(request.shelf).toBe(handle)
+    expect(request.trigger).toBe(trigger)
+    expect(shelf.measure).toBe(measure)
+    expect(initial.camera.position).toBe(cameraPosition)
+    expect(initial.corners.front).toBe(corners)
     expect(isReadonly(handle)).toBe(false)
-    expect(isReadonly(controller.request.value!.shelf)).toBe(false)
+    expect(isReadonly(request.shelf)).toBe(false)
     expect(isReadonly(controller.request)).toBe(true)
   })
 })
@@ -251,7 +253,7 @@ describe('N2 scanner lookup cancellation', () => {
   })
 
   it('guards the post-nextTick hit handoff when Search/tab closes after the scanner closed', async () => {
-    const afterClose = deferred<void>()
+    const afterClose = deferred<undefined>()
     let afterCloseStarted = false
     let active = true
     const deliver = vi.fn()
@@ -271,13 +273,13 @@ describe('N2 scanner lookup cancellation', () => {
     await vi.waitFor(() => expect(afterCloseStarted).toBe(true))
     expect(deliver).not.toHaveBeenCalled()
     active = false // Search closed via Back/Escape while the close rendered.
-    afterClose.resolve()
+    afterClose.resolve(undefined)
     expect(await run).toBe('stale')
     expect(deliver).not.toHaveBeenCalled()
   })
 
   it('guards a late miss against overwriting a later query and invalidates on route/tab change', async () => {
-    const afterClose = deferred<void>()
+    const afterClose = deferred<undefined>()
     let afterCloseStarted = false
     const query = ref('later query')
     const lookups = createScannerLookup()
@@ -298,7 +300,7 @@ describe('N2 scanner lookup cancellation', () => {
     await vi.waitFor(() => expect(afterCloseStarted).toBe(true))
     // A route/tab change cancels the pending handoff before it reaches the app.
     lookups.cancel()
-    afterClose.resolve()
+    afterClose.resolve(undefined)
     expect(await run).toBe('stale')
     expect(query.value).toBe('later query')
   })
@@ -363,8 +365,8 @@ describe('N2 scanner lookup cancellation', () => {
 describe('scroll and focus restoration', () => {
   it('returns focus to the row then the heading without touching a nonzero scroll position', () => {
     document.body.innerHTML = '<main><h1 data-testid="library.title">Library</h1><div data-list></div></main>'
-    const list = document.querySelector<HTMLElement>('[data-list]')!
-    const heading = document.querySelector<HTMLElement>('h1')!
+    const list = must(document.querySelector<HTMLElement>('[data-list]'))
+    const heading = must(document.querySelector<HTMLElement>('h1'))
     Object.defineProperty(list, 'scrollTop', { value: 180, writable: true, configurable: true })
     const row = document.createElement('button')
     row.dataset.testid = 'search.result'
