@@ -7,6 +7,7 @@ import { WITH_PARAM, withParam } from '~/utils/buddyPreselect'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import type { ShelfRowBookHandle } from './shelfRowBridge'
 import type { Router } from 'vue-router'
+import type { CapturedCoverSource } from './bookSheetCover'
 
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 /** Where the sheet was scrolled when it returns from Notes (no rise or flight replays it). */
@@ -14,6 +15,19 @@ export type BookSheetRestore = {
   scroll: number
   /** The About text was expanded when the member left for Notes: restore it before the scroll is applied. */
   aboutExpanded?: boolean
+}
+
+/** The ordered list a Book sheet was opened from (pager peeks, swipe and focus/close target). */
+export type BookPagerContext = {
+  /** The source list's identity, so a live list that loads more keys can extend the snapshot. */
+  listId: string
+  /** Book keys in the list's display order at open time. */
+  keys: string[]
+}
+
+export type BookPager = BookPagerContext & {
+  /** The originally tapped trigger, the focus fallback once the active Book's own row is gone. */
+  originTrigger?: HTMLElement | null
 }
 
 /** One request to show a Book in the shell's detail sheet. `id` is session-local, never the Book id. */
@@ -30,6 +44,10 @@ export type BookOpen = {
   restore?: BookSheetRestore
   /** The optional R2 shelf handle for the measured flight origin (shallow/non-reactive; type-only contract). */
   shelf?: ShelfRowBookHandle
+  /** The ordered list context of a list/library opening (pager peeks and swipe). */
+  pager?: BookPager
+  /** The tapped cover source captured on the tap, for the 2D cover-origin morph (opening only). */
+  cover?: CapturedCoverSource
 }
 
 export type BookOpenContext = {
@@ -37,6 +55,8 @@ export type BookOpenContext = {
   trigger?: HTMLElement | null
   restore?: BookSheetRestore
   shelf?: ShelfRowBookHandle
+  pager?: BookPager
+  cover?: CapturedCoverSource
 }
 
 export type BookOpenResult = 'opened' | 'navigated' | 'ignored'

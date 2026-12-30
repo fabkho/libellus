@@ -9,6 +9,7 @@ import { useManualStore } from '~/stores/manual'
 import { useSearchStore, type SearchHit } from '~/stores/search'
 import { OWN_GROUP_INITIAL, ownGroupShown, SEARCH_DEBOUNCE_MS } from '~/data/search'
 import { durationToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -97,6 +98,11 @@ const stale = computed(() => search.outdated)
  */
 const allOwn = ref(false)
 const shownOwn = computed(() => ownGroupShown(search.own, allOwn.value))
+// Results are a reversed column (bottom first): pager keys run visual top to bottom, own best match last.
+provideBookPagerSource(() => [
+  ...[...search.others].reverse().map((hit) => hit.key),
+  ...[...shownOwn.value].reverse().map((hit) => hit.key),
+])
 const moreOwn = computed(() => !allOwn.value && search.own.length > OWN_GROUP_INITIAL)
 watch(
   () => search.query,

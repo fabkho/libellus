@@ -7,6 +7,8 @@ import type { SheetRestore } from '#layers/ui/app/utils/sheetRestore'
 import { moreRows, nextPage, openingRows } from '~/utils/pageRows'
 import { useHistoryStore } from '~/stores/history'
 import { useStatsStore } from '~/stores/stats'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
+import { bookPathOf, linkOf } from '~/utils/memberProfile'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = withDefaults(
@@ -24,6 +26,11 @@ const props = withDefaults(
   }>(),
   { withYear: false, foreign: false, quickRate: false, quickTotal: false, testid: 'profileReads', restore: null, loading: false, empty: undefined },
 )
+
+provideBookPagerSource(() => props.reads.flatMap((read) => {
+  const link = linkOf(read.book, props.foreign)
+  return bookPathOf(link) ? [link.id] : []
+}))
 
 const { t } = useI18n()
 const { count } = useFigures()

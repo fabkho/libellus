@@ -3,9 +3,11 @@
 // first. A row's Book opens its page (which closes the sheet). Test ids: `profileReviews` (the sheet),
 // `profileReviews.row`.
 import type { ProfileReview } from '~/utils/profileReviews'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 const open = defineModel<boolean>('open', { required: true })
-defineProps<{ items: readonly ProfileReview[] }>()
+const props = defineProps<{ items: readonly ProfileReview[] }>()
+provideBookPagerSource(() => props.items.map((item) => item.entry.book.id))
 
 const { t } = useI18n()
 </script>

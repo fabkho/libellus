@@ -5,6 +5,7 @@
 import type { LibraryEntry } from '~/data/library'
 import { useBookStore } from '~/stores/book'
 import type { FriendsGroup } from '~/utils/friendsNames'
+import { provideBookPagerSource } from '~/composables/useBookPagerSource'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
@@ -17,6 +18,7 @@ const props = defineProps<{ entries: readonly LibraryEntry[]; friends?: Readonly
 const { t } = useI18n()
 const books = useBookStore()
 const shown = computed(() => props.entries.slice(0, SHOWN))
+provideBookPagerSource(() => shown.value.map((entry) => entry.book.id))
 </script>
 
 <template>

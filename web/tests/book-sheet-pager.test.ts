@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+
+const need = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+import { effectScope, nextTick, ref } from 'vue'
+import {
+  PAGER_COMMIT_MIN,
+  PAGER_SLOP,
+  mergePagerKeys,
+  pagerAxis,
+  pagerIndex,
+  pagerNeighbour,
+  pagerSettle,
+  rubberBandOffset,
+  sanitizePagerKeys,
+} from '../app/utils/bookSheetPager'
+import { findBookPagerCover, findBookPagerTrigger } from '../app/utils/bookSheetPager'
+import { captureBookSheetTrigger, takeBookSheetTrigger } from '../app/utils/bookSheetTrigger'
+import { createBookPagerSource, liveBookPagerKeys } from '../app/composables/useBookPagerSource'
+import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
+import type { Component } from 'vue'
+import type { BookOpen, BookOpenContext } from '../app/utils/bookSheet'
+import { clearBookNotesReturn, peekBookNotesReturn, rememberBookNotesReturn } from '../app/utils/bookNotesReturn'
+
+const A = '11111111-1111-4111-8111-111111111111'
+const B = '22222222-2222-4222-8222-222222222222'
+const C = '33333333-3333-4333-8333-333333333333'
+const FRIEND = '44444444-4444-4444-8444-444444444444'
+
+function rect(left: number, top: number, width: number, height: number): DOMRect {
+  return { left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) } as DOMRect
+}
+
+function stubRect(element: Element, box: DOMRect): void {
+  element.getBoundingClientRect = () => box
+}
+
+describe('Book sheet pager pure rules', () => {
+  it('sanitises and merges list keys in order, appending only new keys', () => {
+    expect(sanitizePagerKeys(['b', ' a ', '', null, 'b', 3, 'c'])).toEqual(['b', 'a', 'c'])
+    expect(mergePagerKeys(['a', 'b'], ['b', 'c', 'd'])).toEqual(['a', 'b', 'c', 'd'])
+    expect(mergePagerKeys(['a', 'b'], [])).toEqual(['a', 'b'])
+    expect(mergePagerKeys(null, ['x'])).toEqual(['x'])
+  })
+
+  it('finds neighbours without wrap-around', () => {
+    expect(pagerIndex(['a', 'b', 'c'], 'b')).toBe(1)
+    expect(pagerIndex(['a', 'b'], 'z')).toBe(-1)
+    expect(pagerNeighbour(['a', 'b', 'c'], 1, 'next')).toBe('c')
+    expect(pagerNeighbour(['a', 'b', 'c'], 1, 'prev')).toBe('a')
+    expect(pagerNeighbour(['a', 'b'], 0, 'prev')).toBeNull()
+    expect(pagerNeighbour(['a', 'b'], 1, 'next')).toBeNull()
+  })
+
+  it('locks the axis with horizontal dominance and damps travel at the ends', () => {
+    expect(pagerAxis(3, 0)).toBeNull()
+    expect(pagerAxis(PAGER_SLOP, 0)).toBe('horizontal')
+    expect(pagerAxis(60, 40)).toBe('horizontal')
+    expect(pagerAxis(60, 41)).toBe('vertical')
+    expect(pagerAxis(10, 10)).toBe('vertical')
+    const damped = rubberBandOffset(200, 350)
+    expect(damped).toBeGreaterThan(0)
+    expect(damped).toBeLessThan(200)
+    expect(rubberBandOffset(-200, 350)).toBeLessThan(0)
+    expect(rubberBandOffset(0, 350)).toBe(0)
+  })
+
+  it('commits on distance or a directional flick and snaps back otherwise', () => {
+    expect(pagerSettle(-PAGER_COMMIT_MIN, 0, 180)).toBe('next')
+    expect(pagerSettle(PAGER_COMMIT_MIN, 0, 180)).toBe('prev')
+    expect(pagerSettle(-100, 0, 350)).toBe('next')
+    expect(pagerSettle(-30, -0.5, 350)).toBe('next')
+    expect(pagerSettle(30, 0.5, 350)).toBe('prev')
+    expect(pagerSettle(-30, 0.5, 350)).toBeNull()
+    expect(pagerSettle(30, -0.5, 350)).toBeNull()
+    expect(pagerSettle(-10, 0, 350)).toBeNull()
+    expect(pagerSettle(0, -2, 350)).toBeNull()
+  })
+})
+
+describe('Book sheet pager list context and DOM lookups', () => {
+  it('keeps a live source registered for appended keys until its scope is disposed', () => {
+    const keys = ref(['a', 'b'])
+    const scope = effectScope()
+    let source: ReturnType<typeof createBookPagerSource> | null = null
+    scope.run(() => {
+      source = createBookPagerSource(() => keys.value)
+    })
+    expect(source).not.toBeNull()
+    const sourceId = need(source).id
+    expect(liveBookPagerKeys(sourceId)).toEqual(['a', 'b'])
+    keys.value = ['a', 'b', 'c']
+    expect(liveBookPagerKeys(sourceId)).toEqual(['a', 'b', 'c'])
+    scope.stop()
+    expect(liveBookPagerKeys(sourceId)).toEqual([])
+  })
+
+  it('captures the tap cover and pager snapshot in a WeakMap keyed by the trigger', () => {
+    document.body.innerHTML = ''
+    const link = document.createElement('a')
+    link.setAttribute('href', `/book/${A}`)
+    stubRect(link, rect(10, 100, 250, 80))
+    const cover = document.createElement('div')
+    cover.setAttribute('data-cover', '')
+    stubRect(cover, rect(20, 110, 60, 90))
+    link.append(cover)
+    document.body.append(link)
+    const pager = { id: 'list-1', keys: () => [A, B] }
+    captureBookSheetTrigger(link, pager)
+    const captured = takeBookSheetTrigger(link)
+    expect(captured?.pager).toEqual({ listId: 'list-1', keys: [A, B] })
+    expect(captured?.cover?.rect).toMatchObject({ left: 20, top: 110, width: 60, height: 90 })
+    expect(captured?.cover?.copy.getAttribute('data-cover')).toBe('')
+  })
+
+  it('finds the visible origin row and cover, excluding the sheet layer and preferring a covered link', () => {
+    document.body.innerHTML = ''
+    const sheet = document.createElement('section')
+    sheet.className = 'sheet'
+    sheet.setAttribute('data-testid', 'book.sheet')
+    const sheetLink = document.createElement('a')
+    sheetLink.setAttribute('href', `/book/${A}`)
+    stubRect(sheetLink, rect(0, 0, 390, 700))
+    sheet.append(sheetLink)
+    const bare = document.createElement('a')
+    bare.setAttribute('href', `/book/${A}`)
+    stubRect(bare, rect(10, 10, 390, 40))
+    const covered = document.createElement('a')
+    covered.setAttribute('href', `/book/${A}`)
+    stubRect(covered, rect(10, 100, 300, 90))
+    const cover = document.createElement('div')
+    cover.setAttribute('data-cover', '')
+    stubRect(cover, rect(20, 110, 60, 90))
+    covered.append(cover)
+    const off = document.createElement('a')
+    off.setAttribute('href', `/book/${B}`)
+    stubRect(off, rect(10, 900, 200, 80))
+    document.body.append(sheet, bare, covered, off)
+    expect(findBookPagerTrigger(A)).toBe(covered)
+    expect(findBookPagerCover(A)?.cover).toBe(cover)
+    expect(findBookPagerTrigger(B)).toBeNull()
+  })
+})
+
+describe('Book sheet controller paginate', () => {
+  function setup(overrides: Partial<BookDetailControllerOptions> = {}) {
+    const memberId = ref<string | null>(FRIEND)
+    const restored: BookOpen[] = []
+    const triggers: Record<string, HTMLElement> = {}
+    const controller = createBookDetailController({
+      resolve: (to) => {
+        const url = new URL(typeof to === 'string' ? to : ((to as { path?: string }).path ?? '/'), 'http://app.test')
+        const query: Record<string, unknown> = {}
+        for (const [key, value] of url.searchParams) query[key] = value
+        return { path: url.pathname, query, fullPath: `${url.pathname}${url.search}` }
+      },
+      currentPath: () => '/library',
+      currentFullPath: () => '/library',
+      navigate: vi.fn(),
+      memberId,
+      ownerId: () => FRIEND,
+      rollout: () => 'owner',
+      wide: () => false,
+      load: async () => ({}) as Component,
+      id: (() => {
+        let n = 0
+        return () => `req-${++n}`
+      })(),
+      restoreFocus: (request) => restored.push(request),
+      findTrigger: (key) => triggers[key] ?? null,
+      ...overrides,
+    })
+    return { controller, restored, memberId, triggers }
+  }
+
+  it('switches the open Book with a fresh body, keeps the layer/pager, updates the address and focus target, clears Notes-return', async () => {
+    const { controller, triggers } = setup()
+    const triggerA = document.createElement('a')
+    const triggerB = document.createElement('a')
+    triggers[B] = triggerB
+    document.body.innerHTML = ''
+    document.body.append(triggerA, triggerB)
+    const pager = { listId: 'list-1', keys: [A, B, C] }
+    const context: BookOpenContext = { origin: 'standard', trigger: triggerA, pager, cover: undefined }
+    expect(await controller.openBook(`/book/${A}?with=${FRIEND}`, context)).toBe('opened')
+    const first = need(controller.request.value)
+    expect(first.pager).toMatchObject({ listId: 'list-1', keys: [A, B, C] })
+    rememberBookNotesReturn({
+      memberId: FRIEND,
+      notesPath: `/notes/${A}`,
+      notesBasePath: `/notes/${A}`,
+      originFullPath: '/library',
+      href: first.href,
+      key: A,
+      origin: 'standard',
+      scroll: 100,
+    })
+    expect(peekBookNotesReturn()).not.toBeNull()
+    controller.paginate(B, [A, B, C])
+    await nextTick()
+    const second = need(controller.request.value)
+    expect(second.id).not.toBe(first.id)
+    expect(second.key).toBe(B)
+    expect(second.href).toBe(`/book/${B}?with=${FRIEND}`)
+    expect(second.trigger).toBe(triggerB)
+    expect(second.pager).toMatchObject({ listId: 'list-1', keys: [A, B, C], originTrigger: triggerA })
+    expect(second.cover).toBeUndefined()
+    expect(controller.open.value).toBe(true)
+    expect(peekBookNotesReturn()).toBeNull()
+    // Unknown key/Book not open is ignored.
+    controller.paginate('not-a-key')
+    expect(controller.request.value?.key).toBe(B)
+    controller.requestClose('ui')
+    controller.afterLeave()
+  })
+
+  it('falls back to the original trigger when the active Book row is not found', async () => {
+    const { controller } = setup()
+    const triggerA = document.createElement('a')
+    document.body.innerHTML = ''
+    document.body.append(triggerA)
+    await controller.openBook(`/book/${A}`, { trigger: triggerA, pager: { listId: 'list-1', keys: [A, B] } })
+    controller.paginate(B, [A, B])
+    expect(controller.request.value?.trigger).toBe(triggerA)
+  })
+
+  it('hands focus from the original opener to the active swiped row on afterLeave', async () => {
+    const { controller, triggers } = setup({ restoreFocus: undefined })
+    document.body.innerHTML = ''
+    const triggerA = document.createElement('a')
+    triggerA.href = `/book/${A}`
+    triggerA.tabIndex = -1
+    const triggerB = document.createElement('a')
+    triggerB.href = `/book/${B}`
+    triggerB.tabIndex = -1
+    triggers[B] = triggerB
+    document.body.append(triggerA, triggerB)
+    await controller.openBook(`/book/${A}`, { trigger: triggerA, pager: { listId: 'list-1', keys: [A, B] } })
+    controller.paginate(B, [A, B])
+    await nextTick()
+    triggerA.focus()
+    expect(document.activeElement).toBe(triggerA)
+    controller.requestClose('ui')
+    controller.afterLeave()
+    expect(document.activeElement).toBe(triggerB)
+    controller.dispose()
+  })
+
+  it('keeps both the pager list context and About expansion in the Notes handoff', () => {
+    const pager = { listId: 'list-1', keys: [A, B, C] }
+    rememberBookNotesReturn({
+      memberId: FRIEND,
+      notesPath: `/notes/${A}`,
+      notesBasePath: `/notes/${A}`,
+      originFullPath: '/library',
+      href: `/book/${A}`,
+      key: A,
+      origin: 'standard',
+      scroll: 320,
+      pager,
+      aboutExpanded: true,
+    })
+    expect(peekBookNotesReturn()).toMatchObject({ scroll: 320, pager, aboutExpanded: true })
+    clearBookNotesReturn()
+  })
+})

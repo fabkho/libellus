@@ -656,6 +656,8 @@
     "title": "Buch",
     "outsideCatalogue": "Außerhalb des Katalogs",
     "back": "Zurück",
+    "previousBook": "Vorheriges Buch",
+    "nextBook": "Nächstes Buch",
     "coverBack": "Rückseite zeigen",
     "coverFront": "Vorderseite zeigen",
     "backSummary": "Rückseite von {title}{author}.",

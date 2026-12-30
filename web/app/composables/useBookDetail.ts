@@ -34,9 +34,12 @@ import {
   wideViewportForBookSheet,
   type BookOpen,
   type BookOpenContext,
+  type BookPagerContext,
   type BookOpenResult,
   type BookSheetPhase,
 } from '~/utils/bookSheet'
+import { mergePagerKeys, findBookPagerTrigger, sanitizePagerKeys } from '~/utils/bookSheetPager'
+import { takeBookSheetTrigger } from '~/utils/bookSheetTrigger'
 import {
   clearBookNotesReturn,
   isKeptNotesPath,
@@ -75,6 +78,8 @@ export type BookDetailControllerOptions = {
   id?: () => string
   /** Focus return after a leave completes (injectable for tests). */
   restoreFocus?: (request: BookOpen) => void
+  /** Finds the active Book's row link on the origin page when a paged sheet switches (default: utils/bookSheetPager). */
+  findTrigger?: (key: string, fallback: HTMLElement | null) => HTMLElement | null
   /** Originating route/layer/context of an activation (default: currentFullPath). Any change invalidates a pending open. */
   originContext?: () => unknown
 }
@@ -100,6 +105,8 @@ export type BookDetailController = {
   requestClose: (reason?: string) => void
   /** Replaces the current request's address (edition change), same request id, marker/depth preserved by the base. */
   replaceKey: (key: string) => void
+  /** Switches the active Book of an open paged sheet (fresh request id/body, same layer/address replace, focus row kept). */
+  paginate: (key: string, keys?: readonly string[]) => void
   /** Called by the host sheet when it emits update:open (false = close). */
   updateOpen: (open: boolean) => void
   /** Called by the host sheet after Leave has completed. */
@@ -126,12 +133,24 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   const restoreFocus =
     options.restoreFocus ??
     ((closed: BookOpen) => {
-      restoreBookFocus(closed.trigger)
+      const restore = () => {
+        // The base layer hands focus back to the opener first; after paging, hand it on to the active Book's row.
+        const active = typeof document === 'undefined' ? null : document.activeElement
+        const origin = closed.pager?.originTrigger ?? null
+        const onOrigin = active instanceof HTMLElement && origin instanceof HTMLElement && (active === origin || origin.contains(active) || active.contains(origin))
+        const target = closed.trigger
+        if (onOrigin && target instanceof HTMLElement && target.isConnected && target !== active) {
+          target.focus({ preventScroll: true })
+          return
+        }
+        restoreBookFocus(target)
+      }
+      restore()
       // The leaving sheet's panel can still own focus when afterLeave fires; retry once after
       // Vue removes it, when a still-free focus (body) can go back to the row or page heading.
       void nextTick(() => {
         if (disposed || open.value || request.value || phaseRef.value !== 'idle') return
-        restoreBookFocus(closed.trigger)
+        restore()
       })
     })
   const originContext = options.originContext ?? (() => options.currentFullPath())
@@ -244,6 +263,12 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       phaseRef.value = 'idle'
       return fallbackNavigate(to, resolved)
     }
+    const captured = context.trigger ? takeBookSheetTrigger(context.trigger) : null
+    const pagerContext: BookPagerContext | undefined = context.pager ?? captured?.pager
+    const cover = context.cover ?? captured?.cover
+    const pager = pagerContext
+      ? { ...pagerContext, keys: sanitizePagerKeys(pagerContext.keys), originTrigger: context.trigger ?? null }
+      : undefined
     const next: BookOpen = {
       id,
       key: sheetTarget.key,
@@ -253,6 +278,8 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       trigger: context.trigger ?? null,
       shelf: context.shelf,
       restore: context.restore,
+      ...(pager ? { pager } : {}),
+      ...(cover ? { cover } : {}),
     }
     request.value = next
     open.value = true
@@ -317,6 +344,33 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     request.value = { ...current, key: target.key, href: bookOpenHref(target.key, current.withMember) }
   }
 
+  /** Switches an open paged sheet to another Book of its list: fresh request id/body, same layer and address replace. */
+  function paginate(key: string, keys?: readonly string[]): void {
+    if (disposed) return
+    const current = request.value
+    if (!current || !open.value) return
+    if (key === current.key) return
+    const target = parseBookTarget(`/book/${key}`, {})
+    if (target.kind !== 'sheet') return
+    const merged = current.pager ? mergePagerKeys(current.pager.keys, keys ?? []) : sanitizePagerKeys(keys ?? [])
+    const pager = current.pager ? { ...current.pager, keys: merged.length ? merged : current.pager.keys } : undefined
+    const fallback = pager?.originTrigger ?? current.trigger ?? null
+    const found = options.findTrigger ? options.findTrigger(target.key, fallback) : findBookPagerTrigger(target.key)
+    clearBookNotesReturn()
+    operation++
+    request.value = {
+      ...current,
+      id: idOf(),
+      key: target.key,
+      href: bookOpenHref(target.key, current.withMember),
+      trigger: found ?? fallback,
+      restore: undefined,
+      cover: undefined,
+      ...(pager ? { pager: { ...pager, originTrigger: fallback } } : {}),
+    }
+    if (open.value) phaseRef.value = 'open'
+  }
+
   function afterLeave(): void {
     if (disposed || open.value) return
     const closed = request.value
@@ -350,6 +404,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     openBook,
     requestClose,
     replaceKey,
+    paginate,
     updateOpen,
     afterLeave,
     dispose,
@@ -441,6 +496,7 @@ export function provideBookDetail(): BookDetailController {
       await controller.openBook(visit.href, {
         origin: visit.origin,
         trigger: visit.trigger ?? null,
+        pager: visit.pager,
         restore: { scroll: visit.scroll, aboutExpanded: visit.aboutExpanded ?? false },
       })
     },
