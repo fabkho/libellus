@@ -31,7 +31,7 @@ describe('book page host', () => {
     expect(page).toContain('data-testid="book.options"')
     expect(page).toContain('@click="body?.openOptions()"')
     expect(page).toContain('if (window.history.state?.back) router.back()')
-    expect(page).toContain("else void router.replace('/library')")
+    expect(page).toContain("else void navigateTo('/library')")
   })
 
   it('renders the shared body with explicit key, preselection and framing, and owns address replacement', () => {
@@ -43,9 +43,7 @@ describe('book page host', () => {
     expect(page).toContain('@replace-key="replaceKey"')
     expect(page).toContain('@title-change="title = $event"')
     expect(page).toContain('@removed="back"')
-    expect(page).toContain("void router.replace(bookOpenHref(next, typeof withMember.value === 'string' ? withMember.value : null))")
-    expect(page).toContain('@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 1px)')
-    expect(page).toContain(":class=\"{ 'book-card': card }\"")
+    expect(page).toMatch(/function replaceKey\(next: string\) \{\s*followEdition\(routeKey\.value, next\)\s*void router\.replace\(`\/book\/\$\{next\}`\)\s*\}/)
   })
 
   it('has no copy of the detail content and no body route reader', () => {

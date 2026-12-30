@@ -1,14 +1,7 @@
 import type { BookOpenOrigin } from '~/utils/bookSheet'
 
-/**
- * The Book sheet's handoff through Notes (one session-local visit at a time):
- * capturing where the sheet was before the Notes page opens lets Back from
- * Notes return to the same Book sheet scroll and origin instead of the bare
- * Library/list with the sheet gone. Memory only, never serialized in history,
- * storage or the URL; a member change, a different route or a non-Back arrival
- * clears it.
- */
-export interface BookNotesReturn {
+/** The Book sheet's memory-only Notes handoff: Back from Notes to the remembered origin restores the sheet's scroll; a member, route or non-Back arrival clears it. */
+export type BookNotesReturn = {
   memberId: string | null
   /** The exact Notes route entered from the Book sheet (normally its overview). */
   notesPath: string
@@ -31,7 +24,8 @@ export function trimBookNotesPath(path: string): string {
 
 export function bookNotesBasePath(path: string): string | null {
   const match = /^(\/notes\/[^/]+)/.exec(path)
-  return match ? trimBookNotesPath(match[1]!) : null
+  const base = match?.[1]
+  return base ? trimBookNotesPath(base) : null
 }
 
 export function rememberBookNotesReturn(visit: BookNotesReturn): void {

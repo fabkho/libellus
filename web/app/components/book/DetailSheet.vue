@@ -6,7 +6,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTem
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
-import { useBookSettle, useBookSheetSettle } from '~/composables/useBookSheetSettle'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
@@ -70,7 +69,6 @@ type SheetBodyHost = {
 const body = useTemplateRef<SheetBodyHost>('body')
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
-const panelEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
 const depth = useModalDepth()
 const ownDepth = ref(depth.value + 1)
@@ -166,13 +164,6 @@ const {
   sentinel: () => bodyEl.value?.querySelector<HTMLElement>('[data-sheet-title-sentinel]') ?? null,
   active: () => sheetOpen.value,
 })
-const { mode: settleMode } = useBookSettle()
-useBookSheetSettle({
-  panel: () => panelEl.value,
-  body: () => bodyEl.value,
-  active: () => sheetOpen.value,
-  mode: () => settleMode.value,
-})
 
 /** Clear mirrors of the two controls around a sheet-centred title, so long titles truncate before either pill. */
 function measureHeaderTitle() {
@@ -202,9 +193,8 @@ const surfaceStyle = computed(() => {
   }
 })
 
-function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
+function onReady(elements: { body: HTMLElement; header: HTMLElement }) {
   bodyEl.value = elements.body
-  panelEl.value = elements.panel
   headerEl.value = elements.header
   ownDepth.value = depth.value
   void nextTick(() => {
@@ -252,7 +242,6 @@ function onReplaceKey(key: string) {
 function onAfterLeave() {
   settleFlight()
   bodyEl.value = null
-  panelEl.value = null
   headerEl.value = null
   coverLight.value = null
   emit('afterLeave')
@@ -574,31 +563,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
     }
-    /* Return from the expanded page to the sheet: a hard, paint-only transform
-       settle drops the whole panel past its rest top and springs it back to rest
-       (the scroll timeline keeps owning clip-path). The choice comes from the
-       dev Home toggle; attribute removed when done or cancelled. */
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle] {
-      --book-sheet-settle-duration: var(--duration-gentle);
-      animation-name: book-sheet-expand, book-sheet-settle-double;
-      animation-duration: auto, var(--book-sheet-settle-duration);
-      animation-timing-function: linear, var(--ease-standard);
-      animation-fill-mode: both, both;
-      animation-timeline: --book-sheet-scroll, auto;
-      animation-range: 0px var(--spacing-xxxl), normal;
-    }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='slam'] {
-      --book-sheet-settle-duration: var(--duration-sheet);
-      animation-name: book-sheet-expand, book-sheet-settle-slam;
-    }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='double'] {
-      --book-sheet-settle-duration: var(--duration-gentle);
-      animation-name: book-sheet-expand, book-sheet-settle-double;
-    }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='whip'] {
-      --book-sheet-settle-duration: var(--duration-unfold);
-      animation-name: book-sheet-expand, book-sheet-settle-whip;
-    }
     section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       scroll-timeline-name: --book-sheet-scroll;
       scroll-timeline-axis: block;
@@ -664,34 +628,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   to {
     clip-path: inset(0 round 0);
   }
-}
-@keyframes book-sheet-settle-slam {
-  0% { transform: translateY(0); }
-  30% { transform: translateY(48px); }
-  52% { transform: translateY(-10px); }
-  67% { transform: translateY(5px); }
-  80% { transform: translateY(-2px); }
-  90% { transform: translateY(1px); }
-  100% { transform: translateY(0); }
-}
-@keyframes book-sheet-settle-double {
-  0% { transform: translateY(0); }
-  22% { transform: translateY(38px); }
-  48% { transform: translateY(-16px); }
-  68% { transform: translateY(14px); }
-  82% { transform: translateY(-6px); }
-  91% { transform: translateY(3px); }
-  100% { transform: translateY(0); }
-}
-@keyframes book-sheet-settle-whip {
-  0% { transform: translateY(0); }
-  16% { transform: translateY(58px); }
-  38% { transform: translateY(-24px); }
-  56% { transform: translateY(20px); }
-  70% { transform: translateY(-12px); }
-  82% { transform: translateY(6px); }
-  91% { transform: translateY(-2.5px); }
-  100% { transform: translateY(0); }
 }
 @keyframes book-sheet-atmosphere {
   from { transform: translate(calc(var(--book-sheet-rest-side) / 25), var(--book-sheet-rest-top)); }

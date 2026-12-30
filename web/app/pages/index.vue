@@ -7,8 +7,6 @@ import { useSessionStore } from '~/stores/session'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
 import { useReadingLayoutStore, type ReadingGalleryLayout } from '~/stores/readingLayout'
 import type { LibraryEntry } from '~/data/library'
-import DevBookPresentationToggle from '~/components/shell/DevBookPresentationToggle.vue'
-import DevBookSheetSettleToggle from '~/components/shell/DevBookSheetSettleToggle.vue'
 import { isoDay } from '~/utils/dates'
 
 definePageMeta({ layout: 'tabs', screen: 'home', titleSize: 'title', dated: true, greeting: true, keepalive: true })
@@ -88,8 +86,6 @@ watch(
     class="flex flex-col gap-xl"
   >
     <HomeEmpty />
-    <DevBookPresentationToggle />
-    <DevBookSheetSettleToggle />
     <!-- Buddy read invitations wait for a new member too (a read starts from her Library, but she may be asked to join one). -->
     <HomeTogether />
     <!-- A new member who follows someone, or has a request, sees her friends here too; it shows nothing otherwise, and arrives last (UiReveal). -->
@@ -102,8 +98,6 @@ watch(
   >
     <HomeInstallHint />
     <HomeImportOffer />
-    <DevBookPresentationToggle />
-    <DevBookSheetSettleToggle />
 
     <section data-testid="home.reading">
       <div

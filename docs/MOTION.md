@@ -294,12 +294,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   a constant full-viewport panel is clipped from the inset rounded sheet to full-bleed via `clip-path`,
   the header settles to the page bar by `transform`, the grabber fades, and constant surface padding keeps
   the scroller geometry fixed so content scrolls 1:1. Scrolling back reverses it; no JS scroll listener.
-  Returning from the expanded page to the top plays one hard transform-only settle beside the scroll
-  timeline: the panel drops far past its rest top and springs back to rest, `slam`/`double`/`whip`
-  (durations `sheet`/`gentle`/`unfold`; 48 px one-bounce slam, 38 px two-bounce drop, 58 px spring
-  rattle; `double` default), chosen in dev Home's `Sheet settle bounce` radio group and cleared on
-  touch/pointer/wheel, scrolling away or closing. Reduce Motion or unsupported clients keep the fixed
-  rounded sheet and no settle. The scrim's translucent wash and
+  Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's translucent wash and
   `--blur-chrome` backdrop blur are static (no blur radius recomputation while dragging); reduced
   transparency and glass-off keep the opaque wash. The compact header veil and title fade out together over
   the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at

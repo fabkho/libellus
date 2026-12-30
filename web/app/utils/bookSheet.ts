@@ -10,7 +10,7 @@ import type { Router } from 'vue-router'
 
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 /** Where the sheet was scrolled when it returns from Notes (no rise or flight replays it). */
-export interface BookSheetRestore {
+export type BookSheetRestore = {
   scroll: number
 }
 
@@ -34,8 +34,6 @@ export type BookOpenContext = {
   origin?: BookOpenOrigin
   trigger?: HTMLElement | null
   restore?: BookSheetRestore
-  /** Dev comparison: keep this activation in the sheet even when Astra page mode is active. */
-  forceSheet?: boolean
   shelf?: ShelfRowBookHandle
 }
 

@@ -7,6 +7,7 @@ import { useReadingLayoutStore } from '~/stores/readingLayout'
 import { useThemeStore } from '~/stores/theme'
 import { BOOK_TITLE_FONTS } from '~/utils/bookTitles'
 import { GLASS_LEVELS } from '~/utils/glass'
+import { useBookPresentation } from '~/composables/useBookPresentation'
 
 definePageMeta({ layout: 'tabs', screen: 'customization', pushed: true })
 
@@ -18,6 +19,7 @@ const cards = useReadingLayoutStore()
 const accent = useAccentStore()
 const titles = useBookTitlesStore()
 const library = useLibraryStore()
+const presentation = useBookPresentation()
 const entry = computed(() => library.reading[0])
 useHead({ title: () => `${t('customization.title')} · ${t('app.name')}` })
 onMounted(() => library.load({ ifStale: true }))
@@ -39,6 +41,7 @@ function reset() {
   glass.set('strong')
   cards.reset()
   titles.reset()
+  presentation.setMode('sheet')
 }
 </script>
 
@@ -76,6 +79,7 @@ function reset() {
       >
         {{ t('customization.title') }}
       </h1>
+      <CustomizationBookOpen />
       <CustomizationAccent />
       <CustomizationTiles
         kind="glass"

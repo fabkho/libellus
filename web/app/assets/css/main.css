@@ -577,7 +577,6 @@ html:is([data-profile-transition='back'], [data-push-transition='back'])::view-t
   animation-duration: var(--duration-exit);
 }
 
-
 /* Reduce Motion: nothing travels. Transitions and animations finish at once, so
    state still changes (docs/MOTION.md, Reduce Motion). */
 @media (prefers-reduced-motion: reduce) {

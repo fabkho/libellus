@@ -1,40 +1,40 @@
 import { computed, ref } from 'vue'
+import { isShelfOwner } from '~/utils/shelfOwner'
+import {
+  BOOK_PRESENTATION_DEFAULT,
+  bookPresentationMode,
+  isBookPresentationMode,
+  readBookPresentation,
+  writeBookPresentation,
+  type BookPresentationMode,
+} from '~/utils/bookPresentation'
 
-/** Dev-only comparison: `sheet` = new DetailSheet + scroll morph; `page` = Astra page-first morph. */
-export type BookPresentationMode = 'sheet' | 'page'
-
-const STORAGE_KEY = 'libellus.dev-book-presentation'
-const mode = ref<BookPresentationMode>('sheet')
+const stored = ref<BookPresentationMode>(BOOK_PRESENTATION_DEFAULT)
 let loaded = false
 
 function loadMode(): void {
-  if (loaded || !import.meta.client || !import.meta.dev) return
+  if (loaded || typeof window === 'undefined') return
   loaded = true
-  try {
-    if (localStorage.getItem(STORAGE_KEY) === 'page') mode.value = 'page'
-  } catch {
-    // Storage can be unavailable (private mode); the toggle still works for the session.
-  }
+  stored.value = readBookPresentation(window.localStorage)
 }
 
+/**
+ * The owner-only Book opening preference (`sheet` new detail sheet, `page` old Book page).
+ * Non-owners never change it and their device value is ignored.
+ */
 export function useBookPresentation() {
   loadMode()
+  const session = useSessionStore()
+  const config = useRuntimeConfig().public as { shelfOwnerId?: unknown }
+  const isOwner = computed(() => isShelfOwner(session.member?.id, config.shelfOwnerId))
+  const mode = computed<BookPresentationMode>(() => bookPresentationMode(stored.value, isOwner.value))
   const page = computed(() => mode.value === 'page')
 
   function setMode(next: BookPresentationMode): void {
-    if (!import.meta.dev) return
-    mode.value = next
-    if (!import.meta.client) return
-    try {
-      localStorage.setItem(STORAGE_KEY, next)
-    } catch {
-      // Session-only fallback.
-    }
+    if (!isOwner.value || !isBookPresentationMode(next)) return
+    stored.value = next
+    if (typeof window !== 'undefined') writeBookPresentation(window.localStorage, next)
   }
 
-  function toggle(): void {
-    setMode(page.value ? 'sheet' : 'page')
-  }
-
-  return { mode, page, setMode, toggle }
+  return { isOwner, mode, page, setMode }
 }

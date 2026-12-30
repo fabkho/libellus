@@ -1218,7 +1218,6 @@ describe('M2 wiring source contracts', () => {
     expect(sheet).toContain('@keyframes book-sheet-expand')
     expect(sheet).toContain('animation-timeline: --book-sheet-scroll')
     expect(sheet).not.toMatch(/animation-duration:\s*\d|animation-delay/)
-    expect(sheet).toContain('animation-duration: auto, var(--book-sheet-settle-duration);')
     expect(sheet).not.toMatch(/touchstart|touchmove|pointermove|wheel|scrollLeft/)
     expect(sheet).not.toMatch(/router\.(push|replace)|pushState|replaceState|useBackDismiss/)
     expect(sheet).not.toMatch(/from ['"][^'"]*(?:three|tresjs|regal)/i)
