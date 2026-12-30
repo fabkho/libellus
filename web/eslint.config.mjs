@@ -1,8 +1,7 @@
 // ESLint flat config for the web app (ESLint 10, TypeScript 7, Vue 3).
 // Strict rules: JS recommended, typescript-eslint strict + stylistic, plugin-vue recommended.
-// Type-aware linting is off; typescript-eslint runs on TypeScript 6 via @libellus/eslint-tooling.
-// Legacy violations are tracked in eslint-suppressions.json (ESLint bulk suppressions):
-// `pnpm lint` fails on any new one and `pnpm lint:prune` drops the suppressions you fixed.
+// Type-aware promise rules run on the Nuxt app files; typescript-eslint and plugin-vue use TypeScript 6.
+// The suppressions baseline is checked empty; `pnpm lint` fails on any warning or new violation.
 
 import js from '@eslint/js'
 import globals from 'globals'
@@ -174,6 +173,44 @@ export default tseslint.config(
           varsIgnorePattern: '^_',
         },
       ],
+    },
+  },
+  // Type-aware promise rules: the app's TypeScript/Vue files, which the generated Nuxt
+  // tsconfigs include. Tests, scripts, e2e and packages stay on the non-typed strict
+  // config (their projects are outside the Nuxt project service).
+  {
+    name: 'libellus/type-aware-ts',
+    files: ['app/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+    },
+  },
+  {
+    name: 'libellus/type-aware-vue',
+    files: ['app/**/*.vue'],
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: {
+        parser: tseslint.parser,
+        extraFileExtensions: ['.vue'],
+        sourceType: 'module',
+        ecmaVersion: 'latest',
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
     },
   },
 )

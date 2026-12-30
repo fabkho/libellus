@@ -93,7 +93,7 @@ watch(query, (q) => {
   // The hairline starts with the keystroke, not when the typing pause is over.
   busy.value = true
   if (hits.value.length || searched.value) outdated.value = true
-  timer = setTimeout(() => search(text), SEARCH_DEBOUNCE_MS)
+  timer = setTimeout(() => { void search(text) }, SEARCH_DEBOUNCE_MS)
 })
 
 /** What the room shows: the idle line until a query has been answered once, then its places (or none). */

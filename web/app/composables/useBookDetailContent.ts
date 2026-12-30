@@ -318,11 +318,11 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
         if (!isComicLocalFormat(record.format)) return
         const format = record.format
         onIdle(
-          () =>
-            import('~/utils/comicChunks')
+          () => {
+            void import('~/utils/comicChunks')
               .then(({ prefetchComic }) => prefetchComic(format))
-              .catch(() => undefined),
-          { timeout: 1500 },
+              .catch(() => undefined)
+          },
         )
       } else onIdle(prefetchReader, { timeout: 1500 })
     },

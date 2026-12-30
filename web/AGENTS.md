@@ -44,10 +44,12 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   `no-comment-slop/max-comment-lines` from eslint-plugin-no-comment-slop, with its defaults: 3 lines per comment,
   5 for a file header or JSDoc section, 10 for an export description, 7 for export tags. The plugin's recommended
   preset is NOT enabled: it also bans em dashes and trailing comments, which this repo uses throughout.
-- No type-aware linting yet (and no full typecheck in required CI): `typescript-eslint@8.79.0` refuses TypeScript 7
-  (throws on import), so the app keeps `typescript@^7.1.2` and the linter gets TypeScript 6.0.3 from the private
-  workspace package `packages/eslint-tooling/` (`@libellus/eslint-tooling` re-exports `typescript-eslint`). Never
-  downgrade the app's TypeScript; a later pilot can turn on typed lint when typescript-eslint supports TS 7.
+- Type-aware linting runs on Nuxt app files (`app/**/*.ts`, `app/**/*.vue`): `no-floating-promises`,
+  `no-misused-promises` and `await-thenable`, with the parser's project service. Tests, scripts, e2e,
+  configs and packages stay on the non-typed strict config (outside the Nuxt tsconfigs). There is still no
+  full typecheck in required CI. `typescript-eslint@8.79.0` refuses TS 7, so the app keeps
+  `typescript@^7.1.2`, and the linter gets TS 6.0.3 from `packages/eslint-tooling/`; `pnpm-workspace.yaml`
+  `packageExtensions` gives `eslint-plugin-vue` the same TS 6 for its TS utils. Never downgrade the app's TS.
 - Deliberate rule adjustments (each says why in `eslint.config.mjs`): `no-undef` off for TS/Vue (Nuxt auto-imports,
   TS globals); `vue/multi-word-component-names` off for Vue SFCs (Nuxt file-routed pages/layouts and single-word
   components); `vue/require-default-prop` off for Vue SFCs (Vue 3 TS optional props `?` default to `undefined`);

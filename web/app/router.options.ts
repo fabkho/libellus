@@ -95,20 +95,22 @@ export default {
       document.documentElement.setAttribute('data-moving', '')
 
       const scroll = () =>
-        requestAnimationFrame(async () => {
-          if (landing !== self || !current()) return land(false)
-          const position = place()
-          const wait = untilReachable(position, documentWatch)
-          stopWaiting = wait.cancel
-          const reach = await wait.reached
-          // The member scrolled herself meanwhile, or another page took over: no jump.
-          const lands = (reach === 'reachable' || reach === 'patience') && current()
-          land(lands ? position : false)
-          // The router scrolls in the microtask after this; from the frame after that the place is held.
-          if (lands && position.top > 0)
-            requestAnimationFrame(() => {
-              if (landing === null && current()) holding = keepPlace(position, documentWatch)
-            })
+        requestAnimationFrame(() => {
+          void (async () => {
+            if (landing !== self || !current()) return land(false)
+            const position = place()
+            const wait = untilReachable(position, documentWatch)
+            stopWaiting = wait.cancel
+            const reach = await wait.reached
+            // The member scrolled herself meanwhile, or another page took over: no jump.
+            const lands = (reach === 'reachable' || reach === 'patience') && current()
+            land(lands ? position : false)
+            // The router scrolls in the microtask after this; from the frame after that the place is held.
+            if (lands && position.top > 0)
+              requestAnimationFrame(() => {
+                if (landing === null && current()) holding = keepPlace(position, documentWatch)
+              })
+          })()
         })
       nuxtApp.hooks.hookOnce('page:loading:end', () => {
         const transition = (nuxtApp as { '~transitionPromise'?: Promise<void> })['~transitionPromise']

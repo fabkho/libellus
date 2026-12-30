@@ -12,3 +12,11 @@ patchedDependencies:
 # Private source packages (C1): `@libellus/reader-engine` — no app/Vue deps, lazy format subpaths.
 packages:
   - "packages/*"
+
+# eslint-plugin-vue's TypeScript utilities resolve `typescript` at runtime; with
+# type-aware linting they must use the same TS 6 API as typescript-eslint, not
+# the app's TypeScript 7 runtime.
+packageExtensions:
+  eslint-plugin-vue@10.14.0:
+    dependencies:
+      typescript: 6.0.3

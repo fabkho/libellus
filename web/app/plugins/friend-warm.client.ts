@@ -12,7 +12,9 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (!isOnline()) return
     warmBudget.note(id)
     // The stores exist once the app is set up; asked here, at the tap.
-    nuxtApp.runWithContext(() => void useFriendWarm().warmFriend(id))
+    void nuxtApp.runWithContext(() => {
+      void useFriendWarm().warmFriend(id)
+    })
   })
   const friendOf = (event: Event) => friendIdOfHref(((event.target as Element | null)?.closest?.('a[href]'))?.getAttribute('href'))
   const opts = { capture: true, passive: true } as const

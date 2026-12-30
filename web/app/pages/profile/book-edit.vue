@@ -139,11 +139,13 @@ watch(() => draft.coverUrl, (value) => {
   // The picture previews at once; only its derived metadata waits for the probe.
   preview.value = { coverUrl: url, coverThumbhash: null, coverColors: null }
   coverBusy.value = true
-  coverTimer = setTimeout(async () => {
-    const resolved = await useBookCovers().resolveOwn(candidate(current, url))
-    if (sequence !== coverSequence) return
-    preview.value = { ...resolved, coverUrl: url }
-    coverBusy.value = false
+  coverTimer = setTimeout(() => {
+    void (async () => {
+      const resolved = await useBookCovers().resolveOwn(candidate(current, url))
+      if (sequence !== coverSequence) return
+      preview.value = { ...resolved, coverUrl: url }
+      coverBusy.value = false
+    })()
   }, 350)
 })
 

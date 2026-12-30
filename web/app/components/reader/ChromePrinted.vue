@@ -211,21 +211,23 @@ function onCapsuleDown(event: PointerEvent) {
     x: event.clientX,
     y: event.clientY,
     id: event.pointerId,
-    timer: setTimeout(async () => {
-      hold = null
-      holding = true
-      swallowClick = true
-      tick()
-      resetFeel()
-      try {
-        target.setPointerCapture(event.pointerId)
-      } catch {
-        // as above
-      }
-      await openScrubber()
-      await nextTick()
-      dragging.value = true
-      value.value = props.info.fraction
+    timer: setTimeout(() => {
+      void (async () => {
+        hold = null
+        holding = true
+        swallowClick = true
+        tick()
+        resetFeel()
+        try {
+          target.setPointerCapture(event.pointerId)
+        } catch {
+          // as above
+        }
+        await openScrubber()
+        await nextTick()
+        dragging.value = true
+        value.value = props.info.fraction
+      })()
     }, 420),
   }
 }
