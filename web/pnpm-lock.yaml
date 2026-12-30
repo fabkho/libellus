@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-packageExtensionsChecksum: sha256-zdl/joT2rxbp0NhiQHNBQ2RB7Y6MtxHVuJBCWvIB5wI=
+packageExtensionsChecksum: sha256-smLXxPxcg1W9I9W4w/D3KuZ5Qh8ComkR/hj+JIev+KY=
 
 patchedDependencies:
   '@vite-pwa/nuxt@2.0.5': 62430fd5a676af038846212c9d75c37e0ccb8b6721ade3924c6ead8edae4aec9

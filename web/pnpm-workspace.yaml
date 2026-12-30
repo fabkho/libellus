@@ -17,6 +17,6 @@ packages:
 # type-aware linting they must use the same TS 6 API as typescript-eslint, not
 # the app's TypeScript 7 runtime.
 packageExtensions:
-  eslint-plugin-vue@10.14.0:
+  eslint-plugin-vue:
     dependencies:
       typescript: 6.0.3

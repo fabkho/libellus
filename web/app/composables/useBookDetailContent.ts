@@ -323,6 +323,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
               .then(({ prefetchComic }) => prefetchComic(format))
               .catch(() => undefined)
           },
+          { timeout: 1500 },
         )
       } else onIdle(prefetchReader, { timeout: 1500 })
     },
