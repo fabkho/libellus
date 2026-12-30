@@ -42,6 +42,39 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
   let boundBody: HTMLElement | null = null
   let cleanupBody: (() => void) | null = null
 
+  /** A fast upward scroll back into the sheet drops its compact veil/title with no fade. */
+  const FAST_EXIT_SPEED = 0.5
+  let fastExitTimer: ReturnType<typeof setTimeout> | undefined
+  let fastExitHeader: HTMLElement | null = null
+  let lastScrollTop = 0
+  let lastScrollTime = 0
+  let upwardSpeed = 0
+  let upwardDelta = 0
+  let fastExitWindowUntil = 0
+
+  function now() {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()
+  }
+
+  function clearFastExit() {
+    if (fastExitTimer !== undefined) clearTimeout(fastExitTimer)
+    fastExitTimer = undefined
+    fastExitHeader?.removeAttribute('data-compact-exit-fast')
+    fastExitHeader = null
+  }
+
+  function markFastExit(header: HTMLElement | null | undefined) {
+    clearFastExit()
+    if (!header) return
+    header.setAttribute('data-compact-exit-fast', '')
+    fastExitHeader = header
+    fastExitTimer = setTimeout(() => {
+      fastExitHeader?.removeAttribute('data-compact-exit-fast')
+      fastExitHeader = null
+      fastExitTimer = undefined
+    }, 160)
+  }
+
   function client() {
     return typeof window !== 'undefined' && typeof document !== 'undefined'
   }
@@ -94,6 +127,7 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
     const sentinel = options.sentinel()
     const active = options.active?.() ?? true
     if (!client() || !body || !sentinel || !active) {
+      clearFastExit()
       compact.value = false
       headerInset.value = 0
       resetObserver()
@@ -105,12 +139,26 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
     const inset = headerInsetOf(bodyRect.top, headerBottom)
     headerInset.value = inset
     const sentinelTop = sentinel.getBoundingClientRect().top
-    compact.value = compactAtGeometry({ bodyTop: bodyRect.top, sentinelTop, headerInset: inset })
+    const wasCompact = compact.value
+    const nextCompact = compactAtGeometry({ bodyTop: bodyRect.top, sentinelTop, headerInset: inset })
+    if (wasCompact && !nextCompact) {
+      fastExitWindowUntil = now() + 150
+      const fast = upwardSpeed >= FAST_EXIT_SPEED || upwardDelta >= 16 || (body.scrollTop <= 16 && upwardSpeed >= 0.25)
+      if (fast) markFastExit(header)
+      else clearFastExit()
+    } else if (nextCompact) {
+      fastExitWindowUntil = 0
+      clearFastExit()
+    }
+    upwardSpeed = 0
+    upwardDelta = 0
+    compact.value = nextCompact
     syncObserver(body, sentinel, inset)
   }
 
   function unbind() {
     cancelSchedule()
+    clearFastExit()
     resetObserver()
     mutations?.disconnect()
     mutations = null
@@ -131,9 +179,26 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
       return
     }
     boundBody = body
+    lastScrollTop = body.scrollTop
+    lastScrollTime = now()
+    upwardSpeed = 0
+    upwardDelta = 0
     const cleanups: Array<() => void> = []
 
-    const onScroll = () => schedule()
+    const onScroll = () => {
+      const t = now()
+      const top = body.scrollTop
+      const dt = t - lastScrollTime
+      const delta = lastScrollTop - top
+      if (delta > 0) upwardDelta = Math.max(upwardDelta, delta)
+      if (dt > 0) upwardSpeed = delta / dt
+      if (!compact.value && t <= fastExitWindowUntil && fastExitHeader === null && (delta >= 12 || (dt > 0 && delta / dt >= 0.35))) {
+        markFastExit(options.header())
+      }
+      lastScrollTop = top
+      lastScrollTime = t
+      schedule()
+    }
     const onResize = () => schedule()
     const onFonts = () => schedule()
     body.addEventListener('scroll', onScroll, { passive: true })

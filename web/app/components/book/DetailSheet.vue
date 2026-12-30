@@ -396,13 +396,19 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
   mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
   opacity: 0;
-  transition: opacity var(--duration-instant) var(--ease-standard) var(--duration-instant);
+  transition: opacity var(--duration-instant) var(--ease-standard);
   content: '';
   pointer-events: none;
 }
 [data-testid='book.sheet.header'][data-compact]::before {
   opacity: 1;
   transition-delay: 0ms;
+}
+/* A fast upward scroll back into the sheet drops the veil and title together,
+   with no fade to trail behind the already-clear hero title. */
+[data-testid='book.sheet.header'][data-compact-exit-fast]::before,
+[data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
+  transition: none;
 }
 [data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
   display: none;
@@ -463,8 +469,8 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   opacity: 0;
 }
 /* The title waits for the veil to cover the hero title, then fades in at its
-   fixed centre. Leaving, it clears while the veil still hides the returning
-   hero title, and only then does the veil fade away. */
+   fixed centre. Leaving, both clear together over the instant token (or at
+   once when the upward scroll back to the sheet is fast). */
 [data-testid='book.sheet.header'][data-compact] h2 {
   opacity: 1;
   transition: opacity var(--duration-exit) var(--ease-standard) var(--duration-instant);

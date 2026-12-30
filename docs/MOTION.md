@@ -296,7 +296,8 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the scroller geometry fixed so content scrolls 1:1. Scrolling back reverses it; no JS scroll listener.
   Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's translucent wash and
   `--blur-chrome` backdrop blur are static (no blur radius recomputation while dragging); reduced
-  transparency and glass-off keep the opaque wash. A Book → Notes → Back return puts the same sheet back at
+  transparency and glass-off keep the opaque wash. The compact header veil and title fade out together over
+  the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
   its remembered scroll (expanded when scrolled past the range) with no rise or flight.
 - **Reveal.** Something that was not there until it had something to say (the book page's figures,
   chart and reading log before any progress was tracked, `UiReveal`) opens its room and fades in over
