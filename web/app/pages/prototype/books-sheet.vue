@@ -62,7 +62,7 @@ const reads = computed<StatsRead[]>(() =>
       data-testid="proto.open"
       @click="open = true"
     >
-      Open the sheet
+      {{ 'Open the sheet' }}
     </UiButton>
     <ProfileReadsSheet
       v-model:open="open"
@@ -77,7 +77,7 @@ const reads = computed<StatsRead[]>(() =>
         #top
       >
         <p class="pb-md text-subhead text-ink-muted">
-          A header slot
+          {{ 'A header slot' }}
         </p>
       </template>
     </ProfileReadsSheet>

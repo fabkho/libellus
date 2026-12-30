@@ -7,7 +7,15 @@ import type { LibraryEntry } from '~/data/library'
 import { useLinkTemplatesStore } from '~/stores/linkTemplates'
 import { editionLine, firstPublishedYear } from '~/utils/publishedYear'
 
-const props = defineProps<{ book: Book | BookSnapshot; entry?: LibraryEntry | null }>()
+const props = withDefaults(
+  defineProps<{
+    book: Book | BookSnapshot
+    entry?: LibraryEntry | null
+    /** Page keeps the quiet two-column grid; sheet draws the Cover light facts and external links. */
+    frame?: 'sheet' | 'page'
+  }>(),
+  { frame: 'page' },
+)
 
 const { t } = useI18n()
 const templates = useLinkTemplatesStore()
@@ -42,34 +50,59 @@ const cells = computed<Cell[]>(() => {
   ].filter((cell): cell is Cell => cell !== null)
 })
 
-/** The links are the block's last row; it exists only when there is one (the store's, this Book's, filled). */
+/** The store's links for this Book, filled; the page's last row exists when it has one. */
 const links = computed(() => templates.linksFor(props.book))
+/** The sheet always shows its two external leads (Links.vue draws Goodreads and Open Library even with no templates). */
+const hasLinks = computed(() => props.frame === 'sheet' || links.value.length > 0)
 </script>
 
 <template>
   <div
-    v-if="cells.length || links.length"
+    v-if="cells.length || hasLinks"
     class="grid grid-cols-2 gap-x-md gap-y-ms"
+    :class="frame === 'sheet' && 'sheet-meta'"
     data-testid="book.thisEdition"
   >
     <div
       v-for="cell in cells"
       :key="cell.testid"
-      class="flex min-w-0 flex-col gap-px"
+      class="meta-cell flex min-w-0 flex-col gap-px"
     >
       <span class="eyebrow">{{ cell.label }}</span>
       <span
-        class="text-caption text-ink-muted"
+        class="meta-value text-caption text-ink-muted"
         :class="cell.figures && 'figures'"
         :data-testid="cell.testid"
       >{{ cell.value }}</span>
     </div>
-    <!-- The links hold both columns: two links beside a label do not fit in half a phone (the mock's wide cell). -->
+    <!-- The links hold both columns: Goodreads and Open Library lead in the sheet, with her and the instance's
+         other links below them; the page keeps its quiet dotted row of the store's links alone. -->
     <div
-      v-if="links.length"
+      v-if="hasLinks"
       class="col-span-2 min-w-0"
     >
-      <BookLinks :book="book" />
+      <BookLinks
+        :book="book"
+        :frame="frame"
+      />
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Cover light (sheet frame only): the facts grid is the About card's lower half — the
+   mock's wider value column, roomier rows and quieter labels over ink values. */
+.sheet-meta {
+  grid-template-columns: 1fr 1.18fr;
+  gap: var(--spacing-sheet-card) var(--spacing-sm);
+}
+.sheet-meta .meta-cell {
+  gap: var(--spacing-xs);
+}
+.sheet-meta .eyebrow {
+  color: var(--color-ink-muted);
+}
+.sheet-meta .meta-value {
+  color: var(--color-ink);
+}
+</style>

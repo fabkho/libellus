@@ -57,8 +57,8 @@ android {
         applicationId "de.betterreads.app"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 17802
-        versionName "1.78.2"
+        versionCode 17901
+        versionName "1.79.1"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name

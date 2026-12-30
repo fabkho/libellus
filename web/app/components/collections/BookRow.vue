@@ -17,6 +17,9 @@ const online = useOnline()
 const pickOffline = computed(() => !online.value && !props.entry)
 
 const chips = computed(() => collections.collectionsOf(props.entry?.id))
+const addLabel = computed(() => (pickOffline.value ? t('common.offline') : t('collections.addTo')))
+/** The line under the title: the Collections' names (the mock's subtitle), or what the trigger says. */
+const summaryLine = computed(() => (chips.value.length ? chips.value.map((collection) => collection.name).join(t('notes.section.dot')) : addLabel.value))
 
 watch(
   () => props.entry?.id,
@@ -31,45 +34,72 @@ watch(
 
 <template>
   <section
-    class="relative px-ml pt-xl"
+    class="collections-card relative px-ml pt-xl"
     data-testid="book.collections"
   >
-    <h2 class="eyebrow mb-ms">
-      {{ t('collections.title') }}
-    </h2>
-    <div class="flex flex-wrap gap-sm">
+    <span
+      class="collections-icon"
+      aria-hidden="true"
+    ><UiIcon
+      name="library"
+      :size="22"
+    /></span>
+    <div class="collections-copy">
+      <h2 class="collections-title eyebrow mb-ms">
+        {{ t('collections.title') }}
+      </h2>
+      <p class="collections-summary">
+        {{ summaryLine }}
+      </p>
+    </div>
+    <div
+      v-if="chips.length"
+      class="collections-chips flex flex-wrap gap-sm"
+    >
       <NuxtLink
         v-for="collection in chips"
         :key="collection.id"
         :to="`/collections/${collection.id}`"
         :title="collection.name"
-        class="chip inline-flex h-(--size-button-sm) max-w-full min-w-0 items-center rounded-pill bg-fill px-ms text-caption text-ink edge"
+        class="collection-chip chip inline-flex h-(--size-button-sm) max-w-full min-w-0 items-center rounded-pill bg-fill px-ms text-caption text-ink edge"
         data-testid="book.collection"
       >
         <span class="truncate whitespace-nowrap">{{ collection.name }}</span>
       </NuxtLink>
-      <button
-        type="button"
-        class="chip inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption text-ink-muted edge disabled:opacity-50"
-        :disabled="pickOffline"
-        data-testid="book.addToCollection"
-        @click="collections.openPicker(book, entry, bookKey)"
-      >
-        <template v-if="!pickOffline">
-          <UiIcon
-            name="plus"
-            :size="14"
-            bold
-          />{{ t('collections.addTo') }}
-        </template>
-        <template v-else>
-          <UiIcon
-            name="offline"
-            :size="14"
-          />{{ t('common.offline') }}
-        </template>
-      </button>
     </div>
+    <button
+      type="button"
+      class="collections-add collection-chip chip inline-flex h-(--size-button-sm) items-center gap-xs rounded-pill px-ms text-caption text-ink-muted edge disabled:opacity-50"
+      :disabled="pickOffline"
+      :aria-label="addLabel"
+      data-testid="book.addToCollection"
+      @click="collections.openPicker(book, entry, bookKey)"
+    >
+      <template v-if="!pickOffline">
+        <UiIcon
+          class="add-icon"
+          name="plus"
+          :size="14"
+          bold
+        />
+        <span class="add-label">{{ t('collections.addTo') }}</span>
+      </template>
+      <template v-else>
+        <UiIcon
+          class="add-icon"
+          name="offline"
+          :size="14"
+        />
+        <span class="add-label">{{ t('common.offline') }}</span>
+      </template>
+      <UiIcon
+        class="add-chevron"
+        name="chevron"
+        :size="15"
+        bold
+        aria-hidden="true"
+      />
+    </button>
     <CollectionsPickerSheet />
   </section>
 </template>
@@ -86,5 +116,106 @@ watch(
   height: var(--size-touch);
   content: '';
   transform: translateY(-50%);
+}
+
+/* Page frame: eyebrow then the inline chips (the sheet frame below turns the same pieces into
+   the mock's Collections row: icon, smaller title and summary, trigger + chevron right, chips below). */
+.collections-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--spacing-sm);
+  row-gap: var(--spacing-sm);
+}
+.collections-icon,
+.collections-summary,
+.add-chevron {
+  display: none;
+}
+.collections-copy,
+.collections-chips {
+  display: contents;
+}
+.collections-title {
+  flex-basis: 100%;
+  margin-bottom: calc(var(--spacing-ms) - var(--spacing-sm));
+}
+
+/* Sheet frame: the mock Collections row. DetailSheet owns the card's outer margin, fill, radius
+   and shadow; the card owns its internal padding (it is not added there). */
+.book-sheet-surface .collections-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--spacing-ms);
+  row-gap: var(--spacing-sm);
+  padding: var(--spacing-inset) var(--spacing-sheet-card);
+}
+.book-sheet-surface .collections-card .collections-icon {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  color: var(--color-accent);
+}
+.book-sheet-surface .collections-card .collections-copy {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.book-sheet-surface .collections-card .collections-title {
+  margin-bottom: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink);
+  text-transform: none;
+}
+.book-sheet-surface .collections-card .collections-summary {
+  display: block;
+  margin-top: var(--spacing-xs);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+.book-sheet-surface .collections-card .collections-chips {
+  display: flex;
+  grid-column: 2 / 4;
+  grid-row: 2;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+.book-sheet-surface .collections-card .collections-add {
+  display: flex;
+  grid-column: 3;
+  grid-row: 1;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink-faint);
+}
+.book-sheet-surface .collections-card .collections-add::after {
+  display: none;
+}
+.book-sheet-surface .collections-card .collections-add .add-icon,
+.book-sheet-surface .collections-card .collections-add .add-label {
+  display: none;
+}
+.book-sheet-surface .collections-card .collections-add .add-chevron {
+  display: inline-flex;
 }
 </style>

@@ -9,6 +9,8 @@ const props = defineProps<{
   entry: LibraryEntry | null
   /** Where the list that opened the page said the Book stands (Home's "Book 2 of 9 · The Expanse"): the line until the page's own is read. */
   preview?: SeriesLine | null
+  /** Page keeps "Book 2 of 9 · The Expanse"; sheet draws the mock's "The Expanse · Book 2". */
+  frame?: 'sheet' | 'page'
 }>()
 
 const { t } = useI18n()
@@ -28,6 +30,7 @@ const line = useAfterMotion(() => seriesLine(place.value) ?? props.preview ?? nu
 const where = computed(() => {
   const l = line.value
   if (!l?.position) return null
+  if (props.frame === 'sheet') return t('series.book', { n: l.position })
   return l.count ? t('series.bookOf', { n: l.position, count: l.count }) : t('series.book', { n: l.position })
 })
 
@@ -40,22 +43,31 @@ function open() {
   <Transition name="book-detail">
     <p
       v-if="line"
-      class="flex justify-center pt-xs"
+      class="flex justify-center"
+      :class="frame === 'sheet' ? 'sheet-series-row' : 'pt-xs'"
     >
       <!-- The list's word for it, before the series is read: the same line, with nothing to open yet. -->
       <span
         v-if="!place"
         class="series -my-xs inline-flex max-w-full py-xs min-w-0 items-center gap-xs text-caption text-ink-muted"
+        :class="frame === 'sheet' && 'sheet-series'"
         data-testid="book.seriesPreview"
       >
         <span class="truncate">
-          <span v-if="where">{{ where }}</span>
-          <template v-if="where">{{ ' · ' }}</template>
-          <span>{{ line.name }}</span>
+          <template v-if="frame === 'sheet'">
+            <span>{{ line.name }}</span>
+            <template v-if="where">{{ ' · ' }}</template>
+            <span v-if="where">{{ where }}</span>
+          </template>
+          <template v-else>
+            <span v-if="where">{{ where }}</span>
+            <template v-if="where">{{ ' · ' }}</template>
+            <span>{{ line.name }}</span>
+          </template>
         </span>
         <UiIcon
           name="chevron"
-          :size="12"
+          :size="frame === 'sheet' ? 13 : 12"
           class="shrink-0 text-ink-faint"
         />
       </span>
@@ -63,20 +75,31 @@ function open() {
         v-else
         type="button"
         class="series -my-xs inline-flex max-w-full py-xs min-w-0 items-center gap-xs text-caption text-ink-muted"
+        :class="frame === 'sheet' && 'sheet-series'"
         data-testid="book.series"
         @click="open"
       >
         <span class="truncate">
-          <span
-            v-if="where"
-            data-testid="book.seriesPlace"
-          >{{ where }}</span>
-          <template v-if="where">{{ ' · ' }}</template>
-          <span data-testid="book.seriesName">{{ line.name }}</span>
+          <template v-if="frame === 'sheet'">
+            <span data-testid="book.seriesName">{{ line.name }}</span>
+            <template v-if="where">{{ ' · ' }}</template>
+            <span
+              v-if="where"
+              data-testid="book.seriesPlace"
+            >{{ where }}</span>
+          </template>
+          <template v-else>
+            <span
+              v-if="where"
+              data-testid="book.seriesPlace"
+            >{{ where }}</span>
+            <template v-if="where">{{ ' · ' }}</template>
+            <span data-testid="book.seriesName">{{ line.name }}</span>
+          </template>
         </span>
         <UiIcon
           name="chevron"
-          :size="12"
+          :size="frame === 'sheet' ? 13 : 12"
           class="shrink-0 text-ink-faint"
         />
       </button>
@@ -96,5 +119,13 @@ function open() {
   position: absolute;
   inset: calc((var(--text-caption--line-height) + 2 * var(--spacing-xs) - var(--size-touch)) / 2) 0;
   content: '';
+}
+
+/* Sheet frame (Cover light): the mock's centred 24 px series line under the author, name first. */
+.sheet-series-row .sheet-series {
+  margin-block: 0;
+  padding-block: 0;
+  gap: var(--spacing-xxs);
+  min-height: calc(var(--spacing-ms) * 2);
 }
 </style>
