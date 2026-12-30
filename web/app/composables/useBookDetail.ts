@@ -23,6 +23,7 @@ import {
   type Ref,
 } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { useBookPresentation } from '~/composables/useBookPresentation'
 import {
   bookOpenHref,
   bookSheetAllowed,
@@ -36,6 +37,13 @@ import {
   type BookOpenResult,
   type BookSheetPhase,
 } from '~/utils/bookSheet'
+import {
+  clearBookNotesReturn,
+  isKeptNotesPath,
+  peekBookNotesReturn,
+  takeBookNotesReturn,
+  trimBookNotesPath,
+} from '~/utils/bookNotesReturn'
 
 export type ResolvedBookRoute = {
   path: string
@@ -57,6 +65,8 @@ export type BookDetailControllerOptions = {
   ownerId: () => unknown
   /** `runtimeConfig.public.bookSheet` (NUXT_PUBLIC_BOOK_SHEET), default `owner`. */
   rollout: () => unknown
+  /** Owner preference: false chooses the old Book page; absent lets the rollout decide. */
+  sheetEnabled?: () => boolean
   /** The 48rem wide-cutoff check at activation (injectable for tests). */
   wide?: () => boolean
   /** The lazy sheet chunk loader (default: dynamic import of components/book/DetailSheet.vue). */
@@ -79,11 +89,11 @@ export type BookDetailController = {
   /** Read-only lifecycle phase of the host. */
   phase: Readonly<Ref<BookSheetPhase>>
   /** Whether `to` is an eligible Book address for this member right now (rollout, wide cutoff, not a standalone Book page). */
-  canOpen: (to: RouteLocationRaw) => boolean
+  canOpen: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink handled hook: true when the sheet took the activation, false for ordinary navigation. */
   take: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink preload hook: true for an eligible Book (warms the lazy sheet instead of preloading the page). */
-  preload: (to: RouteLocationRaw) => boolean
+  preload: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** Opens the sheet, or falls back to the real Book page once; resolves after the host is ready / navigation settles. */
   openBook: (to: RouteLocationRaw, context?: BookOpenContext) => Promise<BookOpenResult>
   /** Idempotent close request (✕, Escape, scrim, Back, successful remove). */
@@ -172,12 +182,13 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   ): boolean {
     if (disposed || !target || target.kind !== 'sheet') return false
     if (!bookSheetAllowed(options.rollout(), memberId.value, options.ownerId())) return false
+    if (options.sheetEnabled && !options.sheetEnabled()) return false
     if (wide()) return false
     if (isStandaloneBookPath(options.currentPath())) return false
     return true
   }
 
-  function canOpen(to: RouteLocationRaw): boolean {
+  function canOpen(to: RouteLocationRaw, _context: BookOpenContext = {}): boolean {
     const { resolved, target } = targetOf(to)
     return eligible(resolved, target)
   }
@@ -241,6 +252,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       origin: context.origin ?? 'standard',
       trigger: context.trigger ?? null,
       shelf: context.shelf,
+      restore: context.restore,
     }
     request.value = next
     open.value = true
@@ -261,13 +273,13 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   }
 
   function take(to: RouteLocationRaw, context: BookOpenContext = {}): boolean {
-    if (!canOpen(to)) return false
+    if (!canOpen(to, context)) return false
     void openBook(to, context).catch(() => undefined)
     return true
   }
 
-  function preload(to: RouteLocationRaw): boolean {
-    if (!canOpen(to)) return false
+  function preload(to: RouteLocationRaw, context: BookOpenContext = {}): boolean {
+    if (!canOpen(to, context)) return false
     prewarm()
     return true
   }
@@ -357,6 +369,7 @@ export function provideBookDetail(): BookDetailController {
   const config = useRuntimeConfig().public as { shelfOwnerId?: unknown; bookSheet?: unknown }
   const session = useSessionStore()
   const search = useSearchStore()
+  const presentation = useBookPresentation()
   const memberId = computed(() => session.member?.id ?? null)
   const originContext = () => `${route.fullPath}|${search.isOpen ? 'search' : 'page'}`
   const controller = createBookDetailController({
@@ -370,6 +383,7 @@ export function provideBookDetail(): BookDetailController {
     memberId,
     ownerId: () => config.shelfOwnerId,
     rollout: () => config.bookSheet,
+    sheetEnabled: () => presentation.mode.value === 'sheet',
     originContext,
   })
   watch(
@@ -379,6 +393,58 @@ export function provideBookDetail(): BookDetailController {
       if (!controller.open.value) controller.requestClose('context')
     },
     { flush: 'sync' },
+  )
+  watch(
+    memberId,
+    (next, before) => {
+      if (next !== before) clearBookNotesReturn()
+    },
+    { flush: 'sync' },
+  )
+  async function untilRouteStill(fullPath: string): Promise<boolean> {
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    for (let i = 0; i < 150; i++) {
+      await nextTick()
+      if (route.fullPath !== fullPath) return false
+      if (!document.documentElement.hasAttribute('data-moving')) return true
+      await frame()
+    }
+    return route.fullPath === fullPath
+  }
+  // Book → Notes → Back: Back lands on the origin route with forward naming the Notes page; put the
+  // sheet back at rest with its scroll and origin, not the bare list. A push onto the origin (tab tap,
+  // link) has no matching forward and clears the kept visit.
+  watch(
+    () => route.fullPath,
+    async (fullPath) => {
+      const kept = peekBookNotesReturn()
+      if (!kept) return
+      if (kept.memberId !== memberId.value) {
+        clearBookNotesReturn()
+        return
+      }
+      if (isKeptNotesPath(fullPath, kept)) return
+      if (trimBookNotesPath(fullPath) !== kept.originFullPath) {
+        clearBookNotesReturn()
+        return
+      }
+      const state = typeof window === 'undefined' ? null : (window.history.state as { forward?: unknown } | null)
+      const forward = typeof state?.forward === 'string' ? trimBookNotesPath(state.forward) : ''
+      if (forward !== kept.notesPath) {
+        clearBookNotesReturn()
+        return
+      }
+      const visit = takeBookNotesReturn()
+      if (!visit || !(await untilRouteStill(fullPath))) return
+      if (memberId.value !== visit.memberId) return
+      if (trimBookNotesPath(route.fullPath) !== visit.originFullPath) return
+      await controller.openBook(visit.href, {
+        origin: visit.origin,
+        trigger: visit.trigger ?? null,
+        restore: { scroll: visit.scroll },
+      })
+    },
+    { flush: 'post' },
   )
   provide(BOOK_DETAIL_KEY, controller)
   onScopeDispose(() => controller.dispose())

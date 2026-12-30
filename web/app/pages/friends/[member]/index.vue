@@ -2,7 +2,7 @@
 // A member's profile (social v1, U4; docs/proposals/social-v1.md D 21/B 7): dead/blocked quiet line,
 // private not followed lock + Ask to follow/Requested, or visible hero + Profile blocks by her
 // switches. Never her reading days/progress/account row. Read on every show online only; Manual opens nothing.
-import { friendMemberShelfBookSheet, memberShelfFromFinished } from '~/data/memberShelf'
+import { memberShelfFromFinished } from '~/data/memberShelf'
 import type { MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
@@ -161,9 +161,7 @@ const shelfLibrary = computed(() => {
   return built
 })
 
-// Her row's explicit opt-in to the owner-gated Book detail sheet (R2): verified targets from her visible finished
-// records only; foreign Manual/unverified Books (bookPathOf) stay plain read-only items, never a private detail.
-const shelfBookSheet = computed(() => friendMemberShelfBookSheet(shelfRows.value))
+// Her row keeps Regal's own detail view for now (the Book sheet bridge is postponed).
 
 // ------------------------------------------------------------------ sheets
 // A month's books, a star row's, an author's reads of the period, the reads without a page count or the ones
@@ -213,9 +211,9 @@ async function withdraw() {
   if (await members.withdraw(id.value)) said.value = t('member.withdrawn')
 }
 
-// ⋯: the member sheet (Unfollow · Remove as follower · Block, by relation). Once one went through the profile
-// is read again (Unfollow brings back Follow or the private card; Block leaves nobody to show) and the page
-// scrolls to its top (smoothly, instantly with Reduce Motion) so the new Follow/Requested shows.
+// ⋯: the member sheet (Unfollow · Remove as follower · Block). Once one went through, reload the profile:
+// Unfollow brings back Follow (or the private card), Block leaves nobody; scroll to the hero so its new
+// Follow/Requested shows (smoothly, instantly with Reduce Motion).
 const moreOpen = ref(false)
 function more() {
   moreOpen.value = true
@@ -648,7 +646,6 @@ function back() {
               :limit="SHELF_ROW_LIMIT"
               :library="shelfLibrary"
               :label="t('shelf.card.rowLabel')"
-              :book-sheet="shelfBookSheet"
               data-testid="member.shelfRow"
             />
           </section>

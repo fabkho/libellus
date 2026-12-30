@@ -60,7 +60,7 @@ function outcome(read: ReadingSession): string {
     class="relative px-ml pt-xl"
     data-testid="history"
   >
-    <div class="mb-ms flex items-center justify-between">
+    <div class="mb-md flex items-center justify-between">
       <h2
         class="eyebrow"
         data-testid="history.title"

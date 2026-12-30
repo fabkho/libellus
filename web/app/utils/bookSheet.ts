@@ -9,6 +9,10 @@ import type { ShelfRowBookHandle } from './shelfRowBridge'
 import type { Router } from 'vue-router'
 
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
+/** Where the sheet was scrolled when it returns from Notes (no rise or flight replays it). */
+export type BookSheetRestore = {
+  scroll: number
+}
 
 /** One request to show a Book in the shell's detail sheet. `id` is session-local, never the Book id. */
 export type BookOpen = {
@@ -20,6 +24,8 @@ export type BookOpen = {
   origin: BookOpenOrigin
   /** The tapped control, kept shallow/non-reactive; focus returns to it when still connected. */
   trigger?: HTMLElement | null
+  /** Restored sheet scroll from a Notes return. */
+  restore?: BookSheetRestore
   /** The optional R2 shelf handle for the measured flight origin (shallow/non-reactive; type-only contract). */
   shelf?: ShelfRowBookHandle
 }
@@ -27,6 +33,7 @@ export type BookOpen = {
 export type BookOpenContext = {
   origin?: BookOpenOrigin
   trigger?: HTMLElement | null
+  restore?: BookSheetRestore
   shelf?: ShelfRowBookHandle
 }
 

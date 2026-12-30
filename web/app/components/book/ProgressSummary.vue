@@ -206,10 +206,11 @@ const notStarted = computed(() => {
   min-width: 0;
 }
 /* Cover light's lower reading log: the same four figures as a readable two-by-two grid
-   inside the card, on the theme's own type and spacing tokens. */
+   inside the card, sharing the About facts grid's wider first column so both second
+   columns align on the sheet. */
 .sheet-figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
   gap: var(--spacing-md) var(--spacing-sm);
 }
 </style>

@@ -211,6 +211,13 @@ describe('Cover light sheet source contracts', () => {
     expect(sheet).toContain('watch([bodyEl, title]')
     expect(sheet).toContain('onAnchorsChanged')
     expect(sheet).toContain('@anchors="onAnchorsChanged"')
+    // The veil leaves over the same instant fade as the title, and a fast upward return drops both at once.
+    expect(sheet).toContain('transition: opacity var(--duration-instant) var(--ease-standard);')
+    expect(sheet).not.toContain('transition: opacity var(--duration-instant) var(--ease-standard) var(--duration-instant);')
+    expect(sheet).toContain("[data-compact-exit-fast]::before")
+    expect(sheet).toContain("[data-compact-exit-fast] h2")
+    expect(compact).toContain('FAST_EXIT_SPEED')
+    expect(compact).toContain("setAttribute('data-compact-exit-fast', '')")
   })
 
   it('lights the sheet from the cover palette and keeps the glass/compact header rules tokenized', () => {
@@ -228,9 +235,18 @@ describe('Cover light sheet source contracts', () => {
     expect(sheet).toContain(':root:not([data-theme])')
     expect(sheet).toContain("[data-theme='light']")
     expect(sheet).toContain("[data-theme='sepia']")
-    // No motion added, no forced smooth scroll, no horizontal plane/listener in the sheet.
+    // Scroll-driven sheet expansion is the only animation in the sheet; no forced smooth scroll, no gesture listener.
+    const morphGuard = sheet.indexOf('@supports (animation-timeline: --book-sheet-scroll)')
+    const morphKeyframes = sheet.indexOf('@keyframes book-sheet-expand')
+    expect(morphGuard).toBeGreaterThan(-1)
+    expect(morphKeyframes).toBeGreaterThan(morphGuard)
+    expect(sheet).toContain('animation-timeline: --book-sheet-scroll')
+    expect(sheet).toContain('scroll-timeline-name: --book-sheet-scroll')
+    expect(sheet).toContain('timeline-scope: --book-sheet-scroll')
+    expect(sheet).toContain('@media (width < 48rem) and (prefers-reduced-motion: no-preference)')
     expect(sheet).not.toMatch(/scroll-behavior:\s*smooth/)
-    expect(sheet).not.toMatch(/@keyframes|animation:/)
+    expect(sheet).not.toMatch(/animation-duration:\s*\d|animation-delay/)
+    expect(sheet).not.toMatch(/transition:.*(?:transform|translate|top|max-width|border-radius)/)
     for (const source of [sheet, body, compact]) expect(source).not.toMatch(/touchstart|touchmove|pointermove|wheel|scrollLeft/)
     expect(sheet).not.toMatch(/router\.(push|replace)|pushState|replaceState|useBackDismiss/)
     for (const source of [sheet, body, actions, about, heroMetadata, compact]) {

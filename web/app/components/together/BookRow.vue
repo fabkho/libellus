@@ -92,7 +92,7 @@ onMounted(() => void invites.load({ force: true }))
       /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.start') }}</span>
-        <span class="sheet-only-detail row-detail hidden text-ink-muted wrap-anywhere">{{ t('together.entry.hint') }}</span>
+        <span class="sheet-only-detail row-detail hidden text-ink-muted">{{ t('together.entry.invite') }}</span>
       </span>
       <UiIcon
         name="chevron"

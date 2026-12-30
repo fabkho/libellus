@@ -109,10 +109,12 @@ const chipRating = computed(() =>
           class="sheet-goodreads-chip"
           data-testid="book.goodreadsLink"
         >
-          <span
+          <UiIcon
+            name="star"
+            :size="15"
             class="sheet-goodreads-star"
             aria-hidden="true"
-          >★</span>
+          />
           <span
             class="figures sheet-goodreads-value"
             :aria-label="t('book.goodreads.ratingLabel', { rating: chipRating })"
@@ -166,7 +168,6 @@ const chipRating = computed(() =>
   display: inline-flex;
 }
 .sheet-goodreads-chip {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -176,13 +177,14 @@ const chipRating = computed(() =>
   border-radius: var(--radius-pill);
   color: var(--color-ink-muted);
   font-size: var(--text-caption);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 34%, transparent);
   text-decoration: none;
 }
 .sheet-goodreads-star {
   flex: none;
   color: var(--color-star);
+  fill: currentColor;
   font-size: var(--text-body-large);
 }
 .sheet-goodreads-value {
@@ -191,7 +193,7 @@ const chipRating = computed(() =>
   font-weight: var(--font-weight-medium);
 }
 .sheet-goodreads-name {
-  color: var(--color-ink-muted);
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
 }
 .sheet-goodreads-chip::after {
   content: '';

@@ -11,6 +11,7 @@ import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from 
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ } from '~/utils/readerLayer'
+import { bookNotesBasePath, rememberBookNotesReturn, trimBookNotesPath } from '~/utils/bookNotesReturn'
 
 const props = defineProps<{
   request: BookOpen
@@ -23,6 +24,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
 
 /** The request the body shows; kept through the leave, cleared only after the leave settles. */
 const current = shallowRef<BookOpen>(props.request)
@@ -75,7 +78,7 @@ const ownDepth = ref(depth.value + 1)
  * sheet, the live 3D volume switch in the body hero, and a 2D short fade for
  * every fallback. Ordinary 2D origins keep the base sheet's own rise/leave.
  */
-const shelfMotion = computed(() => usesShelfFlightMotion(current.value))
+const shelfMotion = computed(() => !current.value?.restore && usesShelfFlightMotion(current.value))
 const {
   volume: volumeHero,
   enter: onSheetEnter,
@@ -104,6 +107,7 @@ useBookSheetScrollReset({
   id: () => current.value?.id,
   root: () => bodyEl.value,
   onTargetChanged: () => abortFlight('target-changed'),
+  scroll: () => current.value?.restore?.scroll,
 })
 /** A real router navigation aborts the flight before the base sheet's route close takes its 2D fade. */
 const stopNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortFlight)
@@ -115,6 +119,33 @@ watch(
   },
   { flush: 'sync' },
 )
+function rememberNotesLink(event: MouseEvent) {
+  if (!current.value || !bodyEl.value) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+  if (!target || target.hasAttribute('download') || (target.target && target.target !== '_self')) return
+  const raw = target.getAttribute('href')
+  if (!raw) return
+  try {
+    const resolved = router.resolve(raw)
+    const base = bookNotesBasePath(resolved.path)
+    if (!base) return
+    rememberBookNotesReturn({
+      memberId: session.member?.id ?? null,
+      notesPath: trimBookNotesPath(resolved.fullPath),
+      notesBasePath: base,
+      originFullPath: trimBookNotesPath(route.fullPath),
+      href: current.value.href,
+      key: current.value.key,
+      withMember: current.value.withMember,
+      origin: current.value.origin,
+      trigger: current.value.trigger ?? null,
+      scroll: bodyEl.value.scrollTop,
+    })
+  } catch {
+    return
+  }
+}
 /** A layer above this Book host (a child sheet, confirm or reader) still shown: edition change waits only for these. */
 const layersAbove = computed(() => depth.value > ownDepth.value)
 
@@ -134,6 +165,22 @@ const {
   active: () => sheetOpen.value,
 })
 
+/** Clear mirrors of the two controls around a sheet-centred title, so long titles truncate before either pill. */
+function measureHeaderTitle() {
+  const header = headerEl.value
+  if (!header) return
+  const box = header.getBoundingClientRect()
+  if (!box.width) return
+  const centre = box.left + box.width / 2
+  const close = header.querySelector<HTMLElement>('[data-testid="book.sheet.close"] .round') ?? header.querySelector<HTMLElement>('[data-testid="book.sheet.close"]')
+  const actions = header.querySelector<HTMLElement>('.sheet-actions, .action')
+  const closeBox = close?.getBoundingClientRect()
+  const actionsBox = actions?.getBoundingClientRect()
+  const half = `${box.width / 2}px`
+  header.style.setProperty('--book-title-clear-left', closeBox?.width ? `${Math.max(0, centre - closeBox.right)}px` : half)
+  header.style.setProperty('--book-title-clear-right', actionsBox?.width ? `${Math.max(0, actionsBox.left - centre)}px` : half)
+}
+
 const surfaceStyle = computed(() => {
   const light = coverLight.value
   if (!light) return undefined
@@ -146,24 +193,41 @@ const surfaceStyle = computed(() => {
   }
 })
 
-function onReady(elements: { panel: HTMLElement; body: HTMLElement; header: HTMLElement }) {
+function onReady(elements: { body: HTMLElement; header: HTMLElement }) {
   bodyEl.value = elements.body
   headerEl.value = elements.header
   ownDepth.value = depth.value
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+  })
 }
 
 function onAnchorsChanged() {
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+  })
 }
 
 watch([bodyEl, title], () => {
-  void nextTick(evaluateCompact)
+  void nextTick(() => {
+    evaluateCompact()
+    measureHeaderTitle()
+  })
 }, { flush: 'post' })
+watch(
+  [() => body.value?.hasBook, () => body.value?.collectionsAvailable, headerEl],
+  () => void nextTick(measureHeaderTitle),
+  { flush: 'post' },
+)
 watch(
   () => props.open,
   (value) => {
-    if (value) void nextTick(evaluateCompact)
+    if (value) void nextTick(() => {
+      evaluateCompact()
+      measureHeaderTitle()
+    })
   },
 )
 
@@ -182,10 +246,14 @@ function onAfterLeave() {
   coverLight.value = null
   emit('afterLeave')
 }
+onMounted(() => {
+  window.addEventListener('resize', measureHeaderTitle, { passive: true })
+})
+onBeforeUnmount(() => window.removeEventListener('resize', measureHeaderTitle))
 onBeforeUnmount(() => stopNavigationAbort())
 onBeforeUnmount(() => disposeFlight())
-</script>
 
+</script>
 <template>
   <UiSheet
     v-model:open="sheetOpen"
@@ -197,6 +265,7 @@ onBeforeUnmount(() => disposeFlight())
     header-mode="fixed"
     size="full"
     :layer-href="current.href"
+    :restore="current.restore ?? null"
     :enter="shelfMotion ? onSheetEnter : undefined"
     :leave="shelfMotion ? onSheetLeave : undefined"
     @ready="onReady"
@@ -227,6 +296,7 @@ onBeforeUnmount(() => disposeFlight())
       :class="coverLight ? 'has-cover-light' : undefined"
       :style="surfaceStyle"
       :data-cover-light="coverLight ? '' : undefined"
+      @click.capture="rememberNotesLink"
     >
       <div class="book-sheet-measure relative">
         <BookDetailBody
@@ -254,6 +324,11 @@ onBeforeUnmount(() => disposeFlight())
 /* UiSheet still owns lift, drag, focus, history and the only scroller. Clip at
    the moving panel, not the inner measure: the atmosphere runs edge to edge. */
 [data-testid='book.sheet.scrim'] {
+  background: color-mix(in srgb, var(--color-scrim) 68%, transparent);
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);
+}
+html[data-glass='off'] [data-testid='book.sheet.scrim'] {
   background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
 }
 section.sheet[data-testid='book.sheet'] {
@@ -279,6 +354,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 /* Keep the standard fixed controls in their sibling, but float them above
    the scrolling artwork. No new hit plane over the hero. */
 [data-testid='book.sheet.header'] {
+  --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -289,6 +365,44 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+/* Compact: a soft iOS scroll-edge veil, never an opaque slab. The tint follows
+   the theme glass and the Glass setting, then the mask fades both the tint and
+   the blur down past the bar into the scrolling content. The header keeps only
+   its own controls' glass faces and the truncated title. */
+[data-testid='book.sheet.header'][data-compact] {
+  background: transparent;
+  box-shadow: none;
+}
+/* The veil is always there at rest and only fades in once the hero title has
+   left, so compact toggles cleanly in either direction and a quick reversal
+   reverses the fade from its current value. */
+[data-testid='book.sheet.header']::before {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--spacing-lg));
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome));
+  backdrop-filter: blur(var(--blur-chrome));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-standard);
+  content: '';
+  pointer-events: none;
+}
+[data-testid='book.sheet.header'][data-compact]::before {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+/* A fast upward scroll back into the sheet drops the veil and title together,
+   with no fade to trail behind the already-clear hero title. */
+[data-testid='book.sheet.header'][data-compact-exit-fast]::before,
+[data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
+  transition: none;
+}
+[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
+  display: none;
 }
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
@@ -303,9 +417,14 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   height: var(--spacing-lg);
 }
 [data-testid='book.sheet.header'] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
-  --book-sheet-active-jacket: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), color-mix(in srgb, var(--color-glass) 60%, transparent));
   background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 72%, color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass)));
-  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--color-hairline-strong);
+  background-color: color-mix(in srgb, var(--color-surface-sheet) 42%, transparent);
+  -webkit-backdrop-filter: blur(var(--blur-chrome));
+  backdrop-filter: blur(var(--blur-chrome));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 14%, transparent),
+    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-ink) 22%, transparent),
+    0 var(--spacing-xs) var(--spacing-inset) color-mix(in srgb, var(--color-surface-stage) 10%, transparent);
 }
 [data-testid='book.sheet.header'][data-compact] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
   background-color: var(--color-fill);
@@ -315,24 +434,37 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 /* The title stays in the accessibility tree and centred in the available
    space, never behind the wider two-action pill. */
+/* The title is centred in the whole sheet, not in the gap between uneven controls;
+   its max width is measured from both pills' inner edges so it never overlaps. */
 [data-testid='book.sheet.header'] > div {
+  position: static;
   justify-content: space-between;
 }
 [data-testid='book.sheet.header'] h2 {
+  position: absolute;
+  top: calc(var(--spacing-md) + var(--size-touch) / 2);
+  left: 50%;
+  width: max-content;
   max-width: calc(100% - (var(--size-touch) * 3 + var(--spacing-sm) * 2));
+  max-width: calc(2 * min(var(--book-title-clear-left, 50vw), var(--book-title-clear-right, 50vw)) - var(--spacing-sm));
   padding-top: var(--spacing-xs);
   font-family: var(--book-title-font, var(--font-serif));
   font-size: var(--text-callout);
   font-weight: var(--font-weight-medium);
   line-height: var(--text-callout--line-height);
   letter-spacing: var(--text-book-title--letter-spacing);
-  transition: opacity var(--duration-standard) var(--ease-standard);
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duration-instant) var(--ease-standard);
 }
 [data-testid='book.sheet.header']:not([data-compact]) h2 {
   opacity: 0;
 }
+/* The title waits for the veil to cover the hero title, then fades in at its
+   fixed centre. Leaving, both clear together over the instant token (or at
+   once when the upward scroll back to the sheet is fast). */
 [data-testid='book.sheet.header'][data-compact] h2 {
   opacity: 1;
+  transition: opacity var(--duration-exit) var(--ease-standard) var(--duration-instant);
 }
 .book-sheet-surface {
   --book-card-fill: var(--color-surface-raised);
@@ -343,17 +475,18 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 .book-sheet-measure {
   max-width: var(--size-max-content);
   margin-inline: auto;
+  --book-sheet-card-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 24%, var(--color-hairline-strong)), 0 var(--spacing-ms) var(--spacing-ms) color-mix(in srgb, var(--color-surface-stage) 15%, transparent);
 }
 /* The strong reflected light is confined to the jacket. The title, byline
    and chips sit over its bounded tail. Scroll the whole pool away with the
    cover, leaving the surface (not a fixed tint) under the lower cards. */
 .book-sheet-surface.has-cover-light {
-  --pool: color-mix(in srgb, var(--book-sheet-reflection) 80%, var(--book-sheet-pigment));
+  --pool: color-mix(in srgb, var(--book-sheet-reflection) 61%, transparent);
   --jacket: color-mix(in srgb, var(--book-sheet-pigment) 74%, var(--color-surface-sheet));
-  --tail: color-mix(in srgb, var(--book-sheet-jacket) 86%, var(--color-surface));
-  --wash: color-mix(in srgb, var(--book-sheet-light) 35%, var(--color-surface));
+  --tail: color-mix(in srgb, var(--book-sheet-pigment) 41%, var(--color-surface-sheet));
+  --wash: var(--color-surface-sheet);
   background:
-    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), color-mix(in srgb, var(--pool) 61%, transparent), transparent),
+    radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), var(--pool), transparent),
     linear-gradient(var(--jacket), var(--tail) var(--size-sheet-tint-fade), var(--wash) var(--size-sheet-tint-clear), var(--color-surface) var(--size-sheet-tint-end));
 }
 @media (prefers-color-scheme: light) {
@@ -399,9 +532,137 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   background: var(--color-fill);
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
+
+/* Apple Books-like scroll expansion, on the sheet's own body scroller. The
+   panel keeps a constant full-viewport box (only a paint mask, never resized
+   by scroll) so the scroller and its content never reflow while scrolling;
+   the scroll timeline animates only paint/composite properties: clip-path,
+   transform and opacity. At scroll 0 the clip reproduces the inset rounded
+   sheet exactly (top rest inset, 480px centred max width, 38px corners) and
+   the header rides with it; expanded it is the full-bleed page. The constant
+   surface padding (controls + rest inset) keeps content at the same screen y
+   the old layout animation produced (rest cover y unchanged, expanded y emits
+   the same 64px travel). Reduced motion or unsupported clients keep the
+   fixed rounded sheet base outside this guard. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: --book-sheet-scroll) and (scroll-timeline-name: --book-sheet-scroll) and (timeline-scope: --book-sheet-scroll) and (animation-range: 0px 1px) {
+    section.sheet[data-testid='book.sheet'] {
+      --book-sheet-rest-top: calc(var(--bar-top) + var(--spacing-sm));
+      --book-sheet-page-top: max(var(--safe-area-top, 0px), var(--spacing-bar-top));
+      --book-sheet-rest-side: max(0px, calc((100vw - var(--size-max-content)) / 2));
+      timeline-scope: --book-sheet-scroll;
+      top: 0;
+      height: 100dvh;
+      max-height: none;
+      max-width: none;
+      width: 100%;
+      border-radius: 0;
+      background: var(--color-surface);
+      box-shadow: none;
+      animation: book-sheet-expand linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-sheet-body] {
+      scroll-timeline-name: --book-sheet-scroll;
+      scroll-timeline-axis: block;
+      overflow-anchor: none;
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] {
+      animation: book-sheet-header-in linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    /* Wider narrow phones: the rest clip is a centred 480px sheet, so its
+       controls slide in from the clip sides while the header box stays wide
+       (the panel clip masks the rest). Transform only, no header padding. */
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] [data-testid='book.sheet.close'] {
+      --book-sheet-header-shift: var(--book-sheet-rest-side);
+      animation: book-sheet-header-side linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] .sheet-actions {
+      --book-sheet-header-shift: calc(-1 * var(--book-sheet-rest-side));
+      animation: book-sheet-header-side linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] > span[aria-hidden='true']:not(.rule) {
+      animation: book-sheet-grabber linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface {
+      padding-top: calc(var(--book-controls) + var(--book-sheet-rest-top));
+      overflow: clip;
+    }
+    /* Keep the cover-light atmosphere aligned with the old panel coordinate space:
+       the surface box is now full-height and clipped at rest, so its own
+       background would sit 46px ahead of the visible sheet top. A paint-only
+       pseudo layer starts at the clip edge and slides to the expanded surface,
+       and compensates the 480px rest column gradient centre on wider phones. */
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface.has-cover-light {
+      background: none;
+      isolation: isolate;
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface.has-cover-light::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse var(--size-sheet-glow-width) var(--size-sheet-glow-height) at 48% var(--size-sheet-glow-top), var(--pool), transparent),
+        linear-gradient(var(--jacket), var(--tail) var(--size-sheet-tint-fade), var(--wash) var(--size-sheet-tint-clear), var(--color-surface) var(--size-sheet-tint-end));
+      animation: book-sheet-atmosphere linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+  }
+}
+@keyframes book-sheet-expand {
+  from {
+    clip-path: inset(var(--book-sheet-rest-top) var(--book-sheet-rest-side) 0 round var(--radius-book-sheet) var(--radius-book-sheet) 0 0);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+@keyframes book-sheet-atmosphere {
+  from { transform: translate(calc(var(--book-sheet-rest-side) / 25), var(--book-sheet-rest-top)); }
+  to { transform: translate(0, 0); }
+}
+@keyframes book-sheet-header-in {
+  from { transform: translateY(var(--book-sheet-rest-top)); }
+  to { transform: translateY(calc(var(--book-sheet-page-top) - var(--spacing-md))); }
+}
+@keyframes book-sheet-header-side {
+  from { transform: translateX(var(--book-sheet-header-shift, 0px)); }
+  to { transform: translateX(0); }
+}
+@keyframes book-sheet-grabber {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(calc(var(--spacing-md) - var(--book-sheet-page-top))); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-testid='book.sheet.header']::before {
+    background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-testid='book.sheet.scrim'] {
+    background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-testid='book.sheet.header'],
-  [data-testid='book.sheet.header'] h2 {
+  [data-testid='book.sheet.header']::before,
+  [data-testid='book.sheet.header'][data-compact]::before,
+  [data-testid='book.sheet.header'] h2,
+  [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
   }
 }

@@ -336,12 +336,10 @@ function updateProgress() {
   border-radius: var(--radius-xl);
   background: linear-gradient(
     150deg,
-    color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-raised)),
-    color-mix(in srgb, var(--color-accent) 4%, var(--color-surface-raised))
+    color-mix(in srgb, var(--color-accent) 10%, transparent),
+    color-mix(in srgb, var(--color-accent) 4%, transparent)
   );
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent) 20%, var(--color-hairline-strong));
+  box-shadow: var(--book-sheet-card-shadow, var(--shadow-raised));
 }
 .sheet-reading-card .sheet-state {
   margin: 0 0 var(--spacing-md);

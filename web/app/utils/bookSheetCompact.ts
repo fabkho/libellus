@@ -122,7 +122,7 @@ export function sheetPoolOf({ jacket, light }: BookSheetLight) {
     ? sheetToneOf(tone, target, 1)
     : `color-mix(in srgb, ${tone} 65%, var(--color-accent))`
   return {
-    '--book-sheet-pigment': lift(jacket, 0.18),
+    '--book-sheet-pigment': lift(jacket, 0.115),
     '--book-sheet-reflection': lift(light, 0.36),
   }
 }

@@ -44,7 +44,10 @@ const id = computed(() => ('id' in props.book ? props.book.id : null))
         name="pencil"
         :size="22"
       /></span>
-      <span class="min-w-0 flex-1 text-body">{{ t('notes.title') }}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-body">{{ t('notes.title') }}</span>
+        <span class="sheet-only-detail row-detail hidden text-ink-muted">{{ t('notes.write') }}</span>
+      </span>
       <UiIcon
         name="chevron"
         :size="15"
