@@ -441,7 +441,7 @@ export function provideBookDetail(): BookDetailController {
       await controller.openBook(visit.href, {
         origin: visit.origin,
         trigger: visit.trigger ?? null,
-        restore: { scroll: visit.scroll },
+        restore: { scroll: visit.scroll, aboutExpanded: visit.aboutExpanded ?? false },
       })
     },
     { flush: 'post' },

@@ -25,8 +25,10 @@ const props = withDefaults(
     layersAbove?: Readonly<Ref<boolean>>
     /** The live 3D hero volume of the Book sheet (M2 flight); null keeps the default 2D flip cover. */
     volume?: ShelfVolumeHero | null
+    /** A returned Book sheet restores the expanded About before its scroll is applied. */
+    restoreAboutExpanded?: boolean
   }>(),
-  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null },
+  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -53,6 +55,7 @@ const ambient = useTemplateRef<ComponentPublicInstance>('ambient')
 const ambientEl = computed(() => (ambient.value?.$el as HTMLElement | null | undefined) ?? null)
 const detailAbout = useTemplateRef<{ about: HTMLElement | null }>('detailAbout')
 const aboutEl = computed(() => detailAbout.value?.about ?? null)
+const aboutExpanded = ref(false)
 
 // The lazy copy sheet, kept lazy in this component's template.
 const CopySheet = defineAsyncComponent(() => import('~/components/ebooks/CopySheet.vue').then((module) => module.default))
@@ -195,6 +198,7 @@ defineExpose({
   collectionsAvailable: content.collectionsAvailable,
   openOptions: content.openOptions,
   openCollections: content.openCollections,
+  aboutExpanded,
   bookId,
   volumeData,
 })
@@ -480,6 +484,8 @@ onBeforeUnmount(() => {
     :about-arriving="aboutArriving"
     :book-key="key"
     :frame="frame"
+    :restore-expanded="restoreAboutExpanded"
+    @expanded="aboutExpanded = $event"
   />
   <!-- V4 (docs/plans/book-actions.md; docs/parity.md, the Book page's layout): *Notes* and *Read together* are the pair directly under the About text and
          above the reading log — one box with two ways in (components/book/ActionPair.vue owns the fill, the radius, the hairline edge and the hairline

@@ -67,6 +67,8 @@ export type BookDetailHost = {
   collectionsAvailable: boolean
   openOptions: () => void
   openCollections: () => void
+  /** Whether About is expanded now, remembered with a Book → Notes visit and restored on Back. */
+  aboutExpanded: boolean
 }
 export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const { t } = useI18n()
