@@ -35,6 +35,7 @@ ln -s "$PWD/web" "$STACK/web"    # only if config.toml references web/...
 cd "$STACK"
 perl -pi -e "s/5532(\d)/${PORT_BLOCK}\$1/; s/^project_id = \"libellus\"/project_id = \"libellus-<task>\"/" supabase/config.toml
 supabase start -x studio,edge-runtime,realtime,logflare,vector,imgproxy
+cd -                                # back to the repo root for scripts/stack-env.sh
 ```
 
 Export the stack env into the shell without `eval` (the safety hook blocks `eval "$(…)"`). It reads

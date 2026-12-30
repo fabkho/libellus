@@ -13,8 +13,10 @@ process.env.LIBELLUS_TEST_RUN ??= randomUUID().slice(0, 8)
 
 const testsDir = resolvePath('./tests')
 const STACK_TEST = /support\/(stack|member|buddy|progressDays|global-setup)|@supabase\/supabase-js|from ['"]pg['"]|execFileSync\([^)]*supabase|supabase status|process\.env\.SUPABASE_|serviceRoleKey|\bstack\.(url|anonKey|dbUrl|mailUrl)/
+const withoutTypeImports = (source) =>
+  source.replace(/^import\s+type\b[\s\S]*?from\s+['"][^'"]+['"];?[ \t]*$/gm, '')
 const stackTests = readdirSync(testsDir)
-  .filter(file => file.endsWith('.test.ts') && STACK_TEST.test(readFileSync(join(testsDir, file), 'utf8')))
+  .filter(file => file.endsWith('.test.ts') && STACK_TEST.test(withoutTypeImports(readFileSync(join(testsDir, file), 'utf8'))))
   .map(file => `tests/${file}`)
 
 export default defineConfig({
