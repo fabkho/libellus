@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// The top of the Profile (issue #78, B's hero): the member's initials large in
-// a ring, her name (or the address while she has none), since when she reads
-// here, and the Library in one mono line — read · reading · want to read.
-// The name is a button too (`name`): the shortcut to the Name row's sheet (components/shell/NameSheet.vue,
-// opened by the page), quiet — a small pencil after it, an underline while pressed — and 44 px high.
-// While the reading record loads (`loading`) the two lines under the name
-// are placeholders; the "since" line closes if it turns out to have nothing
-// to say (docs/MOTION.md, Loading). The ring shows her photo where she has
-// one (#156), over the initials (the header's small copy first, the large one once the push has landed); tapping it is the way to add or change it
-// (`photo`, components/profile/Photo.vue), disabled offline like every write.
+// The top of the Profile (issue #78): her initials large in a ring (her photo #156 once pushed, over the initials, header's small copy first; tapping the ring adds or changes it via components/profile/Photo.vue, disabled offline), her name (or address) as a button (`name`, opens NameSheet, 44 px high),
+// since when she reads here, and the Library in one mono line (read · reading · want to read). loading: the two lines under the name are placeholders, the "since" line closes if empty (docs/MOTION.md, Loading).
 import { useAvatarStore } from '~/stores/avatar'
 import { useProfileLinksStore } from '~/stores/profileLinks'
 import { useSessionStore } from '~/stores/session'

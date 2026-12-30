@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Book links (issue #116) on the Book page's metadata block (components/book/Meta.vue), as quiet as that block's
-// values: the instance's links first, then the member's own, each list in its order (stores/linkTemplates.ts),
-// filled from this Book; one it cannot fill (no ISBN) is left out. They all show at once, left-aligned with the
-// block and wrapping onto as many rows as they need, with dots between them — no first-one-plus-More any more
-// (docs/plans/book-hero-metadata.md: the mock shows five links wrapping, no button). They open in a new tab.
-// Nothing is looked up: they are just links. Hidden when there are none.
+// Book links (issue #116) on the book page's metadata block: the instance's links first, then the member's, each in
+// its order (stores/linkTemplates.ts), filled from this Book; one it cannot fill is left out. All show at once,
+// wrapping, dots between them, opening in a new tab (docs/plans/book-hero-metadata.md); hidden when none.
 import type { Book, BookSnapshot } from '~/data/books'
 import { useLinkTemplatesStore } from '~/stores/linkTemplates'
 

@@ -10,15 +10,11 @@
  * stale geometry, reduced motion, no hero anchor, image error, context loss,
  * edition/target swap, viewport or motion change).
  *
- * The controller is framework-light (no Vue dependency beyond the default
- * `nextTick`, no Three/TresJS/Regal/WebGL, no router or history writer) so
- * Vitest drives every transition with a fake clock, fake Web Animations and
- * the real R2 handle/lease from `utils/shelfRowBridge.ts` +
- * `utils/shelfBookFlight.ts`; `useShelfBookFlight` is the thin Vue wrapper
- * DetailSheet binds its conditional enter/leave hooks and `volume` hero prop
- * to. All transient work (rAF, WAAPI, timers, listeners, invalidation
- * subscriptions, clones, inline styles, body guard, mover registration) is
- * released in `finally`/cleanup, idempotently.
+ * The controller is framework-light (only `nextTick`, no Vue/Three/TresJS/Regal/WebGL, no router or history writer), so
+ * Vitest drives every transition with a fake clock, fake Web Animations and the real R2 handle/lease (`utils/shelfRowBridge.ts`,
+ * `utils/shelfBookFlight.ts`); `useShelfBookFlight` is the thin Vue wrapper DetailSheet binds its enter/leave hooks and
+ * `volume` hero prop to. All transient work (rAF, WAAPI, timers, listeners, invalidation subscriptions, clones, inline styles,
+ * body guard, mover registration) is released in `finally`/cleanup, idempotently.
  */
 import { nextTick as vueNextTick, shallowRef } from 'vue'
 import { addMover, easingToken, progressAt } from '#layers/ui/app/utils/motion'

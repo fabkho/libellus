@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// A member's year in review (social v1, U4; docs/proposals/social-v1.md D 22): her year as the Profile's own
-// year page shows yours, from her record: the year large under "<name> · Year in review", the four figures,
-// the months as rows of covers, the favourite, the ratings, the records, the authors and the years either
-// side. Never her reading days or a progress. Lit by the year's favourite cover. Back to her profile.
-// Opened from her profile (a year's column, "<year> in review", a year's card) or from an address: then her
-// profile is read first (stores/memberProfile.ts), as it is for the profile itself.
+// A member's year in review (social v1, U4; docs/proposals/social-v1.md D 22): her year from her record, as the
+// Profile's year page shows yours: year under "<name> · Year in review", four figures, months as rows of covers, the
+// favourite, ratings, records, authors and adjacent years. Never her reading days or a progress; lit by favourite cover. Opened from her profile or an address: profile read first (stores/memberProfile.ts).
 import { figuresOf, readsInMonth, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
 import { figuresWithRatings, memberBlocks } from '~/utils/memberProfile'

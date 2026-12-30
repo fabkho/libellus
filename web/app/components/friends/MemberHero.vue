@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The top of another member's profile (social v1, U4): the Profile's hero for someone else. Her avatar
-// large (FriendsAvatar, `size="large"`: her 512 px photo over her initials, from the device's copy,
-// stores/memberPhotos.ts), her name, since when she reads here and the Library line, the counts she
-// shows. A new component beside the Profile's own Hero (components/profile/Hero.vue), which stays hers:
-// it is the signed-in member's, its ring is the button for her photo and it reads the placeholders of
-// her own record. The slot is for what goes under the name (a private account's lock and text).
+// The top of another member's profile (social v1, U4): her large avatar (FriendsAvatar, 512 px photo or initials
+// from stores/memberPhotos.ts), name, since when she reads here, Library line, and counts shown. Beside the Profile's
+// own Hero, which stays hers (ring button, own placeholders). Slot: what goes under the name (private lock and text).
 import type { ProfileLink } from '~/data/profileLinks'
 import type { MemberCard } from '~/data/social'
 

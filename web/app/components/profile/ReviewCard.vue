@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// One of her reviews as a lit card in Your reviews' sideways row (social v2a, owner's refinement): the raised panel
-// lit by the Book's own cover (UiLitCard, as Home's friends card), the cover at the left (`md`, flying into the
-// Book's page from the touch-down), at the right the title in the serif, her stars and the day, the quiet
-// "Spoilers" tag when she flagged it, and her review in the serif italic folded at four lines. No avatar or name:
-// it is hers, so never folded for spoilers. The cards of a row are as tall as the tallest, so *More* does not
-// unfold in place (one card tall in a row of equals, and no vertical room in a sideways row): it asks for the sheet
-// (`more`), which has every review whole. The cover and the title are the Book's links (the cover's is hidden from
-// the keyboard and screen readers). Props: `item` (ProfileReview), `eager`. Emits `more`. Test ids: `<testid>` (the
-// card, default `profile.reviews.card`), `.cover`, `.book`, `.title`, `.spoilers`, `.review`, `.more`.
+// One of her reviews as a lit card in Your reviews' sideways row: lit by the Book's own cover (UiLitCard), cover at left (`md`, flying into the Book page from touch-down), serif title, her stars and day, quiet "Spoilers" tag if flagged, review in serif italic folded at four lines (never for spoilers; it is hers).
+// Cards in a row are as tall as the tallest, so *More* asks the sheet (`more`), which has every review whole. Cover and title link to the Book (cover hidden from keyboard and screen readers).
+// Props: `item` (ProfileReview), `eager`. Emits `more`. Test ids: `<testid>` (default `profile.reviews.card`), .cover, .book, .title, .spoilers, .review, .more.
 import type { ProfileReview } from '~/utils/profileReviews'
 import { useBookStore } from '~/stores/book'
 

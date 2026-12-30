@@ -1,22 +1,8 @@
-// Renders BetterReads' app icons into public/ (issues #15, #86, #448): `node scripts/render-icons.mjs`.
-//
-// The sources are the SVGs in design/icons/app/ (Lamp over the page, see its README; the round that
-// drew it is design/logo-options/6-lamp-over-page/): the mark is already drawn as paths, so nothing
-// here needs a font. Rendered by Playwright's Chromium (already a dev dependency for the flows), then
-// written as PNGs, a favicon.ico and a copy of favicon.svg.
-//
-//   icon-192.png, icon-512.png    the manifest's icons (`any`): icon.svg with its room taken away — the mark
-//                                 alone, transparent, so a launcher and Chrome's own launch surface draw
-//                                 it on a background instead of a plum tile
-//   icon-maskable-512.png         `maskable`: the same mark on one flat night, full bleed — a maskable is a tile, so
-//                                 its room is the manifest's background_color and Android's launch screen, which paints
-//                                 that colour behind it, shows the mark alone with no tile edge (#461)
-//   icon-monochrome-512.png       `monochrome`: monochrome.svg, alpha only, for themed icons
-//   apple-touch-icon.png          180 × 180, opaque, from icon-ios.svg; iOS rounds the corners itself and
-//                                 leaves a transparent square black
-//   favicon.svg                   favicon.svg as is (rounded corners, the mark enlarged)
-//   favicon.ico                   favicon.svg at 32 and 16 px
-//   shortcut-<name>-96.png        96 px, from design/icons/app/shortcuts/<name>.svg: the manifest's app shortcuts (#91)
+// Renders BetterReads' app icons into public/ (issues #15, #86, #448): `node scripts/render-icons.mjs`. Sources are the SVGs in design/icons/app/ (Lamp over the page, see its README; design/logo-options/6-lamp-over-page/); the mark is already paths, no font needed. Rendered by Playwright's Chromium, written as PNGs, favicon.ico and a favicon.svg copy.
+//   icon-192.png, icon-512.png  the manifest's `any`: icon.svg without its room (mark alone, transparent, so a launcher and Chrome's launch surface draw it on a background instead of a plum tile)
+//   icon-maskable-512.png  `maskable`: the same mark on one flat night, full bleed (a maskable is a tile; its room is the manifest background_color and Android's launch screen, which paints that colour behind it, shows the mark alone with no tile edge, #461)
+//   icon-monochrome-512.png  `monochrome`: monochrome.svg, alpha only, for themed icons
+//   apple-touch-icon.png  180 × 180 opaque from icon-ios.svg (iOS rounds the corners itself, leaving transparent black); favicon.svg as is (rounded corners, mark enlarged); favicon.ico from favicon.svg at 32 and 16 px; shortcut-<name>-96.png 96 px from design/icons/app/shortcuts/<name>.svg (manifest shortcuts, #91)
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'

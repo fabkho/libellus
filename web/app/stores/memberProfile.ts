@@ -97,18 +97,16 @@ const fresh = (): MemberView => ({
 })
 
 /**
- * Another member's profile and her year in review (social v1, U4): per member id her profile
- * (`social.profile`), her reading record (`createMemberStats(...).record`), her whole Want to read
- * (`social.want`, for *See all*) and the year in the pills. Read each time the page shows, online
- * only: offline the last copy this session loaded stays on screen, or the page says it is offline.
- * Nothing of her is kept on the device but the last "You both read" answer per friend (`data/bothReadDevice.ts`,
- * a whitelist under `libellus.`, this member's, bounded; it goes when her finished section goes off, her profile
- * closes or the relation ends, and with the rest on signing out): her section is drawn from it at once on a return
- * visit and read afresh behind it. Signing out, or another member signing in, forgets every other copy. That answer
- * can also be asked for before her page opens (`prefetchBothRead`: a tap on a friend, a row that comes into view):
- * one request in flight per friend, which the page's own read then takes instead of asking again; held in memory
- * only, and shown only once her profile says it is hers to show. Read only apart from Follow, Ask to follow and its withdrawal, which are the social store's and are
- * followed by a fresh read of her profile (a follow of a public account opens it at once).
+ * Another member's profile and her year in review (social v1, U4): per member id her profile (social.profile), her
+ * reading record (createMemberStats(...).record), her whole Want to read (social.want, for *See all*) and the year
+ * in the pills. Read each time the page shows, online only: offline the last copy this session loaded stays on
+ * screen, or the page says it is offline. Nothing of her is kept on the device but the last "You both read" answer
+ * per friend (data/bothReadDevice.ts, a whitelist under libellus., this member's, bounded; it goes when her
+ * finished section goes off, her profile closes or the relation ends, and with the rest on signing out), drawn at
+ * once on a return visit and read afresh behind it. Signing out, or another member signing in, forgets every other
+ * copy. An answer can be prefetched before her page opens (prefetchBothRead: a tap on a friend, a row coming into
+ * view), one request in flight per friend, held in memory only and shown once her profile says it is hers to show.
+ * Read only apart from Follow, Ask to follow and its withdrawal (social store), each followed by a fresh read.
  */
 export const useMemberProfileStore = defineStore('memberProfile', () => {
   const nuxtApp = useNuxtApp()

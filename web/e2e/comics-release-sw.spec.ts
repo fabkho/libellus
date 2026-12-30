@@ -31,11 +31,9 @@ import { goto, recordedApple, signedIn, untilStill } from './support'
 /**
  * Manga V1 real service-worker gate, Chromium on the actual generated static build
  * and real local stack: the real Workbox precache and CacheFirst comic routes (no
- * route stubs). Verifies the EPUB-only path requests no comic/PDF.js asset, the
- * comic lazy group's warm/cold/evicted behavior under the worker, exact offline
- * resume and a single queued progress sync, and safe readiness/recovery when a
- * helper or worker is missing. The two-build A -> B update gate is in
- * e2e-update/comics-release.spec.ts.
+ * route stubs). Verifies the EPUB-only path requests no comic/PDF.js asset, the comic lazy group's warm/cold/evicted behavior under the worker, exact offline resume and a single queued progress sync,
+ * and safe readiness/recovery when a helper or worker is missing. The two-build A -> B
+ * update gate is in e2e-update/comics-release.spec.ts.
  */
 test.use({
   browserName: 'chromium',

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// How to get the file out of each supported app (#111), under the pick
-// state's one line: a row per app (Goodreads, Hardcover, in the order
-// data/import/detect.ts reads them), each opening its one-line steps in place
-// (UiReveal) and closing again. The file itself is told apart by its header,
-// so nothing here chooses a source: it only helps her find the export.
+// How to get the file out of each supported app (#111), under the pick state's one line: a row per app (Goodreads,
+// Hardcover, in the order data/import/detect.ts reads them), each opening its one-line steps in place (UiReveal)
+// and closing again. The file is told apart by its header, so this only helps her find the export.
 import type { ImportSource } from '~/data/import/rows'
 
 // `zip`: the build takes the Hardcover zip too, so its steps point to that export first (import.howTo.hardcoverZip).

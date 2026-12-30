@@ -1,14 +1,7 @@
 /**
- * The import assessment run (docs/plans/import-assessment.md): one FULL import of an export on the
- * local stack as the app does it (lookup, the cover fill over its whole budget, the write), then the
- * metrics of her resulting account, the same ones counted on a production account: entries, Books
- * without a cover, covers by source, a sample of the covers' real pixel sizes (stored `-L` and the
- * unsuffixed original), Books without ISBN, pages, language, description, Open Library work key, year;
- * "Needs a look" and its split; the wall time by phase; requests per host and kind, hits, refusals and
- * errors. Counts only, never a title or an ISBN: the output may go into a report. `--keep` leaves the
- * Catalogue Books her import made (the second member importing the same file then finds them).
- * `--sample-fields N` asks Open Library's edition record and the DNB's SRU for N of her Books that lack
- * pages (counts of what they would fill).
+ * The import assessment run (docs/plans/import-assessment.md): one FULL import of an export on the local stack as the app does it (lookup, the cover fill over its whole budget, the write), then the metrics of her resulting account, the same ones counted on a production account: entries, Books without a cover, covers by source, a sample of the covers' real pixel sizes (stored `-L` and unsuffixed original), Books without ISBN, pages, language, description, Open Library work key, year;
+ * "Needs a look" and its split; wall time by phase; requests per host and kind, hits, refusals and errors. Counts only, never a title or an ISBN: the output may go into a report. `--keep` leaves the Catalogue Books her import made (the second member importing the same file then finds them).
+ * `--sample-fields N` asks Open Library's edition record and the DNB's SRU for N of her Books that lack pages (counts of what they would fill).
  *
  *   . env; pnpm tsx scripts/import-assessment.ts <export.csv> [--keep] [--budget-seconds 600] [--sample-fields 60]
  *

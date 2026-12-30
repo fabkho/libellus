@@ -13,13 +13,11 @@ import {
 import { messageFromJson, type BuddyMessage } from './buddyReads'
 
 /**
- * Buddy reads, live (docs/plans/buddy-read-shared.md part 4.4; the database side: supabase/migrations/20261113040000_buddy_read_realtime.sql).
- * The database tells a member's open devices that something in her reads changed over Supabase Realtime Broadcast: one private channel
- * per member, topic `member:<her id>`, only the database sends. This module is the app's side of it: the layer's `subscribeTopic` and
- * `createLiveConnection` (`@fabkho/chat`, utils/liveChannel.ts; it imports no Realtime library) over a `RealtimeLike` built from the
- * real Realtime client, which is loaded **lazily**: the app's client is built with `@supabase/realtime-js` aliased to a stub
- * (app/data/realtimeStub.ts), and the one door to the real one is `load` (`() => import('#realtime-client')`, the way
- * data/importJobFeed.ts builds its client), so the entry bundle never carries it (entry-guard.config.ts fails a build that does).
+ * Buddy reads, live (docs/plans/buddy-read-shared.md part 4.4; DB: supabase/migrations/20261113040000_buddy_read_realtime.sql):
+ * the database tells a member's open devices that a read changed over Supabase Realtime Broadcast, one private channel per
+ * member (topic `member:<her id>`, only the database sends). The app side uses `subscribeTopic`/`createLiveConnection`
+ * over a `RealtimeLike` whose real client is loaded **lazily** (`@supabase/realtime-js` aliased to app/data/realtimeStub.ts;
+ * the one door is `load` (`() => import('#realtime-client')`)), so the entry bundle never carries it (entry-guard.config.ts).
  *
  * Nothing here is started by importing it: a screen of a buddy read `retain`s the connection and `release`s it when it closes (a short
  * grace, so going from the room to a thread does not tear the socket down), the last release closes the channel and the socket: one

@@ -7,16 +7,8 @@ import { parseGoodreads } from '@/data/import/goodreads'
 import { countByStatus, importDay, importRating, isAbandonedShelf, UnknownExportError, type ImportBook } from '@/data/import/rows'
 
 /**
- * The Goodreads import against what real exports carry (#111). The owner's
- * own exports were measured locally (scripts/import-battle.ts); what they
- * showed is modelled here, synthetically, in tests/fixtures/goodreads/
- * battle_export.csv: no Average Rating column, `="…"` ISBNs and `=""` ones,
- * an ISBN-10 ending in X, a Kindle row without any ISBN, the same work read
- * twice in two languages under two Book Ids, Read Counts of 0 to 2, a custom
- * exclusive shelf, a did-not-finish shelf, non-exclusive shelves, a review in
- * HTML with quotes and entities, umlauts and several authors, a private note,
- * an ISBN a spreadsheet turned into a number, a box set and a rated book not
- * yet read.
+ * The Goodreads import against what real exports carry (#111). The owner's own exports were measured locally (scripts/import-battle.ts); what they showed is modelled synthetically in tests/fixtures/goodreads/battle_export.csv: no Average Rating column, `="…"` ISBNs and `=""` ones, an ISBN-10 ending in X, a Kindle row without any ISBN, the same work read twice in two languages under two Book Ids, Read Counts of 0 to 2, a custom exclusive shelf, a did-not-finish shelf, non-exclusive shelves,
+ * a review in HTML with quotes and entities, umlauts and several authors, a private note, an ISBN a spreadsheet turned into a number, a box set and a rated book not yet read.
  */
 
 const TODAY = '2026-10-07'

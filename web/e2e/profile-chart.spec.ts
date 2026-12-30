@@ -7,13 +7,9 @@ import { test } from './fixtures'
 import { expectAccessible, openProfile, recordedApple, signedIn, untilStill } from './support'
 
 /**
- * The Profile's chart (WP-08, backlog #11b/#11c), following the year pills; the capsule is there under every pill.
- * Under All it reads "All years" and the chart is the years (one opens its review); ‹ › walk the pills along time (All,
- * the newest year, older ones: the overview after the newest year), Weeks picked under All open on the newest year.
- * Under a year the capsule switches Months and Weeks and steps the window (the months' ‹ › move the pill);
- * a bar opens that month's or week's books, the ends stop, and the mode and window survive a trip to a Book and
- * back. The windows' arithmetic (ISO weeks, New Year, week 53, daylight saving, the ends, the pill and the window in
- * step) is tests/stats-chart.test.ts; this is the flow. Reduce Motion is on, so the unfold is instant here.
+ * The Profile's chart (WP-08, backlog #11b/#11c), following the year pills; the capsule is there under every pill. Under All it reads "All years" and the chart is the years (one opens its review); ‹ › walk the pills along time (All, the newest year, older ones: overview after the newest year), Weeks picked under All open on the newest year.
+ * Under a year the capsule switches Months and Weeks and steps the window (the months' ‹ › move the pill); a bar opens that month's or week's books, the ends stop, and the mode and window survive a trip to a Book and back.
+ * The windows' arithmetic (ISO weeks, New Year, week 53, daylight saving, the ends, the pill and the window in step) is tests/stats-chart.test.ts; this is the flow. Reduce Motion is on, so the unfold is instant here.
  *
  * The flows run on one day, `today`, in the browser (its clock) and in the reads they seed. On the real day the walk
  * held only from late July to December: before that, 200 days back is last year's and the weeks have fewer than three

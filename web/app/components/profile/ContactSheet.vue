@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// Contact (the Account group's Contact row on Settings): a bug, a feature request or
-// something else, written to the owner from inside the app, no e-mail. The kind is a segmented choice
-// (Bug by default), the text one box with a counter (2,000 characters at most; 10 at least, blanks around
-// it do not count), and under it one line that says what the app attaches on its own. Send is disabled
-// while the text is too short, while it goes (it says so) and while the device is offline (the box says
-// "You're offline", and the text stays: online only, nothing is queued). A refusal stays in the sheet
-// with its reason and the button says Try again; the text is kept, also when the sheet is closed and
-// opened again. A message that went through turns the sheet into its thanks, and the next opening is
-// empty. The textarea takes the keyboard once the sheet has risen (`data-autofocus`, UiSheet). What is
-// sent: stores/feedback.ts, data/feedback.ts.
+// Contact (Account group's Contact row): a bug, feature request or something else, written to the owner inside the app, no e-mail. Kind segmented (Bug default), text one box with counter (2,000 max, 10 min, blanks ignored), and a line saying what the app attaches.
+// Send is disabled while too short, sending or offline (box says "You're offline", text stays, online only, never queued). A refusal stays with its reason and Try again, text kept across closing; success shows thanks, next open empty.
+// The textarea takes the keyboard once the sheet rises (data-autofocus, UiSheet). Sent via stores/feedback.ts, data/feedback.ts.
 import { CONTACT_KINDS, FEEDBACK_MAX, FEEDBACK_MIN } from '~/data/feedback'
 import { useFeedbackStore } from '~/stores/feedback'
 

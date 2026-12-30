@@ -259,13 +259,10 @@ export function titleForms(title: string): { full: string; main: string; head: s
 }
 
 /**
- * Whether two titles name one book: the same title as the work title compares
- * it (brackets dropped, before a colon), or the one is the other without its
- * series prefix or its subtitle after a dash ("Harbour Lights - Cold Water"
- * is "Cold Water", "Cold Water - Eine Liebe am Meer" is "Cold
- * Water"). Two volumes of one series ("Harbour Lights – Cold Water",
- * "– Warm Sand") are not: only a form of the one is compared with the whole
- * of the other. Pure.
+ * Whether two titles name one book: the same title as the work title compares it (brackets dropped, before a colon), or
+ * the one is the other without its series prefix or its subtitle after a dash ("Harbour Lights - Cold Water" is "Cold
+ * Water", "Cold Water - Eine Liebe am Meer" is "Cold Water"). Two volumes of one series ("Harbour Lights – Cold Water",
+ * "– Warm Sand") are not: only a form of the one is compared with the whole of the other. Pure.
  */
 /** What a subtitle says that is only a descriptor ("A Novel"), never a distinguishing subtitle ("Martir", "Catalyst"). */
 const SUBTITLE_DESCRIPTOR =
@@ -380,14 +377,11 @@ const crossScript = (title: string): boolean => {
 }
 
 /**
- * THE rule of the import for "this edition is the row's book" (another edition,
- * any format, is fine), for the match, Choose edition and the cover fill alike:
- * the same title (`sameTitle`: a series prefix, a subtitle after a dash or the
- * Goodreads series aside), not another volume (`sameVolume`), and the first
- * author among the result's authors (`sameAuthor`: spelling, umlauts and a
- * typo aside). A title in another script whose brackets name the work
- * (`Θνητοί Θεοί (Altered Carbon)`) is a translation, not the same book; a summary, study guide or workbook
- * sold under the book's title is not the book, nor is a set, an omnibus, an anniversary edition or a tie-in of it.
+ * THE rule of the import for "this edition is the row's book" (another edition, any format, is fine), for the match, Choose
+ * edition and the cover fill alike: the same title (`sameTitle`: series prefix, subtitle after a dash or Goodreads series aside),
+ * not another volume (`sameVolume`), and the first author among the result's authors (`sameAuthor`: spelling, umlauts, typo aside).
+ * A title in another script whose brackets name the work (`Θνητοί Θεοί (Altered Carbon)`) is a translation, not the same
+ * book; a summary, study guide or workbook, a set, omnibus, anniversary edition or tie-in of it is not the book either.
  */
 /** A play or other stage adaptation sold under the book's title ("…: A Play", "Stage Adaptation"). */
 const ADAPTATION = /\b(?:a play|stage play|play script|acting edition|stage adaptation|dramatiz(?:ed|ation)|adapted for (?:the )?stage|screenplay)\b/i

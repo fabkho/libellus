@@ -1,12 +1,6 @@
 <script setup lang="ts">
-// A buddy read link (W3): `/t/<token>`, the address the Host sends her link as, the twin of `/f/<token>` (pages/f/[token].vue). Behind the sign-in:
-// signed out, the token is kept through it (utils/pendingLink.ts, middleware/auth.global.ts) and she comes back here.
-//
-// What it shows, in order: the join card (`buddy_read_target`): the Book, who hosts it, who is in, how many Sections and the day it
-// starts, with Join and Not now. Join → `join_buddy_read`, then "Which copy are you reading?" (components/together/EntryPicker.vue: which of her entries
-// her Section follows), then the room. A member who is in already is told so and offered the room. A link that does not work, whatever the reason (a
-// bad token, renewed, off, the read ended or full, she is blocked with someone in it or was removed) is one answer: "This link doesn't work anymore".
-// Offline nothing is asked: the offline line and Try again. No tab bar: it is a moment, like the follow link.
+// A buddy read link (W3): /t/<token>, the address the Host sends her link as, twin of /f/<token>. Behind sign-in; signed out, the token is kept through it (utils/pendingLink.ts, middleware/auth.global.ts) and she comes back here.
+// What it shows, in order: join card (book, host, who is in, how many Sections, start day; Join and Not now); Join -> join_buddy_read -> EntryPicker ("Which copy are you reading?") -> room; already in: told so and offered the room; a link that does not work, for whatever reason, one answer: "This link doesn't work anymore". Offline: offline line and Try again; no tab bar.
 import type { BuddyErrorCode, BuddyTarget } from '~/data/buddyReads'
 import { useBuddyReadStore } from '~/stores/buddyRead'
 import { buddyErrorKey } from '~/utils/buddyRead'

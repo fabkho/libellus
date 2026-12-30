@@ -6,24 +6,10 @@
  *   pnpm export:regal --email <member> --out <file> [options]
  *
  * Options:
- *   --email <address>     the member whose Library to export (must exist)
- *   --out <file>          the library file to write; relative to where the
- *                         command was started. Real data stays out of git: inside
- *                         this repo only under `.data/` (ignored)
- *   --target local|hosted local (default): the stack `supabase status` reports.
- *                         hosted: $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY,
- *                         and --confirm-host <host> must name the URL's host
- *   --carry-art <url|file> the library file Regal shows now (the daily chain:
- *                         https://books.fabkho.dev/v2/library.json): Books it has
- *                         keep its art (front, Spine, back, colours) instead of
- *                         the BetterReads Cover (app/data/export/carryArt.ts)
- *   --statuses <list>     Reading statuses to export, comma-separated, from
- *                         read, dnf, currently-reading, to-read. Default:
- *                         read,dnf,currently-reading (Finished and Currently
- *                         reading; Want to read stays out of the portfolio)
- *   --owner <name>        `owner` of the file, as Regal shows it ("Fabian")
- *   --time-zone <zone>    the zone `dateAdded` is a day in (default: this machine's)
- *   --generated-at <iso>  `generatedAt` (default: now), for reproducible output
+ *   --email <address>  member whose Library to export (must exist); --out <file>  library file to write (relative to where the command started; real data out of git, inside this repo only under `.data/`)
+ *   --target local|hosted  local (default): the stack `supabase status` reports; hosted: $SUPABASE_URL + $SUPABASE_SERVICE_ROLE_KEY, and --confirm-host <host> must name the URL's host
+ *   --carry-art <url|file>  library file Regal shows now (the daily chain: https://books.fabkho.dev/v2/library.json): Books it has keep its art (front, Spine, back, colours) instead of the BetterReads Cover (app/data/export/carryArt.ts)
+ *   --statuses <list>  comma-separated from read, dnf, currently-reading, to-read (default read,dnf,currently-reading; Want to read out); --owner <name>  file's owner as Regal shows it; --time-zone <zone>  dateAdded's zone (default this machine's); --generated-at <iso>  generatedAt (default now), reproducible
  *
  * The file is validated (app/data/export/regalLibraryFile.ts, Regal's
  * validator) before it is written and not written when invalid. When only

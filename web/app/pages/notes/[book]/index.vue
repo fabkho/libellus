@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// The Notes page of a Book (docs/plans/book-notes.md parts 2.2, 2.5, 5; docs/parity.md, *Notes page*): the Book's chapters, shared by everyone who has the Book, and the notes in each,
-// as the buddy read's room draws its Sections. From the top: the hero (the cover, "Notes", the Book, "Yours, your friends' and public · 43 chapters"), "You're on chapter 5 · Change"
-// (her own chapter, which only she sees and which keeps later chapters closed for her), then one row a chapter (number, count, the faces of the authors she may see, a dot for what is new) and
-// "The whole book" last. A chapter not open to her is **veiled**: number, count and "hidden", never faces or a dot, and opening it asks first ("Show it anyway?", kept on this device).
-// While nobody has made the chapters, the page asks one question, "How many chapters does this book have?"; a member without the Book (`canWrite` false) only reads: "No chapters yet." and
-// the Book's own *Add to Library*. The ⋯ holds *Add chapters*, and *Chapter count* only while the page says the count is hers to change (`chapterEdit`); chapters are never removed from here. A Book hidden from her followers says in one line that her friends see her notes anyway.
-//
-// The whole page is one call (`book_notes`), read when it opens, when the app comes back to the front and on Refresh. No Realtime: this route never loads the live client
-// (tests/notes-entry.test.ts). Offline: what was read stays, writes say Offline.
+// The Notes page of a Book (docs/plans/book-notes.md 2.2, 2.5, 5; docs/parity.md, *Notes page*): the Book's chapters, shared by everyone who has it, and the notes in each, as the buddy read's room draws Sections.
+// Hero, "You're on chapter 5 · Change" (her own chapter, keeping later ones closed), a row per chapter (number, count, visible authors' faces, new dot) and "The whole book" last. A veiled chapter hides faces and dot; opening it asks first ("Show it anyway?", kept on device).
+// While nobody made chapters: "How many chapters does this book have?"; without the Book (canWrite false): "No chapters yet." and *Add to Library*; ⋯ holds *Add chapters* and *Chapter count* only when chapterEdit says so. One call book_notes on open/focus/Refresh; no Realtime; offline keeps read data, writes say Offline.
 import { isBookId } from '~/utils/notesRoute'
 import { chapterPath, chapterRows, type ChapterRow } from '~/utils/notes'
 import { titleSaysNumber } from '~/utils/buddyRoom'

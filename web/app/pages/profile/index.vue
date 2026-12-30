@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Profile (issue #78, the design round's direction D: B's place and hero
-// over A's figures). The avatar in every tab's header opens it, pushed like a
-// book page and lit by a cover: the favourite of the year in view (this
-// year's under All). Under the hero, the year pills (All first, the default)
-// and everything they scope: the four figures (the Pages line opens the reads
-// without a page count), the ratings (a row opens the books rated so), the genres (a row opens the
-// Library filtered by it, #168), the records and the authors read more than once. The chart follows the pills
-// (WP-08, components/profile/Chart.vue): a column per year under All (it opens that year in review), the months or
-// the weeks of the year otherwise (a bar opens that month's or week's books); the reading days (this year and All)
-// and the years in review keep their own, the pills do not change them. A gear in the top bar opens
-// Settings; the reading sections end with the legal line. Figures and covers, never sentences.
+// The Profile (issue #78, direction D: B's place and hero over A's figures): the avatar opens it, pushed and lit by the favourite cover of the year in view (this year's under All).
+// Year pills (All first, default) scope the four figures, ratings, genres (row opens filtered Library, #168), records and repeated authors; the chart follows (WP-08, columns per year under All opening that year, months or weeks otherwise); reading days and years in review ignore pills.
+// A gear in the top bar opens Settings; reading sections end with the legal line. Figures and covers, never sentences.
 import { genreFiguresOf } from '~/data/enrich/genreFigures'
 import type { GenreId } from '~/data/enrich/genres'
 import { figuresOf, readingSinceOf, yearsOf } from '~/data/stats'
@@ -64,16 +56,9 @@ const genreFigures = computed(() => genreFiguresOf(reads.value, stats.year, book
 const yearFigures = computed(() => years.value.map((y) => figuresOf(reads.value, y)))
 const all = computed(() => figuresOf(reads.value, 'all'))
 const finishedAny = computed(() => all.value.books > 0)
-// Until the reading record has come (or could not), the page stands in its final shape with
-// placeholders where the figures go, so nothing moves when they land (docs/MOTION.md, Loading).
-// Each section that may turn out to have nothing to show is guessed present, the way a member
-// who reads has it, and closes smoothly if it is not (UiReveal). A member whose Library (as
-// this device holds it, stores/library.ts) has nothing finished gets no placeholders: her
-// figures are the empty state, which stands in the first frame (below), so the legal line
-// under it never moves when the record comes. A Library this device has not seen yet (a direct
-// load of the Profile before anything else) is not guessed at: nothing stands under the hero
-// until the Library or the record has answered (`undecided`, a moment), then the page arrives
-// whole, in its final shape, and fades in.
+// Until the reading record has come (or could not), the page stands in its final shape with placeholders where the figures go, so nothing moves when they land (docs/MOTION.md, Loading).
+// Sections that may turn out empty are guessed present and close smoothly (UiReveal). A Library with nothing finished gets no placeholders: the empty state stands in the first frame, so the legal line never moves.
+// An unseen Library (a direct Profile load before anything else) is not guessed at: nothing stands under the hero until Library or record answers (`undecided`), then the page arrives whole and fades in.
 const loading = computed(() => !stats.record && !stats.loadError)
 const undecided = computed(() => loading.value && !library.loaded)
 // The page fading in carries `data-moving` while it does, like a sheet rising and UiReveal: a flow waits for

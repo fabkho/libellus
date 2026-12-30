@@ -13,16 +13,11 @@ import {
 } from './rows.ts'
 
 /**
- * Which app wrote a file (issue #111): the member drops any supported export
- * and BetterReads tells by its header, never by asking. Each adapter names the
- * columns that point to its app with a weight (3: only that app writes it;
- * goodreads.ts, hardcover.ts); a header scores the sum of the ones it has, in
- * any order and case. The best score from `MIN_SCORE` up decides; a header
- * that scores for an app but lacks the columns its rows need is that app's
- * export with columns missing (`MissingColumnsError`, naming them); a header
- * that scores for none is no supported export (`UnknownExportError`, naming
- * the app that wrote it when its header tells: StoryGraph, LibraryThing,
- * Bookshelf).
+ * Which app wrote a file (issue #111): BetterReads tells by its header, never by asking. Each adapter names the columns
+ * that point to its app with a weight (3: only that app writes it; goodreads.ts, hardcover.ts); a header scores the sum
+ * of the ones it has, in any order and case. The best score from `MIN_SCORE` up decides; a header scoring for an app but
+ * lacking required columns is that app's export with columns missing (`MissingColumnsError`, naming them); none is no
+ * supported export (`UnknownExportError`, naming StoryGraph, LibraryThing, Bookshelf when its header tells).
  *
  * A new app is one more adapter in `ADAPTERS`.
  */

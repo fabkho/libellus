@@ -1,29 +1,7 @@
 <script setup lang="ts">
-// Your shelf (#23): the member's Library as Regal's 3D Stack. Everyone's own,
-// built on the device from her Library (stores/shelf.ts `document`, handed to
-// Regal as a document: nothing fetched, nothing published), each Book's Spine
-// and back in its cover's one colour; the owner's is the published library
-// file his portfolio shows. In a build without Regal the address is a page
-// that doesn't exist (`validate`, the same 404 as any unknown address).
-//
-// A pushed screen in the tab layout that fills it, in the member's own theme
-// (#214: it used to force the night room; the night room is now what a member
-// in the dark theme gets), the round back button pinned, the count beside the
-// title, and the Stack filling what is left; the tab bar steps away
-// (`immersive`). Regal does the rest: scroll,
-// drag or flick through the pile, tap a Book to take it out, tap again for its
-// back, drag to turn it. Back (the round button or the system's) puts a Book
-// that is out away first.
-//
-// Loading: no stand-in, as the row's cards. The room is its plain surface
-// while Regal and three.js come (`LazyShelfStage`, the `regal` chunk); then
-// Regal's own entrance plays, the Stack's settle-in (the Books drop into
-// place from the bottom up, as when the pile is re-sorted; none with Reduce
-// Motion). A screen reader hears that it is loading. Nothing finished yet: the lamp over the empty shelf, no empty room. The
-// Library (or the file) can't be read: why, and Try again (offline: when the
-// connection is back). Regal's chunk can't be had (offline before it was ever
-// fetched): a quiet word, no crash; once fetched it is kept for offline.
-// `?year=2025` (a year in review's stack, opened full screen): that year only.
+// Your shelf (#23): the member's Library as Regal's 3D Stack, built on device from her Library (stores/shelf.ts document; the owner's is the published file his portfolio shows), each Book's Spine and back in its cover's one colour; in a build without Regal the address 404s.
+// A pushed tab screen filling it in the member's own theme (#214), round back button pinned, count beside the title, immersive tab bar stepping away; Regal handles scroll, drag/flick, tap out, tap again for its back, drag to turn; Back puts an out Book away first.
+// Loading: no stand-in, plain surface while Regal and three.js come (LazyShelfStage, regal chunk), then Regal's settle-in (not with Reduce Motion); screen reader hears loading; empty shelf lamp; error says why/Try again (offline once back); chunk failure quiet; ?year=2025 that year only.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { useShelfStore } from '~/stores/shelf'

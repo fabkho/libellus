@@ -14,13 +14,7 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, stack, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The Reado import's writes (stage 1) against the local stack, from the
- * synthetic export in tests/fixtures/reado: mapped, given the editions a
- * lookup would find (made up here: tests never call live APIs), written as the
- * service role into a real member, then written again. Nothing is doubled; the
- * Status is the database's; what the member made in the app is left alone, and
- * so is what another import wrote. What the member sees is read the way the
- * app reads it, through the repositories.
+ * The Reado import's writes (stage 1) against the local stack, from the synthetic export in tests/fixtures/reado: mapped, given the editions a lookup would find (made up here: tests never call live APIs), written as the service role into a real member, then written again. Nothing is doubled; the Status is the database's; what the member made in the app is left alone, and so is what another import wrote. What the member sees is read the way the app reads it, through the repositories.
  */
 
 function serviceRoleKey(): string {

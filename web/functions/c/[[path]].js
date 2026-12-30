@@ -1,24 +1,8 @@
-// Our own stored copies of covers, served from the app's own origin: GET /c/<key>/<width>
-// (docs/plans/owned-covers.md §1, owner decision of 30 Oct 2026: option B, a same-origin Pages Function).
-//
-// The images are in a private R2 bucket (`libellus-covers`, no public access, no custom domain), bound to this Pages
-// project as `COVERS` (Settings → Bindings → R2 bucket; an owner step of the release, docs/HOSTING.md, "Own covers").
-// The cover-store job (supabase/functions/cover-store) writes the objects `c/<key>/<width>`; the app builds the address
-// from a Book's `cover_key` and `cover_widths` (utils/coverRef.ts). A key is content-addressed (an HMAC of the image), so
-// an address never changes its bytes: the answer is cacheable for good, and the service worker keeps it cache-first.
-//
-// Exactly `/c/<32 hex>/<width, a whole number from 16 to 2000>` is served (utils/ownCoverPath.ts); GET and HEAD only.
-// Anything else, a missing object, and an unbound bucket (the binding is not set up yet) are a 404 with `no-store`:
-// the app's chain then falls back to `/cover` and the source, and nothing keeps the failure.
-//
-// A hit is answered from Cloudflare's Cache API (`caches.default`); a miss reads the object from the bucket (the stored
-// `Content-Type`; streaming a body costs no CPU worth counting against the free 10 ms) and puts it into the cache behind
-// the answer. The cache key is the path alone, so a query string never makes a second entry.
-//
-// Same origin, so nothing cross-origin to configure for the app's own pages. Who may ask is the same rule as `/cover`
-// (utils/coverSender.ts): a request that names where it comes from must name this app or an origin in
-// `COVER_ALLOWED_ORIGINS`; CORS is sent for that origin alone, never `*`. THE REAL GUARD against burning the Pages Functions
-// pool (100k requests a day, shared with /cover, /r and /share) is the Cloudflare rate-limiting rule (docs/HOSTING.md).
+// Our own stored copies of covers, served from the app's own origin: GET /c/<key>/<width> (docs/plans/owned-covers.md §1, option B, a same-origin Pages Function). Images live in private R2 bucket libellus-covers (no public access, no custom domain), bound as COVERS; cover-store (supabase/functions/cover-store) writes c/<key>/<width>, and the app builds the address from cover_key/cover_widths (utils/coverRef.ts).
+// A key is content-addressed (an HMAC of the image), so its bytes never change: cacheable for good, service worker cache-first. Exactly /c/<32 hex>/<width, a whole number 16..2000> is served (utils/ownCoverPath.ts); GET and HEAD only.
+// Anything else, a missing object, or an unbound bucket is a 404 with no-store: the app's chain falls back to /cover and the source, keeping no failure. A hit answers from Cloudflare's Cache API (caches.default); a miss reads the object (stored Content-Type) and puts it in cache behind the answer; cache key is the path alone, query ignored.
+// Same origin, nothing cross-origin for the app's pages. Who may ask matches /cover (utils/coverSender.ts): a request naming its origin must name this app or COVER_ALLOWED_ORIGINS; CORS for that origin alone, never *.
+// THE REAL GUARD against burning the Pages Functions pool (100k requests a day, shared with /cover, /r and /share) is the Cloudflare rate-limiting rule (docs/HOSTING.md).
 import { sender } from '../../app/utils/coverSender.ts'
 import { OWN_COVER_CACHE_CONTROL, ownCoverObject, parseOwnCoverPath } from '../../app/utils/ownCoverPath.ts'
 /** What the store job writes (`image.ts`: JPEG, WebP, PNG, GIF by their magic bytes); nothing else is served as an image. */

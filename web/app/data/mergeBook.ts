@@ -25,22 +25,11 @@ import { languageCode, titleLanguage } from './import/editions.ts'
  *
  * Rules (each one tested, `tests/merge-book.test.ts`):
  *
- * - A value that is not plausible (0 pages, a year of 1066 or 3000, an
- *   ISBN whose check digit is wrong, a description of three words, a cover
- *   that is not https) is no value: it never replaces a good one, and when it
- *   is all there is the field stays null.
- * - Ties keep the order the candidates came in (put the Book's own record
- *   first and what it has stays unless something is strictly better).
- * - Where several plausible values exist, the one the most candidates agree
- *   on wins, then the better-ranked source (`SOURCE_RANK`), then the earlier.
- * - A cover: kind first (`data/coverRank.ts`: the edition itself, the work's
- *   ebook, another edition, Goodreads), then pixel height (Apple 900,
- *   Open Library `-L` 500, Goodreads 500, Google 128, or the probed height),
- *   then the earlier. Its thumbhash and colours travel with it.
- * - A description only from a source whose terms let it be stored
- *   (`STORABLE_DESCRIPTION`: not Google, not Goodreads); the language the book
- *   is in wins over a longer one in another language. The others are listed
- *   as withheld in the provenance.
+ * - A value that is not plausible (0 pages, year 1066 or 3000, wrong ISBN check digit, a description of three words, a non-https cover) is no value: it never replaces a good one, and when it is all there is the field stays null.
+ * - Ties keep the candidate order (put the Book's own record first; it stays unless something is strictly better).
+ * - Where several plausible values exist, the one most candidates agree on wins, then the better-ranked source (`SOURCE_RANK`), then the earlier.
+ * - A cover: kind first (`data/coverRank.ts`: the edition itself, the work's ebook, another edition, Goodreads), then pixel height (Apple 900, Open Library `-L` 500, Goodreads 500, Google 128, or probed height), then the earlier; its thumbhash and colours travel with it.
+ * - A description only from a source whose terms let it be stored (`STORABLE_DESCRIPTION`: not Google, not Goodreads); the language the book is in wins over a longer one in another language. The others are listed as withheld in the provenance.
  *
  * How the app adopts it: the import's match (`data/bookImport.ts`, `mergeAlternatives`)
  * and the cover fill take it now; Search and the barcode scan keep their chain

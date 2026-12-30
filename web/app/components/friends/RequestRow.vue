@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// One follow request (social v1, U3): People's Requests segment and, `compact`, the top of Home's
-// Your friends (feed mock, screen 1). Drawing only: the page that shows it answers the emits through
-// stores/social.ts (`answer(id, accept)`, `follow(id)`) and decides when the row leaves.
-//
-// Props:
-//  - `request`  the member (MemberCard) and `askedAt` (ISO time of the ask);
-//  - `state`    'asked' (waiting: Accept and Decline), 'accepted' (she said yes: "follows you now" and
-//               Follow back), 'following' (and she followed back: nothing more), 'requested' (she asked
-//               back: Requested). Default 'asked'; `compact` only knows 'asked';
-//  - `compact`  Home's: one raised, rounded row (the Shelf mock's), the avatar with the lamp dot, her name and
-//               "asked to follow you" under it in muted ink, Accept and a ✕ Decline (no date, no Follow back);
-//  - `offline`  no connection: the buttons give way to one disabled Offline button;
-//  - `busy`     a write on its way: the buttons wait.
-// Emits `accept`, `decline`, `followBack`. Test ids: `people.row`, `people.accept`, `people.decline`,
-// `people.followBack` (compact: `home.friendsRequest`, `home.friendsAccept`, `home.friendsDecline`).
+// One follow request (social v1, U3): People's Requests segment and, compact, Home's Your friends. Drawing only;
+// the page answers emits through stores/social.ts (answer(id, accept), follow(id)). Props: request (MemberCard and
+// askedAt), state (asked|accepted|following|requested; compact only asked), compact, offline (disabled Offline), busy. Emits accept, decline, followBack; test ids people.row/accept/decline/followBack (compact: home.friendsRequest/Accept/Decline).
 import type { MemberCard } from '~/data/socialShapes'
 import type { RequestState } from '~/utils/people'
 

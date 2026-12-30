@@ -11,16 +11,9 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * A page reference inside a buddy read's message, drawn as the same chip a note has (utils/pageRefs.ts;
- * components/notes/PageRef.vue; docs/plans/page-refs.md, slice 2): Ida writes `S. 120: the sentence that struck me` in a
- * Section's thread and Ben, in a browser of his own, gets it with `S. 120` as a chip and the colon and the sentence after it as
- * ordinary text — while the message the database holds is still, character for character, what she typed. The chip is a **label**:
- * no ring, no tap, nothing that promises a jump, and its accessible name is the reader's words ("page 120", "page 120, line 21")
- * instead of "S.120" spelled out. Then the case the `#body` slot makes risky: a message that **answers another and holds a
- * reference** still draws its quote above the chip (the body slot is the base's whole card, so the card draws the quote too), on
- * both sides of the thread. And a message without a reference keeps the base's body untouched: no chip, the plain words. No
- * overflow: neither the chip nor the bubble scrolls sideways, and the line the chip sits in is the body's 20 px as before. The
- * flow runs in both themes (the chip's ink inverts over her own ink bubble).
+ * A page reference inside a buddy read's message, drawn as the same chip a note has (utils/pageRefs.ts; components/notes/PageRef.vue; docs/plans/page-refs.md, slice 2): Ida writes `S. 120: the sentence that struck me` in a Section's thread and Ben, in a browser of his own, gets `S. 120` as a chip while the database keeps her text character for character.
+ * The chip is a **label**: no ring, no tap, nothing promising a jump; its accessible name is the reader's words ("page 120", "page 120, line 21") instead of "S.120" spelled out.
+ * A message answering another and holding a reference still draws its quote above the chip (the #body slot is the base's whole card, so the card draws the quote too) on both sides; one without a reference keeps the base's body untouched, no chip. No overflow: chip and bubble never scroll sideways, the chip's line stays the body's 20 px; the flow runs in both themes.
  *
  * The rules behind it are Vitest's (tests/page-refs.test.ts for the parser, tests/page-ref-chip.test.ts for the chip's characters
  * and the thread's guard); this is the buddy thread joined up, in the browser the fields cannot be read in. The notes thread's own

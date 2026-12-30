@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Book's ebook on this device (issue #131), on the book page under its
-// action: one quiet line, "Ebook · on this device" with the ebook icon, or
-// "Ebook · missing" when the browser evicted the copy (a share or a scan of the
-// same file brings it back). Nothing when no file is linked: the options sheet
-// offers Add ebook (components/book/OptionsSheet.vue). While a picked file is
-// taken in the line says so; a file that is not an EPUB, or no room to keep
-// it, is said here too. A picked file that is clearly another book (its ISBN
-// or title differs) is asked about in a sheet: "Another book?", the file's
-// title and author, Link links it anyway. Read now is the page's own action
-// while the Book is wanted or being read; on a finished or abandoned Book this
-// line is the way in (`read`: "Ebook · on this device · Read").
+// The Book's ebook on this device (issue #131), under the book page's action: "Ebook · on this device" or
+// "Ebook · missing" (a share or scan brings it back), nothing when no file is linked (OptionsSheet: Add ebook).
+// Picking says when taken in, not an EPUB, no room, or another book (sheet asks). Read now unless wanted/reading.
 import type { LibraryEntry } from '~/data/library'
 import { useEbooksStore, isComicFile } from '~/stores/ebooks'
 import { comicErrorKey, comicFormatKeys, comicReadinessKey, isComicLocalFormat } from '~/data/reader/comicFormat'

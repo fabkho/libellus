@@ -1,12 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * The client error log, as the instance's owner reads it in the app
- * (supabase/migrations/20261007100000_owner_client_errors.sql): the errors of
- * the last days grouped by kind and message (`owner_client_errors`), and the
- * newest report of one group with its stack (`owner_client_error_detail`).
- * The database decides who may: anyone but the instance owner is refused
- * (`not_owner`), so what the app does with `isOwner` is only the screens.
+ * The client error log, as the instance's owner reads it in the app (supabase/migrations/20261007100000_owner_client_errors.sql): the errors of the last days grouped by kind and message (`owner_client_errors`), and the newest report of one group with its stack (`owner_client_error_detail`).
+ * The database decides who may: anyone but the instance owner is refused (`not_owner`), so what the app does with `isOwner` is only the screens.
  *
  * Framework-free: the repository receives the Supabase client and the online
  * check; the rest is what a native port copies 1:1.

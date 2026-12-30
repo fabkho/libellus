@@ -1,28 +1,7 @@
 <script setup lang="ts">
-// "You both read" on a member's profile and on her year page (social v2a, contract §1.3 and §3): the Books both
-// finished (`both_read`), under her stars. Props only: the screen asks `both_read(member, year?)` and hands the answer in.
-//  - `items`  the answer (BothRead[], newest of hers first).
-//  - `name`   her name, for the screen reader's labels.
-//  - `member` her card (her avatar in the pills); only with `reel`.
-//  - `pending` her answer is on its way (profile only): the section holds its final box, heading and card, as empty
-//             paper (the reel's own stage is too until its covers are in), and nothing moves when it comes; it closes if there turns out to be nothing.
-//  - `reel`   the profile's slideshow (docs/plans/shared-books-slideshow.md): Regal's reel; without `reel` (her year
-//             page) the row of covers it always was.
-// The slideshow is Regal's alone (`LazyFriendsBothReadReel`, the only file that imports Regal), and it is in place from
-// its first frame: the reel draws its own (the Books at the places the canvas will draw them, our pills and caption in
-// its `#tooltip`), the canvas takes over in the same pixels, then the intro plays. This file draws nothing over or
-// under it while it loads and waits for nothing (`ready` only means the canvas took over). Where the live reel is not
-// mounted (no WebGL, Reduce Motion, Save-Data, one Book, an error) the same component draws Regal's still, the reel's
-// first frame without the canvas. Only a build without Regal, or a chunk that cannot be had, has no picture: the list
-// is then open. Also here: the shared figures line, and the text list (`FriendsBothReadList`), always there for a
-// screen reader, shown to everyone by "Show as a list". The pause button (WCAG 2.2.2), the dots, the manual takeover (a
-// swipe, a tap or a key: only Play resumes), the Book taken out with the Stack's details and the system Back are
-// Regal's (its reel plays one round once per visit, then rests). The chunk is fetched as the page opens
-// (`prefetchBothReadReel`, in the page), the first covers as soon as the answer is known (`preloadCovers`), and the
-// card is the height it will have from the first paint (`--both-read-reel-height`, main.css).
-// Not drawn without Books.
-// Test ids: `member.bothRead` (the section), `member.bothRead.reel` / `.still`, `member.bothRead.book`,
-// `member.bothRead.hers`, `member.bothRead.figures`, `member.bothRead.disagree`, `member.bothRead.listToggle`.
+// "You both read" on a profile and year page (social v2a, contract §1.3, §3): the Books both finished (both_read)
+// under her stars. Props only: items, name, member, pending (holds its final box while loading), reel (the slideshow,
+// Regal's LazyFriendsBothReadReel alone: reel draws first, canvas takes over in place, else its still; no Regal/chunk leaves the list open). Test ids: member.bothRead(.reel|.still|.book|.hers|.figures|.disagree|.listToggle).
 import { BOTH_READ_REEL_LIMIT, bothReadReelDocument, reelItems, sameReelBooks } from '~/data/bothReadReel'
 import type { BothRead, MemberCard } from '~/data/socialShapes'
 import { sharedFiguresOf } from '~/utils/sharedFigures'

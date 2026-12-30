@@ -1,13 +1,7 @@
 /**
- * Your shelf on a real device (#23): Chrome on the Android emulator, driven
- * over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). Real
- * fingers (`adb shell input`) on Regal's row in the Profile's card: a swipe
- * sideways through it, a vertical swipe over it that must scroll the page, a
- * tap that opens a Book: the Profile's opted-in row opens the shared Book
- * detail sheet (M2 flight, live DetailVolume in the hero, no clone left after
- * handoff), a tap turns the live volume, the system Back and the header ✕ put
- * it back without leaving the page; the year in review's row did not opt in
- * and keeps Regal's breakout with its Done. Not part of CI.
+ * Your shelf on a real device (#23): Chrome on the Android emulator, driven over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). Real fingers (`adb shell input`) on Regal's row in the Profile's card:
+ * a sideways swipe, a vertical swipe that must scroll the page, a tap opening the Profile's opted-in row's shared Book detail sheet (M2 flight, live DetailVolume in the hero, no clone left after handoff), a tap turning the live volume;
+ * system Back and the header ✕ put it back without leaving the page; the year in review's row did not opt in and keeps Regal's breakout with its Done. Not part of CI.
  *
  *   pnpm tsx e2e/android/shelf.ts --base http://localhost:3121 --email <the owner's address>
  *

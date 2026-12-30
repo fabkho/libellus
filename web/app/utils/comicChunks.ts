@@ -6,10 +6,8 @@
  *
  * I1/I2 consume this module:
  *  - `comicAssetLocations(format)` -> C1 `DocumentAssetLocations` (fixed same-origin `/pdfjs/.../` PDF map)
- *  - `loadComicFormat(format)` -> preflights/warms the complete group, injects the PDF text CSS, then
- *    dynamically imports the PDF format adapter root (`packages/reader-engine/src/formats/pdf/index.ts`)
- *  - `prefetchComic(format)` -> warm on idle only when online and not Save-Data (call only for a linked/prepared comic)
- *  - `warmComicAssets(format)` -> explicit Prepare offline (or read); retries are always allowed
+ *  - `loadComicFormat(format)` -> preflights/warms the complete group, injects PDF text CSS, then imports the PDF format adapter root (`packages/reader-engine/src/formats/pdf/index.ts`)
+ *  - `prefetchComic(format)` -> warm on idle only when online and not Save-Data (call only for a linked/prepared comic); `warmComicAssets(format)` -> explicit Prepare offline (or read), retries always allowed
  *  - `readComicReadiness(format, { copyPresent })` -> C1 `ReaderReadiness` distinguishing copy/code/offline/storage
  *
  * Nothing here is imported by entry or the prose reader, and no top-level call fetches anything: an

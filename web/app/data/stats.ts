@@ -8,20 +8,13 @@ import { amountOf, dayFromRow, unitOf } from './progressDays'
 import { addDays, daysSpanned } from '../utils/dates'
 
 /**
- * The member's reading in figures (issue #78, the Profile and its years in
- * review). Everything is read from the tables that exist: one query for the
- * closed reads with their Books, two counts, and the days of progress
- * (`reading_progress_days`, issue #68) of the last weeks. The figures are
- * worked out here, framework-free, so a native client computes the same ones
- * from the same rows. Nothing is written.
+ * The member's reading in figures (issue #78, the Profile and its years in review). Everything comes from existing tables: one query for closed reads with their Books, two counts, the last weeks' progress days (`reading_progress_days`, issue #68).
+ * Figures are worked out here, framework-free, so a native client computes the same ones from the same rows. Nothing is written.
  *
  * The rules every figure follows:
- * - A year is the year a read ended, re-reads included, like *Read in <year>*.
- *   A finished read logged without an end date counts in All, in no year.
- * - The pages of a read are the member's own total for the entry (issue #60),
- *   else the edition's; a Book with neither counts as a read "without a count".
- * - Days from start to finish count both ends (`daysSpanned`); a read without
- *   both dates has none.
+ * - A year is the year a read ended, re-reads included, like *Read in <year>*. A finished read logged without an end date counts in All, in no year.
+ * - The pages of a read are the member's own total for the entry (issue #60), else the edition's; a Book with neither counts as a read "without a count".
+ * - Days from start to finish count both ends (`daysSpanned`); a read without both dates has none.
  * - Ratings are quarter stars 1–20; a whole-star row takes 4.75 as four.
  */
 

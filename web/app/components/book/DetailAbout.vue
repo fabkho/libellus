@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Book's About section (components/book/DetailBody.vue): what it is about with
-// the five-line clamp and More, the loading skeleton while the description is
-// still asked for, and the BookMeta grid (components/book/Meta.vue) under the
-// text or standing alone for a Book with no description yet. The action, About
-// and the pair after them are three sections with room between them: 48 above
-// About, 32 above the pair (DetailBody).
-//
-// The expanded state is local and resets on a true key/edition change, not on
-// late metadata (`book-key` is the body's active detail key). The section's
-// element is exposed as `about` for the body's edition-change capture; no
-// copied ids survive in its dead copy (composables/useEditionChange.ts).
+// The Book's About section (DetailBody): description with its five-line clamp and More, loading skeleton, and the
+// BookMeta grid below or alone. 48 above About, 32 above the pair. Expanded state is local, resets on a true key/edition
+// change not late metadata; the section element is exposed as `about` for edition-change capture.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 

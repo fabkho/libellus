@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// "You're on chapter 5 · Change" (docs/plans/book-notes.md part 2.5; docs/parity.md, *Notes page*): the chapter she is on, which only she sees and which keeps later
-// chapters closed for her. "Automatic" follows her reading in her Library; a choice below it is her own say, and wins in both directions until she picks Automatic again:
-// Chapter 1…N, or "I've finished" (every chapter, *The whole book* too). A radio group (APG) in a sheet that scrolls, as the buddy read's "Where are you?"
-// (components/together/MarkerSheet.vue): 44 px rows, the chosen one marked by a check and by `aria-checked`, never by colour alone. The write goes through the store
-// (`setChapter`) and the page's rows follow at once; a refusal stays in the sheet, worded.
+// "You're on chapter 5 · Change" (docs/plans/book-notes.md part 2.5; docs/parity.md, *Notes page*): the chapter she
+// is on, visible only to her, keeping later chapters closed. "Automatic" follows her reading; her own choice (1…N or
+// "I've finished") wins both ways until Automatic again. APG radio group, 44 px rows, aria-checked; writes via store setChapter.
 import type { NoteErrorCode, NotesRoom } from '~/data/notes'
 import { chapterChoices, currentChapterChoice, noteErrorKey } from '~/utils/notes'
 import { useNotesStore } from '~/stores/notes'

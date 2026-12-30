@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The collection picker: the Book it is about, then every Collection of the
-// member's as a row — its first cover, its name, how many Books — with a lamp
-// check on the ones the Book is on. A tap puts the Book on it or takes it off,
-// at once (one call each). At the end, a new Collection: type a name and Create
-// makes it with the Book on it. For a Book not in the Library yet, a line says
-// that putting it on a Collection adds it to Want to read.
+// The collection picker: the Book, then every Collection as a row (first cover, name, count) with a lamp check on
+// the ones it is on. A tap adds or removes at once (one call each). At the end, a new Collection by name and Create.
+// For a Book not in the Library yet, a line says adding it to a Collection puts it on Want to read.
 import { NAME_MAX } from '~/data/collections'
 import { useCollectionsStore } from '~/stores/collections'
 
@@ -13,10 +10,8 @@ const coverHosts = { ...useCoverHosts(), proxy: false }
 
 const { t } = useI18n()
 const collections = useCollectionsStore()
-// Putting a Book from the Library on a Collection, or taking it off, works
-// offline too: it waits to sync (#93). A Book not in the Library yet, and a new
-// Collection, need the connection: offline those rows stay, disabled, and say
-// why (#15).
+// Adds/removals for a Book in the Library work offline too: they wait to sync (#93). A Book not in the Library
+// yet, and a new Collection, need the connection: offline those rows stay, disabled, and say why (#15).
 const online = useOnline()
 
 const open = computed({

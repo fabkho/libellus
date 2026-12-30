@@ -1,12 +1,9 @@
 /**
- * Loads the WebAssembly decoder for the scanner (issue #92), in the browser,
- * on demand. Both the script (`zxing-wasm/reader`, a chunk of its own) and the
- * module (`zxing_reader.wasm`, 0.9 MB, an asset of its own) are fetched by the
- * first call, when the scanner opens on a browser without a native detector:
- * the app's main bundle does not hold them and the service worker does not
- * precache them (nuxt.config.ts), they are cached as they are used. The
- * package would load its module from a CDN by default; `locateFile` points
- * it at our own copy.
+ * Loads the WebAssembly decoder for the scanner (issue #92), in the browser, on demand. Both the script
+ * (`zxing-wasm/reader`, its own chunk) and the module (`zxing_reader.wasm`, 0.9 MB, its own asset) are fetched
+ * by the first call, when the scanner opens on a browser without a native detector: the main bundle does not hold
+ * them and the service worker does not precache them (nuxt.config.ts), cached as used. `locateFile` points the
+ * package at our own copy instead of its CDN default.
  */
 import { createWasmReader, WASM_FRAME_SIDE, type Pixels } from './barcodeReader'
 import type { BarcodeReader, FrameSource } from './barcode'

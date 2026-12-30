@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Every series she has started and not finished, in a sheet (Home's "See more", when
-// there are more than the five the section lists, or when she muted one): the same rows,
-// the latest activity first, the sheet's body scrolling when they are many. Modelled
-// on Home's tally sheet (HomeTallySheet): a plain `UiSheet` with its own test
-// IDs. A row opens its Book's page, which closes the sheet; "+ Want to read" opens
-// the Add sheet over this one, and her status takes the button's place when it
-// has fallen away. The "..." of a row opens its menu over this sheet (`more`).
-//
-// At the bottom, only when she muted a series, "Muted (n)": a row that opens the list
-// of them, each with Unmute (online only: offline it says "Offline"). Muting and
-// unmuting move a series between the lists with the list's motion while the sheet is
-// open, so what she pressed is seen to happen; Home behind it follows once the sheet
-// is gone. The muted list always opens closed.
+// Every series she started and not finished, in a sheet (Home's "See more" when more than five or one muted): same
+// rows, latest activity first, body scrolling; a row opens its Book (closing the sheet); "+ Want to read" opens the
+// Add sheet over it; the "..." opens its menu. Bottom: "Muted (n)" with Unmute online only; muted list starts closed.
 import type { StartedSeries } from '~/data/enrich'
 import { useSeriesStore } from '~/stores/series'
 

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The book page (D's book-new / book-reading / book-finished): the page host.
-// It keeps the route's Book key and `?with=` friend preselection, the document
-// title, the back action, the options action and the edition address replacement
-// (utils/bookPageKey.ts; one page through a change of edition, though the address
-// changes). Everything under the top bar is the shared Book detail body
-// (components/book/DetailBody.vue, composables/useBookDetailContent.ts), the same
-// content a bottom sheet presents later. See the body for the content and state.
+// The book page (D's book-new / book-reading / book-finished): the page host. It keeps the route's Book key and
+// `?with=` friend preselection, the document title, back and options actions, and edition address replacement
+// (utils/bookPageKey.ts; one page through an edition change). Under the top bar is the shared Book detail body.
 import { computed, ref } from 'vue'
 import { bookPageKey, followEdition } from '~/utils/bookPageKey'
 import { WITH_PARAM } from '~/utils/buddyPreselect'

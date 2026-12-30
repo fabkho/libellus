@@ -13,51 +13,20 @@ import { isbnLanguage, toIsbn13, type ReadLanguage } from './readingTracker'
  *
  * ## What the export is (verified against two real exports, 2026-10-11)
  *
- * It holds no title, author or cover anywhere. A book is either
- *   - an ISBN (`readingJournal`, 326 of the 375 books of the larger account;
- *     the others are Kindle ASINs, `B0…`), or
- *   - a 64-hex `p_id` (the shelves in `userObject.lists`, `newJournal`,
- *     `customBooks`, `posts`), which cannot be turned into an ISBN from the
- *     export alone.
- * Only the ISBN-keyed books can become BetterReads Books in stage 1 (the title
- * comes from the ISBN lookup the app's search already has). A `p_id` is
- * attached to an ISBN only on hard evidence (`bridgePIds`): the ISBN printed
- * on the shelf item (`source.extra`), or a dated reading event that exists
- * both in `newJournal` (p_id) and `readingJournal` (ISBN), the same
- * millisecond and page, unique to one ISBN. Everything else is reported, loudly
- * (`report.unattachable`) and left for stage 2 (the p_id → ISBN bridge through
- * Reado's own API, which needs a credential the owner does not have yet).
+ * It holds no title, author or cover anywhere. A book is either an ISBN (`readingJournal`, 326 of 375 in the larger account; others are Kindle ASINs, `B0…`), or a 64-hex `p_id` (userObject.lists, newJournal, customBooks, posts), which cannot be turned into an ISBN from the export alone.
+ * Only ISBN-keyed books can become Books in stage 1 (title from the ISBN lookup the app's search has). A `p_id` attaches to an ISBN only on hard evidence (`bridgePIds`): the ISBN printed
+ * on the shelf item (`source.extra`), or a dated reading event present in both `newJournal` (p_id) and `readingJournal` (ISBN), at the same millisecond and page, unique to one ISBN.
+ * Everything else is reported, loudly (`report.unattachable`), and left for stage 2 (the p_id → ISBN bridge via Reado's own API, which needs a credential the owner does not have yet).
  *
  * ## The rules, in order
  *
- * 1. Shelves (`userObject.lists`): `_read`, `_reading`, `_stack`, `_wishlist`,
- *    `_aborted` are Statuses; `_favorites` and every custom list (`2025`,
- *    `Ebook TBR`, …) are Collections. A book only on custom lists is Want to
- *    read. `updatedAt` on a shelf item is when it was added or re-sorted, never
- *    a reading date: it only decides the day the entry was added.
- * 2. Reads come from the typed events (`START`, `COMPLETE`, `ABORT`) of the
- *    ISBN-keyed journal and, for an attached `p_id`, of `newJournal` (which
- *    reaches to 2026; the journal ends 2024). Equal events are one. A `START`
- *    opens a read, `COMPLETE` closes it finished, `ABORT` closes it abandoned
- *    (DNF, ending on its day); a second `START` of an open read is the same read.
- *    The day is the day in the device's time zone when the event carries its
- *    offset, else its UTC day (the journal's noon-UTC stamps are dates).
- * 3. A book with a read but no finish: on `_reading` it is Currently reading;
- *    on `_read`, or with a rating, it is a finished read with the start day and
- *    no end; on `_stack`/`_wishlist` Want to read; with no shelf at all it is a
- *    `START` and nothing else, which the 2023 imports wrote for books never
- *    read — left out by default (`startedOnly: 'skip'`), reported, and
- *    `startedOnly: 'want'` makes them Want to read.
- * 4. A book on `_read` with no event at all is a finished read with no days;
- *    one on `_reading` without any start day cannot be Currently reading (a
- *    read needs a start) and is Want to read, reported.
- * 5. Ratings are Reado stars in half steps (1–5) → BetterReads quarters, exactly:
- *    4.5 stars → 18 (the Fable import's rule, fable.ts `ratingQuarters`).
- *    Journal rating first, then the `customBooks` rating, then the review's.
- *    Only a finished read keeps one. A review (`posts.message`) of an attached
- *    `p_id` is the review of its last closed read.
- * 6. `_aborted` is empty in both exports; the `ABORT` events (`aborted: 'dnf'`
- *    by default, `'skip'` leaves them out) are the only DNFs.
+ * 1. Shelves (`userObject.lists`): `_read`, `_reading`, `_stack`, `_wishlist`, `_aborted` are Statuses; `_favorites` and every custom list (`2025`, `Ebook TBR`, …) are Collections. A book only on custom lists is Want to read; `updatedAt` is when it was added or re-sorted, never a reading date.
+ * 2. Reads come from typed events (`START`, `COMPLETE`, `ABORT`) of the ISBN-keyed journal and, for an attached `p_id`, of `newJournal` (reaches to 2026; journal ends 2024); equal events are one. `START` opens a read, `COMPLETE` closes it finished, `ABORT` closes it abandoned (DNF, ending on its day); a second `START` is the same read.
+ *    The day is the device's time zone when the event carries an offset, else its UTC day (the journal's noon-UTC stamps are dates).
+ * 3. A book with a read but no finish: on `_reading` Currently reading; on `_read` or with a rating a finished read with start day and no end; on `_stack`/`_wishlist` Want to read; no shelf: a lone `START` from the 2023 imports, left out by default (`startedOnly: 'skip'`), reported; `startedOnly: 'want'` makes them Want to read.
+ * 4. A book on `_read` with no event is a finished read with no days; one on `_reading` without a start day cannot be Currently reading and is Want to read, reported.
+ * 5. Ratings are Reado stars in half steps (1–5) → BetterReads quarters, exactly: 4.5 stars → 18 (fable.ts `ratingQuarters`). Journal rating first, then `customBooks`, then the review's; only a finished read keeps one. A review (`posts.message`) of an attached `p_id` is the review of its last closed read.
+ * 6. `_aborted` is empty in both exports; the `ABORT` events (`aborted: 'dnf'` by default, `'skip'` leaves them out) are the only DNFs.
  *
  * Every entry and session carries a key in its own space — `reado:isbn:<isbn13>`
  * for the entry and its first read (`#2`, `#3` for later reads) — which the

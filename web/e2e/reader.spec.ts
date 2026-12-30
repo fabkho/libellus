@@ -16,12 +16,9 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
  * openings of Metamorphosis's three parts (Project Gutenberg #5200, public
  * domain) and linked with Add ebook, as phase 1 does.
  *
- * What is left is the one check that needs a real browser: a crafted EPUB
- * (Metamorphosis with every trick in its first part) runs no script and reaches
- * nothing outside the book, in a scriptless frame (Chromium) and in one that
- * allows scripts (as WebKit needs), while it still shows, styled, and turns its
- * pages. The reader's other rules are tests/reader.test.ts, reader-places.test.ts
- * and reader-markup.test.ts.
+ * What is left is the one check that needs a real browser: a crafted EPUB (Metamorphosis with every trick in its first part) runs no script and reaches nothing outside the book,
+ * in a scriptless frame (Chromium) and in one that allows scripts (as WebKit needs), while it still shows, styled, and turns its pages.
+ * The reader's other rules are tests/reader.test.ts, reader-places.test.ts and reader-markup.test.ts.
  */
 
 test.use({ browserName: 'chromium' })
