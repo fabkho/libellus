@@ -3,14 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { layerOverrides } from '@fabkho/ui/testing/overrides.mjs'
 
 /**
- * Nuxt gives this app's own files priority over the shared UI base's (ui.config.ts): `app/components/ui/Cover.vue`
- * would be `UiCover`, and the base's copy never loaded. That is wanted only for a file that does something the base
- * cannot, and the base is told what it would need (no fork); any other component, composable or util of the app that has the
- * name of one of the base's fails this test. The base logs the same list in dev (`[@fabkho/ui] UiCover is overridden
- * by the app …`). Add a file here only on purpose, and remove it when the app's copy goes. Since fabkho/ui v0.6.0 the
- * list is empty: the app's `Cover`, `Ambient`, motion, cover tilt, keyboard, haptics, hide-on-scroll, swipe-down and
- * arrival copies are gone, and `utils/cover.ts` keeps only the sources (the base's `ui.cover` takes them from the app
- * config).
+ * Nuxt gives this app's files priority over the shared UI base's (ui.config.ts): `app/components/ui/Cover.vue`
+ * would override `UiCover` and the base's copy never loads. Wanted only for a file that does something the
+ * base cannot, and the base is told what it would need; any other app component/composable/util named
+ * like one of the base's fails this test (the base logs the same list in dev). Add here only on purpose,
+ * remove when the app's copy goes. Since fabkho/ui v0.6.0 the list is empty: the copying files are gone.
  */
 const INTENDED: string[] = []
 

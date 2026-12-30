@@ -1,23 +1,7 @@
 <script setup lang="ts">
-// **One card, two screens** (the owner's decision, `docs/proposals/home-card-mocks-2026-11-15.md`, state L): Home's
-// Currently reading and the Library's reading tab carry this exact card — the same bar, the same pinned numbers, the
-// same percent, the same action. Its V2 shape is `docs/prototypes/home-card/v2-hierarchy.html` (PR #569): cover with
-// its glow, serif title, author; then the bar carrying the book's own two numbers — the page reached pinned over the
-// tip of the fill, joined to it by a hairline tick, and the total flush with the bar's right end — as bare numerals,
-// so every language says them the same and no phrase has a row to itself. Below the bar the whole percent stands
-// alone at 20 px ink, with a quiet Update that opens the Update progress sheet (issue #68, design round #65
-// direction D): nothing on the card edits by itself. Right after a save the percent is followed by what changed
-// ("+24") and Update gives way to Undo for 5 s. At the last page the bar is full and the numbers go, since "The
-// end." says it, and Finish (lit) opens the Finish sheet here.
-// A read kept in percent, or a page of an edition with no page count, has no numbers on the bar: the percent (or,
-// with neither, the place in words) stands alone instead.
-// **The two screens differ in exactly one input**: the Library's `since` line, which takes the slot the removed pace
-// line held above the bar (`null` on Home, where there is no such line). The Library also passes its own cover width
-// (`md`, the Library's design constant — the card's `lg` is Home's) and its own test-id prefix. Nothing else branches
-// on which screen it is on: the Library loses its one-tap Finish with this card, deliberately, since finishing has
-// gone through the read's own action since #68 (the Finish sheet is one press in, in the progress sheet).
-// The cover and the title open the Book (the owner-gated detail sheet inside the shell, the page otherwise) from the touch-down. A quiet mark beside the author when its ebook is
-// on this device (#131, EbooksMark).
+// **One card, two screens** (owner's decision, `docs/proposals/home-card-mocks-2026-11-15.md`, state L; V2 shape `docs/prototypes/home-card/v2-hierarchy.html`, PR #569): cover with glow, serif title, author; then the bar carrying the book's own two numbers — page reached pinned over the tip of the fill, total flush with the right end — as bare numerals; below it the whole percent at 20 px ink with a quiet Update opening the Update progress sheet (#68, round #65 direction D), nothing on the card editing by itself. After a save the percent is followed by what changed ("+24") and Update gives way to Undo for 5 s; at the last page the bar is full, the numbers go ("The end.") and Finish (lit) opens the Finish sheet.
+// A read kept in percent, or a page of an edition with no page count, has no numbers on the bar: the percent (or the place in words) stands alone. **The screens differ in exactly one input**: the Library's `since` line in the slot the removed pace line held above the bar (`null` on Home), its own cover width (`md`; the card's `lg` is Home's) and its own test-id prefix. Nothing else branches on the screen: the Library loses its one-tap Finish deliberately, since finishing goes through the read's own action since #68.
+// The cover and the title open the Book (owner-gated detail sheet inside the shell, the page otherwise) from the touch-down. A quiet mark beside the author when its ebook is on this device (#131, EbooksMark).
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction, progressOf, progressReachedEnd } from '~/data/progress'
 import { BookLink } from '#components'
@@ -69,10 +53,8 @@ const pageCount = computed(() => pageCountOf(props.entry))
 const words = computed(() => text(progress.value, pageCount.value))
 const atEnd = computed(() => progressReachedEnd(progress.value, pageCount.value))
 const authorLine = computed(() => formatAuthors(props.entry.book.authors, t('common.etAl')))
-// The bar carries the book's own two numbers while there is a point to pin them to: a page of an edition whose
-// length the card knows. A read kept in percent, or a page of an edition without a page count, has neither a total
-// to measure against nor a place on the bar to mark, so the bar is bare and the fact below says it; at the last
-// page the bar is full and "The end." says it, so the numbers go (V2's two deliberate end states).
+// The bar carries the book's own two numbers while there is a point to pin them to: a page of an edition whose length the card knows. A read kept in percent, or a page of an edition without a page count, has neither a total to measure against nor a place on the bar to mark, so the bar is bare and the fact below says it.
+// At the last page the bar is full and "The end." says it, so the numbers go (V2's two deliberate end states).
 const marks = computed(() => {
   const now = progress.value
   return !!now && 'page' in now && !!pageCount.value && !atEnd.value

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The Account group on Settings: the address over Photo, Name, Language, Ebooks, Import
-// books, Edit book (the owner's), Install app, Check for new version and Contact. Photo and Name
-// ask the page to open their existing sheets. Signing out and deleting account are the separate end
-// group (Session.vue); owner rows are in Owner.vue; the version line is at the foot of the page.
-// Appearance and Home choices (Theme, Glass, Reading cards) live in Customization.vue.
-// Edit book (the owner's account only, stores/ownerBook.ts), after Import books: a shared Catalogue
-// Book by ISBN, with its cover and facts edited for every member.
+// The Account group on Settings: address over Photo, Name, Language, Ebooks, Import books, Edit book (owner's),
+// Install app, Check for new version and Contact. Signing out and deleting account are the separate end group
+// (Session.vue); owner rows in Owner.vue; version line at the page foot. Edit book: owner-only shared Catalogue Book by ISBN.
 import { useAppUpdateStore, type UpdateResult } from '~/stores/appUpdate'
 import { useAvatarStore } from '~/stores/avatar'
 import { useEbooksStore } from '~/stores/ebooks'

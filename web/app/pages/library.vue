@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Library (D's library-want / library-reading / library-finished): the three
-// Status segments with their counts, then the entries of the chosen one.
-// *Want to read* lists the Books added, newest first; *Currently reading*
-// gives each Book a card with its cover's light, since when it is being read
-// and Finish right there, newest start first; *Finished* groups the Books by
-// the year they were finished, newest end first, each with its Rating; a Book
-// whose latest read was given up (*Not finished*, #10) is dimmed among the others. (#14 adds
-// Collections.) Under the segments, each list has its filters and sort (#169: Finished or
-// Not finished, Read as, author, rating, year read, pages; date, rating, title, author, pages), quiet pills with the filters that are set as chips, the count
-// and Clear; the last choice is remembered per member on the device. An empty Library shows the
-// lamp over the empty shelf and the way to search. Kept alive: coming back
-// finds the segment and the scroll position as they were, and the lists
-// refresh quietly in the background.
+// Library (D's library-want/reading/finished): three Status segments with counts, then chosen entries. Want to read newest first; Currently reading cards with cover light, since when, Finish, newest start first; Finished grouped by finish year with Rating; abandoned latest read dimmed ("Not finished", #10); #14 Collections.
+// Under segments: filters and sort (#169: Finished/Not finished, Read as, author, rating, year read, pages; date/rating/title/author/pages), quiet pills, active chips, count, Clear; last choice remembered per member on device. Empty Library shows lamp over shelf + search way.
+// Kept alive: returning restores segment and scroll; lists refresh quietly in background.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
 import { arrange, sortFor } from '~/data/libraryView'
 import { SEGMENTS } from '~/utils/bookStatus'
@@ -79,12 +69,8 @@ function onTabsKeydown(event: KeyboardEvent) {
   void nextTick(() => tabsEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus())
 }
 
-// ---------------------------------------------------------------------------------------------- swiping
-// The lists answer a horizontal swipe (touch and pen) between the segments: left is next, right
-// previous, clamped at the ends; a vertical drag scrolls the page. The tabs stay the single-tap
-// and keyboard alternative. The surface is the list content below the view bar (rows, cards,
-// year headings and the empty states), never the tabs, view bar, fields, marked elements, modal
-// layers or sideways scrollers.
+// Swipe between segments (touch and pen): left next, right previous, clamped at ends; vertical drag scrolls page; tabs remain single-tap/keyboard alternative.
+// Swipe surface is list content below view bar (rows, cards, year headings, empty states), never tabs, view bar, fields, marked elements, modal layers or sideways scrollers.
 const surface = useTemplateRef<HTMLElement>('surface')
 /** Parts a swipe never starts on: fields, marked controls and dialogs.
  *  (`data-no-swipe` is the app's and the UI base's marker for its own gestures.) */

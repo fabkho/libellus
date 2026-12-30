@@ -9,15 +9,8 @@ import { runTitle, sql } from '../tests/support/stack'
 import { expectAccessible, goto, signedIn, untilStill } from './support'
 
 /**
- * Buddy reads (docs/plans/buddy-read-shared.md, W4), the one flow: two members, each in a browser of her own. Ida starts a read of a Book
- * in her Library (through the RPCs: the setup screens are W3's, and this flow is about the room), Anna joins by its link (the same).
- * Ida's room shows the Book, the track and the Sections; Anna opens the room's thread, Ida writes in it from her own screen and it arrives
- * live for Anna with no reload. Ida opens her own Section by hand ("Where are you?") and writes in Section 2: for Anna that Section is
- * veiled: its row says it is hidden and gives a count, never its title, and its words are nowhere on the page, not even when she opens the
- * address, until she says "Show anyway"; then it opens, says she is reading ahead, and her own Section has not moved. Ida deletes her
- * comment: for Anna it reads "Message removed". The rules behind each step are pgTAP's (supabase/tests/buddy_*) and Vitest's
- * (tests/buddy-*.test.ts); this is the screens joined up. The accessibility scan is axe's in the dark room (the design's own), over the
- * thread and the room.
+ * Buddy reads (docs/plans/buddy-read-shared.md, W4), the one flow: two members in browsers of their own. Ida starts a read of a Book in her Library (through the RPCs: setup screens are W3's), Anna joins by its link. Ida's room shows Book, track and Sections; Anna opens the thread, Ida writes from her screen and it arrives live for Anna with no reload. Ida opens her own Section by hand ("Where are you?") and writes in Section 2: for Anna that Section is veiled — its row says hidden and gives a count, never title, and its words are nowhere on the page, not even at the address, until "Show anyway"; then it opens, says she is reading ahead, and her own Section has not moved. Ida deletes her comment: for Anna it reads "Message removed".
+ * Rules behind each step are pgTAP's (supabase/tests/buddy_*) and Vitest's (tests/buddy-*.test.ts); this joins the screens. Accessibility scan is axe's in the dark room over thread and room. Tagged @full (docs/TESTING.md): runs in release and on PRs with the `full-e2e` label.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */

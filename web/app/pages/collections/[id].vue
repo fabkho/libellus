@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// One Collection (D's collection): its Books in her order under the first
-// cover's light, numbered like a reading list, each with a grip to drag it
-// elsewhere (or arrow keys on the grip). A round + in the top bar opens the Book search aimed at this
-// Collection (the same palette as everywhere: a Book she picks goes onto it); rename and delete live
-// behind the more button. A sort pill shows the same Books by title, author, year or date added, a view
-// only (no grips while it is on, her saved order is untouched, the choice is remembered on the device).
-// A pushed screen in the tab layout.
+// One Collection (D's collection): its Books in her order under the first cover's light, numbered like a reading list with a grip to drag or arrow-key move. A round + in the top bar opens Book search aimed at this Collection; rename and delete sit behind the more button. A sort pill shows title/author/year/date-added order as a view only (no grips, saved order untouched, remembered on device). Pushed screen in the tab layout.
 import { isSavedOrder, sortCollectionEntries } from '~/data/collectionSort'
 import { useCollectionsStore } from '~/stores/collections'
 import { useSearchStore } from '~/stores/search'

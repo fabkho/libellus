@@ -4,12 +4,9 @@
  * her `member.json`). Not part of CI, and no Playwright flow covers it
  * any more: the system Back is checked here, on the device.
  *
- * From one book page to another inside the app, then on the second: Edit read
- * and Back (the sheet closes, the page stays); Edit read and Cancel; the
- * Delete question over the sheet and Back twice; the search and Back; Back
- * once more (the previous book: no entry was left behind). Then the avatar
- * on Home (it opens the Profile) and Back. Each step prints where the page is and what is open;
- * a few take a screenshot of the whole screen.
+ * From one book page to another inside the app, then on the second: Edit read and Back (the sheet closes, the page stays);
+ * Edit read and Cancel; the Delete question over the sheet and Back twice; the search and Back; Back once more (the previous book: no entry was left behind).
+ * Then the avatar on Home (it opens the Profile) and Back. Each step prints where the page is and what is open; a few take a screenshot of the whole screen.
  *
  *   pnpm tsx e2e/android/back.ts --base http://localhost:3065 --out /tmp/libellus-android --real --gesture
  *

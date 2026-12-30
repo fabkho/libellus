@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// The top of a tab, laid out as iOS's Large Title bar: under the status bar
-// (`bar-top`: at least `barTop` off the top edge, so in a browser tab the row
-// stands clear of the browser's toolbar) a 44 pt controls row holding the avatar at the trailing
-// edge (it opens the Profile, issue #78; while changes wait to sync, the quiet sync chip sits at the
-// leading one, #93), then the title block `bar` (10) below it and `bar` above the page —
-// a mono date eyebrow over the greeting on Home, a large title elsewhere. The
-// pushed screens with a large title (Collections, Import) put theirs on the
-// same row under their UiTopBar. The title's test ID is `<screen>.title`. The
-// avatar shows her photo (the small copy, #156) where she has one. While a follow request waits
-// (social v1, U3) a small lamp-coloured dot sits on the avatar and its name says so: no number, no
-// badge; a buddy read invitation (W3, stores/buddyInvites.ts) lights the same dot. Her settings (which carry the count) are read once when the shell starts and again whenever
-// the app comes back to the foreground, online only (stores/social.ts).
+// Top of a tab, as iOS's Large Title bar: `bar-top` clear of the browser toolbar, a 44 pt controls row
+// (sync chip leading, avatar trailing — photo, or lamp dot for a waiting follow request/buddy invite, no
+// count), then the title block (`<screen>.title`). Settings read at shell start and foreground, online only.
 import { useAvatarStore } from '~/stores/avatar'
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
 import { useSessionStore } from '~/stores/session'

@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// Her reads that were liked this week, in Home's Your friends (social v2a, contract §3): one quiet row per read,
-// newest like first, above the card — a few small avatars and one sentence in muted ink: "Anna and Ben liked your
-// review of *Piranesi*", "Anna and 4 others liked …", "… liked that you finished *Piranesi*" for a finish without
-// a review (her own Library says which; a read it no longer holds says "liked your read of"). A tap asks who
-// (`open`, the read): the likers sheet names them. This is where she sees who liked her reads: no count sits on
-// them anywhere else in 2a. Drawing only; Home's section reads `stores/likes.ts` and opens the sheet.
-//
-// Props: `items` (RecentLike[]). Emits `open` with the item. Test ids: `home.likes` (the list), `home.like` (a row).
+// Reads liked this week in Home's Your friends (social v2a §3): one quiet row per read, newest first above the card with avatars and sentence ("Anna and Ben liked your review of *Piranesi*", "… and 4 others liked …", "… liked that you finished …").
+// Tap asks who (`open`, the read) → likers sheet; library decides wording if read no longer held; drawing only (Home reads stores/likes.ts).
+// Props `items` (RecentLike[]); emits `open` with item; test ids `home.likes`, `home.like`.
 import type { RecentLike } from '~/data/social'
 import { useLibraryStore } from '~/stores/library'
 import { friendsNameParts } from '~/utils/friendsNames'

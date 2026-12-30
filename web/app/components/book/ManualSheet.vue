@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// The manual-book sheet (D's manual-book): "Add manually" over the empty
-// search. Title and author required, ISBN and pages optional. The Placeholder
-// cover on top previews what the shelf will show; it follows the title as it is
-// typed. The one action is Add (top right, like every sheet) or the button at
-// the bottom. Below the fields, the Status to add it with and the dates that
-// go with it (AddStatusFields.vue, shared with the Add sheet). A wrong field
-// is marked in the error colour with its reason right under the group; a
-// failed call stays in the sheet. After the add the search is over and the
-// Book opens (the owner-gated detail sheet inside the shell, the page otherwise).
+// The manual-book sheet (D's manual-book): "Add manually" over the empty search. Title and author required, ISBN and pages optional; the placeholder cover previews the shelf and follows the title. Shared AddStatusFields set Status and dates; field errors show under the group, failed calls stay in the sheet, and after adding the Book opens.
 import { useBookDetail } from '~/composables/useBookDetail'
 import { openManualBook } from '~/utils/manualSubmit'
 import { useManualStore } from '~/stores/manual'

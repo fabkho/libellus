@@ -1,19 +1,6 @@
 <script setup lang="ts">
-// "Your friends" on Home (social v1, U8, the combined mock): the newest follow request as one raised
-// row (Accept, ✕), then the week's one finished Book as a lit card with her stars and review
-// (HomeFriendsFeature), then one row per member, newest first, at most three (HomeFriendsRow: her
-// name, the day, one sentence of what she did lately, a fan of the covers it names; a tap opens the
-// sheet of those reads, as the feed's batch row does, or the Book when it is one read, her avatar and
-// name opening her page), and "Show more" to the feed's page. utils/friendsView.ts decides what the card is and what each row says, from the
-// feed store's loaded entries. The last section of Home, so its coming (the copy at once, the
-// refreshed feed a moment after) moves nothing above it. Hidden altogether while there is no
-// request, no card and no row: Home does not nudge anyone to be social. A change plays like a list's
-// (`UiListMotion`, once the sheet that caused it has gone) and the section, when it has something
-// for the first time, opens its room (`UiReveal`).
-//
-// Test ids: `home.friends`, `home.friendsRequest|friendsAccept|friendsDecline` (the request row),
-// `home.friendsFeature` (+ `.member`, `.cover`, `.title`, `.stars`, `.review`, `.more`),
-// `home.friendsRow`, `home.friendsTitle` (the title, a link to the feed), `home.friendsMore`.
+// "Your friends" on Home (social v1, U8): newest follow request as a raised row (Accept, ✕), the week's finished Book as a lit card with stars and review (HomeFriendsFeature), then up to three member rows newest first (HomeFriendsRow: name, day, one sentence, cover fan; tap opens read sheet or Book, avatar/name her page), then "Show more" to the feed. utils/friendsView.ts derives it from the feed store. Last section, so its arrival moves nothing above; hidden when there is no request, card or row (no social nudging); changes use UiListMotion once the sheet is gone, first content UiReveal.
+// Test ids: `home.friends`, `home.friendsRequest|friendsAccept|friendsDecline`, `home.friendsFeature` (+ .member, .cover, .title, .stars, .review, .more), `home.friendsRow`, `home.friendsTitle` (link to feed), `home.friendsMore`.
 import { friendsView, entriesKind } from '~/utils/friendsView'
 import { useFeedStore } from '~/stores/feed'
 import { useLikesStore } from '~/stores/likes'

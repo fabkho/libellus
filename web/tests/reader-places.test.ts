@@ -6,12 +6,10 @@ import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The reader's place kept server-side (issue #131, phase 2), through the
- * repository against the local stack, as real signed-in members: a place saved
- * on one device is read back on another, a save older than the stored one never
- * wins, a member sees none of another's places, and a save offline is refused
- * before anything is sent. Test Books carry the run tag and a fresh Apple id;
- * a member's places go with her when the run is swept.
+ * The reader's place kept server-side (issue #131 phase 2) through the repository against the local stack
+ * as real signed-in members: a place saved on one device is read back on another, an older save never
+ * wins, a member sees none of another's places, and an offline save is refused before anything is sent.
+ * Test Books carry the run tag and a fresh Apple id; a member's places go with her when swept.
  */
 
 const CFI = 'epubcfi(/6/14[chap05]!/4/2/2[p17]:0)'

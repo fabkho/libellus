@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// An author's portrait in its ring (#167): her initials underneath, so the
-// circle never empties while the photo decodes (initials alone where no source
-// has a portrait), the photo fading in over them once decoded. The author
-// page's hero and the Book page's "More from the author" both use it, the ring
-// at the same size. Decorative: the name is always beside it. `testid` is the
-// prefix of its ids (`<testid>.initials`, `<testid>.photo`).
+// Author portrait (#167): initials underneath (never empty while photo decodes), photo fading in once decoded.
+// Shared by the author page hero and Book page's "More from the author", same ring size; decorative (name always beside it).
+// `testid` prefixes ids: `<testid>.initials`, `<testid>.photo`.
 import type { AuthorHero } from '~/data/enrich'
 
 const props = withDefaults(defineProps<{ author: Pick<AuthorHero, 'name' | 'photo'>; testid?: string }>(), { testid: 'author' })

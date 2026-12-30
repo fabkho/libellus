@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Set or correct a Book's genres (issue #168): the canonical list as pills, up to three (the
-// rest step back once there are three), saved with the sheet's action. They are hers for this
-// entry; "Back to suggested" takes her choice back and the computed genres return. Both
-// need the connection: offline the action says Offline (docs/ACCESSIBILITY.md, a polite status
-// says how many are chosen). A failure stays in the sheet and Save tries again.
+// Set or correct a Book's genres (issue #168): the canonical list as pills, up to three (the rest step back),
+// saved with the sheet's action. "Back to suggested" undoes her choice. Both need the connection: offline the
+// action says Offline (docs/ACCESSIBILITY.md, a polite status counts the chosen); a failure keeps the sheet.
 import type { LibraryEntry } from '~/data/library'
 import { GENRES, MAX_GENRES, type GenreId } from '~/data/enrich/genres'
 import { useGenresStore } from '~/stores/genres'

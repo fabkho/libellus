@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Define (#131 phase 2): the word as a dictionary heads it (serif), then each
-// part of speech as an eyebrow with its senses numbered in mono, an example in
-// the serif italic under a sense where there is one. Wiktionary's licence asks
-// for the credit at the foot. Translate is a tap away for the same word.
+// Define (#131 phase 2): the dictionary headword in serif, each part of speech as an eyebrow with senses numbered in mono and an example in serif italic where present. Wiktionary's licence asks for the credit at the foot; Translate is a tap away for the same word.
 import type { Definition, LookupError } from '~/data/reader/lookup'
 import { useReaderStore } from '~/stores/reader'
 

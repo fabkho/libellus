@@ -13,14 +13,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * Voice notes, for her own notes at Only me or Friends (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a
- * generated tone: WebKit cannot fake one). Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is on the split send button at **Only me
- * and Friends** (Everyone is a text note's audience and is gone — the button shows Send — and back again); a recording is a note of her own at that audience, stored in the private bucket
- * `note-voice`; after a reload nothing of the sound is asked of the bucket until she presses play (then one URL is signed, and the sound is fetched); Anna sees no note of a private one,
- * no count and no sound and asks the bucket for nothing, and reads and hears a Friends one; the sheet offers Only me and Friends and says why not Everyone (the database refuses Everyone too);
- * deleting it leaves a tombstone, queues the object, and once the sweep has run (the Edge Function's work) it is not in the bucket. Then a hold of the microphone, a send without a
- * connection that fails and is sent again by a tap, and the scan of the thread. The rules behind each step are pgTAP's (supabase/tests/notes_private_voice_test.sql) and
- * Vitest's (tests/notes-voice*.test.ts); this is the screens joined up.
+ * Voice notes, for her own notes at Only me or Friends (docs/parity.md, *Notes, a chapter*), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt, a generated tone: WebKit cannot fake one).
+ * Ida records in a chapter of the Notes and Anna, her friend, has the same chapter open: the microphone is on the split send button at **Only me and Friends** (Everyone is a text note's audience and is gone — the button shows Send — and back); a recording is a note of her own at that audience in private bucket `note-voice`.
+ * After reload nothing of the sound is asked of the bucket until play (then one URL signed, sound fetched); Anna sees no note/count/sound of a private one and asks the bucket for nothing, but reads and hears a Friends one; the sheet says why not Everyone (DB refuses it too).
+ * Deleting leaves a tombstone, queues the object, and once the sweep runs (Edge Function's work) it is gone. Then a hold of the microphone, a send without connection failing and resent by tap, and the thread scan.
+ * Rules are pgTAP's (supabase/tests/notes_private_voice_test.sql) and Vitest's (tests/notes-voice*.test.ts); this is the screens joined up.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */
@@ -342,10 +339,9 @@ test('a send without a connection is told plainly, waits for a tap and is stored
 /**
  * The soft keyboard through a whole recording (@fabkho/ui 0.13.2). A desktop browser has no system keyboard, so it is emulated the
  * way the base reads one: the layout viewport shrinks under the tallest height this width was seen at (291 px, the keyboard the
- * docs' shots draw). What is asserted is what that reading drives and what the DOM shows: the capsule still says `data-keyboard`
- * and still stands on the emulated keyboard, the field stays mounted and focused (`document.activeElement`) through the hold, the
- * lock and the send — an unmounted field sends no blur, but it would take the keyboard with it — and only a cancel blurs it. The
- * system keyboard itself is a real device's (docs/TESTING.md).
+ * docs' shots draw). Asserts what that reading drives and what the DOM shows: the capsule still says `data-keyboard` and stands
+ * on the emulated keyboard, the field stays mounted and focused (`document.activeElement`) through hold, lock and send — an
+ * unmounted field sends no blur but would take the keyboard with it — and only a cancel blurs it. The system keyboard is a real device's.
  */
 test('the field keeps the keyboard through a whole voice note: hold, lock and send leave it mounted and focused, and only a cancel closes it @full', { tag: '@full' }, async ({ page: ida }) => {
   test.setTimeout(120_000)

@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// A quarter-star Rating, display only: five stars filled to the quarter in
-// the star colour, with the exact value beside them in mono figures ("3.75"),
-// so a quarter never has to be guessed from a sliver of star. Unrated shows
-// five empty stars and no value. `quarters` is the stored 1–20. `input` is
-// the size the rating control (RatingInput.vue) draws its stars at.
+// A quarter-star Rating, display only: five stars filled to the quarter in the star colour, exact value in mono beside them ("3.75") so a quarter is never guessed from a sliver; unrated shows five empty stars and no value. `quarters` is the stored 1–20; `input` is the size RatingInput.vue draws its stars at.
 const props = withDefaults(
   defineProps<{ quarters: number | null; size?: 'sm' | 'md' | 'lg' | 'input'; showValue?: boolean }>(),
   { size: 'sm', showValue: true },

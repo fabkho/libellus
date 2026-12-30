@@ -5,19 +5,8 @@
  *
  *   pnpm tsx e2e/android/flight-return.ts --base http://localhost:3126 --name after --theme dark --network warm
  *
- * Covers are answered by the script, never fetched: a test card with fine
- * type and hairlines (so blur shows) at the size each request asks for (a
- * row's 120 × 180, the book page's 600 × 900). `--network warm` has both in
- * before the Book is opened; `cold` holds the row's small image back for
- * `--delay` ms (a slow connection, or a row whose image was never fetched),
- * so the list's cover is still on its thumbhash when the Book is closed.
- * `--close back|gesture` taps the page's own Back button or goes back in
- * history (the system Back, the browser's Back).
- *
- * Writes `<out>/<name>-<theme>-<network>-strip.jpg` (up to ten frames from
- * the tap, the part of the screen the cover flies through, at most 1000 px
- * wide) and `-frames.json` (each frame's cover width and what of the small
- * and the large image shows in it).
+ * Covers are answered by the script, never fetched: a test card with fine type and hairlines (so blur shows) at the requested size (row 120 × 180, book page 600 × 900). `--network warm` has both before the Book opens; `cold` holds the row's small image back for `--delay` ms (slow connection or never-fetched row), so the list cover is still on its thumbhash when the Book closes. `--close back|gesture` taps the page's Back button or goes back in history (system/browser Back).
+ * Writes `<out>/<name>-<theme>-<network>-strip.jpg` (up to ten frames from the tap, the screen part the cover flies through, at most 1000 px wide) and `-frames.json` (each frame's cover width and what of the small and large image shows in it).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

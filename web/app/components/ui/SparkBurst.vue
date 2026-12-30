@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// A short burst of lamp sparks at a point, drawn on a viewport canvas above the
-// page and removed once it has faded. The caller decides when a celebration has
-// been earned (`spark(x, y)`; the viewport's middle when no point is given);
-// nothing here listens for taps, takes a pointer target, or is announced.
-// The colour is resolved from the CSS tokens at draw time, the burst's clock
-// starts on its first painted frame, and Reduce Motion draws nothing.
+// A short burst of lamp sparks at a point, drawn on a viewport canvas above the page and removed once faded. The
+// caller decides when a celebration is earned (`spark(x, y)`; viewport middle if no point); nothing here listens for
+// taps, takes a pointer target or is announced. Colour resolved from CSS tokens at draw time; clock starts on first painted frame; Reduce Motion draws nothing.
 import { nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { durationToken, easingToken, prefersReducedMotion, progressAt } from '#layers/ui/app/utils/motion'
 import { sparkOpacity, sparkProgress, sparkRays } from '~/utils/sparkBurst'

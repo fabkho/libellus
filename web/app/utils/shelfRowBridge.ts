@@ -1,26 +1,20 @@
 /**
- * The R2 bridge between Regal's row selection API (R1, fabkho/regal f159dea)
- * and Libellus' owner-gated Book detail sheet (N1, `composables/useBookDetail.ts`).
+ * The R2 bridge between Regal's row selection API (R1, fabkho/regal f159dea) and Libellus'
+ * owner-gated Book detail sheet (N1, `composables/useBookDetail.ts`).
  *
- * Plain data and structural types only: no Three, no TresJS and no Regal
- * layer import, so this module and the default sheet stay out of the Regal chunks and
- * the adapter can be unit-tested without the private layer. The shapes below
- * mirror R1's `app/utils/row/selection.ts` contract (`RowSelection`, its
- * measure snapshot and invalidation reasons); a Regal build passes them through
- * `shelf/Row.vue` unchanged.
+ * Plain data/structural types only: no Three, TresJS or Regal layer import, so this and the default
+ * sheet stay out of Regal chunks and tests need no private layer. Shapes mirror R1's
+ * `app/utils/row/selection.ts` (`RowSelection`, measure snapshot, invalidation reasons); a Regal build
+ * passes them through `shelf/Row.vue` unchanged.
  *
- * The delegate runs synchronously before Regal's own pick, breakout, history or
- * focus. It only consumes an activation for a verified Book target from the
- * row's own authorized source (`MemberShelfBookSheet.targets`) and only while
- * the N1 controller would really open the sheet (owner rollout, phone width,
- * not a standalone Book page). Anything else returns false, keeping Regal's
- * legacy row behaviour for non-owners, wide screens, inaccessible items and
- * rows that did not opt in.
+ * Delegate runs synchronously before Regal's pick/breakout/history/focus, consuming an activation only
+ * for a verified Book target from the row's authorized source (`MemberShelfBookSheet.targets`) and
+ * only while N1 would open (owner rollout, phone width, not standalone Book page); else returns false
+ * and Regal's legacy row behaviour stays (non-owners, wide screens, inaccessible items, non-opt-in rows).
  *
- * A held selection is captured with its measure snapshot before hiding the
- * mesh and freezing the row; the handle travels on `BookOpen.shelf` (the typed
- * contract M1/M2 build on). Release is idempotent and happens when the sheet
- * closes, when opening falls back/ignores, on invalidation, and on unmount.
+ * A held selection captures its measure snapshot before hiding the mesh/freezing the row; handle
+ * travels on `BookOpen.shelf` (typed contract M1/M2). Release is idempotent: on sheet close, fallback/
+ * ignore, invalidation and unmount.
  */
 import type { MemberShelfBookSheet } from '~/data/memberShelf'
 import { parseBookTarget } from './bookSheet'

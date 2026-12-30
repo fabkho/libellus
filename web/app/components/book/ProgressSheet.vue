@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// Update progress (issues #39, #68; design round #65, direction D): opened by
-// Update on Home's card and Update progress on the book page. Save sits in the
-// title row. The Book; the number wheel between − and + (drag or flick it, tap
-// its centre to type; components/progress/Wheel.vue); under it "of 608 ✎", the
-// page count that counts, which turns the same wheel into the member's own total
-// (issue #60: an ebook's pages follow the font size) until Done hands back, with
-// how far the wheel has moved ("+24") and Pages | Percent when the Book has a page
-// count. A Book without one counts in percent, with "Count in pages" to give it
-// one. Last, how the read ends: a group of two rows — Finish (lit, the Finish sheet) and DNF
-// (outline, the DNF sheet), the book page carrying neither — and under it, Today only, a quiet
-// destructive Stop reading action (a confirm first; it removes the read and its progress through
-// `delete_session`, saving nothing first). Finish and DNF save the progress first; a refusal stays
-// in the sheet and Save tries again.
-//
-// Progress on an earlier day (plan docs/plans/backdated-progress.md §3): "Today · Yesterday · Pick a day…" under the
-// Book switch the sheet to a day she forgot to update (`reading.progressDay`). The title names the day, "Between
-// Fri · p. 170 and Sun · p. 188" takes the place of Last time (the range the wheel may move in), the wheel opens on
-// where the day ended (or where the day before did) and runs only inside that range, "+8" counts from the day's
-// start, and a quiet line says what else changes. The total, Finish / DNF and Stop reading are Today's: they end or remove the read today.
-// A day that has an entry can be removed here, behind a confirm. A polite status says the day and its range, because
-// a changed dialog title is not read again.
+// Update progress (#39, #68; direction D; backdated day in docs/plans/backdated-progress.md §3, docs/parity.md):
+// wheel for page/percent, "of N ✎" own total, Finish/DNF (book page carries neither) and Today's confirm-first
+// Stop reading (`delete_session`, saves nothing). The day switch limits the wheel; Finish/DNF save first; retry here.
 import { PAGE_CEILING, pageCountOf, progressOf, progressValueOf, type ProgressMode } from '~/data/progress'
 import { amountOf, effectOf, unitOf, valueIn, type DayContext } from '~/data/progressDays'
 import { dayRangeOf, offersDays } from '~/data/progressDayView'

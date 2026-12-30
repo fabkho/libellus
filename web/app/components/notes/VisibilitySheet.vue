@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// "Who can see this" (docs/plans/book-notes.md part 2.3.3; docs/parity.md, *Notes, visibility*): the audience of her own note, changed after she wrote it, from the note's action
-// bar. A small sheet she opens herself with the three levels as a radio group (APG), the current one checked. **Narrowing applies at once** (the replies wider than the new level
-// are narrowed with it, the thread is read again); **Everyone** shows the one quiet line ("Visible to all members of BetterReads, with your name and photo. Just this note.") and
-// waits for **Make visible to everyone**. Everyone is offered only while the owner's switch is on. A refusal (a reply cannot be wider than the note it answers) stays in the sheet, worded.
-// **A voice note** (`voice`) is Only me or Friends (docs/parity.md, *Notes, a chapter*): the sheet shows those two levels, and one line why Everyone is not among them (the database
-// refuses a recording there too, `voice_private_only`); Everyone belongs to text, photo and GIF notes.
+// "Who can see this" (docs/plans/book-notes.md part 2.3.3; docs/parity.md, *Notes, visibility*): her own note's audience, changed after writing, from the note's action bar. A small sheet with the three levels as a radio group (APG), the current one checked. **Narrowing applies at once** (replies wider than the new level narrow with it, the thread is read again); **Everyone** shows one quiet line ("Visible to all members of BetterReads, with your name and photo. Just this note.") and waits for **Make visible to everyone**, offered only while the owner's switch is on. A refusal (a reply cannot be wider than its note) stays in the sheet.
+// **A voice note** (`voice`) is Only me or Friends (*Notes, a chapter*): the sheet shows those two levels and one line why Everyone is not among them (the database refuses too, `voice_private_only`); Everyone belongs to text, photo and GIF notes.
 import type { NoteErrorCode } from '~/data/notes'
 import { offeredLevels, type NoteLevel } from '~/utils/noteVisibility'
 import { noteErrorKey } from '~/utils/notes'

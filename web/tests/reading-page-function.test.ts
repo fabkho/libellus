@@ -9,12 +9,8 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, sql, stack, TEST_PUBLISHER, uniqueAppleId, visitorClient } from './support/stack'
 
 /**
- * The link previews of a shared reading page (issue #171), against the local
- * stack: `web/functions/r/[[path]].js` asks the same public database functions
- * the app does, writes the Open Graph tags into the app shell, and serves the
- * picture by way of the `reading-page-og` edge function. Only that edge
- * function and the renderer behind it are stood in for; the database is real,
- * so a renewed or switched-off link really does stop the preview.
+ * The link previews of a shared reading page (issue #171), against the local stack: `web/functions/r/[[path]].js` asks the same public database functions the app does, writes the Open Graph tags into the app shell, and serves the picture by way of the `reading-page-og` edge function.
+ * Only that edge function and the renderer behind it are stood in for; the database is real, so a renewed or switched-off link really does stop the preview.
  */
 
 const SITE = 'https://betterreads.de'

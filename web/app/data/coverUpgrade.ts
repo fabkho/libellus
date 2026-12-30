@@ -14,22 +14,17 @@ import { APPLE_ISBN_BATCH, type Search } from './search'
  * Catalogue Books THAT import added, never one she added herself or picked an edition for, never a Manual book; the store keeps
  * it on the device, utils/coverUpgradeList.ts) and this works it off, once, in the background:
  *
- * 1. **Refresh** the Catalogue's cover of each Book (another member's import may have upgraded it: an Apple cover is skipped).
- * 2. **Measure** a cover that is neither Apple's nor Goodreads': under `UPGRADE_MIN_HEIGHT` px high it is a candidate, else skipped
- *    (no Apple request). A Goodreads cover counts as `COVER_HEIGHT.goodreads` high (linked, never owned), a Hardcover one as `COVER_HEIGHT.hardcover` (no CORS read of its image), a missing one as 0.
- * 3. **Apple by ISBN**, `APPLE_ISBN_BATCH` (40) ISBNs a request, one batch every `gapMs`: the edition's own artwork.
- * 4. **Apple by title**, for the rest, one search every `gapMs` (3 s, the app's Apple pace): the best-fitting ebook edition of the
- *    same work (`rankEditions`, `languageFits`), the row's storefront first, then the other.
- * 5. A cover is taken only if the **larger** one: the 600 × 900 artwork read at its size is higher than the current cover and at
- *    least `UPGRADE_MIN_HEIGHT`. It is handed to the Catalogue Book through `fill_book_covers` (`write`, with `replaces`: the cover
- *    that was seen, so a cover someone else changed is never overwritten).
+ * 1. **Refresh** the Catalogue cover of each Book (an Apple cover is skipped).
+ * 2. **Measure** a cover neither Apple's nor Goodreads': under `UPGRADE_MIN_HEIGHT` px is a candidate, else
+ *    skipped; Goodreads counts `COVER_HEIGHT.goodreads`, Hardcover `COVER_HEIGHT.hardcover` (no CORS read), missing 0.
+ * 3. **Apple by ISBN**, `APPLE_ISBN_BATCH` (40) a request every `gapMs`; then **by title**, one search every `gapMs` (3 s), best-fit ebook of the same work, row storefront first.
+ * 5. Take only a **larger** cover (≥ `UPGRADE_MIN_HEIGHT`), written via `fill_book_covers` with `replaces` so another's change is never overwritten.
  *
- * **Idempotent.** A row has one result for good (`upgraded`, `none`: Apple has nothing better, `skipped`) and is never asked
- * again; a list with every row resolved is done and is dropped by the caller: it never runs again. A second run over a list asks Apple nothing.
- * **Resumable.** The list (rows and results) is saved through `onSave` after every batch; a closed app, or a run stopped by
- * `signal`, leaves the rest for the next start. **An Apple refusal pauses quietly:** the run stops after `UPGRADE_REFUSALS` in a
- * row (it waits out the `Retry-After` between them), the list stays, nothing is shown. Framework-free: the search, the probe and the
- * Catalogue come in from outside.
+ * **Idempotent.** A row has one result for good (`upgraded`, `none`, `skipped`) and is never asked again;
+ * a fully resolved list is dropped by the caller. **Resumable.** The list is saved through `onSave` after
+ * every batch; a closed app or `signal` leaves the rest for next start. **An Apple refusal pauses quietly:**
+ * stop after `UPGRADE_REFUSALS` in a row (waiting `Retry-After`), keeping the list, showing nothing.
+ * Framework-free: search, probe and Catalogue come from outside.
  */
 
 /** A cover under this many pixels high is small: the bar the upgrade works to (the owner's measure, docs/covers.md). */

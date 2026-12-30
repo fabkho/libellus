@@ -8,36 +8,11 @@ import type { QueuedWrite } from './queuedWrites'
  * member marked in one Library entry's ebook, so another device of hers that
  * holds the same file draws them too.
  *
- * What is kept, per highlight (table `reader_highlights`, hers alone by RLS):
- *   `id`         made on the device (a v4 UUID), so a highlight can be written
- *                offline and sent later, once;
- *   `fileHash`   the fingerprint of the file the CFI was taken in (SHA-256 of its
- *                first megabyte, `ebooks/files.ts`): a device whose copy has the
- *                same one draws the highlight, one whose copy differs lists it as
- *                *Highlights from another copy* and places nothing;
- *   `cfi`, `index`  the range and the book's section it is in;
- *   `color`      one of the four tokens;
- *   `text`       the words she selected, cut at `EXCERPT_MAX` characters — her own
- *                reading; the book itself and the file never leave the device;
- *   `note`       her own words on it (none yet);
- *   `createdAt`, `updatedAt`, `deletedAt`   when it was made, last changed on the
- *                device that changed it, and removed (the tombstone).
+ * What is kept, per highlight (table `reader_highlights`, hers alone by RLS): `id` made on the device (v4 UUID, written offline and sent later once); `fileHash` (fingerprint of the file the CFI was taken in, SHA-256 of its first megabyte, `ebooks/files.ts`: a copy with the same one draws it, a different one lists it as *Highlights from another copy* and places nothing); `cfi`, `index` (range and section); `color` (one of four tokens); `text` (selected words cut at `EXCERPT_MAX`, her own reading; book and file never leave the device); `note` (her words, none yet); `createdAt`, `updatedAt`, `deletedAt` (made, last changed on the changing device, removed as tombstone).
  *
- * Merging: two devices change highlights independently, so the newer change of
- * each id wins (`mergeHighlights`, last write wins on `updatedAt`, the server's
- * rule too) and a removal is a tombstone that beats an older edit instead of a
- * missing row that would let it come back. A tombstone holds no words.
+ * Merging: two devices change independently, so the newer change of each id wins (`mergeHighlights`, last write wins on `updatedAt`, the server's rule too), and removal is a tombstone that beats an older edit instead of a missing row that would let it return; a tombstone holds no words.
  *
- * Local first: the device keeps the list (`data/reader/device.ts`) and shows it
- * at once; a change goes to the outbox as the `save_reader_highlight` write
- * (`highlightWrite`), so it waits offline and is sent once. The server's list is
- * read when the reader opens and while it stays open (`ReaderHighlights.list`).
- * Highlights that only exist on the device from before the sync are adopted with
- * an id and sent once (`adoptLegacy`).
- *
- * Framework-free: the repository receives the Supabase client and the online
- * check, the pure rules receive their clock and ids, so Vitest drives them in
- * plain Node and a native port copies them 1:1.
+ * Local first: the device keeps the list (`data/reader/device.ts`) and shows it at once; a change goes to the outbox as `save_reader_highlight` (`highlightWrite`), waits offline and is sent once; the server's list is read when the reader opens and while open (`ReaderHighlights.list`); pre-sync device highlights are adopted with an id and sent once (`adoptLegacy`). Framework-free: repository gets client and online check, pure rules their clock and ids; native port copies 1:1.
  */
 
 /** The longest excerpt kept (the database's limit too); a longer selection is cut. */

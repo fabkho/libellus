@@ -1,14 +1,8 @@
-// Web Push for the import job ("Import done", "Notify me when it's done" on /import), imported by the generated service
-// worker (sw/sw.js, pwa.buildSW.swSrc; the precache is untouched). The server sends one message when a job
-// ends (supabase/functions/import-job/push.ts), encrypted for this browser; the browser decrypts it and wakes this worker:
-//
-//   push               shows the notification. A push that arrives without a message (or with one we cannot read) still shows
-//                      one, "BetterReads": a browser that gets a push and shows nothing loses the subscription (iOS at
-//                      once, Chrome after a few), so nothing is ever swallowed.
-//   notificationclick  opens the app at the message's address (`/import`: the job's result and "Try again"): an open window
-//                      is brought to the front and sent there, otherwise a new one opens.
-//
-// The address is only ever one of this app's own paths: whatever the message says, a link to another origin is never opened.
+// Web Push for the import job ("Import done", "Notify me when it's done" on /import), imported by generated service worker
+// (sw/sw.js, pwa.buildSW.swSrc; precache untouched). Server sends one encrypted message when a job ends
+// (supabase/functions/import-job/push.ts); browser decrypts and wakes this worker:
+// push shows notification (even unreadable/empty push still shows "BetterReads", so subscription never drops); notificationclick opens app at message's address `/import` (open window focused, else new).
+// Address is only ever this app's own path: links to another origin are never opened.
 const FALLBACK_TITLE = 'BetterReads'
 const FALLBACK_URL = '/import'
 

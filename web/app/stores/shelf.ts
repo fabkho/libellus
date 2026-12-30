@@ -9,26 +9,18 @@ import { useLibraryStore } from '~/stores/library'
 import { useSessionStore } from '~/stores/session'
 
 /**
- * Your shelf (#23, data/shelf.ts): every signed-in member's, in a build with
- * Regal (LIBELLUS_REGAL=1, regal.config.ts); nobody's in a build without it.
+ * Your shelf (#23, data/shelf.ts): every signed-in member's, in a build with Regal (`LIBELLUS_REGAL=1`,
+ * regal.config.ts); nobody's in a build without it.
  *
- * Whose Books, from where (`source`):
- * - `member`, everyone: her own Library, built on the device from the lists the
- *   app keeps (stores/library.ts, with its device copy, so offline too) into a
- *   Regal library document (`document`, data/memberShelf.ts) that Regal's
- *   components are handed (`library`). Nothing fetched for it, nothing written
- *   or sent anywhere: a member's shelf is never public.
- * - `published`, the owner with a library file configured (`shelfOwnerId`,
- *   `regal.librarySrc`): the file his portfolio shows, as before (its paid
- *   Spine and back art; the `shelf_publish` chain writes it), fetched and read
- *   here for the count, a year's Books and the loading pile; Regal reads it
- *   again itself (the browser answers that from its cache).
+ * Whose Books, from `source`: **`member`** (everyone) — her own Library, built on device from kept lists
+ * (stores/library.ts + device copy, offline too) into a Regal library document (`document`,
+ * data/memberShelf.ts) handed as `library`; nothing fetched/written/sent, a member's shelf is never public.
+ * **`published`** (owner with `shelfOwnerId`/`regal.librarySrc`) — his portfolio file (paid Spine/back
+ * art; `shelf_publish` chain writes it), fetched for count/year/pile; Regal reads it again itself.
  *
- * `shelf` is the same for both: the Books as the app needs them. Loaded when a
- * shelf screen opens; a published file that fails keeps the last shelf on
- * screen, and one that fails (and was never had) falls back to the `member` shelf, silently
- * (logged once), the file tried again on the next `load` (the retry goes past the browser's cache).
- * Signing out (or another member signing in) forgets it.
+ * `shelf` is the same for both: Books as app needs them. Loaded when a shelf screen opens; failed
+ * published file keeps last shelf, and if never had falls back to `member` silently (logged once),
+ * retried next `load` past browser cache. Signing out/another member forgets it.
  */
 /** Longest a member's shelf waits for its blurbs before it shows without them (ms). */
 const BLURB_WAIT = 3000
@@ -62,14 +54,11 @@ export const useShelfStore = defineStore('shelf', () => {
   // ------------------------------------------------------------ a member's
 
   /**
-   * Her shelf's library document, for Regal's `library` prop. Built once a shelf screen asks for it
-   * (`load`), and again when a list changes (the lists keep their identity across refreshes that
-   * change nothing, so Regal is handed the same object and draws nothing again). Each build waits
-   * for the blurbs of her Books first (`ensureDescriptions`: the lists leave them out; the first
-   * time on a device they are asked for, after that the device has them), so every back is
-   * printed with its blurb. A slow answer is not waited for past BLURB_WAIT: the Books come
-   * without, and once more when the blurbs are in. Until the first build there is no document,
-   * and the screens show no row (never the published file in its place).
+   * Her shelf's library document for Regal's `library` prop: built once a shelf screen asks (`load`),
+   * and again when a list changes (lists keep identity when nothing changes, so Regal redraws nothing).
+   * Each build waits for blurbs first (`ensureDescriptions`: listed without, asked once per device),
+   * at most BLURB_WAIT: slow answers come without then once more when blurbs arrive. Until first build
+   * there is no document and screens show no row (never the published file in its place).
    */
   const document = shallowRef<RegalLibraryFile | null>(null)
   /** The hosts her shelf's covers are drawn with: direct, as the shelf asked before own covers (docs/plans/owned-covers.md §5). */

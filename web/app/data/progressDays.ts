@@ -1,12 +1,10 @@
 import { PAGE_CEILING, type ProgressMode, type ProgressValue } from './progress.ts'
 
 /**
- * Progress by day (issue #68, phase 2 of design round #65's direction D): how far
- * each day of a read went, as `update_progress` books it in
- * `reading_progress_days` (where the read was before the day's first update and
- * after its last, on the member's own calendar day). The card's chart and
- * pace, the book page's figures, chart and reading log, and "Last time" are all
- * worked out here from those rows, so a native client copies it 1:1.
+ * Progress by day (#68, phase 2 of direction D): how far each day of a read went, as `update_progress`
+ * books it in `reading_progress_days` (where the read was before the day's first update and after its
+ * last, on the member's own calendar day). The card's chart and pace, the book page's figures, chart and
+ * reading log, and "Last time" all come from those rows here, so a native client copies it 1:1.
  *
  * Amounts are in the read's unit: pages when the entry has a page count that
  * counts (`pageCountOf`), else percent. A value of the other kind is converted
@@ -47,17 +45,12 @@ export function progressStarted(progress: ProgressValue | null): boolean {
 }
 
 /**
- * What the book page shows for a read in progress (issue #79). **Never tracked**:
- * no value above 0 on the read *and* no `reading_progress_days` row for it → `'none'`,
- * only the Update progress button. **A value but no day rows** (a first value set
- * long after the start books no day, #68; a read from before #68) → `'value'`:
- * the bar, the four figures (pace and days to go "–") and the button, but no chart
- * and no log, which have nothing to draw. **Any day row** → `'days'`: everything.
- * `days` is null until they were loaded (a cold open, offline possibly never):
- * nothing is known about a chart, so none is held (issue #104; #79 held its room
- * for a read with a value, which collapsed again when the days turned out to be
- * none). A read with a value then counts as `'value'`, one without stays
- * `'none'`; the chart and log open in when the days arrive and there are some.
+ * What the book page shows for a read in progress (#79). **Never tracked**: no value above 0 and no
+ * `reading_progress_days` row → `'none'`, only Update progress. **A value but no day rows** → `'value'`:
+ * the bar, four figures (pace/days "–") and button, no chart or log. **Any day row** → `'days'`: everything.
+ * `days` is null until loaded (a cold open, offline possibly never): no chart room is held (#104; #79 held
+ * it for a read with a value, which collapsed again when days turned out none). A read with a value then
+ * counts as `'value'`, without as `'none'`; chart and log open in once days arrive with some.
  */
 export function progressShownOf(progress: ProgressValue | null, days: readonly ProgressDay[] | null): ProgressShown {
   if (days?.length) return 'days'
@@ -172,12 +165,11 @@ export function readingLogOf(
 // ------------------------------------------------------- an earlier day (R1-R12)
 
 /**
- * Progress on an earlier day (docs/plans/backdated-progress.md): the rules of `public.set_progress_day` and
- * `public.delete_progress_day` (supabase/migrations/20261114010000_progress_day_edit.sql), worked out here from the
- * read's days for what the client draws before the database answers: the wheel's range (`dayBoundsOf`), the
- * effect line (`effectOf`) and the days a write that waits will leave (`withDaySet`, `withDayRemoved`, the
- * offline overlay). The database is the authority; `tests/progress-day-edit.test.ts` runs random edits through
- * both and compares the rows. A native client copies this 1:1.
+ * Progress on an earlier day (docs/plans/backdated-progress.md): `set_progress_day` / `delete_progress_day`
+ * rules (supabase/migrations/20261114010000_progress_day_edit.sql), worked out here for what the client
+ * draws before the database answers: wheel range (`dayBoundsOf`), effect line (`effectOf`), and the days a
+ * waiting write will leave (`withDaySet`, `withDayRemoved`, offline overlay). The database is the authority;
+ * `tests/progress-day-edit.test.ts` compares both. A native client copies this 1:1.
  *
  * What she enters is where she ended the day (R1); the day's amount follows. One row per day, ends only (R2); the
  * value is clamped between its neighbours (R3); the next day starts where this one ends, and a next day that then

@@ -2,35 +2,19 @@ import { describeError, isChunkError, type ErrorKind } from '~/data/errorLog'
 import { reportError, useErrorLog } from '~/composables/useErrorLog'
 
 /**
- * Catches the errors nobody else does and hands them to the error log
- * (composables/useErrorLog.ts, data/errorLog.ts):
+ * Catches errors nobody else does and hands them to the error log (composables/useErrorLog.ts,
+ * data/errorLog.ts): window `error` (uncaught exception), window `unhandledrejection` (unhandled
+ * promise), Nuxt `vue:error` (component setup/render/hook/watcher; root catches every app-tree error),
+ * Nuxt `app:error` (app start/plugin), Nuxt `app:chunkError` (unloaded chunk; Nuxt reloads next
+ * navigation, report waits on device and goes after). Any chunk-load message is `chunk` however it
+ * arrived; one error hitting two is reported once. Outbox, shelf and Web Vitals report themselves
+ * (stores/sync.ts, stores/shelf.ts, components/shelf, plugins/vitals.client.ts).
  *
- *   window `error`              an exception nothing caught
- *   window `unhandledrejection` a promise that failed and nobody asked
- *   Nuxt's `vue:error`          an error in a component (setup, render, a hook,
- *                               a watcher): Nuxt's root catches every error of
- *                               the app's tree there, the same errors Vue's
- *                               `app.config.errorHandler` gets, which Nuxt keeps
- *                               for itself while the app starts
- *   Nuxt's `app:error`          an error while the app starts (a plugin)
- *   Nuxt's `app:chunkError`     a chunk of the build that could not be loaded
- *                               (a deploy replaced it): Nuxt reloads the page on
- *                               the next navigation; the report waits on the
- *                               device and goes after the reload
+ * The line is sent a moment after a report, when connection returns, app backgrounds and after start.
+ * Nothing here throws: error inside error log is dropped (no loops).
  *
- * Any error whose message says a chunk could not be loaded is a `chunk`, however
- * it arrived. One error reaching two of these (a component's error Vue also
- * rethrows in development) is reported once. The outbox, the shelf and the Web
- * Vitals report on their own (stores/sync.ts, stores/shelf.ts, components/shelf,
- * plugins/vitals.client.ts).
- *
- * The line is sent a moment after a report, when the connection comes back,
- * when the app goes to the background and after a start. Nothing here throws:
- * an error inside the error log is dropped, never reported (no loops).
- *
- * Development: `window.__libellusErrors.trigger(kind)` makes an error of each kind
- * on purpose (a real one where it can), to see it printed or, with sending on,
- * arrive in the stack's `private.client_errors`.
+ * Development: `window.__libellusErrors.trigger(kind)` makes an error of each kind on purpose, to see
+ * it printed or, with sending on, arrive in the stack's `private.client_errors`.
  */
 export default defineNuxtPlugin({
   name: 'error-log',

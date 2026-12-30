@@ -4,12 +4,8 @@ import { createWaitlist } from '@/data/waitlist'
 import { createInviteCode, emailCooldown, newClient, readMail, readMailedCode, resetInviteChecks, sql, uniqueEmail, visitorClient } from './support/stack'
 
 /**
- * The language of the mails (German group B of #257), against the real stack and its real template
- * (supabase/templates/magic_link.html, subject in supabase/config.toml). Supabase Auth builds the
- * sign-in code's mail from the account's `user_metadata.locale`: `de` is German, anything else English.
- * What these hold the app to: a sign-up in German makes the first mail German; a member's language is
- * copied to her account when it differs; a code asked for from a signed-out device then comes in the
- * language she last used; and the waitlist keeps the language of the page it was joined from.
+ * The language of the mails (German group B of #257), against the real stack and its real template (supabase/templates/magic_link.html, subject in supabase/config.toml). Supabase Auth builds the sign-in code's mail from the account's `user_metadata.locale`: `de` is German, anything else English.
+ * What these hold the app to: a sign-up in German makes the first mail German; a member's language is copied to her account when it differs; a code asked for from a signed-out device then comes in the language she last used; and the waitlist keeps the language of the page it was joined from.
  */
 describe('the sign-in code mail', () => {
   // Direct requestSignUpCode calls spend the invite oracle's hourly budget, which is per instance:

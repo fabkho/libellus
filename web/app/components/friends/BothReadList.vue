@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// The text alternative of "You both read": every Book both read, newest of hers first, as a list of links, each
-// read out as "Title by Author. Lena: 4.50. You: 5.00." where the ratings are shown. It is what a screen reader
-// gets in place of the canvas (always in the page, hidden from the eye), and what "Show as a list" shows to
-// everyone else; it carries every Book where the reel keeps to the newest 24. A Manual book or an unverified one
-// is a line that opens nothing (FriendsMemberBookLink).
-//  - `items`   the whole answer.
-//  - `name`    her name.
-//  - `visible` drawn on the page; otherwise only for assistive technology.
-// Test ids: `member.bothRead.list`, `member.bothRead.item`.
+// Text alternative of "You both read": every Book both read, newest first, as links read out with
+// ratings (props items, name, visible — hidden from the eye otherwise). Carries all where the reel keeps
+// 24; Manual/unverified lines open nothing. Test ids `member.bothRead.list`, `member.bothRead.item`.
 import type { BothRead } from '~/data/socialShapes'
 
 const props = defineProps<{ items: readonly BothRead[]; name: string; visible?: boolean }>()

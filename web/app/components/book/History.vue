@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// The reading history on the book page (D's book-finished timeline; issue
-// #11): every read of the Book as a thin thread, newest first. A node for each
-// (lit for the one being read), its name — "First read", "Second read", or
-// "Reading now" — the outcome (Finished, Not finished), the Rating as stars,
-// the days it ran and how many (counted inclusively, as everywhere: "day 13"
-// for the read in progress, "13 days" for a finished one, "1 day" for a read
-// that began and ended on one day, which also shows one date), then its review (or the reason it was put
-// down) in the serif. Edit opens the Edit sheet for that read. The block
-// reads the history itself and again whenever the entry changes (a finish,
-// an abandon, a read again, an edit elsewhere on the page).
+// Reading history on the book page (#11): every read as a thin thread, newest first; named node ("First read"/"Second read"/"Reading now"), outcome, stars, inclusive days ("day 13", "13 days", "1 day" with one date), then review or put-down reason in serif.
+// Edit opens Edit sheet for that read. Reads history itself and refreshes when the entry changes (finish, abandon, read again, edit elsewhere on page).
 import type { LibraryEntry, ReadingSession } from '~/data/library'
 import { useHistoryStore } from '~/stores/history'
 

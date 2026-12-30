@@ -2,18 +2,10 @@ import { getCurrentInstance, onBeforeUnmount } from 'vue'
 import { VOICE_UNSIGNED, type ThreadItem } from '~/utils/roomThread'
 
 /**
- * The press on the play button of a **stored voice message**, taken before the base's own (the capture phase of the thread's root:
- * the base would play the placeholder it was given, `VOICE_UNSIGNED`, because nothing was signed when the thread loaded). Here the
- * first press asks the store for a URL (five minutes, kept for four) and plays it; a second press inside the double-tap window likes
- * the message, as on any bubble (and stops the sound the first one started: a double tap likes, it does not play). A press with the
- * keyboard (no `detail`) only plays or pauses: its way to react is the bubble's React button. A message still on its way, or refused,
- * plays from the device's own copy (the base's press), and so does the double tap on the card itself.
+ * The press on a **stored voice message's** play button, taken in the capture phase of the thread root before the base's own press (which would play `VOICE_UNSIGNED`, nothing signed at load): first press asks the store for a URL (five minutes, kept for four) and plays it; a second press in the double-tap window likes it (stopping the sound), as on any bubble; a keyboard press (no `detail`) only plays/pauses.
+ * A message still on its way or refused, and the double tap on the card itself, use the base's own-copy press.
  *
- * A buddy read (`pages/together/[id]/[section].vue`) and a Book's notes (`pages/notes/[book]/[chapter].vue`) both draw one of these
- * threads, and the whole interaction is the same on both: it lives here, once, and each page hands in the four things that differ
- * (whether a message may be liked at all, which emoji that is, the store it signs from, and the sentence a failure is worded with).
- * The races — a second press while the URL is still in flight, a press on the one that is playing, a recording never signed — are the
- * part no view-model test could reach; `tests/use-voice-press.test.ts` drives them here.
+ * A buddy read and a Book's notes both draw one of these threads and hand in the four differences (likes allowed and emoji, signing store, failure wording); the races (second press while URL in flight, press on the playing one, recording never signed) are driven in `tests/use-voice-press.test.ts`.
  */
 
 /** The base's double-tap window (`UiBubble`): a second press inside it likes. */

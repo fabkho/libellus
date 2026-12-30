@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// Change edition (issue #41), opened from the book page's options: the editions
-// the entry can change to (BookEditionPicker draws them), the entry's own
-// edition first, marked and picked. A tap picks another; the sheet's action
-// changes to it, and a refusal shows on the picked row. The list grows while
-// the sources answer. `changed` fires with the entry once it points at the new
-// Book, so the page can move to its address.
-//
-// Over the list, the picked edition's format (hardcover, paperback, ebook,
-// audiobook): what its source said, or her own word on her edition. It is not
-// a filter: it is her word on what her copy is, and a line under its label
-// says so, then says what she said will be saved. A tap says it is another:
-// the picked row's facts take it at once; with another edition picked, the
-// action says it goes along ("Change & save"); with her own edition
-// picked, the action saves just that.
-// Under the list, "My edition isn't listed" closes the sheet for the next
-// step (BookOwnEditionSheet: find it by its ISBN, or make it herself).
-//
-// The same sheet opens for a Book that is not in her Library (`edition.browse`):
-// the same list, but picking one only changes what the page shows. There is no
-// copy to say the format of and no edition of hers to add, so those two go; the
-// hint and the action say that nothing is saved ("Show").
+// Change edition (issue #41) and its `edition.browse` reading (docs/parity.md, Change edition): pick
+// an edition, set the copy's format, `changed` fires once the entry points at the new Book. Browse mode
+// only changes the page view ("Show", nothing saved), without the format row or "My edition isn't listed".
 import { formatOf } from '~/data/books'
 import type { EditionCandidate } from '~/data/editions'
 import type { LibraryEntry } from '~/data/library'

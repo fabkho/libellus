@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// A year in review's Books month by month (issue #78): a row of small covers
-// per month with the month's count, an empty month a dash. When the page
-// opens, each row's covers slide in from the right, one after another, as
-// Books pushed onto a shelf, over `sheet` (docs/MOTION.md, Month rows), the
-// rows one after another from the top; a row below the fold does it as it
-// scrolls into view, once. Only `transform` and `opacity` move (no layout),
-// the covers stay tappable while it runs, and with Reduce Motion nothing moves.
-// While the reading record loads (`loading`), the months gone by (`goneBy`)
-// hold a cover's skeleton in the loading wave and the months still to come
-// their dash, so the rows stand at their height; the covers then slide in as
-// on opening (docs/MOTION.md, Loading).
+// Year in review Books month by month (#78): cover row per month with count, empty month dash.
+// Covers slide in from right over `sheet` (docs/MOTION.md "Month rows") row by row, below-fold once on scroll; only transform/opacity, covers stay tappable; Reduce Motion none.
+// While loading (`loading`), past months (`goneBy`) show cover skeleton in wave and future months dash; covers slide in like on open (docs/MOTION.md, Loading).
 import type { StatsRead } from '~/data/stats'
 import { linkOf } from '~/utils/memberProfile'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'

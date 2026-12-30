@@ -6,14 +6,9 @@ import { createFreshness } from '~/utils/fresh'
 import { shownFace, toggledFace, type LikeFace, type LikeOverride } from '~/utils/likes'
 
 /**
- * Likes (social v2a, contract §1.2 and §3): the hearts on other members' finished reads and, for her own
- * reads, who liked them. A tap shows its result at once and is sent; the database's answer (the count now)
- * replaces it, a refusal takes it back and the row says so (`failed`). Likes need the connection: offline
- * the heart stays faint and nothing is sent or queued. Home's "Your friends" lists her reads liked this
- * week (`recent`, read with the feed's refresh); the device keeps the last answer for an offline Home.
- * Signing out, or another member signing in, forgets everything; so does a member who leaves her friends
- * (`dropMember`: unfollow, block, remove as follower — the database deletes the likes between them, and nothing
- * of her stays in memory or on the device).
+ * Likes (social v2a, contract §1.2 and §3): the hearts on other members' finished reads and, for her own reads, who liked them. A tap shows its result at once and is sent; the database's answer (the count now) replaces it, a refusal takes it back and the row says so (`failed`).
+ * Likes need the connection: offline the heart stays faint and nothing is sent or queued. Home's "Your friends" lists her reads liked this week (`recent`, read with the feed's refresh); the device keeps the last answer for an offline Home.
+ * Signing out, or another member signing in, forgets everything; so does a member who leaves her friends (`dropMember`: unfollow, block, remove as follower — the database deletes the likes between them, and nothing of her stays in memory or on the device).
  */
 
 const DEVICE_KEY = `${LOCAL_DATA_PREFIX}likes`

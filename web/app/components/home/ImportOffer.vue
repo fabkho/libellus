@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The import offer on Home: a member coming from Goodreads or Hardcover finds the way in
-// where she looks first, not only behind Profile → Import books. One tappable row like the
-// Profile's (the import icon in a ring, the line, a chevron), never a pop-up. On the empty
-// Home it says what comes along; over a few entries it is shorter and has a × that hides it
-// for good on this device (utils/importHint.ts has the rules, composables/useImportOffer.ts
-// decides from the Library the device holds, so it is in the first frame or not there at all).
+// The import offer on Home: a member coming from Goodreads or Hardcover finds the way in where she looks first,
+// not only behind Profile → Import books. One tappable row like the Profile's, never a pop-up; on empty Home it
+// says what comes along, over a few entries shorter with a × that hides it for good on this device (useImportOffer.ts).
 const { t } = useI18n()
 const { offer, refresh, dismiss } = useImportOffer()
 

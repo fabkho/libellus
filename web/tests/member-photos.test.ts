@@ -16,13 +16,7 @@ import { signUpMember } from './support/member'
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * The photos of the members in her friends (social v1, U7). The pure part first:
- * what the device does with a member's record given her card (`memberPhotoPlan`
- * and the minute's wait after a failed download), which is all the store
- * decides that is not IndexedDB-bound. Then the bucket, as real members: Ada's
- * photo is hers alone until Ben is connected to her (here: he opened her
- * follow link), and then he can download both files through the same
- * repository the store uses.
+ * The photos of the members in her friends (social v1, U7). Pure part first: what the device does with a member's record given her card (`memberPhotoPlan` and the minute's wait after a failed download), all the store decides that is not IndexedDB-bound. Then the bucket as real members: Ada's photo is hers alone until Ben is connected to her (here: he opened her follow link), and then he can download both files through the same repository the store uses.
  */
 
 const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer())

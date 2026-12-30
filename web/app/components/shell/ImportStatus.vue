@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// The import, from every other screen: a small pill above the tab bar (raised surface, `edge`, like the note after
-// Find book linked a file) says what the server's import job is doing while it runs, "Looking up books · 120 of 340",
-// "Waiting in line · 2 ahead", "Finding covers …", "Adding books …", and, once it is over, "Import done · 12 books
-// added" (with the books that were there already and the ones that failed when there are some) or "Import stopped ·
-// try again"; a thin bar along its foot shows how far the running phase is. It is the JOB's state, live over Realtime
-// (stores/import.ts): closing the app does not stop it, and the pill is there again when the app is opened. A tap goes to
-// the import page. "Done" stays a few seconds when nobody touches it (the × clears it for good). Not on the import page itself,
-// which shows all of this larger, nor while search has the bar's place.
-//
-// For assistive tech: one polite status that names the phase (never the counts, which change every second), so
-// a screen reader hears the import start, wait, add and finish once each. The pill itself is a link whose name
-// is what it shows. With Reduce Motion it appears and goes without moving, and the bar does not slide.
+// Import status pill above tab bar on every other screen (`edge`, like LinkNote): shows server import job ("Looking up books · 120 of 340", "Waiting in line · 2 ahead", "Finding covers …", "Adding books …", "Import done · 12 books added", "Import stopped · try again") with progress bar.
+// Job state live over Realtime (stores/import.ts): survives closing the app and returns on reopen; tap opens import page; Done clears after a few seconds or × for good; hidden on import page and while search has the bar's place.
+// AT: one polite status naming phase only (never counts); pill is a link whose name is what it shows. Reduce Motion: appears/goes without movement, bar does not slide.
 import { useImportStore } from '~/stores/import'
 import { ambientFraction, type ImportAmbient } from '~/utils/importProgress'
 import { withoutSlash } from '~/utils/signedOutRoute'

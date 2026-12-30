@@ -6,29 +6,9 @@ import { isBookPath } from '~/utils/flight'
 import { keepPlace, tabPlaces, untilReachable, type HeldPage, type ScrollPlace } from '~/utils/tabPlaces'
 import { knownSignedOut, signedOutDestination } from '~/utils/signedOutRoute'
 
-// Where a page opens (Nuxt's own scroll behaviour, plus the tabs' places):
-// back and forward return to where the page was; a tab (Home, Library) opens
-// where the member left it, as iOS tabs do, and Back to any page of the shell
-// (the Profile, the People it opened) lands where she left that page too:
-// what she left by pushing a page on top of it, the browser never saved, the
-// app remembers instead (utils/tabPlaces.ts; the shell's tab bar writes the
-// place in its router hook on the way out of every shell page, while the old
-// page is still in the document: reading the scroll in `scrollBehavior` would
-// run after that page was swapped out and record the top).
-// On a Back to a page that is not a tab root, the app's own remembered place
-// wins over the browser's save: a page that re-renders between the tap and
-// the push can leave the browser's push-time save shrunk, and the member
-// would land well above where she left the page. A push, and a Forward onto an entry the browser
-// saved nothing for, opens at the top. Like
-// Nuxt's, it waits until the new page has rendered before it scrolls, and then
-// until the page is tall enough for the place (`untilReachable`): on a slow
-// device the content may still be coming in, and a place scrolled to too early
-// lands at the top.
-//
-// From the navigation until the page is at its place, the document carries
-// `data-moving`, like a sheet still rising (UiSheet): the page is about to
-// move, so whatever needs it where it will stay (the Playwright flows reading
-// a scroll position, e2e/support.ts `untilStill`) waits for it.
+// Where pages open: back/forward restore; tabs and shell pages return to remembered places (utils/tabPlaces.ts,
+// written on the way out since scrollBehavior runs after swap). Remembered wins over browser save on non-tab
+// Back; pushes open top; waits until reachable and carries `data-moving` from navigation until placed.
 
 /** The document, as `untilReachable` watches it. */
 const documentWatch: HeldPage = {
@@ -55,14 +35,9 @@ let landing: { cancel(): void } | null = null
 let holding: (() => void) | null = null
 
 export default {
-  // A visitor the device knows to be signed out is sent to the sign-in screen by the router's first
-  // navigation, before the page behind her address is fetched. Nuxt registers the auth middleware
-  // (`router.beforeEach`) only after `router.isReady()`, and the first navigation, started by
-  // `app.use(router)`, loads the matched page's chunk (Home's, for `/`) before that: ~20 KB of Home
-  // nobody signed out ever sees (docs/perf/bundle.md, F1). `beforeEnter` runs before a route's
-  // components are loaded. Only the first navigation, and only when `knownSignedOut` (no stored session,
-  // no offline Library, no code in the air): any other start goes through the middleware as before, and
-  // Nuxt's own replace to the address she opened (at `app:created`) still runs the middleware once.
+  // A known-signed-out device is sent to sign-in by beforeEnter on the first navigation, before Home's
+  // chunk loads ahead of auth middleware (docs/perf/bundle.md F1); only when knownSignedOut (no session,
+  // offline Library or code in flight). Other starts use the middleware, and Nuxt's own replace still runs it once.
   routes: (routes) => {
     const early = (to: RouteLocationNormalized, from: RouteLocationNormalized) => {
       if (from !== START_LOCATION || typeof window === 'undefined') return
@@ -77,10 +52,9 @@ export default {
     }
     return routes.map((route) => ({ ...route, beforeEnter: [early, ...(route.beforeEnter ? [route.beforeEnter].flat() : [])] }))
   },
-  // No `history` here: the shared UI base's router.options.ts brings Nuxt's own history with the Back that closes
-  // a sheet listening before the router does, and that lets a Back off another layer's entry (Regal's row, a Book
-  // broken out) pass the router by (its composables/useBackDismiss.ts). Nuxt merges the two files, the base's first;
-  // a second history here would put a second Back listener beside it.
+  // No `history` here: the shared UI base's router.options.ts brings Nuxt's history with Back-dismiss
+  // listening before the router, so a Back off another layer passes it by (useBackDismiss). Nuxt merges
+  // base first; a second history here would add a second Back listener.
   scrollBehavior(to, from, savedPosition) {
     // Same page (a query or hash change): stay put.
     if (to.path === from.path) return false
@@ -88,11 +62,9 @@ export default {
     if (isBookPath(to.path) && isBookPath(from.path) && bookPageOf(String(to.params.key)) === bookPageOf(String(from.params.key)))
       return false
     const place = () => {
-      // A push (and a replace) sets the new entry's `back` to the page it came from — the push has already
-      // happened when the router scrolls. A pop lands on an entry whose `back` is the entry before it, so
-      // anything else is a Back (or a Forward onto an entry the browser saved nothing for, which reads the
-      // same): it lands where she left that page (tabPlaces.arrive's `pop`). The first navigation, the way
-      // in after a sign-out, is not a pop: the shell starts at its places' tops.
+      // A push/replace sets the new entry's `back` to the page it came from; a pop lands on an entry
+      // whose `back` is the entry before it, so anything else is Back/Forward (or a first navigation after
+      // sign-out) and lands at her remembered place, else the shell's top.
       const pop = from !== START_LOCATION && history.state?.back !== from.fullPath
       return tabPlaces.arrive({ to: to.path, fromShell: from.meta.layout === 'tabs', saved: savedPosition ?? null, pushed: Boolean(to.meta.pushed), pop })
     }

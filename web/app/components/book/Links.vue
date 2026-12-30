@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// Book links (issue #116): the instance's links first, then the member's own, each list in its order
-// (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show
-// at once, left-aligned with the block and wrapping onto as many rows as they need (docs/plans/book-hero-metadata.md).
-// In the page frame they keep the quiet dotted row of the store's links alone.
-//
-// In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open
-// Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every
-// link the instance or she configured stays below them, unchanged (never replaced by name, never dropped).
-// Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is
-// known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open
-// in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
+// Book links (issue #116): the instance's links first, then the member's own, each list in its order (stores/linkTemplates.ts), filled from this Book; one it cannot fill (no ISBN) is left out. They all show at once, left-aligned with the block and wrapping onto as many rows as they need (docs/plans/book-hero-metadata.md). In the page frame they
+// keep the quiet dotted row of the store's links alone.  In the sheet's Cover light frame the mock's two external leads always come first — Goodreads and Open Library, each with the arrow-up-right external mark (14 px, accent ink, 44 tall touch target) — and every link the instance or she configured stays below them, unchanged (never replaced
+// by name, never dropped). Goodreads uses the real store answer (`useGoodreadsStore`, data/goodreads `goodreadsUrl`) when the Book is known there, else its real search; Open Library uses its edition/work/ISBN page, else its search. They open in a new tab. Nothing is looked up except the Goodreads answer the page already asks; hidden when none.
 import type { Book, BookSnapshot } from '~/data/books'
 import { goodreadsIsbn, goodreadsUrl } from '~/data/goodreads'
 import type { BookLink } from '~/data/linkTemplates'

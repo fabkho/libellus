@@ -1,10 +1,6 @@
 /**
- * EPUB files shared to the app (issue #131) wait in Cache Storage (`SHARED_EBOOKS_CACHE`) for
- * the member's tap: the service worker keeps them (public/sw-share.js, which has the same
- * limits) and pages/share.vue lists them and asks. Nothing here imports anything: `pendingShare`
- * says what waits under one id, `readShared` hands over the files of a share the member
- * confirmed, `discardShared` deletes shares. Pure over the slice of Cache Storage it needs, so
- * tests/share-target.test.ts runs it on an in-memory cache.
+ * EPUB files shared to the app (issue #131) wait in Cache Storage (`SHARED_EBOOKS_CACHE`) for the member's tap: the service worker keeps them (public/sw-share.js, which has the same limits) and pages/share.vue lists them and asks.
+ * `pendingShare` says what waits under one id, `readShared` hands over the files of a share the member confirmed, `discardShared` deletes shares. Nothing here imports anything; pure over the slice of Cache Storage it needs, so tests/share-target.test.ts runs it on an in-memory cache.
  */
 
 /** At most this many files of one share are kept, and each at most this large (the worker's limits). */

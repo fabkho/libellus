@@ -3,15 +3,9 @@ import type { EbookFolder, EbookRecord } from './ebooks'
 import { comicMemberId, isComicRecord, isValidComicRecord, type ComicRecord } from './comic'
 
 /**
- * The Ebooks page as this device last showed it (#131): the member's ebook
- * records (what the files say about themselves, their state, the Books they
- * are linked to: never the files' contents), which copies were missing, and
- * the folder's name and last scan. The records live in IndexedDB, read
- * asynchronously; this copy is in the key-value storage, read synchronously
- * while the store is set up, so the page's first frame is the page and not a
- * jump a few hundred milliseconds later. Written whenever the records are
- * read; the IndexedDB read then reconciles it. Signing out removes it with
- * everything under `libellus.`.
+ * The Ebooks page as this device last showed it (#131): the member's ebook records (what files say about themselves, their state, linked Books: never contents), which copies were missing, the folder's name and last scan.
+ * Records live in IndexedDB, read asynchronously; this key-value copy is read synchronously while the store is set up, so the first frame is the page and not a jump a few hundred ms later.
+ * Written whenever records are read; the IndexedDB read reconciles it. Signing out removes it with everything under `libellus.`.
  *
  * Framework-free: the store hands in the storage, the tests an in-memory one.
  */

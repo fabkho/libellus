@@ -1,30 +1,17 @@
 /**
- * Ebook files on Chrome for Android (#131, phase 1): the installed app on the
- * emulator, driven over adb and the Chrome DevTools protocol (docs/TESTING.md,
- * Ebook files). Not part of CI and not a Playwright test. One step per run, so
- * the system's own dialogs (the folder picker, "Allow Chrome to access",
- * Chrome's "Allow this site to view files?") can be answered in between, by
- * hand or with `adb shell input tap`:
+ * Ebook files on Chrome for Android (#131 phase 1): installed app on emulator, driven over adb and
+ * Chrome DevTools protocol (docs/TESTING.md, Ebook files). Not CI/Playwright; one step per run so system
+ * dialogs (folder picker, "Allow Chrome...", "Allow this site to view files?") can be answered between.
  *
  *   pnpm tsx e2e/android/ebooks.ts --base http://localhost:3126 --out /tmp/libellus-ebook-link --step setup
- *   … --step share1   one EPUB shared to the app (the share target's multipart POST, through its service worker)
- *   … --step share3   three EPUBs at once
- *   … --step book     the book page of the first shared one
- *   … --step pick     opens Ebooks (the Settings → Account row) and taps Choose (the platform's folder picker opens)
- *   … --step scan     reloads (Android drops the folder's permission with it), opens Ebooks and taps Scan
- *   … --step report   the Ebooks page after the scan
+ *   … --step share1|share3   one / three EPUBs shared to app (share target's multipart POST via service worker)
+ *   … --step book|pick|scan|report   book page; Ebooks → Choose; reload → Scan; Ebooks page after scan
  *
- * What is real: the installed app (standalone, its service worker, its origin
- * private file system), the share target's POST with real `File`s through the
- * service worker, the folder picker, Chrome's permission dialog and real taps.
- * What is not: Android's share sheet (it lists only a WebAPK, which the
- * emulator without a Google account cannot mint), so the POST is made by the
- * page itself from the files the dev machine serves under `/__fixtures/`
- * (public-domain Project Gutenberg EPUBs copied into the build's output).
- *
- * The first run (`setup`) signs a fresh test member up (address on the test
- * domain) and puts Pride and Prejudice, Moby-Dick, Dracula and Anna Karenina on
- * her Want to read; `member.json` in `--out` keeps her for the other steps.
+ * Real: installed app (standalone, service worker, origin private file system), share target's POST
+ * with real `File`s through the service worker, folder picker, Chrome's permission dialog and taps.
+ * Not real: Android share sheet (lists only a WebAPK, unavailable without Google account), so the page
+ * POSTs fixture EPUBs served under `/__fixtures/`. First run (`setup`) signs a fresh test member up and
+ * puts four Books on her Want to read; `member.json` in `--out` keeps her for other steps.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

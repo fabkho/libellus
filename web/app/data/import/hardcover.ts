@@ -27,52 +27,13 @@ import {
 import { languageCode } from './editions.ts'
 
 /**
- * The Hardcover adapter of the import (issue #111): one row of a Hardcover
- * export → the normalised import row (rows.ts).
+ * The Hardcover adapter of the import (issue #111): one row of a Hardcover export → the normalised import row (rows.ts). Hardcover writes one CSV (Account → Exports → CSV export) and reads the same columns back as its "custom CSV import format" (hardcover.app/pages/custom-csv-import-format, checked 2026-10), so both a real export and a file a member made in that format by hand read here.
  *
- * Hardcover writes one CSV (Account → Exports → CSV export) and reads the same
- * columns back as its "custom CSV import format"
- * (hardcover.app/pages/custom-csv-import-format, checked 2026-10): so both a
- * real export and a file a member made in that format by hand read here.
- * Header, in the order Hardcover writes it:
- *   Title, Author, Series, Status, Privacy, Hardcover Book ID,
- *   Hardcover Edition ID, ISBN 10, ISBN 13, ASIN, Media, Country Code,
- *   Language Code, Binding, Pages, Duration in Seconds, Publish Date,
- *   Publisher, Genres, Moods, Tags, Content Warnings, Lists, Date Added,
- *   Date Started, Date Finished, Rating, Review, Review Contains Spoilers,
- *   Sponsored Review, Review Date, Review URL, Review Media URL,
- *   Private Notes, Owned, Compilation, Review Slate
- * - `Title` without the series; `Series` `Mistborn (#1.0), The Cosmere`;
- * - `Author` comma-separated with roles: `Roberto Bolaño, Natasha Wimmer (Translator)`;
- * - `Status` `Want to Read`, `Currently Reading`, `Read`, `Did Not Finish`,
- *   `Paused`, `None` / `Ignored` (any case);
- * - `Date Started` and `Date Finished` comma-separated `YYYY-MM-DD`, one per
- *   read: the n-th start belongs to the n-th finish (a finish alone is a read
- *   with no start);
- * - `Rating` 0.5–5 in halves; `Review` text (Markdown, `\n` for a break);
- * - `Lists` comma-separated, each with an optional position `(#19)`;
- * - `Owned` `true`/`false` in the export, `Yes`/`No` in the custom format;
- * - `Media` `Book`, `Ebook`, `Audio`/`Audiobook`; `Language Code` `en`.
+ * Columns: `Title` (without the series), `Author` (comma-separated with roles: `Roberto Bolaño, Natasha Wimmer (Translator)`), `Series` (`Mistborn (#1.0), The Cosmere`), `Status` (`Want to Read`, `Currently Reading`, `Read`, `Did Not Finish`, `Paused`, `None` / `Ignored`, any case), `ISBN 10`/`ISBN 13`, `Media` (`Book`, `Ebook`, `Audio`/`Audiobook`), `Language Code` (`en`), `Binding`, `Pages`, `Publish Date`, `Publisher`, `Lists` (comma-separated, optional position `(#19)`), `Owned` (`true`/`false` in the export, `Yes`/`No` in the custom format), `Date Started` and `Date Finished` (comma-separated `YYYY-MM-DD`, one per read: the n-th start belongs to the n-th finish; a finish alone is a read with no start), `Rating` (0.5–5 in halves), `Review` (Markdown, `\n` for a break).
+ * The other columns (Series position, Privacy, Hardcover Book/Edition ID, ASIN, Country Code, Duration in Seconds, Genres, Moods, Tags, Content Warnings, Date Added, the Review flags/date/URL/media URL, Private Notes, Compilation, Review Slate) stay out except where the mapping below names them.
  *
- * The mapping:
- * - `Read` → Finished: the latest read is the row's session (its start and
- *   finish, the Rating as quarters, the review); the reads before it are
- *   earlier finished reads with their days;
- * - `Did Not Finish` → Finished, the latest read abandoned (no rating); reads
- *   before it finished;
- * - `Currently Reading` → an open read from its start (Date Added, else today,
- *   without one); finished reads before it as earlier reads. `Paused` reads the
- *   same, with a note (BetterReads has no pause);
- * - `Want to Read` and anything else → Want to read, no reads;
- * - `None` / `Ignored` → skipped (Hardcover keeps it off her library too);
- * - Lists → Collections the preview offers (positions dropped), and `Owned`
- *   → the Collection "Owned";
- * - edition hints for the lookup: ISBN-13/10, Language Code, Media or Binding,
- *   Pages, the year of Publish Date, Publisher. Genres, moods, tags, content
- *   warnings, private notes, privacy and spoiler flags stay out.
- *
- * Key: `hardcover:<Hardcover Book ID>` (Hardcover keeps one per book in her
- * library), else the ISBN or the title and author.
+ * Mapping: `Read` → Finished, the latest read being the row's session (start and finish, Rating as quarters, review) and the reads before it earlier finished reads with their days; `Did Not Finish` → Finished, latest read abandoned (no rating), reads before it finished; `Currently Reading` → an open read from its start (Date Added, else today, without one), finished reads before it as earlier reads (`Paused` reads the same, with a note: BetterReads has no pause); `Want to Read` and anything else → Want to read, no reads; `None`/`Ignored` → skipped (Hardcover keeps it off her library too); Lists → Collections the preview offers (positions dropped) and `Owned` → the Collection "Owned".
+ * Edition hints for the lookup: ISBN-13/10, Language Code, Media or Binding, Pages, the year of Publish Date, Publisher. Genres, moods, tags, content warnings, private notes, privacy and spoiler flags stay out. Key: `hardcover:<Hardcover Book ID>` (Hardcover keeps one per book in her library), else the ISBN or the title and author.
  */
 
 export const HARDCOVER_KEY_PREFIX = 'hardcover:'

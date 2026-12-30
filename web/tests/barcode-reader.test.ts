@@ -18,12 +18,10 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * The two readers behind the scanner (#92), driven without a camera.
- * Fixtures (tests/fixtures/barcode), written once with zxing-wasm's writer:
- * `ean13-9783641264864.png` the bars of Piranesi's ISBN-13 on a white page;
- * `frame-9783641264864.jpg` a stand-in for a camera frame: the same bars small,
- * off-centre, turned 2.5°, with noise and a soft focus, on a grey cover;
- * `ean13-groceries-4006381333931.png` an EAN-13 that is no book.
+ * The two readers behind the scanner (#92), driven without a camera. Fixtures (tests/fixtures/barcode),
+ * written with zxing-wasm's writer: `ean13-9783641264864.png` (Piranesi ISBN-13 bars on white);
+ * `frame-9783641264864.jpg` (camera stand-in: same bars small, off-centre, turned 2.5°, noise, soft
+ * focus, grey cover); `ean13-groceries-4006381333931.png` (an EAN-13 that is no book).
  */
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/barcode/${name}`, import.meta.url))
 

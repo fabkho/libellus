@@ -1,25 +1,7 @@
 <script setup lang="ts">
-// Starting a buddy read (docs/plans/buddy-read-shared.md, W3): one sheet of three steps, Book → Sections → Invite, then the
-// result. Opened from the Book page's action (components/together/BookRow.vue: any Catalogue Book, in her Library or not) and from the Currently reading card's
-// menu on Home (components/home/TogetherMenu.vue).
-//
-// 1. Book: the Book (a read is of a Catalogue Book she holds; one she does not hold yet is added as Currently reading when she presses Start, and the sheet
-//    says so), the day it starts, and what a buddy read is.
-// 2. Sections: how the Book is divided: by a number of parts (grouped 2 or 3 at a time above 30) or by pages, the arithmetic of the
-//    chat layer's `chapters.ts` (utils/buddySetup.ts), with a preview of the rows (`UiThreadRow`) the room will show. The Sections
-//    are stored text: they are worded here, in the host's language, and "The whole book" is always the last.
-// 3. Invite: the people she follows (`UiCheckList`, at most 11) and the link, on or off. Nothing leaves her account before "Start".
-// Result: the read exists; the link (Share, Copy), who could not be invited, and the way into the room (`open`).
-//
-// The sheet is a step of steps (`UiSheet`'s `back`): Cancel on the first, Back after; focus goes to the step's heading on each step
-// and the step is announced politely; every control is 44 px and the sheet scrolls at 200 % text. Start is refused offline
-// (`offline`), a refusal stays in the sheet worded under `buddyRead.error.<code>`, and the same click tries again with the same
-// client id (the database answers the read it made). A read she already has for the Book is offered to open (`buddy_read_exists`).
-//
-// Props: `entry` (her Library entry; null for a Book that is not in her Library yet), `book` (that Book, used while there is no entry), `friend` (the `?with=` of a
-// "Potential buddy reads" cover, untrusted: ticked in the picker only if she follows that member, utils/buddyPreselect.ts; a default she can untick). v-model:open. Emits `open(id)` once she chooses the room, and goes there.
-// Test ids: `buddySetup` (+ `.cancel`, `.back`), `buddySetup.next`, `.start`, `.starts`, `.mode.*`, `.count`, `.per.*`, `.pages`,
-// `.perPart`, `.preview`, `.summary`, `.picker`, `.linkOn`, `.error`, `.open`, and the result's `.result`, `.link.*`.
+// Starting a buddy read (docs/plans/buddy-read-shared.md, W3): one sheet of three steps, Book → Sections → Invite, then the result; opened from the Book page's action (components/together/BookRow.vue: any Catalogue Book, in her Library or not) and from Home's Currently reading card menu (components/home/TogetherMenu.vue). Book: the Book (one not in her Library yet is added as Currently reading when she presses Start, and the sheet says so), the day it starts, and what a buddy read is. Sections: by a number of parts (grouped 2 or 3 at a time above 30) or by pages, the arithmetic of the chat layer's `chapters.ts` (utils/buddySetup.ts), previewed as the rows (`UiThreadRow`) the room will show; sections are stored text, worded here in the host's language, "The whole book" always last. Invite: the people she follows (`UiCheckList`, at most 11) and the link on or off; nothing leaves her account before "Start". Result: the read exists, the link (Share, Copy), who could not be invited, and the way into the room (`open`).
+// The sheet is a step of steps (`UiSheet`'s `back`): Cancel on the first, Back after; focus goes to the step's heading and it is announced politely; every control is 44 px and the sheet scrolls at 200 % text. Start is refused offline (`offline`), a refusal stays in the sheet worded under `buddyRead.error.<code>`, and the same click tries again with the same client id (the database answers the read it made); an existing read is offered to open (`buddy_read_exists`).
+// Props: `entry` (her Library entry; null when not in her Library yet), `book` (used while there is no entry), `friend` (the `?with=` of a "Potential buddy reads" cover, untrusted: ticked in the picker only if she follows that member, utils/buddyPreselect.ts, a default she can untick), v-model:open. Emits `open(id)` once she chooses the room and goes there. Test ids: `buddySetup` (+ `.cancel`, `.back`), `.next`, `.start`, `.starts`, `.mode.*`, `.count`, `.per.*`, `.pages`, `.perPart`, `.preview`, `.summary`, `.picker`, `.linkOn`, `.error`, `.open`, and the result's `.result`, `.link.*`.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf } from '~/data/progress'

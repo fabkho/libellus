@@ -3,12 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { barOnScreen } from '@/utils/tabBar'
 
 /**
- * The tab bar on a screen that fills the room (docs/MOTION.md, "Tab bar away";
- * `components/shell/TabBar.vue`). Entered from a tab, the bar used to be drawn at its resting place over
- * the new page's content and then slide away over `exit`: the same screen entered twice (from a reload,
- * and from the tab bar) looked like two different screens, and the second one flashed the old chrome over
- * the thread's composer for the length of that slide. It leaves with the page it belongs to instead: away,
- * and still, from the screen's first frame.
+ * The tab bar on a screen that fills the room (docs/MOTION.md, "Tab bar away"; `components/shell/TabBar.vue`). Entered from a tab, the bar used to be drawn at its resting place over the new page's content and then slide away over `exit`: the same screen entered twice (from a reload, and from the tab bar) looked like two different screens, and the second one flashed the old chrome over the thread's composer for the length of that slide.
+ * It leaves with the page it belongs to instead: away, and still, from the screen's first frame.
  */
 const screen = (over: Partial<Parameters<typeof barOnScreen>[0]> = {}) => barOnScreen({ immersive: false, scrolledAway: false, searchOpen: false, morphing: false, ...over })
 

@@ -1,21 +1,7 @@
 <script setup lang="ts">
-// Who in her friends reads (or wants to read) the same Book (social v2a, contract §3 and §1.4): up to three small
-// avatars overlapping on a cover's lower edge, "+N" after them, and a tap opens a small sheet with the names.
-// Props only: the screen gives the group that `circle_reading` / `circle_want` handed it for this Book (nothing
-// is drawn without members) and puts the button where it belongs (a class on it: the cover's edge); it is a
-// sibling of the cover's link, never inside it.
-//  - `members`  the cards, at most three are drawn (the answer sends at most three).
-//  - `more`     how many others there are beyond the cards ("+N").
-//  - `kind`     'reading' ("Also reading: Anna, Ben and 2 others") or 'want' ("Also want to read: …"), the
-//               button's accessible name and the sheet's title.
-// The sheet lists the cards (FriendsAvatar and name, a row opens `/friends/<id>`), and says "and N more" when
-// there are others. The avatars are small (`--size-avatar-xs`) and carry one initial (the first letter of the
-// name, in the avatar's own text-meta size) or her photo, which wins. "+N" is a chip of the same size, so it reads on a cover and on a card's
-// light. `--friends-ring` (default: the page's colour) is the ring that separates the avatars from one another and
-// from what is under them; a card sets it to its own surface. Put the stack inside the cover's lower edge
-// (`bottom: var(--spacing-xs)`): its 44 px hit area then stays clear of what is under the cover.
-// Test ids: `<testid>` (the button, default `alsoAvatars`), `alsoAvatars.sheet`, `alsoAvatars.row`,
-// `alsoAvatars.member`, `alsoAvatars.more`.
+// Who in her friends reads/wants this Book (social v2a, contract §3/§1.4): up to 3 overlapping avatars
+// on a cover edge, "+N" (props members/more/kind) and a names sheet; test ids `<testid>` (default
+// alsoAvatars), `.sheet`, `.row`, `.member`, `.more`. `--friends-ring` separates them; keep 44 px clear.
 import type { MemberCard } from '~/data/socialShapes'
 
 const props = withDefaults(defineProps<{ members: readonly MemberCard[]; more?: number; kind: 'reading' | 'want'; testid?: string }>(), {

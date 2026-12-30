@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The way into Collections from the Library tab (D's library): a quiet
-// rounded row with a small fan of the Collections' first covers, the word
-// Collections, how many there are, and a chevron. With no covers to fan (no
-// Collections, Collections that are all empty, or the list still loading) the
-// fan's place holds bookends, line art in the empty state's own hand; the count
-// is blank until the list is in, then a figure, "0" included. It loads the list
-// itself, so the Library page only places it.
+// Way into Collections from the Library tab (D library): a quiet row with a fan of the first
+// covers (bookends line art when none/empty/loading), the count (blank until loaded, "0" included)
+// and a chevron. It loads the list itself; the Library page only places it.
 import { useCollectionsStore } from '~/stores/collections'
 import { useSessionStore } from '~/stores/session'
 

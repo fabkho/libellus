@@ -1,22 +1,7 @@
 <script setup lang="ts">
-// Search in the book (#131 phase 2), as the app searches (grown out of the
-// printed page's capsule, or out of the classic bottom bar, the magnifier
-// flying in from its top bar): D's upside-down
-// palette at the bottom, the page behind it blurred and veiled, the query row
-// at the thumb and the places above it — the next one after where you are
-// right by the query, the rest further up, those before you after a "From the
-// beginning" rule. A tap on a place goes there (outlined in the lamp colour)
-// and the palette turns back into the capsule.
-//
-// The palette is the app's (components/shell/SearchOverlay.vue): the same
-// parts and tokens, and the same morph — the palette is laid out at its open
-// size from the first frame, a clip-path grows from the capsule's outline to
-// the palette's, the magnifier flies from the capsule into the query row, the
-// veil and the surface fade in; one Web Animations timeline per direction, so a
-// close takes over from an opening wherever it is (and back). Reduce Motion:
-// a cross-fade in place. SearchOverlay's palette is wired to the catalogue's
-// store and the tab bar's Home and Library, so this is a faithful copy; the
-// two could become one UiPalette later.
+// Book search (#131 phase 2), grown from printed page's capsule or classic bottom bar (magnifier flies from top bar): upside-down palette at bottom, page blurred/veiled, query row at thumb, places in results order around current page ("From the beginning" rule), tap jumps there and palette returns to capsule.
+// Palette matches app's SearchOverlay.vue: same parts/tokens/morph (laid out open size, clip-path from capsule, magnifier flies in, veil/surface fade, one WAAPI timeline per direction so close takes over; Reduce Motion cross-fade).
+// SearchOverlay's palette is wired to catalogue store and tab bar Home/Library, so this is a faithful copy; could later become one UiPalette.
 import { durationToken, easingToken, prefersReducedMotion, timeAt } from '#layers/ui/app/utils/motion'
 import { paletteLift } from '#layers/ui/app/utils/keyboard'
 import { SEARCH_DEBOUNCE_MS } from '~/data/search'
@@ -46,15 +31,8 @@ function close() {
 }
 useBackDismiss(open, close)
 
-// ------------------------------------------------------------ the search
-//
-// One book answers in well under a second, so there is no loading state (a
-// state that shows for a few frames is a flicker, owner's call after round 3).
-// What says "looking" is only the palette's lamp hairline: it starts sweeping
-// along the divider with the first keystroke, keeps going through the typing
-// pause and the search, and fades out once the answer is there. Places on
-// screen dim to 60 % while a newer query is on its way, and its places replace
-// them in place; no glide, no rows rising in.
+// One book answers in well under a second, so no loading state (owner's call after round 3: flicker).
+// Palette's lamp hairline says "looking": sweeps divider from first keystroke, through typing pause and search, fades on answer; places dim to 60 % while newer query runs and are replaced in place (no glide/rows rising).
 
 const query = ref('')
 const hits = ref<SearchHit[]>([])

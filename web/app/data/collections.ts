@@ -15,12 +15,7 @@ import { allPages } from './paging.ts'
 import type { QueuedAction } from './queuedWrites.ts'
 
 /**
- * Collections (issue #1, Library actions → Collections; issue #14): a member's
- * own shelves, listed by last edited, each holding Library entries in her order. The
- * data-layer contract a native client reimplements against the same database
- * functions. Every change is one RPC; the rules (a name per member, deleting a
- * Collection never deletes an entry, adding a Book that is not in the Library
- * puts it on Want to read first, who may read what) live in the database.
+ * Collections (issue #1, Library actions → Collections; issue #14): a member's own shelves, listed by last edited, each holding Library entries in her order, the data-layer contract a native client reimplements. Every change is one RPC; the rules (a name per member, deleting a Collection never deletes an entry, adding a Book not in the Library puts it on Want to read first, who may read what) live in the database.
  */
 
 /** A Collection as its list shows it: the name, how many, and the first covers. */

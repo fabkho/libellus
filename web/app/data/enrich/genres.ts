@@ -1,23 +1,9 @@
 /**
  * The canonical genre list and the mapping onto it (issues #166, #168).
  *
- * Every source says "genre" in its own words: Apple Books in its genre names
- * ("Epic Fantasy", "Mysteries & Thrillers"), Wikidata in genre items (P136,
- * "Q24925 science fiction"), Open Library in free-text subjects ("Fiction,
- * science fiction, military", "Comic books, strips", "award:hugo_award=novel").
- * This module maps all of them onto one short list of stable ids, so a genre
- * never shows up twice in two spellings, and ranks what it finds: at most
- * three genres a Book.
+ * Every source says "genre" in its own words: Apple Books genre names ("Epic Fantasy", "Mysteries & Thrillers"), Wikidata P136 items ("Q24925 science fiction"), Open Library free-text subjects ("Fiction, science fiction, military", "Comic books, strips", "award:hugo_award=novel"). This module maps all onto one short list of stable ids so a genre never appears twice in two spellings, and ranks at most three genres a Book.
  *
- * Shared, as it is, by the `enrich` edge function (which stores what it
- * computes in `book_genres` and `works.genre_ids`) and the app (labels, the
- * filter, the editor), so both read one list. Pure and framework-free: no I/O,
- * no Vue, imported by Deno with its `.ts` extension.
- *
- * Versioned: change a rule and bump GENRE_MAP_VERSION. The function keeps the
- * raw signals of every Book (`book_enrichment.signals`), so a new version is
- * applied to the whole Catalogue again without asking any source
- * (`enrich` action `remap`).
+ * Shared as-is by the `enrich` edge function (stores into `book_genres` and `works.genre_ids`) and the app (labels, filter, editor); pure and framework-free: no I/O, no Vue, imported by Deno with its `.ts` extension. Versioned: change a rule and bump GENRE_MAP_VERSION; raw signals in `book_enrichment.signals` let `enrich` action `remap` reapply the whole Catalogue without asking sources.
  */
 
 export const GENRE_MAP_VERSION = 1

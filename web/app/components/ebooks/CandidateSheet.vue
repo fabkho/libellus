@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Which Book a waiting ebook file is (issue #131): matching found several
-// Books in the Library that fit (two editions of one title), or a title
-// without its author. The sheet shows the file (its own cover, title and
-// author), then the candidates as rows with their covers; a tap links the
-// file to that Book (one file per Book: one linked before is replaced).
+// Which Book a waiting ebook file is (issue #131): matching found several Library Books that fit (e.g. two
+// editions), or a title without its author. Shows the file (its cover, title, author), then the candidates as rows;
+// a tap links the file to that Book (one file per Book: one linked before is replaced).
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { LibraryEntry } from '~/data/library'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'

@@ -241,18 +241,15 @@ export type DeviceEnvironment = {
 }
 
 /**
- * The device forgets the member: every `libellus.` key and the member-keyed ones outside the prefix
- * (`clearLocalData`), the IndexedDB database (outbox, ebook records, profile photo), the ebook files,
- * the caches of what she browsed and their expiry list (`clearLocalFiles`). `sessionEnded` is a
- * session that died by itself: the keys named in `keep` (the sign-in or share that waits), the
- * outbox and a buddy read's unsent messages (`libellus.buddyRead.queue.*`) stay, as her unsynced writes are not lost by a token that expired; her own sign-out and
- * another member signing in clear all of it but when a code was last mailed
- * (`CODE_SENT_KEY`: a fingerprint and a time, gone after the 20 s window it describes, and the server's
- * limit, not hers: signing in again right after signing out must not ask for a second mail), while
- * deleting her account (`accountDeleted`) clears that key too and keeps only what `keep` names,
- * as nothing of hers outlives the account. `keepForNext` names what the member now signing in brought with her
- * (a buddy read link opened signed out): it stays when another member's data is cleared out of her way. The one place that knows the list, run
- * by `stores/session.ts` and by tests/device-data.test.ts.
+ * The device forgets the member: every `libellus.` key and member-keyed keys outside the prefix
+ * (`clearLocalData`), IndexedDB (outbox, ebook records, profile photo), ebook files, browse caches and
+ * expiry list (`clearLocalFiles`). `sessionEnded` (a session that died by itself) keeps keys named in
+ * `keep` (waiting sign-in/share), the outbox and unsent buddy-read messages (not lost to an expired
+ * token); own sign-out and another member signing in clear all but CODE_SENT_KEY (last mailed-code
+ * time, gone after its 20 s window; server limit, not hers), while `accountDeleted` clears that too
+ * and keeps only `keep`; `keepForNext` names what the member now signing in brought (a buddy read link
+ * opened signed out), kept when another member's data is cleared. The one place knowing the list,
+ * run by `stores/session.ts` and tests/device-data.test.ts.
  */
 export async function forgetMemberData(
   { storage, indexedDB, caches, files }: DeviceEnvironment,

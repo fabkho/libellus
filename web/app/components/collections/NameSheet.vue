@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The name sheet: a new Collection, or a new name for one. One field with the
-// keyboard up (focused in the tap that opened the sheet, see UiSheet); Create /
-// Save at the top right, like every sheet, and Enter does the same. A name she
-// already uses (in any case) or a blank one is named under the field; the
-// sheet stays open.
+// The name sheet: a new Collection, or a new name for one. One field with the keyboard up (focused in the tap that opened the sheet, see UiSheet), Create / Save at the top right like every sheet, Enter doing the same.
+// A name she already uses (in any case) or a blank one is named under the field; the sheet stays open.
 import { NAME_MAX } from '~/data/collections'
 import { useCollectionsStore } from '~/stores/collections'
 

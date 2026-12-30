@@ -9,12 +9,8 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * iOS 26 can leave the visual viewport panned once the keyboard has gone, and everything fixed at the bottom then
- * stands that far up the screen. The base's `stranded-viewport` plugin measures it and sets `--viewport-pan` on the
- * root; what the member sees put right is whatever reads the variable (fabkho/ui README, "What an app needs for
- * `stranded-viewport`"): the base's tab bar, palette and sheets do (`float-bottom`, `screen-bottom`), and BetterReads'
- * own fixed chrome has to as well. The plugin only runs on WebKit on an iPhone, so no browser flow here can see it;
- * this keeps the bottom chrome to the rule.
+ * iOS 26 can leave the visual viewport panned once the keyboard has gone, and everything fixed at the bottom then stands that far up the screen. The base's `stranded-viewport` plugin measures it and sets `--viewport-pan` on the root; what the member sees put right is whatever reads the variable (fabkho/ui README, "What an app needs for `stranded-viewport`"): the base's tab bar, palette and sheets do (`float-bottom`, `screen-bottom`), and BetterReads' own fixed chrome has to as well.
+ * The plugin only runs on WebKit on an iPhone, so no browser flow here can see it; this keeps the bottom chrome to the rule.
  */
 const APP = fileURLToPath(new URL('../app', import.meta.url))
 

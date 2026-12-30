@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// The classic reader's chrome (#131 phase 2; Classic mode): nothing on the
-// page while reading. A tap in the middle floats the book page's kind of top
-// bar in — round glass buttons (Back; Search, Contents) and the title, over a
-// short fade of the room, no bar — and a bar at the bottom: the progress line
-// to drag to a place, the chapter, where you are in pages and minutes, Aa.
-// The search palette grows out of the bottom bar (Search.vue).
+// Classic reader chrome (#131 phase 2): hidden while reading. Middle tap floats round-glass top bar (Back, Search, Contents, title) over short room fade and bottom bar (progress line to drag, chapter, pages/minutes left, Aa).
+// Search palette grows from bottom bar (Search.vue).
 import Scrub from './Scrub.vue'
 import { timeLeft, type ChromeInfo } from '~/utils/readerChrome'
 

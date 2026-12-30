@@ -13,14 +13,15 @@ import { serviceRoleKey, sql, stack } from './support/stack'
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * Voice notes through the repository and the real Storage API on the local stack (data/notes.ts, data/noteVoice.ts; the rules are pgTAP's,
- * supabase/tests/notes_private_voice_test.sql). Every call is its own transaction through supabase-js as a signed-in member, so what has to commit as the role
- * `authenticated` does (pgTAP never commits). What this keeps: a recording is stored in her own folder of the private bucket `note-voice` and posted at Only me
- * or Friends (Everyone is a text note's audience, refused `voice_private_only`); she signs a short-lived URL for it and gets the bytes, and so does a mutual friend
- * for a Friends note — **nobody else** (a member who is no friend, a stranger without the Book, a member blocked with her, a signed-out caller) gets the note in a
- * thread, a count, the name of its object, a URL or the bytes; it is widened to Friends and narrowed back, but never to Everyone; and a deleted note, an owner's
- * removal and a deleted account queue the audio, which the Edge Function's sweep (its own pure module, run here against the real service role) removes: the object
- * is gone from the bucket. Fixtures carry the run's tag (tests/support/buddy.ts).
+ * Voice notes through repository and real Storage API on local stack (data/notes.ts, data/noteVoice.ts;
+ * rules are pgTAP's, supabase/tests/notes_private_voice_test.sql). Every call is its own transaction
+ * through supabase-js as signed-in member, so what must commit as `authenticated` does.
+ *
+ * Keeps: recording stored in her own folder of private bucket `note-voice`, audience Only me or Friends
+ * (Everyone is text-only, refused `voice_private_only`); short-lived signed URL gives bytes to her and a
+ * mutual friend for Friends note — nobody else (non-friend, stranger without Book, blocked member,
+ * signed-out caller) gets note/count/object name/URL/bytes; widening to Friends and back never Everyone;
+ * deleted note/owner removal/deleted account queue audio, Edge Function sweep removes object. Fixtures carry run tag.
  */
 
 const M4A = readFileSync(new URL('./fixtures/voice.m4a', import.meta.url))

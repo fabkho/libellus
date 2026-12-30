@@ -16,15 +16,10 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
  * `web/` mounts no component (nothing here has `@vue/test-utils`, and `vitest.config.ts` is plain Node), so this file does not pretend
  * to render one. It proves the two places a drawing of a note can go wrong instead:
  *
- * - **the characters.** What the thread draws for a body is that body's own text, cut and never rewritten: a chip's visible words are
- *   the reference's `raw`, and the text runs and the chips rejoin to the stored body character for character — no character lost, no
- *   space invented. The fields are asserted against the body itself (`body.slice(start, end)`), never against numbers typed here.
- * - **which bodies are drawn this way at all.** The body slot is taken only for a text note that holds a reference; a voice note
- *   (whose words are none, `kind: 'media'`), a removed note (a system line, drawn above a bubble that is never made) and a text without
- *   one keep the base's own body (`UiBubble`'s `#body` fallback). Read from the page's source, the way
- *   `tests/thread-screen-voice-parity.test.ts` reads its two pages: the wiring, the guard and the words are what no unit test of the
- *   parser can see, and what mounting would check is the browser's (`e2e/notes-page-ref.spec.ts`: the rendered text against the body
- *   the database holds, the join, the line height and the chip's `aria-label`).
+ * - **Characters.** What the thread draws for a body is that body's own text, cut never rewritten: chip
+ *   words are `raw`, runs and chips rejoin to the stored body character for character (no lost char or
+ *   invented space); fields asserted against `body.slice(start, end)`.
+ * - **Which bodies.** Body slot is taken only for a text note holding a reference; a voice note (`kind:'media'`), removed note and text without one keep the base's `#body` fallback. Read from source like tests/thread-screen-voice-parity.test.ts; mounting is e2e/notes-page-ref.spec.ts's.
  */
 
 const source = (path: string) => readFileSync(new URL(`../app/${path}`, import.meta.url), 'utf8')

@@ -6,14 +6,11 @@ import { hardcoverAuthors, hardcoverLists, hardcoverSeries } from '@/data/import
 import { countByStatus, type ImportBook } from '@/data/import/rows'
 
 /**
- * The Hardcover adapter (#111): a Hardcover CSV export, and a file written by
- * hand in Hardcover's custom import format (the same columns), → the
- * normalised import rows. The fixtures (tests/fixtures/hardcover) are
- * synthetic, in the structure of Hardcover's export (its 37 columns, in its
- * order): several reads in Date Started / Date Finished, half-star ratings,
- * roles in Author, positions in Series and Lists, Owned, an audiobook and an
- * ebook, a Paused and a None row, a duplicate, a row without a title, the
- * same work in two languages, a spreadsheet's ISBN and a day still to come.
+ * Hardcover adapter (#111): a Hardcover CSV export, or hand-made custom import file (same columns),
+ * → normalised import rows. Fixtures (tests/fixtures/hardcover) are synthetic in Hardcover's export
+ * structure (37 columns in its order): several reads in Date Started/Finished, half-star ratings,
+ * roles in Author, positions in Series/Lists, Owned, audiobook and ebook, Paused/None rows, duplicate,
+ * row without title, same work in two languages, spreadsheet ISBN, future day.
  */
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/hardcover/${name}`, import.meta.url), 'utf8')

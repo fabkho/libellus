@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The end of the book (#131 phase 2): one more page after the last, in the reader's room.
-// The cover with its light, "The end", the Book, its pages in one mono line
-// (when the Book has a count); Finish as the one lit action (it opens the Finish sheet over this
-// page); a plain way back to the last page. Turning back (a tap on the left,
-// a swipe, Back) returns there too. Once finished it says so and offers to
-// close the book. Reached by turning past the last page of the text (the
-// licence and other back matter after it are not part of "the end").
+// The end of the book (#131 phase 2): one more page after the text (back matter is not "the end") in the
+// reader's room, with cover, "The end", mono page line, Finish (opens Finish sheet, then offers close) and a
+// way back to the last page. Turning back (tap left, swipe, Back) returns there too.
 import type { CoverColors } from '~/utils/cover'
 import type { CoverImage } from '~/utils/coverRef'
 

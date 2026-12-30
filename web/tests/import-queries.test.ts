@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dnbQuestion, FREE_SOURCES, mainTitle, questionsFor, spelledOut } from '@/data/import/queries'
 
 /**
- * The questions the import asks about a row (issue #111): the ladder of query
- * strategies (`questionsFor`) in its order, a strategy whose question one asked
- * already being left out, the spelled-out step for umlauts and ß, the
- * title-alone step's bar for a telling enough title, the surname-first step's
- * free sources, and `mainTitle`'s and `spelledOut`'s own rewriting. Invented
- * titles and authors, public-domain classics; pure.
+ * The questions the import asks about a row (issue #111): the ladder of query strategies (`questionsFor`) in its order, a strategy whose question one asked already being left out, the spelled-out step for umlauts and ß, the title-alone step's bar for a telling enough title, the surname-first step's free sources, and `mainTitle`'s and `spelledOut`'s own rewriting. Invented titles and authors, public-domain classics; pure.
  */
 
 describe('questionsFor', () => {

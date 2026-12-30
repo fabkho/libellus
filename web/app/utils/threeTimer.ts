@@ -11,14 +11,10 @@
  *
  *   TypeError: Cannot read properties of null (reading 'hidden')      (`this._document.hidden === false`)
  *
- * It is thrown from inside the browser's own dispatch of `visibilitychange`, so it is unhandled and Sentry files
- * it as `auto.browser.browserapierrors.addEventListener` (LIBELLUS-1, LIBELLUS-5: 22 releases, every one a
- * friend's profile or her shelf). Measured on the production build of 1.51.1: a reel that mounts and shows a
- * first frame has already connected four times and disconnected never, and one hide-and-show cycle adds a fifth
- * listener and one disconnect — three stale listeners at mount, one more per visit to the background, each of
- * them throwing the next time the page's visibility changes. Nothing of ours can reach the `Timer` instance
- * (TresJS keeps it in `useCreateRafLoop`'s closure, and only `loop.start()`/`loop.stop()` are handed out), so it
- * cannot be guarded where the tick runs: this closes the hole at the source of the leak instead.
+ * It is thrown inside the browser's own dispatch of `visibilitychange`, so it is unhandled and Sentry files it as
+ * `auto.browser.browserapierrors.addEventListener` (LIBELLUS-1, LIBELLUS-5: 22 releases, every one a friend's profile or her shelf). Measured on the production build of 1.51.1: a reel that mounts and shows a first frame
+ * has already connected four times and disconnected never, and one hide-and-show cycle adds a fifth listener and one disconnect — three stale listeners at mount, one more per background visit, each throwing the next time the page's visibility changes.
+ * Nothing of ours can reach the `Timer` instance (TresJS keeps it in `useCreateRafLoop`'s closure, and only `loop.start()`/`loop.stop()` are handed out), so it cannot be guarded where the tick runs: this closes the hole at the source of the leak instead.
  *
  * `guardTimerVisibility` makes those two methods behave as their own documentation says they do — `connect()` is
  * "connect to the given document" (already connected: nothing to do), `disconnect()` is "disconnect from the DOM"

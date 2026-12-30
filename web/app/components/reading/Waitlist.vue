@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// The waitlist form at the end of a reading page and a Book card (issue #171). BetterReads is
-// invite-only and the page creates no account: a visitor leaves her address and the owner invites
-// her when there is room (no e-mail is sent from here; the owner reads the list in Profile → Account
-// → Waitlist). The heading, the subheading, one field and one button. The page's token goes
-// along so the database can tell whose page it was (it keeps nothing of the token). `website` is a
-// honeypot: a field no person sees (hidden from everyone, out of the tab order) that a bot fills.
-// States: ready; sending; "You're on the list" (a polite status that replaces the form; the same answer
-// whether she was new or already there); an address that is not one (under the field, nothing sent);
-// too many tries (a limit, in words); couldn't be added (Try again keeps the address); offline (the
-// button says Offline, #15).
+// The waitlist form at the end of a reading page and a Book card (issue #171): invite-only, no account created; a visitor leaves her address, the owner invites from Profile → Account → Waitlist (no e-mail from here). Heading, subheading, one field, one button.
+// The page's token goes along so the database knows whose page it was (keeping nothing of the token); `website` is a honeypot (hidden, out of tab order).
+// States: ready; sending; "You're on the list" (polite status, same whether new or already there); invalid address; too many tries; couldn't be added (Try again keeps address); offline (button says Offline, #15).
 import { looksLikeEmail } from '~/data/waitlist'
 import { useWaitlistStore } from '~/stores/waitlist'
 import { localeOfTag } from '~/utils/locale'

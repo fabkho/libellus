@@ -108,12 +108,8 @@ type CentralEntry = { name: string; originalSize: number; compressedSize: number
  * declared size against the DEFLATE compression bound even for entries the filter skips, so a header that lies about its size
  * would be refused as invalid before the import's limits could see it; the limits need those declared sizes raw.
  *
- * A zip64 extra field (0x0001) is read whenever one of an entry's 32-bit fields is the sentinel (0xFFFFFFFF, or 0xFFFF for the
- * disk): its values come in the spec's order — uncompressed size, compressed size, local header offset, disk start — and only
- * the sentinels' own. The Dec 2026 export carries such an extra on every entry while its end record stays ordinary; a full
- * zip64 archive (a zip64 end record and its locator) reads the same. An archive split over disks, a sentinel without the value
- * behind it, an encrypted entry, a method other than store or deflate, and an offset out of the file are all refused: the
- * caller tells them as `unreadable`.
+ * A zip64 extra field (0x0001) is read whenever an entry's 32-bit field is the sentinel (0xFFFFFFFF, or 0xFFFF for disk): its values come in spec order — uncompressed size, compressed size, local header offset, disk start — and only for sentinels. The Dec 2026 export carries one on every entry while its end record stays ordinary; a full zip64 archive (end record and locator) reads the same.
+ * Split disks, a sentinel without its value, an encrypted entry, a method other than store or deflate, and an offset out of the file are refused: the caller tells them as `unreadable`.
  */
 function centralDirectory(bytes: Uint8Array): CentralEntry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -198,13 +194,7 @@ function centralDirectory(bytes: Uint8Array): CentralEntry[] {
 }
 
 /**
- * The entries named, inflated one at a time into buffers of their declared sizes (the limits checked them already):
- * an entry that really holds more is refused (`unreadable`) the moment it passes its declared size, one that holds
- * less just ends short (measured, tests/import-hardcover-zip.test.ts) — so memory never exceeds the declared sizes
- * either way. Each entry is taken at the local header its central record points at: the header must carry the same
- * name, and only its name and extra field are skipped before the data. Store copies are bounded by the declared
- * size the same way; deflate runs through `DecompressionStream` ('deflate-raw'), which the platforms keep off the
- * main thread, and never into a buffer a header could lie about.
+ * The entries named, inflated one at a time into buffers of their declared sizes (the limits checked them already): an entry holding more is refused (`unreadable`) the moment it passes its declared size, one holding less just ends short (measured, tests/import-hardcover-zip.test.ts), so memory never exceeds the declared sizes either way. Each entry is taken at the local header its central record points at: the header must carry the same name, and only its name and extra field are skipped before the data. Store copies are bounded by the declared size the same way; deflate runs through `DecompressionStream` ('deflate-raw'), off the main thread, and never into a buffer a header could lie about.
  */
 async function extract(bytes: Uint8Array, entries: readonly CentralEntry[], names: readonly string[]): Promise<Record<string, Uint8Array>> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)

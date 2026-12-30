@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Feedback, for the instance's owner: what members sent from Settings → Account → Contact (a bug, a feature request,
-// something else), newest first, thirty at a time (Show older). Reached from Settings' Owner group (its Feedback row); only
-// the owner's account has it (stores/feedback.ts), and for anyone else the address is a page that doesn't
-// exist (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses
-// them as well (`not_owner`).
-//
-// A pushed screen in the tab layout, built like the Waitlist: the round back and a Refresh button in the bar,
-// the large title, how many are open and how many are handled, then one block a message: its kind as a
-// badge, who wrote it (first name and address, or "A member") and when (relative), the text, Device details
-// (collapsed: what the app attached) and Mark handled (or Handled, which opens it again). A message is TEXT,
-// always: it is shown as plain text with its line breaks and never read as markup. Nothing yet: D's empty
-// state. The list cannot be loaded: why, and Try again (a load that fails keeps the messages on screen).
-// Writes are disabled and say Offline while the device is (#15).
+// Feedback for instance owner: what members sent from Settings → Account → Contact (bug/feature/other), newest first, 30 at a time (Show older). From Settings Owner group; only owner account sees it (stores/feedback.ts); others get 404 (`validate`) and server refuses (`not_owner`).
+// Pushed screen in tab layout, built like Waitlist: round back, Refresh in bar, large title, open/handled counts, then one block per message: kind badge, author (name+address or "A member") and relative time, text, collapsed Device details, Mark handled (or Handled reopens). Message always plain text, never markup.
+// Empty: D's empty state; load failure: reason + Try again (existing messages stay). Writes disabled and say Offline when offline (#15).
 import { relativeTime } from '~/utils/relativeTime'
 import { isShelfOwner } from '~/utils/shelfOwner'
 import { useFeedbackStore } from '~/stores/feedback'

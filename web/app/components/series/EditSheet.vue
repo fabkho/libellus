@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Correcting a Book's series (#167), from the series sheet's "Correct series"
-// or the Book's options: the series' name and the Book's place in it ("2",
-// "2.5" for a novella between two, or empty), Save at the top right. A name
-// the Catalogue knows joins that series; a new one is hers alone. Under the
-// fields: "Not in a series", and, once she has corrected it, "Use the
-// suggested series" (back to what the sources say). Her correction is per
-// Library entry and needs a connection: offline Save says so.
+// Correcting a Book's series (#167), from the series sheet's "Correct series" or the Book's options: the series'
+// name and place in it ("2", "2.5" for a novella, or empty), Save top right. A known name joins that series; a new one
+// is hers alone. Under: "Not in a series", and after correction "Use the suggested series". Per Library entry, needs connection; offline Save says so.
 import { useSeriesStore } from '~/stores/series'
 import { SERIES_NAME_MAX } from '~/data/enrich'
 

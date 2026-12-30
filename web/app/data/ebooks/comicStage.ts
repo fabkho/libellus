@@ -22,12 +22,7 @@ import {
 import type { EbookFiles } from './files'
 
 /**
- * Bounded worker staging (D1/S1): copy the source into a unique immutable job
- * object once, hashing every chunk incrementally with the pinned
- * `@noble/hashes/sha2.js` while it is written, verify the writer's byte count,
- * flush/close and stored size (no second full-file read-back), then persist the
- * job descriptor and staged manifest. The main thread never gets a sync access
- * handle and there is no whole-buffer fallback for large files.
+ * Bounded worker staging (D1/S1): copy the source once into a unique immutable job object, hashing each chunk incrementally with pinned `@noble/hashes/sha2.js`, verify writer byte count, flush/close and stored size (no second full-file read-back), then persist the job descriptor and staged manifest. The main thread never gets a sync access handle and there is no whole-buffer fallback for large files.
  */
 
 /** Never a whole-buffer fallback; actual writer is `createOpfsComicWriter`. */

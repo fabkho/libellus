@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// Another copy of a Book that has an ebook already (#131): a second file of
-// Men at Arms, found by Find book (a tap on her entry) or by a scan. A small
-// sheet: "Men at Arms already has an ebook", the file and the one linked now
-// (their names in mono), then *Replace with this file* (the old copy is
-// removed from the device) and *Keep the current one* (this file goes to
-// Ignore: its copy deleted, never offered again).
+// Another copy of a Book that already has an ebook (#131), found by Find book or a scan: "Men at Arms already has an ebook", both file names, then Replace with this file (old device copy removed) or Keep the current one (this file goes to Ignore: deleted, never offered again).
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
 import { comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'

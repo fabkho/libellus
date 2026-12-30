@@ -6,14 +6,9 @@ import { sql } from '../tests/support/stack'
 import { goto, reopen, signedIn } from './support'
 
 /**
- * A page reference inside a note, drawn as a chip (utils/pageRefs.ts; components/notes/PageRef.vue; docs/plans/page-refs.md, slice 1,
- * the owner's direction A of docs/prototypes/page-refs/chips.html): she types `S. 120: the sentence that struck me` in the composer,
- * and the note comes back with `S. 120` as a chip and the colon and the sentence after it as ordinary text — while the note the
- * database holds is still, character for character, what she typed. The chip is a **label** in this slice: no ring, no tap, nothing
- * that promises a jump, and its accessible name is the reader's words ("page 120", "pages 120 to 125", "page 120, line 21") instead of
- * "S.120" spelled out; the words on it stay his own. Then the four forms he writes, at 412 px: no chip overflows its bubble, the join
- * is the chip's 2.6 px gap (never a space of any face), and the body is exactly as tall as the same words without a chip.
- *
+ * A page reference inside a note, drawn as a chip (utils/pageRefs.ts; components/notes/PageRef.vue; docs/plans/page-refs.md, slice 1, direction A of docs/prototypes/page-refs/chips.html): she types `S. 120: the sentence that struck me` in the composer and the note returns `S. 120` as a chip while the database keeps her text character for character.
+ * The chip is a **label**: no ring, no tap, nothing promising a jump; its accessible name is the reader's words ("page 120", "pages 120 to 125", "page 120, line 21") and the words on it stay his own.
+ * Four forms at 412 px: no chip overflows its bubble, the join is the chip's 2.6 px gap (never a space of any face), and the body is exactly as tall as the same words without a chip.
  * The rules behind it are Vitest's (tests/page-refs.test.ts for the parser, tests/page-ref-chip.test.ts for the chip's characters and
  * the thread's guard); this is the two screens joined up, in the browser the fields cannot be read in.
  */

@@ -4,12 +4,9 @@ import { IMPRINT_ENABLED } from '~/legal/config'
 import { LEGAL_LANGS, type LegalLang, type LegalPage } from '~/legal/types'
 import { useSessionStore } from '~/stores/session'
 
-// The privacy notice and the imprint (docs/legal-checklist.md): a pushed screen like the other pages
-// off the tab bar (UiTopBar with Back), the text in English and in German on the same page with a
-// small switch. Open to everyone, signed in or not (utils/publicPath.ts), and part of the precached
-// app, so it opens offline too. The language is `?lang=` when the address names one (a link from the
-// other page, or one you send), else the app's language (German or English, utils/locale.ts): the text is chosen before the first paint, so
-// nothing moves. A draft banner shows while a placeholder is still in the text.
+// Privacy notice and imprint (docs/legal-checklist.md): pushed screen off the tab bar, English and German
+// on one page with a switch. Public and precached (opens offline); language is `?lang=`, else app locale,
+// chosen before first paint. A draft banner shows while a placeholder remains.
 const props = defineProps<{ page: LegalPage }>()
 const { t, locale } = useI18n()
 const router = useRouter()

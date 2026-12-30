@@ -18,13 +18,8 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Save offline, sync later (issue #93) through the data layer: a write made
- * while the device is offline waits in the outbox and answers at once with the
- * entry as it will be; once the connection is back the outbox sends the writes
- * in order through `sync_write`, at most once each, against the local stack as
- * a real signed-in member. A write the database refuses leaves the line as a
- * failure and the ones behind it still go; a write whose answer was lost is not
- * applied twice; a pause between tries doubles; the line outlives a restart.
+ * Save offline, sync later (issue #93) through the data layer: a write made while the device is offline waits in the outbox and answers at once with the entry as it will be; once the connection is back the outbox sends the writes in order through `sync_write`, at most once each, against the local stack as a real signed-in member.
+ * A write the database refuses leaves the line as a failure and the ones behind it still go; a write whose answer was lost is not applied twice; a pause between tries doubles; the line outlives a restart.
  */
 
 function book(title: string, pageCount: number | null = 400): BookSnapshot {

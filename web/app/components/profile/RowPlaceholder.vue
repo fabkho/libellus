@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A Profile row while the reading record loads (docs/MOTION.md, Loading): the
-// box of its small cover and the lines of its text as placeholders, at the
-// height of the row that will take its place — a record's (`label` over the
-// title, `figure` at the right) or an author's (a fan of covers, the name and
-// the tally, the count at the right). `wave` is its place in the loading wave.
-// Hidden from assistive tech: there is nothing to read yet.
+// Profile row placeholder while reading record loads (docs/MOTION.md, Loading): cover box + text lines at coming row's height — record (`label` over title, `figure` right) or author (cover fan, name + tally, count right).
+// `wave` is its place in loading wave; hidden from assistive tech.
 withDefaults(defineProps<{ wave?: number; label?: boolean; figure?: boolean; fan?: boolean }>(), { wave: 0, label: false, figure: false, fan: false })
 </script>
 

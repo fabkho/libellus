@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// Ebooks on this device (issue #131, phase 1): the EPUB files BetterReads keeps a
-// copy of, linked to Books in the Library. Reached from the Settings Account
-// group and from a share of EPUB files (pages/share.vue), whose result it shows
-// at the top: "3 ebooks · 2 linked · 1 needs you" (and how many were not EPUBs).
-//
-// Then, where the browser can pick a folder (Chrome; not Safari or Firefox),
-// the Ebook folder: its name (a tap picks it, or another), Scan (asks for the
-// folder's permission on that tap when Android has forgotten it: never
-// unasked), and the hint that Android does not let a PWA use the Download
-// folder itself. Then the files that need her (Choose book, Find book,
-// Ignore: components/ebooks/WaitingRow.vue) and the linked ones, each opening
-// its Book; a copy the browser evicted says Missing. Nothing here is ever
-// uploaded, and the footer says so. A pushed screen in the tab layout.
+// Ebooks on this device (#131 phase 1): EPUB copies BetterReads keeps linked to Library Books; from Settings → Account or a share result ("3 ebooks · 2 linked · 1 needs you", plus non-EPUB count).
+// Then browser folder picker (Chrome only, not Safari/Firefox): Ebook folder name (tap to pick/change), Scan (asks permission on tap when Android forgot it, never unasked), hint that Android PWA cannot use Download folder.
+// Then files needing her (Choose book, Find book, Ignore: WaitingRow.vue) and linked ones opening their Book; evicted copy says Missing; nothing uploaded; footer says so. Pushed screen in tab layout.
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'
 import type { LocalFile } from '~/stores/ebooks'
 import type { LibraryEntry } from '~/data/library'

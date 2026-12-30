@@ -183,12 +183,11 @@ export const useHistoryStore = defineStore('history', () => {
     }
   }
   /**
-   * Rates one read alone (the unrated sheet's quick stars, issue #14): the Edit sheet's save with
-   * the Rating as its one change. `update_session` takes the whole state of the read, not a patch,
-   * so the read as the device has it goes along — the history's copy (read fresh when there is a
-   * connection), else the entry's own latest read, which is what a rating made offline is built on
-   * (it waits in the outbox like every other write, issue #93). Whether the Rating was written (or
-   * queued): a read nothing on the device names is left alone.
+   * Rates one read alone (unrated sheet's quick stars, issue #14): Edit sheet's save with Rating as
+   * its one change. `update_session` takes whole read state, not a patch, so the read as device has it
+   * goes along (history copy, read fresh online, else entry's latest read; offline it waits in the
+   * outbox, #93). Returns whether Rating was written (or queued); a read nothing on device names is
+   * left alone.
    */
   async function rateSession(entryId: string, sessionId: string, rating: number | null): Promise<boolean> {
     const repo = library.library()

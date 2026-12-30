@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// The Book page's series line (#167), right under the author: "Book 2 of 9 ·
-// The Expanse" (the most specific series the Book is in: City Watch before
-// Discworld), or "Book 2.5 · …" for a novella between two, or the series'
-// name alone where it gives no place. A tap opens the series sheet with its
-// neighbours and her statuses, from which she can correct it. Asked for once
-// the page shows and kept on the device, so it is there at once (offline too)
-// the next time. The page holds the line's place while it waits for the
-// cover's flight. Nothing for a Book in no series. Owns its sheets, so the
-// page only places this line.
+// The Book page's series line (#167), under the author: "Book 2 of 9 · The Expanse" (most specific series: City Watch before Discworld), "Book 2.5 · …" for a novella, or the series name alone with no place. A tap opens the series sheet with neighbours and her statuses, where she can correct it. Asked for once the page shows and kept on the device (offline too); the page holds its place while the cover flies; nothing when no series; owns its sheets.
 import type { LibraryEntry } from '~/data/library'
 import type { SeriesLine } from '~/utils/enrich'
 import { useSeriesStore } from '~/stores/series'

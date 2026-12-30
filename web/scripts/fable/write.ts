@@ -8,21 +8,9 @@ import { IMPORT_KEY_PREFIX, type ImportEntry, type ImportSession } from '../../a
  * Reading sessions. Idempotent: everything is found again by its source keys,
  * so running it twice changes nothing the second time.
  *
- * - Books by their Catalogue keys, ISBN-13 first, then Apple's or OpenLibrary's
- *   id, the way `add_to_library` finds them; an existing Book is used as it is
- *   (the first snapshot is kept), only a missing cover is filled in. A Book with
- *   no key at all cannot be in the Catalogue: it becomes the member's Manual
- *   book, private to them.
- * - Entries by `import_key` (`fable:<tracker id>`, `reado:isbn:<isbn13>`); an entry the member already
- *   made in the app for the same Book is adopted rather than doubled. When the
- *   overrides move a record to another edition, its entry moves with it —
- *   unless the member changed the entry's edition in the app (#41,
- *   `edition_changed_at`): her choice stands, and the record's Book is neither
- *   looked up nor made again, so a rerun never moves the entry back.
- * - Sessions by `import_key` within their entry: changed fields are updated,
- *   imported sessions no longer in the plan are deleted, sessions made in the
- *   app (no key) are never touched. The Status follows from the database's
- *   trigger, never from here.
+ * - Books by Catalogue keys, ISBN-13 first then Apple's or OpenLibrary's id, as `add_to_library` finds them; an existing Book is used as is (first snapshot kept), only a missing cover filled in. A Book with no key cannot be in the Catalogue: it becomes the member's Manual book, private to them.
+ * - Entries by `import_key` (`fable:<tracker id>`, `reado:isbn:<isbn13>`); an entry the member already made in the app for the same Book is adopted not doubled. When overrides move a record to another edition, its entry moves too — unless the member changed the entry's edition in the app (#41, `edition_changed_at`): her choice stands, and the record's Book is neither looked up nor made again, so a rerun never moves it back.
+ * - Sessions by `import_key` within their entry: changed fields are updated, imported sessions no longer in the plan are deleted, sessions made in the app (no key) are never touched. The Status follows from the database's trigger, never from here.
  *
  * The client is handed in, like every repository's: a service-role client for
  * the local stack or (#18) the hosted project, a test's client in the suite.

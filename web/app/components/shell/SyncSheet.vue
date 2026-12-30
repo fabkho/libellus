@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The sync sheet (#93): what is waiting to sync and what could not be. The
-// writes still waiting, oldest first, each by what it did and the Book (or
-// Collection) it is about; they go by themselves once there is a connection.
-// Below, the writes the database refused (another device changed the Book
-// first, say): each says what could not be saved and why, in the words of the
-// action's own error, and is dismissed with its ✕ once read. The Library
-// already shows what the database has instead.
+// The sync sheet (#93): waiting writes, oldest first, by what they did and the Book/Collection (they go
+// once online), then writes the database refused — each with the action's own error, dismissed by ✕.
+// The Library already shows what the database has instead.
 import { useSyncStore } from '~/stores/sync'
 
 const { t } = useI18n()

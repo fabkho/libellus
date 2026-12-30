@@ -1,18 +1,14 @@
 /**
- * Which cover wins when several sources have one for the same work: ONE rule,
- * for the import's cover fill and (later) the edition picker, the scan and the
- * catalogue check. Owner decision: the work's ebook is a first-class route (the
- * APIs know ebooks best, and the cover of a publisher's ebook is the print
- * cover in most cases), so a cover from the work's ebook edition beats another
- * print edition's.
+ * Which cover wins when several sources have one for the same work: ONE rule, for the import's cover fill and (later)
+ * the edition picker, the scan and the catalogue check. Owner decision: the work's ebook is a first-class route
+ * (APIs know ebooks best, publisher ebook covers are usually the print cover), so the work's ebook edition cover
+ * beats another print edition's.
  *
  *   exact       the very edition: its Apple artwork, Open Library's cover for its ISBN
- *   hardcover   the image Hardcover's export names for the edition she has (a zip's `coverHint`: docs/covers.md,
- *               "Hardcover's covers"): right after the edition's own cover, before every cover that is another edition's
- *   ebook       the same work's ebook edition (Apple Books, the row's storefront first, then the other)
- *   sameWork    another edition of the same work (an Open Library work's cover, a sibling print edition)
- *   goodreads   Goodreads' own cover for the row's title (a last resort, flagged: docs/covers.md)
- *   placeholder no image: the cloth cover UiCover draws (cover_url stays null so a better one can still come)
+ *   hardcover   Hardcover's export image for her edition (zip `coverHint`: docs/covers.md), before other editions' covers
+ *   ebook       the same work's ebook edition (Apple Books, row's storefront first, then the other)
+ *   sameWork    another edition of the same work (Open Library work cover, sibling print edition)
+ *   goodreads   Goodreads' own cover (last resort, flagged: docs/covers.md); placeholder: cloth cover UiCover (cover_url stays null)
  *
  * A cover that is not `exact` is lent (`coverFrom`): the Book and the entry keep
  * their own edition facts, and a better cover replaces a lent one.

@@ -1,30 +1,7 @@
 <script setup lang="ts">
-// A member's Books as Regal's row in a card (#23): the Profile's Your shelf
-// (the newest, up to a cap) and a year in review (that year's, from January),
-// her own Library built on the device (stores/shelf.ts `document`), the
-// owner's published file; `published` always the file (a reading page shows
-// the owner's shelf, whoever looks at it), or a document handed in (another
-// member's profile: her finished reads, built there). A card like the
-// Profile's others (`bare`, in a sheet: none of that, it sits on the sheet); the row fills it edge to edge, scrolls sideways under the
-// finger and lets the page scroll on; a Book tapped breaks out to the whole
-// screen (ShelfRow); the rows that pass `bookSheet` (Profile's own shelf, a
-// friend's profile) open the owner-gated Book detail sheet instead.
-//
-// The card keeps its size (22rem) whatever is in it, so nothing shifts when
-// the row arrives. Regal's row scales the 3D books and camera from the card's
-// height (`pxPerMetre` = height / view height), so the taller card is what makes
-// the row larger; no transform or crop of its own.
-// The row appears with its intro and no loading step of
-// ours: the owner's screens have already warmed Regal's chunk, the library file
-// and the first Spines (useShelfPreload); anyone's card warms its own when it
-// mounts. While nothing is drawn the card is its plain surface: no slabs, no
-// spinner. Without Regal's chunk (offline, never fetched) it says so quietly.
-//
-// A card below the fold waits for the viewport (`gated`, near): only then does it ask for the shelf
-// (`stores/shelf.ts` `load`) and mount Regal's row (`LazyShelfRow`, the `regal` chunk), so opening the
-// Profile and leaving without scrolling fetches no three.js and builds no document. Regal holds its intro
-// until the card is first seen (`intro="visible"`, fabkho/regal#80), so the Books are there the moment she
-// scrolls to them and the intro plays where it is seen.
+// A member's Books as Regal's row in a card (#23): the Profile's Your shelf (newest, up to a cap) and a year in review (that year's, from January); her own Library built on device (stores/shelf.ts document), the owner's published file, or a document handed in. Card like the Profile's others (`bare` in a sheet: none); row fills it edge to edge, scrolls sideways; Book tap breaks out whole screen; rows passing `bookSheet` open the owner-gated Book detail sheet.
+// The card keeps its size (22rem) so nothing shifts; Regal scales 3D books and camera from card height (pxPerMetre), the taller card makes the row larger, no transform or crop. Row appears with its intro, no loading step: owner screens warmed Regal's chunk, library and Spines (useShelfPreload), anyone's card warms its own; nothing drawn: plain surface, no slabs or spinner; chunk missing: says so quietly.
+// A card below the fold waits for the viewport (`gated`, near): only then loads the shelf (stores/shelf.ts load) and mounts LazyShelfRow (regal chunk), so visiting Profile without scrolling fetches no three.js; Regal holds its intro until first seen (intro="visible").
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { warmShelfRow } from '~/composables/useShelfPreload'
 import { describeError, isChunkError } from '~/data/errorLog'
@@ -73,10 +50,9 @@ const rowReady = computed(() => {
   return shelf.source === 'published' || !!shelf.document
 })
 
-// A card below the fold does not pay for Regal's row until it comes near the viewport: the Profile's
-// and a year in review's cards ask for the shelf and mount `LazyShelfRow` (the `regal` chunk, three.js)
-// only once the card is within a view height of the screen. The full-screen shelf screen asks eagerly
-// (`pages/profile/shelf.vue`); a document handed in or the reading page's published file is not gated.
+// A card below the fold does not pay for Regal's row until near the viewport: Profile and year-in-review cards ask
+// for the shelf and mount `LazyShelfRow` (the `regal` chunk, three.js) only within a view height of the screen.
+// The full-screen shelf asks eagerly (pages/profile/shelf.vue); a handed-in document or the reading page's published file is not gated.
 const gated = computed(() => props.library === undefined && !props.published)
 const near = ref(false)
 const inView = computed(() => !gated.value || near.value)

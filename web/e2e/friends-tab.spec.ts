@@ -6,9 +6,8 @@ import { goto, openSettings, signedIn, untilStill } from './support'
  * The Friends tab: in the tab bar by default for every member, even one who follows nobody, after Library;
  * it opens the feed as a tab page (the tab layout's header, its People button beside the avatar, no Back);
  * Settings → Friends → Friends tab turns it off at once, and `/friends` is then the pushed screen it was
- * (its own top bar and Back), also on a reload or a deep link. The switch is a setting of this device,
- * under `libellus.` (utils/friendsTab.ts). The rule is Vitest's (tests/friends-tab.test.ts); this is the
- * screens joined up.
+ * (own top bar and Back), also on reload or deep link. The switch is a device setting under `libellus.`
+ * (utils/friendsTab.ts). The rule is Vitest's (tests/friends-tab.test.ts); this is the screens joined up.
  */
 
 const KEY = 'libellus.friendsTab'

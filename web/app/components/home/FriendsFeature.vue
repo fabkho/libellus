@@ -1,16 +1,7 @@
 <script setup lang="ts">
-// The card of Home's Your friends (social v1, U8; the "Lit feature" mock): the week's one finished Book,
-// in a raised, rounded panel lit by the Book's own cover (UiLitCard, shared with Your reviews on the Profile; a
-// Book on the Placeholder is lit by its cloth, as the book page is). The cover at the left; at the right her avatar and name ("Anna finished"), the title
-// in the serif, her stars when she shows them, and her review in the serif italic folded at three
-// lines, `More` unfolding it, as the feed's rows do. The cover and the title open the Book, the cover
-// flying there as everywhere else (UiPressLink); a Manual book opens nothing, a follower cannot read
-// it. Her avatar and name open her page (`/friends/<member>`). The title is written beside the cover,
-// so the cover is decorative. Drawing only: utils/friendsView.ts picks the card.
-//
-// Props: `card` (FriendsCard), `eager` (the cover loads now). Test ids: `home.friendsFeature` (the panel),
-// `home.friendsFeature.member`, `.cover`, `.title`, `.review`, `.more`, `.wantToRead`, `.like` (the heart, under Want to read in the
-// icon column at the card's right edge, centred on the cover; `.like.error` when a like was refused), `.folded` (a review flagged as spoilers, folded behind *Show anyway*).
+// Home's Your friends card (social v1, U8; "Lit feature" mock): the week's finished Book in a UiLitCard
+// lit by its cover. Cover/title open the Book with cover flight (Manual opens nothing); avatar/name open
+// her page; review folded at 3 lines (More). Props card/eager; test ids `home.friendsFeature` (+ suffixes).
 import type { FriendsCard } from '~/utils/friendsView'
 import { useBookStore } from '~/stores/book'
 import { likeable } from '~/utils/likes'

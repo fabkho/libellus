@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// Contents (#131 phase 2): the book's table of contents as a sheet; the page
-// stays where it is under it. At the top the Book (small cover, title), where
-// the reader is in it, and the progress line as a slider (drag, let go: the
-// book is there). Then the chapters in the serif with the place each starts
-// at, in mono; the one being read lit with the lamp dot, the ones behind it
-// muted. A tap goes there. Back matter (a licence) is left out. Under the
-// chapters, when there are any, *Highlights from another copy*: the member's
-// highlights made in a different file of this book (their CFIs mean nothing in
-// this one), listed with their words and colour, never placed on the page.
+// Contents (#131 phase 2): the book's table of contents as a sheet; the page stays under it. Top: the Book (small
+// cover, title), where the reader is, progress line as slider (drag, let go: the book is there); then chapters in serif
+// with start places in mono, current lit with lamp dot, behind muted, tap goes there, back matter left out. Highlights from another copy listed, never placed.
 import type { HighlightColor } from '~/data/reader/device'
 import type { CoverColors } from '~/utils/cover'
 import type { CoverImage } from '~/utils/coverRef'

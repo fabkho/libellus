@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// What the shelf's row shows of a Book broken out (#23): the content of
-// Regal's detail panel (its `#detail` slot, ShelfRow), built as a quieter
-// cousin of the app's own sheets (UiSheet, as EditionSheet uses it): a title
-// row with a plain Done at the left (it puts the Book back; Regal's round Back
-// is off) and the one action at the right in the lamp colour (turn the Book
-// over), then the Book's title, one line of facts, its blurb and a trailing
-// Goodreads link. No pills. Regal keeps the container (position, corners,
-// surface, shadow, bottom inset), its grabber (the phone's sheet: it stands
-// above this, UiSheet's size and colour, and drags the Book back), the fade,
-// and the Book's own gestures (regal-themed.css).
+// What the shelf's row shows of a Book broken out (#23): the content of Regal's detail panel (#detail slot, ShelfRow) as a quieter UiSheet cousin: title row with plain Done left (puts the Book back) and one action right in lamp colour (turn it over),
+// then title, one line of facts, blurb and trailing Goodreads link. No pills. Regal keeps the container (position, corners, surface, shadow, bottom inset), grabber (above this, drags back), fade and Book gestures (regal-themed.css).
 import { goodreadsUrl } from '~/utils/goodreads'
 import { dateFormat } from '~/utils/intl'
 

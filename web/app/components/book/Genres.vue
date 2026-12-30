@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// A Book's genres (issue #168), the chips in the Book page's hero, under the series line: up to three,
-// hers where she chose them, else the computed ones (stores/genres.ts). Plain chips, not links;
-// beside them one quiet word opens the sheet where she sets or corrects them (Add genres, or
-// Edit). A Book of her Library always has the row, at the height of a chip, so the chips arriving
-// (they are on the device already, usually) move nothing; a Book outside her Library shows
-// the row only when it has genres. The page holds its place. Nothing is said
-// of where the genres came from.
+// A Book's genres (issue #168): up to three plain chips under the series line (hers where chosen, else computed ones, stores/genres.ts) and a quiet Add/Edit control opening the editor sheet. A Library Book always keeps the row's chip height; a non-Library Book shows it only with genres; provenance is never shown.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useGenresStore } from '~/stores/genres'

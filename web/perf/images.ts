@@ -6,12 +6,8 @@
  *   pnpm perf:images --screens home,library   some of them
  *   pnpm perf:images --json out.json          the raw census too
  *
- * Per screen it reports, after the page was quiet for a second: the `<img>` elements in the DOM, how
- * many are `loading="lazy"` / eager, how many have `decoding="async"`, how many are on screen
- * (their box meets the viewport), how many have loaded (`naturalWidth`), how many were requested
- * (the network log) and their bytes; and lists the images that load without being on screen
- * ("eager and off-screen" or lazy but within the browser's distance), and the images that are on
- * screen but not loaded. Needs the stack, the build and the server like `pnpm perf`.
+ * Per screen it reports, after the page was quiet for a second: the `<img>` elements in the DOM, how many are `loading="lazy"` / eager, how many have `decoding="async"`, how many are on screen (their box meets the viewport), how many have loaded (`naturalWidth`),
+ * how many were requested (the network log) and their bytes; lists images that load without being on screen ("eager and off-screen" or lazy within the browser's distance), and images on screen but not loaded. Needs the stack, the build and the server like `pnpm perf`.
  */
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'

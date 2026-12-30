@@ -1,12 +1,8 @@
 /**
  * Pure search over a comic page document's text layers (PDF).
  *
- * Iterates pages sequentially with an AbortController; each page's full visible
- * source text is prepared through `PageDocument.prepareText` and its layer is
- * released in a `finally` even when the run is aborted or a page fails. Matching
- * is case-insensitive over whitespace-normalized text and bounded excerpts;
- * a document without a text layer reports `hasText: false` so the shell can
- * show the no-searchable-text state instead of claiming there are no matches.
+ * Iterates pages sequentially with an AbortController; each page's full visible source text is prepared through `PageDocument.prepareText` and its layer is released in a `finally` even when the run is aborted or a page fails.
+ * Matching is case-insensitive over whitespace-normalized text and bounded excerpts; a document without a text layer reports `hasText: false` so the shell can show the no-searchable-text state instead of claiming there are no matches.
  */
 import type { DocumentOutlineItem, PageDocument, PageTextLayer } from '@libellus/reader-engine/types'
 

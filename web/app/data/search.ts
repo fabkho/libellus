@@ -104,12 +104,7 @@ export type Search = {
    */
   lookupIsbn: (isbn13: string, options?: { signal?: AbortSignal; strict?: boolean }) => Promise<BookSnapshot | null>
   /**
-   * Asks Apple for many ISBNs at once (`APPLE_ISBN_BATCH` a request, both storefronts) and keeps the answers,
-   * so `lookupIsbn` and `lookupAppleIsbn` of those ISBNs ask Apple nothing more: a whole file's ISBNs cost a few
-   * dozen requests instead of two each. A result whose artwork names its ISBN is that ISBN's; another is the
-   * edition of the batch's row whose work it is (`belongs`). A batch that fails, or a result two rows could own,
-   * leaves those ISBNs to their own lookup. Never rejects (but on abort). `failed`: a batch was not answered (refused,
-   * unreachable): the cover upgrade (data/coverUpgrade.ts) stops there instead of asking those ISBNs one by one.
+   * Asks Apple for many ISBNs at once (`APPLE_ISBN_BATCH` a request, both storefronts) and keeps the answers, so `lookupIsbn` and `lookupAppleIsbn` of those ISBNs ask Apple nothing more: a whole file's ISBNs cost a few dozen requests instead of two each. A result whose artwork names its ISBN is that ISBN's; another is the edition of the batch's row whose work it is (`belongs`). A batch that fails, or a result two rows could own, leaves those ISBNs to their own lookup. Never rejects (but on abort); `failed`: a batch was not answered (refused, unreachable), so the cover upgrade (data/coverUpgrade.ts) stops there instead of asking those ISBNs one by one.
    */
   primeIsbns: (rows: readonly IsbnRow[], belongs: (row: IsbnRow, book: BookSnapshot) => boolean, options?: { signal?: AbortSignal }) => Promise<{ failed: boolean }>
   /**

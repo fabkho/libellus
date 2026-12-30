@@ -1,31 +1,6 @@
-// Cloudflare Pages Function (docs/HOSTING.md, "The cover cache"): our own cache in front of the cover
-// hosts. `/cover?u=<a cover URL>&w=<width>` answers the cover at that width, the way `app/utils/coverSize.ts`
-// says Apple's and Open Library's sizes are asked for, from Cloudflare's Cache API (`caches.default`, free,
-// per data centre) after the first request. Why: Open Library's covers take ~0.6–1.8 s (a redirect to archive.org,
-// then a storage host of its own); a cover at an address never changes, so one slow fetch is all a cover needs;
-// and a texture (the reel's WebGL cards) needs CORS, which this always sends.
-//
-// An allowlist, not a proxy: `parseCoverRequest` accepts only `https://<n>.mzstatic.com/image/thumb/…/<w>x<h>bb.jpg`,
-// `https://covers.openlibrary.org/b/<id|isbn|olid|oclc|lccn>/<key>-<S|M|L>.jpg` and the one image a path of Hardcover's
-// `https://assets.hardcover.app/<path>` names (no size variants: the address as it is), and only the widths in
-// `COVER_WIDTHS` (each width is a cache entry). The sized address is computed here from `u` and `w`, so the
-// browser cannot ask for a size nobody listed. Nothing is stored beyond Cloudflare's cache (no bucket, no
-// database), and nothing here is a paid feature: no Cloudflare Images, no Image Resizing, no KV or R2.
-//
-// What it does when the host fails: a cover already in the cache is served as it is (a hit is never
-// checked against the host), and one older than REFRESH_AFTER is served and fetched again behind the
-// answer (stale-while-revalidate), the old copy kept when that fails. A cover not in the cache and not
-// fetchable is a 502 with `no-store`, which the app (and the service worker) never keep: the app's chain
-// then tries the host's own address (utils/cover.ts, `coverChain`).
-//
-// Who may ask: a request that names where it comes from (`Origin`, or `Referer` as an `<img>` sends it) must name
-// this app (the host the request was made to: the custom domain, or a Pages preview's own) or an origin listed in
-// `COVER_ALLOWED_ORIGINS` (a comma-separated variable of the Pages project); CORS is sent for that origin alone,
-// never `*`. This stops other sites from embedding our cache, nothing more: a request with neither header (curl) passes
-// it. THE REAL GUARD against burning the Pages Functions pool (100k requests a day, shared with /r and /share) is a
-// Cloudflare rate-limiting rule on `/cover` (docs/HOSTING.md, "The cover cache"), which no code in a Function can be.
-//
-// Not cached here: anything that is not an image or is over MAX_BYTES (a cover is 10–150 KB).
+// Cloudflare Pages Function (docs/HOSTING.md, "The cover cache"): our cache in front of the cover hosts. `/cover?u=<cover URL>&w=<width>` answers at the width `app/utils/coverSize.ts` asks Apple and Open Library for, from Cloudflare Cache API (`caches.default`, free, per data centre) after the first request; covers are immutable and slow (Open Library 0.6–1.8 s via archive.org), and the reel's WebGL texture needs CORS, which this always sends.
+// An allowlist, not a proxy: `parseCoverRequest` accepts only `https://<n>.mzstatic.com/image/thumb/…/<w>x<h>bb.jpg`, `https://covers.openlibrary.org/b/<id|isbn|olid|oclc|lccn>/<key>-<S|M|L>.jpg` and exact `https://assets.hardcover.app/<path>` images, and only widths in `COVER_WIDTHS`; the sized address is computed here from `u` and `w`, so the browser cannot ask for an unlisted size. Nothing stored beyond Cloudflare's cache (no bucket, database, Images, Image Resizing, KV or R2).
+// Host failures: cached covers serve as-is (a hit is never checked against the host); one older than REFRESH_AFTER serves and refetches behind the answer (stale-while-revalidate, old kept if fetch fails); uncached and unfetchable is 502 `no-store` so the app/service worker never keep it and `coverChain` (utils/cover.ts) tries the host. Who may ask: a request naming `Origin`/`Referer` must name this app's host or an origin in `COVER_ALLOWED_ORIGINS`; CORS goes to that origin alone, never `*` (no headers, like curl, passes). The real guard against burning the Pages Functions pool (100k/day shared with /r and /share) is a Cloudflare rate-limiting rule (docs/HOSTING.md), not code. Not cached: non-images or over MAX_BYTES (covers 10–150 KB).
 import { sender } from '../app/utils/coverSender.ts'
 import { parseCoverRequest } from '../app/utils/coverSize.ts'
 

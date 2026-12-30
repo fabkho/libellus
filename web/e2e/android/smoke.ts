@@ -1,25 +1,9 @@
 /**
- * Real-device smoke run: Chrome on an Android emulator (or a phone on USB),
- * driven over adb and the Chrome DevTools protocol. Not part of CI and not a
- * Playwright test (no `.spec`): it takes screenshots of the real screen —
- * system bars, Chrome's toolbar, the real keyboard — and writes down what the
- * browser reports about its viewports and insets next to each one. How to boot
- * the emulator and run this: docs/TESTING.md.
- *
+ * Real-device smoke run: Chrome on an Android emulator (or a phone on USB), driven over adb and the Chrome DevTools protocol. Not part of CI and not a Playwright test (no `.spec`): it takes screenshots of the real screen — system bars, Chrome's toolbar, the real keyboard — and writes down what the browser reports about its viewports and insets next to each one. How to boot the emulator and run this: docs/TESTING.md.
  *   pnpm tsx e2e/android/smoke.ts --base http://localhost:3062 --name gesture-tab
  *   pnpm tsx e2e/android/smoke.ts --base http://localhost:3063 --name gesture-pwa --standalone
- *
- * `--base` is the app as the host serves it (dev server or a static build); its
- * port and the stack's API port are reversed into the device, so the phone's
- * localhost is the Mac's. The first run signs a fresh test member up (address
- * on the test domain, so the suites' sweep removes it a day later) and
- * gives her a few Books; later runs reuse her (`<out>/member.json`).
- * `--standalone` drives the installed app (Add to Home screen once, by hand,
- * then open it from its icon) instead of a Chrome tab. `--only home,search`
- * takes a subset.
- *
- * Every screenshot is the whole screen, downscaled to a JPEG at most 1000 px
- * high; `<name>.json` holds the probe for every step.
+ * `--base` is the app as the host serves it (dev server or a static build); its port and the stack's API port are reversed into the device, so the phone's localhost is the Mac's. The first run signs a fresh test member up (address on the test domain, so the suites' sweep removes it a day later) and gives her a few Books; later runs reuse her (`<out>/member.json`). `--standalone` drives the installed app (Add to Home screen once, by hand, then open it from its icon) instead of a Chrome tab. `--only home,search` takes a subset.
+ * Every screenshot is the whole screen, downscaled to a JPEG at most 1000 px high; `<name>.json` holds the probe for every step.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'

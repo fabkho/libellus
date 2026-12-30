@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// In your friends, on a Book's page (social v2a, contract §1.5; the component and its ids are still `Readers`): the people she follows who
-// have the same work (any edition: reading it, finished, put down or wanting it), each in her most relevant state and as far as her profile shows it, finished
-// with a review first. The first `READERS_SHOWN` rows, then *See all {count}* at the right of the eyebrow, which
-// opens the sheet with all of them (BookReadersSheet). Only people she follows: a strangers' part (reviews of
-// members she does not follow) is a later version and goes under this section, not into it.
-//
-// Not there: for nobody (no section, no empty text), signed out, a Manual book, a Book that is not in the
-// Catalogue yet (a search result), nobody followed. Loading: two quiet rows of the rows' height under the eyebrow
-// (RowPlaceholder), only when she follows somebody, in a room that opens (UiReveal) and closes again when there
-// is nobody. Offline: the list last loaded for this Book in the session, else nothing, never an error.
-//
-// Props: `book` (the page's Book). Test ids: `book.readers` (the section), `book.readers.row` (a row),
-// `book.readers.all` (*See all*), `bookReaders` (the sheet).
+// In your friends, on a Book's page (social v2a, contract §1.5): people she follows with the same work, each in her
+// most relevant state, finished with a review first; first READERS_SHOWN rows, then *See all {count}* opening
+// BookReadersSheet. None for nobody/signed out/Manual/un-catalogued; offline: last session list, never an error. Props: `book`. Test ids: `book.readers` (section/.row/.all), `bookReaders`.
 import type { Book, BookSnapshot } from '~/data/books'
 import { useBookReadersStore } from '~/stores/bookReaders'
 import { useSessionStore } from '~/stores/session'

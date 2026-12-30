@@ -100,10 +100,8 @@ test('a member finds a book, opens it, adds it and sees it on Want to read', asy
   await expect(page.getByTestId('library.entryTitle')).toHaveCount(2)
   await expect(page.getByTestId('library.entryTitle').last()).toHaveText('Piranesi')
 
-  // Going back keeps the place: the Library is kept alive and its scroll
-  // position restored (a short screen, so two Books scroll). Once the second
-  // Book has opened its room: it comes in after the sheet has left, and a
-  // scroll measured mid-way is not where the page ends.
+  // Going back keeps the place: Library stays alive and restores scroll (short screen, two Books scroll).
+  // Second Book opens its room after the sheet leaves; a scroll measured mid-way is not the page end.
   await untilStill(page)
   await page.setViewportSize({ width: 393, height: 360 })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))

@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Three or more of one kind by one member on one day (social v1, §C 16), folded into one row: a fan
-// of up to three of the covers, her avatar and name, what she did to how many ("finished 3 books"),
-// and a chevron. A tap on the row opens the batch's sheet (FriendsBatchSheet), which lists the Books; her avatar
-// and her name are their own target and open her page (`/friends/<member>`, the avatar flying into her page's).
-// `dayLabel` is Home's day word at the line's end. Test ids: `<testid>` (the row), `<testid>Open` (the button of
-// the row's tap), `<testid>Member` (her avatar and name).
+// Three or more of one kind by one member on one day (social v1, §C 16), folded into one row: up to three covers,
+// her avatar and name, what she did to how many, and a chevron. Tapping the row opens FriendsBatchSheet (its Books);
+// avatar/name open her page (`/friends/<member>`). `dayLabel` is Home's day word. Test ids: `<testid>`, Open, Member.
 import type { FeedRow } from '~/data/feed'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

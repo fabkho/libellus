@@ -8,20 +8,16 @@ import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { goto, signedIn } from './support'
 
 /**
- * Offline (#15) as the screens say it: with no connection the writes that can
- * wait stay available (#93 — Finish on the Library, Remove on her Book's page),
- * every action that needs the connection is disabled and says "Offline" instead
- * of failing quietly (Change edition), search answers from her own Library with
- * one quiet note and offers no Manual add, and back online both are there again
- * without a reload.
+ * Offline (#15) as the screens say it: with no connection, writes that can wait stay available (#93 —
+ * Finish on Library, Remove on her Book's page), actions needing connection are disabled and say
+ * "Offline" (Change edition), search answers from her own Library with one quiet note and no Manual add;
+ * back online both return without reload.
  *
- * What the device's copy is made of — the Library kept after a load, read back on
- * the next start, one member's, cleared on sign-out, a write refused offline — is
- * tests/offline.test.ts's and tests/device-data.test.ts's, and offline-sync.spec.ts
- * and delete-account-offline.spec.ts take a reload offline to show it on Home and on
- * the Profile. This flow reloads nothing, so it needs no stand-in for the service
- * worker (e2e/offlineShell.ts): the dev server has none, and a page load answered
- * from a route is what WebKit cannot do while the context is offline.
+ * What the device's copy is made of (kept after load, read back next start, one member's, cleared on
+ * sign-out, refused write offline) is tests/offline.test.ts's and device-data.test.ts's, and
+ * offline-sync.spec.ts and delete-account-offline.spec.ts reload offline. This flow reloads nothing, so
+ * no service-worker stand-in (e2e/offlineShell.ts): dev has none, and WebKit cannot answer a page load
+ * from a route while offline.
  */
 function book(title: string, author: string): BookSnapshot {
   return {

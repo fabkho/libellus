@@ -16,12 +16,8 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The reading log is the way in to a day she forgot to update (docs/plans/backdated-progress.md §3.3, PR 4 of 5): a row
- * is a button that opens the Update progress sheet on that day, *Add day* opens it on the newest day without an entry, and
- * Remove (the sheet's, behind its confirm) works from a row. A day that went back says "−6", not "+-6". The sheet's own
- * states are e2e/progress-earlier-day.spec.ts; this is the log: rows, Add day, the names, focus, *See all*, offline.
- * The Library is the real local stack; the read's days are booked the way the database owner would (members cannot write
- * days), on the member's own calendar days.
+ * The reading log is the way in to a day she forgot to update (docs/plans/backdated-progress.md §3.3, PR 4 of 5): a row is a button that opens Update progress on that day, *Add day* opens the newest empty day, and Remove (behind its confirm) works from a row. A day that went back says "−6", not "+-6"; the sheet's own states are e2e/progress-earlier-day.spec.ts, and this is the log: rows, Add day, names, focus, *See all*, offline.
+ * The Library is the real local stack; the read's days are booked the way the database owner would (members cannot write days), on the member's own calendar days.
  *
  * `PROGRESS_DAY_SHOTS=<folder>` also writes a screenshot of every state, light and dark, 390 and 360 px wide.
  */

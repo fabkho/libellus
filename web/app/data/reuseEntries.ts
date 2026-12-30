@@ -1,10 +1,6 @@
 /**
- * Structural sharing for the Library's lists: a refresh mostly brings back
- * what is already shown. Keeping the objects already held where nothing
- * changed lets a screen tell "the same" by identity, so a refresh that changed
- * nothing re-renders nothing, and one that changed a Book re-renders that row.
- * Framework-free; the lists hold plain JSON-shaped data (what PostgREST and
- * the device's copy give).
+ * Structural sharing for the Library's lists: a refresh mostly brings back what is already shown. Keeping the objects already held where nothing changed lets a screen tell "the same" by identity, so a refresh that changed nothing re-renders nothing, and one that changed a Book re-renders that row.
+ * Framework-free; the lists hold plain JSON-shaped data (what PostgREST and the device's copy give).
  */
 
 /** Whether two JSON-shaped values are equal, field by field (`undefined` fields count as absent). */

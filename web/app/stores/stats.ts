@@ -26,20 +26,14 @@ import { useSessionStore } from '~/stores/session'
 import { useSyncStore } from '~/stores/sync'
 
 /**
- * The Profile's reading record (issue #78, data/stats.ts) and what the Profile
- * shows of it: the year picked in the year pills (All first), kept while the
- * member opens a year in review or a book and comes back. Loaded when the
- * Profile or a year in review opens, but not again within `FRESH_MS` of the last
- * answer (`load({ ifStale })`, utils/fresh.ts): a run of visits is one read of the
- * member's sessions. A change of hers (the Library store's `changes`: a finish, an
- * edit of a read, a removal, the outbox drained) forgets that at once, so the next
- * visit shows it; Retry and a member change always ask. A load that fails
- * keeps the last record on screen (offline it is not asked for). Signing out
- * keeps the last record on screen (offline it is not asked for). Signing out
- * (or another member signing in) forgets all of it. Nothing here writes to the
- * database: a Rating made in the unrated sheet (#14) is laid over the record
- * (`rated`) and its device copy at once, and the next read of the sessions
- * replaces it with what the database has.
+ * The Profile's reading record (issue #78, data/stats.ts) and what the Profile shows of it: the year pill
+ * (All first), kept across opening a year in review or a book. Loaded when Profile/year opens, not again
+ * within `FRESH_MS` of the last answer (`load({ ifStale })`, utils/fresh.ts), so a run of visits is one
+ * read. A Library change (`changes`: finish, edit, removal, outbox drained) forgets it; Retry and a member
+ * change always ask. A failed load keeps the last record on screen (offline not asked). Signing out or
+ * another member signing in forgets all of it. Nothing here writes to the database: a Rating made in the
+ * unrated sheet (#14) is laid over the record (`rated`) and its device copy at once, and the next read
+ * replaces it with the database's.
  *
  * The device keeps the last record (data/deviceLibrary.ts, `saveStats`),
  * written after every load and read back when the store is set up, so the

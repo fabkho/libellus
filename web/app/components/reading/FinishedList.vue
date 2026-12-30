@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// Recently finished on a reading page (issue #171): Library's row (small
-// cover, serif title, author), her Rating and the day she finished, and her
-// review under it where she shared it. Each row opens the Book's card, its cover flying there (UiPressLink).
-// A review she flagged as spoilers is folded for a visitor (social v2a): "Contains spoilers · Show anyway" in its place,
-// under the row, not inside the link (a button does not belong in one); the rest of the row is as it was.
+// Recently finished on a reading page (#171): Library's row (small cover, serif title, author), her Rating + finish day, and shared review under it; each row opens Book card with cover flight (UiPressLink).
+// Spoiler-flagged review is folded for visitors (social v2a): "Contains spoilers · Show anyway" under the row (outside the link); rest of row unchanged.
 import { bookCardPath, type PublicBook, type PublicReadingPage } from '~/data/readingPage'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

@@ -19,14 +19,11 @@ import { signUpMember } from './support/member'
 import { authUserExists, newClient, sql } from './support/stack'
 
 /**
- * The member's profile photo (issue #156). The pure part first: the crop's
- * geometry, the two sides, and the pipeline that turns the cut-out into the
- * files that are uploaded — WebP or JPEG, ≤ 100 kB, and with no metadata left,
- * even from an encoder that copies a photo's EXIF and GPS along (the browser's
- * canvas does not; the pipeline does not rely on it). The pipeline runs here
- * through sharp, the way the app runs it through a canvas
- * (utils/avatarRaster.ts). Then the repository against the local stack, as
- * real members: upload, replace, remove, and nobody else near her files.
+ * The member's profile photo (issue #156). Pure part first: crop geometry, the two sides, and the
+ * pipeline turning the cut-out into uploaded files — WebP or JPEG, ≤ 100 kB, no metadata left even from
+ * an encoder that copies EXIF/GPS (the pipeline does not rely on the canvas; runs here through sharp,
+ * as the app runs it through a canvas, utils/avatarRaster.ts). Then the repository against the local
+ * stack as real members: upload, replace, remove, and nobody else near her files.
  */
 
 // ------------------------------------------------------------------ fixtures

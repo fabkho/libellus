@@ -1,25 +1,14 @@
 /**
- * Whether two titles name one book, loosely: the shared rule behind every title-based search of the app (the
- * Goodreads cover search in `supabase/functions/goodreads-rating`, the import's `isSameWork`,
- * data/import/editions.ts). Pure, and no imports of its own: Deno (the function imports this file), Node and the
- * browser all run it, like `dnbRecord.ts`.
+ * Whether two titles name one book, loosely: the shared rule behind every title-based search of the app (the Goodreads cover search in `supabase/functions/goodreads-rating`, the import's `isSameWork`, data/import/editions.ts). Pure, and no imports of its own: Deno (the function imports this file), Node and the browser all run it, like `dnbRecord.ts`.
  *
- * Search engines word a title differently than a file does: a credit appended ("A Jingle Bell Mingle by Julie
- * Murphy and Sierra Simone"), a word more or less ("A Fall to Forgive" / "A Fall to Forgive You"), a series aside
- * ("Title (Series, #2)"), `&` for "and", accents, a volume mark. `fuzzyTitleMatch` accepts those, and only those:
+ * Search engines word a title differently than a file does: a credit appended ("A Jingle Bell Mingle by Julie Murphy and Sierra Simone"), a word more or less ("A Fall to Forgive" / "A Fall to Forgive You"), a series aside ("Title (Series, #2)"), `&` for "and", accents, a volume mark. `fuzzyTitleMatch` accepts those, and only those:
  *
- *  - never without the author: it takes `authorMatches`, the caller's verdict on the surname, and answers false
- *    when that is false (a title alone is too weak);
- *  - never another volume: two named volumes must be equal, and an unnamed side only stands for the first
- *    ("Series" is the first book's title as often as not, never the third's);
- *  - never a book about the book (summary, study guide, workbook, journal…);
- *  - never a book that merely begins like it, or is about it: the shorter title must say something (three
- *    words), and what the longer one adds is one word after it (not a number or a companion's word) or a little word
- *    before it ("The"); "World of Ember of Salt" is not "Ember of Salt".
+ * - never without the author: it takes `authorMatches`, the caller's verdict on the surname, and answers false when that is false (a title alone is too weak);
+ * - never another volume: two named volumes must be equal, and an unnamed side only stands for the first ("Series" is the first book's title as often as not, never the third's);
+ * - never a book about the book (summary, study guide, workbook, journal…);
+ * - never a book that merely begins like it, or is about it: the shorter title must say something (three words), and what the longer one adds is one word after it (not a number or a companion's word) or a little word before it ("The"); "World of Ember of Salt" is not "Ember of Salt".
  *
- * Of the forms a title is known by (whole; before a dash or colon; after it) the whole of the one is compared
- * with the whole of the other, and a part of the one only with the whole of the other: two volumes that share a
- * series prefix ("Harbour Lights - Cold Water" / "Harbour Lights - Warm Sand") never meet through it.
+ * Of the forms a title is known by (whole; before a dash or colon; after it) the whole of the one is compared with the whole of the other, and a part of the one only with the whole of the other: two volumes that share a series prefix ("Harbour Lights - Cold Water" / "Harbour Lights - Warm Sand") never meet through it.
  */
 
 export const NUMBER_WORDS: Record<string, string> = {

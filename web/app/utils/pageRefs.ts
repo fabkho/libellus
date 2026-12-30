@@ -1,57 +1,10 @@
 /**
- * Page and line references in what a member writes: `S120`, `S. 120–125`, `P 120`, `S120 L21`.
- *
- * The owner takes notes on a Book by hand today: `S` for *Seite*, the page number, a colon, then the sentence he
- * wants about that page. This module reads such a reference out of a body so a renderer can draw a chip where he
- * wrote it. It is the parser only: it returns offsets and numbers, never words. The chip's wording is i18n's (EN
- * and DE word it differently) and nothing here is ever translated.
- *
- * **Render time.** A note's body stays the source of truth exactly as typed; nothing is parsed into a column, no
- * migration is involved, and `pageRefSegments` is called while drawing. That is also why the parser knows nothing
- * about the Book: it reads the text, it does not validate against a page count (`S9999` on a 200-page Book is a
- * reference here; whether to show it is the renderer's business).
- *
- * The markers (the owner's decision; do not widen them silently):
- * - pages: `S` (*Seite*) and `P` (*page*), any case, a dot after the marker optional — `S120`, `S.120`, `s. 120`,
- *   `P 120`, `p.120`;
- * - lines: `L` and `Z` (*Zeile*), the same way — `L21`, `Z. 21`;
- * - a range after either, written `S120-125`, `S120–125` or `S120—125`, or the German academic suffix `f` (this
- *   and the next page) and `ff` (this and the following ones) — `S120f`, `S120ff`;
- * - a page and a line together, in that order and no other: `S120 L21`, `S. 120 Z. 21`.
- *
- * Refused on purpose, and not to be added without the owner:
- * - `Pos.` / `Loc.` — Kindle positions, which do not map to a page of a printed Book;
- * - `K`, `Kap.`, `chapter` — the chapter is already the thread the note is in;
- * - `%` — `S12%` is a progress mark, not a page;
- * - a bare number: `120` alone is a number. A reference needs a marker.
- *
- * **No false positives, which is the hard part.** A reference starts at a word boundary: the character before the
- * marker is not a letter or a digit, so `BAS120`, `as120` and `PS120` never match. Where a case is genuinely
- * ambiguous this parser prefers **not matching**: a wrong chip on a note is worse than a missing one. Each call,
- * and every one of them is a test in tests/page-refs.test.ts:
- * - a number glued to a letter (`S120x`, `S120S121`) is not a reference at all — it reads as one unknown token
- *   (a product code, a serial), and splitting it would invent a page number. The academic `f`/`ff` is the one
- *   letter allowed after a number, and only lowercase and glued, as that style writes it; `S120F` is therefore
- *   refused rather than read as `S120` and a stray capital;
- * - a number followed by a separator and more digits (`S1.200`, `S1,200`) is refused: that is a thousands
- *   separator, and `S1` would be the wrong page of two. A space and a three-digit group (`S1 200`) is refused for
- *   the same reason; two digits or a word after a space (`S120 21 days`) are not;
- * - `S12%` is refused (`%` is a progress mark);
- * - `S-120` is refused: the dash has to come after the first number, not instead of it. `S120-` is **accepted** as
- *   page 120 with the dash left as text, because a dash with no second number is prose, not half a range — and
- *   refusing it would also drop `S120—the sentence`, a dash German prose puts right against the number;
- * - `S120S121` is refused whole (see above): two references need a separator between them;
- * - `S120` and `S. 120` are accepted even though `S.` is also how a name's initial is written: the owner asked for
- *   the marker-and-number form, and no digit follows an initial in ordinary prose;
- * - `S0` and `S9999` are accepted (no validation, above); `S0120` is page 120, `raw` keeps the leading zero.
- *
- * One more shape the markers do not have: the two parts of a page and a line are joined by spaces only (no comma),
- * a range repeats no marker (`S120–S125` reads as two references, not one range), and `L21 S120` is a line and then
- * a page — two chips, never one `page-line`, which only exists in the order above.
- *
- * Pure: plain strings in, plain data out. No store, no i18n, no fetch, no component, no import.
- *
- * @see docs/plans/page-refs.md — the markers, the refusals and the slices that render this.
+ * Page and line references in what a member writes: `S120`, `S. 120–125`, `P 120`, `S120 L21` (markers, refusals
+ * and renderer slices: docs/plans/page-refs.md). Parser only: returns offsets and numbers, never words; wording is
+ * i18n's and nothing here is translated. A note's body stays the source of truth, parsed while drawing; knows
+ * nothing of the Book and validates no page count. Pure: plain strings in, plain data out (no store, i18n, fetch or
+ * component).
+ * @see docs/plans/page-refs.md
  */
 
 /** How a reference is written: one page, one line, one range of either, or a page with a line. */

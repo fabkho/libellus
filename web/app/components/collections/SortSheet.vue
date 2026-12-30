@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// Sort inside a Collection (backlog #9): her own order, or the same Books by title, author, year or when
-// they were put on it, as rows. A tap chooses one (the way it goes by nature: newest first, A to Z) and
-// the sheet closes; a tap on the one that is chosen turns it round, as the Library's sort sheet does. The
-// chosen row says which way it goes. Her own order has no direction. A view only: nothing is saved to the
-// Collection.
+// Sort inside a Collection (backlog #9): her own order, or the same Books by title, author, year or when added,
+// as rows. A tap chooses (natural direction: newest first, A to Z) and closes; tapping the chosen one reverses it.
+// The chosen row says which way it goes; her own order has no direction. A view only: nothing is saved.
 import { collectionDir, COLLECTION_SORTS, type CollectionSort, type CollectionSortKey } from '~/data/collectionSort'
 
 const props = defineProps<{ sort: CollectionSort }>()

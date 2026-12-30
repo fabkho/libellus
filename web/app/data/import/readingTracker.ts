@@ -4,19 +4,7 @@
  * private overrides file that corrects it. Pure and framework-free: reading the
  * files is the script's job (web/scripts/import-fable.ts).
  *
- * Provenance — ported, not reinvented:
- * - the JSON shape is `LibraryBookJson` from ~/code/reading-tracker-cli
- *   (src/services/LibraryExportService.ts), whose books come from Fable
- *   (src/clients/FableClient.ts); one book per Fable record, one session each;
- * - parsing, ISBN sorting and quarter ratings follow Regal's importer
- *   (~/code/regal shared/library/importReadingTracker.ts);
- * - the overrides file and how it applies (skips, merges that fill gaps, the
- *   owner's explicit fields) is Regal's `applyCorrections`
- *   (~/code/regal scripts/assets/corrections.ts), and title/author
- *   normalisation is Regal's (scripts/assets/goodreads.ts). The overrides file
- *   is the same one Regal reads: ~/.reading-tracker/regal-overrides.json.
- *   Regal's Goodreads second opinion (read dates from Goodreads exports) is not
- *   part of this port; the script says so when the file lists exports.
+ * Provenance — ported, not reinvented: the JSON shape is `LibraryBookJson` from ~/code/reading-tracker-cli (src/services/LibraryExportService.ts, books from FableClient.ts; one book per Fable record, one session each); parsing, ISBN sorting and quarter ratings follow Regal's importer (~/code/regal shared/library/importReadingTracker.ts); the overrides file and how it applies (skips, merges that fill gaps, the owner's explicit fields) is Regal's `applyCorrections` and title/author normalisation Regal's `goodreads.ts`, reading the same ~/.reading-tracker/regal-overrides.json. Regal's Goodreads second opinion (read dates from Goodreads exports) is not part of this port; the script says so when the file lists exports.
  */
 
 // ---------------------------------------------------------------------- input

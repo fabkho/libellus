@@ -1,17 +1,11 @@
 /**
- * What the reader keeps on this device per book (#131 phase 2), under the
- * `libellus.` prefix so that signing out clears it (data/localData.ts):
+ * What the reader keeps on this device per book (#131 phase 2), under the `libellus.` prefix so
+ * signing out clears it (data/localData.ts):
  *
- * - **highlights**: the device's copy of the list that is also kept server-side
- *   (data/readerHighlights.ts): per entry every highlight with its id, the file
- *   it was made in, its moments, tombstones of the removed ones, and whether the
- *   latest change has been handed to the outbox (`sent`). Before the sync a
- *   highlight was only {cfi, color, text, index}; those records are read as
- *   `legacy` and adopted once (`adoptLegacy`);
- * - **the place**: where the book was left (a CFI, the fraction, the copy's
- *   fingerprint and when), the device's own copy of what is also saved
- *   server-side (data/readerPlaces.ts) — the newer of the two wins, and a CFI is
- *   only trusted on a copy with the same fingerprint (else the fraction).
+ * - **highlights**: device copy of the server-side list (data/readerHighlights.ts): id, file, moments,
+ *   removed tombstones, outbox `sent` flag; old `{cfi,color,text,index}` records read as `legacy` once.
+ * - **the place**: where left (CFI, fraction, copy fingerprint, when), device copy of server-side
+ *   places (data/readerPlaces.ts): newer wins, CFI trusted only with same fingerprint (else fraction).
  *
  * Framework-free; the storage comes in.
  */

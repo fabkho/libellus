@@ -2,27 +2,7 @@
 //
 //   LIBELLUS_SERVE_ROOT=.output/public node perf/serve.mjs [port]      (pnpm perf:serve does this)
 //
-// It runs e2e/serve.mjs (`_headers`, `_redirects`, the SPA fallback, Pages Functions) and puts
-// in front of it what Pages adds and that file leaves out, because transfer size and request
-// timing depend on them:
-//   - HTTP/2 over TLS (a throwaway self-signed certificate in .data/perf/tls; browsers are started
-//     with certificate errors ignored). Pages speaks h2/h3; h1.1's six connections would make the
-//     waterfall look worse than production's.
-//   - Brotli (gzip when the client does not accept it) for text, as Pages does, plus an ETag and
-//     `304` on If-None-Match.
-//   - The API as a hosted Supabase answers: requests for the host `perf.supabase.co` (the host the
-//     build is made with, mapped to this server like the covers) are proxied to the local stack
-//     with brotli, which the local gateway does not do and Cloudflare in front of supabase.co does,
-//     and a preflight answer that may be kept for an hour. Cross-origin, so CORS preflights stay.
-//   - What the app asks of third parties, answered here (and, in Chromium, mapped to this server by
-//     host) so the run needs no Playwright route, which would switch the HTTP cache off: Apple's and
-//     OpenLibrary's search from the recordings in tests/fixtures after 120 ms, the Goodreads edge
-//     function after 450 ms, the analytics beacon empty.
-//   - The cover CDN stand-in: requests for the host `is1-ssl.mzstatic.com` (Chromium maps it to
-//     127.0.0.1, perf/browser.ts) get a synthetic JPEG of the size Apple's `<w>x<h>bb.jpg` URL asks
-//     for and about the bytes a real cover has (11 KB at 120x180, 37 KB at 240x360, 116 KB at 600x900), made with sharp;
-//     the seeded Books' `/perf/<n>/…` URLs and any other artwork URL (the sign-in wall's) alike.
-// Not emulated: Early Hints, HTTP/3, Cloudflare's edge latency.
+// Runs e2e/serve.mjs (`_headers`, `_redirects`, SPA fallback, Pages Functions) and adds what Pages adds and that leaves out: HTTP/2 over TLS (throwaway self-signed certificate in .data/perf/tls, browsers ignore cert errors; Pages speaks h2/h3 and h1.1's six connections would worsen production's waterfall); Brotli (gzip fallback) for text plus ETag and `304` on If-None-Match; the API as hosted Supabase answers (`perf.supabase.co` proxied to the local stack with brotli, hourly preflight, cross-origin so CORS preflights stay); third-party requests answered here and mapped in Chromium so no Playwright route turns the HTTP cache off (Apple/OpenLibrary search recordings after 120 ms, Goodreads edge function after 450 ms, empty analytics beacon); the cover CDN stand-in (`is1-ssl.mzstatic.com` mapped to 127.0.0.1 by perf/browser.ts) returns synthetic sharp JPEGs sized like Apple's `<w>x<h>bb.jpg` and real cover bytes (11 KB 120x180, 37 KB 240x360, 116 KB 600x900), seeded Books' `/perf/<n>/…` and any other artwork URL alike. Not emulated: Early Hints, HTTP/3, Cloudflare edge latency.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
@@ -259,10 +239,7 @@ function pages(req, res, handler) {
   return handler(req, res)
 }
 
-// e2e/serve.mjs makes its server with http.createServer(listener). Give it one port that speaks
-// both: TLS (first byte 0x16) goes to an HTTP/2 server, anything else to a plain HTTP/1.1 one.
-// Chromium uses https://localhost (h2, as Pages); WebKit http://localhost, because it blocks the
-// local stack's http://127.0.0.1 API from an https page as mixed content.
+// e2e/serve.mjs makes its server with http.createServer(listener). Give it one port that speaks both: TLS (first byte 0x16) goes to an HTTP/2 server, anything else to a plain HTTP/1.1 one. Chromium uses https://localhost (h2, as Pages); WebKit http://localhost, because it blocks the local stack's http://127.0.0.1 API from an https page as mixed content.
 const createPlain = http.createServer
 http.createServer = (listener) => {
   const handle = (req, res) => void pages(req, res, listener)

@@ -28,14 +28,8 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 }
 
 /**
- * Manga V1 privacy/network audit, Chromium on the static build + real local stack.
- * Two browser contexts (two members) with every request captured: during comic
- * import, open, read, failed replacement and unlink, no comic bytes, filename,
- * path/job hint, local cover, page text, copy hash, exact place or local metadata
- * may leave the device. Only the app's normal same-origin assets and the existing
- * Library/auth REST calls are allowed; the other member's context hears nothing
- * of them and `reader_places` stays prose-only. Evidence recorded in the test
- * annotations is redacted (counts and endpoint classes only, no tokens or bodies).
+ * Manga V1 privacy/network audit, Chromium on the static build + real local stack: two browser contexts (two members) with every request captured — during comic import, open, read, failed replacement and unlink, no comic bytes, filename, path/job hint, local cover, page text, copy hash, exact place or local metadata may leave the device.
+ * Only the app's normal same-origin assets and the existing Library/auth REST calls are allowed; the other member's context hears nothing of them and `reader_places` stays prose-only. Evidence recorded in the test annotations is redacted (counts and endpoint classes only, no tokens or bodies).
  */
 test.use({
   browserName: 'chromium',

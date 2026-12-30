@@ -1,22 +1,7 @@
 <script setup lang="ts">
-// The built-in reader (#131 phase 2), opened by Read now on a Book's page for
-// the EPUB linked to it on this device (phase 1). Full screen over the app (a
-// modal layer: the app behind is inert, Back closes it); the book in its own
-// room — sepia by default, light or dark — on this layer and, once it covers
-// the screen, on the document and the status bar, so its sheets wear it too.
-//
-// Two styles, a setting of the device (Aa, or the Profile's Classic reader):
-// the printed page (default: a folio at the foot, a small glass capsule on a
-// tap in the middle, a page slider grown out of the capsule, a calm fade to
-// turn) and the classic one (a bar at the top and one at the bottom, the page
-// sliding under the finger). Either reads in pages or scrolls a chapter at a
-// time (the scroll's own bars). The rest is shared: the cover flies from the
-// book page into the book's cover page and back; the Aa sheet; Contents with a
-// slider; search in the app's palette; selected words → Translate, Define,
-// Copy, Search, four highlight colours; the end of the book with Finish; Start
-// reading for a Want to read Book (the app's own sheets); progress written by
-// itself, forward only; the place kept on the device and server-side; the
-// screen kept on; Reduce Motion (docs/MOTION.md, Reader).
+// Built-in reader (#131 phase 2) for the EPUB linked on this device, full-screen as a modal layer; the app
+// behind is inert and Back closes it. Its room (sepia default, light/dark) colours layer, document and status bar.
+// Two styles (printed/classic), pages or chapter scroll; cover flight, Aa, contents, search, highlights, Finish, forward-only progress, place on device/server, screen kept on; docs/MOTION.md.
 import type { EbookRecord } from '~/data/ebooks/ebooks'
 import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction } from '~/data/progress'
@@ -116,11 +101,9 @@ watch(mode, async (now, before) => {
   if (before === 'c' || now === 'c') paintMargins()
 })
 
-// The reader is a modal layer: the app behind it is inert, Back closes it
-// (after its own chrome, end page, slider and menu, which open later and are
-// on top), and focus comes back to Read now.
-// Mounted closed and opened after mount (`useOpenOnMount` pattern, like a sheet) so the base actually
-// registers the layer: its rules run from an open watcher, not for a layer born open.
+// The reader is a modal layer: app behind inert, Back closes it (after its chrome, end page, slider and
+// menu, which open later on top), focus returns to Read now. Mounted closed then opened (useOpenOnMount)
+// so the base registers the layer; its rules run from an open watcher, not a layer born open.
 const open = ref(false)
 const { level, isTop } = useModalLayer(open, { elements: () => [root.value, flyLayer.value], initialFocus: () => root.value, close: () => void close() })
 useBackDismiss(endShown, () => (endShown.value = false))

@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// The Book page's metadata block, under About (docs/plans/book-hero-metadata.md; the settled mock
-// docs/prototypes/book-detail/m5.html, panels A/B/F/C): when the work was first published, which edition this
-// is, its format and its page count, in a two-column grid of name over value — no box, no fill, no hairline,
-// the grouping done by the grid alone — and the Book's links on a full-width row last, without a label and
-// with dots between that wrap.
-//
-// It took the hero's facts row and the quiet "This edition:" line that used to stand outside About, and it
-// shows when it has anything to say: a Book still without a description has an edition to name, and that is
-// where the block stands alone (the mock's panel C). Nothing in it repeats the hero: the year here is the
-// work's first publication, which the hero no longer says at all.
-//
-// Cell 2 is `editionLine`'s parts and nothing more — the label above already says "This edition", so the
-// sentence's prefix is not said twice — and the parts are joined the way that sentence joined them. Where
-// `editionLine` answers nothing (this copy's year is the one cell 1 gives: utils/publishedYear.ts, unchanged)
-// the cell falls back to the publisher alone.
+// Metadata under About (docs/plans/book-hero-metadata.md; mock panels A/B/F/C): first publication, this
+// edition (`editionLine` parts plus publisher fallback), format and page count in a bare 2-column grid;
+// unlabelled full-width Book links last. Nothing repeats the hero's facts; shows when it has anything.
 import { formatOf, type Book, type BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useLinkTemplatesStore } from '~/stores/linkTemplates'

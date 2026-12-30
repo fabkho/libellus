@@ -1,32 +1,7 @@
 <script setup lang="ts">
-// A thread of a buddy read (docs/plans/buddy-read-shared.md part B, 4 and parts 5.4, 7; docs/parity.md, "Buddy read: a thread"): the room's
-// ("Before we start", `/together/<id>/room`), a Section's or "The whole book"'s (`/together/<id>/<section id>`). The base's chat screen
-// (`UiChatThread`, `UiBubble`, `UiComposer`, one reaction bar a bubble) filled with the store's messages (stores/buddyRead.ts): optimistic
-// sends that wait in the queue, live arrivals, day separators, earlier pages on scrolling up, a quote and a swipe to answer, and in the
-// reaction bar Copy, Delete (her own, or any as the host) and Report (somebody else's: one reason, an optional note, to the owner).
-//
-// **The veil** (part 5.4): a Section her marker has not reached, and she has not opened anyway, is not read at all: this page shows the
-// quiet "hidden" screen with "Show anyway", and only her yes (a peek, kept on this device; her Section does not move) loads it. An open
-// Section she reads ahead of her marker carries a banner that says so. There are no spoiler marks on single comments (a Section is opened to be read);
-// a deleted one reads "Message removed". Archived: read-only, said in the composer's place.
-//
-// **The gestures** (the base's `UiBubble`, as Trappist's chat has them): a double tap (a double click) on another member's message puts the
-// first reaction of the bar, ❤️, on it and takes it back the second time; a long press (a right click, or the bubble's own React button, which is
-// the single-tap way) opens the bar with the reactions, Reply, Report and Delete; a swipe to the right, or Reply in the bar, answers it, and the
-// quote over the answer jumps to the original on a tap. All of it works on a voice bubble too (e2e/buddy-voice.spec.ts, e2e/buddy-gestures.spec.ts).
-//
-// **Voice messages** (docs/parity.md, "Buddy read, a thread"): the composer's microphone (`voiceMaxMs`; the base's recorder: a tap starts, send or
-// ✕ ends it) hands a finished recording to the store (`sendVoice`: a bubble at once, the sound stored in the private bucket, then posted through
-// the same line as a text); a voice row is the base's `UiVoiceBubble` (play, waveform, time). **Nothing is signed or fetched when the thread
-// loads**: the play button's press is taken here first (`voicePress`, in the capture phase) and asks the store for a URL of five minutes the first
-// time she plays that message; the base's own press runs for her own recording (played from the device's copy), a failed send and the double tap
-// on the card. One voice at a time (the base's player), and leaving the thread silences it.
-//
-// Accessibility: the base's thread is a labelled list with a polite status for a message that arrives (not for the first load, not for
-// her own), which stands in for `role="log"` (a log with a status says everything twice); every long press has the bubble's own React
-// button and every double tap its bar, so a reaction never needs more than a tap; the recorder's buttons, the play button and the bar are
-// real buttons of 44 px with labels and announced states; Reduce Motion cuts the base's motion; the page reflows at 200 % text (the base's
-// chat screen is fixed to the viewport).
+// A buddy read thread (docs/plans/buddy-read-shared.md part B, 4, 5.4, 7; docs/parity.md): room ("Before we start", `/together/<id>/room`), Section or whole book (`/together/<id>/<section id>`). Base chat screen (UiChatThread/Bubble/Composer, one reaction bar per bubble) filled from stores/buddyRead.ts: optimistic queued sends, live arrivals, day separators, earlier pages on scroll-up, quote/swipe reply, reaction bar Copy, Delete (own or host) and Report (others: reason + optional note to owner).
+// The veil (part 5.4): a Section her marker has not reached and she has not opened anyway is not read at all: quiet "hidden" screen with "Show anyway", only her yes (peek kept on device; her Section unchanged) loads it. Reading ahead carries a banner; no spoiler marks on single comments; deleted reads "Message removed"; archived is read-only, said in composer place.
+// Gestures (base UiBubble, as Trappist chat): double tap/click on another member's message toggles first reaction ❤️; long press/right click/bubble React button opens bar with reactions, Reply, Report, Delete; swipe right or Reply answers, quote jumps to original on tap; works on voice bubbles too (e2e/buddy-voice.spec.ts, e2e/buddy-gestures.spec.ts). Voice (docs/parity.md): composer microphone (`voiceMaxMs`; tap starts, send/✕ ends) hands recording to store (`sendVoice`: bubble at once, sound in private bucket, then posted as text); voice row is UiVoiceBubble; nothing signed/fetched at load — capture-phase `voicePress` asks a 5-min URL first play (kept 4); base press for own recording, failed send, double tap; one voice at a time, leaving silences it. Accessibility: labelled list + polite status for arrivals (not first load/own) instead of role="log"; long press has React button, double tap its bar; 44px labelled buttons; Reduce Motion cuts motion; reflows at 200% text.
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { BUDDY_EMOJI, type BuddyErrorCode } from '~/data/buddyReads'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'

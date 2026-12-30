@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// Search over the PDF comic's text layers, in the e-reader's bottom palette
-// language: a veiled page, the rounded palette at the thumb, a query row with
-// clear and cancel, a lamp sweep while looking, and matches split around the
-// current page (at/after it first, earlier ones under "From the beginning").
-// The pure search work lives in ./search.ts; this shell only wires the UI.
+// Search over the PDF comic's text layers in the e-reader's bottom palette: query row with clear/cancel, lamp sweep while looking, matches split around current page (at/after first, earlier under "From the beginning").
+// Pure search work lives in ./search.ts; this shell only wires the UI.
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import type { DocumentOutlineItem, PageDocument } from '@libellus/reader-engine/types'
 import { normalizeComicSearchQuery, orderComicHits, searchComicDocument, type ComicSearchHit } from './search'

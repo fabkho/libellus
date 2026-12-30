@@ -2,12 +2,10 @@ import { strToU8, zipSync, type Zippable } from 'fflate'
 import { METAMORPHOSIS_PARTS } from './metamorphosis'
 
 /**
- * Small EPUB files for the tests (issue #131), built in memory with the
- * package documents of public-domain books as Project Gutenberg (EPUB 2) and
- * Standard Ebooks (EPUB 3) write them: the real metadata of the real editions,
- * one short chapter instead of the book (or, for the reader, a few chapters
- * of the real text: `chapters`). A file "with an ISBN" carries an
- * invented one (a valid check digit, never a real edition). Nothing is fetched.
+ * Small EPUB files for the tests (issue #131), built in memory from package documents of public-domain
+ * books as Project Gutenberg (EPUB 2) and Standard Ebooks (EPUB 3) write them: real metadata, one short
+ * chapter instead of the book (or a few chapters of real text: `chapters`). A file "with an ISBN" carries
+ * an invented one (valid check digit, never a real edition). Nothing is fetched.
  */
 
 /** A 1 × 1 JPEG, the cover's stand-in. */

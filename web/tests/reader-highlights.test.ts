@@ -25,12 +25,7 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * The reader's highlights kept server-side (issue #131): the rules that merge
- * the device's list with the server's (last write wins per id, tombstones,
- * another copy of the book), the write that waits in the outbox offline, and
- * the whole trip through the repository and `sync_write` against the local
- * stack as real signed-in members: a highlight made on one phone is read back
- * by another, a removal wins over an older edit, nobody sees another member's.
+ * The reader's highlights kept server-side (issue #131): the rules that merge the device's list with the server's (last write wins per id, tombstones, another copy of the book), the write that waits in the outbox offline, and the whole trip through the repository and `sync_write` against the local stack as real signed-in members: a highlight made on one phone is read back by another, a removal wins over an older edit, nobody sees another member's.
  */
 
 const HASH_A = 'aa11bb22cc33dd44ee55ff6677889900aa11bb22cc33dd44ee55ff6677889900'

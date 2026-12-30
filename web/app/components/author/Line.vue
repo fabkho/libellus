@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The Book page's author line (#167): the names the edition credits, as
-// before ("Terry Pratchett & Neil Gaiman", "Ann Leckie et al."), each one that
-// can be linked a link to her page. Always, whether or not the Book is in the
-// Catalogue: the Catalogue's linked authors come first (asked when the page
-// opens, kept on the device); a Book it has none for (a search result, a work
-// opened from an author's page, one nobody has enriched) asks by what the page
-// knows instead: the Open Library author ids the search gave, the Book's work,
-// the credited names (stores/authors.ts `loadForCredits`). Only a name no
-// source can place stays plain text. Translators and introducers are never
-// linked by the Catalogue's rows; a name asked for by itself links to an author
-// of that name.
+// Book page author line (#167): edition-credited names, each linkable when any source can place it —
+// Catalogue linked authors first (asked on open, kept on device), else search Open Library ids, the
+// work or credited names (loadForCredits); translators/introducers never linked by Catalogue rows.
 import { useAuthorsStore } from '~/stores/authors'
 
 const props = defineProps<{

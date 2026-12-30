@@ -1,10 +1,9 @@
 /**
- * The Friends tab (Profile → Account → Friends tab): the feed as a tab of its own, after Library. On
- * for every member until she turns it off, a setting of this device kept under `libellus.`, so
- * signing out (or another member signing in) puts it back to on with the rest of what the device
- * remembered about the member (data/localData.ts). With it off, `/friends` is the pushed screen it
- * was before the tab: reached from Home's Your friends, the Profile's Friends row and a member's page.
- * Framework-free, so Vitest pins it in plain Node (tests/friends-tab.test.ts).
+ * The Friends tab (Profile → Account → Friends tab): the feed as its own tab after Library, on for every
+ * member until she turns it off, kept under `libellus.` on this device, so signing out or another member
+ * signing in resets it (data/localData.ts). Off, `/friends` is the pushed screen reached from Home's Your
+ * friends, Profile's Friends row and a member's page. Framework-free; Vitest pins it in plain Node
+ * (tests/friends-tab.test.ts).
  */
 import { LOCAL_DATA_PREFIX } from '~/data/localData'
 

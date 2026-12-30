@@ -30,21 +30,13 @@ import { toggledReaction } from '~/utils/roomThread'
 import { levelRank, rememberedLevel, rememberLevel } from '~/utils/noteVisibility'
 
 /**
- * Notes on a Book, her side (data/notes.ts, docs/plans/book-notes.md): the Notes page of a Book she opened, the thread of every chapter, what she wrote that is
- * still on its way, her chapter and the chapters she opened anyway. The one store for the Notes screens; it is only imported by those (tests/notes-entry.test.ts keeps
- * it out of the entry), and it **never loads the Realtime client**: notes are read when a screen opens, when the app comes back to the front and on a Refresh.
+ * Notes on a Book, her side (data/notes.ts, docs/plans/book-notes.md): the Notes page of a Book she opened, the thread of every chapter, what she wrote on its way, her chapter and the chapters she opened anyway. One store for Notes screens, imported only by them (tests/notes-entry.test.ts keeps it out of entry), and it **never loads Realtime**: reads happen when a screen opens, on return to foreground and on Refresh.
  *
- * - **The Notes page** is one call (`book_notes`): the chapters with counts, faces and her own chapter. A thread is read when a screen opens it (the newest 50, older
- *   ones on `loadOlder`).
- * - **The veil is the app's**: the server says which chapters are open to her (`open`), the device remembers the ones she opened anyway (`peek`); a chapter that is
- *   neither is **never asked for**: `openThread` refuses it before any call, so nothing of what was said in it reaches the device.
- * - **Sending is optimistic and queued** (the layer's `createSaveQueue`, as a buddy read's): a note shows at once as a bubble the queue sends in order, kept in
- *   `localStorage` across a reload; the stored row replaces the bubble by its client id; a refusal is handed back on the bubble for the screen to word.
- * - **A voice note** (only ever Only me) is a send too, in two steps, exactly as a buddy read's voice message: the recording is stored in the private bucket
- *   `note-voice` first (`sendVoice`: a bubble at once, playable from the device's own copy; no connection or a refusal makes it a failed bubble she can send
- *   again or delete: a recording is held in memory, not in the line, so a reload loses one that was not stored), then its post (`post_note_voice`, private, no
- *   level to give) joins the same queue as a text (retried with a pause, kept across a reload, a refusal handed back on the bubble). Nothing is signed or
- *   fetched for a recording until she presses play (`voiceUrl`: a URL of five minutes, kept for four).
+ * - **The Notes page** is one call (`book_notes`): chapters with counts, faces and her own chapter; a thread is read when a screen opens it (newest 50, older on `loadOlder`).
+ * - **The veil is the app's**: server says open chapters (`open`), device remembers ones she opened anyway (`peek`); neither is **never asked for** — `openThread` refuses before any call, so nothing said there reaches the device.
+ *
+ * - **Sending is optimistic and queued** (layer's `createSaveQueue`, as buddy reads): note shows at once as a bubble the queue sends in order, kept in `localStorage` across reload; stored row replaces bubble by client id; refusal is handed back on the bubble for the screen to word.
+ * - **A voice note** (only ever Only me) sends in two steps like a buddy voice message: recording stored in private bucket `note-voice` first (`sendVoice`: bubble at once playable from device copy; no connection or refusal makes a failed bubble she can send again or delete — recording is in memory, so a reload loses an unstored one), then its post (`post_note_voice`, private, no level) joins the same queue as text (retried with pause, kept across reload, refusal handed back). Nothing signed or fetched until play (`voiceUrl`: 5-minute URL kept 4).
  */
 
 type Thread = { messages: NoteBubble[]; loaded: boolean; more: boolean; loading: boolean; marked: string | null }

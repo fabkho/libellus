@@ -1,13 +1,8 @@
 // German translation of BetterReads with the-i18n-kit (docs/i18n/README.md).
 //
-//   pnpm i18n:translate              translate every key de.json lacks (new keys only; existing ones stay)
-//   pnpm i18n:translate -- --keys a.b,c.d          only these keys
-//   pnpm i18n:translate -- --dry-run               list what would be translated, call nothing
-//   pnpm i18n:translate -- --overwrite-stale       also redo keys whose English changed since
-//   pnpm i18n:verify                 parity of de.json against en.json (also the Vitest parity test)
-//   pnpm i18n:status                 coverage, as the kit counts it
-//
-// The model reads GEMINI_API_KEY from the environment. Nothing here prints, stores or passes it on the command line.
+//   pnpm i18n:translate              translate keys de.json lacks (new only; --keys a.b,c.d, --dry-run,
+//                                    --overwrite-stale redoes changed English); pnpm i18n:verify (parity);
+//                                    pnpm i18n:status (coverage). Model reads GEMINI_API_KEY from env; never printed.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

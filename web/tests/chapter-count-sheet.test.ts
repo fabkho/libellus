@@ -14,13 +14,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The chapter count sheet (components/notes/ChapterCountSheet.vue): the menu row's sheet, on the real stack — the store and the
- * repository call the function the page's `chapterEdit` names (`set_book_chapter_count` for `'free'`, `owner_set_chapter_count` for
- * `'override'`, supabase/migrations/20261211010000_set_book_chapter_count.sql). What this keeps: the field is prefilled with the count
- * there is and a save that goes through closes the sheet and redraws the page with the list it now has; a note written into a chapter
- * while the sheet is open comes back as `chapter_has_notes`, the sheet stays open and says its sentence; the owner's branch changes the
- * count on a Book that holds notes. The rules behind all three are pgTAP's (supabase/tests/book_notes_rules_test.sql); the store's
- * refusals are tests/notes-chapter-count-db.test.ts's, which this does not repeat.
+ * The chapter count sheet (components/notes/ChapterCountSheet.vue) on the real stack: the store and
+ * repository call the function the page's `chapterEdit` names (`set_book_chapter_count` for `'free'`,
+ * `owner_set_chapter_count` for `'override'`, migration 20261211010000). Covers prefilled count, save
+ * closing and redrawing, `chapter_has_notes` on a note written meanwhile, and the owner branch on a Book
+ * with notes. Rules are pgTAP's; store refusals are tests/notes-chapter-count-db.test.ts's.
  */
 
 const online = ref(true)

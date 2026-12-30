@@ -20,14 +20,8 @@ import { openLibraryAnswer } from './support/openLibrary'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId, uniqueEditionKey } from './support/stack'
 
 /**
- * "My edition isn't listed" (Change edition). The owner's case: his *I Am
- * Legend* is ISBN 978-1-399-60773-5 (Gollancz, 2022), which OpenLibrary knows
- * and Change edition never offered — it is the 53rd of the 55 editions
- * OpenLibrary files under the work, and only the first 50 were asked for.
- * Recorded answers (tests/fixtures/openlibrary: the ISBN's search answer and
- * edition record, the work's 55 editions; Apple knows nothing of it). Then the
- * ISBN rules, the lookup in every source, her own edition's form, and the
- * repository's format and own-edition calls against the local stack.
+ * "My edition isn't listed" (Change edition). The owner's case: his *I Am Legend* is ISBN 978-1-399-60773-5 (Gollancz, 2022), which OpenLibrary knows and Change edition never offered — the 53rd of the 55 editions OpenLibrary files under the work, and only the first 50 were asked for.
+ * Recorded answers (tests/fixtures/openlibrary: the ISBN's search answer and edition record, the work's 55 editions; Apple knows nothing of it). Then the ISBN rules, the lookup in every source, her own edition's form, and the repository's format and own-edition calls against the local stack.
  */
 
 const LEGEND_ISBN = '9781399607735'

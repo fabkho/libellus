@@ -1,20 +1,6 @@
 <script setup lang="ts">
-// The feed (social v1, §C 14–20; the mocks' screens 2–4): what the people she follows did, newest
-// first, under day eyebrows (Today, Yesterday, Monday, 3 Oct), thirty at a time and more as she
-// scrolls near the end. Each entry is a FeedRow, three or more of one kind by one member and day a
-// FeedBatch that opens its sheet. The People button at the top right opens People.
-//
-// One page, two ways to be reached (middleware/friends-tab.global.ts sets `pushed` for each visit):
-// the Friends tab, on by default (Profile → Account → Friends tab): a tab page with the tab layout's
-// header (the title, the avatar, People beside it as `headerAction`), kept alive with its own place
-// like Home and Library. With the tab off, the pushed screen it was: its own top bar (Back, People)
-// and large title, reached from Home's "Your friends" (Show more), the Profile's Friends row and a
-// member's page, in the tab layout so what was under it stays alive.
-//
-// The device's copy shows at once and the load refreshes it; offline there is only the copy, under
-// a line that says when it is from. Pull to refresh is the browser's own. Empty: following nobody
-// (the follow link, Profile for now), or following people with nothing yet (quiet). A load that
-// fails with nothing to show says so, with Try again.
+// The feed (social v1, §C 14–20): what followed people did, newest first under day eyebrows (Today, Yesterday, Monday, 3 Oct), thirty at a time and more near the end; entries are FeedRow, three or more of one kind by one member and day a FeedBatch opening its sheet. People button opens People. Two entry ways (middleware/friends-tab.global.ts sets `pushed`): Friends tab (default on, Profile → Account → Friends tab) as a kept-alive tab page with header, avatar and People `headerAction`; with the tab off, a pushed screen with own top bar (Back, People) and large title reachable from Home "Your friends" Show more, Profile's Friends row and member pages, still in tab layout.
+// Device copy shows at once while loading refreshes it; offline only the copy with its age line; pull to refresh is the browser's. Empty shows follow link (Profile for now) or quiet; failed load with nothing shows why and Try again.
 import type { FeedRow } from '~/data/feed'
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
 import { useFeedStore } from '~/stores/feed'

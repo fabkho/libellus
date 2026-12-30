@@ -28,12 +28,8 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The search repository on recorded responses: Apple Books
- * (tests/fixtures/apple, recorded 2 Oct 2026) and OpenLibrary
- * (tests/fixtures/openlibrary, recorded 3 Oct 2026). The live APIs are never
- * called: every request goes to `recorded`, which answers with the recording
- * and remembers what was asked. The Catalogue is a stand-in here; the real one
- * is driven against the local stack in catalogue.test.ts.
+ * The search repository on recorded responses: Apple Books (tests/fixtures/apple, recorded 2 Oct 2026) and OpenLibrary (tests/fixtures/openlibrary, recorded 3 Oct 2026). The live APIs are never called: every request goes to `recorded`, which answers with the recording and remembers what was asked.
+ * The Catalogue is a stand-in here; the real one is driven against the local stack in catalogue.test.ts.
  */
 
 type Recorded = FetchLike & { asked: URL[] }

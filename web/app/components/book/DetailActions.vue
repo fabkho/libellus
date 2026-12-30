@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// The Book detail body's reading card (components/book/DetailBody.vue): the state
-// line (status, since, rating or DNF), the compact reading progress meter
-// (components/book/Progress.vue over one shared useReadingDays view, the sheet
-// keeping its figures and chart in the lower log), the one action the Book asks
-// for — Add to Library, Start reading, Update progress, Read now with the action
-// beneath it, Read again or Start again — and its ebook line. **The action area
-// holds the reading actions and nothing else** (V4, docs/plans/book-actions.md):
-// Notes and Read together are the pair under About (components/book/DetailBody.vue).
-// The loading skeleton keeps the shape of a Book not in her Library.
-//
-// Domain stores stay with their domain: the Library for Add, Reading for Start,
-// Update and Read again, Ebooks through the ebook prop and components/book/Ebook.vue.
-// The reader itself lives in DetailBody's host (it needs the reader store and
-// comic lifecycle): Read and the ebook line ask for it through the `read` event,
-// and the chunk recovery state comes from the body through props/events.
+// The Book detail body's reading card (components/book/DetailBody.vue): the state line (status, since, rating or DNF), the compact reading progress meter (components/book/Progress.vue over one shared useReadingDays view, the sheet keeping its figures and chart in the lower log), the one action the Book asks for — Add to Library, Start reading, Update progress,
+// Read now with the action beneath it, Read again or Start again — and its ebook line. **The action area holds the reading actions and nothing else** (V4, docs/plans/book-actions.md): Notes and Read together are the pair under About (components/book/DetailBody.vue). The loading skeleton keeps the shape of a Book not in her Library.  Domain stores stay with th
+// eir domain: the Library for Add, Reading for Start, Update and Read again, Ebooks through the ebook prop and components/book/Ebook.vue. The reader itself lives in DetailBody's host (it needs the reader store and comic lifecycle): Read and the ebook line ask for it through the `read` event, and the chunk recovery state comes from the body through props/events.
 import type { Book, BookSnapshot } from '~/data/books'
 import { isNotFinished, type LibraryEntry } from '~/data/library'
 import type { LocalFile } from '~/stores/ebooks'

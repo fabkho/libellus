@@ -1,11 +1,6 @@
 <script setup lang="ts">
-// The years in review (issue #78, B's cards): one card per year with a
-// finished read, newest first, lit by that year's favourite cover — the year
-// large, how many books, the favourite's cover and title. Each opens its year
-// in review. Scrolls sideways without a scroll bar. While the reading record
-// loads (`years` null), three cards stand with placeholders where the year,
-// its count, the cover and the title will be, in the loading wave
-// (docs/MOTION.md, Loading).
+// Years in review (#78, B's cards): one card per year with a finished read, newest first, lit by favourite cover (year large, book count, cover title); opens that year in review; scrolls sideways without scroll bar.
+// While record loads (`years` null), three cards stand with placeholders for year/count/cover/title in loading wave (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

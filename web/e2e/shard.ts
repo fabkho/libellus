@@ -1,18 +1,8 @@
-// Splits the flows into shards of about the same length (docs/TESTING.md, "How many shards").
-//
-// Playwright's own `--shard` cuts the run by test count in file order, so a shard that drew the
-// long files (a11y, shelf) ran twice as long as one that did not. Here every test weighs what it
-// took in CI (e2e/durations.json), and the heaviest go first to the shard with the least so far.
-// A file in serial mode (`describe.configure({ mode: 'serial' })`) stays whole, as Playwright
-// would keep it. A test not in the file yet weighs the median.
-//
-//   tsx e2e/shard.ts list 2/4 [playwright filters, e.g. --grep-invert @full] > shard.txt
-//   playwright test --test-list shard.txt
-//
+// Splits the flows into shards of about the same length (docs/TESTING.md, "How many shards"). Playwright's own --shard cuts by test count in file order, so a shard that drew long files (a11y, shelf) ran twice as long as one that did not.
+// Here every test weighs what it took in CI (e2e/durations.json), and the heaviest go first to the shard with the least so far. A serial file (describe.configure({ mode: 'serial' })) stays whole, as Playwright keeps it; a test not in the file yet weighs the median.
+// The list is computed from the same filters the run gets, so a PR's core suite and the full suite are each balanced on their own.
+//   tsx e2e/shard.ts list 2/4 [playwright filters, e.g. --grep-invert @full] > shard.txt; playwright test --test-list shard.txt
 //   tsx e2e/shard.ts record <run id>…   # e2e/durations.json from CI runs' job logs (needs gh)
-//
-// The list is computed from the same filters the run gets, so a PR's core suite and the full
-// suite are each balanced on their own.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 

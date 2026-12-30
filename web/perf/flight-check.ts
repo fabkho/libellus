@@ -1,12 +1,9 @@
 /**
- * Does the cover flight still measure the right row? Library → Finished → scroll down → tap a row
- * far from the top → Book → Back, on whichever build the server on PERF_APP_PORT serves. Records
- * the flying cover's box on every frame and compares it with the row's own cover: the push must
- * start on it, the pop must land on it, and Back must restore the scroll place. Used for the
- * `content-visibility` rows (docs/perf/client-1-startup.md §10): run it against a build with and
- * without them.
- *
- *   pnpm tsx perf/flight-check.ts [--rows 6]     (needs the stack, the seed and the server, like pnpm perf)
+ * Does the cover flight still measure the right row? Library → Finished → scroll down → tap a far row
+ * → Book → Back, on whichever build PERF_APP_PORT serves. Records flying cover's box every frame and
+ * compares with row's cover: push starts on it, pop lands on it, Back restores scroll. Used for
+ * `content-visibility` rows (docs/perf/client-1-startup.md §10): run against builds with and without.
+ *   pnpm tsx perf/flight-check.ts [--rows 6]     (needs stack, seed and server, like pnpm perf)
  */
 import { parseArgs } from 'node:util'
 import { launch, memberSession, newContext, PROFILES, throttle } from './browser'

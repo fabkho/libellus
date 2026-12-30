@@ -1,18 +1,6 @@
 <script setup lang="ts">
-// A small column chart (issue #78): books per month of a year, or per year.
-// One column per value, its count over it, its label under it; the `lit`
-// column (this month, this year) in the lamp colour, the others ink, quiet.
-// A column with books is a button (a month opens its books, a year its
-// review); an empty one is a dot on the line. The chart is always the same
-// height, whatever the counts: switching years only moves the bars, never
-// what is under the chart.
-//
-// While the reading record loads (`columns` null) the chart stands at its
-// height with `placeholders` quiet bars in the loading wave, each rising and
-// falling a little after the one before it, and the labels' line kept empty
-// (only the bars stand in); when the counts come, every bar grows from where
-// the wave left it to its own height (docs/MOTION.md, Loading), and the
-// counts and labels arrive over them.
+// A small column chart (issue #78): books per month of a year, or per year — one column per value with its count over it and label under it, the `lit` column (this month, this year) in the lamp colour, the others quiet ink; a column with books is a button (a month opens its books, a year its review), an empty one a dot on the line.
+// Always the same height whatever the counts, so switching years only moves the bars, never what is under the chart. While the reading record loads (`columns` null) it stands at that height with `placeholders` quiet bars in the loading wave, the labels' line kept empty; when counts come every bar grows from where the wave left it to its own height, counts and labels arriving over them (docs/MOTION.md, Loading).
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 const props = withDefaults(

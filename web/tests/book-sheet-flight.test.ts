@@ -39,13 +39,7 @@ import type { BookOpen } from '../app/utils/bookSheet'
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * M2 measured flight: deterministic motion-on tests for the Book sheet's
- * shelf flight controller (open 600 ms handoff, reverse 170 ms scrolled body
- * then 480 ms return, Back mid-open from the current rendered pose, cancel /
- * invalidation / image error / edition / viewport / reduced motion downgrades,
- * repeat opens, cleanup in finally, 2D fallback and handle release order), plus
- * source contracts for DetailSheet, DetailBody and the composable. No pixel or
- * screenshot claim.
+ * M2 measured flight: deterministic motion-on tests for the Book sheet's shelf flight controller (open 600 ms handoff, reverse 170 ms scrolled body then 480 ms return, Back mid-open from the current rendered pose, cancel/invalidation/image error/edition/viewport/reduced-motion downgrades, repeat opens, cleanup in finally, 2D fallback and handle release order), plus source contracts for DetailSheet, DetailBody and the composable. No pixel or screenshot claim.
  */
 
 const web = process.cwd()

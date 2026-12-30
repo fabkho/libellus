@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The book page's Collections (D's book detail): the Collections the Book is
-// on as chips (each opens its Collection), then "Add to collection", which
-// opens the picker. A long name is cut to the chip with an ellipsis (the full
-// name is its `title`). Shown for every Book, also one not in the Library yet:
-// putting it on a Collection adds it to Want to read. Owns its sheet, so the
-// book page only places this row.
+// The book page's Collections: the Book's Collections as chips (each opens its Collection), then "Add to collection",
+// which opens the picker. A long name is cut with an ellipsis (full name is its title). Shown for every Book, also
+// one not in the Library yet (putting it on a Collection adds it to Want to read). Owns its sheet.
 import type { Book, BookSnapshot } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'
 import { useCollectionsStore } from '~/stores/collections'

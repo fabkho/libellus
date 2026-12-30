@@ -3,11 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineI18nKitConfig } from '@the-i18n-kit/cli/config'
 
-// Policy for the-i18n-kit (https://github.com/fabkho/the-i18n-kit): how BetterReads is translated.
-// The words live in i18n/kit/ so a person can read and correct them without reading code:
-//   ai-context.md  the voice and the rules the model gets as its system prompt
-//   glossary.json  terms to keep and the German words to use
-//   examples.json  a few approved pairs the model imitates
+// Policy for the-i18n-kit (https://github.com/fabkho/the-i18n-kit): how BetterReads is translated. The words live in i18n/kit/ so a person can read and correct them without reading code: ai-context.md (voice and rules as system prompt), glossary.json (terms to keep and German words), examples.json (approved pairs).
 // docs/i18n/README.md says how to run it. The API key never comes from a file: GEMINI_API_KEY.
 const kit = join(dirname(fileURLToPath(import.meta.url)), 'i18n', 'kit')
 const read = (file: string) => readFileSync(join(kit, file), 'utf8')

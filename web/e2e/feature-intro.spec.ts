@@ -13,15 +13,8 @@ import { expectAccessible, expectNoSideScroll, handSession, sessionStorageInMemo
 const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
- * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts,
- * composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library)
- * whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second,
- * one at a time and never chaining two in one visit: a reload shows the next unseen intro once. Every close path marks
- * that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily
- * reading goal row in view, and the Customization action opens /profile/customization. What's new is manual only:
- * nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any
- * time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks
- * for.
+ * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts, composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library) whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second, one at a time and never chaining two in one visit; a reload shows the next unseen intro once.
+ * Every close path marks that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily reading goal row in view, and the Customization action opens /profile/customization. What's new is manual only: nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks for.
  */
 
 // The marker earlier builds kept on the device to show What's new once after an update. Kept in the fixture only to

@@ -1,17 +1,5 @@
 <script setup lang="ts">
-// A Collection's Books in her order (D's collection): numbered like a reading
-// list, each row a small cover, the serif title, the author and the Status,
-// and a grip on the right. Dragging the grip lifts the row and the others make
-// room as it passes; letting go puts it there and saves the order (Follow the
-// finger: the row moves 1:1, the rest glide over `quick`). The grip is a
-// button, too: with it focused, the arrow keys move the Book one place up or
-// down (Home / End: to the top or the end), and a live region says where it
-// went. On a phone, holding a row still lifts it as well. Tapping a row opens
-// the Book (the owner-gated detail sheet in the shell, the page otherwise). `sorted` (the page shows a sort of her order, not her order): the rows are not for
-// moving then, so there is no grip (nothing to focus or drag) and holding a row does nothing.
-//
-// The finger's physics are `composables/useDragReorder.ts`; this screen says what the rows are, what a
-// move means and what it is called in her words, and nothing about pointers.
+// A Collection's Books in her order (D's collection): numbered rows with cover, serif title, author, Status and a grip (a button; arrows and Home/End move, a live region announces). Dragging lifts 1:1 and others glide over `quick`, holding lifts too, and tapping opens the Book (physics in composables/useDragReorder.ts). With `sorted` rows are not for moving: no grip, holding does nothing.
 import type { LibraryEntry } from '~/data/library'
 import { offsetsFor, useDragReorder } from '~/composables/useDragReorder'
 import { useBookStore } from '~/stores/book'

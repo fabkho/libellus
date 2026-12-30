@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Inviting to a buddy read, the host's (W3): the link (on or off, Share, Copy, a New link behind a confirm: the old one dies at once) and the
-// people she follows who are not in yet (`TogetherPicker`), invited in one go. Whoever the database skips (blocked with a member of the read)
-// is said, never why. The read is the store's (stores/buddyRead.ts: the room screen loaded it); a member who is not the host sees nothing to do
-// (the room does not open the sheet for her; the database refuses anyway: `not_host`).
-//
-// Props: `readId`. v-model:open. Test ids: `buddyInvite` (+ `.cancel`, `.action`), `buddyInvite.linkOn`, `.link.*`, `.renew`, `.picker`, `.send`, `.error`,
-// `.skipped`, and the confirm `buddyRenew`.
+// Host's buddy-read invite (W3): link on/off, Share, Copy, New link behind confirm (old dies at once), and followed non-members (`TogetherPicker`) invited in one go; skipped members (blocked in the read) are named, never why.
+// Read from stores/buddyRead.ts (loaded by the room); non-hosts see nothing to do (not_host database refusal). Props `readId`, v-model:open.
+// Test ids: `buddyInvite` (+ `.cancel`, `.action`), `.linkOn`, `.link.*`, `.renew`, `.picker`, `.send`, `.error`, `.skipped`; confirm `buddyRenew`.
 import { useBuddyReadStore } from '~/stores/buddyRead'
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import { buddyErrorKey } from '~/utils/buddyRead'

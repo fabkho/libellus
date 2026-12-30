@@ -1,19 +1,6 @@
 <script setup lang="ts">
-// The live 3D Book volume of the Book detail sheet (docs/plans/
-// book-detail-sheet-implementation.md, M1 volume): front cover, spine, page
-// edge and back, built in CSS 3D with no WebGL, no Three, no Regal import and
-// no second canvas. It is the sheet hero's live turn surface (M2 wires it into
-// the measured flight); the row's measured pose comes from the R2 handle via
-// utils/shelfBookFlight.ts.
-//
-// Faces are decoration (`aria-hidden`); the accessible control is one native
-// button overlay whose name says what activation shows, with a polite live
-// summary of the current face. A tap/click or Enter/Space flips, ArrowLeft and
-// ArrowRight show that face; horizontal pointer drag turns the volume (clamped
-// 0–180°) and vertical drag tilts it (clamped ±8°), settling to the midpoint/
-// flick side over ~450 ms. A vertical scroll cancels the drag and returns to
-// the committed face (pointercancel). Reduce Motion drops the 3D turn/tilt and
-// swaps the face flat with a short fade; missing artwork falls back to cloth.
+// The live 3D Book volume of the Book detail sheet (docs/plans/book-detail-sheet-implementation.md, M1 volume): front cover, spine, page edge and back in CSS 3D with no WebGL, Three, Regal import or second canvas; it is the sheet hero's live turn surface, the row's measured pose coming from the R2 handle via utils/shelfBookFlight.ts.
+// Faces are decoration (`aria-hidden`); one native button overlay names what activation shows, with a polite live summary of the current face. Tap/Enter/Space flips, ArrowLeft/Right show a face, horizontal drag turns (clamped 0–180°), vertical drag tilts (±8°), settling over ~450 ms; a vertical scroll cancels via pointercancel. Reduce Motion swaps faces flat; missing artwork falls back to cloth.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import {
   SHELF_FLIP_SETTLE_MS,

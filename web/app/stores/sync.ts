@@ -23,22 +23,16 @@ export const SYNC_TAG = 'libellus-outbox'
 export const SYNC_MESSAGE = 'libellus:sync'
 
 /**
- * Save offline, sync later (issue #93): the member's outbox (data/outbox.ts) as
- * the screens see it, and when it is sent.
+ * Save offline, sync later (issue #93): the member's outbox (data/outbox.ts) as screens see it, and
+ * when it is sent.
  *
- * The Library and Collections repositories write into it (`queue`) whenever it
- * holds writes: offline, or online while earlier ones have not synced yet. It is
- * sent, oldest first, when the app starts with a connection, when the browser
- * says the connection is back (`online`), when the app comes back to the
- * foreground, when the service worker's Background Sync fires (where the
- * browser has it), right after a write while online, and after a pause that
- * doubles when a send did not get through. After a flush that synced or refused
- * something the Library, the Collections, the open histories and the reading days
- * are read again: what the database has is what the screens show, the writes still
- * waiting laid over it. A refused write is undone that way and stays as a failure
- * the member can read and dismiss (`failures`, the sync sheet).
- *
- * `pending` is the number of writes waiting; nothing that waits is shown as synced.
+ * Library/Collections repositories `queue` writes whenever outbox holds writes: offline, or online
+ * while earlier ones await sync. Sent oldest first at app start online, on browser `online`, app
+ * foreground, service worker Background Sync, right after an online write, and after a doubling pause
+ * on failure. After a flush that synced/refused, Library, Collections, open histories and reading days
+ * are re-read: database state is shown with waiting writes laid over it. Refused writes are undone
+ * and kept as dismissible failures (`failures`, sync sheet). `pending` counts waiting writes; nothing
+ * waiting is shown as synced.
  */
 export const useSyncStore = defineStore('sync', () => {
   const backend = useBackend()

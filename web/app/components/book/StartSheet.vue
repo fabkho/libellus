@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// Start reading (issue #7): opened from a Want to read Book's page. The Book,
-// the day the read started (today unless the member picks another day, never
-// one in the future), and the one action. While it runs the button says so;
-// a failure stays in the sheet with its reason, and the button tries again.
-// The same sheet reads a closed Book again (#10): "Read again" after a finished
-// read, "Start again" after an abandoned one, with the words of that action.
+// Start reading (issue #7), opened from a Want to read Book's page: the Book, the day the read started (today unless another day is picked, never in the future), and the one action. While it runs the button says so; a failure stays in the sheet with its reason and the button tries again.
+// The same sheet reads a closed Book again (#10): "Read again" after a finished read, "Start again" after an abandoned one, with that action's words.
 import { useReadingStore } from '~/stores/reading'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

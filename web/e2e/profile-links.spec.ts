@@ -6,12 +6,8 @@ import { expect, test } from './fixtures'
 import { expectAccessible, goto, openProfile, openSettings, signedIn, untilStill } from './support'
 
 /**
- * Profile links (docs/parity.md, Profile links): from the Profile a member adds her profiles on other platforms,
- * as a handle or as the platform's own link (only the handle is kept), is told under the field what a platform
- * takes, picks who sees them (followers only to begin with), and they sit behind one quiet Socials chip under her name, which opens
- * a menu with a row per platform, each opening the platform in a new tab with no referrer. Another member sees them only as she allows: not before she
- * follows (the default), not at all once it is Only me. The rules behind it are pgTAP's (supabase/tests/
- * profile_links_test.sql) and Vitest's (tests/social-links.test.ts); this is the screens joined up.
+ * Profile links (docs/parity.md, Profile links): from the Profile a member adds her profiles on other platforms as a handle or platform link (only the handle kept), is told under the field what a platform takes, picks who sees them (followers only to begin with), and they sit behind one quiet Socials chip under her name opening a menu with a row per platform, each opening the platform in a new tab with no referrer. Another member sees them only as she allows: not before she follows (the default), not at all once Only me.
+ * Rules are pgTAP's (supabase/tests/profile_links_test.sql) and Vitest's (tests/social-links.test.ts); this joins the screens.
  */
 
 test('Ida adds an Instagram link and a Goodreads id, and Anna sees them only as Ida allows', { tag: '@full' }, async ({ page: ida, browser }) => {

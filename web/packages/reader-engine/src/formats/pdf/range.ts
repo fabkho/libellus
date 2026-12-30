@@ -1,12 +1,7 @@
 /**
  * Bounded PDFDataRangeTransport over LocalBytes.
  *
- * Every PDF.js range request reads exactly one bounded slice of the local file:
- * - single request <= limits.pdfRangeMaxRequestBytes
- * - in-flight reads <= limits.pdfRangeMaxInFlight (extra requests queue)
- * - cumulative requested bytes <= limits.pdfRangeTotalBytesCap
- * - offsets validated; invalid ranges, read errors and caps abort with typed ReaderError
- * - abort/cancel clears the queue and suppresses late responses
+ * Every PDF.js range request reads exactly one bounded slice of the local file: single request <= limits.pdfRangeMaxRequestBytes; in-flight reads <= limits.pdfRangeMaxInFlight (extra requests queue); cumulative requested bytes <= limits.pdfRangeTotalBytesCap; offsets validated and invalid ranges, read errors and caps abort with typed ReaderError; abort/cancel clears the queue and suppresses late responses.
  */
 import type { ReaderLimits } from '../../limits'
 import type { LocalBytes, RangeStats, ReaderError } from '../../types'

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Book links (issue #116; the Settings Share group's Book links row, components/profile/Sharing.vue): the member's
-// own list of links a Book's page offers her, each a label and an address with placeholders
-// ({isbn}, {isbn10}, {title}, {author}) filled from the Book. In her order: the first is the
-// page's link, the rest wait behind More (components/book/Links.vue). Up and Down move a link,
-// Remove takes it out, Add link puts an empty one at the end; Save at the top right writes the
-// whole list (stores/linkTemplates.ts), empty rows left out, and is refused with the reason
-// under the field that is wrong. Hers alone: nobody else sees them. Offline Save says so.
+// Book links (issue #116; Settings Share group): her own ordered list of templates ({isbn}, {isbn10},
+// {title}, {author}); first is the page's link, rest behind More. Up/Down/Remove/Add; Save writes the whole
+// list (stores/linkTemplates.ts), empty rows out, refusal under the wrong field. Offline Save says so.
 import {
   LINK_LABEL_MAX,
   LINK_PLACEHOLDERS,

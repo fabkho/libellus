@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// The quiet sign in the header's controls row, opposite the avatar, that changes
-// made on this device have not reached the database yet (#93): "Waiting to sync
-// (3)" while writes wait, "Couldn't sync (1)" once only refusals are left to
-// read. Nothing at all when everything has synced: the Library never claims a
-// change is saved before it is. A tap opens the sync sheet with the list.
+// The quiet sign in the header's controls row, opposite the avatar (#93): "Waiting to sync (3)" while changes made on this device have not reached the database, "Couldn't sync (1)" once only refusals remain. Nothing when fully synced: the Library never claims a change saved before it is. A tap opens the sync sheet.
 import { useSyncStore } from '~/stores/sync'
 
 const { t } = useI18n()

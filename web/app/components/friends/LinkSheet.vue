@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Her follow link (social v1, U1; Settings → Friends → Your follow link): the only way in for now. What it
-// does depends on her account (they ask, or they follow at once), then the link in mono, Share link (the
-// platform's share sheet, the clipboard where there is none), Copy, and New link behind a Confirm (the
-// old one dies at once). Above them the link as a QR code (FriendsLinkQr), to scan in person. The link exists from the first time she opens Friends, private or public.
+// Her follow link (social v1, U1; Settings → Friends → Your follow link): behavior depends on her account
+// (they ask, or follow at once). QR and link, Share link (or clipboard), Copy and New link behind Confirm
+// (old one dies at once). The link exists from the first time she opens Friends, private or public.
 import { followLink } from '~/data/social'
 import { useSocialStore } from '~/stores/social'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'

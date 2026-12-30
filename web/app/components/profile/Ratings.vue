@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// How the Ratings fall (issue #78): one row per whole star, 5 down to 1 (a
-// 4.75 counts as four), the stars, a bar in the star colour on a hairline, the
-// count. A row with books is a button: it opens the books rated so, and the
-// "N not yet" over the rows opens the reads not rated yet (#15, #14). While
-// the reading record loads (`figures` null) the five rows stand with their
-// stars, their empty bars in the loading wave; when the counts come, each bar
-// fills to its share (docs/MOTION.md, Loading).
+// How the Ratings fall (issue #78): one row per whole star, 5 down to 1 (4.75 counts as four), with stars, a bar in the star colour on a hairline and the count. A row with books opens them, and "N not yet" opens reads not rated yet (#15, #14). While loading (`figures` null) five rows stand with empty bars in the loading wave; counts fill each bar to its share (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = defineProps<{ figures: YearFigures | null }>()

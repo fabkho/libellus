@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// One error group of the owner's log (pages/profile/errors.vue), in a sheet: its
-// kind in the title and Copy at the right (the group, where and on what it
-// happened, and the stack, as text for an issue or a chat), then the message in
-// full, the newest report's stack in mono (scrollable in both directions: the
-// reason to open it) and under it the figures of the group (how often, first and
-// last seen, how many members met it, which builds and routes, installed or in
-// a tab, online or offline).
-// The stack is asked for when the sheet opens (stores/ownerErrors.ts keeps it);
-// a report without one says so.
+// One error group of the owner's log (pages/profile/errors.vue) in a sheet: kind and Copy (group, where and on what, stack), full message, newest stack in mono (scrollable both ways), then figures (how often, first/last seen, members, builds, routes, installed or tab, online or offline). The stack is fetched when the sheet opens (stores/ownerErrors.ts keeps it); a report without one says so.
 import { detailText, type OwnerErrorGroup } from '~/data/ownerErrors'
 import { useOwnerErrorsStore } from '~/stores/ownerErrors'
 

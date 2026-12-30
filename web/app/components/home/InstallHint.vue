@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// The install hint on Home (issue #94): iOS has no install prompt, so in
-// Safari on an iPhone or iPad, until BetterReads is on the Home Screen, a quiet
-// card says how — a line, and a tiny drawing of what Safari shows: the Share
-// button, then its "Add to Home Screen" row. Its × hides it for a week
-// (utils/installHint.ts has the rules); installed, it is gone for good. The
-// drawing is plain strokes in the text colours, so it follows both themes.
+// The install hint on Home (issue #94): in Safari on iPhone/iPad, until BetterReads is on the Home Screen, a quiet card says how — a line and a tiny Share → "Add to Home Screen" drawing in text colours, following both themes. Its × hides it for a week (rules in utils/installHint.ts); installed, it is gone for good.
 const { t } = useI18n()
 const hint = useInstallHint()
 

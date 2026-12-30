@@ -1,30 +1,13 @@
 /**
- * Does the cover's flight get worse the more often it flies? (The owner's report: after ten to
- * fifteen round-trips from Home into a Book and back, every transition is glitchy for a while,
- * then recovers.) A measurement, not a check: it runs only by hand, in Chromium (the DevTools
- * protocol slows the CPU and reads the heap), and asserts only that nothing the flight puts up is
- * left behind.
+ * Does the cover's flight get worse the more often it flies? (The owner's report: after ten to fifteen round-trips from Home into a Book and back, every transition is glitchy for a while, then recovers.) A measurement, not a check: it runs only by hand, in Chromium (the DevTools protocol slows the CPU and reads the heap), and asserts only that nothing the flight puts up is left behind.
  *
  *   LIBELLUS_E2E_PERF=1 pnpm exec playwright test e2e/perf --repeat-each 5
  *
- * Environment: FLIGHT_ROUNDS (30), FLIGHT_CPU (4: the CPU slowdown), FLIGHT_FROM (home|library),
- * FLIGHT_FINISHED (40: Finished Books besides 3 read and 8 wanted), FLIGHT_BROWSER (chromium|webkit),
- * FLIGHT_NET (local|slow), FLIGHT_OUT (a directory: each run's rounds as JSON, for docs/MOTION.md's tables),
- * FLIGHT_DEBUG (prints the requests still on their way at each Back and every one that failed).
+ * Environment: FLIGHT_ROUNDS (30), FLIGHT_CPU (4: the CPU slowdown), FLIGHT_FROM (home|library), FLIGHT_FINISHED (40: Finished Books besides 3 read and 8 wanted), FLIGHT_BROWSER (chromium|webkit), FLIGHT_NET (local|slow), FLIGHT_OUT (a directory: each run's rounds as JSON, for docs/MOTION.md's tables), FLIGHT_DEBUG (prints the requests still on their way at each Back and every one that failed).
  *
- * Every round taps a cover on the page (the next one each round, as a member browses), waits for
- * the Book page to be still, taps its Back and waits for the list to be still. Per flight (push
- * and pop) it records, from the page's own frames (requestAnimationFrame):
- * - `start`: tap to the flight's first frame (the new page drawn and measured: the work the flight
- *   waits for, Android's "be lazy" lead),
- * - `fly`: the flight's first frame to its landing (`data-moving` gone from the flight layer),
- * - `dropped`: frames missed while it flew (a gap of more than 1.5 frames counts the frames it ate),
- * - `hero`: (push) tap to the Book page's hero drawn with its Book (until then the cover waits on a stand-in),
- * - `loaf`: long animation frames (over 50 ms) from the tap to the hand-off, their count and sum.
- * After each round, with the page at rest and the garbage collected: what the flight put up and
- * left (`.flight-cover`, `.flight-held`, `[data-flight-hidden]`, `data-moving`), the document's
- * animations, the covers and elements in the document, and the DevTools counters (all DOM nodes,
- * detached ones included; event listeners; the JS heap).
+ * Every round taps a cover on the page (the next one each round, as a member browses), waits for the Book page to be still, taps its Back and waits for the list to be still. Per flight (push and pop) it records, from the page's own frames (requestAnimationFrame):
+ * - `start`: tap to the flight's first frame (the new page drawn and measured: the work the flight waits for, Android's "be lazy" lead); `fly`: the flight's first frame to its landing (`data-moving` gone from the flight layer); `dropped`: frames missed while it flew (a gap of more than 1.5 frames counts the frames it ate); `hero`: (push) tap to the Book page's hero drawn with its Book (until then the cover waits on a stand-in); `loaf`: long animation frames (over 50 ms) from the tap to the hand-off, their count and sum.
+ * After each round, with the page at rest and the garbage collected: what the flight put up and left (`.flight-cover`, `.flight-held`, `[data-flight-hidden]`, `data-moving`), the document's animations, the covers and elements in the document, and the DevTools counters (all DOM nodes, detached ones included; event listeners; the JS heap).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

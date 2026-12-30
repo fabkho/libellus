@@ -1,16 +1,8 @@
 /**
- * The two ways to read a barcode out of the camera's frame (issue #92), behind
- * one interface (`BarcodeReader`, utils/barcode.ts). Framework-free; what is
- * browser-bound (the canvas, the module load) comes in from outside, so Vitest
- * drives both with a fixture image and fakes.
+ * The two ways to read a barcode out of the camera's frame (issue #92), behind one interface (`BarcodeReader`, utils/barcode.ts). Framework-free; what is browser-bound (the canvas, the module load) comes in from outside, so Vitest drives both with a fixture image and fakes.
  *
- * - **Native**: the browser's `BarcodeDetector`, which reads the `<video>`
- *   itself. Chrome on Android; free, fast, no download.
- * - **WebAssembly**: zxing-cpp compiled to WebAssembly (the `zxing-wasm`
- *   package, 40 KB of script and a 0.9 MB module). Everywhere else: iOS Safari
- *   and the installed iOS web app, Firefox. A frame is drawn onto a canvas at a
- *   modest size and decoded from its pixels. It is only fetched when the
- *   scanner opens (utils/barcodeWasm.ts), never with the app.
+ * - **Native**: the browser's `BarcodeDetector`, which reads the `<video>` itself. Chrome on Android; free, fast, no download.
+ * - **WebAssembly**: zxing-cpp compiled to WebAssembly (the `zxing-wasm` package, 40 KB of script and a 0.9 MB module) everywhere else: iOS Safari and the installed iOS web app, Firefox. A frame is drawn onto a canvas at a modest size and decoded from its pixels; it is only fetched when the scanner opens (utils/barcodeWasm.ts), never with the app.
  */
 import type { BarcodeReader, DetectedCode, FrameSource } from './barcode'
 

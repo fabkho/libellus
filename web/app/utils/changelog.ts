@@ -1,23 +1,5 @@
-// What's new (docs/OPERATIONS.md, "Releases"): the build reads the release's
-// version from version.txt and its part of CHANGELOG.md (both written by
-// release-please at the repository root) and embeds only that part
-// (nuxt.config.ts, appConfig.release). Plain TypeScript, run by the Nuxt config
-// at build time and by Vitest.
-//
-// A release's part of the changelog, as release-please writes it:
-//
-//   ## [1.9.0](https://github.com/…/compare/v1.8.0...v1.9.0) (2026-11-02)
-//
-//   ### ⚠ BREAKING CHANGES
-//   * …
-//
-//   ### Features
-//   * **reader:** highlights sync between devices ([#140](…)) ([1a2b3c4](…))
-//
-// Members read sentences, not commits: the scope, the links and any leftover
-// `type:` prefix go, the first letter is raised. Only the sections a member
-// cares about are kept (new things, fixes, speed, what changed); docs, tests,
-// CI and chores are left out even when a changelog has them.
+// What's new (docs/OPERATIONS.md, "Releases"): the build reads the release's version from version.txt and its part of CHANGELOG.md (both written by release-please at the repository root) and embeds only that part (nuxt.config.ts, appConfig.release). Plain TypeScript, run by the Nuxt config at build time and by Vitest.
+// Members read sentences, not commits: from release-please's `## [1.9.0]` section, the scope, links and any leftover `type:` prefix go and the first letter is raised; only sections a member cares about are kept (new things, fixes, speed, what changed), docs, tests, CI and chores left out even when a changelog has them.
 
 export type ReleaseSectionKind = 'breaking' | 'features' | 'fixes' | 'performance'
 

@@ -1,13 +1,6 @@
 <script setup lang="ts">
-// The quote over a note, in one place (a note answers another; components/notes/PageRef.vue is the chip beside it): the base's `UiQuote`
-// for a message that is still there — a name, its first words and a tap that jumps to it — and the app's own quiet block for one that
-// says what it is because the message is not: "A note you can't see" (`notes.thread.hiddenQuote`) or "Note removed". This is the one
-// home of both branches: the thread's `#quote` slot draws it, and so does the body slot it hands to `UiBubble` for a note with a
-// reference (that slot is the base's whole card, so the quote above the words is the app's to draw there).
-//
-// A quote whose message is gone has nowhere to go: no tap, no button, a stripe and the words. `mine`: the bubble it sits on is her own
-// ink, so the type is on-ink. `testid` names the screen (`notesThread` → `notesThread.quote`, `notesThread.quotePreview`; `UiQuote`'s
-// own `notesThread.quote` and `notesThread.quoteName` come from the same name).
+// Quote over a note in one place (PageRef.vue is the chip beside it): base `UiQuote` for a message that exists (name, first words, tap jumps), quiet block saying "A note you can't see" or "Note removed" when not.
+// Same `#quote` slot and `UiBubble` body slot host both branches. Gone quote has no tap/button, just stripe/text; `mine` uses on-ink type; `testid` names screen (`notesThread` → `notesThread.quote`, `.quotePreview`; UiQuote's `quote`/`quoteName` share name).
 import type { BubbleQuote } from '#layers/ui/app/utils/chat/message'
 
 withDefaults(

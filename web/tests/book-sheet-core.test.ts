@@ -9,14 +9,8 @@ import { restoreBookFocus, type BookOpen } from '../app/utils/bookSheet'
 import { searchOwnsEscape } from '../app/utils/searchEscape'
 
 /**
- * N2 core (book detail sheet): the Book entry points moved to the N1 host —
- * Home UpNext, reading Card (both links, not preview), collection EntryList,
- * search ResultRow (not linking/pick), SearchOverlay (kept mounted, query and
- * results place, Escape top-owner) and BarcodeScanner (close + camera before
- * Book, pick/no-hit kept), ManualSheet (form consumed once, then Book).
- * Owner gate/fallback (non-owner, off, wide, direct page, unsupported route)
- * and offline Library activation are proved against the real controller;
- * source contracts pin each entry point's ownership and the Search/core loop.
+ * N2 core (book detail sheet): the Book entry points moved to the N1 host — Home UpNext, reading Card (both links, not preview), collection EntryList, search ResultRow (not linking/pick), SearchOverlay (kept mounted, query and results place, Escape top-owner), BarcodeScanner (close + camera before Book, pick/no-hit kept), ManualSheet (form consumed once, then Book).
+ * Owner gate/fallback (non-owner, off, wide, direct page, unsupported route) and offline Library activation are proved against the real controller; source contracts pin each entry point's ownership and the Search/core loop.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')

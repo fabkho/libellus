@@ -5,16 +5,9 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The client ships without vue-i18n's message compiler (`nuxt.config.ts`, `i18n.bundle`, #perf): every
- * message is compiled when the app is built, so the device only formats. This runs what the build
- * runs, on the app's own `i18n/locales/en.json`: the messages compiled by the same generator the
- * module's Vite plugin calls (`@intlify/bundle-utils`, JIT, production), then formatted by vue-i18n.
- * Plural, named, literal and linked messages must render from what the generator left, and nothing
- * may be left as a string the device would have to compile (a call such as
- * `t(key, 'default text {x}')` is such a string; the app makes none). Node's build of vue-i18n
- * still carries a compiler (the browser's, with `i18n.bundle.dropMessageCompiler`, does not), so the
- * test shows what the device is given and that it formats it, not the absence of the compiler:
- * that one is the bundle's size (`pnpm perf:bundle`).
+ * The client ships without vue-i18n's message compiler (nuxt.config.ts, i18n.bundle, #perf): messages are compiled when the app is built, so the device only formats. This runs what the build runs, on the app's own i18n/locales/en.json: messages compiled by the same generator the module's Vite plugin calls (@intlify/bundle-utils, JIT, production), then formatted by vue-i18n.
+ * Plural, named, literal and linked messages must render from what the generator left, and nothing may be left as a string the device would have to compile (a call such as `t(key, 'default text {x}')` is such a string; the app makes none).
+ * Node's build of vue-i18n still carries a compiler (the browser's, with i18n.bundle.dropMessageCompiler, does not), so the test shows what the device is given and that it formats it, not the absence of the compiler: that one is the bundle's size (`pnpm perf:bundle`).
  *
  * Both packages are found where `@nuxtjs/i18n` finds them, so the test uses the copies the build does.
  */

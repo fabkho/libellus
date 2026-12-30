@@ -8,15 +8,8 @@ import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/s
 import { goto, openSettings, signedIn, untilStill } from './support'
 
 /**
- * The social loop (social v1, docs/proposals/social-v1-contract.md §6), the one flow of it: two members, each in
- * a browser of her own. Ida (private for this flow) copies her follow link; Anna opens it, sees the
- * private card, asks and waits; Ida accepts it from Home; Ida finishes a Book with a rating and a review, and
- * it is a lit card in Anna's Your friends, then a row of the feed, then on Ida's page under Recently finished;
- * Ida hides the Book, and it is gone from the feed and the page; Ida blocks Anna, and the friends is gone and
- * the link no longer opens. Version 2a joins it: Anna likes Ida's finish from the feed (the heart keeps), Ida's
- * Home says "Anna liked your review of …" and its sheet names Anna; Ida marks her review as spoilers, and Anna,
- * who has not finished the Book, sees it folded and unfolds it. The rules behind each step are pgTAP's (supabase/tests/social_*), the data layer's
- * and the views' Vitest; this flow is the screens joined up, the way one member meets another.
+ * The social loop (social v1, docs/proposals/social-v1-contract.md §6), the one flow: two members in browsers of their own. Ida (private here) copies her follow link; Anna opens it, sees the private card, asks and waits; Ida accepts from Home; Ida finishes a Book with rating and review, and it is a lit card in Anna's Your friends, then a feed row, then on Ida's page under Recently finished; Ida hides the Book and it is gone from feed and page; Ida blocks Anna and the friendship is gone and the link no longer opens. Version 2a joins it: Anna likes Ida's finish from the feed (heart keeps), Ida's Home says "Anna liked your review of …" and its sheet names Anna; Ida marks her review as spoilers and Anna, who has not finished, sees it folded and unfolds it.
+ * Rules behind each step are pgTAP's (supabase/tests/social_*), data-layer and views' Vitest; this joins the screens, the way one member meets another. The settle window (a finish is shown to followers only after it, so a correction is not announced) is zero for the run and back to ten minutes after it, failed or not.
  *
  * The settle window (a finish is shown to followers only after it, so a correction is not announced) is
  * zero for the run and back to ten minutes after it, failed or not.

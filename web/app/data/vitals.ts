@@ -1,12 +1,7 @@
 /**
- * Web Vitals that went badly, as reports for the client error log (kind
- * `vitals`, data/errorLog.ts): Google's `web-vitals` measures them on the
- * member's device (plugins/vitals.client.ts loads it once the app is idle), and
- * only a poor value becomes a report, with what caused it: the element that
- * shifted most and from where to where (CLS), the element and the kind of the
- * slowest interaction and where its time went (INP), the largest element and
- * what it waited for (LCP). Cloudflare's Web Analytics shows the same figures
- * for the whole site; this says which screen and which element.
+ * Web Vitals that went badly, as reports for the client error log (kind `vitals`, data/errorLog.ts): Google's `web-vitals` measures them on the member's device (plugins/vitals.client.ts loads it once idle), and only a poor value becomes a report, with its cause:
+ * the element that shifted most and from where to where (CLS), the element and kind of the slowest interaction with where its time went (INP), the largest element and what it waited for (LCP).
+ * Cloudflare's Web Analytics shows the same figures for the whole site; this says which screen and which element.
  *
  * Technical details only: elements are named by tag, classes and test ids
  * (`describeElement`), never by their text; a resource by its kind and host,

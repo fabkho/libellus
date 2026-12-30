@@ -29,12 +29,11 @@ import { recordedApple, signedIn } from '../e2e/support'
 import type { LibraryEntry } from '../app/data/library'
 
 /**
- * Manga V1 two-build service-worker gate, Chromium, on two real generated static
- * builds A -> B served atomically on one loopback origin by the Pages-like server.
- * Build A and B are made with `pnpm e2e:build`, A moved to `.output-e2e-update-a`
- * and B kept in `.output-e2e` (docs/TESTING.md, "PWA update two-build gate"). The
- * fixture overlays Build A's retained `_nuxt` JS/CSS/WASM files onto B like Pages'
- * asset carry (docs/HOSTING.md, "Recent assets across deploys").
+ * Manga V1 two-build service-worker gate, Chromium, on two real generated static builds A -> B served
+ * atomically on one loopback origin by the Pages-like server. Built with `pnpm e2e:build`, A moved to
+ * `.output-e2e-update-a`, B kept in `.output-e2e` (docs/TESTING.md, "PWA update two-build gate").
+ * Fixture overlays Build A's retained `_nuxt` JS/CSS/WASM files onto B like Pages' asset carry
+ * (docs/HOSTING.md, "Recent assets across deploys").
  *
  *   cd web
  *   rm -rf .output-e2e-update-a && mv .output-e2e .output-e2e-update-a

@@ -1,27 +1,7 @@
 <script setup lang="ts">
-// An author's page (#167): the hero (portrait, name, life dates, genres, the
-// Wikipedia intro with its credits), then her works, one entry per work,
-// grouped: each series in reading order ("Book 3"), then the works in no series
-// split by what they are — the novels, the novellas, then the rest (collections,
-// non-fiction, works without a place and works without a kind). A work says its
-// kind beside its year. Each work
-// shows her status or "+ Want to read" and opens its Book's page. Opened by
-// any of the author's keys (Wikidata item, Open Library id, uuid) from the
-// Book page's author line and from a list row's. A pushed screen in the tabs
-// layout; it opens from the device's copy where there is one (offline too)
-// and refreshes behind it; the first opening stands in placeholders of its
-// shape, replaced whole when the page comes.
-//
-// The order is the server's, never sorted here: `author_page` is asked for
-// `p_order = 'most-read'` (data/enrich/authors.ts), so a standalone group draws the
-// works people want to read most first, and this page does not re-sort them.
-// `newestFirst` is not used here at all; it still sorts the Book page's "More from
-// the author" teaser, which says what she wrote last and is not this page's order.
-//
-// The hero's genre chips filter the works below (C5b): a pressed chip shows only
-// the works whose genres include it, several pressed chips are an OR, and none
-// pressed shows everything. The state is the page's own and goes away with it;
-// the predicate and the filter are `utils/authorPage.ts`, tested in plain Node.
+// An author's page (#167): the hero (portrait, name, life dates, genres, the Wikipedia intro with its credits), then her works, one entry per work, grouped: each series in reading order ("Book 3"), then works in no series split by kind — novels, novellas, then the rest (collections, non-fiction, works without place or kind) — each with kind beside year, her status or "+ Want to read", opening its Book's page.
+// Opened by any of the author's keys (Wikidata item, Open Library id, uuid) from the Book page's author line and a list row's; a pushed screen in the tabs layout, it opens from the device's copy where there is one (offline too) and refreshes behind it; the first opening stands in placeholders of its shape, replaced whole when the page comes. The order is the server's (`author_page` asked for `p_order = 'most-read'`, data/enrich/authors.ts), never sorted here; `newestFirst` is unused here and still sorts the Book page's "More from the author" teaser.
+// The hero's genre chips filter the works below (C5b): one pressed chip shows only works whose genres include it, several are an OR, none shows everything; the state is the page's own and goes away with it, and the predicate and filter are `utils/authorPage.ts`, tested in plain Node.
 import type { GenreId } from '~/data/enrich'
 import type { WorkCard } from '~/data/enrich'
 import { useAuthorsStore } from '~/stores/authors'

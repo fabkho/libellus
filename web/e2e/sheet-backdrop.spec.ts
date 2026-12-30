@@ -13,12 +13,7 @@ function need<T>(value: T | null | undefined, label = 'value'): NonNullable<T> {
 /**
  * The scrim of a sheet and the Android status bar (utils/statusBarDim.ts, issue A6).
  *
- * Chromium on a Pixel, the engine of the installed app on Android. What this can show is the
- * web side: the scrim covers the whole layout viewport (its top edge is 0, the status bar's
- * region included, since the page is edge to edge with `viewport-fit=cover`), nothing above it
- * is transformed or filtered (which would make `position: fixed` relative to that ancestor),
- * and the theme-color tags follow the sheet. What the system paints in its own bar from those
- * tags is checked on the phone (docs/TESTING.md, the scrim and the status bar).
+ * Chromium on a Pixel, the engine of the installed app on Android. What this can show is the web side: the scrim covers the whole layout viewport (top edge 0, status bar region included, since the page is edge to edge with `viewport-fit=cover`), nothing above it is transformed or filtered (which would make `position: fixed` relative to that ancestor), and the theme-color tags follow the sheet. What the system paints in its own bar from those tags is checked on the phone (docs/TESTING.md, the scrim and the status bar).
  */
 test.use({ ...devices['Pixel 7'], browserName: 'chromium' })
 

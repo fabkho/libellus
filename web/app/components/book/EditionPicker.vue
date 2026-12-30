@@ -1,20 +1,6 @@
 <script setup lang="ts">
-// The Change edition sheet (issue #41), as a part that only draws what it is
-// given: the editions one row each — cover, title in the serif, author, then
-// language, year, pages, ebook and publisher in small mono — the current
-// edition first, marked; a tap picks one (the lamp check moves to it) and the
-// sheet's action takes it. Where the editions come from and what the action
-// does is its host's: the Book page's Change edition (BookEditionSheet: the
-// entry changes to the edition). The list grows while the
-// sources answer, new rows only ever added at the end, each opening its room
-// and fading in while the ones after it (the status line, "My edition isn't
-// listed") glide down (UiListMotion, docs/MOTION.md, "Change edition's list";
-// `still`, since rows are only added and the sheet may still be rising);
-// where an edition came from is never shown (an Apple edition says "ebook",
-// which is what it is).
-// Over the list the host may put more (`top`: the Book page's format of the
-// picked edition); under it, "My edition isn't listed" (`missing`) leads on
-// to finding her edition by its ISBN, or making it herself.
+// The Change edition sheet (issue #41) draws what it is given: one row per edition (cover, serif title, author, then language, year, pages, ebook, publisher), current first and marked; a tap picks it for the sheet's action, and the host owns sources and the action. Rows append as sources answer, opening room and fading in while later content glides down (UiListMotion, docs/MOTION.md; `still` for append-only lists); origin is never shown.
+// `top` lets the host put content over the list; `missing` holds "My edition isn't listed".
 import { formatOf, type Book, type BookFormat, type BookSnapshot } from '~/data/books'
 import { editionFacts } from '~/data/editions'
 import type { LibraryErrorCode } from '~/data/library'

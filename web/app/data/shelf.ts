@@ -1,14 +1,11 @@
 import { parseLibraryFile, type LibraryBook, type RegalLibraryFile } from './export/regalLibraryFile'
 
 /**
- * Your shelf (#23): a member's Library as Regal's library document. Everyone's
- * is built on the device from her own Library (data/memberShelf.ts); the
- * owner's is the published Regal library file the portfolio shows
- * (`books.fabkho.dev/v2/library.json`, made from this app's data by
- * `export:regal` and Regal assets), read here (`createShelf`). Regal's own
- * components draw it in 3D; this is what the app needs before they have
- * loaded and without them: how many Books, which were read in a year, and the
- * colours of their Spines for the pile that stands in while the 3D comes.
+ * Your shelf (#23): a member's Library as Regal's library document. Everyone's is built on the device from
+ * her Library (data/memberShelf.ts); the owner's is the published Regal library file the portfolio shows
+ * (`books.fabkho.dev/v2/library.json`, made by `export:regal`), read here (`createShelf`). Regal's own
+ * components draw it in 3D; this is what the app needs before they load and without them: how many Books,
+ * which were read in a year, and the Spine colours for the pile that stands in while the 3D comes.
  *
  * Whose shelf is which is `stores/shelf.ts` (`utils/shelfOwner.ts` names the owner).
  *

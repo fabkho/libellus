@@ -1,20 +1,7 @@
 <script setup lang="ts">
-// One member's row in Home's Your friends (social v1, U8; the "By friend" mock): her avatar and name
-// with the day of her newest event at the line's end ("Yesterday"), under it in muted ink one sentence
-// of what she did lately ("started *Piranesi* · added 3 to Want to read", Book titles in the serif
-// italic), and at the right a small fan of the covers the sentence names. A tap on the row does what a tap on the
-// feed's batch row does (social v2a): it opens the sheet of the reads the sentence names (`open`, Friends.vue holds
-// the sheet); when the sentence tells of one read it opens that Book instead, the cover flying there. Her
-// avatar and her name are their own targets and open her page (`/friends/<member>`, the avatar flying into her
-// page's, plugins/author-transition.client.ts). The fan is decoration, so the covers are `decorative` and the titles
-// are in the sentence. Drawing only: utils/friendsView.ts decides the phrases, the Books and the day.
-//
-// The row's tap is the sentence's own button (or link), stretched over the row (`stretched`, main.css), with her
-// avatar and name above it: nothing is nested in a link or a button.
-//
-// Props: `friend` (FriendsRow), `dayLabel` (the feed's word for the day, `useFeedDay`), `eager`
-// (the first covers on screen load now). Emits `open` (the sheet). Test ids: `home.friendsRow` (the row),
-// `.open` (the row's button or link), `.member` (her name), `.avatar`.
+// One member's row in Home's Your friends (social v1, U8; the "By friend" mock): avatar and name with the day of her newest event at the line's end ("Yesterday"), under it in muted ink one sentence of what she did lately ("started *Piranesi* · added 3 to Want to read", book titles serif italic), and at the right a small fan of the covers the sentence names (decoration: `decorative`, titles in the sentence; utils/friendsView.ts decides phrases, Books and day).
+// A tap on the row does what the feed's batch row does (social v2a): opens the sheet of the reads the sentence names (`open`, Friends.vue holds it), or for one read opens that Book instead with the cover flying there; avatar and name are their own targets opening her page (`/friends/<member>`, plugins/author-transition.client.ts). The row's tap is the sentence's own button or link stretched over the row (`stretched`, main.css), avatar and name above it, so nothing is nested.
+// Props: `friend` (FriendsRow), `dayLabel` (the feed's word, `useFeedDay`), `eager` (first covers load now). Emits `open`. Test ids: `home.friendsRow`, `.open` (button or link), `.member`, `.avatar`.
 import type { FriendsRow } from '~/utils/friendsView'
 import type { SocialBook } from '~/data/socialShapes'
 import { useBookStore } from '~/stores/book'

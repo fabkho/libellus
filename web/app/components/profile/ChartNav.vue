@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// The chart's control (WP-08, the capsule): the mode and the navigator in one pill row. The inactive mode is a
-// plain word (the whole half is its tap target); the inked one IS the stepper, ‹ the window's name ›, so the
-// switch and the year/week control are one object. `label` is the window named short ("2026", "KW 13–25 · 2026").
-//
-// Motion is UiIconSegments' unfold (docs/MOTION.md, `standard`): switching modes folds the picked word away as
-// the stepper unfolds where it was (a grid column 0fr → 1fr with the fade over it), the inked surface fading in,
-// the halves reflowing on flex-grow. Stepping slides the label in from the side the window came from (`quick`),
-// the arrows never moving. An arrow's press is a round dot under it, in at once (pointerdown, not `:active`, which
-// comes too late on touch) and fading out on release. Reduce Motion is the app's own rule (main.css).
-// A disabled end (nothing before her first finish, nothing after today) is faded.
+// Chart capsule (WP-08): mode + navigator in one pill row; inactive mode is plain word (whole half tap target), inked one is stepper ‹ window name ›. `label` short window ("2026", "KW 13–25 · 2026").
+// Motion follows UiIconSegments unfold (docs/MOTION.md `standard`) and label slide (`quick`), arrows fixed; arrow press dot via pointerdown/fade out; Reduce Motion follows main.css. Disabled end (nothing before first finish, nothing after today) is faded.
 import type { ChartMode } from '~/data/statsChart'
 
 const props = defineProps<{

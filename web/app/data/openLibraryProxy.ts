@@ -1,35 +1,17 @@
 import { isAbort, type FetchLike } from './fetching'
 
 /**
- * The import's Open Library through the app's own server (issue: identified, paced requests).
- * Open Library allows one request a second of an unidentified client and three of an identified
- * one (`User-Agent: Libellus/1.0 (<contact>)`); a browser cannot set its User-Agent, and the
- * import asks far more than one a second. So the import's Open Library requests are rewritten to
- * the `openlibrary` edge function (supabase/functions/openlibrary: signed-in members only, an
- * allow-list of paths, the identified User-Agent, three requests a second across every instance), and the
- * rest — Apple, and every cover image (`covers.openlibrary.org`, whose `b/id/…` has no limit) —
- * goes out as it always did. The Search screen and the Book page are not the import: they keep
- * talking to Open Library direct.
+ * The import's Open Library goes through the app's own server (identified, paced requests): Open
+ * Library allows 1 req/s unidentified and 3 req/s identified (`User-Agent: Libellus/1.0 (<contact>)`),
+ * which a browser cannot set while the import asks far more. So import requests rewrite to the
+ * `openlibrary` edge function (signed-in members, path allowlist, identified UA, 3/s across instances);
+ * Apple and covers (`covers.openlibrary.org` `b/id/…` unlimited) stay direct; Search/Book page stay direct.
  *
- * One slow or failed answer is not a broken function. A 504 (`openlibrary_timeout`: Open Library took too
- * long on one request), a 502 (`unreachable`) or a network error is a **failed request**: it is asked again
- * through the function after a short backoff (`RETRY_BACKOFF_MS`, a `Retry-After` it names respected up to
- * `RETRY_AFTER_CAP_MS`), and only `FAILURES_BEFORE_FALLBACK` (3) consecutive failures — any success resets the
- * count — turn the import **direct**. A 401 (a lapsed token) and a 429 that asks for more than a minute (the
- * server address is being blocked) go direct at once, as before; a 503 and a shorter 429 are passed on for the
- * caller's own back-off. Direct is one request a second (the unidentified tier), paced here, and **not forever**:
- * after `FALLBACK_COOLDOWN_MS` (60 s) the next request is tried through the function once (a probe); if it
- * answers the import is back on the function's pace, if it fails the cooldown starts again. A request that
- * ends in direct always gets its answer from there, so a row never waits on a function that is down. The
- * retries fit the caller's 15 s call deadline (`LOOKUP_TIMEOUT_MS`): the function gives up on Open Library
- * after 10 s, and a retry takes about a second. `stats()` counts the function's failures, the retries, the
- * fallbacks and recoveries, and how long the import was direct (`web/scripts/import-quality.ts` prints it).
- * Everything else about the answer is unchanged: the caller parses what it parsed before.
- *
- * Pacing of the routed requests belongs to the `pacedFetch` wrapped around this (its host key is
- * the caller's URL, `openlibrary.org`; the store gives it 340 ms there), so one gap serves both
- * ways; the direct fallback's own 1/s lives here, because only it knows which way a request goes.
- * Framework-free: `fetch`, the clock and the waiting come in from outside.
+ * One slow/failed answer ≠ broken function: 504 (`openlibrary_timeout`), 502 (`unreachable`) or network
+ * error retries through function after `RETRY_BACKOFF_MS` (honour `Retry-After` to `RETRY_AFTER_CAP_MS`);
+ * only 3 consecutive failures (`FAILURES_BEFORE_FALLBACK`) switch import **direct** (success resets); 401/long 429 direct at once, 503/short 429 pass back-off.
+ * Direct is 1/s, paced here, for FALLBACK_COOLDOWN_MS (60 s), then one probe through function (success resumes pace, failure restarts cooldown); a direct request always answers there.
+ * `stats()` counts failures/retries/fallbacks/recoveries/direct time; parsing unchanged; pacing is `pacedFetch`'s (host `openlibrary.org`, 340 ms); direct 1/s lives here. Framework-free.
  */
 
 /** The host whose requests are sent through the own server. Covers (`covers.openlibrary.org`) are not on it. */

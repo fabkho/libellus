@@ -1,21 +1,6 @@
 <script setup lang="ts">
-// The waitlist, for the instance's owner (issue #171): the addresses of people who asked for an invite on a
-// reading page, newest first. Reached from Settings' Owner group (its Waitlist row); only the
-// owner's account has it (stores/waitlist.ts), and for anyone else the address is a page that doesn't exist
-// (`validate`, the same 404 as any unknown address) and nothing is asked of the server, which refuses them as
-// well (`not_owner`). Invite mails one entry a one-use code (the `waitlist-invite` edge function) and marks it
-// invited; or she copies the addresses still waiting (comma-separated, for a Bcc field), sends the invites
-// herself and marks them invited.
-//
-// A pushed screen in the tab layout, built like Errors: the round back and a Refresh button in the bar, the
-// large title, how many wait and how many were invited, Copy waiting emails, then one block an entry: the
-// address, when she joined (relative) and whose page it was ("from Ada's page") with Delete behind a Confirm (a
-// request to be forgotten: gone for good); beneath, Invite (waiting entries only, behind a Confirm: "Send an
-// invite to …?") and Mark invited (or Invited, which takes it back). After an Invite the entry shows its code
-// with Copy code and a line: emailed, or why the mail did not go out (mail not set up, the send failed: the
-// entry stays waiting, the code is for sending another way and the next Invite gets the same one). The codes
-// live for the session only. Nobody yet: D's empty state. The list cannot be loaded: why, and Try again (a load
-// that fails keeps the entries on screen). Writes are disabled and say Offline while the device is (#15).
+// The waitlist for the instance's owner (issue #171): addresses of people who asked for an invite on a reading page, newest first. Reached from Settings' Owner group Waitlist row; only the owner's account has it (stores/waitlist.ts); anyone else's address is a 404 page (`validate`) and the server refuses them (`not_owner`). Invite mails a one-use code (`waitlist-invite`) and marks invited; or copy waiting addresses (comma-separated for Bcc), send invites herself and mark invited.
+// Pushed screen in tab layout like Errors: round back, Refresh, large title, counts waiting/invited, Copy waiting emails, then per entry: address, joined (relative), source page ("from Ada's page"), Delete behind Confirm (forget forever); beneath Invite (waiting only, behind Confirm "Send an invite to …?") and Mark invited (or Invited, takes it back). After Invite shows the code with Copy code and a line (emailed or why not; if failed the entry stays waiting, code reused next Invite); codes live for the session only. Empty: D's empty state; load failure shows why and Try again (keeps entries); writes disabled saying Offline offline (#15).
 import { emailsText, waiting, type WaitlistEntry } from '~/data/waitlist'
 import { dateFormat } from '~/utils/intl'
 import { isShelfOwner } from '~/utils/shelfOwner'

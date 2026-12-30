@@ -1,23 +1,7 @@
 <script setup lang="ts">
-// The summary half of the Book's reading progress (components/book/Progress.vue;
-// issues #39, #68; design round #65, direction D): the hairline bar in the lamp
-// colour, the line of words under it ("p. 212 of 480", "45 %", or the not-started
-// line) and the four figures — the page "of 608" (the page count that counts, a
-// tap away from her own total, #60) or, without a page count, the percent read
-// with "Add pages"; how much is done (or left); the pace a day; the days to go.
-// Nothing here edits by itself except the total's own tap, which opens the
-// progress sheet for that total.
-//
-// The bar and the line of words under it are always there, so a read never
-// tracked has the tracked layout's skeleton (issue #81, after #79): its line
-// says "Not started · 224 pages". The figures open in below the line with a
-// fade (UiReveal, the rule is `progressShownOf`), so the first save moves
-// nothing but the fill and the words.
-//
-// Cover light (sheet frame) splits the two halves at the same source: the reading
-// card draws the compact meter (bar, words, and the lamp-coloured percent beside
-// them), and the lower reading log draws the figures (`show-meter=false`), still
-// off the body's one useReadingDays view and with every edit and test id kept.
+// The summary half of the Book's reading progress (components/book/Progress.vue; issues #39, #68; design round #65, direction D): the hairline bar in the lamp colour, the line of words under it ("p. 212 of 480", "45 %", or the not-started line) and the four figures — the page "of 608" (the page count that counts, a tap away from her own total, #60) or, without a page count, the percent read with "Add page
+// s"; how much is done (or left); the pace a day; the days to go. Nothing here edits by itself except the total's own tap, which opens the progress sheet for that total.  The bar and the line of words under it are always there, so a read never tracked has the tracked layout's skeleton (issue #81, after #79): its line says "Not started · 224 pages". The figures open in below the line with a fade (UiReveal,
+// the rule is `progressShownOf`), so the first save moves nothing but the fill and the words.  Cover light (sheet frame) splits the two halves at the same source: the reading card draws the compact meter (bar, words, and the lamp-coloured percent beside them), and the lower reading log draws the figures (`show-meter=false`), still off the body's one useReadingDays view and with every edit and test id kept.
 import type { LibraryEntry } from '~/data/library'
 import { progressFraction, progressOf } from '~/data/progress'
 import { progressStarted } from '~/data/progressDays'

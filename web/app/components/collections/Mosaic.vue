@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// A Collection's face (D's collections): its first four covers, two by two,
-// on a small raised card lit by the first cover's light. Empty places are
-// hairline outlines of a cover, so an empty or short Collection still reads
-// as a shelf. Decorative: the row around it names the Collection.
+// A Collection's face (D's collections): first four covers, two by two, on a small raised card lit by the first cover's light.
+// Empty places are hairline cover outlines, so an empty or short Collection still reads as a shelf.
+// Decorative: the row around it names the Collection.
 import type { Book } from '~/data/books'
 import { MOSAIC_SIZE } from '~/data/collections'
 

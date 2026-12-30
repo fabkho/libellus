@@ -394,11 +394,7 @@ async function main() {
     await page.getByTestId('home.title').waitFor()
   }, 1200)
 
-  // 10. The hero cover's lean with the flight: the base's `coverTilt` attached through `UiCover`'s
-  // `tilt` prop (the hero page passes it) writes the transform onto the front sheet (`[data-cover]`).
-  // A finger already on the hero's place while the cover flies in is gated off (`mayLean` moving),
-  // a drag across the landed cover leans it, and Back while the finger still holds it flattens it
-  // (`stillCovers` in `leaving`) before the flight measures the hero.
+  // 10. The hero cover's lean with the flight: the base's `coverTilt` attached through `UiCover`'s `tilt` prop (the hero page passes it) writes the transform onto the front sheet (`[data-cover]`). A finger already on the hero's place while the cover flies in is gated off (`mayLean` moving), a drag across the landed cover leans it, and Back while the finger still holds it flattens it (`stillCovers` in `leaving`) before the flight measures the hero.
   const finger = async (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] })
   const heroBox = async () => need((await page.getByTestId('book.hero').locator('[data-cover]').first().boundingBox()))

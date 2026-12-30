@@ -1,11 +1,5 @@
 <script setup lang="ts">
-// A review its author flagged as spoilers, for a reader who has not finished the Book (social v2a, contract §1.1
-// and §3): in its place "Contains spoilers · Show anyway". *Show anyway* shows that one review (no state is
-// kept: a new view of the row folds it again) and moves focus to it (the first `tabindex="-1"` element of the
-// slot: the review's own line), as the button it pressed is gone. Not folded: the slot, as it was. The stars and
-// the rest around it stay as they are. The button's name is the same words plus whose review ("Show anyway,
-// Ida’s review"): there are several on a page. Props: `folded`, `name` (the author's), `testid` (the placeholder's,
-// default `review.folded`). The button is `review.showAnyway`. The wrapper is `display: contents`: no box of its own.
+// A review its author flagged as spoilers, for a reader who has not finished the Book (social v2a, contract §1.1 and §3): shows "Contains spoilers · Show anyway"; *Show anyway* reveals that one review (no state kept, a new view folds it again) and focuses its line (the slot's first `tabindex="-1"`), as the pressed button is gone. Stars and the rest stay. Props: `folded`, `name` (author), `testid` (placeholder, default `review.folded`); button `review.showAnyway`; wrapper `display: contents`.
 const props = withDefaults(defineProps<{ folded?: boolean; name?: string; testid?: string }>(), { folded: false, name: '', testid: 'review.folded' })
 
 const { t } = useI18n()

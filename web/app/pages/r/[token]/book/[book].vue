@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// A Book card (issue #171): one Book from a member's reading page, for anyone
-// with its link, signed in or not. The cover large in its own light, the
-// title and authors, where she is with it (reading now, wants to read,
-// finished on a day), her Rating, and her review when she shared it. Above it
-// a way to her whole page; under it the waitlist form. A dead link, or a Book
-// her page neither shows nor shares, is "This page isn't here" (and a 404 from
-// the Pages Function in front, web/functions/r/[[path]].js). Its link preview
-// (the title, her stars, the cover) is the Open Graph image the same Function
-// serves (supabase/functions/reading-page-og).
+// A public Book card from a member's reading page (issue #171): cover, title/authors, her status, Rating
+// and shared review, with a link to her page and the waitlist form; dead/hidden links 404 (Pages Function
+// functions/r/[[path]].js, which also serves the Open Graph image from supabase/functions/reading-page-og).
 import { readingPagePath } from '~/data/readingPage'
 import { useReadingPageStore } from '~/stores/readingPage'
 

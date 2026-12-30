@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The progress line, as a control: D's hairline (UiProgress: the lamp for what
-// is read, a faint rule for the rest), 44 px of touch around it. Drag along it
-// and a mono bubble says the page; let go to jump there. A small tick marks the
-// page saved in BetterReads. A native range input underneath, so the keyboard and
-// assistive tech get a slider for free. A light tick per page passed (Android).
+// Progress line control: D's hairline (UiProgress: lamp read, faint rule rest), 44 px touch; drag shows mono page bubble, release jumps; tick marks saved page.
+// Native range input underneath gives keyboard/assistive slider; light tick per page passed (Android).
 import { stepTick } from '#layers/ui/app/utils/haptics'
 
 const props = defineProps<{ fraction: number; pages: number | null; saved: number | null }>()

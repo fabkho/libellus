@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// A member's profile links (WP-22; the Profile's hero and another member's, components/profile/Hero.vue,
-// components/friends/MemberHero.vue), behind one quiet chip, "Socials", under the library line: a tap opens a
-// sheet that lists them, one row per platform (its name, her handle, an external-link mark). Nothing else of them
-// shows on the page. Each row is a link that leaves the app: the address is never the stored text
-// (utils/socialLinks.ts builds it from a fixed template per platform; a row that is not a canonical handle gets
-// no row), `target="_blank"` with `rel="noopener noreferrer nofollow ugc"` (no referrer, no opener), and the
-// accessible name "{platform}: {handle}. Opens {platform} in a new tab". No links, no chip.
-// `testid` names the chip (`<testid>`); the sheet is `<testid>Sheet` and each row `<testid>Sheet.<platform>`.
+// A member's profile links (WP-22) behind one "Socials" chip under the library line; tapping opens a sheet of
+// platform rows. Addresses come from utils/socialLinks.ts templates (never stored text), `target="_blank"` with
+// `rel="noopener noreferrer nofollow ugc"`; no canonical handles, no chip. Test ids `<testid>`, `<testid>Sheet.<platform>`.
 import type { ProfileLink } from '~/data/profileLinks'
 import { SOCIAL_LINK_REL, socialLinkLabel, socialLinkUrl, socialPlatform } from '~/utils/socialLinks'
 

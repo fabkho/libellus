@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Collections (D's collections), reached from the Library tab: every
-// Collection as a small lit mosaic of its first covers, its name and how many
-// Books are on it, last edited first; "New collection" at the end and in the top
-// bar. A pushed screen in the tab layout, so the Library stays alive under it.
+// Collections (D's collections) from the Library tab: each Collection as a small lit mosaic of its first
+// covers, name and Book count, last edited first; "New collection" at the end and top bar. A pushed screen
+// in the tab layout, so the Library stays alive under it.
 import { useCollectionsStore } from '~/stores/collections'
 
 definePageMeta({ layout: 'tabs', screen: 'collections', pushed: true })

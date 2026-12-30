@@ -4,12 +4,10 @@
  *
  * Two things the reader does not show as the file has them:
  *
- * - **The body's end.** A Project Gutenberg EPUB carries the licence as a
- *   section after the book. "The end" (and the fraction progress is a share of)
- *   stops before the first back-matter section after the last real one.
- * - **The contents.** foliate hands a tree; the reader draws one level with a
- *   `depth` per row, and leaves out the back matter's own entries — the licence
- *   is not a chapter a member wants to jump to.
+ * - **The body's end.** A Project Gutenberg EPUB carries the licence after the book; "The end" (and the
+ *   fraction progress is a share of) stops before the first back-matter section after the last real one.
+ * - **The contents.** foliate hands a tree; the reader draws one level with a `depth` per row, leaving out
+ *   the back matter's own entries (the licence is not a chapter a member wants to jump to).
  *
  * Framework-free: the book comes in as the three things this reads (`sections`,
  * `toc`, `resolveHref`), never as a foliate view, so Vitest drives it in plain

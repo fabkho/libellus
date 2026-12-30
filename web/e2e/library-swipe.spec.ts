@@ -11,11 +11,7 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The Library's horizontal swipe between its three Status tabs (pages/library.vue,
- * utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the
- * ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions
- * still work; the filter/sort pills outside the surface still open their sheets and a swipe
- * over the list under a sheet does nothing; a swipe does not also open the row it ended on.
+ * The Library's horizontal swipe between its three Status tabs (pages/library.vue, utils/librarySwipe.ts), as a finger on a phone: left is next, right previous, clamped at the ends; a vertical drag does not switch and the page still scrolls; taps on rows and actions still work; the filter/sort pills outside the surface still open their sheets and a swipe over the list under a sheet does nothing; a swipe does not also open the row it ended on.
  * The pure thresholds are in web/tests/library-swipe.test.ts.
  */
 

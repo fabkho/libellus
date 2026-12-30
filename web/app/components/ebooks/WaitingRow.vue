@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// An ebook file that waits for the member (issue #131, *Unlinked ebooks*): its
-// own cover (from the file, shown whole whatever its shape), its title and
-// author as the file says them (cleaned of a download's leftovers: "(2005)(1)"),
-// the file's name in mono, and why it waits: several of her Books could be it
-// (Choose book opens them in a sheet), or none is in her Library yet (Find book
-// opens search with the title and author typed in; the Book she picks or adds
-// is linked to the file). Ignore deletes the copy and never offers the file again.
-// `copy`: the file is another copy of a Book that has an ebook already (the
-// page lists these apart, quietly): *Another copy of a linked book*, with
-// Replace (the copy-sheet's question, which says what goes) and Keep current
-// (this file is ignored).
+// An ebook file waiting for the member (issue #131, *Unlinked ebooks*): its cover, title and author as the file says
+// them (cleaned of download leftovers), its name in mono, and why it waits: several Books could be it (Choose book),
+// or none yet (Find book); Ignore deletes it for good. `copy`: *Another copy of a linked book*, Replace or Keep current.
 import type { LocalFile } from '~/stores/ebooks'
 import { isComicFile, useEbooksStore } from '~/stores/ebooks'
 import { fileAuthors, fileTitle } from '~/data/ebooks/match'

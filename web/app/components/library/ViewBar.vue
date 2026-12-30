@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The Library's filters and sort (issue #169), quiet, under the segments: a Filter and a Sort
-// pill (Filter lit, with how many are set, while any is), the result count beside them, and under
-// them the filters that are set as removable chips with Clear. Always one row high so nothing
-// moves when a filter is set; the chips row exists only while a filter is set, and is set from
-// the very first frame when the device remembers one (stores/libraryView.ts). The count is a
-// polite status. The sheets (FilterSheet, SortSheet) hold the choices.
+// The Library's filters and sort (issue #169), under the segments: a Filter pill (lit, with how many set) and Sort
+// pill, the result count (polite status), then set filters as removable chips with Clear. One row high always so
+// nothing moves; chips exist only while a filter is set, also from the first frame when remembered (stores/libraryView.ts).
 import type { EntryStatus, LibraryEntry } from '~/data/library'
 import { activeFilters, isDefaultSort, sortFor, type ActiveFilter, type GenreLookup, type ListView } from '~/data/libraryView'
 import { useLibraryViewStore } from '~/stores/libraryView'

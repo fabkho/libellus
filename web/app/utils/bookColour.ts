@@ -3,27 +3,10 @@ import type { CoverColors } from '../data/books'
 import { clothOf } from '#layers/ui/app/utils/cloth'
 
 /**
- * A Book's one colour on Your shelf (the owner's rule: "take the most common
- * colour from the book cover and colour the spine and the back in it"): the
- * colour its Spine and back are drawn in by Regal (`assets.color`, flat faces),
- * and the slab the shelf's loading pile shows. Framework-free and pure, so a
- * native port copies it and tests/book-colour.test.ts pins it.
+ * A Book's one colour on Your shelf (the owner's rule: "take the most common colour from the book cover and colour the spine and the back in it"): Regal draws Spine and back in it (`assets.color`, flat faces) and the shelf loading pile's slab. Framework-free and pure, so a native port copies it and tests/book-colour.test.ts pins it.
+ * Where the colour comes from, first that applies: 1. `cover` — most common cover colour stored with it (`books.cover_dominant`, `coverColors` in data/covers.ts: biggest pixel bucket); 2. `thumbhash` — average colour of its thumbhash when colours were not stored; 3. `cloth` — no cover (or neither): Placeholder cloth for the title (`clothOf`, tokens `color.cloth1…6`), what the app shows that Book in.
  *
- * Where the colour comes from, first that applies:
- * 1. `cover`: the cover's most common colour, stored with it (`books.cover_dominant`,
- *    `coverColors` in data/covers.ts: the biggest bucket of its pixels);
- * 2. `thumbhash`: the average colour of its thumbhash, for a cover stored without colours;
- * 3. `cloth`: no cover (or neither of those): the Placeholder cover's cloth for the
- *    title (`clothOf`, tokens `color.cloth1…6`), the colour the app shows that Book in.
- *
- * Guard rails, so the pile reads as a bookcase and not as noise, and the type
- * printed on it always reads:
- * - saturation at most `MAX_SATURATION` (a neon cover becomes a strong, printable colour);
- * - lightness within `MIN_LIGHTNESS`…`MAX_LIGHTNESS` (white is a pale cloth, black a near-black);
- * - the ink is Regal's ink (`SHELF_INK`) or paper (`SHELF_PAPER`), whichever has the
- *   higher WCAG contrast; when neither reaches `MIN_INK_CONTRAST` (mid greys and mid
- *   tones), the lightness moves out of that middle band, the shorter way, until one does.
- * Hue is never changed: a blue Book stays blue.
+ * Guard rails, so the pile reads as a bookcase not noise and printed type always reads: saturation at most `MAX_SATURATION` (a neon cover becomes a strong printable colour); lightness within `MIN_LIGHTNESS`…`MAX_LIGHTNESS` (white a pale cloth, black near-black); ink is Regal's `SHELF_INK` or `SHELF_PAPER`, whichever has higher WCAG contrast, and when neither reaches `MIN_INK_CONTRAST` (mid greys and tones) lightness moves out of that middle band the shorter way until one does. Hue never changes: a blue Book stays blue.
  */
 
 /** Regal's ink and paper (its `palette.ts`): the two inks its flat faces print in. */

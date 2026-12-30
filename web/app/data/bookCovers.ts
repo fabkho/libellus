@@ -2,13 +2,11 @@ import type { Book, BookSnapshot } from './books.ts'
 import { resolveBookCover, resolveOwnCover, verifyCover, type ProbeImage, type ResolvedCover } from './covers.ts'
 
 /**
- * A Book's Cover, the whole chain behind one door. The order and the rules
- * live in `covers.ts` (Apple artwork → Apple by ISBN → OpenLibrary by cover id
- * → OpenLibrary by ISBN → the Placeholder cover; a low-resolution image kept
- * as the fallback; an own cover kept whatever it is); this is what a caller
- * hands them — the probe, the Apple lookup and the time the chain has — so no
- * screen or store assembles the same three pieces by hand and drifts from the
- * next one that does (issue #1, Covers).
+ * A Book's Cover, the whole chain behind one door. The order and rules live in `covers.ts` (Apple artwork
+ * → Apple by ISBN → OpenLibrary by cover id → OpenLibrary by ISBN → Placeholder; a low-resolution image
+ * kept as fallback; an own cover kept whatever it is). This is what a caller hands them — the probe, the
+ * Apple lookup and the time the chain has — so no screen or store assembles the three pieces by hand
+ * and drifts from the next (issue #1, Covers).
  */
 
 /** Apple's edition with this ISBN-13: what `CoverSources.lookupAppleIsbn` asks for. */

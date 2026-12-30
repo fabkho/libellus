@@ -5,33 +5,20 @@ import { LOCAL_DATABASE, openLocalDatabase } from './localData'
 import { COLLECTION_ACTIONS, isLocalId, uuid, type QueuedAction, type QueuedWrite } from './queuedWrites'
 
 /**
- * The outbox (issue #93): the writes made on this device that the database has
- * not taken yet, in the order they were made, kept on the device (IndexedDB,
- * `indexedDbOutboxStorage`) so a reload, a closed app or a dead battery does not
- * lose them.
+ * The outbox (issue #93): writes made on this device not yet taken by the database, in order, kept on
+ * device (IndexedDB, `indexedDbOutboxStorage`) so reload/closed app/dead battery never loses them.
  *
- * `flush` sends them one after another, oldest first, through `sync_write` (the
- * database applies each through the same function as the online call, at most
- * once per id: a write whose answer was lost and is sent again changes nothing).
- * What a send can come back with:
- *   - taken: the write leaves the line. The ids of the rows it made (an add's
- *     entry, a start's read) replace the device's own ids in the writes behind it.
- *   - refused (the database's rules said no: `not_reading`, `edition_in_library`
- *     …): the write leaves the line and becomes a failure the member can read
- *     and dismiss (`SyncFailure`); the store reads the Library again, which undoes
- *     what the device showed for it. The writes behind it are still sent.
- *   - unreachable (no network after all, or no answer within the write timeout,
- *     data/network.ts) or a server error: the line stops there and is tried again
- *     after a pause that doubles each time (`backoff`), in order. A server error
- *     that persists (`GIVE_UP_AFTER` tries) is a failure too.
+ * `flush` sends oldest first through `sync_write` (database applies through the same function as
+ * online, at most once per id: a lost answer resent changes nothing). Outcomes:
+ * - taken: write leaves line; ids of rows it made replace device ids in writes behind it.
+ * - refused (database rules: `not_reading`, `edition_in_library` …): write leaves as `SyncFailure` the
+ *   member can read/dismiss; store reloads Library, undoing local display; later writes still send.
+ * - unreachable (network or write timeout, data/network.ts) / server error: line stops, retries after
+ *   doubling `backoff`; persistent server error (`GIVE_UP_AFTER` tries) becomes a failure too.
  *
- * Before the first send a flush asks `reachable` (a cheap probe, data/network.ts)
- * whether anything answers; if not, nothing is sent (no write is held up for its
- * whole timeout) and the flush is tried again after a pause.
- *
- * Every member has their own line; signing out removes the device's outbox with
- * everything else it keeps (`localData.ts`). Framework-free: the store hands in
- * the storage, the sender and the clock, the tests an in-memory storage and a fake.
+ * Before first send, `flush` asks `reachable` (cheap probe, data/network.ts); if not, nothing is sent
+ * (no write waits whole timeout) and retried after a pause. Each member has their own line; sign-out
+ * removes it with everything else (`localData.ts`). Framework-free; storage, sender, clock come in.
  */
 
 export type OutboxItem = QueuedWrite & {

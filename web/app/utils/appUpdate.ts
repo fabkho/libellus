@@ -1,15 +1,5 @@
-// Finding and applying a new release of the installed app (docs/parity.md, "App update"). Plain
-// TypeScript with everything it touches handed in, so Vitest runs it in Node with a stand-in service
-// worker registration; the store (stores/appUpdate.ts) and the plugin (plugins/app-update.client.ts)
-// put the real browser behind it.
-//
-// Two independent signals say "there is a new version":
-//  1. a service worker that has installed and waits (`registration.waiting`) — what actually has the
-//     new files, and what "Update now" activates;
-//  2. the build id the server deploys now (`/_nuxt/builds/latest.json`) differing from the one this page
-//     was built with. A plain `fetch`, so it does not depend on service worker lifecycle events, which an
-//     installed iPhone app resumes without (no navigation, no new check). It also tells the page when the
-//     browser's own worker check has not run yet; a hit forces `registration.update()` anyway.
+// Finding and applying a new release of the installed app (docs/parity.md, "App update"). Plain TypeScript with everything it touches handed in, so Vitest runs it in Node with a stand-in service worker registration; the store (stores/appUpdate.ts) and the plugin (plugins/app-update.client.ts) put the real browser behind it.
+// Two independent signals say "there is a new version": (1) a service worker that has installed and waits (`registration.waiting`) — what actually has the new files, and what "Update now" activates; (2) the build id the server deploys now (`/_nuxt/builds/latest.json`) differing from the one this page was built with. A plain `fetch`, so it does not depend on service worker lifecycle events, which an installed iPhone app resumes without (no navigation, no new check); it also tells the page when the browser's own worker check has not run yet, and a hit forces `registration.update()` anyway.
 
 import { describeError, isChunkError } from '../data/errorLog'
 
@@ -263,20 +253,8 @@ export async function applyUpdate(deps: ApplyDeps): Promise<boolean> {
   return false
 }
 
-// ------------------------------------------------------------------ a lazy chunk gone after a deploy
-//
-// A page that kept running across a deploy still names the old build's hashed chunks. A lazy import of
-// a chunk that was not precached (Regal, the reader, zxing, the Realtime client) then fails, as a 404 or
-// the shell's HTML in a script's place. The app cannot bring the old file back; it can install the
-// waiting worker and reload into the build that has its files. This path is shared by the places that
-// catch such a failure (composables/useChunkRecovery.ts) and the `app:chunkError` hook
-// (plugins/app-update.client.ts), and reuses the build identity and worker checks above.
-//
-// Rules: never for an offline/transient failure or with no newer build/worker known; never for telemetry
-// (a Sentry SDK chunk must not reload the app); at most one automatic attempt per build and location (a
-// reload loop guard, kept on the device so a reload of the same old shell does not try again); and with
-// a sheet, reader or text field open it waits for the member (`offer`), so unsaved input is not reloaded
-// away. Nothing is cleared or unregistered: the caches, the device copy and the offline outbox stay.
+// A lazy chunk gone after a deploy: a page that kept running across a deploy still names the old build's hashed chunks; a lazy import of a chunk that was not precached (Regal, the reader, zxing, the Realtime client) then fails, as a 404 or the shell's HTML in a script's place. The app cannot bring the old file back; it can install the waiting worker and reload into the build that has its files. Shared by the places that catch such a failure (composables/useChunkRecovery.ts) and the `app:chunkError` hook (plugins/app-update.client.ts), reusing the build identity and worker checks above.
+// Rules: never for an offline/transient failure or with no newer build/worker known; never for telemetry (a Sentry SDK chunk must not reload the app); at most one automatic attempt per build and location (a reload loop guard kept on the device so a reload of the same old shell does not try again); and with a sheet, reader or text field open it waits for the member (`offer`), so unsaved input is not reloaded away. Nothing is cleared or unregistered: the caches, the device copy and the offline outbox stay.
 
 /** Where one build's automatic chunk-recovery attempts are remembered (`localStorage` in the app). */
 export const CHUNK_ATTEMPTS_KEY = 'libellus.chunkUpdateAttempts'

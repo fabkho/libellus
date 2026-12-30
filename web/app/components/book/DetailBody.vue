@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// The shared Book detail body: the hero cover/title/metadata, actions, About,
-// Notes/Read together pair, Collections, reading log, History, sheets and reader
-// host. The page supplies the chrome (top bar, back, title, edition address
-// replacement); the sheet calls the same commands from its fixed controls.
-// It renders as a fragment so the page's direct-child coordinate box stays the same.
+// The shared Book detail body: the hero cover/title/metadata, actions, About, Notes/Read together pair, Collections, reading log, History, sheets and reader host. The page supplies the chrome
+// (top bar, back, title, edition address replacement); the sheet calls the same commands from its fixed controls. It renders as a fragment so the page's direct-child coordinate box stays the
+// same.
 import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { coverImage } from '~/utils/coverRef'
@@ -129,10 +127,9 @@ const {
 const preview = computed(() => content.preview)
 
 const slots = useSlots()
-// The hero cover slot (Shared Book): a custom hero gets the Book/preview, identity,
-// flip state and command, labels, width and description id; the default stays the
-// flip cover. The wrapper around it is the body-owned, untransformed measurement
-// box (`book.cover`) even when the slot is filled.
+// Hero cover slot (Shared Book): a custom hero gets the Book/preview, identity, flip state and
+// command, labels, width and description id; default stays the flip cover. Its wrapper is the
+// untransformed measurement box (`book.cover`) even when the slot is filled.
 const coverDescriptionId = useId()
 const coverLabel = computed(() => (coverFlipped.value ? t('book.coverFront') : t('book.coverBack')))
 const coverWidth = computed(() => (props.frame === 'sheet' ? 'var(--book-sheet-cover, var(--size-cover-xl))' : 'var(--size-cover-xl)'))

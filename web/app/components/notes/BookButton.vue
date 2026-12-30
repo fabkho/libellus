@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// The plain *Notes* row of a Book's page (docs/parity.md, *Notes, the Book page section*; V4, docs/plans/book-actions.md): one row of the pair under the Book's
-// About text, drawn when the Notes rows have nothing of her friends' or the public's to count (components/notes/BookSection.vue, which places this when
-// `notes_summary(book)` is empty) — the way in to the Notes page, always there. A Manual book is her own record that nobody else can open: the row is off, and
-// one line under it says why (as *Read together* does). A search result that is not in the Catalogue yet has no Notes page: no row at all.
-// It is no longer a half-width button beside *Read together*: the action area holds the reading actions and nothing else.
-// Test ids: `book.notes` (the row), `book.notes.unavailable` (the line).
+// The plain *Notes* row of a Book's page (docs/parity.md; V4, docs/plans/book-actions.md): the way into Notes, placed by components/notes/BookSection.vue when `notes_summary(book)` is empty. A Manual book (her own record, nobody else can open it) has the row off with one line under it saying why; an uncatalogued search result has no row at all. Not half-width beside *Read together*: the action area holds reading actions only. Test ids: `book.notes`, `book.notes.unavailable`.
 import type { Book, BookSnapshot } from '~/data/books'
 import { notesPath } from '~/utils/notesRoute'
 

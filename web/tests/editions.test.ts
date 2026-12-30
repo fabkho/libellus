@@ -26,14 +26,8 @@ import { openLibraryAnswer } from './support/openLibrary'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Changing an entry's edition (issue #41). The editions lookup on recorded
- * responses (Apple, tests/fixtures/apple; OpenLibrary's search and a work's
- * editions list, tests/fixtures/openlibrary): the work's editions and a
- * title + author search in one list, one row per distinct record, the current edition
- * first; missing works and combined-search misses fall back to the title alone. Then the repository's `changeEdition` against the local stack, as a
- * real signed-in member: the entry keeps its reads and Collections, a page past
- * the new edition's end is clamped, an edition she already holds is refused,
- * a Manual book switches to a Catalogue edition and is gone, offline nothing is sent.
+ * Changing an entry's edition (issue #41). The editions lookup on recorded responses (Apple, tests/fixtures/apple; OpenLibrary's search and a work's editions list, tests/fixtures/openlibrary): the work's editions and a title + author search in one list, one row per distinct record, current edition first; missing works and combined-search misses fall back to the title alone.
+ * Then the repository's `changeEdition` against the local stack as a real signed-in member: the entry keeps its reads and Collections, a page past the new edition's end is clamped, an edition she already holds is refused, a Manual book switches to a Catalogue edition and is gone, offline nothing is sent.
  */
 
 const PIRANESI_WORK = 'OL20893680W'

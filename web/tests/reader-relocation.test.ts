@@ -8,12 +8,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * How the reader knows where it is (#131 phase 2), and what the book's own
- * structure is: `data/reader/relocation.ts` takes foliate's relocation detail
- * and the paginator's numbers and says the body fraction, the end, the minutes
- * left; `data/reader/toc.ts` says where the body ends (a Project Gutenberg
- * licence is not part of the book) and flattens the contents, back matter left
- * out. Plain Node, stubbed numbers: the engine itself is not tested here.
+ * How reader knows where it is (#131 phase 2), and the book's own structure:
+ * `data/reader/relocation.ts` takes foliate's relocation detail and paginator numbers and says body
+ * fraction, end, minutes left; `data/reader/toc.ts` says where body ends (a Project Gutenberg licence
+ * is not part of the book) and flattens contents, leaving back matter out. Plain Node, stubbed numbers:
+ * engine itself not tested here.
  */
 
 /** A paginator in pages: the page showing out of `pages`, the whole reset for the rest. */

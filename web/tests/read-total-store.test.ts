@@ -5,12 +5,8 @@ import type { LibraryEntry } from '@/data/library'
 import { readStats } from '@/data/deviceLibrary'
 
 /**
- * Her own page count set in the pagesMissing sheet (issue #60), in the Profile's store
- * (`stores/stats.ts`, `setTotal`): the override is written through the Library store's repository
- * (`setReadTotal`, `library_entries.page_count_override` only — never the edition's `books.page_count`,
- * never recorded progress) and laid over the record at once, so the figures and the list behind the
- * sheet follow without a reload, on the device copy too. The next read of the sessions is the
- * authority again. The store runs here as it does in Nuxt, with the auto-imports it uses stood in for.
+ * Her own page count set in the pagesMissing sheet (issue #60), in the Profile's store (`stores/stats.ts`, `setTotal`): the override is written through the Library store's repository (`setReadTotal`, `library_entries.page_count_override` only — never the edition's `books.page_count`, never recorded progress) and laid over the record at once, so the figures and the list behind the sheet follow without a reload, on the device copy too.
+ * The next read of the sessions is the authority again. The store runs here as it does in Nuxt, with the auto-imports it uses stood in for.
  */
 
 const online = ref(true)

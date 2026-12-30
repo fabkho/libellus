@@ -1,31 +1,7 @@
 <script setup lang="ts">
-// Her shelf (wave E, E2): the Books she has finished, as Regal's 3D Stack, built on the device from her
-// finished history (data/memberShelf.ts `memberShelfFromFinished`) — a mirror of her year in review
-// (this folder's `[year].vue`): the same pushed screen in the tab layout, the same top bar and Back
-// (her own page when there is nowhere to go back to), the same store read — her profile, loaded each
-// time the page shows, and read first when the address is opened straight (stores/memberProfile.ts) —
-// and the same quiet notes for a member who is not there or whose profile could not be read.
-//
-// Where the year page shows a year, this one shows her shelf: her whole finished history, and nothing else of
-// her Library, each Book's Spine in its cover's colour. Her profile carries her newest twelve only (it answers
-// every profile load, the ones opened from a feed card included, so it must not grow with her history), so her
-// history is read page by page here (`stores/memberProfile.ts` `loadWholeShelf`: the first `SHELF_PAGE` rows,
-// then every page behind them until the keyset is null). The options are the
-// Library's own Regal page's (stores/shelf.ts `buildDocument`): the device's zone for the days, the
-// covers' hosts, and the page's origin, so our stored copies load. Her profile carries no blurb, so no
-// `descriptionOf` is passed: a Book's back is drawn without one.
-//
-// **Everything, then one draw.** Regal keys an in-memory document by object identity (its
-// `memorySource`), and a new document is not an append to it: it is a fresh Library, so the stage tears itself
-// down and builds again — the scene, the camera, the scroll and the gesture state with it. Handing it her
-// profile's twelve, then page after page, is therefore three redraws mid-gesture. So nothing is drawn until the
-// read is over: the page holds its plain surface with a quiet loading line, the count already naming what the
-// history holds (`counts.read`), and the document is built once from the whole list and never replaced after
-// that. A read that stopped early (a page refused, offline) is not drawn as if it were all of her either: the
-// page says what it holds and why above the pile, and the retry asks for the rest.
-//
-// Nothing finished (or her *Finished* switch off): a quiet line, no empty room. Regal's chunk could not
-// be had (offline before it was ever fetched): a quiet word, no crash.
+// Her shelf (wave E, E2): the Books she has finished, as Regal's 3D Stack, built on the device from her finished history (data/memberShelf.ts `memberShelfFromFinished`) — a mirror of her year in review (this folder's `[year].vue`): same pushed screen, top bar and Back (her page when there is nowhere to go back), same store read (profile loaded every time the page shows, read first when opened straight, stores/memberProfile.ts) and quiet notes for a member who is not there or whose profile could not be read.
+// Where the year page shows a year, this shows her whole finished history and nothing else of her Library, each Book's Spine in its cover's colour. Her profile carries her newest twelve only (so it must not grow with her history), so her history is read page by page here (`loadWholeShelf`: the first `SHELF_PAGE` rows, then every page until the keyset is null). Options are the Library's own Regal page's (stores/shelf.ts `buildDocument`): the device's zone for the days, the covers' hosts and the page's origin so stored copies load; no `descriptionOf` is passed since her profile carries no blurb.
+// **Everything, then one draw.** Regal keys an in-memory document by object identity (`memorySource`), and a new document is not an append to it: it is a fresh Library, so the stage tears itself down and builds again (scene, camera, scroll, gesture state). So nothing is drawn until the read is over: the page holds its plain surface with a quiet loading line, the count already naming what history holds (`counts.read`), and the document is built once from the whole list and never replaced. A read that stopped early (a page refused, offline) is not drawn as all of her either: the page says what it holds and why above the pile, and retry asks for the rest. Nothing finished (or her *Finished* switch off): a quiet line, no empty room; Regal's chunk unavailable: a quiet word, no crash.
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { describeError, isChunkError } from '~/data/errorLog'
 import { memberShelfFromFinished } from '~/data/memberShelf'
@@ -75,14 +51,8 @@ watch(id, () => void members.load(id.value))
 // Back online while the page is open: a profile it missed may be there now, and her history with it.
 const online = useOnline()
 watch(online, (now) => now && showing && void members.load(id.value))
-// Her history, once, before anything is drawn: her whole list page by page (store: `loadWholeShelf`), one page
-// after the other until the keyset is null. `immediate`: opened from her profile the store holds her already, so
-// her switch never *changes* here, and a watch that only fired on a change would never ask.
-//
-// One read at a time for the session: the store answers a history it already holds whole with no request at all
-// (`loadShelf` returns early and the loop finds no page behind it), so re-entering the page asks nothing and builds
-// no second document. Leaving the page does not stop the read: the store keeps it for the session, so coming back
-// finds it finished, or picks it up where it stands.
+// Her history, once, before anything is drawn: her whole list page by page (store: `loadWholeShelf`), one after the other until the keyset is null. `immediate`: opened from her profile the store holds her already, so her switch never *changes* here, and a watch that only fired on a change would never ask.
+// One read at a time for the session: the store answers a history it already holds whole with no request (`loadShelf` returns early and the loop finds no page behind it), so re-entering asks nothing and builds no second document. Leaving does not stop the read: the store keeps it for the session, so coming back finds it finished, or picks it up where it stands.
 let reading = false
 async function readWholeShelf() {
   if (reading || !open.value?.sections.finished) return
@@ -151,14 +121,8 @@ function retryShelf() {
   void readWholeShelf()
 }
 
-// The hero hands off to a header row as the pile moves under it. Regal owns that
-// movement (its camera, not the page: the page itself never scrolls and the stage
-// emits no progress, only `ready`), so the page keeps its own proxy of it: wheel and
-// drag gestures over the stage's box accumulate into `scrollDist`, and the handoff plays
-// out over MORPH_PX of them. A proxy, not the camera: it can sit slightly off the pile
-// after a long scroll, and it resets whenever the document is rebuilt (a new document
-// restarts the camera at the top). While a Book is out the pile does not move, so the
-// handoff holds still too.
+// The hero hands off to a header row as the pile moves under it. Regal owns that movement (its camera, not the page: the page never scrolls and the stage emits no progress, only `ready`), so the page keeps its own proxy: wheel and drag gestures over the stage's box accumulate into `scrollDist`, and the handoff plays out over MORPH_PX of them.
+// A proxy, not the camera: it can sit slightly off the pile after a long scroll, and it resets whenever the document is rebuilt (a new document restarts the camera at the top). While a Book is out the pile does not move, so the handoff holds still too.
 const MORPH_PX = 120
 const scrollDist = ref(0)
 const reduceMotion = ref(false)

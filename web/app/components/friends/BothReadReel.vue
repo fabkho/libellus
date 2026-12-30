@@ -1,38 +1,7 @@
 <script setup lang="ts">
-// "You both read" through Regal: the layer's RegalBooksReel (docs/plans/shared-books-slideshow.md, D and H; Regal's
-// docs/nuxt-layer.md, RegalBooksReel) in BetterReads' room, or, for the fallbacks, RegalBooksReelStill (the same first
-// frame, no canvas). The only component of the section that touches Regal: always loaded through
-// `LazyFriendsBothReadReel`, so it, Regal, three.js and TresJS are one chunk (`regal`, regal.config.ts) that the
-// section fetches only when it is near the screen, never precached. In a build without Regal, `regal.config.ts`
-// resolves this file to the empty stand-in (app/regal/Absent.vue) and the section never mounts it.
-//
-// NOTHING of ours is drawn over or under the reel while it loads. The reel draws its own first frame (the Books at the
-// places, turns and sizes the canvas will draw, the pills and caption of the Book in front, from our `#tooltip`), then
-// the canvas takes over in place and the intro plays: there is no poster, skeleton or other composition of ours to
-// take down, and nothing here waits for `ready`. `still` is for the fallbacks where the live reel is not mounted
-// (no WebGL, Reduce Motion, Save-Data, an error): the same first frame as a still, tappable through its caption.
-//
-// What Regal gets is `bothReadReelDocument` (data/bothReadReel.ts): ids, titles, authors, absolute cover URLs
-// (`assets.front`, a small `pile.front`), the Book's colour as the tone under a cover that is not in yet, and
-// nothing of hers. It must be a STABLE object (a new one is another Library: the reel starts over), so it is held
-// by the section until the Books really change (`sameReelBooks`). The pills and the caption under the Book in front are ours
-// (`#tooltip`: FriendsBothReadCaption, from our own `BothRead` by Book id); so is the sheet's content
-// (`#detail-meta`, `#detail-actions`): the Stack's on Your shelf, adapted: her stars · your stars under Regal's title and author line; Show back /
-// Put back / Open book. No blurb (`both_read` has none). Regal draws the pause button (WCAG 2.2.2), the dots and its
-// own pick (a Book out here is not out on Your shelf), breaks a Book out over the page like the row's and owns Back
-// while it is out: it pushes one history entry (`regalReelPick`) and the system Back puts the Book back and never
-// leaves the profile. So there is NO `useBackDismiss` here: a second handler would close it twice.
-// Open book: Regal puts the Book back at once and emits `open`, after its history entry is gone, so the push to the
-// Book's page (the cross-fade, no cover flight from the canvas in v1) is safe in it.
-//  - `items`          the Books of the reel (reelItems), newest of hers first (for the pills, by Book id).
-//  - `library`        the document Regal draws, ONE stable object the section holds (`bothReadReelDocument`); the same
-//                     object is what its covers were asked for with (`preloadReelCovers`).
-//  - `name`           her name; `card` her member card (her avatar in the pills).
-//  - `autoplay`       whether the round plays (once per visit; the section decides). The still follows it too.
-//  - `reducedMotion`  the section's reading of Reduce Motion, handed to Regal explicitly.
-//  - `still`          the fallback: RegalBooksReelStill instead of the live reel.
-// Emits `mounted` (the chunk is in and this is on the page: the section's placeholder space goes), `focus` (the index of
-// the Book in front) and `manual` (the reader took over); the still emits neither of the last two.
+// "You both read" via Regal RegalBooksReel/RegalBooksReelStill (docs/plans/shared-books-slideshow.md D/H; Regal docs/nuxt-layer.md): only Regal-touching piece, loaded through LazyFriendsBothReadReel so Regal/three.js/TresJS are one `regal` chunk fetched near the screen, never precached (build without Regal resolves to app/regal/Absent.vue).
+// Reel draws its own first frame (no poster/skeleton, nothing waits for `ready`); `still` fallback for no WebGL/Reduce Motion/Save-Data/error. Passes stable `bothReadReelDocument` (assets, tone, nothing personal; held until `sameReelBooks`), `items`, `library`, `name`, `card`, `autoplay`, `reducedMotion`, `still`; ours are #tooltip and #detail-meta/#detail-actions (no blurb).
+// Regal owns pause/dots/pick/Back (`regalReelPick`, no useBackDismiss) and emits `mounted`, `focus`, `manual` (still emits neither of last two); Open book puts Book back first, then pushes its page (cross-fade, no cover flight in v1).
 import '#build/nuxt-fonts-global.css'
 import '~/assets/css/regal-themed.css'
 import { Timer } from 'three'

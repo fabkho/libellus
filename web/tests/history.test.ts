@@ -16,12 +16,8 @@ import { signUpMember } from './support/member'
 import { runTitle, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Reading history and removing (issue #11) through the repository, against the
- * local stack, as real signed-in members: every read of an entry, an edit with
- * the rules of creating the read, deleting one read (the only one returns the
- * entry to Want to read) and removing the entry with its reads and its places
- * on Collections. The pure checks the Edit sheet runs first have their own
- * block at the end.
+ * Reading history and removing (issue #11) through the repository, against the local stack, as real signed-in members: every read of an entry, an edit with the rules of creating the read, deleting one read (the only one returns the entry to Want to read) and removing the entry with its reads and its places on Collections.
+ * The pure checks the Edit sheet runs first have their own block at the end.
  */
 
 function book(title: string): BookSnapshot {

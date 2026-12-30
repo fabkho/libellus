@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// The credits the licences ask for (#167), wherever an author's Wikipedia intro
-// or portrait shows: "From Wikipedia" (CC BY-SA) linking the article, and the
-// portrait's author and licence linking the file. Nothing when there is
-// neither. `testid` is the prefix of its ids (`<testid>.credits`, …).
+// The credits the licences ask for (#167), wherever an author's Wikipedia intro or portrait shows:
+// "From Wikipedia" (CC BY-SA) linking the article, and the portrait's author and licence linking the file.
+// Nothing without either. `testid` prefixes its ids (`<testid>.credits`, …).
 import type { AuthorHero } from '~/data/enrich'
 
 const props = withDefaults(defineProps<{ author: Pick<AuthorHero, 'summary' | 'photo'>; testid?: string }>(), { testid: 'author' })

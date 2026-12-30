@@ -11,12 +11,10 @@ import {
 } from '@/data/export/regalLibraryFile'
 
 /**
- * The vendored port of Regal's validator (app/data/export/regalLibraryFile.ts)
- * against Regal's own fixtures, copied into tests/fixtures/regal/ from the same
- * commit: the valid ones pass, the invalid ones fail at the paths and with the
- * messages Regal's tests expect. With `REGAL_DIR` set to a Regal checkout,
- * Regal's validator itself checks every fixture (the export's included) and
- * must agree with the port, so a format change in Regal shows up here.
+ * The vendored port of Regal's validator (app/data/export/regalLibraryFile.ts) against Regal's own
+ * fixtures (tests/fixtures/regal/, same commit): valid ones pass, invalid ones fail at the paths and
+ * messages Regal's tests expect. With `REGAL_DIR` set, Regal's validator itself checks every fixture
+ * (the export's included) and must agree with the port, so a format change in Regal shows up here.
  */
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/regal/', import.meta.url))

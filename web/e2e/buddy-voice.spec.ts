@@ -13,14 +13,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * Voice messages in a buddy read (docs/parity.md, "Buddy read, a thread"), in Chromium with a fake microphone (`--use-fake-device-for-media-stream`, no prompt,
- * a generated tone: WebKit cannot fake one). One journey, four members in a browser of their own: Ida (the host) records in a Section's thread and sends it;
- * Ben, who has the thread open, gets it **live**, and nothing of the sound is asked of the bucket until he presses play (then one URL is signed and the sound is
- * fetched); he answers it (the quote says "Voice message" and jumps back on a tap), double-taps it (a ❤️, and again takes it back) and long-presses it (the bar:
- * 🔥); Ida deletes one of Ben's as the host (a tombstone for everybody, the object queued, and gone from the bucket once the sweep has run); Bo, whom Ida blocked,
- * never sees hers and cannot fetch it; Cy, whose marker has not reached the Section, sees it veiled and asks the bucket for nothing until she says "Show anyway",
- * and then for nothing until she plays. Then the microphone refused, no microphone, and a send without a connection that fails and is sent again by a tap. The
- * rules behind each step are pgTAP's (supabase/tests/buddy_voice_test.sql) and Vitest's (tests/buddy-voice*.test.ts); this is the screens joined up.
+ * Voice messages in a buddy read (docs/parity.md, "Buddy read, a thread") in Chromium with a fake microphone
+ * (WebKit cannot fake one): four members' browsers — Ida records/sends, Ben hears live, fetches only on play,
+ * answers (quote "Voice message"), reacts and long-presses; Ida deletes as host (tombstone, queued, swept);
+ * blocked Bo never gets it; veiled Cy sees only the number until "Show anyway" and fetches only on play; then
+ * refused/missing mic and a failed offline send retried. pgTAP/Vitest pin rules; this joins the screens.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */

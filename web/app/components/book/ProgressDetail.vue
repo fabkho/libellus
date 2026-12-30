@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// The detail half of the Book's reading progress (components/book/Progress.vue;
-// issues #39, #68; design round #65, direction D): the last three weeks as bars
-// (ProgressSpark, 21 days, today lit) and "Last time · Yesterday · 24 pages" or
-// the at-end line. Both open in below the summary with a fade (UiReveal, the
-// rule is `progressShownOf`); a value without a day yet shows the figures but no
-// chart. A cold open with a bookmark reserves the chart's and last-time room
-// while the days are asked for (online, not a save/Undo, never offline or failed),
-// as the page did.
-//
-// The one useReadingDays view is made once by the body (composables/useBookDetailContent.ts)
-// and handed down: the chart uses its `amounts` without asking a second source.
+// The detail half of the Book's reading progress (issues #39, #68; design #65): the last three weeks as
+// ProgressSpark bars and "Last time · Yesterday · 24 pages" or the at-end line, under the summary. A value
+// without a day yet shows figures, no chart. One useReadingDays view is made by the body and handed down.
 import type { LibraryEntry } from '~/data/library'
 import { isoDay } from '~/utils/dates'
 import type { ReadingDays } from '~/composables/useReadingDays'

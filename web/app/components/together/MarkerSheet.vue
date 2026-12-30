@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// "Where are you?" (docs/plans/buddy-read-shared.md part 5.2, 5.3, 5.5): the Section the others see her in. "Automatic" follows her
-// reading (the Book's progress in her Library); a choice below it is her own say, the hand, for a Book she reads on paper or an edition
-// she cannot link: Section 1…N, or "I've read it" (every part, so the whole book opens). The hand can only open more: her reading
-// opens what it opens whatever she sets here, so a choice below where her reading is changes nothing, and the sheet says so. A radio
-// group (APG) in a sheet that scrolls: 44 px rows, the chosen one marked by a check and by `aria-checked`, never by colour alone.
-// The write goes through the store (`setHand`) and the room's track follows at once; a refusal stays in the sheet, worded.
+// "Where are you?" (docs/plans/buddy-read-shared.md part 5.2, 5.3, 5.5): the Section the others see her in. "Automatic" follows her reading in her Library; a choice below it is her own say (Section 1…N, or "I've read it" opening the whole book).
+// The hand can only open more: her reading opens what it opens whatever she sets, so a choice below it changes nothing and the sheet says so.
+// Radio group (APG) in a scrolling sheet: 44 px rows, chosen one marked by a check and `aria-checked`, never colour alone. The write goes through the store (`setHand`), the room's track follows at once; a refusal stays in the sheet, worded.
 import type { BuddyErrorCode, BuddyRead } from '~/data/buddyReads'
 import { buddyErrorKey } from '~/utils/buddyRead'
 import { currentChoice, markerChoices } from '~/utils/buddyRoom'

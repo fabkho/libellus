@@ -8,13 +8,10 @@
  * cancellation and flip behaviour it and `book/DetailVolume.vue` share, so all
  * of it is testable in plain Node.
  *
- * Handle contract: R2's `ShelfRowBookHandle` (`utils/shelfRowBridge.ts`) is the
- * one typed handle the sheet carries on `BookOpen.shelf`. This module imports
- * its types only (type-only import, nothing from R2 runs here) and narrows the
- * `unknown` slot with `isShelfRowBookHandle`. R2's `measure()`/`initial`
- * snapshot supplies the measured mesh pose, projected face corners, camera,
- * canvas rect and clip; the helpers below never guess from a DOM rectangle, a
- * card box or a row index.
+ * Handle contract: R2's `ShelfRowBookHandle` (`utils/shelfRowBridge.ts`) is the one typed handle the sheet carries on `BookOpen.shelf`.
+ * This module imports its types only (type-only import, nothing from R2 runs here) and narrows the `unknown` slot with `isShelfRowBookHandle`.
+ * R2's `measure()`/`initial` snapshot supplies the measured mesh pose, projected face corners, camera, canvas rect and clip;
+ * the helpers below never guess from a DOM rectangle, a card box or a row index.
  */
 import type {
   ShelfRowBookHandle,

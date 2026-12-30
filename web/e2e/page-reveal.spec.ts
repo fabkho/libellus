@@ -14,13 +14,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The first-load page entrance (docs/MOTION.md, Page entrance; docs/parity.md,
- * Tab shell). Only the hooks and computed animation style are checked — the
- * one-shot wrapper's `data-moving`, the units that get `[data-page-reveal-block]`
- * with their delay/duration/curve and travel, that each was hidden when tagged
- * (no pop, including parts that arrive after the first content), and Reduce
- * Motion skipping it — never pixels. The suite's default is Reduce Motion on;
- * the motion cases opt out.
+ * First-load page entrance (docs/MOTION.md "Page entrance"; docs/parity.md "Tab shell"): only hooks and
+ * computed animation style are checked — one-shot wrapper's `data-moving`, units with
+ * `[data-page-reveal-block]` and their delay/duration/curve/travel, that each was hidden when tagged
+ * (no pop, including late parts), and Reduce Motion skipping it — never pixels. Suite defaults Reduce
+ * Motion on; motion cases opt out.
  */
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 

@@ -172,13 +172,9 @@ export const useSessionStore = defineStore('session', () => {
       status.value = 'signedOut'
       return
     }
-    // Offline, an expired access token cannot be renewed, and Supabase retries
-    // for about half a minute before it says so. The member whose Library this
-    // device holds (data/deviceLibrary.ts) opens it at once instead: offline
-    // nothing can be written anyway. Supabase's answer follows in the
-    // background; only a device that holds no session at all is signed out by
-    // it. A session that ended on the server meanwhile signs out once the
-    // connection is back and the renewal is refused (plugins/session.client.ts).
+    // Offline, an expired token cannot renew and Supabase retries ~30 s before giving up. A device holding
+    // the member's Library (data/deviceLibrary.ts) opens it at once; only that background failure signs out
+    // a device with no session at all, and a server-ended session signs out when renewal is refused (plugins/session.client.ts).
     const saved = import.meta.client && !isOnline() ? readSavedMember(window.localStorage) : null
     if (saved) {
       adopt(saved)
@@ -420,13 +416,11 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   /**
-   * The device forgets the member: the Library's copy and every other cache of hers under `libellus.`
-   * (descriptions, genres, ebook metadata, the feed, her places and highlights, the views she
-   * kept), the outbox and her ebook records in IndexedDB, her ebook files, the covers and
-   * portraits she browsed, the pending address. `sessionEnded`: her session died by itself, so
-   * what waits for the next sign-in (the address, a share, a follow) and her unsynced writes stay.
-   * `accountDeleted`: she deleted her account, so nothing of hers stays at all: not what waits for a
-   * sign-in, a share or a follow, and not even the code last mailed.
+   * The device forgets the member (everything under `libellus.`, outbox and ebook records in IndexedDB,
+   * ebook files, browsed covers/portraits, pending address). `sessionEnded`: her session died by itself, so
+   * pending next-sign-in work (address, share, follow) and unsynced writes stay. `accountDeleted`: she
+   * deleted her account, so nothing of hers stays: not pending work, a share or a follow, not even the last
+   * mailed code.
    */
   async function forgetDevice({ sessionEnded = false, accountDeleted = false, keepForNext = [] }: { sessionEnded?: boolean; accountDeleted?: boolean; keepForNext?: readonly string[] } = {}) {
     if (import.meta.client) {
@@ -442,11 +436,9 @@ export const useSessionStore = defineStore('session', () => {
         },
         { sessionEnded, accountDeleted, memberId, keepForNext, keep: accountDeleted ? [] : [PENDING_SIGN_IN_KEY, ...PENDING_LINK_KEYS] },
       )
-      // The purge has to win the race against a cover that was already on its way when the caches went:
-      // the worker's CacheFirst (nuxt.config.ts) puts the response it had fetched into a cache of the same
-      // name, which `caches.delete` had just emptied, and the device keeps the address of a book she looked
-      // at. So the pictures the page still has in flight are let to land, and the member's caches are emptied
-      // once more. What the worker fetched before that already went with the first purge.
+      // The purge must win the race against an in-flight cover: the worker's CacheFirst (nuxt.config.ts)
+      // re-populates the just-deleted cache. Let in-flight pictures land, then empty her caches once more;
+      // what the worker fetched before the first purge already went with it.
       await picturesSettled()
       await clearLocalFiles({
         storage: navigator.storage,

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The day switch of the Update progress sheet (plan docs/plans/backdated-progress.md §3.1, option B): "Today ·
-// Yesterday · Pick a day…", one row of pills under the Book. Presentational: the day comes in as a prop, a choice goes
-// out as an event, nothing of a store in here. The look and the targets are Pages | Percent's: drawn 32 pt, a 44 pt
-// box behind each. The third pill is the platform's own date picker (the `UiDateRow` technique: an invisible
-// `<input type="date">` laid over the pill, so a tap opens the native wheel or calendar; `min` is the read's start,
-// `max` today), and once a day is picked it carries that day ("Fri 30 Oct"). The pills wrap rather than shrink or
-// scroll at a large text size (200 %).
+// The day switch of the Update progress sheet (docs/plans/backdated-progress.md §3.1, option B): "Today · Yesterday ·
+// Pick a day…" under the Book. Presentational: day in as prop, choice out as event, no store. Drawn 32 pt, 44 pt target.
+// Third pill overlays native <input type="date"> (min read start, max today; picked day "Fri 30 Oct"); pills wrap at 200 % text.
 import { dayFromPicker, dayPillsOf } from '~/data/progressDayView'
 
 const props = withDefaults(

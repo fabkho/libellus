@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// A row of covers on a member's profile (social v1, U4): Currently reading and Want to read. Covers
-// only, no progress and no dates. It scrolls sideways under the finger and lets the page scroll on;
-// each cover opens its Book, flying into its page (MemberBookLink; a Manual book opens nothing).
-// Each cover carries its Book's title as its name.
+// Member profile cover row (social v1, U4): Currently reading and Want to read; covers only, no progress/dates.
+// Scrolls sideways under finger while the page still scrolls; each cover flies to its Book (MemberBookLink; Manual opens nothing).
+// Each cover's name is its Book title.
 import type { SocialBook } from '~/data/social'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).

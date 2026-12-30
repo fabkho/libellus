@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A buddy read's link (`/t/<token>`), as the host hands it out: the address in mono, Share link (the platform's share sheet, the
-// clipboard where there is none) and Copy, and a polite line that says what happened ("Copied."). Drawing only: the sheet that holds it
-// owns the token (the setup's result, the invite sheet). The twin of the follow link's own block (components/friends/LinkSheet.vue).
-//
-// Props: `url` (null while there is no link or none can be shown), `text` (what the share sheet says with the link), `testid` (the prefix of
-// the test ids: `<testid>.value`, `.share`, `.copy`, `.outcome`). Needs the window for `navigator`: client only.
+// A buddy read's link (`/t/<token>`), as the host hands it out: the address in mono, Share link (platform share sheet, clipboard where there is none) and Copy, and a polite line saying what happened ("Copied."). Drawing only: the sheet that holds it owns the token (the setup's result, the invite sheet); twin of the follow link's block (components/friends/LinkSheet.vue).
+// Props: `url` (null while there is no link or none can be shown), `text` (what the share sheet says with the link), `testid` (prefix of `<testid>.value`, `.share`, `.copy`, `.outcome`). Needs the window for `navigator`: client only.
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'
 
 const props = withDefaults(defineProps<{ url: string | null; text: string; testid?: string }>(), { testid: 'buddyLink' })

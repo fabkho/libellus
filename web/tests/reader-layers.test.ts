@@ -4,12 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { LAYER_FLIGHT_OFFSET, PAGE_LOADER_Z, layerFlightZ, layerLoaderZ, layerSurfaceZ } from '../app/utils/readerLayer'
 
 /**
- * Nested reader layers (L1): Reader, ComicReader and the comic loading room
- * order themselves in the shared modal-layer ranks instead of fixed z-35/36/60
- * constants, so a reader opened over the Book sheet is visible above it, its
- * child sheets stay above it, and Back/Escape stay owned by the top layer.
- * Progress/save runs before the leave flight and `closed` is emitted once even
- * when the close animation is cancelled.
+ * Nested reader layers (L1): Reader, ComicReader and the comic loading room order themselves in the shared modal-layer ranks instead of fixed z-35/36/60 constants, so a reader opened over the Book sheet is visible above it, its child sheets stay above it, and Back/Escape stay owned by the top layer. Progress/save runs before the leave flight and `closed` is emitted once even when the close animation is cancelled.
  */
 const web = process.cwd()
 const read = (path: string) => readFileSync(join(web, 'app', path), 'utf8')

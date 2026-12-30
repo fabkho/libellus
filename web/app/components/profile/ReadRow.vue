@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// One read in the Profile (issue #78): Library's row — small cover, serif
-// title, author — opening the book page from the touch-down (on a member's page, `foreign`, a Manual book opens nothing). Either with a
-// mono line of its stars, its day and how long it took (the month and rating
-// sheets, a second read marked), or with a `label` over the title (a record)
-// and a `figure` at the right.
+// One read in Profile (issue #78): Library's row (small cover, serif title, author), opening the Book from
+// touch-down (foreign: Manual opens nothing). With stars/day/duration or a `label` over the title and a
+// `figure` at the right.
 import type { StatsRead } from '~/data/stats'
 import { linkOf } from '~/utils/memberProfile'
 

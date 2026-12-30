@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// Profile links (WP-22; the Settings Share group's Profile links row, components/profile/Sharing.vue): her profiles on other
-// platforms, one field per platform (Goodreads, Reado, YouTube, Instagram, TikTok). She types a handle or pastes
-// the platform's own profile link; only the handle is kept (utils/socialLinks.ts reads it, the database checks it
-// again), never a free address, and the app builds every outgoing link itself. A field that is not a handle of
-// its platform is refused under the field, in words that say what that platform takes. Emptying a field, or its
-// ✕, removes the link. Who sees them is a segmented choice: Followers (the default), Everyone, Only me, with one
-// line under it saying what the chosen one means. Save at the top right writes all of it (stores/profileLinks.ts)
-// and is disabled offline, where it says "Offline". Hers to change alone; others see them as she allows
-// (components/friends/MemberHero.vue).
+// Profile links (WP-22; Settings Share group's row, components/profile/Sharing.vue): one field per platform (Goodreads, Reado, YouTube, Instagram, TikTok); she types a handle or pastes a profile link, only the handle is kept (utils/socialLinks.ts reads it, the database checks it again), never a free address, and the app builds outgoing links. Unrecognised handles are refused under the field in that platform's words; emptying a field or its ✕ removes it. Visibility choice is Followers (default), Everyone, Only me with a line explaining it; Save writes all (stores/profileLinks.ts) and is disabled offline saying "Offline"; hers to change alone, others see what she allows (components/friends/MemberHero.vue).
 import { draftsToLinks, type ProfileLinkDrafts } from '~/data/profileLinks'
 import { useProfileLinksStore } from '~/stores/profileLinks'
 import { DEFAULT_LINK_VISIBILITY, LINK_VISIBILITIES, SOCIAL_PLATFORMS, cleanSocialHandle, type LinkVisibility, type SocialPlatform } from '~/utils/socialLinks'

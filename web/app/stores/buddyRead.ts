@@ -45,15 +45,10 @@ import { toggledReaction } from '~/utils/roomThread'
  * Section, what she wrote that is still on its way, her Section and the Sections she opened anyway. The one store for every buddy
  * read screen; it is only imported by those screens (tests/buddy-read-entry.test.ts keeps it, and data/buddyLive.ts, out of the entry).
  *
- * - **Threads** are keyed by the layer's `threadKey(read, section)` (the room is the read's id alone). A thread is read when a screen
- *   opens it (the newest 50, older ones on `loadOlder`) and then follows the live channel and `resync`.
- * - **Sending is optimistic and queued.** A message shows at once as a bubble the queue sends in order (the layer's `createSaveQueue`:
- *   kept in `localStorage` across a reload, one tab owns a member's line, a retry with a growing pause). The stored row replaces the
- *   bubble by its client id; a refusal is handed back on the bubble (`failed`, with the code), for the screen to word and lead her back.
- * - **The veil** is drawn here, not by the database: `view(read, section)` says whether a Section is open to her (her marker, the whole
- *   book once she is through, a peek) and what a row may show; a veiled Section's unread is not counted in `unread(read)`.
- * - **Live** (data/buddyLive.ts) is started only while a screen has `retain`ed it and loaded lazily (the real Realtime client is a chunk
- *   of its own: no Realtime request until a screen asks). Home does not retain it: it reads `loadMine` on focus.
+ * - **Threads** keyed by `threadKey(read, section)` (room = read's id): read on open (newest 50, older on `loadOlder`), then live channel + `resync`.
+ * - **Sending is optimistic and queued** (`createSaveQueue`): bubble in order in `localStorage`, one tab owns the line; stored row replaces it by client id, refusal returns on the bubble (`failed` + code).
+ * - **The veil** is drawn here (`view(read, section)`): marker/whole book/peek decides what shows; veiled unread not counted in `unread(read)`.
+ * - **Live** (data/buddyLive.ts) starts only while retained, lazy; Home only `loadMine` on focus.
  *
  * - **A voice message** is a send too, in two steps (what Trappist's chat does for a photo and a recording): the recording is stored in the private
  *   bucket first (`sendVoice`: a bubble at once, playable from the device's own copy; no connection or a refusal makes it a failed bubble she can send

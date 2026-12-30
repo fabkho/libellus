@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Translate (#131 phase 2; Google Books' way: a sheet, the page stays under
-// it). The words as selected, in the serif italic; the two languages in one
-// row — the target a tap away (a native select), kept on this device; the
-// translation in the serif, large enough to read at a glance. Who translated
-// (the browser itself, or the service) in the smallest type at the foot. A
-// word offers Define.
+// Translate (#131 phase 2; Google Books' way: a sheet, page stays under it): the words as selected in serif italic,
+// the two languages in one row (target a native select, kept on device), the translation in large serif, who translated
+// (browser or service) in smallest type at the foot. A word offers Define.
 import { TARGET_LANGUAGES, baseLanguage, defaultTarget, isDefinable, type LookupError, type Translation } from '~/data/reader/lookup'
 import { useReaderStore } from '~/stores/reader'
 

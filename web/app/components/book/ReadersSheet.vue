@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// All the readers of a Book she follows (social v2a, contract §1.5; *See all* on the Book page's Readers): a sheet
-// with every row in the section's order, read in pages of `READERS_PAGE` from the start when it opens, *Show more*
-// at the foot while there is a next page. Offline the rows the session already has stay; with none, the sheet
-// says nothing but its title. Test ids: `bookReaders` (the sheet), `bookReaders.row`, `bookReaders.more`,
-// `bookReaders.empty`.
+// All readers of a Book she follows (social v2a, contract §1.5; Book page's *See all*): a sheet paging `READERS_PAGE` from the start, *Show more* while a next page exists; offline keeps the session's rows, or shows only the title. Test ids: `bookReaders`, `bookReaders.row`, `bookReaders.more`, `bookReaders.empty`.
 import { useBookReadersStore } from '~/stores/bookReaders'
 
 const open = defineModel<boolean>('open', { required: true })

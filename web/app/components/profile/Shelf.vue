@@ -1,15 +1,7 @@
 <script setup lang="ts">
-// Your shelf on the Profile (#23): every member's own (stores/shelf.ts: her
-// Library, built on the device; the owner's published file). Like the Profile's other
-// sections: "Your shelf" with how many Books stand on it, and under it a card
-// with the newest of them as Regal's row (ShelfRowCard), up to SHELF_ROW_LIMIT.
-// A Book tapped there breaks out to the whole screen. Show all opens the whole
-// shelf, the full-screen Stack (/profile/shelf), whenever a Book stands on it.
-// Before the shelf has come the section is there without its count, and the
-// card its plain surface (the row appears with its intro, nothing loading
-// shows); when it can't be read, the card says why and tries again (offline:
-// once the connection is back, stores/shelf.ts). Nothing finished yet: a quiet
-// line in the card's place, no empty row.
+// Your shelf on the Profile (#23): every member's own (stores/shelf.ts: her Library built on the device; the owner's
+// published file). "Your shelf" with count, then a card with the newest as Regal's row (ShelfRowCard), up to SHELF_ROW_LIMIT;
+// a tapped Book breaks out to the whole screen, Show all opens /profile/shelf whenever a Book stands. Loading: card plain surface; error card says why and retries (offline: once back, stores/shelf.ts); nothing finished: quiet line.
 import { ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '~/data/memberShelf'
 import { useLibraryStore } from '~/stores/library'
 import { useShelfStore } from '~/stores/shelf'

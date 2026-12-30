@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The track of a buddy read (docs/plans/buddy-read-shared.md part B, the room): one hairline bar across the width, a tick at every
-// Section's end, and each member's avatar sitting in her Section — never at a page or a percent, nothing finer than a Section reaches
-// another member (part 5.5). Two members of one Section stand side by side, overlapping a little; her own avatar has the lamp ring.
-// Members with no Section yet ("not set") are not on the bar; the list under it names where everybody is, which is how a screen
-// reader meets the track (the bar itself is a picture). Under the bar: "You: Section 3 of 8" and "Where are you?", which opens the
-// marker sheet (`marker` is emitted; the page owns the sheet).
+// The track of a buddy read (docs/plans/buddy-read-shared.md part B, the room): one hairline bar, a tick at every Section's end, each member's avatar in her Section (never finer than a Section reaches another, part 5.5); same-Section avatars overlap a little; her own has the lamp ring.
+// Members with no Section yet are not on the bar; the list under it names where everybody is, which is how a screen reader meets the track (the bar is a picture).
+// Under the bar: "You: Section 3 of 8" and "Where are you?", opening the marker sheet (`marker` is emitted; the page owns the sheet).
 import type { BuddyRead } from '~/data/buddyReads'
 import { trackOf } from '~/utils/buddyRoom'
 

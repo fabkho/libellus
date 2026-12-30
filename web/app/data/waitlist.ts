@@ -5,13 +5,11 @@ import type { MailLocale } from '~/data/auth'
  * The waitlist (supabase/migrations/20261011040000_waitlist.sql and 20261013010000_waitlist_invite.sql,
  * issue #171).
  *
- * A visitor of a reading page leaves her address (`join`, no account, signed out
- * is the normal case) and the instance's owner reads the list, invites an entry,
- * marks entries invited and deletes one (`list`, `invite`, `setInvited`, `remove`;
- * the database refuses anyone else with `not_owner`). `invite` asks the
- * `waitlist-invite` edge function, which gets the entry a one-use code, mails it and
- * marks the entry invited; without mail (not configured, or the send failed) it still
- * answers the code, for the owner to send herself. Mark invited stays the manual path.
+ * A visitor of a reading page leaves her address (`join`, no account, signed out is normal) and the
+ * instance's owner reads/invites/marks invited/deletes entries (`list`, `invite`, `setInvited`,
+ * `remove`; anyone else gets `not_owner`). `invite` asks `waitlist-invite`, which gets a one-use code,
+ * mails it and marks invited; without mail (unconfigured or send failed) it still answers the code for the
+ * owner to send herself. Mark invited stays the manual path.
  *
  * Framework-free: the repository receives the Supabase client and the online
  * check; the rest is what a native port copies 1:1.

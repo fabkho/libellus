@@ -5,22 +5,14 @@ import type { ReadingRecord } from './stats'
 import { DEVICE_ENRICH_KEY } from './enrich/device'
 
 /**
- * The member's Library as this device last saw it (issue #15): the three
- * Status lists with each entry's latest session, the year's tally, the
- * Collections, and the Profile's reading record. Written after every load and every change, read when the app
- * starts, so it opens on the last-loaded Library without a connection and
- * without a flash of an empty one. Signing out removes it with everything
- * else under `libellus.` (`clearLocalData`).
+ * The member's Library as this device last saw it (issue #15): the three Status lists with each
+ * entry's latest session, year's tally, Collections and Profile reading record. Written after every
+ * load/change and read at app start, so it opens on the last-loaded Library offline without an empty
+ * flash. Signing out removes it with everything under `libellus.` (`clearLocalData`).
  *
- * Kept in the device's key-value storage (`localStorage`), not IndexedDB: it
- * is read synchronously while the stores are set up, before the first frame,
- * so a restored screen never renders empty first. A Library of a few hundred
- * Books is a few hundred kilobytes, far inside the storage's limit; a write
- * the storage refuses is dropped (the next load tries again), never an error
- * the member sees.
- *
- * Framework-free like every repository: the stores hand in the storage, the
- * tests an in-memory one.
+ * Uses `localStorage`, not IndexedDB: read synchronously while stores are set up before first frame,
+ * so a restored screen never renders empty first. A few hundred Books fit easily; a refused write is
+ * dropped (next load retries), never an error the member sees. Framework-free; storage comes in.
  */
 
 /** Bumped when the shape changes: an older copy is then ignored, never misread. */

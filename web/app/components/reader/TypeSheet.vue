@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// The reader's Aa sheet (#131 phase 2): how the book is set, applied as it
-// changes (the page reflows behind the scrim). Pages or scroll; the room
-// (light, dark, sepia: each swatch drawn in its own room's tokens); the app's
-// two families (Newsreader, Geist); seven sizes; four margins (down to edge to
-// edge, the most text a screen holds at a readable size); four line spacings;
-// then the switches: justify (one switch for the even edges and the split
-// words, with a line under it saying which it is now), keep the screen on, and
-// last, quietly, Classic mode (the other style; the Profile has it too). Kept
-// on this device.
+// The reader's Aa sheet (#131 phase 2): settings applied as they change (the page reflows behind the scrim) — Pages or scroll; room (light, dark, sepia swatches in their own tokens); Newsreader or Geist; seven sizes; four margins (down to edge to edge) and line spacings. Switches: justify (one switch for even edges and split words, with a line saying which it is now), keep the screen on, and quietly Classic mode (also on Profile). Kept on this device.
 import { FONT_SIZES, LEADINGS, MARGINS, type ReaderSettings, type ReaderTheme } from '~/data/reader/settings'
 
 const open = defineModel<boolean>('open', { required: true })

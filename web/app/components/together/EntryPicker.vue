@@ -1,13 +1,7 @@
 <script setup lang="ts">
-// "Which copy are you reading?" (W3): the step after joining (and what a member does later from the room): which of her Library entries her
-// Section follows. A buddy read is of a Book; her copy may be another edition of it, a paperback, an ebook, and it is that entry's progress
-// that moves her Section (the database works it out; the other members see the Section only). The choices are her entries of the very Book,
-// then those whose title is the same (the database decides whether it is the same work and says `buddy_entry_invalid` if not), then "I'm not
-// tracking it here": her Section is set by hand in the room. A Book that is not in her Library at all says so and offers its page.
-//
-// A radio group of native radios (APG: arrows move, one Tab stop; a row is its label, 44 px). Nothing is saved until Save; Skip leaves the Section
-// unset. Props: `readId`, `book` (the read's Book, as the link card carries it). Emits `done` once an answer is in (saved, or skipped). Test ids:
-// `buddyCopy` (+ `.option.<entry id>`, `.none`, `.save`, `.skip`, `.error`, `.book`).
+// "Which copy are you reading?" (W3): the step after joining, and later from the room: which of her Library entries her Section follows (a buddy read is of a Book; another edition is still an entry whose progress moves it; the DB decides same work, `buddy_entry_invalid` if not).
+// Choices: her entries of the very Book, then same-title ones, then "I'm not tracking it here" (her Section set by hand in the room); a Book not in her Library says so and offers its page.
+// Native radio group (APG: arrows move, one Tab stop, row is label, 44 px). Nothing saved until Save; Skip leaves unset. Props `readId`, `book`. Emits `done`. Test ids: `buddyCopy` (+ .option.<entry id>, .none, .save, .skip, .error, .book).
 import type { BuddyErrorCode } from '~/data/buddyReads'
 import type { SocialBook } from '~/data/socialShapes'
 import { normaliseTitle } from '~/data/titleMatch'

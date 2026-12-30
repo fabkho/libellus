@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// Who is in a buddy read (W3): the members with their face, role and Section ("Section 3", "The whole book", "Not set": never a page or a
-// percent, plan part 5.5), the people invited and not answered yet, and, for her, Leave. The Host gets a ⋯ on every other row: Remove (behind a
-// confirm: whoever is removed stays out, even by the link, until she is invited again). A Host who leaves hands the read to the member who joined
-// earliest; the last one to leave ends it (the confirm says so). Leaving can take her messages with her (`p_delete_messages`), asked in the
-// confirm. Across a block a member's Section is not shown at all (`where` null): the row has no second line.
-//
-// Props: `readId`. v-model:open. Emits `left` once she left (the room is gone for her: the screen under it leaves too).
-// Test ids: `buddyMembers` (+ `.cancel`, `.action`), `buddyMembers.row`, `.more`, `.leave`, `.error`, and the confirms `buddyRemove`, `buddyLeave`
-// (`.confirm`, `.cancel`, `.deleteMine`).
+// Who is in a buddy read (W3): members with face, role and Section ("Section 3", "The whole book", "Not set"; never a page or percent, plan part 5.5), pending invitees, and Leave for her. Host gets ⋯ on every other row: Remove (confirmed; removed stays out even by link until re-invited). A Host leaving hands the read to the earliest joiner; the last leaver ends it (confirm says so). Leaving can take her messages (`p_delete_messages`, asked in confirm). Across a block Section is hidden (`where` null): no second line. Props: `readId`, v-model:open; emits `left` once she left (room gone for her, screen under it leaves too). Test ids: `buddyMembers` (+ .cancel, .action), `buddyMembers.row`, .more, .leave, .error, confirms `buddyRemove`, `buddyLeave` (.confirm, .cancel, .deleteMine).
 import { useBuddyReadStore } from '~/stores/buddyRead'
 import { useSessionStore } from '~/stores/session'
 import type { BuddyErrorCode, BuddyMember, BuddyWhere } from '~/data/buddyReads'

@@ -1,14 +1,6 @@
 <script setup lang="ts">
-// An edition's format — hardcover, paperback, ebook, audiobook — as one row of
-// icon segments under a small label (Change edition, "My edition isn't listed"),
-// in the reader's Margins / Line spacing style (UiIconSegments). The chosen
-// segment unfolds its name beside the icon; the others stay icons. None is lit
-// while nobody knows the edition's format. A radiogroup: each segment is a radio
-// named by its format, arrow keys move the choice. A tap says it is that format;
-// what that does is the host's. `testid` names the group; each segment is
-// `<testid>.<format>`. `help` is one quiet line between the label and the row
-// (`<testid>Help`) that says what the row does; the group is described by it
-// and it is announced politely as it changes.
+// An edition's format (hardcover, paperback, ebook, audiobook) as one row of icon segments under a small label (Change edition, "My edition isn't listed") in the reader's Margins / Line spacing style (UiIconSegments): the chosen segment unfolds its name, others stay icons, none lit while the format is unknown.
+// A radiogroup: each segment a radio named by its format, arrow keys move the choice, a tap says it is that format, and what that does is the host's. `testid` names the group, each segment `<testid>.<format>`; `help` is one quiet line (`<testid>Help`) describing the group, announced politely as it changes.
 import { BOOK_FORMATS, type BookFormat } from '~/data/books'
 import type { IconSegment } from '#layers/ui/app/components/ui/IconSegments.vue'
 

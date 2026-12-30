@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// The status part of both Add sheets (D's add-sheet; issue #9): the Status to
-// add the Book with, and the dates that Status needs below the choice. Want to
-// read: none. Currently reading: the start day (today unless picked). Finished:
-// when it was started (optional: a read from years ago may have no start), when
-// it was finished (today unless picked), then the quarter-star Rating and a
-// review, both optional. Days are the member's own and never in the future;
-// the end is never before the start. `v-model` is the sheet's `AddDraft`
-// (data/library.ts); `testid` is the sheet's name (`add`, `manual`), so the
-// controls are `<testid>.status.<status>`, `.started`, `.ended`, `.rating`,
-// `.review`, `.spoilers` ("Contains spoilers", with a review), `.clearStarted`. The sheet shows the error and runs the action.
+// Status and dates for both Add sheets (issue #9): Want to read (none), Currently reading (start), Finished (optional start, end, optional quarter-star Rating and review).
+// Days are the member's own, never future, end never before start. `v-model` is AddDraft (data/library.ts).
+// `testid` prefixes controls: `.status.<status>`, `.started`, `.ended`, `.rating`, `.review`, `.spoilers` (with review), `.clearStarted`; the sheet shows the error and runs the action.
 import { REVIEW_MAX_LENGTH, chooseAddStatus, type AddDraft } from '~/data/library'
 import { ADDABLE_STATUSES } from '~/stores/library'
 

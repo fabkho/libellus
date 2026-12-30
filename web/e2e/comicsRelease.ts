@@ -208,10 +208,7 @@ export async function localFiles(page: Page): Promise<string[]> {
 }
 
 export async function clearComicCaches(page: Page) {
-  // Opening a Book schedules its lazy comic group warm on idle (`onIdle(..., { timeout: 1500 })`),
-  // and linking a format warms it at once. Let the 1.5 s idle callback and any warm it starts settle
-  // before deleting, so a late warm cannot reopen an empty cache after the clear; then require every
-  // `libellus-comic-*` cache to stay gone for a quiet period, clearing again if one appears.
+  // Opening a Book schedules its lazy comic group warm on idle (`onIdle(..., { timeout: 1500 })`), and linking a format warms it at once. Let the 1.5 s idle callback and any warm settle before deleting, so a late warm cannot reopen an empty cache after the clear; then require every `libellus-comic-*` cache to stay gone for a quiet period, clearing again if one appears.
   await page.waitForTimeout(2_000)
   const remaining = () =>
     page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith('libellus-comic-')))

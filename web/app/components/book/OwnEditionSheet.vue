@@ -1,21 +1,7 @@
 <script setup lang="ts">
-// "My edition isn't listed" (stores/ownEdition.ts), the step after Change
-// edition's list. Three steps in one sheet:
-//
-// - ISBN: her copy's ISBN, typed (ISBN-10 or -13, hyphens and spaces as she
-//   likes; the check digit must add up) or scanned (the camera button, the
-//   app's barcode scanner, #92). "Look up" asks every source. Nothing found:
-//   it says so and offers her own edition; no source answering: "Try again".
-//   Without an ISBN she can go straight to her own edition.
-// - Found: the edition with its cover, title, author and facts, the format it
-//   is (hers to correct on the Book page), "Use this edition".
-// - Her own: title and author (the Book's to edit, or blank to keep), the
-//   format (required), ISBN, year, publisher, pages, language and a cover (an
-//   https link to an image) under a preview of the cover; "Save". Only she sees it.
-// The action at the top right is the step's (Use · Save; the ISBN step has none: its
-// Look up is the button under the field, not repeated in the header), as is the
-// button at the bottom. Writes need the connection (#15). `changed` fires with the entry once it has
-// the new edition (the Book page moves to its address).
+// "My edition isn't listed" (stores/ownEdition.ts), after Change edition's list: three steps in one sheet.
+// ISBN (typed ISBN-10/-13 or camera scan #92, check digit must add up; Look up asks all sources; can go straight to own edition) → Found (edition details, format correctable on Book page, "Use this edition") → Her own (title/author, required format, ISBN/year/publisher/pages/language/cover URL; only she sees it).
+// Header/bottom actions are the step's (Use · Save; ISBN has none: Look up under field); writes need connection (#15); `changed` fires with entry once saved (Book page moves to new edition address).
 import { editionFacts } from '~/data/editions'
 import type { BookFormat } from '~/data/books'
 import type { LibraryEntry } from '~/data/library'

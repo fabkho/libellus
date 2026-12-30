@@ -10,12 +10,7 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * Refetch gating beyond Home and Library (perf, after #255): the Profile's record, the genres and the
- * Collections' list are not asked for again within the freshness window of their last answer
- * (`load({ ifStale })`, utils/fresh.ts), and a change of the member's own forgets that at once. The
- * stores run as in Nuxt, with the auto-imports they use stood in for, a repository that counts its
- * calls and a Library store that only says what changed (the real one is covered in
- * tests/library-fresh.test.ts, `change signals`).
+ * Refetch gating beyond Home and Library (perf, after #255): the Profile's record, genres and Collections' list are not asked for again within the freshness window of their last answer (`load({ ifStale })`, utils/fresh.ts), and a change of the member's own forgets that at once. Stores run as in Nuxt with auto-imports stood in for, a repository counting its calls and a Library store that only says what changed (the real one is covered in tests/library-fresh.test.ts, `change signals`).
  */
 
 const WINDOW = 60_000

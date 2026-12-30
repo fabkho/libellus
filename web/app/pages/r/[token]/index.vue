@@ -1,17 +1,7 @@
 <script setup lang="ts">
-// A member's public reading page (issue #171), for anyone with its link,
-// signed in or not (the auth middleware lets `/r/…` through). What it shows is
-// what the database publishes for the token (stores/readingPage.ts) and only
-// the sections she turned on, in this order: Currently reading, this year's
-// figures and month row, Favourites, Recently finished (her Ratings, and the
-// reviews she shared), her shelf. Every Book opens its card. Her shelf is the
-// owner's 3D row (Regal, from the published library file, lazy like the
-// Profile's card; the `regal` chunk is fetched only when this section shows)
-// and a row of covers for anyone else. A dead link (turned off, a new link
-// made, never was) is "This page isn't here", and the Pages Function in front
-// answers it with a 404 too (web/functions/r/[[path]].js). No sign-in, no tab
-// bar, the viewer's own light or dark (the theme rule: her stored choice, else
-// the device's), out of search engines, and at its end the waitlist form.
+// Member's public reading page (#171), for anyone with link, signed in or not (auth middleware lets `/r/…` through): shows what database publishes for token (stores/readingPage.ts), only enabled sections in order (Currently reading, this year's figures/month row, Favourites, Recently finished with Ratings/shared reviews, shelf).
+// Every Book opens its card. Owner's shelf is 3D Regal row (published library file, lazy like Profile's card, `regal` chunk fetched only when shown); others get cover row. Dead link = "This page isn't here", Pages Function returns 404 too (web/functions/r/[[path]].js).
+// No sign-in/tab bar; viewer's own light/dark (her stored choice else device), no search engines, waitlist form at end.
 import { yearFigures } from '~/data/readingPage'
 import { useReadingPageStore } from '~/stores/readingPage'
 

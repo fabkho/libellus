@@ -2,11 +2,9 @@ import { recordedAppleIds } from '../tests/support/apple'
 import { recordedOpenLibraryKeys } from '../tests/support/openLibrary'
 import { sql, sweepRun } from '../tests/support/stack'
 
-// Removes the members this run signed up and nothing else (the dev member, other
-// runs' fixtures); their accounts and Library entries go with them. Then the
-// Catalogue Books the flows added from the recordings, once no Library holds
-// them: their covers were the recorded stand-in, not their own, and must not
-// become the kept first snapshot of the developer's Catalogue.
+// Removes only the members this run signed up (not the dev member or other runs' fixtures), with their
+// accounts and Library entries, then Catalogue Books the flows added from recordings once no Library
+// holds them (their recorded stand-in covers must not become the developer's kept snapshot).
 export default async function globalTeardown() {
   await sweepRun()
   await sql(

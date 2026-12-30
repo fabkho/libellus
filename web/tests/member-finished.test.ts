@@ -8,12 +8,8 @@ import { signUpMember, type TestMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Her whole finished history, a page at a time (the shelf page's Stack): `memberFinished` through the
- * repository against the local stack, with real members. Her profile carries her newest twelve; the pile
- * that is her shelf must be all of them, so the pages have to walk past the twelfth in her profile's order
- * (the read's end, newest first) without repeating a row, and the read must stay behind the very same
- * guards (who may see her at all, her *Finished* switch, a hidden Book). The rules themselves are the
- * database's (supabase/tests/member_shelf_paging_test.sql).
+ * Her whole finished history, a page at a time (the shelf page's Stack): `memberFinished` through the repository against the local stack, with real members. Her profile carries her newest twelve; the pile that is her shelf must be all of them, so pages walk past the twelfth in her profile's order (the read's end, newest first) without repeating a row, under the same guards (who may see her, her *Finished* switch, a hidden Book).
+ * The rules themselves are the database's (supabase/tests/member_shelf_paging_test.sql).
  */
 
 const today = isoDay()

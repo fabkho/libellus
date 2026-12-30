@@ -79,15 +79,11 @@ const WATCH_CONTROLS = () => {
 }
 
 /**
- * A tap never lands in a sheet that is still rising or sliding away (UiSheet
- * carries `data-moving` until its transition has ended). Playwright waits for
- * the target's box to hold still between two frames, but a starved CI runner
- * paints no frame between two looks: a control mid-rise then seems to stand
- * still, the tap goes where it was, and the sheet stays open (seen on Add and
- * Add manually). Every click waits for the sheets to be still first, as a
- * member's finger meets a sheet that has arrived. Other motion (a cover in
- * flight, the search morph) is not waited for: some flows tap into it on
- * purpose. Installed once per worker, on Playwright's own Locator.
+ * A tap never lands in a sheet still rising or sliding away (UiSheet carries `data-moving` until its
+ * transition ends). Playwright waits for the target box to hold still between two frames, but a
+ * starved CI runner paints no frame between looks: a control mid-rise seems still and the tap misses
+ * (seen on Add/Add manually). Every click first waits for sheets to be still, as a finger meets an
+ * arrived sheet. Other motion (cover flight, search morph) is not waited for: some flows tap it on purpose.
  */
 function tapsWaitForSheets(page: Page) {
   const locator = Object.getPrototypeOf(page.locator('body')) as Locator & { __waitsForSheets?: true }
@@ -150,13 +146,8 @@ export const test = base.extend<{
             if (EXPECTED_PAGE_ERRORS.some(({ match }) => match.test(text))) return
             // WebKit refusing a read of this app's own: nothing failed, nothing a member sees.
             if (isOwnRefusal(text, own)) return
-            // A chunk the page could not import, in the app's own definition of it (data/errorLog.ts,
-            // `isChunkError`): a document load cancelling an import the load before it started, which a page
-            // nulls out when it navigates away. The app treats these as a condition it recovers from (Nuxt
-            // reloads on the next navigation; plugins/error-log.client.ts files it as `chunk`, not as a bug), so
-            // a flow must not fail on one — otherwise the race lands on whichever spec is unlucky that run.
-            // A build that is genuinely missing a chunk still fails: `unservedChunks` below is the guard, and it
-            // fails with the chunk's own address instead of a stack about a cancelled import.
+            // Chunk the page could not import (data/errorLog.ts `isChunkError`): a document load cancelling an import the load before started; app recovers (Nuxt reloads next navigation; plugins/error-log.client.ts files it as `chunk`), so a flow must not fail.
+            // `unservedChunks` below is the guard: a genuinely missing chunk fails with its own address, not a cancelled-import stack.
             if (isChunkError(text)) return
             thrown.push(`${page.url()}\n${text}`)
           })
@@ -164,13 +155,8 @@ export const test = base.extend<{
         for (const page of ctx.pages()) onPage(page)
         ctx.on('page', onPage)
       }
-      // The guard that keeps the filter above honest: a chunk of the build the app asked for and did not get. A
-      // real missing chunk fails here, named by its address, rather than as a stack about a cancelled import.
-      //
-      // A flow that takes a chunk away on purpose is exempt and says so with
-      // `test.use({ chunksMayBeMissing: true })` (reader-stale-chunk.spec.ts, which fulfils the reader's files with
-      // 404 to prove the app's own recovery). Everything else: a `/_nuxt/` script or stylesheet that answered 404
-      // or 5xx is a chunk this build lost.
+      // Guard keeping the filter above honest: a chunk of the build the app asked for and did not get (a `/_nuxt/` script or stylesheet answering 404/5xx). A real missing chunk fails here named by address, not a cancelled-import stack.
+      // A flow intentionally removing a chunk is exempt via `test.use({ chunksMayBeMissing: true })` (reader-stale-chunk.spec.ts, fulfils reader files with 404 to prove recovery).
       const unservedChunks: string[] = []
       const watchChunks = (ctx: BrowserContext) => {
         ctx.on('response', (response) => {
@@ -205,10 +191,8 @@ export const test = base.extend<{
   noLiveApis: [
     async ({ context, browser }, use) => {
       const reached: string[] = []
-      // The app's CSP reports (app/utils/csp.ts `Reporting-Endpoints`): production's endpoint is
-      // absolute, so a browser reporting a violation would otherwise reach betterreads.de and trip
-      // the unrecorded-host guard below. Answer them locally with 204; the guard stays strict for
-      // every other host and path.
+      // App's CSP reports (app/utils/csp.ts `Reporting-Endpoints`): production endpoint is absolute, so a violating browser would reach betterreads.de and trip the unrecorded-host guard below.
+      // Answer them locally with 204; the guard stays strict for every other host and path.
       const answerReports = (ctx: BrowserContext) => ctx.route(isCspReport, (route) => route.fulfill(CSP_REPORT_ANSWER))
       await answerReports(context)
       // A flow that opens a second member's context (`browser.newContext`) must answer reports too.

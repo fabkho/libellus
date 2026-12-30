@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// The instance owner edits one shared Catalogue Book by ISBN. The route is a
-// 404 for everybody else (the same guard as Waitlist), and the database refuses
-// them too. Look up fills the form; Save sends only changes. A new cover is shown
-// immediately and its thumbhash/colours are read in the browser when the host
-// allows it, as resolveOwn does for a member's own edition. Blank optional facts
-// stay unchanged. Success shows the row the database returned, for every member.
+// The instance owner edits one shared Catalogue Book by ISBN: the route is a 404 for everybody else (same guard as Waitlist) and the database refuses them too. Look up fills the form; Save sends only changes; a new cover shows immediately with thumbhash/colours read in the browser when allowed, as resolveOwn does for a member edition. Blank optional facts stay unchanged; success shows the row the database returned for every member.
 import type { BookSnapshot } from '~/data/books'
 import type { ResolvedCover } from '~/data/covers'
 import {

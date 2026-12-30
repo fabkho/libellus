@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// "How many chapters does this book have?" (docs/plans/book-notes.md part 2.2, 5; docs/parity.md, *Notes page*): the one question the Notes page asks while nobody has made the Book's
-// chapters. A number field with − and + (1–300, empty at first, the numeric keyboard), **Make N chapters**, and the footnote that the list is shared and can grow. `submit`
-// is the page's: it answers a refusal's code or null. Somebody else was first (`chapters_already_set`): the page simply shows their list, so this is gone and no word is said.
-// Nothing is sent offline (the button says Offline).
+// "How many chapters does this book have?" (docs/plans/book-notes.md part 2.2, 5; docs/parity.md *Notes page*): asked while the Book has no chapters.
+// Number field with −/+ (1–300, empty, numeric keyboard), **Make N chapters**, shared-list footnote; `submit` answers refusal code or null; `chapters_already_set` just shows their list.
+// Offline sends nothing (button says Offline).
 import { CHAPTERS_MAX, type NoteErrorCode } from '~/data/notes'
 import { noteErrorKey } from '~/utils/notes'
 

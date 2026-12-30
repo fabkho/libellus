@@ -18,14 +18,11 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * Manga V1 PDF critical path (I1): the real static build, real PDF.js worker
- * and PDF assets, the D1 comic store in the device's origin private file system
- * and the real local stack. The member links a PDF from the Book's picker,
- * reads it in the comic surface, resumes the exact local place offline, saves
- * ordinary Library progress that syncs once online, finishes explicitly, and
- * removes the copy; a failed replacement leaves the old copy alone. Also the
- * no-progress gates (restore, jump, zoom, rotation, backwards), the one-page
- * path, a stale build/cold code recovery, and an EPUB regression.
+ * Manga V1 PDF critical path (I1): real static build, real PDF.js worker/assets, D1 comic store in
+ * device origin private file system and real local stack. Member links a PDF from Book picker, reads
+ * in comic surface, resumes exact local place offline, saves ordinary Library progress that syncs
+ * online, finishes explicitly, removes copy; failed replacement leaves old copy. Also no-progress gates
+ * (restore, jump, zoom, rotation, backwards), one-page path, stale build/cold code recovery, EPUB regression.
  */
 test.use({
   browserName: 'chromium',
