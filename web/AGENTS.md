@@ -55,12 +55,10 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   Unused disable directives are errors. Generated output (`.nuxt/`, `.output*/`, `dist/`, test/e2e reports, `sentry-maps/`),
   `node_modules/`, `perf/.data/` and the vendored `app/reader/foliate-js/` are ignored.
 - **Baseline:** legacy violations that predate the strict config are tracked in `web/eslint-suppressions.json`
-  (ESLint bulk suppressions: per-file, per-rule counts; 12,808 at adoption, of which 5,742
-  `vue/max-attributes-per-line`, 3,825 `@typescript-eslint/no-non-null-assertion`, 1,274
-  `vue/singleline-html-element-content-newline`, 694 `no-comment-slop/max-comment-lines` and 355
-  `@typescript-eslint/consistent-type-definitions`). `pnpm lint` passes with them; a new violation fails, even in a
-  file already listed (the counts are exact). Fix code and run `pnpm lint:prune` to drop stale suppressions; never
-  run `eslint --suppress-all` to hide new code — new code follows the rules.
+  (0 entries today). The 12,808 legacy violations from adoption were cleared in the lint cleanup PR stack; the
+  baseline is now empty (`{}`). `pnpm lint` fails on any violation, even in an existing file. Never run
+  `eslint --suppress-all` to hide new code — new code follows the rules. Keep the baseline empty; run
+  `pnpm lint:prune` only if an explicit baseline entry ever needs removing.
 
 ## Architecture
 - **Page → Pinia store → repository in `app/data/` → client.** Pages and components render state and
