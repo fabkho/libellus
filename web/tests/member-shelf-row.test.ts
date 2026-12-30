@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 import type { Book } from '../app/data/books'
 import type { LibraryEntry } from '../app/data/library'
 import { friendMemberShelfBookSheet, ownMemberShelfBookSheet, publishedMemberShelfBookSheet } from '../app/data/memberShelf'
@@ -117,18 +118,18 @@ describe('ShelfRowCard can be handed its document', () => {
 
   it('opts only the two sheet rows into the R2 mapping; year in review, Tally and the reading page stay legacy', () => {
     const own = read('components/profile/Shelf.vue')
-    expect(own).toMatch(/<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t\('shelf\.card\.rowLabel'\)" :book-sheet="bookSheet" data-testid="profile\.shelfRow" \/>/)
+    expect(squash(own)).toContain(squash('<ShelfRowCard v-else :limit="SHELF_ROW_LIMIT" :label="t(\'shelf.card.rowLabel\')" :book-sheet="bookSheet" data-testid="profile.shelfRow" />'))
     expect(own).not.toContain(':library=')
     expect(own).toContain('ownMemberShelfBookSheet')
     expect(own).toContain('publishedMemberShelfBookSheet')
     const year = read('components/shelf/YearRow.vue')
-    expect(year).toContain('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" data-testid="yearInReview.shelfRow" />')
+    expect(squash(year)).toContain(squash('<ShelfRowCard :year="year" :label="t(\'shelf.year.rowLabel\', { year })" data-testid="yearInReview.shelfRow" />'))
     expect(year).not.toContain(':library=')
     expect(year).not.toContain(':book-sheet=')
     expect(read('components/home/TallySheet.vue')).not.toContain(':book-sheet=')
     // And the reading page still shows the owner's published file, never opted into the private sheet mapping.
     const reading = read('pages/r/[token]/index.vue')
-    expect(reading).toMatch(/<ShelfRowCard\b[\s\S]{0,200}published/)
+    expect(squash(reading)).toMatch(/<ShelfRowCard\b[\s\S]{0,200}published/)
     expect(reading).not.toContain(':book-sheet=')
   })
 })
@@ -172,8 +173,8 @@ describe('her shelf page reads her whole history, and the row stays a glance', (
     // The stage mounts only once there is a document, and the document only from the whole list.
     expect(page).toMatch(/const library = computed\(\(\) =>/)
     expect(page).toMatch(/const pending = computed\(\(\) => !library\.value && !shelfFailed\.value/)
-    expect(page).toMatch(/<div v-if="pending"[\s\S]{0,300}data-testid="memberShelf\.loading"/)
-    expect(page).toMatch(/<LazyShelfStage [^>]*:library="library"/)
+    expect(squash(page)).toMatch(/<div v-if="pending"[\s\S]{0,300}data-testid="memberShelf\.loading"/)
+    expect(squash(page)).toMatch(/<LazyShelfStage [^>]*:library="library"/)
     // A page counts as busy while it is on its way, so the failure line never sits over a read that is still going.
     expect(page).toMatch(/const busy = computed\(\(\) => view\.value\.shelf\.loading \|\| view\.value\.shelf\.more\)/)
   })

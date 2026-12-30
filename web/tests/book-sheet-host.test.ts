@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { nextTick, ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import {
   bookOpenHref,
   bookSheetAllowed,
@@ -412,7 +413,7 @@ describe('Book sheet host source contract', () => {
   })
 
   it('Link wraps UiPressLink with take/preload, forwards attrs and events, and never arms the page flight for a handled sheet', () => {
-    expect(link).toContain('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">')
+    expect(squash(link)).toContain(squash('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">'))
     expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link })')
     expect(link).toContain('controller.preload(to)')
     expect(link).toContain("defineOptions({ inheritAttrs: false })")
@@ -437,7 +438,7 @@ describe('Book sheet host source contract', () => {
     expect(body).toContain('layersAbove?: Readonly<Ref<boolean>>')
     expect(body).toContain('layersAbove: props.layersAbove')
     expect(body).toContain("const headingTag = computed(() => (props.frame === 'sheet' ? 'h2' : 'h1'))")
-    expect(body).toContain('<component :is="headingTag"')
+    expect(squash(body)).toContain(squash('<component :is="headingTag"'))
   })
 
   it('the runtime config records the single owner-gated rollout flag, defaulting to owner', () => {

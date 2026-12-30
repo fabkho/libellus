@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 import type { BuddyCard } from '@/data/buddyReads'
 import { activeReads, bookEntryAction, bookEntryRow, canReadTogether, homeReads, readOfBook, unreadBadge, unreadTotal, whereWords } from '@/utils/buddyEntry'
 
@@ -179,7 +180,7 @@ describe('where the screens put the entry points (read from the sources)', () =>
     const body = read('components/book/DetailBody.vue')
     const actions = read('components/book/DetailActions.vue')
     const about = read('components/book/DetailAbout.vue')
-    const at = (needle: string) => body.indexOf(needle)
+    const at = (needle: string) => squash(body).indexOf(squash(needle))
     const row = '<TogetherBookRow v-if="book" :book="book" :entry="entry" :with-member="withMember" />'
     // The action area keeps the reading actions: the buddy read left it, with the Notes rows, for a section under About.
     expect(actions).toContain('data-testid="book.actions"')
@@ -191,13 +192,15 @@ describe('where the screens put the entry points (read from the sources)', () =>
     expect(actions).toContain('<BookEbook')
     expect(at('<BookDetailActions')).toBeLessThan(at(row))
     // Not behind a condition of its own, nor a menu: the line carries nothing but the component (and only a known Book draws it).
-    expect(body.split('\n').filter((line) => line.includes('TogetherBookRow')).every((line) => line.trim() === row || line.includes('<!--'))).toBe(true)
+    const togetherTags = [...body.matchAll(/<TogetherBookRow\b[\s\S]*?\/>/g)].map((match) => squash(match[0]))
+    expect(togetherTags).toEqual([squash(row)])
+    expect(body.split('\n').filter((line) => line.includes('TogetherBookRow')).every((line) => line.includes('<!--') || line.trim() === row || line.trim() === '<TogetherBookRow')).toBe(true)
   })
 
   it('Home draws its card without a condition and builds the ⋯ menu (with the setup sheet) only when a ⋯ is pressed', () => {
     const page = read('pages/index.vue')
     expect(page).toContain('<HomeTogether />')
-    expect(page).toContain('<LazyHomeTogetherMenu v-if="togetherAsked"')
+    expect(squash(page)).toContain(squash('<LazyHomeTogetherMenu v-if="togetherAsked"'))
     expect(page).not.toMatch(/togetherOn|useBuddyReadsOn/)
   })
 
@@ -215,7 +218,7 @@ describe('where the screens put the entry points (read from the sources)', () =>
 
   it('the row builds the setup sheet only when she presses the action', () => {
     const row = read('components/together/BookRow.vue')
-    expect(row).toContain('<LazyTogetherSetupSheet v-if="asked"')
+    expect(squash(row)).toContain(squash('<LazyTogetherSetupSheet v-if="asked"'))
   })
 
   it('the lazy components exist where the pages name them', () => {

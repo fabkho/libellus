@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 
 /**
  * The book page's hero flip and synthesized back cover: source-level checks for the parts
@@ -81,7 +82,7 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
     expect(setup).toMatch(/t\('book\.backSummaryIsbn'/)
     expect(page).toMatch(/#description="\{ id \}"/)
     expect(page).toMatch(/role="status"/)
-    expect(card).toMatch(/<slot name="description" :id="descriptionId" \/>/)
+    expect(squash(card)).toContain(squash('<slot :id="descriptionId" name="description" />'))
     expect(card).toMatch(/<button[\s\S]*?type="button"[\s\S]*?:aria-describedby="describedBy"/)
     expect(card).toMatch(/aria-hidden="true"/)
     expect(card).toMatch(/:aria-hidden="!isFlipped\(\)"/)
@@ -95,7 +96,7 @@ describe('book page hero flip: loading and book-ready gate', () => {
 
   it('provides the back slot and enables flipping only once the Book is ready', () => {
     expect(page).toMatch(/<UiFlipCover/)
-    expect(page).toMatch(/<template v-if="book" #back>/)
+    expect(squash(page)).toContain('<template v-if="book" #back>')
     expect(page).toMatch(/:flippable="Boolean\(book\)"/)
     expect(page).toMatch(/:label="coverFlipped \? t\('book\.coverFront'\) : t\('book\.coverBack'\)"/)
     expect(page).toMatch(/<BookBackCover[^>]*:book="book"[^>]*:description="description"[^>]*:flipped="coverFlipped"/)

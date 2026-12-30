@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import { restoreBookFocus, type BookOpen } from '../app/utils/bookSheet'
 import { searchOwnsEscape } from '../app/utils/searchEscape'
@@ -254,7 +255,7 @@ describe('N2 core entry points source contracts', () => {
     expect(entryRow).toContain('<BookLink')
     expect(entryRow).toContain(':data-press-to="authorKey ?')
     expect(entryRow).toContain('origin="standard"')
-    expect(bookLink).toContain('<UiPressLink v-bind="$attrs"')
+    expect(squash(bookLink)).toContain(squash('<UiPressLink v-bind="$attrs"'))
   })
 
   it('SearchOverlay stays mounted with query/results place and gives Escape to the top owner', () => {
