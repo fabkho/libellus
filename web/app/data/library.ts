@@ -924,16 +924,17 @@ export function createLibrary(client: SupabaseClient, { online = () => true, que
       known = book as Book
     }
     if (queue.entryForBook(known.id)) return { data: null, error: 'already_in_library' }
+    const creates = { entry_id: localId(), session_id: localId() }
     const write: QueuedWrite = {
       action: 'add_to_library',
       args: { p_book: bookToRow(known), ...addWithArguments(options) },
       about: known.title,
       queuedAt: new Date().toISOString(),
       book: known,
-      creates: { entry_id: localId(), session_id: localId() },
+      creates,
       ...(provisional ? { coverPending: true } : {}),
     }
-    write.entryId = write.creates!.entry_id
+    write.entryId = creates.entry_id
     const after = applyWrite(null, write)
     if (typeof after === 'string') return { data: null, error: after }
     if (!after) return { data: null, error: 'unknown' }

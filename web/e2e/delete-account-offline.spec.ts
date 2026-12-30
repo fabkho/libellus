@@ -44,7 +44,7 @@ const waitingBook = () => ({
 
 test('offline the row is disabled and says so; a change still waiting is named, then discarded with the account', async ({ page, baseURL }) => {
   await recordedApple(page)
-  const network = await keepShell(page, baseURL!)
+  const network = await keepShell(page, must(baseURL))
   const member = await signedIn(page)
   await createLibrary(member.client).addToLibrary(waitingBook(), { status: 'reading', startedOn: addDays(isoDay(), -1) })
   await goto(page, '/profile')
@@ -85,3 +85,8 @@ test('offline the row is disabled and says so; a change still waiting is named, 
   await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name).filter((name) => name === 'libellus'))).toEqual([])
   expect(await authUserExists(member.email)).toBe(false)
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

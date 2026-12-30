@@ -39,8 +39,8 @@ describe('readShelf', () => {
   it('reads every Book of the file, newest read first, Books without a read day last', () => {
     const { data, error } = readShelf(FIXTURE)
     expect(error).toBeNull()
-    expect(data!.generatedAt).toBe('2026-10-04T07:00:00Z')
-    expect(data!.books.map((book) => book.id)).toEqual([
+    expect(must(data).generatedAt).toBe('2026-10-04T07:00:00Z')
+    expect(must(data).books.map((book) => book.id)).toEqual([
       'shelf-07', // 2026-09-28
       'shelf-01', // 2025-11-20
       'shelf-03', // 2025-07-03, "A Map …" before "Salt …" on the same day
@@ -53,8 +53,8 @@ describe('readShelf', () => {
   })
 
   it('takes the Spine art\'s colour, else the palette\'s background, else none', () => {
-    const books = readShelf(FIXTURE).data!.books
-    const spine = (id: string) => books.find((book) => book.id === id)!.spine
+    const books = must(readShelf(FIXTURE).data).books
+    const spine = (id: string) => must(books.find((book) => book.id === id)).spine
     expect(spine('shelf-01')).toBe('#35503f')
     expect(spine('shelf-02')).toBe('#7a3b2e')
     expect(spine('shelf-05')).toBe('#8a6d3b')
@@ -62,7 +62,7 @@ describe('readShelf', () => {
   })
 
   it('keeps what the shelf needs of a Book', () => {
-    const book = readShelf(FIXTURE).data!.books.find((b) => b.id === 'shelf-03')!
+    const book = must(must(readShelf(FIXTURE).data).books.find((b) => b.id === 'shelf-03'))
     expect(book).toEqual({
       id: 'shelf-03',
       title: 'A Map of Quiet Rivers',
@@ -83,12 +83,12 @@ describe('readShelf', () => {
 
   it('reads an empty Library as an empty shelf', () => {
     const { data } = readShelf(JSON.stringify({ version: 2, generatedAt: '2026-10-04T07:00:00Z', books: [] }))
-    expect(data!.books).toEqual([])
+    expect(must(data).books).toEqual([])
   })
 })
 
 describe('booksReadIn', () => {
-  const books = readShelf(FIXTURE).data!.books
+  const books = must(readShelf(FIXTURE).data).books
 
   it('is the Books finished in that year, newest first', () => {
     expect(booksReadIn(books, 2025).map((book) => book.id)).toEqual(['shelf-01', 'shelf-03', 'shelf-02', 'shelf-04'])
@@ -123,7 +123,7 @@ describe('createShelf', () => {
     })
     const { data, error } = await shelf.load()
     expect(error).toBeNull()
-    expect(data!.books).toHaveLength(8)
+    expect(must(data).books).toHaveLength(8)
     expect(asked).toEqual([[SRC, { credentials: 'omit' }]])
   })
 
@@ -146,7 +146,7 @@ describe('createShelf', () => {
 
   it('asks offline too: the service worker may hold the last file', async () => {
     const { data } = await createShelf({ src: SRC, online: () => false, fetch: answer(200) }).load()
-    expect(data!.books).toHaveLength(8)
+    expect(must(data).books).toHaveLength(8)
   })
 })
 
@@ -191,10 +191,15 @@ describe('a shelf row holds the newest hundred', () => {
       }),
     )
     expect(read.error).toBeNull()
-    const shelf = shelfOf(read.data!)
+    const shelf = shelfOf(must(read.data))
     expect(shelf.books).toHaveLength(150)
     // What the row is handed: the same document, capped where `limit` says (Regal slices its own list, newest first).
     expect(shelf.books.slice(0, SHELF_ROW_LIMIT)).toHaveLength(100)
-    expect(shelf.books.slice(0, SHELF_ROW_LIMIT)[0]!.id).toBe(shelf.books[0]!.id)
+    expect(must(shelf.books.slice(0, SHELF_ROW_LIMIT)[0]).id).toBe(must(shelf.books[0]).id)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

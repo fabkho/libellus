@@ -102,9 +102,9 @@ async function finishedBook(title = 'Piranesi') {
     endedOn: addDays(today, -3),
     review: 'A house of statues.',
   })
-  const entry = added.data!
-  const [read] = (await library.sessions(entry.id)).data!
-  return { member, library, entry, read: read! }
+  const entry = must(added.data)
+  const [read] = must((await library.sessions(entry.id)).data)
+  return { member, library, entry, read: must(read) }
 }
 
 describe('a Rating written through the Book page\'s path', () => {
@@ -116,24 +116,24 @@ describe('a Rating written through the Book page\'s path', () => {
     const { data, error } = await library.updateSession(entry.id, read, edit)
 
     expect(error).toBeNull()
-    expect(data!.latestSession).toMatchObject({
+    expect(must(data).latestSession).toMatchObject({
       rating: 20,
       review: 'A house of statues.',
       startedOn: addDays(today, -10),
       endedOn: addDays(today, -3),
     })
-    expect((await library.sessions(entry.id)).data![0]).toMatchObject({ rating: 20, review: 'A house of statues.' })
+    expect(must((await library.sessions(entry.id)).data)[0]).toMatchObject({ rating: 20, review: 'A house of statues.' })
   })
 
   it('takes the Rating back off again the same way (Undo)', async () => {
     const { library, entry, read } = await finishedBook()
 
     const { data } = await library.updateSession(entry.id, read, { ...sessionEditOf(read), rating: 12 })
-    const rated = data!.latestSession!
+    const rated = must(must(data).latestSession)
     const undone = await library.updateSession(entry.id, rated, { ...sessionEditOf(rated), rating: null })
 
     expect(undone.error).toBeNull()
-    expect(undone.data!.latestSession).toMatchObject({ rating: null, review: 'A house of statues.' })
+    expect(must(undone.data).latestSession).toMatchObject({ rating: null, review: 'A house of statues.' })
   })
 })
 
@@ -165,14 +165,19 @@ describe('a Rating made offline', () => {
 
     // Answered at once, as the entry will be (the queue lays the write over the device's copy).
     expect(error).toBeNull()
-    expect(data!.latestSession).toMatchObject({ rating: 16, review: 'A house of statues.' })
+    expect(must(data).latestSession).toMatchObject({ rating: 16, review: 'A house of statues.' })
     expect(phone.outbox.items()).toMatchObject([{ action: 'update_session', entryId: entry.id }])
     // Nothing in the database yet.
-    expect((await createLibrary(member.client).sessions(entry.id)).data![0]).toMatchObject({ rating: null })
+    expect(must((await createLibrary(member.client).sessions(entry.id)).data)[0]).toMatchObject({ rating: null })
 
     phone.state.offline = false
     const report = await phone.outbox.flush()
     expect(report).toMatchObject({ refused: [], waiting: 0 })
-    expect((await createLibrary(member.client).sessions(entry.id)).data![0]).toMatchObject({ rating: 16, review: 'A house of statues.' })
+    expect(must((await createLibrary(member.client).sessions(entry.id)).data)[0]).toMatchObject({ rating: 16, review: 'A house of statues.' })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

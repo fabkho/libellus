@@ -68,8 +68,9 @@ export function valueAt(position: number, min: number, max: number): number {
 export function releaseSpeed(samples: readonly { t: number; at: number }[], now: number): number {
   const recent = samples.filter((s) => now - s.t <= VELOCITY_WINDOW_MS)
   if (recent.length < 2) return 0
-  const first = recent[0]!
-  const last = recent.at(-1)!
+  const first = recent[0]
+  const last = recent.at(-1)
+  if (!first || !last) return 0
   const span = last.t - first.t
   return span > 0 ? (last.at - first.at) / span : 0
 }

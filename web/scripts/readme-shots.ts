@@ -31,7 +31,11 @@ const BASE = process.env.LIBELLUS_SHOTS_URL ?? 'http://localhost:3020'
 const OUT = new URL('../../docs/images/', import.meta.url)
 const MAX = 1000
 
-const cover = (title: string) => WALL_COVERS.find((book) => book.title === title)!
+const cover = (title: string) => {
+  const found = WALL_COVERS.find((book) => book.title === title)
+  if (!found) throw new Error(`Unknown cover: ${title}`)
+  return found
+}
 
 function snapshot(title: string, pages: number, year: number): BookSnapshot {
   const { author, cover: coverUrl } = cover(title)

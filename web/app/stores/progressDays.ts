@@ -60,7 +60,10 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
 
   /** The days of these reads came back from the database: what no longer waits is in them. */
   function dropSynced(ids: string[]) {
-    const synced = ids.filter((id) => pending.value[id] && !waiting(pending.value[id]!.entryId))
+    const synced = ids.filter((id) => {
+      const entry = pending.value[id]
+      return entry != null && !waiting(entry.entryId)
+    })
     if (!synced.length) return
     const rest = { ...pending.value }
     for (const id of synced) Reflect.deleteProperty(rest, id)
@@ -133,9 +136,10 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
     loading.value.add(sessionId)
     asks.set(sessionId, (asks.get(sessionId) ?? 0) + 1)
     if (queued) return void queued.add(sessionId)
-    queued = new Set([sessionId])
+    const batch = new Set([sessionId])
+    queued = batch
     queueMicrotask(() => {
-      const ids = [...queued!]
+      const ids = [...batch]
       queued = null
       void flush(ids)
     })

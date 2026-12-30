@@ -39,7 +39,7 @@ describe('the migration that cleans stored rows', () => {
   const sql = readFileSync(new URL('../../supabase/migrations/20261003144500_decode_catalogue_entities.sql', import.meta.url), 'utf8')
 
   it('decodes the same named entities as the client, to the same characters', () => {
-    const listed = new Map([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'\),?$/gm)].map(([, name, letter]) => [name!, letter!.replace(/''/g, "'")]))
+    const listed = new Map([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'\),?$/gm)].map(([, name, letter]) => [must(name), must(letter).replace(/''/g, "'")]))
     for (const [name, letter] of Object.entries(NAMED_ENTITIES)) {
       if (name === 'amp') continue // last, on its own
       expect(listed.get(name), name).toBe(letter)
@@ -53,3 +53,8 @@ describe('the migration that cleans stored rows', () => {
     expect(sql).toContain('drop function pg_temp.decode_entities(text)')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

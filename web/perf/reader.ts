@@ -28,11 +28,18 @@ const arg = (name: string, fallback: string) => {
   const at = process.argv.indexOf(`--${name}`)
   return at < 0 ? fallback : (process.argv[at + 1] ?? fallback)
 }
-const profile = PROFILES[arg('profile', 'slow4g-4x')]!
+const profileName = arg('profile', 'slow4g-4x')
+const profile = PROFILES[profileName]
+if (!profile) throw new Error(`Unknown profile: ${profileName}`)
 const runs = Number(arg('runs', '3'))
 const label = arg('label', 'build')
 const base = appUrl('chromium')
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
+const median = (xs: number[]) => {
+  const sorted = [...xs].sort((a, b) => a - b)
+  const mid = sorted[Math.floor(sorted.length / 2)]
+  if (mid === undefined) throw new Error('median of empty list')
+  return mid
+}
 
 type Case = { name: string; sw: boolean; wait: 'chunks' | 'button' | 'off' | 'dropped' }
 const CASES: Case[] = [
@@ -57,7 +64,8 @@ async function prepare(sw: boolean): Promise<{ context: BrowserContext; book: st
   await page.goto(`${base}/library`)
   const card = page.locator('[data-testid="library.wantToRead"] a[href^="/book/"]').first()
   await card.waitFor({ timeout: 60_000 })
-  const href = (await card.getAttribute('href'))!
+  const href = await card.getAttribute('href')
+  if (!href) throw new Error('Library card has no href')
   await page.goto(`${base}${href}`)
   await page.getByTestId('book.title').waitFor()
   await page.getByTestId('book.options').click()
@@ -142,6 +150,6 @@ for (const c of CASES) {
     await context.close()
   }
   const loaders = [...new Set(rows.flatMap((r) => r.loaders))]
-  console.log(c.name.padEnd(26), String(Math.round(median(rows.map((r) => r.layer)))).padStart(11), String(Math.round(median(rows.map((r) => r.ready)))).padStart(8), ' ', (loaders.length ? loaders.join(',') : 'none').padEnd(12), median(rows.map((r) => r.fetchedAtTap)), 'files;', rows.at(-1)!.fetched.join(', ') || '-')
+  console.log(c.name.padEnd(26), String(Math.round(median(rows.map((r) => r.layer)))).padStart(11), String(Math.round(median(rows.map((r) => r.ready)))).padStart(8), ' ', (loaders.length ? loaders.join(',') : 'none').padEnd(12), median(rows.map((r) => r.fetchedAtTap)), 'files;', rows.at(-1)?.fetched.join(', ') || '-')
 }
 await browser.close()

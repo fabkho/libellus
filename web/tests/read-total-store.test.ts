@@ -127,17 +127,17 @@ async function loaded() {
 describe('her own page count (stores/stats.ts, setTotal)', () => {
   it('writes the override and lays it over the record at once, on the device copy too', async () => {
     const stats = await loaded()
-    expect(stats.record!.reads[0]).toMatchObject({ sessionId: 's1', pages: null })
+    expect(must(stats.record).reads[0]).toMatchObject({ sessionId: 's1', pages: null })
 
     expect(await stats.setTotal('s1', 'e1', 272)).toBe(true)
 
     expect(calls.setReadTotal).toBe(1)
     expect(totalArgs).toEqual({ entryId: 'e1', pageCount: 272 })
     // The record the figures and the sheet read: this read now has a count, the others are untouched.
-    expect(stats.record!.reads[0]).toMatchObject({ sessionId: 's1', pages: 272 })
-    expect(stats.record!.reads[1]).toMatchObject({ sessionId: 's2', pages: 180 })
+    expect(must(stats.record).reads[0]).toMatchObject({ sessionId: 's1', pages: 272 })
+    expect(must(stats.record).reads[1]).toMatchObject({ sessionId: 's2', pages: 180 })
     // Saved for the device, so the figures stand offline and on the next start.
-    expect(readStats(storage, 'ada')!.reads[0]).toMatchObject({ sessionId: 's1', pages: 272 })
+    expect(must(readStats(storage, 'ada')).reads[0]).toMatchObject({ sessionId: 's1', pages: 272 })
     // And the entry the screens keep (the Book's page, the lists) is the one the write answered with.
     expect(changed.at(-1)).toMatchObject({ id: 'e1' })
   })
@@ -148,14 +148,19 @@ describe('her own page count (stores/stats.ts, setTotal)', () => {
     totalAnswer = async () => ({ data: entry('e1', null), error: null })
     expect(await stats.setTotal('s1', 'e1', null)).toBe(true)
     expect(totalArgs).toEqual({ entryId: 'e1', pageCount: null })
-    expect(stats.record!.reads[0]).toMatchObject({ sessionId: 's1', pages: null })
+    expect(must(stats.record).reads[0]).toMatchObject({ sessionId: 's1', pages: null })
   })
 
   it('a refused write leaves the record as it was and says so', async () => {
     const stats = await loaded()
     totalAnswer = async () => ({ data: null, error: 'progress_invalid' })
     expect(await stats.setTotal('s1', 'e1', 0)).toBe(false)
-    expect(stats.record!.reads[0]).toMatchObject({ sessionId: 's1', pages: null })
-    expect(readStats(storage, 'ada')!.reads[0]).toMatchObject({ sessionId: 's1', pages: null })
+    expect(must(stats.record).reads[0]).toMatchObject({ sessionId: 's1', pages: null })
+    expect(must(readStats(storage, 'ada')).reads[0]).toMatchObject({ sessionId: 's1', pages: null })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

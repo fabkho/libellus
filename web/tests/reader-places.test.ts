@@ -45,7 +45,7 @@ function book(title: string): BookSnapshot {
 /** A member with one Book in her Library, and the repository under test. */
 async function reader(title = 'The Dispossessed') {
   const member = await signUpMember()
-  const entry = (await createLibrary(member.client).addToLibrary(book(title))).data!
+  const entry = must((await createLibrary(member.client).addToLibrary(book(title))).data)
   return { member, entryId: entry.id, places: createReaderPlaces(member.client) }
 }
 
@@ -61,7 +61,7 @@ describe('her place in a book', () => {
     // What another device of hers reads when it opens the same Book.
     const read = await places.get(entryId)
     expect(read).toEqual({ data: saved.data, error: null })
-    expect(Date.parse(read.data!.updatedAt)).toBeLessThanOrEqual(Date.now())
+    expect(Date.parse(must(read.data).updatedAt)).toBeLessThanOrEqual(Date.now())
   })
 
   it('moves on as she reads, and never backwards', async () => {
@@ -121,3 +121,8 @@ describe('her place in a book', () => {
     expect(error?.message).toContain('place_invalid')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

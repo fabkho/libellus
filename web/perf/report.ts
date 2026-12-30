@@ -51,17 +51,18 @@ export function printReport(dir: string) {
         fmt(pick((s) => s.cdp?.heapMB ?? null), 1),
       ])
     }
-    const width = rows[0]!.map((_, i) => Math.max(...rows.map((r) => r[i]!.length)))
+    const width = (rows[0] ?? []).map((_, i) => Math.max(...rows.map((r) => (r[i] ?? '').length)))
     for (const [i, r] of rows.entries()) {
-      console.log(`| ${r.map((c, j) => (j === 0 ? c.padEnd(width[j]!) : c.padStart(width[j]!))).join(' | ')} |`)
+      console.log(`| ${r.map((c, j) => (j === 0 ? c.padEnd(width[j] ?? 0) : c.padStart(width[j] ?? 0))).join(' | ')} |`)
       if (i === 0) console.log(`| ${width.map((w, j) => (j === 0 ? '-'.repeat(w) : '-'.repeat(w - 1) + ':')).join(' | ')} |`)
     }
     // The worst of each kind, from the median-ish run (the run whose LoAF total is the median).
     console.log('')
     for (const id of ids) {
-      const steps = saved.results.map((r) => r.steps.find((s) => s.id === id)).filter((s): s is StepResult => Boolean(s) && s!.ok)
+      const steps = saved.results.map((r) => r.steps.find((s) => s.id === id)).filter((s): s is StepResult => s != null && s.ok)
       if (!steps.length) continue
-      const mid = [...steps].sort((a, b) => a.stats.loaf.totalMs - b.stats.loaf.totalMs)[Math.floor(steps.length / 2)]!
+      const mid = [...steps].sort((a, b) => a.stats.loaf.totalMs - b.stats.loaf.totalMs)[Math.floor(steps.length / 2)]
+      if (!mid) continue
       const notes: string[] = []
       if (mid.stats.cls.value > 0.02 && mid.stats.cls.worst) notes.push(`CLS ${mid.stats.cls.value}: ${mid.stats.cls.worst.sources.map((s) => `${s.node} ${s.from.join(',')}→${s.to.join(',')}`).join('; ')}`)
       if (mid.stats.inp && mid.stats.inp.ms >= 100) notes.push(`INP ${mid.stats.inp.ms} ms on ${mid.stats.inp.target} (${mid.stats.inp.type}): delay ${mid.stats.inp.delay}, processing ${mid.stats.inp.processing}, presentation ${mid.stats.inp.presentation}`)

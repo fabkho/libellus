@@ -111,11 +111,17 @@ export function trackOf(members: readonly BuddyMember[], parts: number, me: stri
     .filter((x): x is { member: BuddyMember; place: number } => x.place !== null)
     .sort((a, b) => a.place - b.place || Number(b.member.id === me) - Number(a.member.id === me))
   const at = placed.map((x) => x.place * 100)
-  for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i]!, at[i - 1]! + gap)
+  for (let i = 1; i < at.length; i++) {
+    const current = at[i] ?? 0
+    at[i] = Math.max(current, (at[i - 1] ?? 0) + gap)
+  }
   // Pushed past the end by the ones before it: pulled back from the right.
-  if (at.length) at[at.length - 1] = Math.min(at[at.length - 1]!, 100)
-  for (let i = at.length - 2; i >= 0; i--) at[i] = Math.min(at[i]!, at[i + 1]! - gap)
-  return placed.map((x, i) => ({ member: x.member, place: x.place, at: Math.max(0, at[i]!) }))
+  if (at.length) {
+    const last = at.length - 1
+    at[last] = Math.min(at[last] ?? 0, 100)
+  }
+  for (let i = at.length - 2; i >= 0; i--) at[i] = Math.min(at[i] ?? 0, (at[i + 1] ?? 0) - gap)
+  return placed.map((x, i) => ({ member: x.member, place: x.place, at: Math.max(0, at[i] ?? 0) }))
 }
 
 /** What "Where are you?" offers: "automatic", Section 1…N and "I've read it". `through`: the value `set_buddy_hand` takes (null: automatic). */

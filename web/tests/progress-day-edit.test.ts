@@ -33,13 +33,13 @@ const percent = (n: number) => ({ percent: n })
 describe('setProgressDay and deleteProgressDay, through the repository', () => {
   it('adds a day, moves its end, removes it, and the entry comes back each time', async () => {
     const { library, counted } = await memberWithReads()
-    const session = counted.latestSession!.id
+    const session = must(counted.latestSession).id
     await bookDays(session, [[1, null, 100], [0, 100, 150]], 150)
 
     const added = await library.setProgressDay(counted.id, addDays(today, -4), page(40))
     expect(added.error).toBeNull()
     // A day in the past leaves the read's value where it is (R5).
-    expect(added.data!.latestSession).toMatchObject({ progressPage: 150 })
+    expect(must(added.data).latestSession).toMatchObject({ progressPage: 150 })
     expect(await daysOf(library, session)).toEqual([
       { day: addDays(today, -4), start: null, end: page(40) },
       { day: addDays(today, -1), start: page(40), end: page(100) },
@@ -59,19 +59,19 @@ describe('setProgressDay and deleteProgressDay, through the repository', () => {
 
   it('takes the read\'s value back when the latest day goes, and forward when it moves', async () => {
     const { library, counted } = await memberWithReads()
-    const session = counted.latestSession!.id
+    const session = must(counted.latestSession).id
     await bookDays(session, [[1, null, 100], [0, 100, 150]], 150)
 
     const moved = await library.setProgressDay(counted.id, today, page(170))
-    expect(moved.data!.latestSession).toMatchObject({ progressPage: 170 })
+    expect(must(moved.data).latestSession).toMatchObject({ progressPage: 170 })
     const removed = await library.deleteProgressDay(counted.id, today)
-    expect(removed.data!.latestSession).toMatchObject({ progressPage: 100 })
+    expect(must(removed.data).latestSession).toMatchObject({ progressPage: 100 })
     expect(await stateOf(session)).toMatchObject({ current: page(100) })
   })
 
   it('refuses what the database refuses, with the codes the screens word, and changes nothing', async () => {
     const { library, counted, uncounted, startedOn } = await memberWithReads()
-    const session = counted.latestSession!.id
+    const session = must(counted.latestSession).id
     expect((await library.setProgressDay(counted.id, addDays(startedOn, -1), page(10))).error).toBe('date_invalid')
     expect((await library.setProgressDay(counted.id, addDays(today, 5), page(10))).error).toBe('date_invalid')
     expect((await library.setProgressDay(counted.id, 'soon', page(10))).error).toBe('date_invalid')
@@ -86,7 +86,7 @@ describe('setProgressDay and deleteProgressDay, through the repository', () => {
 
   it('refuses a finished read (open reads only, R10) and an entry that is not being read', async () => {
     const { library, counted } = await memberWithReads()
-    await bookDays(counted.latestSession!.id, [[1, null, 100]], 100)
+    await bookDays(must(counted.latestSession).id, [[1, null, 100]], 100)
     await library.finish(counted.id, { endedOn: today })
     expect((await library.setProgressDay(counted.id, addDays(today, -2), page(10))).error).toBe('not_reading')
     expect((await library.deleteProgressDay(counted.id, addDays(today, -1))).error).toBe('not_reading')
@@ -103,7 +103,7 @@ describe('setProgressDay and deleteProgressDay, through the repository', () => {
     const { library, counted } = await memberWithReads()
     const removed = await library.deleteProgressDay(counted.id, addDays(today, -3))
     expect(removed.error).toBeNull()
-    expect(removed.data!.id).toBe(counted.id)
+    expect(must(removed.data).id).toBe(counted.id)
   })
 })
 
@@ -123,7 +123,7 @@ function generator(seed: number) {
     next,
     int: (from: number, to: number) => from + Math.floor(next() * (to - from + 1)),
     chance: (p: number) => next() < p,
-    pick: <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)]!,
+    pick: <T>(items: readonly T[]): T => must(items[Math.floor(next() * items.length)]),
   }
 }
 type Random = ReturnType<typeof generator>
@@ -158,14 +158,14 @@ async function seed(random: Random, session: string, entryId: string, counted: b
   let last: { page?: number; percent?: number } | null = null
   for (let i = 0; i < days.length; i++) {
     const kind: 'page' | 'percent' = counted && random.chance(0.6) ? 'page' : 'percent'
-    const end = counted ? stored(positions[i + 1]!, kind) : { percent: positions[i + 1]! }
-    const start = i === 0 ? (positions[0]! > 0 || random.chance(0.2) ? (counted ? stored(positions[0]!, random.chance(0.5) ? 'page' : 'percent') : { percent: positions[0]! }) : null) : last
+    const end = counted ? stored(must(positions[i + 1]), kind) : { percent: must(positions[i + 1]) }
+    const start = i === 0 ? (must(positions[0]) > 0 || random.chance(0.2) ? (counted ? stored(must(positions[0]), random.chance(0.5) ? 'page' : 'percent') : { percent: must(positions[0]) }) : null) : last
     await sql(
       `insert into public.reading_progress_days (session_id, day, start_page, start_percent, end_page, end_percent)
        values ($1, $2, $3, $4, $5, $6)`,
-      [session, addDays(today, -days[i]!), (start as { page?: number } | null)?.page ?? null, (start as { percent?: number } | null)?.percent ?? null, (end as { page?: number }).page ?? null, (end as { percent?: number }).percent ?? null],
+      [session, addDays(today, -must(days[i])), (start as { page?: number } | null)?.page ?? null, (start as { percent?: number } | null)?.percent ?? null, (end as { page?: number }).page ?? null, (end as { percent?: number }).percent ?? null],
     )
-    describe.push(`${addDays(today, -days[i]!)} ${JSON.stringify(start)}>${JSON.stringify(end)}`)
+    describe.push(`${addDays(today, -must(days[i]))} ${JSON.stringify(start)}>${JSON.stringify(end)}`)
     last = end
   }
   // The value: where the last day ended (the days lead it), somewhere else, or none.
@@ -210,7 +210,7 @@ describe('the pure rules against the database\'s own functions', () => {
       const random = generator(seedOf)
       const useCounted = random.chance(0.65)
       const entry = useCounted ? counted : uncounted
-      const session = entry.latestSession!.id
+      const session = must(entry.latestSession).id
       const readStart = random.chance(0.15) ? addDays(today, -random.int(5, 20)) : startedOn
       const starting = await seed(random, session, entry.id, useCounted, readStart)
       const trace: string[] = [`start: ${starting} (read began ${readStart})`]
@@ -257,3 +257,8 @@ describe('the pure rules against the database\'s own functions', () => {
     console.log(`progress-day-edit: ${SEQUENCES} sequences, ${edits} edits, seed ${SEED}`, kinds)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

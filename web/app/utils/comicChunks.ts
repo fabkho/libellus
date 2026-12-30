@@ -268,7 +268,8 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
   const worker = async () => {
     while (next < missing.length) {
       if (options.signal?.aborted) throw new ComicAssetsError('missing_assets', [], 'canceled')
-      const file = missing[next++]!
+      const file = missing[next++]
+      if (!file) break
       const url = absoluteUrl(origin, file.path)
       const cache = await cacheFor(manifest.groups[file.group].cacheName)
       let response: Response

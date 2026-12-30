@@ -314,7 +314,7 @@ async function seed(fixture: Fixture): Promise<string> {
      values ($1, $2, 'apple', $3, $4) returning id`,
     [runTitle(fixture.name), ['A Test Author'], uniqueAppleId(), TEST_PUBLISHER],
   )
-  const id = book!.id
+  const id = must(book).id
   seeded.push(id)
   await sql('select public.enrich_save($1::jsonb)', [{
     book: {
@@ -343,7 +343,7 @@ async function stored(bookId: string) {
     [bookId],
   )
   return {
-    signals: enrichment!.signals,
+    signals: must(enrichment).signals,
     genreIds: rows.map((row) => row.genre_id),
     bySource: rows.map((row) => ({ genre: row.genre_id, source: row.source })),
   }
@@ -418,8 +418,13 @@ describe('the genres stored for a Book', () => {
     const google = FIXTURES.find((fixture) => fixture.signals.some((signal) => signal.source === 'google'))
     expect(google, 'a fixture whose signals come from Google').toBeDefined()
 
-    const held = await stored(seeded[FIXTURES.indexOf(google!)]!)
+    const held = await stored(must(seeded[FIXTURES.indexOf(must(google))]))
     expect(held.signals.filter((signal) => signal.source === 'google').length).toBeGreaterThan(0)
     expect(mapGenres(held.signals).map((entry) => entry.genre)).toEqual(held.genreIds)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

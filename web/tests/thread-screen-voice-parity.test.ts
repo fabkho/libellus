@@ -22,8 +22,8 @@ function voicePressKeys(source: string): string[] {
   const rest = source.slice(start)
   const end = rest.search(/\n {0,2}\}\)/)
   const block = end < 0 ? rest : rest.slice(0, end)
-  const assignments = [...block.matchAll(/^ +(\w+):/gm)].map((match) => match[1]!)
-  const shorthand = [...block.matchAll(/^ +(\w+),$/gm)].map((match) => match[1]!)
+  const assignments = [...block.matchAll(/^ +(\w+):/gm)].map((match) => must(match[1]))
+  const shorthand = [...block.matchAll(/^ +(\w+),$/gm)].map((match) => must(match[1]))
   return [...assignments, ...shorthand].sort()
 }
 
@@ -87,3 +87,8 @@ describe('the press on a voice message, on both threads', () => {
     expect(pressOf(NOTES)).toMatch(/^ {2,}voicePlayer: opts\.voicePlayer,$/m)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

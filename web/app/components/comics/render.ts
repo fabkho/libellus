@@ -308,7 +308,8 @@ export function createComicRenderCoordinator(options: InternalOptions): ComicRen
   const pump = () => {
     if (closed) return
     while (tasks.size < maxConcurrent && queue.length) {
-      const next = queue.shift()!
+      const next = queue.shift()
+      if (!next) break
       if (next.canceled) continue
       runTask(next)
     }

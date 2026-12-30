@@ -29,7 +29,7 @@ const codeOf = (file: string) =>
 /** What a file imports statically (`import … from 'x'`, `import 'x'`, `export … from 'x'`); `import type` is erased, `import('x')` is not static. */
 function staticImports(source: string): string[] {
   const found: string[] = []
-  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^'"()]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) if (!match[1]) found.push(match[2]!)
+  for (const match of source.matchAll(/^\s*(?:import|export)\s+(type\s+)?(?:[^'"()]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) if (!match[1]) found.push(must(match[2]))
   return found
 }
 
@@ -114,3 +114,8 @@ describe('what the routes’ validate pulls into the entry', () => {
     expect(readFileSync(join(app, 'utils/notesRoute.ts'), 'utf8').length).toBeLessThan(1500)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

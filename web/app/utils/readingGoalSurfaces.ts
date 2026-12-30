@@ -22,7 +22,7 @@ export function homeStatItems(stats: HomeReadingStats, dayOfWeek: number): HomeS
   const remaining = goalPages === null ? 0 : goalPages - pagesToday
   const line: HomeStatLine[] = []
   if (remaining > 0) line.push({ kind: 'remaining', count: remaining })
-  else if (weeklyGoalEligible(stats, dayOfWeek)) line.push({ kind: 'weekly', count: stats.goalWeeklyPages! - stats.pagesThisWeek })
+  else if (weeklyGoalEligible(stats, dayOfWeek) && stats.goalWeeklyPages !== null) line.push({ kind: 'weekly', count: stats.goalWeeklyPages - stats.pagesThisWeek })
   else if (pagesToday > 0) line.push({ kind: 'pages', count: pagesToday })
   if (line.length < 2 && streakDays >= 2) line.push({ kind: 'streak', count: streakDays })
   if (line.length < 2 && finishedToday > 0) line.push({ kind: finishedToday === 1 ? 'finished' : 'finishedMany', count: finishedToday })

@@ -32,7 +32,7 @@ function serviceRoleKey(): string {
   })
   const match = env.match(/^SERVICE_ROLE_KEY="?([^"\n]+)"?$/m)
   if (!match) throw new Error('`supabase status` did not report SERVICE_ROLE_KEY')
-  return match[1]!
+  return must(match[1])
 }
 
 /** A valid ISBN-13 in 979-0, a range no book uses (it is music's), so no real Book is ever touched. */
@@ -85,7 +85,7 @@ async function sessionsOf(entryId: string) {
 
 const keyOf = (isbnTail: 'b1' | 'b2' | 'b3' | 'b5' | 'b6' | 'b7' | 'b8' | 'b10') => {
   const index = { b1: 0, b2: 1, b3: 2, b5: 3, b6: 4, b7: 5, b8: 6, b10: 7 }[isbnTail]
-  return plan.books[index]!.key
+  return must(plan.books[index]).key
 }
 
 beforeAll(async () => {
@@ -98,7 +98,7 @@ beforeAll(async () => {
   // In the app, before the import: a Collection with another case of a name the export has, and the book b2
   // added by hand (the Catalogue edition with the ISBN the export has).
   expect((await createCollections(member.client).create('favourites')).error).toBeNull()
-  appMade = { ...editionOf(plan.books[1]!.isbn13, 'Added in the app'), source: 'apple', appleId: uniqueAppleId() }
+  appMade = { ...editionOf(must(plan.books[1]).isbn13, 'Added in the app'), source: 'apple', appleId: uniqueAppleId() }
   expect((await createLibrary(member.client).addToLibrary(appMade)).error).toBeNull()
 })
 
@@ -110,29 +110,29 @@ describe('the Reado import writes', () => {
     // The one she added by hand is adopted, not doubled.
     expect(result.entries).toMatchObject({ created: 7, adopted: 1 })
     expect(result.sessions).toEqual({ created: 8, updated: 0, unchanged: 0, deleted: 0 })
-    expect((await createLibrary(member.client).entries('finished')).data!.filter((entry) => entry.book.isbn13 === appMade.isbn13)).toHaveLength(1)
+    expect(must((await createLibrary(member.client).entries('finished')).data).filter((entry) => entry.book.isbn13 === appMade.isbn13)).toHaveLength(1)
 
-    const b1 = (await entryOf(keyOf('b1')))!
+    const b1 = must((await entryOf(keyOf('b1'))))
     expect(b1.status).toBe('finished')
     expect(await sessionsOf(b1.id)).toEqual([
       { started_on: '2025-01-10', ended_on: '2025-02-20', outcome: 'finished', rating: 18, review: 'A review of an invented book.\n\nSecond paragraph.', import_key: keyOf('b1') },
     ])
-    expect(await sessionsOf((await entryOf(keyOf('b2')))!.id)).toEqual([
+    expect(await sessionsOf(must((await entryOf(keyOf('b2')))).id)).toEqual([
       expect.objectContaining({ started_on: '2025-03-05', ended_on: '2025-03-21', outcome: 'finished', rating: 12 }),
     ])
     // Read twice: the second read has its own key.
-    expect((await sessionsOf((await entryOf(keyOf('b10')))!.id)).map((session) => [session.import_key, session.ended_on, session.rating])).toEqual([
+    expect((await sessionsOf(must((await entryOf(keyOf('b10')))).id)).map((session) => [session.import_key, session.ended_on, session.rating])).toEqual([
       [keyOf('b10'), '2022-03-15', null],
       [`${keyOf('b10')}#2`, '2024-02-01', 20],
     ])
-    expect(await sessionsOf((await entryOf(keyOf('b3')))!.id)).toEqual([
+    expect(await sessionsOf(must((await entryOf(keyOf('b3')))).id)).toEqual([
       expect.objectContaining({ started_on: '2024-05-01', ended_on: '2024-05-09', outcome: 'abandoned', rating: null }),
     ])
-    expect((await entryOf(keyOf('b5')))!.status).toBe('reading')
-    expect(await sessionsOf((await entryOf(keyOf('b5')))!.id)).toEqual([expect.objectContaining({ started_on: '2026-09-01', ended_on: null, outcome: null })])
-    expect((await entryOf(keyOf('b6')))!.status).toBe('want_to_read')
+    expect(must((await entryOf(keyOf('b5')))).status).toBe('reading')
+    expect(await sessionsOf(must((await entryOf(keyOf('b5')))).id)).toEqual([expect.objectContaining({ started_on: '2026-09-01', ended_on: null, outcome: null })])
+    expect(must((await entryOf(keyOf('b6')))).status).toBe('want_to_read')
     // Finished with no days at all.
-    expect(await sessionsOf((await entryOf(keyOf('b8')))!.id)).toEqual([
+    expect(await sessionsOf(must((await entryOf(keyOf('b8')))).id)).toEqual([
       expect.objectContaining({ started_on: null, ended_on: null, outcome: 'finished', rating: 14 }),
     ])
   })
@@ -145,12 +145,12 @@ describe('the Reado import writes', () => {
     expect(result.memberships).toEqual({ added: 4, present: 0 })
 
     const collections = createCollections(member.client)
-    const list = (await collections.list()).data!
+    const list = must((await collections.list()).data)
     // Hers kept its own spelling: the export's Favourites went onto it. (The list is by last edited, which the
     // import's writes bump through the database's trigger, so the test does not rely on an order.)
     expect(list.map((collection) => [collection.name, collection.count]).sort()).toEqual([['2025', 2], ['Ebook TBR', 1], ['favourites', 1]])
-    const year = (await collections.get(list.find((collection) => collection.name === '2025')!.id)).data!
-    expect(year.entries.map((entry) => entry.book.isbn13)).toEqual([plan.books[0]!.isbn13, plan.books[1]!.isbn13])
+    const year = must((await collections.get(must(list.find((collection) => collection.name === '2025')).id)).data)
+    expect(year.entries.map((entry) => entry.book.isbn13)).toEqual([must(plan.books[0]).isbn13, must(plan.books[1]).isbn13])
   })
 
   it('changes nothing when run again', async () => {
@@ -169,9 +169,9 @@ describe('the Reado import writes', () => {
 
   it('leaves what the member arranged in the app alone, and adds only what is new', async () => {
     const collections = createCollections(member.client)
-    const list = (await collections.list()).data!
-    const ebook = list.find((collection) => collection.name === 'Ebook TBR')!
-    const entry = (await entryOf(keyOf('b6')))!
+    const list = must((await collections.list()).data)
+    const ebook = must(list.find((collection) => collection.name === 'Ebook TBR'))
+    const entry = must((await entryOf(keyOf('b6'))))
     // In the app: she takes the entry off the Collection.
     const removed = await member.client.rpc('remove_from_collection', { p_collection: ebook.id, p_entry: entry.id })
     expect(removed.error).toBeNull()
@@ -179,12 +179,12 @@ describe('the Reado import writes', () => {
     // The import is additive: it puts it back only because the list still says so, and never takes anything off.
     const again = await writeCollections(service, member.id, plan.collections)
     expect(again.memberships).toEqual({ added: 1, present: 3 })
-    expect((await collections.get(ebook.id)).data!.entries).toHaveLength(1)
+    expect(must((await collections.get(ebook.id)).data).entries).toHaveLength(1)
   })
 
   it('prunes only its own key space, and only what the export no longer has', async () => {
     // Another import's entry: the member's, with a key of another space.
-    const other = (await entryOf(keyOf('b8')))!
+    const other = must((await entryOf(keyOf('b8'))))
     const { error } = await service.from('library_entries').update({ import_key: 'goodreads:12345' }).eq('id', other.id)
     expect(error).toBeNull()
 
@@ -193,7 +193,7 @@ describe('the Reado import writes', () => {
 
     expect(result.entries).toMatchObject({ pruned: 1, stale: [keyOf('b6')] })
     expect(await entryOf(keyOf('b6'))).toBeNull()
-    expect((await entryOf('goodreads:12345'))!.id).toBe(other.id)
+    expect(must((await entryOf('goodreads:12345'))).id).toBe(other.id)
     expect(await sessionsOf(other.id)).toHaveLength(1)
   })
 
@@ -212,3 +212,8 @@ describe('the Reado import writes', () => {
     expect(await findMemberId(service, member.email)).toBe(member.id)
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

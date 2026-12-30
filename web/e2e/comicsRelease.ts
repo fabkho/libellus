@@ -41,7 +41,7 @@ export async function shelveReading(member: TestMember, title: string, pageCount
     status: 'reading',
     startedOn: addDays(isoDay(), -1),
   })
-  const entry = added.data!
+  const entry = must(added.data)
   if (progressPage !== null) {
     await sql('update public.reading_sessions set progress_page = $2, progress_updated_at = now() where entry_id = $1 and outcome is null', [entry.id, progressPage])
   }
@@ -130,10 +130,10 @@ export const recordShell = (email: string, title: string) =>
   )
 
 export const progressReceipts = async (memberId: string) =>
-  (await sql<{ count: number }>(
+  must((await sql<{ count: number }>(
     `select count(*)::int as count from public.synced_writes where member_id = $1 and action = 'update_progress'`,
     [memberId],
-  ))[0]!.count
+  ))[0]).count
 
 export const placeKey = (memberId: string, entryId: string) => `libellus.comic.place.${memberId}.${entryId}`
 
@@ -261,7 +261,7 @@ export function builtComicManifest(swUrl: URL = new URL('../.output-e2e/public/s
   const sw = readFileSync(fileURLToPath(swUrl), 'utf8')
   const match = /`(\{"version":1,"buildId":.*?\})`/.exec(sw)
   if (!match) throw new Error('No comic manifest in the built sw.js')
-  return JSON.parse(match[1]!) as {
+  return JSON.parse(must(match[1])) as {
     version: number
     buildId: string
     groups: Record<string, { id: string; revision: string; cacheName: string; files: string[]; bytes: number }>
@@ -293,4 +293,9 @@ export async function deleteComicCacheEntries(page: Page, paths: string[]) {
       }
     }
   }, paths)
+}
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
 }

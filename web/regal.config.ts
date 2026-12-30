@@ -151,7 +151,7 @@ const PRELOAD_FILES = [
 ]
 export function isRegalPreloadModule(id: string): boolean {
   if (!REGAL_ENABLED || regalDir === null) return false
-  const path = id.split('?')[0]!
+  const path = id.split('?')[0] ?? ''
   return path.startsWith(regalDir) && PRELOAD_FILES.includes(path.slice(regalDir.length))
 }
 
@@ -167,7 +167,7 @@ export function isRegalShelfModule(id: string): boolean {
 const FACE_FILES = ['app/utils/covers/bookFaces.ts', 'app/utils/covers/palette.ts', 'app/utils/covers/ean13.ts']
 export function isRegalFaceModule(id: string): boolean {
   if (!REGAL_ENABLED || regalDir === null) return false
-  const path = id.split('?')[0]!
+  const path = id.split('?')[0] ?? ''
   return path.startsWith(regalDir) && FACE_FILES.includes(path.slice(regalDir.length))
 }
 

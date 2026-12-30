@@ -75,10 +75,10 @@ async function readerPhone(rows: [number, number | null, number][] = [[6, null, 
   phone = { member, offline, library, outbox, copy, calls, changed: [] }
   const added = await real.addToLibrary(dayBook('Piranesi', 300), { status: 'reading', startedOn: ago(20) })
   const first = added.data as LibraryEntry
-  await bookDays(first.latestSession!.id, rows, current)
+  await bookDays(must(first.latestSession).id, rows, current)
   const entry = (await real.entry(first.id)).data as LibraryEntry
   copy.set(entry.id, entry)
-  return { entry, sessionId: entry.latestSession!.id }
+  return { entry, sessionId: must(entry.latestSession).id }
 }
 
 /** The read's days in the store, once they have come back from the database. */
@@ -154,7 +154,7 @@ describe('the sheet on an earlier day', () => {
     reading.progressValue = 150
     expect(await reading.confirmProgress()).not.toBeNull()
     expect(reading.progressUndo).not.toBeNull()
-    const afterToday = phone.copy.get(entry.id)!
+    const afterToday = must(phone.copy.get(entry.id))
 
     reading.openProgress(afterToday, { day: ago(3) })
     reading.progressValue = 110
@@ -165,7 +165,7 @@ describe('the sheet on an earlier day', () => {
     expect(reading.progressUndo).toBeNull()
     // Always: Profile's record and the figures read again even though a day in the middle moves no value.
     expect(phone.changed.at(-1)).toMatchObject({ id: entry.id })
-    expect(phone.changed.at(-1)!.latestSession).toMatchObject({ progressPage: 150 })
+    expect(must(phone.changed.at(-1)).latestSession).toMatchObject({ progressPage: 150 })
     await vi.waitFor(() => expect(ends(days.bySession[sessionId])).toContainEqual([ago(3), page(110)]))
     expect(await daysOf(phone.library, sessionId)).toEqual(days.bySession[sessionId])
   })
@@ -209,13 +209,13 @@ describe('the sheet on an earlier day', () => {
     const middle = await reading.removeProgressDay()
     expect(middle).toMatchObject({ id: entry.id })
     expect(reading.progressing).toBeNull()
-    expect(phone.changed.at(-1)!.latestSession).toMatchObject({ progressPage: 140 })
-    await vi.waitFor(() => expect(days.bySession[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(1)]))
-    expect(days.bySession[sessionId]![1]).toEqual({ day: ago(1), start: page(40), end: page(140) })
+    expect(must(phone.changed.at(-1)).latestSession).toMatchObject({ progressPage: 140 })
+    await vi.waitFor(() => expect(must(days.bySession[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(1)]))
+    expect(must(days.bySession[sessionId])[1]).toEqual({ day: ago(1), start: page(40), end: page(140) })
 
-    reading.openProgress(phone.copy.get(entry.id)!, { day: ago(1) })
+    reading.openProgress(must(phone.copy.get(entry.id)), { day: ago(1) })
     const latest = await reading.removeProgressDay()
-    expect(latest!.latestSession).toMatchObject({ progressPage: 40 })
+    expect(must(latest).latestSession).toMatchObject({ progressPage: 40 })
     expect(await stateOf(sessionId)).toMatchObject({ current: page(40) })
     expect(reading.progressUndo).toBeNull()
   })
@@ -249,25 +249,25 @@ describe('the overlay while a write waits', () => {
     expect(reading.progressing).toBeNull()
     expect(ends(days.shown[sessionId])).toContainEqual([ago(3), page(110)])
     // The day after starts where it ends (R4), as the database will leave it.
-    expect(days.shown[sessionId]!.find((d) => d.day === ago(1))!.start).toEqual(page(110))
-    expect(days.bySession[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(4), ago(1)])
+    expect(must(must(days.shown[sessionId]).find((d) => d.day === ago(1))).start).toEqual(page(110))
+    expect(must(days.bySession[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(4), ago(1)])
 
     // A second write waits behind it: laid over the first.
-    reading.openProgress(phone.copy.get(entry.id)!, { day: ago(2) })
+    reading.openProgress(must(phone.copy.get(entry.id)), { day: ago(2) })
     reading.progressValue = 120
     await reading.confirmProgress()
     expect(ends(days.shown[sessionId])).toEqual([[ago(6), page(40)], [ago(4), page(90)], [ago(3), page(110)], [ago(2), page(120)], [ago(1), page(140)]])
     // And a Remove of the first on top of them.
-    reading.openProgress(phone.copy.get(entry.id)!, { day: ago(3) })
+    reading.openProgress(must(phone.copy.get(entry.id)), { day: ago(3) })
     await reading.removeProgressDay()
-    expect(days.shown[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
+    expect(must(days.shown[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
     expect(phone.outbox.items().map((item) => item.action)).toEqual(['set_progress_day', 'set_progress_day', 'delete_progress_day'])
 
     // The days come back while the writes still wait (offline: it fails; online but behind a write: no days of its own): held.
     days.refresh(sessionId)
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(days.pending[sessionId]).toBeDefined()
-    expect(days.shown[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
+    expect(must(days.shown[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
 
     // Back online: the outbox sends them, the screens ask again (stores/sync.ts, settle): the overlay is gone, the database's days stand.
     phone.offline.value = false
@@ -276,7 +276,7 @@ describe('the overlay while a write waits', () => {
     await vi.waitFor(() => expect(days.pending[sessionId]).toBeUndefined())
     expect(days.shown[sessionId]).toEqual(days.bySession[sessionId])
     expect(days.shown[sessionId]).toEqual(await daysOf(phone.library, sessionId))
-    expect(days.shown[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
+    expect(must(days.shown[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(4), ago(2), ago(1)])
   })
 
   it('has nothing to show over days that were never loaded', async () => {
@@ -316,6 +316,11 @@ describe('the overlay while a write waits', () => {
     expect(report.refused.map((failure) => failure.code)).toEqual(['not_reading'])
     days.refreshAll()
     await vi.waitFor(() => expect(days.pending[sessionId]).toBeUndefined())
-    expect(days.shown[sessionId]!.map((d) => d.day)).toEqual([ago(6), ago(4), ago(1)])
+    expect(must(days.shown[sessionId]).map((d) => d.day)).toEqual([ago(6), ago(4), ago(1)])
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

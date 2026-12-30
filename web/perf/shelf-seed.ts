@@ -48,7 +48,7 @@ async function booksFor(prefix: string, count: number, offset: number): Promise<
       cover,
       n,
       pages: 120 + ((n * 97) % 680),
-      format: FORMATS[n % FORMATS.length]!,
+      format: FORMATS[n % FORMATS.length] ?? FORMATS[0],
       isbn13: isbn13(n),
       ...colours,
       thumbhash: Buffer.from(rgbaToThumbHash(pixels.width, pixels.height, pixels.data)).toString('base64'),

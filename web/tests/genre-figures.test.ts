@@ -64,7 +64,7 @@ describe('genreFiguresOf', () => {
 
   it('takes the share of the reads that have a genre, so a share can stand beside others summing to more than a whole', () => {
     const figures = genreFiguresOf(reads, 2026, genresOf(table))
-    expect(figures.genres.find((g) => g.genre === 'sci-fi')!.share).toBe(0.5)
+    expect(must(figures.genres.find((g) => g.genre === 'sci-fi')).share).toBe(0.5)
     expect(figures.genres.reduce((sum, g) => sum + g.share, 0)).toBeGreaterThan(1)
   })
 
@@ -144,3 +144,8 @@ describe('the device copy', () => {
     expect(readDeviceGenres(storage, 'her')).toBeNull()
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

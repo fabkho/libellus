@@ -90,7 +90,7 @@ describe('a cover not in the cache yet', () => {
     const response = await call(ask(APPLE, 240)).settled()
     expect(response.status).toBe(200)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]![0]).toBe(APPLE.replace('600x900bb', '240x360bb'))
+    expect(must(fetchMock.mock.calls[0])[0]).toBe(APPLE.replace('600x900bb', '240x360bb'))
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(JPEG)
   })
 
@@ -103,14 +103,14 @@ describe('a cover not in the cache yet', () => {
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
     expect(response.headers.get('X-Cover-Cache')).toBe('miss')
     expect(response.headers.has('x-cover-stored-at')).toBe(false)
-    expect(fetchMock.mock.calls[0]![0]).toBe(OL)
+    expect(must(fetchMock.mock.calls[0])[0]).toBe(OL)
   })
 
   it('is fetched from Hardcover\'s host as the one image its address names, whatever the width', async () => {
     const response = await call(ask(HARDCOVER, 480)).settled()
     expect(response.status).toBe(200)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]![0]).toBe(HARDCOVER)
+    expect(must(fetchMock.mock.calls[0])[0]).toBe(HARDCOVER)
     await call(ask(HARDCOVER, 120)).settled()
     expect(fetchMock.mock.calls.every(([source]) => source === HARDCOVER)).toBe(true)
   })
@@ -118,7 +118,7 @@ describe('a cover not in the cache yet', () => {
   it('is put in the cache under the sized address, with the headers of a cover that never changes', async () => {
     await call(ask(APPLE, 240)).settled()
     expect(cache.put).toHaveBeenCalledTimes(1)
-    const [key, stored] = cache.put.mock.calls[0]!
+    const [key, stored] = must(cache.put.mock.calls[0])
     expect(new URL(key.url).searchParams.get('v')).toBe(APPLE.replace('600x900bb', '240x360bb'))
     expect(stored.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
     expect(stored.headers.has('Access-Control-Allow-Origin'), 'CORS is the asker\'s, not the stored copy\'s').toBe(false)
@@ -156,8 +156,8 @@ describe('a cover in the cache', () => {
   describe('older than a month', () => {
     const MONTH = 31 * 24 * 60 * 60 * 1000
     const age = () => {
-      const key = [...cache.entries.keys()][0]!
-      const stored = cache.entries.get(key)!
+      const key = must([...cache.entries.keys()][0])
+      const stored = must(cache.entries.get(key))
       const headers = new Headers(stored.init.headers)
       headers.set('x-cover-stored-at', String(Date.now() - MONTH))
       cache.entries.set(key, { ...stored, init: { ...stored.init, headers } })
@@ -174,8 +174,8 @@ describe('a cover in the cache', () => {
       expect(new Uint8Array(await response.arrayBuffer())).toEqual(JPEG)
       await settled()
       expect(fetchMock).toHaveBeenCalledTimes(1)
-      const key = [...cache.entries.keys()][0]!
-      expect(new Uint8Array(cache.entries.get(key)!.body)).toEqual(new Uint8Array([0xff, 0xd8, 9, 9]))
+      const key = must([...cache.entries.keys()][0])
+      expect(new Uint8Array(must(cache.entries.get(key)).body)).toEqual(new Uint8Array([0xff, 0xd8, 9, 9]))
     })
 
     it('stays served when the host is down, and is not asked again by every request meanwhile', async () => {
@@ -313,3 +313,8 @@ describe('who may ask (a guard against other sites, not against a flood: that is
     expect(response.headers.get('Vary')).toBe('Origin')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

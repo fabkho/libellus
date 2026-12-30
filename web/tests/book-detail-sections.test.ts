@@ -112,7 +112,7 @@ describe('extracted Book detail sections', () => {
     ]
     const at = (needle: string) => squash(body).indexOf(squash(needle))
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1)
-    for (let i = 1; i < order.length; i++) expect(at(order[i]!), order[i]).toBeGreaterThan(at(order[i - 1]!))
+    for (let i = 1; i < order.length; i++) expect(at(must(order[i])), order[i]).toBeGreaterThan(at(must(order[i - 1])))
     expect(page).toContain(':page-key="routeKey"')
     expect(page).toContain('frame="page"')
     expect(page).toContain('@replace-key="replaceKey"')
@@ -292,3 +292,8 @@ describe('edition change with explicit refs and coordinate root', () => {
     expect(about).toContain('defineExpose({ about: aboutEl })')
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}

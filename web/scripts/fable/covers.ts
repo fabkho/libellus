@@ -85,13 +85,13 @@ export const storefronts = (language: string) => (language === 'de' ? ['de'] : [
 
 /** "Morning Star (Red Rising, #3)" → "Morning Star"; drops subtitles after ":". (Regal server/utils/covers.ts) */
 export function cleanTitle(title: string): string {
-  return title.trim().replace(/\s*\([^()]*\)\s*$/, '').split(':')[0]!.trim()
+  return (title.trim().replace(/\s*\([^()]*\)\s*$/, '').split(':')[0] ?? '').trim()
 }
 
 /** Comparable cores of a title: brackets, ": subtitles", "A Novel" and a leading article dropped. (Regal front.ts) */
 export function titleCores(title: string | undefined): string[] {
   const bare = (title ?? '').replace(/\s*[([][^()[\]]*[)\]]/g, ' ').replace(/[:–—-]\s*a novel\s*$/i, '').trim()
-  const main = bare.split(/:|\s[–—]\s/)[0]!.trim()
+  const main = (bare.split(/:|\s[–—]\s/)[0] ?? '').trim()
   // Also what follows a colon, when it is a title of its own: Apple's "The Sandman Vol. 1: Preludes & Nocturnes".
   const subtitle = bare.includes(':') ? bare.slice(bare.indexOf(':') + 1).trim() : ''
   // And what follows a spaced hyphen, when it is a title of its own: Apple's "Red Rising - Im Haus der Feinde"
@@ -124,8 +124,8 @@ export function flatColour(pixels: Pixels): boolean {
   let low = 255
   let high = 0
   for (let i = 0; i + 3 < data.length; i += 4) {
-    if (data[i + 3]! < 128) continue
-    const luma = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!
+    if ((data[i + 3] ?? 0) < 128) continue
+    const luma = 0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0)
     low = Math.min(low, luma)
     high = Math.max(high, luma)
   }
@@ -162,7 +162,7 @@ export async function findApple(entry: ImportEntry, deps: CoverLookupDeps): Prom
     }
   }
   const surnames = book.authors.map((name) => comparable(name.split(/\s+/).at(-1) ?? '')).filter(Boolean)
-  const terms = [...new Set([cleanTitle(book.title), book.title.split(':')[0]!.trim()])]
+  const terms = [...new Set([cleanTitle(book.title), (book.title.split(':')[0] ?? '').trim()])]
   for (const country of countries) {
     for (const term of terms) {
       const params = new URLSearchParams({ term: `${term} ${book.authors[0] ?? ''}`.trim(), entity: 'ebook', country, limit: '10' })

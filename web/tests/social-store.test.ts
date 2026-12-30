@@ -215,7 +215,7 @@ describe('People in pages', () => {
     await social.loadPeople()
 
     await social.loadMorePeople('followers')
-    expect(args.at(-1)).toEqual({ p_list: 'followers', p_before: followers[PAGE - 1]!.at, p_before_id: 'm41', p_limit: PAGE })
+    expect(args.at(-1)).toEqual({ p_list: 'followers', p_before: must(followers[PAGE - 1]).at, p_before_id: 'm41', p_limit: PAGE })
     expect(social.people?.followers).toHaveLength(60)
     expect(social.peopleEnded.followers).toBe(false)
 
@@ -323,3 +323,8 @@ describe('People in pages', () => {
     expect(social.peopleEnded).toEqual({ following: false, followers: false })
   })
 })
+
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('Expected a non-null value')
+  return value as T
+}
