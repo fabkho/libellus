@@ -77,12 +77,13 @@ export function canonicalRows(rows: readonly Row[], columns: readonly string[], 
     .map((column) => [column, byLower.get(column.toLowerCase())] as const)
     .filter((pair): pair is readonly [string, string] => Boolean(pair[1]) && pair[0] !== pair[1])
   if (!renames.length) return [...rows]
+  const replaced = new Set(renames.map(([written]) => written))
   return rows.map((row) => {
-    const copy: Row = { ...row }
-    for (const [written, name] of renames) {
-      copy[name] = row[written]
-      delete copy[written]
+    const copy: Row = {}
+    for (const [key, value] of Object.entries(row)) {
+      if (!replaced.has(key)) copy[key] = value
     }
+    for (const [written, name] of renames) copy[name] = row[written]
     return copy
   })
 }

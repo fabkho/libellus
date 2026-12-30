@@ -36,7 +36,7 @@ export const COMIC_MANIFEST_MARKER = '__LIBELLUS_COMIC_MANIFEST__'
 
 export type ComicAssetKind = 'code' | 'worker' | 'style' | 'cmap' | 'font' | 'icc' | 'wasm'
 
-export interface ComicAssetFile {
+export type ComicAssetFile = {
   /** Same-origin absolute path, e.g. `/_nuxt/comic-pdf.AbCd1234.js` or `/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap`. */
   readonly path: string
   readonly group: ComicAssetGroupId
@@ -50,7 +50,7 @@ export interface ComicAssetFile {
   readonly sha256?: string
 }
 
-export interface ComicAssetGroup {
+export type ComicAssetGroup = {
   readonly id: ComicAssetGroupId
   /** Build/helper revision key: cache names are per group and revision. */
   readonly revision: string
@@ -60,7 +60,7 @@ export interface ComicAssetGroup {
   readonly bytes: number
 }
 
-export interface ComicAssetsManifest {
+export type ComicAssetsManifest = {
   readonly version: 1
   readonly buildId: string
   readonly pdfHelperRevision: string
@@ -223,13 +223,13 @@ export function comicAssets() {
   }
 }
 
-export interface ComicRuntimeRouteOptions {
+export type ComicRuntimeRouteOptions = {
   cacheName: string
   expiration: { maxEntries: number; maxAgeSeconds: number; purgeOnQuotaError: boolean }
   comic: true
 }
 
-export interface ComicRuntimeRoute {
+export type ComicRuntimeRoute = {
   urlPattern: (context: { url: URL; request?: Request }) => boolean
   handler: 'CacheFirst'
   options: ComicRuntimeRouteOptions

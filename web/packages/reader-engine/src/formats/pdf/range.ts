@@ -12,7 +12,7 @@ import type { ReaderLimits } from '../../limits'
 import type { LocalBytes, RangeStats, ReaderError } from '../../types'
 import { isReaderError, readerError } from './errors'
 
-export interface PdfRangeBase {
+export type PdfRangeBase = {
   onDataRange(begin: number, chunk: Uint8Array | null): void
   abort(): void
 }
@@ -23,14 +23,14 @@ export type PdfRangeBaseCtor = new (
   progressiveDone?: boolean,
 ) => PdfRangeBase
 
-export interface PdfRangeTransportOptions {
+export type PdfRangeTransportOptions = {
   limits: ReaderLimits
   signal?: AbortSignal
   onStats?: (stats: RangeStats) => void
   onError?: (error: ReaderError) => void
 }
 
-export interface PdfRangeTransportHandle {
+export type PdfRangeTransportHandle = {
   readonly transport: PdfRangeBase
   stats(): RangeStats
   isAborted(): boolean
@@ -77,7 +77,6 @@ export function createPdfRangeTransport(
     options.onStats?.(snapshot())
   }
 
-  let base: PdfRangeBase
 
   const abortWith = (error: ReaderError | null) => {
     if (aborted) return
@@ -172,7 +171,7 @@ export function createPdfRangeTransport(
     }
   }
 
-  base = new LocalBytesRangeTransport(size, null, true)
+  const base: PdfRangeBase = new LocalBytesRangeTransport(size, null, true)
 
   if (options.signal) {
     if (options.signal.aborted) onSignalAbort()

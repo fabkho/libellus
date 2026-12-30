@@ -12,7 +12,6 @@
  * (`data/importJobFeed.ts`, `#realtime-client`, realtime.config.ts), not through this client.
  */
 export class RealtimeClient {
-  constructor(_endpoint?: string, _options?: unknown) {}
 
   setAuth(_token?: string | null): Promise<void> {
     return Promise.resolve()

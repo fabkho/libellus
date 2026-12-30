@@ -78,11 +78,6 @@ async function pageOrigin(page: Page, yDevice?: number): Promise<Origin> {
 const device = (o: Origin, [x, y]: [number, number]) => `${Math.round(o.x + x * o.dpr)} ${Math.round(o.y + y * o.dpr)}`
 /** A real finger at a point of the page (CSS pixels). */
 const tapAt = (o: Origin, at: [number, number]) => shell(`input tap ${device(o, at)}`)
-async function tapTestId(page: Page, o: Origin, testid: string) {
-  const box = await page.getByTestId(testid).first().boundingBox()
-  if (!box) throw new Error(`${testid} is not on screen`)
-  tapAt(o, [box.x + box.width / 2, box.y + box.height / 2])
-}
 /** A real flick from one point to another (CSS pixels), over `ms`. */
 const swipe = (o: Origin, from: [number, number], to: [number, number], ms = 250) => shell(`input swipe ${device(o, from)} ${device(o, to)} ${ms}`)
 
@@ -131,7 +126,7 @@ async function main() {
   await page.evaluate(keepNames)
 
   await page.goto(`${args.base}/`)
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => { /* noop */ })
   if (page.url().includes('/sign-in')) {
     await emailCooldown()
     const before = await mailCount(args.email!)

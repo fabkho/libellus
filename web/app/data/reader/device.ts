@@ -23,7 +23,7 @@ export const HIGHLIGHT_COLORS = ['lamp', 'sage', 'sky', 'rose'] as const
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number]
 
 /** What the engine draws: a range, its colour, the words. */
-export interface Highlight {
+export type Highlight = {
   cfi: string
   color: HighlightColor
   text: string
@@ -34,7 +34,7 @@ export interface Highlight {
 /** A highlight as the device keeps it: the server's record, and whether its latest change is in the outbox (or on the server). */
 export type LocalHighlight = ReaderHighlight & { sent: boolean }
 
-export interface Place {
+export type Place = {
   cfi: string
   fraction: number
   fileHash: string

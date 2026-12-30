@@ -3,7 +3,6 @@ import { expect, test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { BUDDY_EMOJI } from '../app/data/buddyReads'
 import { buddyOf, follows, joinRead, startRead } from '../tests/support/buddy'
-import type { TestMember } from '../tests/support/member'
 import { sql } from '../tests/support/stack'
 import { longPress, seedVoice, watchBucket } from './buddyVoice'
 import { expectAccessible, goto, signedIn, untilStill } from './support'

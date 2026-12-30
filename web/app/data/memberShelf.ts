@@ -240,7 +240,7 @@ function dressed(book: LibraryBook, entry: LibraryEntry, options: MemberShelfOpt
 export type MemberShelfRowOrigin = 'profile-row' | 'member-row'
 export type MemberShelfRowProvenance = 'own' | 'friend' | 'published'
 
-export interface MemberShelfBookSheet {
+export type MemberShelfBookSheet = {
   origin: MemberShelfRowOrigin
   provenance: MemberShelfRowProvenance
   /** A verified `/book/<key>` per Regal row Book id; absent ids stay the row's legacy activation. */

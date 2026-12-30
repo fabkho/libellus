@@ -365,7 +365,7 @@ test.describe('page entrance', () => {
             books_this_year: 1,
             goal_yearly_books: 2,
           }),
-        }).catch(() => {})
+        }).catch(() => { /* noop */ })
       })
       const member = await signedIn(initial)
       const today = isoDay()

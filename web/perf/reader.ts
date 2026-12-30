@@ -18,10 +18,9 @@
  * as on a first visit; the `sw` rows let it install first and keep the precache/runtime cache (a returning
  * member). Run it against the build before and after a change (`--label`) to compare.
  */
-import { createClient } from '@supabase/supabase-js'
 import type { BrowserContext, Page } from '@playwright/test'
 import { buildEpub, METAMORPHOSIS_GUTENBERG } from '../tests/support/epub'
-import { launch, memberSession, newContext, PROFILES, throttle } from './browser'
+import { launch, memberSession, PROFILES, throttle } from './browser'
 import { appUrl } from './env'
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
@@ -113,7 +112,7 @@ async function measure(c: Case, context: BrowserContext, book: string) {
   await page.getByTestId('book.read').waitFor({ timeout: 60_000 })
   if (c.wait === 'chunks') {
     // Prefetched: every chunk of the reader is in (builds without a `reader` chunk have no wait to do).
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /ebook-reader|\/reader\./.test(e.name)) || false, null, { timeout: 30_000 }).catch(() => {})
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /ebook-reader|\/reader\./.test(e.name)) || false, null, { timeout: 30_000 }).catch(() => { /* noop */ })
     await page.waitForTimeout(2500)
   }
   if (c.wait === 'dropped') {

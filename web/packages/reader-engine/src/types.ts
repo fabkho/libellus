@@ -57,19 +57,19 @@ export type ReaderErrorCode =
   | 'conflict'
   | 'storage_unavailable'
 
-export interface ReaderError extends Error {
+export type ReaderError = {
   readonly name: 'ReaderError'
   readonly code: ReaderErrorCode
   /** Internal diagnostic detail only; never show raw parser output or send it to a host. */
   readonly detail?: string
-}
+} & Error
 
 export type ReaderResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: ReaderError }
 
 /** A typed refusal before any product state is published. */
-export interface Refusal {
+export type Refusal = {
   readonly ok: false
   readonly error: ReaderError
 }
@@ -78,7 +78,7 @@ export interface Refusal {
 // Local inputs (bounded range reads only; adapters never own OPFS paths/leases/records)
 // ---------------------------------------------------------------------------
 
-export interface LocalBytes {
+export type LocalBytes = {
   readonly size: number
   /**
    * Read exactly [start, end) without loading the whole volume.
@@ -90,7 +90,7 @@ export interface LocalBytes {
 /** Opaque per-image handle for loose image sets; never a member id or persistent filesystem permission. */
 export type SourcePageHandle = string
 
-export interface LocalSourceImage {
+export type LocalSourceImage = {
   readonly handle: SourcePageHandle
   readonly bytes: LocalBytes
   /** Local filename hint for ordering/preview only; never persisted or sent to diagnostics/network. */
@@ -98,7 +98,7 @@ export interface LocalSourceImage {
 }
 
 /** File-set input for loose images: explicit ordered-or-reorderable batch of opaque page handles. */
-export interface LocalImageSet {
+export type LocalImageSet = {
   readonly kind: 'image-set'
   readonly images: readonly LocalSourceImage[]
 }
@@ -112,7 +112,7 @@ export type LocalInput = LocalBytes | LocalImageSet
 /** V1 formats only. Future qualified formats extend this union in their own task. */
 export type ComicFormat = 'pdf' | 'cbz' | 'images'
 
-export interface SourceRect {
+export type SourceRect = {
   readonly x: number
   readonly y: number
   readonly width: number
@@ -120,7 +120,7 @@ export interface SourceRect {
 }
 
 /** Bounded bibliographic metadata (no HTML, no panel data, no remote payloads). */
-export interface ComicMetadata {
+export type ComicMetadata = {
   readonly title?: string
   readonly series?: string
   readonly number?: string
@@ -132,7 +132,7 @@ export interface ComicMetadata {
   readonly description?: string
 }
 
-export interface DocumentPage {
+export type DocumentPage = {
   readonly ordinal: number
   readonly label?: string
   /** Upright source dimensions at scale 1 when cheaply known; omitted when lazy. */
@@ -144,13 +144,13 @@ export interface DocumentPage {
 }
 
 /** Bounded document bookmark/outline entry (PDF); labels are plain text and pages are zero-based ordinals. */
-export interface DocumentOutlineItem {
+export type DocumentOutlineItem = {
   readonly label: string
   readonly page: number
   readonly depth: number
 }
 
-export interface DocumentHints {
+export type DocumentHints = {
   /** Direction from trustworthy authored metadata; null/undefined = unknown (caller defaults LTR). */
   readonly direction?: ReadingDirection | null
   /** Zero-based tagged cover ordinal when the format identifies one. */
@@ -162,7 +162,7 @@ export interface DocumentHints {
   readonly widePages?: readonly number[]
 }
 
-export interface DocumentManifest {
+export type DocumentManifest = {
   readonly version: 1
   readonly format: ComicFormat
   /** Logical page-order version; part of exact copy identity and changed only with ordering semantics. */
@@ -175,19 +175,19 @@ export interface DocumentManifest {
 }
 
 /** Same-origin, app-supplied PDF ancillary directories; never content-provided URLs (S0/B1). */
-export interface PdfAssetLocations {
+export type PdfAssetLocations = {
   readonly cMapUrl: string
   readonly standardFontDataUrl: string
   readonly iccUrl?: string
   readonly wasmUrl?: string
 }
 
-export interface DocumentAssetLocations {
+export type DocumentAssetLocations = {
   readonly pdf?: PdfAssetLocations
 }
 
 /** Bounded range-read accounting reported by range-based adapters (S0). */
-export interface RangeStats {
+export type RangeStats = {
   requests: number
   bytesRequested: number
   bytesReturned: number
@@ -197,7 +197,7 @@ export interface RangeStats {
   errors: number
 }
 
-export interface AdapterContext {
+export type AdapterContext = {
   /** Resolved limits (`resolveReaderLimits()`); adapters refuse before exceeding them. */
   readonly limits: ReaderLimits
   readonly signal?: AbortSignal
@@ -205,7 +205,7 @@ export interface AdapterContext {
   readonly onRange?: (stats: RangeStats) => void
 }
 
-export interface FormatAdapter<TInput extends LocalInput = LocalInput> {
+export type FormatAdapter<TInput extends LocalInput = LocalInput> = {
   readonly format: ComicFormat
   /** Structural detection/classification; never trust a filename or extension alone. */
   detect?(input: TInput, context: AdapterContext): Promise<boolean> | boolean
@@ -221,7 +221,7 @@ export interface FormatAdapter<TInput extends LocalInput = LocalInput> {
 
 export type RenderSurfaceKind = 'canvas' | 'bitmap' | 'blob'
 
-export interface RenderSurface {
+export type RenderSurface = {
   readonly kind: RenderSurfaceKind
   readonly width: number
   readonly height: number
@@ -230,7 +230,7 @@ export interface RenderSurface {
   readonly blob?: Blob
 }
 
-export interface PageRenderRequest {
+export type PageRenderRequest = {
   readonly viewport: ViewportGeometry
   /** Optional visible source region for bounded re-raster after zoom settles. */
   readonly visibleSource?: SourceRect
@@ -242,7 +242,7 @@ export interface PageRenderRequest {
   readonly maxSurfaceBytes?: number
 }
 
-export interface PageRenderLease {
+export type PageRenderLease = {
   readonly page: number
   readonly width: number
   readonly height: number
@@ -257,7 +257,7 @@ export interface PageRenderLease {
   cancel(): void | Promise<void>
 }
 
-export interface PageTextItem {
+export type PageTextItem = {
   /** Plain text run; never raw document HTML. */
   readonly text: string
   /** Upright source coordinates (top-left origin, y down, scale 1). */
@@ -267,7 +267,7 @@ export interface PageTextItem {
   readonly height: number
 }
 
-export interface PageTextLayer {
+export type PageTextLayer = {
   readonly page: number
   readonly sourceBounds: SourceRect
   readonly items: readonly PageTextItem[]
@@ -275,7 +275,7 @@ export interface PageTextLayer {
   release(): void | Promise<void>
 }
 
-export interface PageDocument {
+export type PageDocument = {
   readonly manifest: DocumentManifest
   pageCount(): number
   describePage(ordinal: number, signal?: AbortSignal): Promise<PageGeometry>
@@ -292,14 +292,14 @@ export interface PageDocument {
 // Staging, exact identity and stored manifest concepts (engine side; D1 owns OPFS/records)
 // ---------------------------------------------------------------------------
 
-export interface StagingLease {
+export type StagingLease = {
   readonly ownerId: string
   readonly epoch: number
   readonly heartbeatAt?: number
 }
 
 /** Format-neutral staged job descriptor (S1): app/D1 owns member namespace, paths and lease tx. */
-export interface StagedJob {
+export type StagedJob = {
   readonly version: 1
   readonly jobId: string
   readonly format: ComicFormat
@@ -310,21 +310,21 @@ export interface StagedJob {
 }
 
 /** Exact local copy identity: full incremental SHA-256 + size + logical ordering version. Local only. */
-export interface CopyIdentity {
+export type CopyIdentity = {
   readonly version: 1
   readonly sha256: string
   readonly size: number
   readonly orderVersion: number
 }
 
-export interface StagedManifest {
+export type StagedManifest = {
   readonly version: 1
   readonly identity: CopyIdentity
   readonly manifest: DocumentManifest
   readonly stagedAt: number
 }
 
-export interface StagingEstimate {
+export type StagingEstimate = {
   readonly quotaBytes: number
   readonly usageBytes: number
   readonly fileBytes: number
@@ -345,7 +345,7 @@ export type OfflineState =
   | 'corrupt'
   | 'unsupported'
 
-export interface ReaderReadiness {
+export type ReaderReadiness = {
   readonly state: OfflineState
   readonly copyPresent: boolean
   readonly offlineReady: boolean

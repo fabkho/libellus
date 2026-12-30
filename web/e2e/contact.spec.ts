@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { createFeedback, buildContext } from '../app/data/feedback'
 import { signUpMember } from '../tests/support/member'

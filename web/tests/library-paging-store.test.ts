@@ -31,7 +31,7 @@ vi.mock('~/data/library', async (original) => {
   }
 })
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada', email: 'ada@x.test' } }) }))
-vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => {}, markRemoved: () => {}, reset: () => {}, repository: () => ({}) }) }))
+vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => { /* noop */ }, markRemoved: () => { /* noop */ }, reset: () => { /* noop */ }, repository: () => ({}) }) }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => ({ items: [], queue: { open: () => false } }) }))
 
 async function store() {
@@ -54,9 +54,9 @@ async function store() {
       setItem: (k: string, v: string) => void map.set(k, v),
       removeItem: (k: string) => void map.delete(k),
     },
-    addEventListener: () => {},
+    addEventListener: () => { /* noop */ },
   })
-  vi.stubGlobal('document', { addEventListener: () => {}, visibilityState: 'visible' })
+  vi.stubGlobal('document', { addEventListener: () => { /* noop */ }, visibilityState: 'visible' })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)

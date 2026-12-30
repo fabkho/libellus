@@ -39,7 +39,7 @@ export function decodeZipName(bytes: Uint8Array, utf8Flag: boolean): string {
     }
   }
   let out = ''
-  for (let i = 0; i < bytes.length; i++) {
+  for (const i of bytes.keys()) {
     const byte = bytes[i]!
     out += byte < 0x80 ? String.fromCharCode(byte) : CP437_HIGH[byte - 0x80]!
   }
@@ -48,7 +48,7 @@ export function decodeZipName(bytes: Uint8Array, utf8Flag: boolean): string {
 
 const ENCODED_SEPARATOR = /%(?:2f|5c|00)/i
 
-export interface CanonicalZipPath {
+export type CanonicalZipPath = {
   readonly path: string
   readonly directoryMarker: boolean
 }

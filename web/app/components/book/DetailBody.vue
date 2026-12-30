@@ -105,7 +105,6 @@ const {
   clothColor,
   coverFlipped,
   optionsOpen,
-  withMember,
   ebooks,
   reader,
   ebook,

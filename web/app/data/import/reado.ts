@@ -100,7 +100,7 @@ export class NotAReadoExportError extends Error {
 
 export type EventType = 'START' | 'COMPLETE' | 'ABORT'
 
-export interface ReadoListItem {
+export type ReadoListItem = {
   pId: string
   /** The ISBN-13 the item carries in `source.extra`, when it does. */
   isbn13: string | null
@@ -108,7 +108,7 @@ export interface ReadoListItem {
   updatedAt: string | null
 }
 
-export interface ReadoJournalEvent {
+export type ReadoJournalEvent = {
   at: string
   /** Null for a progress entry (pages read on a day), which stage 1 does not carry. */
   type: EventType | null
@@ -116,7 +116,7 @@ export interface ReadoJournalEvent {
 }
 
 /** One book of the ISBN-keyed `readingJournal`; the same ISBN in several of its collections is merged by the mapping. */
-export interface ReadoJournalBook {
+export type ReadoJournalBook = {
   /** The key as the export has it: an ISBN-13, an ISBN-10, a Kindle ASIN. */
   id: string
   pageCount: number | null
@@ -127,7 +127,7 @@ export interface ReadoJournalBook {
 }
 
 /** One entry of `newJournal`, by `p_id`; deleted ones are dropped by the parser and counted. */
-export interface ReadoEvent {
+export type ReadoEvent = {
   pId: string
   at: string
   type: EventType | null
@@ -136,14 +136,14 @@ export interface ReadoEvent {
   timezoneOffset: number | null
 }
 
-export interface ReadoCustomBook {
+export type ReadoCustomBook = {
   /** Most records of the larger account carry none: they cannot be attached to anything. */
   pId: string | null
   rating: number | null
   updatedAt: string | null
 }
 
-export interface ReadoPost {
+export type ReadoPost = {
   pId: string
   rating: number | null
   message: string | null
@@ -151,7 +151,7 @@ export interface ReadoPost {
 }
 
 /** The few keys of the export the import reads; the rest (notifications, followers, tokens, …) is never looked at. */
-export interface ReadoExport {
+export type ReadoExport = {
   generatedAt: string | null
   /** In the export's order, which is the shelf's order. */
   lists: Record<string, ReadoListItem[]>
@@ -274,7 +274,7 @@ const REVIEW_MAX = 10_000
 
 // ------------------------------------------------------------- the p_id bridge
 
-export interface Bridge {
+export type Bridge = {
   /** p_id → ISBN-13, only where the evidence is hard. */
   isbnOf: Map<string, string>
   /** What attached each one. */
@@ -363,7 +363,7 @@ export function bridgePIds(exp: ReadoExport): Bridge {
 
 // ------------------------------------------------------------------ the plan
 
-export interface ReadoOptions {
+export type ReadoOptions = {
   /** A `START` and nothing else, on no shelf: left out, or Want to read. */
   startedOnly?: 'skip' | 'want'
   /** An `ABORT` event: a DNF session, or left out (the book is then Want to read). */
@@ -373,7 +373,7 @@ export interface ReadoOptions {
 }
 
 /** What a book is, before its title is known: the plan of one ISBN-keyed entry. */
-export interface ReadoBook {
+export type ReadoBook = {
   /** `reado:isbn:<isbn13>`. */
   key: string
   isbn13: string
@@ -392,7 +392,7 @@ export interface ReadoBook {
   status: EntryStatus
 }
 
-export interface ReadoCollection {
+export type ReadoCollection = {
   name: string
   /** The list it comes from. */
   list: string
@@ -400,7 +400,7 @@ export interface ReadoCollection {
   keys: string[]
 }
 
-export interface UnattachedPId {
+export type UnattachedPId = {
   pId: string
   lists: string[]
   finishedOn: string | null
@@ -410,7 +410,7 @@ export interface UnattachedPId {
   progressEntries: number
 }
 
-export interface ReadoReport {
+export type ReadoReport = {
   generatedAt: string | null
   lists: Record<string, { items: number; attached: number; unattached: number }>
   journal: { records: number; books: number; isbn13: number; asin: number; unreadable: string[] }
@@ -439,7 +439,7 @@ export interface ReadoReport {
   }
 }
 
-export interface ReadoPlan {
+export type ReadoPlan = {
   books: ReadoBook[]
   collections: ReadoCollection[]
   report: ReadoReport
@@ -462,7 +462,7 @@ export function collectionName(listName: string): string | null {
   return normaliseName(listName.replace(/^_+/, '')).slice(0, 80) || null
 }
 
-interface Stamped {
+type Stamped = {
   type: EventType
   at: string
   day: string | null
@@ -485,7 +485,7 @@ function typedEvents(journal: ReadoJournalBook[], events: ReadoEvent[]): Stamped
     .map(({ type, at, day }) => ({ type, at, day }))
 }
 
-interface Read {
+type Read = {
   startedOn: string | null
   endedOn: string | null
   outcome: SessionOutcome | null
@@ -642,7 +642,8 @@ export function mapReadoExport(exp: ReadoExport, options: ReadoOptions = {}): Re
     }
 
     const sessions: ImportSession[] = planned.map((read, index) => {
-      let { startedOn, endedOn } = read
+      const { endedOn } = read
+      let { startedOn } = read
       if (startedOn && endedOn && endedOn < startedOn) {
         note(`ended ${endedOn} before it started ${startedOn}; start day left out`)
         startedOn = null

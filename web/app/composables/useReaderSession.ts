@@ -43,7 +43,7 @@ import type { Relocation } from '~/data/reader/relocation'
 import { withinServerWait } from '~/data/reader/session'
 
 /** What the reader gives the session about the book it has open. */
-export interface ReaderSessionOptions {
+export type ReaderSessionOptions = {
   entryId: () => string
   /** The fingerprint of the copy on this device: a CFI means something only in the file it was taken in. */
   fileHash: () => string
@@ -68,7 +68,7 @@ export interface ReaderSessionOptions {
 }
 
 /** The engine's highlights, as the session reconciles and the component draws them. */
-export interface ReaderSession {
+export type ReaderSession = {
   writer: ProgressWriter
   /** Where the reader is now (the engine's own relocation), as the chrome reads it. */
   loc: Readonly<Ref<Relocation | null>>

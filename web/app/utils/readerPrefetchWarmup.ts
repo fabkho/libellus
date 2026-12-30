@@ -8,7 +8,7 @@
  */
 import { effectScope, watch } from 'vue'
 
-export interface ReaderPrefetchWarmupOptions {
+export type ReaderPrefetchWarmupOptions = {
   /** The signed-in member id (null / undefined when signed out). */
   memberId: () => string | null | undefined
   /** Whether this member has a linked ebook whose copy is on the device (reads the device snapshot). */

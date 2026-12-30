@@ -35,7 +35,7 @@
  */
 
 /** The parts of three's `Timer` this guards; a class, not an instance (the prototype is what is patched). */
-export interface TimerClass {
+export type TimerClass = {
   prototype: {
     connect?: (document: unknown) => void
     disconnect?: () => void

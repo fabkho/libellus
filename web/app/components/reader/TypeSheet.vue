@@ -12,6 +12,7 @@ import { FONT_SIZES, LEADINGS, MARGINS, type ReaderSettings, type ReaderTheme } 
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ settings: ReaderSettings }>()
+const settingsModel = reactive(props.settings)
 
 const { t } = useI18n()
 
@@ -28,11 +29,11 @@ const margins = computed(() => MARGINS.map((_, value) => ({ value, label: t(`rea
 const spacings = computed(() => LEADINGS.map((_, value) => ({ value, label: t(`reader.type.spacingNames.${value}`) })))
 const classic = computed({
   get: () => props.settings.style === 'classic',
-  set: (on: boolean) => (props.settings.style = on ? 'classic' : 'printed'),
+  set: (on: boolean) => (settingsModel.style = on ? 'classic' : 'printed'),
 })
 
 function size(step: number) {
-  props.settings.size = Math.max(0, Math.min(FONT_SIZES.length - 1, props.settings.size + step))
+  settingsModel.size = Math.max(0, Math.min(FONT_SIZES.length - 1, settingsModel.size + step))
 }
 </script>
 
@@ -43,7 +44,7 @@ function size(step: number) {
     testid="readerType"
   >
     <UiSegmented
-      v-model="settings.flow"
+      v-model="settingsModel.flow"
       class="mb-md"
       :options="flows"
       :label="t('reader.type.layout')"
@@ -72,7 +73,7 @@ function size(step: number) {
         :class="current === room && 'on'"
         :data-theme="room"
         :data-testid="`readerType.theme.${room}`"
-        @click="settings.theme = room"
+        @click="settingsModel.theme = room"
       >
         <span
           class="book-title text-callout"
@@ -96,7 +97,7 @@ function size(step: number) {
         class="face flex h-(--size-query) items-center gap-ms rounded-md px-inset text-left"
         :class="settings.font === face && 'on'"
         :data-testid="`readerType.font.${face}`"
-        @click="settings.font = face"
+        @click="settingsModel.font = face"
       >
         <span
           class="text-title"
@@ -161,7 +162,7 @@ function size(step: number) {
       <span class="text-ink-muted">{{ t('reader.type.margins') }}</span><span class="text-ink-faint">{{ t(`reader.type.marginNames.${settings.margins}`) }}</span>
     </p>
     <UiSegmented
-      v-model="settings.margins"
+      v-model="settingsModel.margins"
       :options="margins"
       :label="t('reader.type.margins')"
       testid="readerType.margins"
@@ -178,7 +179,7 @@ function size(step: number) {
       <span class="text-ink-muted">{{ t('reader.type.spacing') }}</span><span class="text-ink-faint">{{ t(`reader.type.spacingNames.${settings.leading}`) }}</span>
     </p>
     <UiSegmented
-      v-model="settings.leading"
+      v-model="settingsModel.leading"
       :options="spacings"
       :label="t('reader.type.spacing')"
       testid="readerType.leading"
@@ -193,7 +194,7 @@ function size(step: number) {
 
     <UiRowGroup class="mt-md">
       <UiSwitchRow
-        v-model="settings.justify"
+        v-model="settingsModel.justify"
         :label="t('reader.type.justify')"
         testid="readerType.justify"
       />
@@ -207,7 +208,7 @@ function size(step: number) {
 
     <UiRowGroup class="mt-md">
       <UiSwitchRow
-        v-model="settings.keepAwake"
+        v-model="settingsModel.keepAwake"
         :label="t('reader.type.awake')"
         testid="readerType.awake"
       />

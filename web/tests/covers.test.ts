@@ -56,7 +56,7 @@ describe('describing a cover', () => {
 
   it('adds the Book without one when the image cannot be read', async () => {
     expect(await resolveCover('https://example.test/cover.jpg', async () => Promise.reject(new Error('CORS')))).toBeNull()
-    expect(await resolveCover('https://example.test/cover.jpg', () => new Promise(() => {}), 20)).toBeNull()
+    expect(await resolveCover('https://example.test/cover.jpg', () => new Promise(() => { /* noop */ }), 20)).toBeNull()
     expect(await resolveCover(null, async () => painted(1, 1, [[[0, 0, 0], 1]]))).toBeNull()
   })
 })
@@ -109,7 +109,7 @@ function probes(table: Record<string, ProbedImage | 'hang' | 'error'>) {
   const probe = async (url: string) => {
     read.push(url)
     const answer = table[url]
-    if (answer === 'hang') return new Promise<never>(() => {})
+    if (answer === 'hang') return new Promise<never>(() => { /* noop */ })
     if (answer === 'error') throw new Error('offline')
     return answer ?? null
   }

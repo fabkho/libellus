@@ -3,7 +3,7 @@ import type { LibraryEntry } from '~/data/library'
 import type { ReadingGalleryLayout } from '~/stores/readingLayout'
 import { galleryOffset, releaseStep, unfold } from '~/utils/readingGallery'
 
-interface Drag {
+type Drag = {
   id: number
   x: number
   y: number

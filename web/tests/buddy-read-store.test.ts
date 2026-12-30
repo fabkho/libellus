@@ -142,7 +142,7 @@ const live = {
   handlers: {} as Record<string, (event: never) => void>,
 }
 vi.mock('~/data/buddyLive', () => ({
-  browserLiveEnv: () => ({ isOnline: () => true, listen: () => {} }),
+  browserLiveEnv: () => ({ isOnline: () => true, listen: () => { /* noop */ } }),
   createBuddyLive: (deps: Record<string, (...args: never[]) => unknown>) => {
     // A module that fails to come (offline: the chunk is not precached): the store must not keep the failure.
     if (live.fail > 0) {
@@ -152,8 +152,8 @@ vi.mock('~/data/buddyLive', () => ({
     live.deps = deps
     live.made++
     return {
-      on: (type: string, fn: (event: never) => void) => ((live.handlers[type] = fn), () => delete live.handlers[type]),
-      retain: (member: string) => (live.retained.push(member), () => {}),
+      on: (type: string, fn: (event: never) => void) => ((live.handlers[type] = fn), () => Reflect.deleteProperty(live.handlers, type)),
+      retain: (member: string) => (live.retained.push(member), () => { /* noop */ }),
       stop: async () => void live.stopped++,
       dispose: async () => void live.stopped++,
     }

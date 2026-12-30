@@ -74,7 +74,7 @@ describe('the CSP source of truth', () => {
       env: {
         ASSETS: { fetch: async () => new Response(shell, { status: 200, headers: { 'content-type': 'text/html' } }) },
       },
-      waitUntil: () => {},
+      waitUntil: () => { /* noop */ },
       next: async () => new Response(shell, { status: 200 }),
     } as never)
     expect(response.status).toBe(200)

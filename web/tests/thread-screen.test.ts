@@ -4,7 +4,7 @@ import { useThreadScreen, type ThreadItemsContext, type ThreadScreenAdapter, typ
 import { DOUBLE_TAP_MS, type VoicePressPlayer } from '@/composables/useVoicePress'
 import { isRetryableBuddyError, type BuddyErrorCode } from '@/data/buddyReads'
 import { isRetryableNoteError, type NoteErrorCode } from '@/data/notes'
-import { roomItems, type QuoteSource, type QuoteWords, type ThreadItem } from '@/utils/roomThread'
+import type { QuoteSource, QuoteWords } from '@/utils/roomThread'
 import { noteItems, quoteSourceOf, sentNote, type NoteBubble, type NoteItem } from '@/utils/notes'
 
 /**
@@ -69,7 +69,7 @@ const note = (id: string, over: Partial<NoteBubble> = {}): NoteBubble =>
 function press(key: string, { detail = 1 }: { detail?: number } = {}): MouseEvent {
   const host = { dataset: { key } }
   const button = { closest: (selector: string) => (selector === '[data-key]' ? host : null) }
-  return { detail, target: { closest: () => button }, stopPropagation: () => {}, preventDefault: () => {} } as unknown as MouseEvent
+  return { detail, target: { closest: () => button }, stopPropagation: () => { /* noop */ }, preventDefault: () => { /* noop */ } } as unknown as MouseEvent
 }
 
 type Sent = { id: string; reason: string; note: string | null }
@@ -209,7 +209,7 @@ beforeEach(() => {
   vi.stubGlobal('useOnline', () => readonly(online))
   vi.stubGlobal('isOnline', () => online.value)
   // The heading's focus (useFocusHeading) is a page's own: nothing here has an `h1` to move it to.
-  vi.stubGlobal('useFocusHeading', () => {})
+  vi.stubGlobal('useFocusHeading', () => { /* noop */ })
   // eslint-disable-next-line vue/no-ref-as-operand -- the ref itself is kept, not its value
   onlineOf = online
 })
@@ -519,7 +519,7 @@ describe('the action bar', () => {
     const { made, bubbles, state } = screen()
     bubbles.push(note('1', { deletedAt: '2026-11-13T11:00:00Z' }), Object.assign(note('2', { senderId: 'ada', mine: true }), { state: 'sending' as const }))
     for (const item of made.items.value) expect(made.actionsOf(item)).toEqual([])
-    state.open && bubbles.push(note('3'))
+    if (state.open) bubbles.push(note('3'))
     state.room = true
     const readOnly = screen({ opts: { canWrite: () => false } })
     readOnly.bubbles.push(note('1'))

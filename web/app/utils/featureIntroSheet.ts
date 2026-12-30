@@ -8,7 +8,7 @@ import { wrapTab } from '#layers/ui/app/utils/focusWrap'
 /** Marks `#__nuxt` inert while a one-time introduction is open; returns the undo (identity when already inert / absent). */
 export function inertApp(doc: Document): () => void {
   const app = doc.getElementById('__nuxt')
-  if (!app || app.inert) return () => {}
+  if (!app || app.inert) return () => { /* noop */ }
   const wasInert = app.inert === true
   app.inert = true
   return () => {

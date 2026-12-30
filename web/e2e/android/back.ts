@@ -83,7 +83,7 @@ async function tapReal(page: Page, testid: string) {
 
 /** Goes to a page inside the app, as a link does (a new history entry, no reload). */
 const push = (page: Page, path: string) =>
-  page.evaluate((to) => (document.querySelector('#__nuxt') as any).__vue_app__.config.globalProperties.$router.push(to), path)
+  page.evaluate((to) => (document.querySelector('#__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $router: { push(to: string): Promise<unknown> } } } } }).__vue_app__.config.globalProperties.$router.push(to), path)
 
 /** Where the page is and what is open on it. */
 const state = (page: Page) =>

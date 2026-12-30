@@ -267,7 +267,7 @@ describe('the Catalogue first, by ISBN', () => {
     const primed: string[][] = []
     lookups.search = { ...lookups.search, primeIsbns: async (rows) => void primed.push(rows.map((r) => r.isbn13)) }
     const importer = createBookImport({} as never, { lookups, probe: async () => null })
-    await importer.match([row({ isbn13: known, title: 'Bleak House' }), row({ key: 'goodreads:2', isbn13: unknown, title: 'Hard Times' })], { onEdition: () => {} })
+    await importer.match([row({ isbn13: known, title: 'Bleak House' }), row({ key: 'goodreads:2', isbn13: unknown, title: 'Hard Times' })], { onEdition: () => { /* noop */ } })
     expect(primed).toEqual([[unknown]])
   })
 

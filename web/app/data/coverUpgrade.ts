@@ -177,7 +177,7 @@ export async function runCoverUpgrade(list: UpgradeList, deps: CoverUpgradeDeps)
   async function flush(): Promise<boolean> {
     if (!pending.length) return true
     const taken = pending.splice(0)
-    let ok = false
+    let ok: boolean
     try {
       ok = await deps.write(taken.map((entry) => entry.write))
     } catch {
@@ -255,7 +255,7 @@ export async function runCoverUpgrade(list: UpgradeList, deps: CoverUpgradeDeps)
           else if (GOODREADS_COVER.test(row.cover)) heights.set(row.bookId, COVER_HEIGHT.goodreads)
           else if (HARDCOVER_COVER.test(row.cover)) heights.set(row.bookId, COVER_HEIGHT.hardcover)
           else {
-            let height = 0
+            let height: number
             try {
               const image = await probe(row.cover)
               height = image ? Math.max(image.width, image.height) : 0

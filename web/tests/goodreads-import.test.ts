@@ -191,7 +191,7 @@ describe('importing a Goodreads export', () => {
     // The same file again: nothing new, whatever the lookups find this time.
     const keys = await importedKeys(member.client)
     expect([...keys.data!.keys()].sort()).toEqual(['goodreads:11', 'goodreads:12', 'goodreads:13', 'goodreads:15'])
-    const again = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => {} })
+    const again = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
     expect(again.data!.map((outcome) => outcome.outcome)).toEqual(['imported', 'imported', 'imported', 'in_library', 'imported'])
     const [counts] = await sql<{ entries: number; sessions: number; manual: number }>(
       `select (select count(*)::int from public.library_entries where member_id = $1) as entries,
@@ -211,7 +211,7 @@ describe('importing a Goodreads export', () => {
     for (const member of [ida, max]) {
       const catalogue = createCatalogueSearch(member.client)
       const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
-      const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => {} })
+      const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
       expect(written.data!.every((outcome) => outcome.outcome === 'added')).toBe(true)
     }
     const [shared] = await sql<{ books: number }>('select count(*)::int as books from public.books where isbn13 = $1', [isbns.read])
@@ -257,7 +257,7 @@ describe('importing a Goodreads export', () => {
     expect(owned({ ...harbour, status: 'want_to_read', session: null })?.id).toBe(mine.data!.id)
 
     const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
-    const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => {} })
+    const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
     expect(written.error).toBeNull()
     expect(written.data![0]).toMatchObject({ key: harbour.key, outcome: 'in_library', entryId: mine.data!.id })
     expect(written.data!.slice(1).map((outcome) => outcome.outcome)).toEqual(['added', 'added', 'added', 'added'])
@@ -280,7 +280,7 @@ describe('importing a Goodreads export', () => {
     }))
     const catalogue = createCatalogueSearch(member.client)
     const importer = createBookImport(member.client, { lookups: { catalogue, search: nowhere }, probe: noProbe })
-    const written = await importer.write(rowsOf(tagged, await matchAll(importer, tagged)), { onWritten: () => {} })
+    const written = await importer.write(rowsOf(tagged, await matchAll(importer, tagged)), { onWritten: () => { /* noop */ } })
     expect(written.error).toBeNull()
     expect(written.data!.every((outcome) => outcome.outcome === 'added')).toBe(true)
 
@@ -317,7 +317,7 @@ describe('importing a Goodreads export', () => {
       online: () => false,
     })
     const { books } = parseGoodreads(exportFile({ read: uniqueIsbn(), reading: uniqueIsbn(), owned: uniqueIsbn(), wish: uniqueIsbn() }), today)
-    const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => {} })
+    const written = await importer.write(rowsOf(books, await matchAll(importer, books)), { onWritten: () => { /* noop */ } })
     expect(written).toEqual({ data: null, error: 'offline' })
   })
 })

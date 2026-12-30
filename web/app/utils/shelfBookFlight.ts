@@ -208,7 +208,7 @@ export function intersectShelfRect(a: ShelfRowRect, b: ShelfRowRect): ShelfRowRe
   return { left, top, width: right - left, height: bottom - top }
 }
 
-export interface ShelfBookViewport {
+export type ShelfBookViewport = {
   width: number
   height: number
 }
@@ -228,7 +228,7 @@ export function shelfVisibleRect(
 
 export type ShelfVisibilityReason = 'off-screen' | 'too-small' | 'clipped'
 
-export interface ShelfMeasureVisibility {
+export type ShelfMeasureVisibility = {
   visible: ShelfRowRect | null
   /** Visible area / measured AABB area, 0–1. */
   ratio: number
@@ -382,7 +382,7 @@ function rectFiniteWithSize(rect: unknown): rect is ShelfRowRect {
 }
 
 /** A row's measured source for the sheet's flight: the validated handle and its pre-hold snapshot. */
-export interface ShelfFlightSource {
+export type ShelfFlightSource = {
   readonly kind: 'shelf-row'
   readonly handle: ShelfRowBookHandle
   readonly bookId: string
@@ -414,7 +414,7 @@ export type ShelfFlightFallbackReason =
   | 'too-small'
   | 'clipped'
 
-export interface ShelfFlightReadinessInput {
+export type ShelfFlightReadinessInput = {
   /** `BookOpen.shelf` (unknown) or an already narrowed handle. */
   handle: unknown
   bookId: string
@@ -424,7 +424,7 @@ export interface ShelfFlightReadinessInput {
   target?: ShelfRowRect | null
 }
 
-export interface ShelfFlightReadiness {
+export type ShelfFlightReadiness = {
   ok: boolean
   reason: ShelfFlightFallbackReason | null
   source: ShelfFlightSource | null
@@ -572,7 +572,7 @@ export function isIdentityShelfHomography(matrix: ShelfMatrix3, epsilon = 1e-9):
   return matrix.every((value, index) => closeEnough(value, identity[index]!, epsilon))
 }
 
-export interface ShelfFaceTransform {
+export type ShelfFaceTransform = {
   /** Projective map from the target element's local box to the measured face quad relative to the target's origin. */
   matrix: ShelfMatrix3
   /** CSS transform (`none` when the measured face is exactly the target box). */
@@ -606,7 +606,7 @@ export function shelfFaceTransform(
   return { matrix, css: identity ? 'none' : shelfHomographyCss(matrix), identity, quad, target }
 }
 
-export interface ShelfFlightFrame {
+export type ShelfFlightFrame = {
   /** Clamped progress: 0 the measured row face, 1 the hero target box. */
   progress: number
   matrix: ShelfMatrix3
@@ -683,7 +683,7 @@ export type ShelfFlightAbortReason =
   | 'target-changed'
   | 'cancel'
 
-export interface ShelfFlightLease {
+export type ShelfFlightLease = {
   readonly handle: ShelfRowBookHandle
   /** True until the flight finished, aborted or was disposed. */
   readonly active: boolean
@@ -797,7 +797,7 @@ export function createShelfFlightLease(
 export type ShelfVolumeFace = 'front' | 'back'
 export type ShelfFlipPhase = 'idle' | 'dragging' | 'settling'
 
-export interface ShelfFlipPointer {
+export type ShelfFlipPointer = {
   pointerId: number
   x: number
   y: number
@@ -806,7 +806,7 @@ export interface ShelfFlipPointer {
 }
 
 /** The live volume's flip state: committed face, current turn/tilt, drag/settle phase and drag samples. */
-export interface ShelfFlipState {
+export type ShelfFlipState = {
   face: ShelfVolumeFace
   /** Current turn in degrees, 0 (front) to 180 (back). */
   turn: number
@@ -963,7 +963,7 @@ export function shelfFlipMove(
   }
 }
 
-export interface ShelfFlipReleaseResult {
+export type ShelfFlipReleaseResult = {
   state: ShelfFlipState
   outcome: 'flip' | 'stay' | 'ignored'
   /** True when the press became a drag (a click that follows must not toggle too). */

@@ -25,7 +25,7 @@
 export type TrackerShelf = 'read' | 'currently-reading' | 'want-to-read' | 'dnf' | 'did-not-finish'
 
 /** The parts of `reading list --json` the import reads (LibraryBookJson in the CLI). */
-export interface ReadingTrackerBook {
+export type ReadingTrackerBook = {
   /** The tracker's id for the Fable record (a UUID); the import's source key. */
   id: string
   title: string
@@ -179,7 +179,7 @@ export function splitSeriesTitle(rawTitle: string): { title: string; seriesTitle
 export type ReadLanguage = 'en' | 'de'
 
 /** Per-record corrections, keyed by tracker id (or an unambiguous id prefix of 8+ characters). (Regal corrections.ts) */
-export interface BookOverride {
+export type BookOverride = {
   /** Leave the record out (an omnibus next to its volumes, a collection next to the story). */
   skip?: boolean
   /** Same read as that record: leave this one out; its rating, review and dates fill gaps there. */
@@ -202,7 +202,7 @@ export interface BookOverride {
   note?: string
 }
 
-export interface Overrides {
+export type Overrides = {
   /** Goodreads Library exports Regal reads as a second opinion; not applied by this import. */
   goodreads?: string[]
   books?: Record<string, BookOverride>
@@ -216,7 +216,7 @@ export type CorrectedBook = ReadingTrackerBook & {
   mergedIds: string[]
 }
 
-export interface OverrideReport {
+export type OverrideReport = {
   dropped: { id: string; title: string; reason: string }[]
   changes: { id: string; title: string; change: string }[]
   warnings: string[]

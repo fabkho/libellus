@@ -158,8 +158,6 @@ const editions: (Edition | null)[] = books.map(() => null)
 const lookedUp: (Edition | null)[] = books.map(() => null)
 const foundBy: Record<CoverSource, number> = { sibling: 0, openlibrary: 0, work: 0, search: 0, goodreads: 0 }
 
-const identified = (edition: Edition, isbn13: string | null) =>
-  !edition.unsure && ((Boolean(edition.via) && edition.book.source !== 'import') || (!edition.via && Boolean(isbn13)))
 const hasCover = (edition: Edition) => Boolean(edition.book.coverUrl || edition.coverFrom?.coverUrl)
 
 const fillBudgetMs = Number(args['budget-seconds']) * 1000
@@ -242,7 +240,7 @@ const rows: ImportRow[] = books.map((book, index) => ({
 }))
 const writeStart = performance.now()
 const written = await repository.write(rows, {
-  onWritten: () => {},
+  onWritten: () => { /* noop */ },
   refresh: (row) => {
     const edition = editions[books.findIndex((book) => book.key === row.key)]
     return edition ? { ...row, book: edition.book, coverFrom: edition.coverFrom ?? null } : row
@@ -378,9 +376,16 @@ const resolved = { catalogue: 0, byIsbnApple: 0, byIsbnOpenLibrary: 0, byTitleAp
 books.forEach((book, index) => {
   const e = lookedUp[index]!
   if ('id' in e.book) resolved.catalogue++
-  else if (e.via === 'isbn') e.book.source === 'apple' ? resolved.byIsbnApple++ : resolved.byIsbnOpenLibrary++
-  else if (e.via === 'title') e.book.source === 'apple' ? resolved.byTitleApple++ : resolved.byTitleOpenLibrary++
-  else (book.isbn13 ? resolved.fromFileWithIsbn++ : resolved.fromFileWithoutIsbn++)
+  else if (e.via === 'isbn') {
+    if (e.book.source === 'apple') resolved.byIsbnApple++
+    else resolved.byIsbnOpenLibrary++
+  } else if (e.via === 'title') {
+    if (e.book.source === 'apple') resolved.byTitleApple++
+    else resolved.byTitleOpenLibrary++
+  } else {
+    if (book.isbn13) resolved.fromFileWithIsbn++
+    else resolved.fromFileWithoutIsbn++
+  }
   if (e.unsure) resolved.unsure++
 })
 

@@ -20,7 +20,7 @@ describe('the stack endpoints', () => {
   })
   afterEach(() => {
     for (const key of KEYS) {
-      if (saved[key] === undefined) delete process.env[key]
+      if (saved[key] === undefined) Reflect.deleteProperty(process.env, key)
       else process.env[key] = saved[key]
     }
   })

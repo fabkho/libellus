@@ -8,10 +8,10 @@
  * comic.assets.ts.
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineNuxtModule } from 'nuxt/kit'
 import {
@@ -38,7 +38,7 @@ import { readPrecacheManifest, precacheFile } from './perf/precache'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
 
-export interface ComicHelperSet {
+export type ComicHelperSet = {
   files: ComicAssetFile[]
   sources: Map<string, Buffer>
   /** Licence/notice files copied into `/pdfjs/**` but kept out of the runtime manifest/cache closure. */
@@ -301,7 +301,7 @@ export function collectComicManifest({
   return { manifest, replacedCodeChunks }
 }
 
-interface ComicBuildState {
+type ComicBuildState = {
   manifest: ComicAssetsManifest | null
   helpers: ComicHelperSet | null
 }

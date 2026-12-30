@@ -22,7 +22,6 @@ import type {
   RasterCoverRuntime,
   RasterDecodeLease,
   RasterDecodeRuntime,
-  RasterProbe,
 } from '@libellus/reader-engine/raster'
 import type { LocalBytes, ReaderError } from '@libellus/reader-engine/types'
 
@@ -66,7 +65,7 @@ async function asyncCode(promise: Promise<unknown>): Promise<string> {
   throw new Error('expected a ReaderError')
 }
 
-interface FakeBitmap {
+type FakeBitmap = {
   width: number
   height: number
   close: ReturnType<typeof vi.fn>
@@ -627,8 +626,8 @@ describe('raster cover hook', () => {
           width: 3,
           height: 2,
           getContext: () => ({
-            setTransform() {},
-            drawImage() {},
+            setTransform() { /* noop */ },
+            drawImage() { /* noop */ },
           }),
         } as unknown as OffscreenCanvas
       },
