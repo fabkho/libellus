@@ -170,7 +170,7 @@ export function surname(name: string | null | undefined): string {
 export function splitSeriesTitle(rawTitle: string): { title: string; seriesTitle: string | null } {
   const match = rawTitle.match(/^(.*)\s\(([^()]*#[^()]*)\)\s*$/)
   if (!match) return { title: rawTitle, seriesTitle: null }
-  return { title: match[1]?.trim(), seriesTitle: match[2]?.trim() }
+  return { title: match[1]?.trim() ?? rawTitle, seriesTitle: match[2]?.trim() ?? null }
 }
 
 // ----------------------------------------------------------------- overrides

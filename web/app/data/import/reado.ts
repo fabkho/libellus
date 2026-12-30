@@ -334,7 +334,7 @@ export function bridgePIds(exp: ReadoExport): Bridge {
       continue
     }
     const isbn13 = [...isbns][0]
-    if (isbn13 === undefined) return
+    if (isbn13 === undefined) continue
     isbnOf.set(pId, isbn13)
     via.set(pId, 'list')
     const other = fromJournal.get(pId)

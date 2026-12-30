@@ -90,7 +90,7 @@ export function amountOf(day: ProgressDay, pageCount: number | null): number {
 
 /** Days between two calendar days (`to` later), whatever the clock does in between. */
 function dayUtc(day: string): number {
-  const [y = 1970, m = 1, d = 1] = day.split('-').map(Number)
+  const [y = NaN, m = NaN, d = NaN] = day.split('-').map(Number)
   return Date.UTC(y, m - 1, d)
 }
 
