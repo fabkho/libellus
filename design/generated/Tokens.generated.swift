@@ -49,6 +49,7 @@ enum Tokens {
         static let inkGhost = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.1098, green: 0.0980, blue: 0.0824, opacity: 0.2), dark: SwiftUI.Color(.sRGB, red: 0.9333, green: 0.9059, blue: 0.8627, opacity: 0.2))
         static let onInk = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.9725, green: 0.9608, blue: 0.9373, opacity: 1), dark: SwiftUI.Color(.sRGB, red: 0.0549, green: 0.0471, blue: 0.0392, opacity: 1))
         static let accent = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.7216, green: 0.4706, blue: 0.1647, opacity: 1), dark: SwiftUI.Color(.sRGB, red: 0.9373, green: 0.7176, blue: 0.4078, opacity: 1))
+        static let onAccent = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.0549, green: 0.0471, blue: 0.0392, opacity: 1), dark: SwiftUI.Color(.sRGB, red: 0.0549, green: 0.0471, blue: 0.0392, opacity: 1))
         static let accentInk = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.5176, green: 0.3294, blue: 0.0941, opacity: 1), dark: SwiftUI.Color(.sRGB, red: 0.9373, green: 0.7176, blue: 0.4078, opacity: 1))
         static let accentSoft = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.7216, green: 0.4706, blue: 0.1647, opacity: 0.12), dark: SwiftUI.Color(.sRGB, red: 0.9373, green: 0.7176, blue: 0.4078, opacity: 0.14))
         static let lampLight = SwiftUI.Color(light: SwiftUI.Color(.sRGB, red: 0.9373, green: 0.7176, blue: 0.4078, opacity: 0.16), dark: SwiftUI.Color(.sRGB, red: 0.9373, green: 0.7176, blue: 0.4078, opacity: 0.14))
@@ -103,6 +104,10 @@ enum Tokens {
         static let screen: CGFloat = 20
         static let tabBarDrop: CGFloat = 13
         static let grabber: CGFloat = 5
+        static let bookSheetTop: CGFloat = 46
+        static let sheetTitleGap: CGFloat = 30
+        static let sheetCard: CGFloat = 18
+        static let sheetCardTop: CGFloat = 17
         static let floatAbove: CGFloat = 16
     }
 
@@ -117,6 +122,7 @@ enum Tokens {
         static let lg: CGFloat = 20
         static let xl: CGFloat = 24
         static let sheet: CGFloat = 30
+        static let bookSheet: CGFloat = 38
         static let pill: CGFloat = 999
     }
 
@@ -158,6 +164,13 @@ enum Tokens {
         static let coverSm: CGFloat = 40
         static let coverMd: CGFloat = 72
         static let coverLg: CGFloat = 82
+        static let sheetCover: CGFloat = 170
+        static let sheetGlowWidth: CGFloat = 290
+        static let sheetGlowHeight: CGFloat = 305
+        static let sheetGlowTop: CGFloat = 144
+        static let sheetTintFade: CGFloat = 355
+        static let sheetTintClear: CGFloat = 627
+        static let sheetTintEnd: CGFloat = 950
         static let coverXl: CGFloat = 140
     }
 
@@ -185,6 +198,7 @@ enum Tokens {
     enum Text {
         static let wordmark = TextStyle(size: 54, lineHeight: 54, tracking: -1.08, weight: .regular)
         static let figure = TextStyle(size: 44, lineHeight: 44, tracking: -1.76, weight: .light)
+        static let sheetTitle = TextStyle(size: 35, lineHeight: 39, tracking: -0.98, weight: .medium)
         static let largeTitle = TextStyle(size: 28, lineHeight: 34, tracking: -0.84, weight: .medium)
         static let title = TextStyle(size: 24, lineHeight: 27, tracking: -0.6, weight: .medium)
         static let headline = TextStyle(size: 24, lineHeight: 29, tracking: -0.24, weight: .medium)

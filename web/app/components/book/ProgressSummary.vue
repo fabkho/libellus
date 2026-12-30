@@ -1,19 +1,28 @@
 <script setup lang="ts">
-// Summary half of Book reading progress (#39, #68, design #65 D; Progress.vue): hairline bar in lamp colour, words line ("p. 212 of 480", "45 %", not-started), four figures (pages "of 608" or percent + "Add pages"; done/left; pace/day; days to go).
-// Only the total's tap edits, opening its progress sheet. Bar/words always present (untracked reads get tracked skeleton #81: "Not started · 224 pages"); figures open below via UiReveal (`progressShownOf`), so first save moves only fill/words.
-// `useReadingDays` view is made once by body (composables/useBookDetailContent.ts) and handed down; summary and chart/detail/log share it.
+// The summary half of the Book's reading progress (components/book/Progress.vue; issues #39, #68; design round #65, direction D): the hairline bar in the lamp colour, the line of words under it ("p. 212 of 480", "45 %", or the not-started line) and the four figures — the page "of 608" (the page count that counts, a tap away from her own total, #60) or, without a page count, the percent read with "Add page
+// s"; how much is done (or left); the pace a day; the days to go. Nothing here edits by itself except the total's own tap, which opens the progress sheet for that total.  The bar and the line of words under it are always there, so a read never tracked has the tracked layout's skeleton (issue #81, after #79): its line says "Not started · 224 pages". The figures open in below the line with a fade (UiReveal,
+// the rule is `progressShownOf`), so the first save moves nothing but the fill and the words.  Cover light (sheet frame) splits the two halves at the same source: the reading card draws the compact meter (bar, words, and the lamp-coloured percent beside them), and the lower reading log draws the figures (`show-meter=false`), still off the body's one useReadingDays view and with every edit and test id kept.
 import type { LibraryEntry } from '~/data/library'
 import { progressFraction, progressOf } from '~/data/progress'
 import { progressStarted } from '~/data/progressDays'
 import { useReadingStore } from '~/stores/reading'
 import type { ReadingDays } from '~/composables/useReadingDays'
 
-const props = defineProps<{
-  /** Her Library entry being read. */
-  entry: LibraryEntry
-  /** The body's one reading-days view of this active read. */
-  view: ReadingDays
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Her Library entry being read. */
+    entry: LibraryEntry
+    /** The body's one reading-days view of this active read. */
+    view: ReadingDays
+    /** Page draws the meter and figures together; sheet draws each half in its own card. */
+    frame?: 'sheet' | 'page'
+    /** Whether the bar and its words show (the sheet's reading card, or the page's summary). */
+    showMeter?: boolean
+    /** Whether the four figures show (the page's summary, or the sheet's lower reading log). */
+    showFigures?: boolean
+  }>(),
+  { frame: 'page', showMeter: true, showFigures: true },
+)
 
 const { t, n } = useI18n()
 const reading = useReadingStore()
@@ -26,6 +35,8 @@ const pages = computed(() => unit.value === 'page')
 const done = computed(() => Math.round((Math.min(position.value, end.value) / end.value) * 100))
 const own = computed(() => props.entry.pageCountOverride != null)
 const started = computed(() => progressStarted(progress.value))
+/** A read recorded in percent already says its percent on the left; the compact meter then has no second one. */
+const percentStored = computed(() => Boolean(progress.value && 'percent' in progress.value))
 // What the row says before anything is tracked (#81): where the read stands and how long the book is.
 const notStarted = computed(() => {
   if (progress.value && 'percent' in progress.value) return t('book.progress.notStartedPercent')
@@ -34,27 +45,60 @@ const notStarted = computed(() => {
 </script>
 
 <template>
-  <UiProgress
-    :fraction="progressFraction(progress, pageCount)"
-    :label="t('book.progress.label')"
-    :value-text="words.value"
-    data-testid="book.progressBar"
-  />
-  <p
-    class="figures truncate pt-sm text-meta"
-    :class="started ? 'text-ink-muted' : 'text-ink-faint'"
-    data-testid="book.progressText"
-  >
-    {{ started ? words.value : notStarted }}
-  </p>
+  <template v-if="showMeter">
+    <div
+      v-if="frame === 'sheet'"
+      class="sheet-meter"
+    >
+      <UiProgress
+        :fraction="progressFraction(progress, pageCount)"
+        :label="t('book.progress.label')"
+        :value-text="words.value"
+        class="sheet-meter-bar"
+        data-testid="book.progressBar"
+      />
+      <div class="sheet-meter-line">
+        <p
+          class="sheet-meter-text figures truncate text-meta"
+          :class="started ? 'text-ink-muted' : 'text-ink-faint'"
+          data-testid="book.progressText"
+        >
+          {{ started ? words.value : notStarted }}
+        </p>
+        <span
+          v-if="started && pages && !percentStored"
+          class="figures shrink-0 text-meta text-accent-ink"
+          data-testid="book.progressMeterPercent"
+        >
+          {{ t('book.progress.percent', { percent: done }) }}
+        </span>
+      </div>
+    </div>
+    <template v-else>
+      <UiProgress
+        :fraction="progressFraction(progress, pageCount)"
+        :label="t('book.progress.label')"
+        :value-text="words.value"
+        data-testid="book.progressBar"
+      />
+      <p
+        class="figures truncate pt-sm text-meta"
+        :class="started ? 'text-ink-muted' : 'text-ink-faint'"
+        data-testid="book.progressText"
+      >
+        {{ started ? words.value : notStarted }}
+      </p>
+    </template>
+  </template>
 
   <UiReveal
+    v-if="showFigures"
     :show="shown !== 'none'"
     data-testid="book.progressStats"
   >
-    <div class="pt-md">
+    <div :class="frame === 'sheet' ? 'sheet-figures-wrap' : 'pt-md'">
       <dl
-        class="flex justify-between gap-sm"
+        :class="frame === 'sheet' ? 'sheet-figures' : 'flex justify-between gap-sm'"
         data-testid="book.progressFigures"
       >
         <div class="flex flex-col gap-xs">
@@ -140,5 +184,32 @@ const notStarted = computed(() => {
   text-align: left;
   text-decoration: underline dotted var(--color-ink-ghost);
   text-underline-offset: var(--spacing-xs);
+}
+/* Cover light's compact meter in the reading card: the thicker lamp track, the words
+   left and the percent right (it is already on the left when the read counts in percent). */
+.sheet-meter {
+  display: flex;
+  flex-direction: column;
+}
+.sheet-meter .sheet-meter-bar {
+  height: var(--spacing-xs);
+  background-color: var(--color-fill-strong);
+}
+.sheet-meter-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+}
+.sheet-meter-text {
+  min-width: 0;
+}
+/* Cover light's lower reading log: the same four figures as a readable two-by-two grid
+   inside the card, on the theme's own type and spacing tokens. */
+.sheet-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md) var(--spacing-sm);
 }
 </style>

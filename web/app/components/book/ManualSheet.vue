@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The manual-book sheet (D's manual-book): "Add manually" over the empty search. Title and author required, ISBN and pages optional; the placeholder cover previews the shelf and follows the title. Shared AddStatusFields set Status and dates; field errors show under the group, failed calls stay in the sheet, and after adding the Book opens.
 import { useBookDetail } from '~/composables/useBookDetail'
+import { openManualBook } from '~/utils/manualSubmit'
 import { useManualStore } from '~/stores/manual'
 
 const { t, te } = useI18n()
@@ -47,11 +48,10 @@ const errorText = computed(() => {
 
 async function submit() {
   // The add consumes the form and closes the search before the Book opens.
-  const entry = await manual.submit()
-  if (!entry) return
-  const to = `/book/${entry.book.id}`
-  if (detail) await detail.openBook(to)
-  else await router.push(to)
+  await openManualBook(() => manual.submit(), {
+    open: detail ? (to) => detail.openBook(to) : undefined,
+    navigate: (to) => router.push(to),
+  })
 }
 </script>
 

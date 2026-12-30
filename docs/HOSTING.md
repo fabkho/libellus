@@ -348,7 +348,7 @@ automatically reload. The app logs it as kind `chunk` and owns recovery. It can 
 online tab once per build and route if a worker waits, or if the tab saw a replacement controller
 and confirmed the server is on another build. An open sheet, reader or focused field blocks automatic
 recovery. Sentry's chunk is excluded. Caches, the device copy and the offline outbox are not cleared
-([App update](parity.md#app-update)). `SKIP_WAITING` is conditional on an app request; nothing calls
+([App update](parity.md#app-update--web-pluginsapp-updateclientts-storesappupdatets-utilsappupdatets-swswjs-the-row-and-the-status-line-in-componentsprofileaccountvue-nuxtconfigts-pwa-experimental-public_headers)). `SKIP_WAITING` is conditional on an app request; nothing calls
 `skipWaiting()` on install.
 
 **First rollout of tab-owned reload:** documents that loaded the old PWA client can still reload

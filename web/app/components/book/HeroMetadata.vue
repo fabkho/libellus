@@ -28,7 +28,8 @@ const id = catalogueId.value ?? (!props.book && address?.kind === 'catalogue' ? 
 const series = useSeriesStore()
 const genres = useGenresStore()
 const goodreads = useGoodreadsStore()
-const online = useOnline().value
+const onlineRef = useOnline()
+const online = onlineRef.value
 const knownSeries = id ? series.ofBook(id) : undefined
 const knownGenres = id ? genres.lookup(id) : undefined
 const asksCatalogue = !!id && online && props.book?.source !== 'manual'
@@ -40,6 +41,17 @@ const reserveSeries = !!props.preview?.series || (knownSeries ? !!knownSeries.se
 const reserveRating = props.book
   ? showsRating(goodreads.rating(props.book)) || (online && !goodreads.checked(props.book))
   : online && !!(id || props.preview?.series || props.preview?.authors.length || address?.kind === 'isbn')
+// Sheet frame: reservations follow the stores, so room is kept while an answer is still
+// asked for but a settled Book with no series, genres or rating leaves no empty gap.
+const liveSeries = computed(() => (id ? series.ofBook(id) : undefined))
+const liveGenres = computed(() => (id ? genres.lookup(id) : undefined))
+const sheetSeries = computed(() => !!props.preview?.series || (liveSeries.value ? liveSeries.value.series.length > 0 : expectSeries))
+const sheetGenres = computed(() => !!props.entry || (liveGenres.value ? liveGenres.value.length > 0 : asksCatalogue))
+const sheetRating = computed(() =>
+  props.book
+    ? showsRating(goodreads.rating(props.book)) || (onlineRef.value && !goodreads.checked(props.book))
+    : onlineRef.value && !!(id || props.preview?.series || props.preview?.authors.length || address?.kind === 'isbn'),
+)
 </script>
 
 <template>
@@ -47,26 +59,54 @@ const reserveRating = props.book
     class="metadata w-full"
     :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }"
   >
-    <div :class="{ 'genres-slot': reserveGenres }">
-      <div class="series-slot">
+    <template v-if="frame === 'sheet'">
+      <div :class="{ 'sheet-series-slot': sheetSeries }">
         <SeriesLine
           :book-id="catalogueId"
           :entry="entry"
           :preview="preview?.series ?? null"
+          :frame="frame"
         />
       </div>
-      <BookGenres
-        v-if="book"
-        :book="book"
-        :entry="entry"
-      />
-    </div>
-    <div :class="{ 'rating-slot': reserveRating }">
-      <BookGoodreads
-        v-if="book"
-        :book="book"
-      />
-    </div>
+      <div :class="{ 'sheet-chips': sheetRating || sheetGenres }">
+        <BookGoodreads
+          v-if="book"
+          :book="book"
+          :frame="frame"
+        />
+        <BookGenres
+          v-if="book"
+          :book="book"
+          :entry="entry"
+          :frame="frame"
+        />
+      </div>
+    </template>
+    <template v-else>
+      <div :class="{ 'genres-slot': reserveGenres }">
+        <div class="series-slot">
+          <SeriesLine
+            :book-id="catalogueId"
+            :entry="entry"
+            :preview="preview?.series ?? null"
+            :frame="frame"
+          />
+        </div>
+        <BookGenres
+          v-if="book"
+          :book="book"
+          :entry="entry"
+          :frame="frame"
+        />
+      </div>
+      <div :class="{ 'rating-slot': reserveRating }">
+        <BookGoodreads
+          v-if="book"
+          :book="book"
+          :frame="frame"
+        />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -100,23 +140,23 @@ const reserveRating = props.book
 .metadata :deep(.book-detail-leave-to) {
   opacity: 0;
 }
-/* Cover light (sheet frame only): the hero's chips borrow the cover's warm edge. */
+/* Cover light (sheet frame only): the hero's series line, rating and genres chips.
+   The slot is drawn only while the Book has (or may still be asking for) the answer, so
+   a settled Book with none leaves no blank gap; explicit child styles live with each child. */
 .sheet-metadata {
+  margin-top: 0;
+}
+.sheet-series-slot {
+  min-height: calc(var(--spacing-ms) * 2);
   margin-top: var(--spacing-sm);
 }
-.sheet-metadata :deep([data-testid='book.genres']) .chip {
-  padding-inline: var(--spacing-ms);
-  color: var(--color-ink-muted);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
-}
-.sheet-metadata :deep([data-testid='book.goodreads']) p {
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xs) var(--spacing-ms);
-  font-size: var(--text-caption);
-  color: var(--color-ink-muted);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) color-mix(in srgb, var(--color-accent-ink) 28%, var(--color-hairline-strong));
+.sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing-xs) + var(--spacing-xxs));
+  min-height: var(--size-button-sm);
+  margin-top: var(--spacing-md);
 }
 </style>

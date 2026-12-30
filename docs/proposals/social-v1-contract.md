@@ -51,8 +51,8 @@ before it they were `P0002` and `54000`, answered as 500.)
 | `follow_self` | `22023` (400) | following or blocking herself (checked before anything else) |
 | `follow_limit` | `PT429` (429) | the caller has 150 rows in `follows` already (accepted, asked or declined), or 20 that are not accepted (asked or declined) |
 | `rate_limited` | `PT429` (429) | 30 or more `follow` calls logged for the caller in the last hour (a refused call rolls back with its own log row) |
-| `social_sections_invalid` | `22023` (400) |
-| `people_list_invalid` | `22023` (400) | `my_people_page` with a list that is not `following` or `followers` (the client never asks) | `set_social_sections` with an unknown key or a non-boolean |
+| `social_sections_invalid` | `22023` (400) | |
+| `people_list_invalid` | `22023` (400) | `my_people_page` with a list that is not `following` or `followers` (the client never asks); `set_social_sections` with an unknown key or a non-boolean |
 
 ### 1.2 Tables (D1, D3)
 
