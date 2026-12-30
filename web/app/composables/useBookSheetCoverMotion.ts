@@ -136,9 +136,9 @@ function heroTargetOf(body: HTMLElement | null): HTMLElement | null {
 
 function heroLiveCover(body: HTMLElement | null): HTMLElement | null {
   if (!body) return null
+  // Hide the whole hero box (not only the inner sheet inside the 3D flip wrapper).
   return (
-    body.querySelector<HTMLElement>('[data-testid="book.cover"] [data-cover]')
-    ?? body.querySelector<HTMLElement>('[data-testid="book.cover"]')
+    body.querySelector<HTMLElement>('[data-testid="book.cover"]')
     ?? body.querySelector<HTMLElement>('[data-flight-stand-in]')
   )
 }
@@ -366,15 +366,16 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
       return
     }
     const heroCover = heroLiveCover(body)
-    const targetRadius = heroCover ? getComputedStyle(heroCover).borderRadius || '12px' : '12px'
+    const heroSheet = heroCover ? coverSheetOf(heroCover) : null
+    const targetRadius = heroSheet ? getComputedStyle(heroSheet).borderRadius || '12px' : '12px'
     const radiusToken = tokenPx(doc, '--radius-book-sheet', 38)
     const measure = body?.querySelector<HTMLElement>('.book-sheet-measure') ?? null
     // Geometry grows in a quarter second; the cover leads and the chrome arrives after the sheet shape.
     const grow = Math.max(1, env.duration('standard'))
     const coverDuration = Math.max(1, Math.round(grow * 0.86))
     const scrimDuration = Math.max(1, env.duration('quick'))
-    const contentDelay = Math.round(grow * 0.45)
-    const contentDuration = Math.max(1, Math.round(grow * 0.8))
+    const contentDelay = Math.round(grow * 0.22)
+    const contentDuration = Math.max(1, Math.round(grow * 0.62))
     const headerDelay = grow + env.duration('instant')
     const headerDuration = Math.max(1, env.duration('standard'))
     const easing = env.easing('sheet')
@@ -403,7 +404,7 @@ export function createBookSheetCoverMotion(options: BookSheetCoverMotionOptions)
     if (measure) {
       animations.push({
         element: measure,
-        frames: [{ opacity: '0' }, { opacity: '0' }, { opacity: '1' }],
+        frames: [{ opacity: '0', transform: 'scale(0.96)' }, { opacity: '1', transform: 'none' }],
         options: { duration: contentDuration, delay: contentDelay, easing: env.easing('standard'), fill: 'both' },
       })
     }

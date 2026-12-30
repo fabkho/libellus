@@ -417,7 +417,7 @@ onBeforeUnmount(() => disposeCoverMotion())
     :to="panelEl"
   >
     <button
-      v-if="prevKey"
+      v-if="prevKey && props.open"
       type="button"
       class="book-sheet-pager-step"
       data-side="prev"
@@ -426,7 +426,7 @@ onBeforeUnmount(() => disposeCoverMotion())
       @click="pager.step('prev')"
     />
     <button
-      v-if="nextKey"
+      v-if="nextKey && props.open"
       type="button"
       class="book-sheet-pager-step"
       data-side="next"
@@ -437,8 +437,9 @@ onBeforeUnmount(() => disposeCoverMotion())
   </Teleport>
   <Teleport to="body">
     <div
-      v-if="pagerVisible"
+      v-if="pagerVisible && props.open"
       class="book-sheet-pager"
+      :class="current?.restore ? undefined : 'book-sheet-pager-enter'"
       :style="pagerRootStyle"
       :data-dragging="pagerDragging ? '' : undefined"
       data-testid="book.sheet.pager"
@@ -975,6 +976,8 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 /* 2D cover-origin flight layer: above the sheet panel, below the next layer's scrim. */
 [data-book-sheet-hidden] {
   visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none;
 }
 .book-cover-flight-layer {
   contain: layout paint;
@@ -992,6 +995,16 @@ section.sheet[data-testid='book.sheet'][data-book-pager] {
   max-width: none;
   margin-inline: 0;
   touch-action: pan-y pinch-zoom;
+}
+/* Neighbour cards grow in with the active sheet, never standing alone beside a collapsed panel. */
+.book-sheet-pager-enter {
+  animation: book-sheet-pager-in var(--duration-standard) var(--ease-sheet) both;
+}
+@keyframes book-sheet-pager-in {
+  from {
+    clip-path: inset(28% 0 24% 0 round var(--radius-book-sheet));
+    opacity: 0;
+  }
 }
 .book-sheet-pager {
   --book-pager-card-width: calc(100vw - var(--book-pager-left, 0px) - var(--book-pager-right, 0px));
