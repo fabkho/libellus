@@ -5,7 +5,7 @@
  * and direct style writes for the panel and peek cards. The Vue layer commits
  * the chosen Book; URL, history, scroll and focus stay in the controller.
  */
-import { onScopeDispose, ref, watch } from 'vue'
+import { nextTick, onScopeDispose, ref, watch } from 'vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { pagerAxis, pagerSettle, rubberBandOffset, type PagerDirection } from '~/utils/bookSheetPager'
 
@@ -14,7 +14,7 @@ export type BookSheetPagerOptions = {
   enabled: () => boolean
   nextKey: () => string | null
   prevKey: () => string | null
-  /** Width of one sheet card (the track step). */
+  /** Centre-to-centre distance, including the gap. */
   step: () => number
   panel: () => HTMLElement | null
   /** The two neighbour cards, so they follow the same drag and settle. */
@@ -35,6 +35,8 @@ type Gesture = {
   offset: number
   step: number
   samples: Sample[]
+  /** A drag that began while a settle was already running; its direction queues behind it. */
+  deferred: boolean
 }
 
 const OWN_TOUCH = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-no-swipe], [data-book-pager-ignore]'
@@ -63,6 +65,8 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
   let gesture: Gesture | null = null
   let settleFinish: (() => void) | null = null
   let swallowedClickCleanup: (() => void) | null = null
+  const queued: PagerDirection[] = []
+  const MAX_QUEUE = 4
 
   const targetElements = (): HTMLElement[] => {
     const list: HTMLElement[] = []
@@ -73,15 +77,85 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     return list
   }
 
-  function applyOffset(offset: number): void {
-    const value = `${Math.round(offset * 10) / 10}px 0px`
-    for (const element of targetElements()) element.style.translate = value
+  const incoming = ref<PagerDirection | null>(null)
+
+  // A peek starts one inset below the live card. Drag and settle share exactly
+  // the same endpoints, so promoting it doesn't change its position or tint.
+  function pose(element: HTMLElement, offset: number, span: number) {
+    const fraction = Math.min(1, Math.abs(offset) / span)
+    const approaching = element.dataset.side === (offset < 0 ? 'next' : 'prev')
+    const lift = approaching ? fraction : 0
+    const drop = element === panel && (offset < 0 ? options.nextKey() : options.prevKey()) ? fraction : 0
+    return {
+      translate: `${offset}px calc(var(--spacing-md) * ${drop - lift})`,
+      dim: String(1 - lift),
+    }
+  }
+
+  function applyOffset(offset: number, span: number): void {
+    incoming.value = offset < 0 ? 'next' : 'prev'
+    for (const element of targetElements()) {
+      const frame = pose(element, offset, span)
+      element.style.translate = frame.translate
+      const veil = element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')
+      if (veil) veil.style.opacity = frame.dim
+    }
   }
 
   function clearOffset(): void {
+    incoming.value = null
     for (const element of targetElements()) {
       element.style.removeProperty('translate')
+      element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')?.style.removeProperty('opacity')
     }
+  }
+
+  /** Slide one card over and commit its neighbour; false when there is no neighbour that way. */
+  function play(direction: PagerDirection): boolean {
+    if (settling.value || gesture || !panel || !options.enabled()) return false
+    const key = direction === 'next' ? options.nextKey() : options.prevKey()
+    if (!key) return false
+    const span = Math.max(1, options.step())
+    gesture = {
+      pointerId: -1,
+      startX: 0,
+      startY: 0,
+      axis: 'horizontal',
+      claimed: true,
+      rawDx: direction === 'next' ? -span : span,
+      offset: 0,
+      step: span,
+      samples: [],
+      deferred: false,
+    }
+    markDragging(false)
+    settleTo(direction === 'next' ? -span : span, key)
+    gesture = null
+    return true
+  }
+
+  /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
+  /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
+  function resumeQueue(): void {
+    if (queued.length) void nextTick(drainQueue)
+  }
+
+  function drainQueue(): void {
+    if (!options.enabled()) {
+      queued.length = 0
+      return
+    }
+    if (settling.value || gesture) return
+    while (queued.length) {
+      const direction = queued.shift()
+      if (direction && play(direction)) return
+    }
+  }
+
+  function enqueue(direction: PagerDirection): void {
+    if (queued.length >= MAX_QUEUE) return
+    queued.push(direction)
+    if (!settling.value) resumeQueue()
   }
 
   function markDragging(value: boolean): void {
@@ -140,11 +214,21 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       const velocity = cancelled ? 0 : horizontalVelocity(active.samples, now)
       const step = active.step
       const direction: PagerDirection | null = cancelled ? null : pagerSettle(active.rawDx, velocity, step)
+      if (active.deferred) {
+        gesture = null
+        if (direction) enqueue(direction)
+        else resumeQueue()
+        return
+      }
       const targetKey = direction === 'next' ? options.nextKey() : direction === 'prev' ? options.prevKey() : null
       const targetOffset = direction && targetKey ? (direction === 'next' ? -step : step) : 0
       markDragging(false)
       if (targetKey && direction) settleTo(targetOffset, targetKey)
       else settleTo(0, null)
+    } else if (active.deferred) {
+      gesture = null
+      resumeQueue()
+      return
     } else {
       markDragging(false)
       clearOffset()
@@ -175,10 +259,14 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       animations = []
       clearOffset()
       settling.value = false
-      if (!panel) return
+      if (!panel) {
+        queued.length = 0
+        return
+      }
       panel.removeAttribute('data-book-pager-settling')
       panel.removeAttribute('data-book-pager-dragging')
       if (commit && commitKey) options.onCommit(commitKey)
+      resumeQueue()
     }
     settleFinish = () => finish(false)
     if (!animate) {
@@ -186,16 +274,17 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       return
     }
     const duration = Math.max(1, durationToken('standard'))
-    const easing = easingToken('standard')
-    const current = `${Math.round(gesture?.offset ?? 0)}px 0px`
-    const to = `${Math.round(target)}px 0px`
-    animations = elements.map((element) => {
-      const animation = element.animate(
-        [{ translate: element.style.translate || current }, { translate: to }],
-        { duration, easing, fill: 'both' },
-      )
-      return animation
-    })
+    const timing = { duration, easing: easingToken('sheet'), fill: 'both' } as const
+    const span = gesture?.step ?? options.step()
+    const offset = gesture?.offset ?? 0
+    if (commitKey) incoming.value = target < 0 ? 'next' : 'prev'
+    for (const element of elements) {
+      const from = pose(element, offset, span)
+      const to = pose(element, target, span)
+      animations.push(element.animate([{ translate: from.translate }, { translate: to.translate }], timing))
+      const veil = element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')
+      if (veil) animations.push(veil.animate([{ opacity: from.dim }, { opacity: to.dim }], timing))
+    }
     timer = window.setTimeout(() => finish(true), duration + 90)
     Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(
       () => finish(true),
@@ -205,7 +294,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
 
   function onPointerDown(event: PointerEvent): void {
     cleanupSwallowClick()
-    if (!panel || settling.value || !options.enabled()) return
+    if (!panel || !options.enabled()) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (gesture) {
       // A second finger cancels the gesture in progress instead of being taken over.
@@ -231,6 +320,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       offset: 0,
       step: Math.max(1, options.step()),
       samples: [{ x: event.clientX, time: event.timeStamp || performance.now() }],
+      deferred: settling.value,
     }
     const move = (moveEvent: PointerEvent) => onPointerMove(moveEvent)
     const up = (upEvent: PointerEvent) => {
@@ -268,7 +358,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     if (event.cancelable) event.preventDefault()
     if (!active.claimed) {
       active.claimed = true
-      markDragging(true)
+      if (!active.deferred) markDragging(true)
       try {
         panel?.setPointerCapture(event.pointerId)
       } catch {
@@ -276,15 +366,17 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       }
     }
     active.rawDx = dx
+    if (active.deferred) return
     const direction: PagerDirection = dx < 0 ? 'next' : 'prev'
     const hasTarget = direction === 'next' ? Boolean(options.nextKey()) : Boolean(options.prevKey())
     active.offset = hasTarget ? dx : rubberBandOffset(dx, active.step)
-    applyOffset(active.offset)
+    applyOffset(active.offset, active.step)
   }
 
 
   /** Abort any drag or settle without committing (sheet closed, a child layer opened, source changed). */
   function cancel(): void {
+    queued.length = 0
     removeWindowListeners()
     if (gesture) {
       releaseCapture(gesture.pointerId)
@@ -300,34 +392,30 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
 
   /** Single-tap / keyboard paging: slides one card over and commits the neighbour. */
   function step(direction: PagerDirection): void {
-    if (!panel || settling.value || !options.enabled()) return
-    const key = direction === 'next' ? options.nextKey() : options.prevKey()
-    if (!key) return
-    const span = Math.max(1, options.step())
-    gesture = {
-      pointerId: -1,
-      startX: 0,
-      startY: 0,
-      axis: 'horizontal',
-      claimed: true,
-      rawDx: direction === 'next' ? -span : span,
-      offset: 0,
-      step: span,
-      samples: [],
+    if (!panel || !options.enabled() || gesture) return
+    if (settling.value) {
+      enqueue(direction)
+      return
     }
-    markDragging(false)
-    settleTo(direction === 'next' ? -span : span, key)
-    gesture = null
+    play(direction)
   }
 
+  /** A swipe can start on the arriving card while the active panel is still sliding. */
+  function onWindowPointerDown(event: PointerEvent): void {
+    if (!panel || !settling.value || gesture) return
+    if (event.target instanceof Node && panel.contains(event.target)) return
+    onPointerDown(event)
+  }
   function bindPanel(element: HTMLElement | null): void {
     unbindPanel?.()
     unbindPanel = null
     panel = element
     if (!element) return
     element.addEventListener('pointerdown', onPointerDown, { passive: true })
+    window.addEventListener('pointerdown', onWindowPointerDown, { passive: true })
     unbindPanel = () => {
       element.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerdown', onWindowPointerDown)
     }
   }
 
@@ -354,5 +442,5 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     panel = null
   })
 
-  return { dragging, settling, step, cancel }
+  return { dragging, settling, incoming, step, cancel }
 }

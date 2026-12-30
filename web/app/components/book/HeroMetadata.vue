@@ -41,11 +41,11 @@ const reserveSeries = !!props.preview?.series || (knownSeries ? !!knownSeries.se
 const reserveRating = props.book
   ? showsRating(goodreads.rating(props.book)) || (online && !goodreads.checked(props.book))
   : online && !!(id || props.preview?.series || props.preview?.authors.length || address?.kind === 'isbn')
-// Sheet frame: reservations follow the stores, so room is kept while an answer is still
-// asked for but a settled Book with no series, genres or rating leaves no empty gap.
+// A speculative series row used to collapse under the finger when a lookup
+// returned empty. Only make room for a known series in the sheet.
 const liveSeries = computed(() => (id ? series.ofBook(id) : undefined))
 const liveGenres = computed(() => (id ? genres.lookup(id) : undefined))
-const sheetSeries = computed(() => !!props.preview?.series || (liveSeries.value ? liveSeries.value.series.length > 0 : expectSeries))
+const sheetSeries = computed(() => !!props.preview?.series || !!liveSeries.value?.series.length)
 const sheetGenres = computed(() => !!props.entry || (liveGenres.value ? liveGenres.value.length > 0 : asksCatalogue))
 const sheetRating = computed(() =>
   props.book
@@ -60,13 +60,18 @@ const sheetRating = computed(() =>
     :class="{ 'with-series': reserveSeries, 'sheet-metadata': frame === 'sheet' }"
   >
     <template v-if="frame === 'sheet'">
-      <div :class="{ 'sheet-series-slot': sheetSeries }">
-        <SeriesLine
-          :book-id="catalogueId"
-          :entry="entry"
-          :preview="preview?.series ?? null"
-          :frame="frame"
-        />
+      <div
+        class="sheet-series"
+        :class="{ 'sheet-series-slot': sheetSeries }"
+      >
+        <div>
+          <SeriesLine
+            :book-id="catalogueId"
+            :entry="entry"
+            :preview="preview?.series ?? null"
+            :frame="frame"
+          />
+        </div>
       </div>
       <div :class="{ 'sheet-chips': sheetRating || sheetGenres }">
         <BookGoodreads
@@ -140,15 +145,25 @@ const sheetRating = computed(() =>
 .metadata :deep(.book-detail-leave-to) {
   opacity: 0;
 }
-/* Cover light (sheet frame only): the hero's series line, rating and genres chips.
-   The slot is drawn only while the Book has (or may still be asking for) the answer, so
-   a settled Book with none leaves no blank gap; explicit child styles live with each child. */
 .sheet-metadata {
   margin-top: 0;
 }
+.sheet-series {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.sheet-series > div {
+  min-height: 0;
+  overflow: clip;
+}
 .sheet-series-slot {
-  min-height: calc(var(--spacing-ms) * 2);
+  grid-template-rows: 1fr;
   margin-top: var(--spacing-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-series {
+    transition: grid-template-rows var(--duration-standard) var(--ease-standard), margin-top var(--duration-standard) var(--ease-standard);
+  }
 }
 .sheet-chips {
   display: flex;

@@ -5,6 +5,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { BookDetailHost } from '~/composables/useBookDetailContent'
 import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
+import { useBookStore } from '~/stores/book'
+import { useLibraryStore } from '~/stores/library'
+import { useSearchStore } from '~/stores/search'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
@@ -12,7 +15,9 @@ import { useBookSheetCoverMotion } from '~/composables/useBookSheetCoverMotion'
 import { liveBookPagerKeys } from '~/composables/useBookPagerSource'
 import { useBookSheetPager } from '~/composables/useBookSheetPager'
 import BookSheetPeek from '~/components/book/SheetPeek.vue'
-import { mergePagerKeys, pagerIndex, pagerNeighbour } from '~/utils/bookSheetPager'
+import { mergePagerKeys, pagerIndex, pagerNeighbour, pagerPrefetchKeys } from '~/utils/bookSheetPager'
+import { coverPrefetch } from '~/utils/coverRef'
+import { preloadImage } from '~/utils/preload'
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ, layerSurfaceZ } from '~/utils/readerLayer'
@@ -76,6 +81,8 @@ const body = useTemplateRef<SheetBodyHost>('body')
 const panelEl = ref<HTMLElement | null>(null)
 const prevPeekEl = ref<HTMLElement | null>(null)
 const nextPeekEl = ref<HTMLElement | null>(null)
+const prevBeyondPeekEl = ref<HTMLElement | null>(null)
+const nextBeyondPeekEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
@@ -90,30 +97,18 @@ const pagerKeys = computed(() => {
 const pagerIndexNow = computed(() => pagerIndex(pagerKeys.value, current.value?.key))
 const prevKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'prev'))
 const nextKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'next'))
+const prevBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value - 1, 'prev'))
+const nextBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value + 1, 'next'))
 const hasPager = computed(() => pagerKeys.value.length > 1 && pagerIndexNow.value >= 0)
 const pagerVisible = computed(() => Boolean(prevKey.value || nextKey.value))
-const pagerLeftInset = computed(() => (hasPager.value ? 'var(--spacing-md)' : '0px'))
-const pagerRightInset = computed(() => (hasPager.value ? 'var(--spacing-md)' : '0px'))
 const pagerRootStyle = computed(() => ({
-  '--book-pager-left': pagerLeftInset.value,
-  '--book-pager-right': pagerRightInset.value,
   zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) - 1}`,
 }))
 
-/** Keeps the active panel's rest inset and pager capability on the base panel (no base package change). */
 function applyPanelPager(panel: HTMLElement | null): void {
-  if (!panel) return
-  if (pagerVisible.value || hasPager.value) {
-    panel.setAttribute('data-book-pager', '')
-    panel.style.setProperty('--book-pager-left', pagerLeftInset.value)
-    panel.style.setProperty('--book-pager-right', pagerRightInset.value)
-  } else {
-    panel.removeAttribute('data-book-pager')
-    panel.style.removeProperty('--book-pager-left')
-    panel.style.removeProperty('--book-pager-right')
-  }
+  panel?.toggleAttribute('data-book-pager', hasPager.value)
 }
-watch([panelEl, pagerLeftInset, pagerRightInset, hasPager], ([panel]) => applyPanelPager(panel))
+watch([panelEl, hasPager], ([panel]) => applyPanelPager(panel))
 
 /**
  * The measured shelf flight (M2): conditional enter/leave hooks on the base
@@ -224,16 +219,61 @@ watch(
 )
 const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortCoverFlight)
 
+const bookStore = useBookStore()
+const libraryStore = useLibraryStore()
+const searchStore = useSearchStore()
+const coverHosts = { ...useCoverHosts(), proxy: false }
+
+/** The Book a peek edge will show, from the caches the live sheet and SheetPeek already read. */
+function pagerPeekBook(key: string) {
+  const entry = libraryStore.entryByKey.get(key) ?? bookStore.page(key)?.entry ?? null
+  return entry?.book ?? bookStore.page(key)?.book ?? searchStore.seenBook(key) ?? null
+}
+
+/** Warm both sides ahead (up to two Books each way) when the sheet opens or the active Book changes, so every peek edge is already populated before a swipe. */
+function warmPagerKey(key: string): void {
+  bookStore.prefetch(key)
+  const warmCover = () => {
+    const book = pagerPeekBook(key)
+    if (!book) return
+    const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+    preloadImage(coverPrefetch(book, 'xl', coverHosts, dpr))
+  }
+  if (pagerPeekBook(key)) {
+    warmCover()
+    return
+  }
+  void bookStore.load(key).then(warmCover, () => undefined)
+}
+
+function warmPagerAround(keys: readonly string[], index: number): void {
+  if (index < 0 || index >= keys.length) return
+  const targets = new Set([
+    ...pagerPrefetchKeys(keys, index, 'prev'),
+    ...pagerPrefetchKeys(keys, index, 'next'),
+  ])
+  for (const key of targets) warmPagerKey(key)
+}
+
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
   nextKey: () => nextKey.value,
   prevKey: () => prevKey.value,
-  step: () => panelEl.value?.getBoundingClientRect().width || Math.max(1, window.innerWidth - 32),
+  step: () => {
+    const card = nextPeekEl.value ?? prevPeekEl.value
+    if (!card) return window.innerWidth
+    // Centre-to-centre includes the gap, regardless of the active panel's scroll clip.
+    return Math.abs(card.offsetLeft + card.offsetWidth / 2 - window.innerWidth / 2)
+  },
   panel: () => panelEl.value,
-  cards: () => [prevPeekEl.value, nextPeekEl.value],
+  cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value],
   onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
 })
 const pagerDragging = pager.dragging
+watch([sheetOpen, pagerKeys, pagerIndexNow], ([open, keys, index]) => {
+  if (!open || index < 0) return
+  warmPagerAround(keys, index)
+}, { immediate: true })
 
 /**
  * The compact header observes the sentinel at the end of the hero title against
@@ -331,8 +371,10 @@ function onAfterLeave() {
   settleFlight()
   settleCoverMotion()
   panelEl.value = null
+  prevBeyondPeekEl.value = null
   prevPeekEl.value = null
   nextPeekEl.value = null
+  nextBeyondPeekEl.value = null
   bodyEl.value = null
   headerEl.value = null
   coverLight.value = null
@@ -449,6 +491,21 @@ onBeforeUnmount(() => disposeCoverMotion())
       inert
     >
       <div
+        v-if="prevBeyondKey"
+        ref="prevBeyondPeekEl"
+        class="book-sheet-peek"
+        data-side="prev-beyond"
+        data-testid="book.sheet.pagerPrevBeyond"
+        :data-key="prevBeyondKey"
+      >
+        <BookSheetPeek
+          :key="prevBeyondKey"
+          :book-key="prevBeyondKey"
+          :revealed="false"
+        />
+        <div class="book-sheet-peek-dim" />
+      </div>
+      <div
         v-if="prevKey"
         ref="prevPeekEl"
         class="book-sheet-peek"
@@ -456,7 +513,12 @@ onBeforeUnmount(() => disposeCoverMotion())
         data-testid="book.sheet.peekPrev"
         :data-key="prevKey"
       >
-        <BookSheetPeek :book-key="prevKey" />
+        <BookSheetPeek
+          :key="prevKey"
+          :book-key="prevKey"
+          :revealed="pager.incoming.value === 'prev'"
+        />
+        <div class="book-sheet-peek-dim" />
       </div>
       <div
         v-if="nextKey"
@@ -466,7 +528,27 @@ onBeforeUnmount(() => disposeCoverMotion())
         data-testid="book.sheet.peekNext"
         :data-key="nextKey"
       >
-        <BookSheetPeek :book-key="nextKey" />
+        <BookSheetPeek
+          :key="nextKey"
+          :book-key="nextKey"
+          :revealed="pager.incoming.value === 'next'"
+        />
+        <div class="book-sheet-peek-dim" />
+      </div>
+      <div
+        v-if="nextBeyondKey"
+        ref="nextBeyondPeekEl"
+        class="book-sheet-peek"
+        data-side="next-beyond"
+        data-testid="book.sheet.pagerNextBeyond"
+        :data-key="nextBeyondKey"
+      >
+        <BookSheetPeek
+          :key="nextBeyondKey"
+          :book-key="nextBeyondKey"
+          :revealed="false"
+        />
+        <div class="book-sheet-peek-dim" />
       </div>
     </div>
   </Teleport>
@@ -482,6 +564,16 @@ onBeforeUnmount(() => disposeCoverMotion())
 }
 html[data-glass='off'] [data-testid='book.sheet.scrim'] {
   background: var(--color-surface-stage);
+}
+section.sheet[data-testid='book.sheet'][data-book-pager],
+.book-sheet-pager {
+  --book-pager-inset: max(var(--spacing-md), (100vw - var(--size-max-content)) / 2);
+}
+section.sheet[data-testid='book.sheet'][data-book-pager] {
+  inset-inline: var(--book-pager-inset);
+  width: auto;
+  margin-inline: 0;
+  touch-action: pan-y pinch-zoom;
 }
 section.sheet[data-testid='book.sheet'] {
   --book-controls: calc(var(--spacing-md) + var(--size-touch) + var(--spacing-bar));
@@ -505,6 +597,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 /* Keep the standard fixed controls in their sibling, but float them above
    the scrolling artwork. No new hit plane over the hero. */
+.book-sheet-peek .sheet-header,
 [data-testid='book.sheet.header'] {
   --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
   --book-compact-backing: var(--color-surface-sheet);
@@ -514,6 +607,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   padding: var(--spacing-md) calc(var(--spacing-md) + var(--safe-area-right, 0px)) var(--spacing-bar) calc(var(--spacing-md) + var(--safe-area-left, 0px));
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
+.book-sheet-peek .sheet-header[data-tone='glass'],
 [data-testid='book.sheet.header'][data-tone='glass'] {
   background: transparent;
   -webkit-backdrop-filter: none;
@@ -561,19 +655,27 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 [data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
   transition: none;
 }
-/* Compact keeps the base hairline over the veil so the scrolled header separates from the content, as in the capture. */
+/* The stuck compact header shows only its blurred veil; remove the bottom rule. */
+[data-testid='book.sheet.header'][data-compact] .rule,
+[data-testid='book.sheet.header'][data-compact] .rule.on {
+  opacity: 0;
+}
+.book-sheet-peek .sheet-header > span:first-child,
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
   height: var(--spacing-xs);
 }
+.book-sheet-peek .sheet-header .round,
 [data-testid='book.sheet.header'] .round {
   width: var(--size-touch);
   height: var(--size-touch);
 }
+.book-sheet-peek .sheet-header svg,
 [data-testid='book.sheet.header'] svg {
   width: var(--spacing-lg);
   height: var(--spacing-lg);
 }
+.book-sheet-peek .sheet-header :is([data-testid='book.sheet.peek.close'] .round, .sheet-actions),
 [data-testid='book.sheet.header'] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
   background-color: color-mix(in srgb, var(--book-sheet-active-jacket, var(--book-sheet-jacket, var(--color-surface-sheet))) 72%, color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass)));
   background-color: color-mix(in srgb, var(--color-surface-sheet) 42%, transparent);
@@ -587,6 +689,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 [data-testid='book.sheet.header'][data-compact] :is([data-testid='book.sheet.close'] .round, .sheet-actions) {
   background-color: var(--color-fill);
 }
+.book-sheet-peek .sheet-header .sheet-actions,
 [data-testid='book.sheet.header'] .sheet-actions {
   padding-inline: var(--spacing-xs);
 }
@@ -707,7 +810,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
     section.sheet[data-testid='book.sheet'] {
       --book-sheet-rest-top: calc(var(--bar-top) + var(--spacing-sm));
       --book-sheet-page-top: max(var(--safe-area-top, 0px), var(--spacing-bar-top));
-      --book-sheet-rest-side: max(0px, calc((100vw - var(--size-max-content)) / 2));
+      --book-sheet-rest-side: max(var(--book-pager-inset, 0px), (100vw - var(--size-max-content)) / 2);
       timeline-scope: --book-sheet-scroll;
       top: 0;
       height: 100dvh;
@@ -720,6 +823,22 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       animation: book-sheet-expand linear both;
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
+    }
+    /* Keep the same line breaks throughout expansion. Only the mask and controls travel. */
+    section.sheet[data-testid='book.sheet'][data-book-pager] {
+      inset-inline: 0;
+    }
+    section.sheet[data-testid='book.sheet'][data-book-pager] .book-sheet-measure {
+      width: calc(100% - 2 * var(--book-pager-inset));
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-pager-step {
+      --book-sheet-header-shift: var(--book-sheet-rest-side);
+      animation: book-sheet-header-side linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-pager-step[data-side='next'] {
+      --book-sheet-header-shift: calc(-1 * var(--book-sheet-rest-side));
     }
     section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       scroll-timeline-name: --book-sheet-scroll;
@@ -822,6 +941,9 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   [data-testid='book.sheet.header'] h2,
   [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;
+  }
+  .book-sheet-peek-reveal {
+    animation: none;
   }
 }
 /* Unscoped: the measured flight layer and its clone volume are built by
@@ -995,15 +1117,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   box-sizing: border-box;
   transform-origin: 0 0;
 }
-/* Horizontal pager: the active panel is inset while a neighbour peeks behind it (left/right at the viewer's edges). */
-section.sheet[data-testid='book.sheet'][data-book-pager] {
-  right: var(--book-pager-right, 0px);
-  left: var(--book-pager-left, 0px);
-  width: auto;
-  max-width: none;
-  margin-inline: 0;
-  touch-action: pan-y pinch-zoom;
-}
 /* Neighbour cards grow in with the active sheet, never standing alone beside a collapsed panel. */
 .book-sheet-pager-enter {
   animation: book-sheet-pager-in var(--duration-standard) var(--ease-sheet) both;
@@ -1015,7 +1128,7 @@ section.sheet[data-testid='book.sheet'][data-book-pager] {
   }
 }
 .book-sheet-pager {
-  --book-pager-card-width: calc(100vw - var(--book-pager-left, 0px) - var(--book-pager-right, 0px));
+  --book-pager-card-width: calc(100vw - 2 * var(--book-pager-inset));
   --book-pager-gap: var(--spacing-xs);
   position: fixed;
   inset: 0;
@@ -1026,7 +1139,7 @@ section.sheet[data-testid='book.sheet'][data-book-pager] {
 .book-sheet-peek {
   position: fixed;
   top: calc(var(--bar-top) + var(--spacing-sm) + var(--spacing-md));
-  bottom: 0;
+  bottom: calc(-1 * var(--spacing-md));
   width: var(--book-pager-card-width);
   overflow: hidden;
   border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
@@ -1035,22 +1148,47 @@ section.sheet[data-testid='book.sheet'][data-book-pager] {
     0 var(--spacing-sm) var(--spacing-lg) color-mix(in srgb, var(--color-surface-stage) 45%, transparent),
     inset 0 0 0 var(--stroke-hairline) var(--color-hairline);
 }
-.book-sheet-peek::after {
+.book-sheet-peek-dim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  z-index: 2;
   background: color-mix(in srgb, var(--color-scrim) 38%, transparent);
-  content: '';
-  pointer-events: none;
 }
 .book-sheet-peek[data-side='prev'] {
-  left: calc(var(--book-pager-left, 0px) - var(--book-pager-card-width) - var(--book-pager-gap));
+  left: calc(var(--book-pager-inset) - var(--book-pager-card-width) - var(--book-pager-gap));
 }
 .book-sheet-peek[data-side='next'] {
-  left: calc(var(--book-pager-left, 0px) + var(--book-pager-card-width) + var(--book-pager-gap));
+  left: calc(var(--book-pager-inset) + var(--book-pager-card-width) + var(--book-pager-gap));
+}
+.book-sheet-peek[data-side='prev-beyond'] {
+  left: calc(var(--book-pager-inset) - 2 * var(--book-pager-card-width) - 2 * var(--book-pager-gap));
+}
+.book-sheet-peek[data-side='next-beyond'] {
+  left: calc(var(--book-pager-inset) + 2 * var(--book-pager-card-width) + 2 * var(--book-pager-gap));
 }
 .book-sheet-peek > * {
   pointer-events: none;
+}
+/* The incoming neighbour fades/slides in from its own edge when a drag reveals it. */
+.book-sheet-peek-reveal {
+  animation: book-sheet-peek-reveal var(--duration-sheet) var(--ease-standard) both;
+}
+.book-sheet-peek[data-side='next'] .book-sheet-peek-reveal {
+  --book-sheet-peek-from: var(--spacing-xl) 0;
+}
+.book-sheet-peek[data-side='prev'] .book-sheet-peek-reveal {
+  --book-sheet-peek-from: calc(-1 * var(--spacing-xl)) 0;
+}
+@keyframes book-sheet-peek-reveal {
+  from {
+    opacity: 0;
+    translate: var(--book-sheet-peek-from, 0 0);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 /* Single-tap alternative to the swipe, inside the active panel's edge padding (not inert). */
 .book-sheet-pager-step {
@@ -1063,7 +1201,7 @@ section.sheet[data-testid='book.sheet'][data-book-pager] {
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  transform: translateY(-50%);
+  translate: 0 -50%;
 }
 .book-sheet-pager-step[data-side='prev'] {
   left: 0;

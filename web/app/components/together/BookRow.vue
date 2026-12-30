@@ -33,7 +33,7 @@ function start() {
 }
 
 // Once when the page opens, and again for another Book on the same page; the store reads it only when it is not fresh.
-onMounted(() => void invites.load({ force: true }))
+if (!useBookPeek()) onMounted(() => void invites.load({ force: true }))
 </script>
 
 <template>

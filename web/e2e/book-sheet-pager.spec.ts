@@ -86,10 +86,16 @@ async function untilPagerSettled(page: Page) {
   await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling', '')
 }
 
+// A scroll-timeline panel is full-sized even at rest. Measure the visible, hittable edges.
 async function panelBox(page: Page) {
-  const box = await activePanel(page).boundingBox()
-  if (!box) throw new Error('Book sheet panel has no box')
-  return box
+  return activePanel(page).evaluate((panel) => {
+    const inside = (x: number) => panel.contains(document.elementFromPoint(Math.min(x + 0.5, innerWidth - 1), innerHeight / 2))
+    let x = 0
+    let end = innerWidth
+    while (x < innerWidth && !inside(x)) x++
+    while (end > x && !inside(end - 1)) end--
+    return { x, width: end - x }
+  })
 }
 
 test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boundaries, vertical axis, close reverse', async ({ page }) => {
@@ -140,6 +146,7 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   const sheetBody = activePanel(page).locator('[data-sheet-body]')
   await sheetBody.evaluate((el) => { el.scrollTop = 240 })
   await expect.poll(() => sheetBody.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  await expect.poll(() => panelBox(page)).toEqual({ x: 0, width: 390 })
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
 
   // A vertical drag does not switch Books (axis lock keeps the sheet's vertical gesture).
@@ -172,10 +179,24 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`))
 
   // Swipe right -> back to the middle Book, then to the first (no wrap past it).
-  await dragHorizontal(page, 80, 330)
+  await page.mouse.move(80, 420)
+  await page.mouse.down()
+  await page.mouse.move(330, 420, { steps: 12 })
+  const incoming = page.getByTestId('book.sheet.peekPrev')
+  await expect(incoming.getByTestId('book.readAgain')).toBeVisible()
+  await expect(incoming.getByTestId('book.thisEdition')).toBeVisible()
+  const reveal = await incoming.locator('.book-sheet-peek-reveal').first().evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { name: style.animationName, duration: style.animationDuration }
+  })
+  expect(reveal.name).toContain('book-sheet-peek-reveal')
+  expect(Number.parseFloat(reveal.duration)).toBeGreaterThan(0)
+  await page.mouse.up()
   await expect(page).toHaveURL(new RegExp(`/book/${middle.key}$`))
   await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(middle.title)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', last.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).not.toHaveClass(/book-sheet-peek-enter/)
   await dragHorizontal(page, 80, 330)
   await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
   await untilStill(page)
@@ -188,6 +209,36 @@ test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boun
   await untilPagerSettled(page)
   await untilStill(page)
   await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`))
+  // Two fast swipes overlap the first settle: the second queues and lands on the last Book,
+  // then two fast swipes back queue in the other direction and return to the first.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--duration-standard', '700ms')
+    document.documentElement.style.setProperty('--duration-sheet', '700ms')
+  })
+  const fastSwipe = async (from: number, to: number) => {
+    await page.mouse.move(from, 420)
+    await page.mouse.down()
+    await page.mouse.move(to, 420, { steps: 4 })
+    await page.mouse.up()
+  }
+  await fastSwipe(310, 60)
+  await expect(page.getByTestId('book.sheet')).toHaveAttribute('data-book-pager-settling', '')
+  await fastSwipe(310, 60)
+  await expect(page).toHaveURL(new RegExp(`/book/${last.key}$`), { timeout: 6000 })
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(last.title)
+  await fastSwipe(80, 330)
+  await expect(page.getByTestId('book.sheet')).toHaveAttribute('data-book-pager-settling', '')
+  await fastSwipe(80, 330)
+  await expect(page).toHaveURL(new RegExp(`/book/${first.key}$`), { timeout: 6000 })
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(first.title)
+  await page.evaluate(() => {
+    document.documentElement.style.removeProperty('--duration-standard')
+    document.documentElement.style.removeProperty('--duration-sheet')
+  })
 
   // Back closes the sheet to the origin list at the same segment and returns focus to the active Book's row.
   await page.goBack()
@@ -242,13 +293,68 @@ test('a one-Book list has no pager peeks and opens full width', async ({ page })
   const row = page.getByTestId('library.entry').first()
   const title = (await row.getByTestId('library.entryTitle').textContent()) ?? ''
   await row.click()
-  await untilStill(page)
   await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await untilStill(page)
   await expect(page.getByTestId('book.title')).toHaveText(title)
   await expect(page.getByTestId('book.sheet.pager')).toHaveCount(0)
-  const box = await panelBox(page)
-  expect(Math.round(box.x)).toBe(0)
-  expect(Math.round(box.width)).toBe(390)
+  await expect.poll(() => panelBox(page)).toEqual({ x: 0, width: 390 })
+  await page.getByTestId('book.sheet.close').click()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+})
+
+test('second-next and second-previous peek edges are already in the pager track before commit', async ({ page }) => {
+  test.setTimeout(90_000)
+  await recordedShelf(page)
+  const owner = await isolatedOwner(page)
+  await seedFinished(owner.client, 4)
+  await openLibrary(page)
+  await page.getByTestId('library.segment.finished').click()
+  await expect(page.getByTestId('library.entry')).toHaveCount(4)
+  const rows = await libraryRows(page)
+  expect(rows).toHaveLength(4)
+  const first = need(rows[0])
+  const second = need(rows[1])
+  const third = need(rows[2])
+  const fourth = need(rows[3])
+  await page.getByTestId('library.entry').nth(1).click()
+  await page.waitForSelector('[data-testid="book.sheet.coverFlightLayer"]', { timeout: 3000 })
+  await untilStill(page)
+  await expect(page).toHaveURL(new RegExp(`/book/${second.key}$`))
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', first.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', third.key)
+  const beyond = page.getByTestId('book.sheet.pagerNextBeyond')
+  await expect(beyond).toHaveAttribute('data-key', fourth.key)
+  await expect(page.getByTestId('book.sheet.pagerPrevBeyond')).toHaveCount(0)
+  const before = await beyond.evaluate((el) => el.getBoundingClientRect().left)
+  await page.mouse.move(310, 420)
+  await page.mouse.down()
+  await page.mouse.move(150, 420, { steps: 8 })
+  await expect.poll(() => beyond.evaluate((el) => el.getBoundingClientRect().left)).toBeLessThan(before - 20)
+  await page.mouse.move(60, 420, { steps: 4 })
+  await page.mouse.up()
+  await expect(page).toHaveURL(new RegExp(`/book/${third.key}$`))
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(third.title)
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', second.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', fourth.key)
+  await expect(page.getByTestId('book.sheet.pagerNextBeyond')).toHaveCount(0)
+  await expect(page.getByTestId('book.sheet.pagerPrevBeyond')).toHaveAttribute('data-key', first.key)
+  const prevBeyond = page.getByTestId('book.sheet.pagerPrevBeyond')
+  const beforeRight = await prevBeyond.evaluate((el) => el.getBoundingClientRect().left)
+  await page.mouse.move(80, 420)
+  await page.mouse.down()
+  await page.mouse.move(240, 420, { steps: 8 })
+  await expect.poll(() => prevBeyond.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThan(beforeRight + 20)
+  await page.mouse.move(330, 420, { steps: 4 })
+  await page.mouse.up()
+  await expect(page).toHaveURL(new RegExp(`/book/${second.key}$`))
+  await untilPagerSettled(page)
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(second.title)
+  await expect(page.getByTestId('book.sheet.peekPrev')).toHaveAttribute('data-key', first.key)
+  await expect(page.getByTestId('book.sheet.peekNext')).toHaveAttribute('data-key', third.key)
+  await expect(page.getByTestId('book.sheet.pagerNextBeyond')).toHaveAttribute('data-key', fourth.key)
   await page.getByTestId('book.sheet.close').click()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
 })

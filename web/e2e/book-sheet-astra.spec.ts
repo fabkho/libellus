@@ -8,7 +8,7 @@ import { expectNoSideScroll, goto, recordedApple, settledBox, signedInAsOwner, u
 /**
  * Astra 6.3 review regressions on the Book sheet:
  * - the sheet Goodreads chip's 44 px touch target is positioned relative to its pill and never covers the hero/cover;
- * - the compact header shows its hairline over the veil, and the expanded header keeps it hidden;
+ * - the compact header shows only its blurred veil (no bottom hairline), and the expanded header keeps it hidden;
  * - the About facts and reading-log figures share the capture's `1fr 1.18fr` second-wider grid at 390 and German 360 px.
  */
 test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
@@ -46,7 +46,7 @@ async function openSeededSheet(page: import('@playwright/test').Page, owner: Awa
 }
 
 
-test('the Goodreads pill keeps its 44 px target off the cover and the compact header shows its hairline', async ({ page }) => {
+test('the Goodreads pill keeps its 44 px target off the cover and the compact header keeps only its blurred veil', async ({ page }) => {
   test.setTimeout(90_000)
   const owner = await signedInAsOwner(page)
   const { library, entry } = await openSeededSheet(page, owner, 'Astra Sheet')
@@ -93,7 +93,7 @@ test('the Goodreads pill keeps its 44 px target off the cover and the compact he
       expect(check.goodreads, `${check.name}: hit ${String(check.testid)}`).toBe(check.expected)
     }
 
-    // The expanded header has no hairline; the compact header shows the base hairline over its veil.
+    // The expanded header has no hairline; the compact header keeps only its blurred veil, no bottom rule.
     const header = page.getByTestId('book.sheet.header')
     const rule = header.locator('.rule')
     await expect(rule).toHaveCount(1)
@@ -104,28 +104,16 @@ test('the Goodreads pill keeps its 44 px target off the cover and the compact he
     const body = page.getByTestId('book.sheet').locator('[data-sheet-body]')
     await body.evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(() => header.evaluate((el) => el.hasAttribute('data-compact'))).toBe(true)
-    await expect.poll(() => rule.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
-    const hairlines = await rule.evaluate((el) => {
-      const style = getComputedStyle(el)
-      const box = el.getBoundingClientRect()
-      const headerBox = el.closest('[data-testid="book.sheet.header"]')?.getBoundingClientRect()
+    await expect.poll(() => rule.evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
+    const veil = await header.evaluate((el) => {
+      const style = getComputedStyle(el, '::before') as CSSStyleDeclaration & { webkitBackdropFilter?: string }
       return {
-        display: style.display,
         opacity: style.opacity,
-        background: style.backgroundColor,
-        width: box.width,
-        height: box.height,
-        headerWidth: headerBox?.width ?? 0,
-        bottom: box.bottom,
-        headerBottom: headerBox?.bottom ?? 0,
+        backdrop: style.backdropFilter || style.webkitBackdropFilter || '',
       }
     })
-    expect(hairlines.display).toBe('block')
-    expect(hairlines.opacity).toBe('1')
-    expect(hairlines.background).not.toBe('rgba(0, 0, 0, 0)')
-    expect(hairlines.width).toBeCloseTo(hairlines.headerWidth, 0)
-    expect(hairlines.height).toBeGreaterThan(0)
-    expect(hairlines.bottom).toBeCloseTo(hairlines.headerBottom, 0)
+    expect(veil.opacity).toBe('1')
+    expect(veil.backdrop).toContain('blur')
 
     // The About facts and reading-log figures both use the capture's wider second column.
     const columns = await page.evaluate(() => {
@@ -151,7 +139,7 @@ test('the Goodreads pill keeps its 44 px target off the cover and the compact he
     expect(columns.meta.x[1]).toBeCloseTo(columns.figures.x[1], 0)
     expect(columns.meta.widths[1]).toBeCloseTo(columns.figures.widths[1], 0)
 
-    // Scrolling back drops the compact header and its hairline again.
+    // Scrolling back drops the compact header (and keeps the rule hidden).
     await body.evaluate((el) => { el.scrollTop = 0 })
     await expect(header).not.toHaveAttribute('data-compact', '')
     await expect.poll(() => rule.evaluate((el) => getComputedStyle(el).opacity)).toBe('0')

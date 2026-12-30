@@ -112,7 +112,7 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(sheet).toContain('animation: book-sheet-expand linear both;')
     expect(sheet).toContain('animation: book-sheet-grabber linear both;')
     expect(sheet).toContain('@keyframes book-sheet-grabber')
-    expect(sheet).toContain('--book-sheet-rest-side: max(0px, calc((100vw - var(--size-max-content)) / 2));')
+    expect(sheet).toContain('--book-sheet-rest-side: max(var(--book-pager-inset, 0px), (100vw - var(--size-max-content)) / 2);')
     expect(sheet).toContain('top: 0;')
     expect(sheet).toContain('height: 100dvh;')
     expect(sheet).toContain('max-width: none;')

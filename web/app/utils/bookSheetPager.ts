@@ -71,6 +71,21 @@ export function pagerNeighbour(keys: readonly string[], index: number, direction
   return keys[at] ?? null
 }
 
+/**
+ * Keys to warm when a swipe commits toward `direction`: the target Book itself and
+ * the neighbour that will peek behind it once the target becomes active.
+ */
+export function pagerPrefetchKeys(keys: readonly string[], index: number, direction: PagerDirection): string[] {
+  if (index < 0 || index >= keys.length) return []
+  const delta = direction === 'next' ? 1 : -1
+  const found: string[] = []
+  for (const at of [index + delta, index + 2 * delta]) {
+    const key = keys[at]
+    if (key && !found.includes(key)) found.push(key)
+  }
+  return found
+}
+
 /** Which axis a movement belongs to once it passes the slop; horizontal needs a clear dominance. */
 export function pagerAxis(dx: number, dy: number, slop = PAGER_SLOP, dominance = PAGER_DOMINANCE): PagerAxis {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < slop) return null

@@ -20,9 +20,11 @@ const authors = useAuthorsStore()
 
 const credits = computed(() => creditsAsk(props.names, props.workKey, props.authorKeys))
 // The Catalogue's own links, then (when it has none) the credits asked for by what the page knows.
+const peeking = useBookPeek()
 watch(
   () => [props.bookId, JSON.stringify(credits.value)],
   async () => {
+    if (peeking) return
     const { bookId } = props
     if (bookId) await authors.loadForBook(bookId)
     if (bookId !== props.bookId) return

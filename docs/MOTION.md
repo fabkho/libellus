@@ -296,25 +296,37 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the scroller geometry fixed so content scrolls 1:1. Scrolling back reverses it; no JS scroll listener.
   Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's translucent wash and
   `--blur-chrome` backdrop blur are static (no blur radius recomputation while dragging); reduced
-  transparency and glass-off keep the opaque wash. The compact header veil and title fade out together over
-  the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
+  transparency and glass-off keep the opaque wash. The compact header's blurred veil and title (no bottom border) fade out together over the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
   its remembered scroll (expanded when scrolled past the range) with no rise or flight.
 - **Book sheet pager and cover origin.** From an ordered list (Library's active
   segment with filters/sort, Search results, Collections, Home's Up next, profile/member lists) the Book
   sheet carries the list's ordered keys (a tap-time snapshot extended by keys the still-mounted list loads
-  since). At rest the active sheet is inset `--spacing-md` on each side with a neighbour, and the previous
-  and next Books peek 12 px at the viewport edges behind it (`--spacing-xs` gap, same rounded top and
-  cover-light surface, 16 px lower top, dimmed above the scrim, `aria-hidden`/`inert`; none at an end or
-  with no list). A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
+  since). At rest the active sheet is capped at `--size-max-content` (480 px) and inset by
+  `max(--spacing-md, (100vw - 480px) / 2)` on both sides (16 px on a 390 px phone; on 513–767 px it is
+  centred in the viewport). Neighbours sit `--spacing-xs` (4 px) behind it with the same width, rounded
+  top and cover-light surface, 16 px lower, dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond
+  an end. A 390 px phone shows 12 px of each neighbour at the viewport edge; on 513–767 px the visible side
+  margin grows with the centred sheet inset (about 106 px at 700 px, up to ~140 px at 767 px) while the
+  cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The scroll clip opens the sides
+  in step with the top, covering both peeks at 64 px without reflow. On horizontal intent the incoming
+  card draws its header, metadata, reading actions, About and Notes pair from the same components and
+  caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. Both
+  sides ahead (up to two Books each way) are warmed (page, description and cover) when the sheet opens or
+  the active Book changes, and the second-next/second-previous peek cards are mounted offscreen in the
+  same pager track (`next-beyond`/`prev-beyond`) and translate with the drag/settle, so every peek edge
+  is already populated and already in the track as it arrives (no entrance animation or pop at commit).
+  It lifts and undims over the centre-to-centre distance, including the gap.
+  A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
   against the sheet's vertical scroll/dismiss and ignored on controls, horizontal scrollers and child
-  layers; release settles on distance or a directional flick (`standard`) and replaces the layer address
+  layers; release settles on distance or a directional flick (`standard`) and replaces the layer address; a swipe begun while a settle is still running queues behind it (bounded, newest dropped past four) and runs after the commit's DOM update, so fast successive swipes all land.
   `/book/<key>` (with `?with=` when present) as an edition replace, with a fresh body/hero and scroll
   reset; no wrap. Back closes to the origin list and focus returns to the active Book's visible row
   (original trigger/heading fallback); a swipe clears a stale Notes return and Notes Back restores the
   active Book at its remembered scroll. Ordinary 2D list taps grow the sheet out of the tapped cover
-  instead of rising from the bottom: the panel clips from the cover rect to its rest shape over
-  `standard`, a dead cover copy flies from the list rect to the hero (leading the panel) while the
-  content and glass chrome fade in after the geometry; closing reverses to the active Book's visible
+  instead of rising from the bottom: the panel clips from the cover rect to the scroll mask's rounded
+  rest shape over 315 ms (midway between `standard` and `sheet`). The cover and content grow together
+  around the jacket, blending from the list copy to the live hero before the glass chrome fades in.
+  Scrolling or swiping can take over immediately. Closing reverses to the active Book's visible
   origin cover or falls back to the base sheet leave. Reduce Motion and restored sheets skip the growth;
   Regal's measured 3D shelf flight and the standalone Book page's `BookFlight` are unchanged; cold bodies
   keep the tap cover copy until the hero is measurable.
