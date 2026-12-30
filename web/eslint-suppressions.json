@@ -5,18 +5,12 @@
     }
   },
   "app/components/auth/Frame.vue": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/components/auth/Mark.vue": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -76,9 +70,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "app/components/book/DetailAbout.vue": {
@@ -94,9 +85,6 @@
   "app/components/book/DetailBody.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "vue/no-dupe-keys": {
-      "count": 1
     }
   },
   "app/components/book/DetailReader.vue": {
@@ -105,9 +93,6 @@
     }
   },
   "app/components/book/DetailSheet.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -304,23 +289,11 @@
     }
   },
   "app/components/comics/ComicReader.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/no-dupe-keys": {
-      "count": 3
     }
   },
   "app/components/comics/ComicSearch.vue": {
@@ -328,44 +301,19 @@
       "count": 1
     }
   },
-  "app/components/comics/reader.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 8
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
   "app/components/comics/render.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 8
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "app/components/comics/search.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/components/comics/surface.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 23
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    }
-  },
-  "app/components/comics/words.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
     }
   },
   "app/components/ebooks/CandidateSheet.vue": {
@@ -374,9 +322,6 @@
     }
   },
   "app/components/ebooks/CopySheet.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -899,9 +844,6 @@
     }
   },
   "app/components/reader/ChromePrinted.vue": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 3
     }
@@ -927,9 +869,6 @@
     }
   },
   "app/components/reader/Reader.vue": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     },
@@ -951,9 +890,6 @@
     }
   },
   "app/components/reader/SelectionMenu.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -966,9 +902,6 @@
   "app/components/reader/TypeSheet.vue": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "vue/no-mutating-props": {
-      "count": 9
     }
   },
   "app/components/reading/Card.vue": {
@@ -1018,9 +951,6 @@
   },
   "app/components/search/Results.vue": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "no-comment-slop/max-comment-lines": {
@@ -1246,9 +1176,6 @@
     }
   },
   "app/components/ui/SparkBurst.vue": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -1264,31 +1191,16 @@
     }
   },
   "app/composables/useBookDetail.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
     }
   },
   "app/composables/useBookDetailContent.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 4
     }
   },
   "app/composables/useBookFlight.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
@@ -1296,26 +1208,12 @@
       "count": 7
     }
   },
-  "app/composables/useBookSheetCompact.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "app/composables/useComicSession.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 6
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/composables/useEditionChange.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
     }
@@ -1331,33 +1229,18 @@
     }
   },
   "app/composables/useReaderSession.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/composables/useReadingGallery.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "app/composables/useShelfBookFlight.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 4
     }
   },
   "app/composables/useVoicePress.ts": {
@@ -1376,9 +1259,6 @@
   "app/data/auth.ts": {
     "no-comment-slop/max-comment-lines": {
       "count": 4
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "app/data/avatar.ts": {
@@ -1392,9 +1272,6 @@
     }
   },
   "app/data/bookImport.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
     },
@@ -1408,9 +1285,6 @@
     }
   },
   "app/data/bothReadDevice.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -1421,9 +1295,6 @@
     }
   },
   "app/data/buddyLive.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -1460,9 +1331,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "app/data/covers.ts": {
@@ -1478,11 +1346,6 @@
       "count": 2
     }
   },
-  "app/data/dnb.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
   "app/data/dnbRecord.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 10
@@ -1496,11 +1359,6 @@
       "count": 5
     }
   },
-  "app/data/ebooks/comicDb.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "app/data/ebooks/comicOpfs.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -1510,12 +1368,6 @@
     }
   },
   "app/data/ebooks/comicStage.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -1524,14 +1376,8 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 10
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 2
     }
   },
   "app/data/ebooks/ebooks.ts": {
@@ -1558,9 +1404,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "no-useless-escape": {
-      "count": 1
     }
   },
   "app/data/ebooks/shared.ts": {
@@ -1582,11 +1425,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    }
-  },
-  "app/data/enrich/device.ts": {
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "app/data/enrich/genres.ts": {
@@ -1634,9 +1472,6 @@
     }
   },
   "app/data/feed.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -1656,18 +1491,8 @@
       "count": 1
     }
   },
-  "app/data/googleBooks.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
   "app/data/hardcoverCover.ts": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    }
-  },
-  "app/data/import/csv.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
       "count": 1
     }
   },
@@ -1693,9 +1518,6 @@
     }
   },
   "app/data/import/fable.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
@@ -1725,9 +1547,6 @@
     }
   },
   "app/data/import/readingTracker.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
     },
@@ -1736,37 +1555,16 @@
     }
   },
   "app/data/import/reado.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 16
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "app/data/import/rows.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    }
-  },
-  "app/data/importJobFeed.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    }
-  },
-  "app/data/importJobWatch.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
-  "app/data/klipy.ts": {
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "app/data/library.ts": {
@@ -1793,9 +1591,6 @@
     }
   },
   "app/data/memberShelf.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -1808,9 +1603,6 @@
       "count": 2
     },
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    },
-    "no-useless-escape": {
       "count": 1
     }
   },
@@ -1860,11 +1652,6 @@
       "count": 1
     }
   },
-  "app/data/photo.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "app/data/profileLinks.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -1879,16 +1666,8 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    }
-  },
-  "app/data/pushSubscription.ts": {
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "app/data/queuedWrites.ts": {
@@ -1904,15 +1683,7 @@
       "count": 1
     }
   },
-  "app/data/reader/comicPlace.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    }
-  },
   "app/data/reader/device.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -1922,15 +1693,7 @@
       "count": 1
     }
   },
-  "app/data/reader/geometry.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "app/data/reader/lookup.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     }
@@ -1941,46 +1704,19 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    },
-    "no-control-regex": {
-      "count": 1
-    }
-  },
-  "app/data/reader/pageCss.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
     }
   },
   "app/data/reader/progress.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/data/reader/relocation.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
-  "app/data/reader/session.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
-  "app/data/reader/settings.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
   "app/data/reader/toc.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
@@ -1995,14 +1731,6 @@
   },
   "app/data/readingPage.ts": {
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    }
-  },
-  "app/data/realtimeStub.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-useless-constructor": {
       "count": 1
     }
   },
@@ -2027,14 +1755,6 @@
   "app/data/shelf.ts": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    }
-  },
-  "app/data/social.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
     }
   },
   "app/data/stats.ts": {
@@ -2089,11 +1809,6 @@
   "app/legal/index.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "app/legal/types.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
     }
   },
   "app/pages/author/[key].vue": {
@@ -2176,17 +1891,11 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
     }
   },
   "app/pages/notes/[book]/index.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -2247,9 +1956,6 @@
     }
   },
   "app/pages/share.vue": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -2266,9 +1972,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -2279,9 +1982,6 @@
     }
   },
   "app/plugins/author-transition.client.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 3
     }
@@ -2292,14 +1992,8 @@
     }
   },
   "app/plugins/profile-transition.client.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 4
-    },
-    "prefer-const": {
-      "count": 1
     }
   },
   "app/plugins/session.client.ts": {
@@ -2312,53 +2006,18 @@
       "count": 1
     }
   },
-  "app/plugins/vitals.client.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
   "app/reader/engine.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 5
-    },
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "app/regal/preload.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
-  "app/regal/reelPreload.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
     }
   },
   "app/router.options.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 4
     }
   },
-  "app/stores/appUpdate.ts": {
-    "prefer-const": {
-      "count": 1
-    }
-  },
   "app/stores/avatar.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -2373,12 +2032,6 @@
     }
   },
   "app/stores/buddyRead.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 6
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     },
@@ -2392,14 +2045,8 @@
     }
   },
   "app/stores/ebooks.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "app/stores/history.ts": {
@@ -2416,20 +2063,7 @@
     }
   },
   "app/stores/likes.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 6
-    },
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    }
-  },
-  "app/stores/manual.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    }
-  },
-  "app/stores/memberPhotos.ts": {
-    "@typescript-eslint/no-empty-function": {
       "count": 1
     }
   },
@@ -2439,9 +2073,6 @@
     }
   },
   "app/stores/notes.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 15
     },
@@ -2449,15 +2080,7 @@
       "count": 1
     }
   },
-  "app/stores/ownEdition.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    }
-  },
   "app/stores/progressDays.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
@@ -2503,13 +2126,7 @@
     }
   },
   "app/utils/appUpdate.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 11
-    },
     "no-comment-slop/max-comment-lines": {
-      "count": 2
-    },
-    "no-useless-assignment": {
       "count": 2
     }
   },
@@ -2547,22 +2164,11 @@
     }
   },
   "app/utils/bookPreview.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
-  "app/utils/bookReader.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "app/utils/bookSheet.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -2571,20 +2177,12 @@
     }
   },
   "app/utils/bookSheetCompact.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/utils/buddyEntry.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "app/utils/buddyRead.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -2603,15 +2201,7 @@
       "count": 1
     }
   },
-  "app/utils/buddyThreadAdapter.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
   "app/utils/changelog.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     },
@@ -2625,12 +2215,6 @@
     }
   },
   "app/utils/comicChunks.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -2654,9 +2238,6 @@
     }
   },
   "app/utils/coverUpgradeList.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     }
@@ -2672,16 +2253,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    }
-  },
-  "app/utils/featureIntroSheet.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
-  "app/utils/flight.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
     }
   },
   "app/utils/friendWarm.ts": {
@@ -2724,11 +2295,6 @@
       "count": 2
     }
   },
-  "app/utils/librarySwipe.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "app/utils/manifestText.ts": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
@@ -2736,14 +2302,6 @@
   },
   "app/utils/notes.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "app/utils/notesThreadAdapter.ts": {
-    "@typescript-eslint/no-empty-function": {
       "count": 1
     }
   },
@@ -2789,15 +2347,7 @@
     }
   },
   "app/utils/readerAnchor.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    }
-  },
-  "app/utils/readerChrome.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     }
   },
@@ -2807,9 +2357,6 @@
     }
   },
   "app/utils/readerPrefetchWarmup.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -2820,20 +2367,11 @@
     }
   },
   "app/utils/sentryInit.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/utils/sentryScrub.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -2852,9 +2390,6 @@
     }
   },
   "app/utils/shelfBookFlight.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 11
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 40
     },
@@ -2863,16 +2398,8 @@
     }
   },
   "app/utils/shelfRowBridge.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 9
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    }
-  },
-  "app/utils/snapshot.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
     }
   },
   "app/utils/socialLinks.ts": {
@@ -2883,38 +2410,16 @@
       "count": 1
     }
   },
-  "app/utils/sparkBurst.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
   "app/utils/statusBarDim.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 1
+      "count": 4
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "app/utils/tabPlaces.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
-      "count": 1
-    }
-  },
-  "app/utils/theme.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-for-of": {
       "count": 1
     }
   },
@@ -2924,16 +2429,8 @@
     }
   },
   "app/utils/threeTimer.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    }
-  },
-  "app/utils/uiFrozen.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
     }
   },
   "app/utils/uiText.ts": {
@@ -2942,9 +2439,6 @@
     }
   },
   "app/utils/viewTransition.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -2958,21 +2452,12 @@
     }
   },
   "comic.assets.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     }
   },
   "comic.build.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 2
     }
   },
@@ -2985,25 +2470,16 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "e2e-update/two-tab.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
     }
   },
   "e2e/a11y.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 13
     },
@@ -3012,9 +2488,6 @@
     }
   },
   "e2e/android/back.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
     },
@@ -3026,17 +2499,11 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 3
     }
   },
   "e2e/android/flight-return.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
     },
@@ -3045,9 +2512,6 @@
     }
   },
   "e2e/android/flight.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 15
     },
@@ -3056,9 +2520,6 @@
     }
   },
   "e2e/android/scan.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     },
@@ -3067,9 +2528,6 @@
     }
   },
   "e2e/android/scroll-x.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 15
     },
@@ -3078,14 +2536,8 @@
     }
   },
   "e2e/android/shelf.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
@@ -3095,16 +2547,8 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 14
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    }
-  },
-  "e2e/auth.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
     }
   },
   "e2e/book-notes.spec.ts": {
@@ -3118,9 +2562,6 @@
     }
   },
   "e2e/book-sheet.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -3129,9 +2570,6 @@
     }
   },
   "e2e/bookOpenFlows.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     }
@@ -3162,9 +2600,6 @@
   "e2e/buddy-gestures.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
@@ -3199,9 +2634,6 @@
   "e2e/buddy-voice-hold.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "e2e/buddy-voice.spec.ts": {
@@ -3242,9 +2674,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3270,9 +2699,6 @@
   "e2e/contact.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "e2e/core-loop.spec.ts": {
@@ -3322,9 +2748,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3340,9 +2763,6 @@
     }
   },
   "e2e/fixtures.ts": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -3364,9 +2784,6 @@
     }
   },
   "e2e/global-setup.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
@@ -3384,15 +2801,9 @@
   "e2e/home-friends-polish.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "e2e/home-reading-stats.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
     }
@@ -3403,9 +2814,6 @@
     }
   },
   "e2e/import-job.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
     },
@@ -3414,9 +2822,6 @@
     }
   },
   "e2e/import-push.spec.ts": {
-    "@typescript-eslint/no-extraneous-class": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -3467,9 +2872,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3485,9 +2887,6 @@
     }
   },
   "e2e/page-reveal.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 14
     },
@@ -3496,9 +2895,6 @@
     }
   },
   "e2e/perf/flight-soak.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
     },
@@ -3551,9 +2947,6 @@
     }
   },
   "e2e/reader.spec.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
     },
@@ -3573,9 +2966,6 @@
   },
   "e2e/reading-gallery.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -3617,9 +3007,6 @@
     }
   },
   "e2e/serve.mjs": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3667,9 +3054,6 @@
     }
   },
   "e2e/support.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     },
@@ -3678,9 +3062,6 @@
     }
   },
   "e2e/support/feature-intro.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3691,25 +3072,16 @@
     }
   },
   "functions/c/[[path]].js": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "functions/cover.js": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "functions/csp-report.js": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -3720,14 +3092,8 @@
     }
   },
   "functions/r/[[path]].js": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 3
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "functions/share.js": {
@@ -3749,127 +3115,44 @@
     }
   },
   "packages/reader-engine/src/formats/cbz/adapter.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "packages/reader-engine/src/formats/cbz/comicinfo.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 19
-    },
-    "no-control-regex": {
-      "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/cbz/limits.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
-  "packages/reader-engine/src/formats/cbz/paths.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/cbz/runtime.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
     }
   },
   "packages/reader-engine/src/formats/images/adapter.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/images/limits.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
     }
   },
   "packages/reader-engine/src/formats/images/order.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "packages/reader-engine/src/formats/pdf/adapter.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 12
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 26
-    },
-    "no-control-regex": {
-      "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 4
     }
   },
   "packages/reader-engine/src/formats/pdf/range.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/pdf/runtime.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 11
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
-  "packages/reader-engine/src/formats/raster/cover.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 4
     }
   },
   "packages/reader-engine/src/formats/raster/decode.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 7
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
-  "packages/reader-engine/src/formats/raster/limits.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
   "packages/reader-engine/src/formats/raster/probe.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 27
     }
@@ -3877,164 +3160,61 @@
   "packages/reader-engine/src/formats/raster/sort.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
     }
   },
   "packages/reader-engine/src/formats/zip/archive.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
-  "packages/reader-engine/src/formats/zip/classify.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "packages/reader-engine/src/formats/zip/crc.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/zip/limits.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
       "count": 1
     }
   },
   "packages/reader-engine/src/formats/zip/paths.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/prefer-for-of": {
-      "count": 1
-    }
-  },
-  "packages/reader-engine/src/formats/zip/resource.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
-    "@typescript-eslint/no-empty-function": {
       "count": 2
     }
   },
   "packages/reader-engine/src/geometry.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 7
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    }
-  },
-  "packages/reader-engine/src/limits.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    }
-  },
-  "packages/reader-engine/src/types.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 28
     }
   },
   "packages/reader-engine/tests/comic-cbz.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 7
-    },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    },
-    "no-control-regex": {
-      "count": 1
+      "count": 17
     }
   },
   "packages/reader-engine/tests/comic-image-set.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
     }
   },
   "packages/reader-engine/tests/comic-zip.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 19
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
     }
   },
   "packages/reader-engine/tests/contract.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 19
     }
   },
   "packages/reader-engine/tests/pdf.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 32
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 54
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "packages/reader-engine/tests/raster.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "perf/browser.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "perf/bundle.ts": {
@@ -4051,34 +3231,19 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "perf/flows.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "perf/images.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     },
@@ -4087,17 +3252,11 @@
     }
   },
   "perf/layers.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 4
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
   "perf/list.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
     }
@@ -4118,14 +3277,8 @@
     }
   },
   "perf/reader.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "perf/report.ts": {
@@ -4134,9 +3287,6 @@
     }
   },
   "perf/run.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 7
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
     }
@@ -4147,9 +3297,6 @@
     }
   },
   "perf/serve.mjs": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 2
     }
@@ -4224,9 +3371,6 @@
     }
   },
   "scripts/carry-assets.mjs": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
@@ -4261,25 +3405,11 @@
     }
   },
   "scripts/fable/covers.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     }
   },
-  "scripts/fable/node.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
   "scripts/fable/write.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     },
@@ -4288,9 +3418,6 @@
     }
   },
   "scripts/hero-shots.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -4300,20 +3427,12 @@
       "count": 1
     }
   },
-  "scripts/i18n/verify.d.mts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 2
-    }
-  },
   "scripts/i18n/verify.mjs": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "scripts/import-battle.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
     },
@@ -4322,26 +3441,14 @@
     }
   },
   "scripts/import-cover-audit.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 18
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
     }
   },
   "scripts/import-covers.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     },
@@ -4387,9 +3494,6 @@
     }
   },
   "scripts/readme-shots.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
@@ -4397,23 +3501,7 @@
       "count": 1
     }
   },
-  "scripts/reado/collections.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    }
-  },
-  "scripts/reado/editions.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    }
-  },
   "scripts/reado/lookups.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -4449,19 +3537,11 @@
     }
   },
   "tests/app-update.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
     "no-comment-slop/max-comment-lines": {
       "count": 2
-    }
-  },
-  "tests/avatar-store.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
     }
   },
   "tests/avatar.test.ts": {
@@ -4478,9 +3558,6 @@
     }
   },
   "tests/barcode-reader.test.ts": {
-    "@typescript-eslint/no-extraneous-class": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
@@ -4499,9 +3576,6 @@
     }
   },
   "tests/book-covers.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -4545,9 +3619,6 @@
     }
   },
   "tests/book-sheet-cover-light.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
     }
@@ -4558,9 +3629,6 @@
     }
   },
   "tests/book-sheet-flight.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 31
     },
@@ -4576,9 +3644,6 @@
   "tests/book-sheet-volume-tree.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "vue/one-component-per-file": {
-      "count": 2
     }
   },
   "tests/both-read-device.test.ts": {
@@ -4597,9 +3662,6 @@
     }
   },
   "tests/buddy-live.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
     }
@@ -4610,12 +3672,6 @@
     }
   },
   "tests/buddy-read-store.test.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 26
     }
@@ -4694,28 +3750,16 @@
     }
   },
   "tests/comic-assets.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
     }
   },
   "tests/comic-files.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 17
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "tests/comic-reader-surface.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 32
     }
@@ -4726,19 +3770,8 @@
     }
   },
   "tests/comic-search.test.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    }
-  },
-  "tests/comic-session.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
     }
   },
   "tests/cover-and-rating.test.ts": {
@@ -4747,9 +3780,6 @@
     }
   },
   "tests/cover-fill.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 6
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 15
     }
@@ -4757,9 +3787,6 @@
   "tests/cover-function.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/cover-ref.test.ts": {
@@ -4778,9 +3805,6 @@
     }
   },
   "tests/cover-upgrade-db.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 7
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 16
     }
@@ -4791,17 +3815,11 @@
     }
   },
   "tests/covers.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
   },
   "tests/csp-headers.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
@@ -4845,11 +3863,6 @@
   "tests/ebooks.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
-    }
-  },
-  "tests/edit-session-total.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 4
     }
   },
   "tests/edition-browse.test.ts": {
@@ -4927,9 +3940,6 @@
     }
   },
   "tests/fixtures/hardcover-zip/make.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 14
     }
@@ -4968,9 +3978,6 @@
     }
   },
   "tests/goodreads-import.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 22
     },
@@ -5005,9 +4012,6 @@
     }
   },
   "tests/hardcover-import.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
     },
@@ -5044,9 +4048,6 @@
     }
   },
   "tests/import-catalogue-first.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
@@ -5070,9 +4071,6 @@
     }
   },
   "tests/import-edition-choice.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     }
@@ -5083,9 +4081,6 @@
     }
   },
   "tests/import-hardcover-zip.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 64
     }
@@ -5096,9 +4091,6 @@
     }
   },
   "tests/import-job-watch.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     }
@@ -5129,9 +4121,6 @@
     }
   },
   "tests/import-write-covers.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 12
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
     }
@@ -5160,9 +4149,6 @@
     }
   },
   "tests/library-fresh.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
@@ -5170,11 +4156,6 @@
   "tests/library-load.test.ts": {
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    }
-  },
-  "tests/library-paging-store.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 5
     }
   },
   "tests/library-swipe.test.ts": {
@@ -5234,9 +4215,6 @@
     }
   },
   "tests/member-profile-store.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -5385,12 +4363,6 @@
   "tests/progress-day-edit.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 17
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "tests/progress-day-outbox.test.ts": {
@@ -5482,9 +4454,6 @@
   "tests/reader-markup.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "no-control-regex": {
-      "count": 1
     }
   },
   "tests/reader-places.test.ts": {
@@ -5500,11 +4469,6 @@
       "count": 1
     }
   },
-  "tests/reader-prefetch.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
   "tests/reader-relocation.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
@@ -5515,11 +4479,6 @@
   },
   "tests/reader-session.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "tests/reading-goal-surfaces.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -5555,9 +4514,6 @@
     }
   },
   "tests/refetch-gating.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     },
@@ -5578,11 +4534,6 @@
       "count": 1
     }
   },
-  "tests/regal-timer-guard.test.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    }
-  },
   "tests/room-thread.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -5597,9 +4548,6 @@
     }
   },
   "tests/search-store.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -5610,14 +4558,6 @@
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
-    }
-  },
-  "tests/sentry.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 9
-    },
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
     }
   },
   "tests/series-layer.test.ts": {
@@ -5638,15 +4578,9 @@
   "tests/share-target.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
     }
   },
   "tests/sheet-spoilers.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -5661,17 +4595,6 @@
       "count": 11
     }
   },
-  "tests/shelf-store.test.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "@typescript-eslint/no-empty-function": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/shelf.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 13
@@ -5680,11 +4603,6 @@
   "tests/sign-in.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    }
-  },
-  "tests/signed-out-route.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "tests/social-links.test.ts": {
@@ -5710,11 +4628,6 @@
   "tests/spark-burst.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    }
-  },
-  "tests/stack-endpoints.test.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
     }
   },
   "tests/start-job.test.ts": {
@@ -5743,16 +4656,6 @@
   "tests/status-bar-dim.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    }
-  },
-  "tests/stop-reading.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    }
-  },
-  "tests/support/comicSource.ts": {
-    "@typescript-eslint/consistent-type-definitions": {
-      "count": 5
     }
   },
   "tests/support/epub.ts": {
@@ -5797,9 +4700,6 @@
     }
   },
   "tests/thread-screen-adapters.test.ts": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 6
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
@@ -5810,17 +4710,8 @@
     }
   },
   "tests/thread-screen.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 3
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 25
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     },
     "no-comment-slop/max-comment-lines": {
       "count": 1
@@ -5844,15 +4735,7 @@
       "count": 1
     }
   },
-  "tests/use-voice-press.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 2
-    }
-  },
   "tests/view-transition.test.ts": {
-    "@typescript-eslint/no-empty-function": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
     }
