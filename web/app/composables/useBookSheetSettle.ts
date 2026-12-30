@@ -62,7 +62,7 @@ export interface BookSheetSettleOptions {
  * Marks the panel when its body scrolls up from the expanded page into the
  * sheet: `data-book-sheet-settle="<mode>"` lets a short, paint-only transform
  * animation drop the sheet past its rest top and settle back, while the
- * scroll timeline keeps owning `clip-path` (and the squircle corners).
+ * scroll timeline keeps owning `clip-path` and the rounded corners).
  *
  * It only fires after the body had reached the expanded range (the same 64 px
  * as the scroll timeline), at the top, once per return. A new scroll away, a

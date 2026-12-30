@@ -6,15 +6,15 @@ const dev = import.meta.dev
 const { mode, options, setMode } = useBookSettle()
 
 const LABELS: Record<BookSettleMode, string> = {
-  calm: 'Calm',
-  soft: 'Soft bounce',
-  spring: 'Springy',
+  slam: 'Slam',
+  double: 'Double',
+  whip: 'Whip',
 }
 
 const HINTS: Record<BookSettleMode, string> = {
-  calm: 'Short settle · 4 px tip',
-  soft: 'Small overshoot · one quiet rebound',
-  spring: 'Bigger drop · noticeable rebound',
+  slam: 'Heavy 48 px drop · hard snap back',
+  double: '38 px drop · two clear bounces',
+  whip: '58 px drop · fast spring rattle',
 }
 </script>
 

@@ -570,7 +570,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       --book-sheet-rest-top: calc(var(--bar-top) + var(--spacing-sm));
       --book-sheet-page-top: max(var(--safe-area-top, 0px), var(--spacing-bar-top));
       --book-sheet-rest-side: max(0px, calc((100vw - var(--size-max-content)) / 2));
-      --book-sheet-morph-animation: book-sheet-expand;
       timeline-scope: --book-sheet-scroll;
       top: 0;
       height: 100dvh;
@@ -584,36 +583,30 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
     }
-    /* Return from the expanded page to the sheet: a short, paint-only transform
-       animation drops the whole panel a few px past its rest top and settles it
-       back (the scroll timeline keeps owning clip-path and the corners). The
-       choice comes from the dev Home toggle; attribute removed when done or
-       cancelled. */
+    /* Return from the expanded page to the sheet: a hard, paint-only transform
+       settle drops the whole panel past its rest top and springs it back to rest
+       (the scroll timeline keeps owning clip-path). The choice comes from the
+       dev Home toggle; attribute removed when done or cancelled. */
     section.sheet[data-testid='book.sheet'][data-book-sheet-settle] {
       --book-sheet-settle-duration: var(--duration-gentle);
-      --book-sheet-settle-drop: var(--spacing-sm);
-      --book-sheet-settle-rebound: calc(-1 * var(--spacing-xxs));
-      animation-name: var(--book-sheet-morph-animation), book-sheet-settle;
+      animation-name: book-sheet-expand, book-sheet-settle-double;
       animation-duration: auto, var(--book-sheet-settle-duration);
       animation-timing-function: linear, var(--ease-standard);
       animation-fill-mode: both, both;
       animation-timeline: --book-sheet-scroll, auto;
       animation-range: 0px var(--spacing-xxxl), normal;
     }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='calm'] {
+    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='slam'] {
       --book-sheet-settle-duration: var(--duration-sheet);
-      --book-sheet-settle-drop: var(--spacing-xs);
-      --book-sheet-settle-rebound: 0px;
+      animation-name: book-sheet-expand, book-sheet-settle-slam;
     }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='soft'] {
+    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='double'] {
       --book-sheet-settle-duration: var(--duration-gentle);
-      --book-sheet-settle-drop: var(--spacing-sm);
-      --book-sheet-settle-rebound: calc(-1 * var(--spacing-xxs));
+      animation-name: book-sheet-expand, book-sheet-settle-double;
     }
-    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='spring'] {
+    section.sheet[data-testid='book.sheet'][data-book-sheet-settle='whip'] {
       --book-sheet-settle-duration: var(--duration-unfold);
-      --book-sheet-settle-drop: calc(var(--spacing-ms) + var(--spacing-xxs));
-      --book-sheet-settle-rebound: calc(-1 * var(--spacing-xs));
+      animation-name: book-sheet-expand, book-sheet-settle-whip;
     }
     section.sheet[data-testid='book.sheet'] [data-sheet-body] {
       scroll-timeline-name: --book-sheet-scroll;
@@ -673,35 +666,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
     }
   }
 }
-/* iOS 26/27 squircle corners during the scroll morph: clip-path basic shapes
-   only draw circular arcs, so the panel clips its rectangular inset and two
-   SVG slivers (the little corner area outside a superellipse(n=4) corner, the
-   same curve CSS `corner-shape: squircle` draws) are subtracted by the mask at
-   the rest top/side insets. Both the sliver size and their edge offsets animate
-   down to zero with the scroll timeline, so the corners follow the sheet until
-   it is full-bleed and then vanish; unsupported clients keep the round clip. */
-@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
-  @supports (mask-composite: subtract) and (corner-shape: squircle) {
-    section.sheet[data-testid='book.sheet'] {
-      --book-sheet-morph-animation: book-sheet-expand-squircle;
-      animation-name: book-sheet-expand-squircle;
-      mask-image:
-        linear-gradient(#000, #000),
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzOCIgaGVpZ2h0PSIzOCIgdmlld0JveD0iMCAwIDM4IDM4Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwIEwzOCAwIEwzOC4wMCAwLjAwIEwzOC4wMCAwLjAwIEwyOC4yOCAwLjA0IEwyNC4yNyAwLjE2IEwyMS4yMiAwLjM3IEwxOC42NyAwLjY1IEwxNi40NiAxLjAyIEwxNC40OSAxLjQ3IEwxMi43MyAyLjAxIEwxMS4xMyAyLjY0IEw5LjY4IDMuMzUgTDguMzUgNC4xNSBMNy4xNCA1LjA1IEw2LjA1IDYuMDUgTDUuMDUgNy4xNCBMNC4xNSA4LjM1IEwzLjM1IDkuNjggTDIuNjQgMTEuMTMgTDIuMDEgMTIuNzMgTDEuNDcgMTQuNDkgTDEuMDIgMTYuNDYgTDAuNjUgMTguNjcgTDAuMzcgMjEuMjIgTDAuMTYgMjQuMjcgTDAuMDQgMjguMjggTDAuMDAgMzguMDAgTDAgMzggWiIvPjwvc3ZnPg=="),
-        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzOCIgaGVpZ2h0PSIzOCIgdmlld0JveD0iMCAwIDM4IDM4Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMzggMCBMMCAwIEwwLjAwIDAuMDAgTDAuMDAgMC4wMCBMOS43MiAwLjA0IEwxMy43MyAwLjE2IEwxNi43OCAwLjM3IEwxOS4zMyAwLjY1IEwyMS41NCAxLjAyIEwyMy41MSAxLjQ3IEwyNS4yNyAyLjAxIEwyNi44NyAyLjY0IEwyOC4zMiAzLjM1IEwyOS42NSA0LjE1IEwzMC44NiA1LjA1IEwzMS45NSA2LjA1IEwzMi45NSA3LjE0IEwzMy44NSA4LjM1IEwzNC42NSA5LjY4IEwzNS4zNiAxMS4xMyBMMzUuOTkgMTIuNzMgTDM2LjUzIDE0LjQ5IEwzNi45OCAxNi40NiBMMzcuMzUgMTguNjcgTDM3LjYzIDIxLjIyIEwzNy44NCAyNC4yNyBMMzcuOTYgMjguMjggTDM4LjAwIDM4LjAwIEwzOCAzOCBaIi8+PC9zdmc+");
-      mask-repeat: no-repeat;
-      mask-position:
-        0 0,
-        left var(--book-sheet-rest-side) top var(--book-sheet-rest-top),
-        right var(--book-sheet-rest-side) top var(--book-sheet-rest-top);
-      mask-size:
-        100% 100%,
-        var(--radius-book-sheet) var(--radius-book-sheet),
-        var(--radius-book-sheet) var(--radius-book-sheet);
-      mask-composite: subtract, add, add;
-    }
-  }
-}
 @keyframes book-sheet-expand {
   from {
     clip-path: inset(var(--book-sheet-rest-top) var(--book-sheet-rest-side) 0 round var(--radius-book-sheet) var(--radius-book-sheet) 0 0);
@@ -710,29 +674,32 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
     clip-path: inset(0 round 0);
   }
 }
-@keyframes book-sheet-expand-squircle {
-  from {
-    clip-path: inset(var(--book-sheet-rest-top) var(--book-sheet-rest-side) 0 round 0);
-    mask-position:
-      0 0,
-      left var(--book-sheet-rest-side) top var(--book-sheet-rest-top),
-      right var(--book-sheet-rest-side) top var(--book-sheet-rest-top);
-    mask-size:
-      100% 100%,
-      var(--radius-book-sheet) var(--radius-book-sheet),
-      var(--radius-book-sheet) var(--radius-book-sheet);
-  }
-  to {
-    clip-path: inset(0 round 0);
-    mask-position: 0 0, left 0 top 0, right 0 top 0;
-    mask-size: 100% 100%, 0px 0px, 0px 0px;
-  }
-}
-@keyframes book-sheet-settle {
+@keyframes book-sheet-settle-slam {
   0% { transform: translateY(0); }
-  38% { transform: translateY(var(--book-sheet-settle-drop, var(--spacing-sm))); }
-  68% { transform: translateY(var(--book-sheet-settle-rebound, 0px)); }
-  86% { transform: translateY(calc(var(--book-sheet-settle-rebound, 0px) * -0.25)); }
+  30% { transform: translateY(48px); }
+  52% { transform: translateY(-10px); }
+  67% { transform: translateY(5px); }
+  80% { transform: translateY(-2px); }
+  90% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+@keyframes book-sheet-settle-double {
+  0% { transform: translateY(0); }
+  22% { transform: translateY(38px); }
+  48% { transform: translateY(-16px); }
+  68% { transform: translateY(14px); }
+  82% { transform: translateY(-6px); }
+  91% { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+@keyframes book-sheet-settle-whip {
+  0% { transform: translateY(0); }
+  16% { transform: translateY(58px); }
+  38% { transform: translateY(-24px); }
+  56% { transform: translateY(20px); }
+  70% { transform: translateY(-12px); }
+  82% { transform: translateY(6px); }
+  91% { transform: translateY(-2.5px); }
   100% { transform: translateY(0); }
 }
 @keyframes book-sheet-atmosphere {
