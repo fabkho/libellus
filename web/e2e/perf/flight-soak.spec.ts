@@ -320,7 +320,7 @@ test(`the flight does not get worse round after round (${BROWSER}, ${FROM}, ${RO
     if (!finished && request.method() !== 'HEAD') traffic.failed++
     if (!finished && process.env.FLIGHT_DEBUG) console.log(`failed after ${Date.now() - (open.get(request) ?? Date.now())}ms: ${request.failure()?.errorText} ${request.method()} ${request.url().slice(0, 120)}`)
     open.delete(request)
-    if (finished) void request.sizes().then((sizes) => (traffic.bytes += sizes.responseBodySize), () => {})
+    if (finished) void request.sizes().then((sizes) => (traffic.bytes += sizes.responseBodySize), () => undefined)
   }
   page.on('requestfinished', (request) => settle(request, true))
   page.on('requestfailed', (request) => settle(request, false))

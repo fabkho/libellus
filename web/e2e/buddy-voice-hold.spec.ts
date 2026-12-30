@@ -1,4 +1,4 @@
-import { devices, type BrowserContextOptions, type Page } from '@playwright/test'
+import { devices, type Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import { finger, MIC, pair, rows, watchBucket, watchLive } from './buddyVoice'

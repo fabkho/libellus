@@ -98,7 +98,7 @@ export type EbooksError =
 export type CopyQuestion = { record: LocalFile; entry: LibraryEntry; current: LocalFile; fromSearch: boolean }
 export type ComicImportFormat = 'pdf'
 
-export interface ComicAdapterModule {
+export type ComicAdapterModule = {
   readonly pdfAdapter?: FormatAdapter<LocalBytes>
   readonly default?: FormatAdapter<LocalBytes>
 }
@@ -189,7 +189,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   const comicLoadedRef = ref(false)
   /** Bumped when the comic member session is lost (cross-tab sign-out/owner switch): open readers close. */
   const comicEpoch = ref(0)
-  interface ComicRepository {
+  type ComicRepository = {
     readonly memberId: string
     readonly db: ComicDb
     readonly files: EbookFiles
@@ -437,7 +437,7 @@ export const useEbooksStore = defineStore('ebooks', () => {
   async function loadComics(): Promise<void> {
     const memberId = session.member?.id
     if (!memberId || deviceForgetting || session.isDeviceForgetPending?.()) return
-    let repo: ComicRepository | null = null
+    let repo: ComicRepository | null
     try {
       repo = await comicRepo()
     } catch {

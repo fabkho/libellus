@@ -102,8 +102,7 @@ export function createStatusBarDim(doc: DimDocument, scrim: () => string) {
       depth += 1
       if (depth === 1) {
         const tags = doc.querySelectorAll('meta[name="theme-color"]')
-        for (let i = 0; i < tags.length; i++) {
-          const tag = tags[i]!
+        for (const tag of tags) {
           const before = tag.getAttribute('content')
           if (before) held.push({ tag, before, showing: before })
         }

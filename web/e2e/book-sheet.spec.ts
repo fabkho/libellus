@@ -206,7 +206,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
   const holdLoads = async (route: import('@playwright/test').Route) => {
     loadRequests += 1
     await loads
-    await route.continue().catch(() => {})
+    await route.continue().catch(() => undefined)
   }
   await page.route(/\/rest\/v1\//, holdLoads)
   const loadingRow = page.getByTestId('library.entry').last()
@@ -219,7 +219,7 @@ test('the owner opens the Book sheet over the Library, keeps the list, Back/nest
     await expect(page.getByTestId('book.sheet')).toHaveCount(0)
   } finally {
     releaseLoads()
-    await page.unroute(/\/rest\/v1\//, holdLoads).catch(() => {})
+    await page.unroute(/\/rest\/v1\//, holdLoads).catch(() => undefined)
   }
   await page.waitForTimeout(400)
   await expect(page).toHaveURL(/\/library\/?$/)

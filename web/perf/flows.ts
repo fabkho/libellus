@@ -12,7 +12,7 @@
  * (--profile: python3 perf/cpuprofile.py <out>) and the layer tree (--layers) per motion flow;
  * perf/analyse.py summarises the traces.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from '@playwright/test'
@@ -206,7 +206,7 @@ async function main() {
   }
   // A touch through CDP (works on a connected Android Chrome, where Playwright's tap() does not).
   const tap = async (locator: import('@playwright/test').Locator) => {
-    await locator.scrollIntoViewIfNeeded().catch(() => {})
+    await locator.scrollIntoViewIfNeeded().catch(() => undefined)
     const b = await locator.boundingBox()
     if (!b) throw new Error('no box')
     const p = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
@@ -222,7 +222,7 @@ async function main() {
   if (args.screencast) {
     cdp.on('Page.screencastFrame', (frame) => {
       shots.push((frame.metadata.timestamp ?? 0) * 1000)
-      void cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
+      void cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined)
     })
   }
   await cdp.send('Performance.enable')
@@ -245,7 +245,7 @@ async function main() {
   // Warm up: Home, Library (all covers seen once so they are in the HTTP cache), back Home.
   await page.goto(`${args.base}/`)
   await page.getByTestId('home.title').waitFor({ timeout: 30000 })
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => undefined)
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl')
     const d = c?.getExtension('WEBGL_debug_renderer_info')

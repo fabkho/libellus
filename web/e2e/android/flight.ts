@@ -143,7 +143,7 @@ async function main() {
   await page.context().addInitScript(keepNames)
   const cdp = await page.context().newCDPSession(page)
   // A fresh start: no session, no service worker or caches from another build on this origin.
-  await page.goto(`${args.base}/sign-in`).catch(() => {})
+  await page.goto(`${args.base}/sign-in`).catch(() => undefined)
   await cdp.send('Storage.clearDataForOrigin', { origin: new URL(args.base!).origin, storageTypes: 'all' })
   // The service worker's cover cache would fetch the made-up covers itself, past the route below.
   await cdp.send('Network.enable')
@@ -153,7 +153,7 @@ async function main() {
     if (large) await sleep(DELAY)
     await route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: large ? image.large : image.small })
   })
-  await page.evaluate(keepNames).catch(() => {})
+  await page.evaluate(keepNames).catch(() => undefined)
   await signIn(page, member.email)
   await page.evaluate(keepNames)
 
@@ -169,7 +169,7 @@ async function main() {
   const frames: { t: number; data: string }[] = []
   cdp.on('Page.screencastFrame', (frame) => {
     frames.push({ t: frame.metadata.timestamp ?? 0, data: frame.data })
-    void cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
+    void cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => undefined)
   })
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 })
   // The tap's time on the device's clock, which the screencast's frames are stamped with.
@@ -220,7 +220,7 @@ async function main() {
     JSON.stringify({ tappedAt, frames: shot.map((frame) => Math.round((frame.t - tappedAt) * 1000)), changed: changed.length, heroPicks, row: box, hero, dpr: origin.dpr }, null, 1),
   )
   console.log(`${args.name} ${args.network}: ${shot.length} frames, ${changed.length} distinct`)
-  await browser.close().catch(() => {})
+  await browser.close().catch(() => undefined)
 }
 
 main().then(

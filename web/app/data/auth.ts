@@ -222,8 +222,8 @@ export function createAuth(client: SupabaseClient) {
       // The trigger still enforces the same rules when the account is created.
       // The rpc throws on a fetch that never got an answer (postgrest-js does not wrap it):
       // the connection, not the code.
-      let status: string | null = null
-      let rpcError: { message: string; code?: string } | null = null
+      let status: string | null
+      let rpcError: { message: string; code?: string } | null
       try {
         const { data, error } = await client.rpc('invite_code_status', { p_code: code })
         status = (data ?? null) as string | null

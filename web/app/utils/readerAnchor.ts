@@ -9,7 +9,7 @@
  */
 import type { Box } from '~/utils/flight'
 
-export interface ReaderHeroAnchor {
+export type ReaderHeroAnchor = {
   /** The live cover element (`[data-cover]`) the flight starts and ends at. */
   el: HTMLElement
   img: HTMLImageElement
@@ -17,7 +17,7 @@ export interface ReaderHeroAnchor {
   box: Box
 }
 
-export interface ReaderHeroViewport {
+export type ReaderHeroViewport = {
   left: number
   top: number
   right: number

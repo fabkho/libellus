@@ -25,7 +25,7 @@ import { useCollectionsStore } from '~/stores/collections'
 import { useManualStore } from '~/stores/manual'
 import { useSearchStore, type SearchHit } from '~/stores/search'
 import { OWN_GROUP_INITIAL, ownGroupShown, SEARCH_DEBOUNCE_MS } from '~/data/search'
-import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
+import { durationToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }

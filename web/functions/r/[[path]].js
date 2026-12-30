@@ -49,7 +49,7 @@ const SITE_HEADERS = {
 }
 
 export async function onRequest(context) {
-  const { request, env, next } = context
+  const { request, env } = context
   const url = new URL(request.url)
   const match = url.pathname.match(ADDRESS)
   // Anything else under /r/ leads nowhere either: a token is 22 characters, so an address that is
@@ -90,7 +90,7 @@ async function onNoSuchAddress(context, url) {
  * edge under an address that carries the hash of what it shows, so a changed page gets a new one.
  */
 async function onImage(context, { token, book, backend, lang }) {
-  const { request, env, waitUntil } = context
+  const { request, waitUntil } = context
   const url = new URL(request.url)
   // No backend (a preview deployment): there is no page to draw, so the app's own icon stands in.
   if (!backend) return Response.redirect(new URL('/icon-512.png', url).toString(), 302)
@@ -109,7 +109,7 @@ async function onImage(context, { token, book, backend, lang }) {
   asked.searchParams.set('token', token)
   if (book) asked.searchParams.set('book', book)
   if (lang === 'de') asked.searchParams.set('lang', 'de')
-  let rendered = null
+  let rendered
   try {
     rendered = await fetch(asked.toString(), {
       headers: { apikey: backend.key, authorization: `Bearer ${backend.key}` },

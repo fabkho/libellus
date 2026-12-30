@@ -114,7 +114,7 @@ const VOLUME_DATA: ShelfVolumeData = {
 
 const webRead = (path: string) => readFileSync(join(web, path), 'utf8')
 
-interface MockWindow {
+type MockWindow = {
   innerWidth: number
   innerHeight: number
   reduced: boolean
@@ -184,7 +184,7 @@ function rectDom(rect: { left: number; top: number; width: number; height: numbe
   } as DOMRect
 }
 
-interface Clock {
+type Clock = {
   now: number
   step: (ms: number) => void
   pending: () => number
@@ -286,7 +286,7 @@ async function flushMicro(): Promise<void> {
   for (let i = 0; i < 8; i++) await Promise.resolve()
 }
 
-interface HarnessOptions {
+type HarnessOptions = {
   reduced?: boolean
   handle?: boolean
   measure?: ShelfRowSelectionMeasure | null

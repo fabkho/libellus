@@ -84,7 +84,7 @@ export function createDnb(client: FunctionsClient, { online = () => true, purpos
       if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold))
       nextAt = Date.now() + gapMs
     })
-    queue = turn.catch(() => {})
+    queue = turn.catch(() => undefined)
     return turn.then(task)
   }
 

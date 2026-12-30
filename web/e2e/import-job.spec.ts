@@ -86,7 +86,7 @@ async function runnerEnds(jobId: string) {
  * same feed — its socket has to be watched too.
  */
 async function realtimeBetween(page: Page, { holdSystem = false, deaf = true } = {}) {
-  const gate = { sockets: 0, deaf, holdSystem, held: [] as string[], subscribed: 0, missed: 0, joinedAt: null as number | null, release: () => {} }
+  const gate = { sockets: 0, deaf, holdSystem, held: [] as string[], subscribed: 0, missed: 0, joinedAt: null as number | null, release: () => undefined }
   await page.context().routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
     gate.sockets++
     // This socket's one word that her changes are subscribed: said once, whenever it comes (the server says it again on a rejoin).

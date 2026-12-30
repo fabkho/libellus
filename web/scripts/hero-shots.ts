@@ -170,7 +170,7 @@ async function signIn(browser: Browser, email: string) {
 
 /** Covers in, fonts in, nothing moving. */
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => undefined)
   await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }) }))))

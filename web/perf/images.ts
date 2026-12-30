@@ -46,6 +46,25 @@ export type Img = {
   hidden: boolean
 }
 
+type Row = {
+  screen: string
+  label: string
+  imgs: number
+  hidden: number
+  lazy: number
+  eager: number
+  asyncDecode: number
+  onScreen: number
+  loaded: number
+  coverRequests: number
+  coverKB: number
+  eagerOffScreenLoaded: string[]
+  lazyOffScreenLoaded: number
+  onScreenNotLoaded: string[]
+  nonCover: string[]
+  all: Img[]
+}
+
 /** Runs in the page. */
 function census(): Img[] {
   const vw = window.innerWidth
@@ -134,7 +153,7 @@ async function main() {
   await throttle(cdp, profile)
   await page.goto(appUrl(profile.engine) + '/')
   await wait(page, 'home.title')
-  const rows: unknown[] = []
+  const rows: Row[] = []
   const quiet = async (ms = 1200) => {
     const t0 = Date.now()
     let since = Date.now()
@@ -175,7 +194,7 @@ async function main() {
     // Not throttled: under CDP's network emulation these responses never finish here (a signed-out first visit has no service worker); the bytes do not depend on it.
     void c
     await p.goto(appUrl(profile.engine) + '/sign-in')
-    await p.getByTestId('signIn.brand').first().waitFor({ timeout: 20000 }).catch(() => {})
+    await p.getByTestId('signIn.brand').first().waitFor({ timeout: 20000 }).catch(() => undefined)
     await sleep(3000)
     const imgs = await p.evaluate(census)
     // No service worker controls a signed-out first visit, and CDP then never reports these as finished: ask the page.
@@ -189,9 +208,9 @@ async function main() {
   console.log(`\nImage census, ${profile.name} (network throttled, CPU ${profile.cpu}x), ${new Date().toISOString().slice(0, 10)}\n`)
   console.log('| screen | `<img>` | hidden | lazy | eager | decoding=async | on screen | loaded | cover requests | cover KB | eager & off screen (loaded) | lazy & off screen (loaded) | on screen, not loaded |')
   console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
-  for (const r of rows as Record<string, any>[]) console.log(`| ${r.label} | ${r.imgs} | ${r.hidden} | ${r.lazy} | ${r.eager} | ${r.asyncDecode} | ${r.onScreen} | ${r.loaded} | ${r.coverRequests} | ${r.coverKB} | ${r.eagerOffScreenLoaded.length} | ${r.lazyOffScreenLoaded} | ${r.onScreenNotLoaded.length} |`)
+  for (const r of rows) console.log(`| ${r.label} | ${r.imgs} | ${r.hidden} | ${r.lazy} | ${r.eager} | ${r.asyncDecode} | ${r.onScreen} | ${r.loaded} | ${r.coverRequests} | ${r.coverKB} | ${r.eagerOffScreenLoaded.length} | ${r.lazyOffScreenLoaded} | ${r.onScreenNotLoaded.length} |`)
   console.log()
-  for (const r of rows as Record<string, any>[]) {
+  for (const r of rows) {
     if (r.eagerOffScreenLoaded.length) console.log(`${r.screen}: eager and off screen: ${r.eagerOffScreenLoaded.join('; ')}`)
     if (r.onScreenNotLoaded.length) console.log(`${r.screen}: on screen, not loaded: ${r.onScreenNotLoaded.join('; ')}`)
     if (r.nonCover.length) console.log(`${r.screen}: not a cover host: ${r.nonCover.join('; ')}`)

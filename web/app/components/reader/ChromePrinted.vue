@@ -91,7 +91,7 @@ watch(scrubbing, async (on) => {
         duration: durationToken('exit'),
         easing: easingToken('standard'),
         fill: 'forwards',
-      }).finished.catch(() => {})
+      }).finished.catch(() => undefined)
     }
     visible.value = false
     from = null

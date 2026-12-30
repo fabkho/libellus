@@ -107,7 +107,7 @@ function words(text: string): string[] {
 
 /** The title before its subtitle: "Piranesi: Drawings" → "Piranesi". */
 function mainTitle(title: string): string {
-  return title.split(/\s*[:(\[]|\s+[-–—]\s+|\.\s/)[0] ?? title
+  return title.split(/\s*[:(\u005b]|\s+[-–—]\s+|\.\s/)[0] ?? title
 }
 
 export function matchQuality(query: string, book: Pick<BookSnapshot, 'title' | 'authors'>): number {

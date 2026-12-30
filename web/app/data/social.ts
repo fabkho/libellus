@@ -6,14 +6,11 @@ import {
   bothReadFromJson,
   cardFromJson,
   circleBookFromJson,
-  likeFieldsFromJson,
   mapSocialError,
   memberFinishedFromJson,
   memberFinishedPageFromJson,
   recentLikeFromJson,
-  reviewFlagsFromJson,
   socialBookFromJson,
-  type BookReader,
   type BookReadersPage,
   type BookReadersPageJson,
   type BothRead,
@@ -31,7 +28,6 @@ import {
   type RecentLike,
   type RecentLikeJson,
   type SocialBook,
-  type SocialErrorCode,
   type SocialResult,
   type SocialSections,
 } from './socialShapes'
@@ -109,7 +105,7 @@ export type People = {
   requested: MemberCard[]
 }
 
-export interface Social {
+export type Social = {
   /** Her settings; the first call makes them (private, every section on, a fresh link). */
   mine(): Promise<SocialResult<MySocial>>
   /** Going public accepts the requests waiting and drops the declined ones. */

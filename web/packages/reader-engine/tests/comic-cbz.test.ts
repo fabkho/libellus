@@ -70,7 +70,7 @@ const EOCD_SIG = 0x06054b50
 const ZIP64_LOCATOR_SIG = 0x07064b50
 const TEXT = new TextEncoder()
 
-interface FixtureEntry {
+type FixtureEntry = {
   name: string
   data?: Uint8Array
   method?: 0 | 8
@@ -90,7 +90,7 @@ interface FixtureEntry {
   localFlags?: number
 }
 
-interface BuiltEntry {
+type BuiltEntry = {
   path: string
   localHeaderOffset: number
   localNameOffset: number
@@ -102,7 +102,7 @@ interface BuiltEntry {
   localExtraLength: number
 }
 
-interface BuiltZip {
+type BuiltZip = {
   bytes: Uint8Array
   entries: BuiltEntry[]
   centralOffset: number
@@ -110,7 +110,7 @@ interface BuiltZip {
   eocdOffset: number
 }
 
-interface FixtureOptions {
+type FixtureOptions = {
   comment?: string
   zip64Locator?: boolean
   eocd?: Partial<{
@@ -160,7 +160,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
     const compressedSize = entry.compressedSize ?? compressedData.length
     const uncompressedSize = entry.uncompressedSize ?? data.length
     let flags = entry.flags ?? 0
-    const autoUtf8 = /[^\x00-\x7f]/.test(entry.name)
+    const autoUtf8 = /[\u0080-\uffff]/.test(entry.name)
     if (entry.utf8 ?? autoUtf8) flags |= 0x0800
     if (entry.dataDescriptor) flags |= 0x0008
     const nameBytes = TEXT.encode(entry.name)
@@ -229,7 +229,6 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
   }
   const centralOffset = offset
   for (let i = 0; i < built.length; i++) {
-    const layout = built[i]!
     const meta = centralMeta[i]!
     const centralHeader = new Uint8Array(46)
     u32(centralHeader, 0, CENTRAL_SIG)
@@ -286,7 +285,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
 // LocalBytes / context / runtime seams
 // ---------------------------------------------------------------------------
 
-interface MemoryOptions {
+type MemoryOptions = {
   calls?: [number, number][]
   onSlice?: (
     start: number,
@@ -337,7 +336,7 @@ async function codeOf(promise: Promise<unknown>): Promise<ReaderErrorCode> {
 }
 
 
-interface FakeBitmap {
+type FakeBitmap = {
   width: number
   height: number
   close: ReturnType<typeof vi.fn>
@@ -347,7 +346,7 @@ function fakeBitmap(width: number, height: number): FakeBitmap {
   return { width, height, close: vi.fn() }
 }
 
-interface FakeRuntimeOptions {
+type FakeRuntimeOptions = {
   bitmapFor?: (blob: Blob) => Promise<ImageBitmap> | ImageBitmap
 }
 
@@ -779,7 +778,7 @@ describe('bounded ComicInfo.xml', () => {
     ])
     const controller = new AbortController()
     const local = memoryLocal(built.bytes, {
-      onSlice: async (start, end) => {
+      onSlice: async (_start, _end) => {
         controller.abort()
         throw abortError()
       },

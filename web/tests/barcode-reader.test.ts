@@ -112,8 +112,8 @@ describe('the native reader', () => {
     expect(await nativeCanReadBooks(fakeDetector(['qr_code'], []).Detector)).toBe(false)
     expect(await nativeCanReadBooks(fakeDetector(null, []).Detector)).toBe(false)
     expect(await nativeCanReadBooks(null)).toBe(false)
-    const refusing = class {
-      static getSupportedFormats = async () => Promise.reject(new Error('no'))
+    const refusing = {
+      getSupportedFormats: async () => Promise.reject(new Error('no')),
     } as unknown as NativeDetectorClass
     expect(await nativeCanReadBooks(refusing)).toBe(false)
   })

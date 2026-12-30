@@ -12,7 +12,7 @@
  */
 
 /** A box on screen: left, top, width, height in CSS px. */
-export interface Box {
+export type Box = {
   left: number
   top: number
   width: number
@@ -20,7 +20,7 @@ export interface Box {
 }
 
 /** The part of a rect this reads (a `DOMRect` has all of them). */
-export interface RectLike {
+export type RectLike = {
   left: number
   top: number
   width: number

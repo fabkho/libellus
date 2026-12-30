@@ -51,7 +51,7 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
     for (const id of ids) loading.value.delete(id)
     if (!ids.some((id) => refreshing.value[id])) return
     const rest = { ...refreshing.value }
-    for (const id of ids) delete rest[id]
+    for (const id of ids) Reflect.deleteProperty(rest, id)
     refreshing.value = rest
   }
 
@@ -63,7 +63,7 @@ export const useProgressDaysStore = defineStore('progressDays', () => {
     const synced = ids.filter((id) => pending.value[id] && !waiting(pending.value[id]!.entryId))
     if (!synced.length) return
     const rest = { ...pending.value }
-    for (const id of synced) delete rest[id]
+    for (const id of synced) Reflect.deleteProperty(rest, id)
     pending.value = rest
   }
 

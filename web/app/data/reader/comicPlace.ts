@@ -13,14 +13,14 @@ import type { ReadingDirection } from '@libellus/reader-engine/types'
 
 export const COMIC_PLACE_VERSION = 1 as const
 
-export interface ComicPlaceIdentity {
+export type ComicPlaceIdentity = {
   /** Full SHA-256 of the local copy (D1 `ComicRecord.hash`). */
   readonly sha256: string
   readonly size: number
   readonly orderVersion: number
 }
 
-export interface ComicPlaceLayout {
+export type ComicPlaceLayout = {
   readonly mode?: 'paged' | 'vertical'
   readonly fit?: 'page' | 'width'
   readonly direction?: ReadingDirection
@@ -29,7 +29,7 @@ export interface ComicPlaceLayout {
   readonly rotation?: 0 | 90 | 180 | 270
 }
 
-export interface ComicPlaceRecord {
+export type ComicPlaceRecord = {
   readonly version: typeof COMIC_PLACE_VERSION
   readonly memberId: string
   readonly entryId: string

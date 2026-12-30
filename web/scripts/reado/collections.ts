@@ -11,7 +11,7 @@ import type { ReadoCollection } from '../../app/data/import/reado'
  * for rows of entries that already exist.
  */
 
-export interface CollectionsResult {
+export type CollectionsResult = {
   collections: { created: number; existing: number }
   memberships: { added: number; present: number }
   /** Entry keys a Collection names that are not in the Library (their book could not be written). */
@@ -33,7 +33,7 @@ export async function writeCollections(
   collections: readonly ReadoCollection[],
   options: { dryRun?: boolean; log?: (line: string) => void } = {},
 ): Promise<CollectionsResult> {
-  const { dryRun = false, log = () => {} } = options
+  const { dryRun = false, log = () => undefined } = options
   const result: CollectionsResult = { collections: { created: 0, existing: 0 }, memberships: { added: 0, present: 0 }, missingEntries: [] }
 
   // Every key of every Collection, resolved to an entry id once.

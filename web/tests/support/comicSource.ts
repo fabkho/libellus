@@ -17,14 +17,14 @@ import type {
   Rotation,
 } from '@libellus/reader-engine/types'
 
-export interface FakePageSpec {
+export type FakePageSpec = {
   width: number
   height: number
   rotation?: Rotation
   label?: string
 }
 
-export interface FakePrepareCall {
+export type FakePrepareCall = {
   ordinal: number
   generation: number | undefined
   pixelWidth: number
@@ -36,7 +36,7 @@ export interface FakePrepareCall {
   visibleSource: PageRenderRequest['visibleSource']
 }
 
-export interface FakeSourceStats {
+export type FakeSourceStats = {
   describeCalls: number[]
   prepareCalls: FakePrepareCall[]
   decodedLeases: number
@@ -53,7 +53,7 @@ export interface FakeSourceStats {
   peakInFlight: number
 }
 
-export interface FakeSourceOptions {
+export type FakeSourceOptions = {
   pages: FakePageSpec[]
   hints?: DocumentHints
   direction?: ReadingDirection | null
@@ -65,7 +65,7 @@ export interface FakeSourceOptions {
   ignoreAbort?: boolean
 }
 
-export interface FakeComicSource {
+export type FakeComicSource = {
   document: PageDocument
   stats: FakeSourceStats
 }

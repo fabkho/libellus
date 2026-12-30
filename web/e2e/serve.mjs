@@ -189,7 +189,7 @@ async function runFunction(request, url) {
     if (!handler) continue
     const next = async () => serveStatic(url)
     const env = { ...process.env, ASSETS: { fetch: async (input) => asset(new URL(input instanceof Request ? input.url : input, url).pathname) } }
-    return handler({ request, env, params, next, data: {}, waitUntil: () => {}, functionPath: url.pathname })
+    return handler({ request, env, params, next, data: {}, waitUntil: () => undefined, functionPath: url.pathname })
   }
   return null
 }

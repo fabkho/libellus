@@ -83,7 +83,7 @@ export function buddyThreadAdapter(deps: BuddyThreadDeps): ThreadScreenAdapter<B
     loadInitial: () => store.load(deps.readId()),
     openThread: () => store.openThread(deps.readId(), deps.sectionId()),
     closeThread: () => store.closeThread(deps.readId(), deps.sectionId()),
-    loadOlder: () => store.loadOlder(deps.readId(), deps.sectionId()).then(() => {}),
+    loadOlder: () => store.loadOlder(deps.readId(), deps.sectionId()).then(() => undefined),
     peek: () => {
       const section = deps.sectionId()
       // The room is always open: there is nothing to peek at.

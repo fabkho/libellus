@@ -103,7 +103,7 @@ describe('package exports', () => {
     expect(manifest.pageCount).toBe(2)
     expect(bytes.size).toBe(10)
     expect(imageSet.images[0]!.handle).toBe('opaque-1')
-    const lease = { page: 0, cancel: () => {}, release: () => {} } as Pick<PageRenderLease, 'page' | 'cancel' | 'release'>
+    const lease = { page: 0, cancel: () => undefined, release: () => undefined } as Pick<PageRenderLease, 'page' | 'cancel' | 'release'>
     expect(typeof lease.release).toBe('function')
     const readiness: ReaderReadiness = { state: 'missing_copy', copyPresent: false, offlineReady: false }
     expect(readiness.state).toBe('missing_copy')

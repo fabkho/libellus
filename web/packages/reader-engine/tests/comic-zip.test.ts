@@ -36,7 +36,7 @@ const EOCD_SIG = 0x06054b50
 const ZIP64_LOCATOR_SIG = 0x07064b50
 const TEXT = new TextEncoder()
 
-interface FixtureEntry {
+type FixtureEntry = {
   name: string | Uint8Array
   data?: Uint8Array
   method?: 0 | 8
@@ -56,7 +56,7 @@ interface FixtureEntry {
   localFlags?: number
 }
 
-interface BuiltEntry {
+type BuiltEntry = {
   localHeaderOffset: number
   localNameOffset: number
   localExtraOffset: number
@@ -71,7 +71,7 @@ interface BuiltEntry {
   centralExtraLength: number
 }
 
-interface BuiltZip {
+type BuiltZip = {
   bytes: Uint8Array
   entries: BuiltEntry[]
   centralOffset: number
@@ -79,7 +79,7 @@ interface BuiltZip {
   eocdOffset: number
 }
 
-interface FixtureOptions {
+type FixtureOptions = {
   comment?: string | Uint8Array
   zip64Locator?: boolean
   eocd?: Partial<{
@@ -139,7 +139,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
     const compressedSize = entry.compressedSize ?? compressedData.length
     const uncompressedSize = entry.uncompressedSize ?? data.length
     let flags = entry.flags ?? 0
-    const autoUtf8 = typeof entry.name === 'string' && /[^\x00-\x7f]/.test(entry.name)
+    const autoUtf8 = typeof entry.name === 'string' && /[\u0080-\uffff]/.test(entry.name)
     if (entry.utf8 ?? autoUtf8) flags |= 0x0800
     if (entry.dataDescriptor) flags |= 0x0008
     const nameBytes = typeof entry.name === 'string' ? TEXT.encode(entry.name) : entry.name
@@ -292,7 +292,7 @@ function zip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZip {
 // LocalBytes helpers
 // ---------------------------------------------------------------------------
 
-interface MemoryOptions {
+type MemoryOptions = {
   calls?: [number, number][]
   onSlice?: (
     start: number,
@@ -512,7 +512,7 @@ describe('bounded ZIP resource: CRC and stored/Deflate reads', () => {
     expect(resource.getSize('chapters')).toBe(0)
     expect(resource.getSize('missing.jpg')).toBeNull()
     expect(await resource.readBytes('missing.jpg')).toBeNull()
-    expect(await resource.streamEntry('missing.jpg', () => {})).toBeNull()
+    expect(await resource.streamEntry('missing.jpg', () => undefined)).toBeNull()
     expect(await resource.loadText('missing.jpg')).toBeNull()
     expect(await resource.loadBlob('missing.jpg')).toBeNull()
 
@@ -689,7 +689,6 @@ describe('bounded ZIP probe validation', () => {
   })
 
   it('rejects ZIP64 markers (EOCD sentinels, locator and extra field)', async () => {
-    const built = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }])
     const sentinelEntries = zip([{ name: 'a.jpg', data: new Uint8Array([1]) }], {
       eocd: { totalEntries: 0xffff },
     })
@@ -1227,7 +1226,7 @@ describe('bounded ZIP cancellation and lifecycle', () => {
     expect(resource.stats().aborted).toBe(true)
     await resource.close()
     expectCode(await failure(resource.readBytes('a.jpg')), 'canceled', 'zip-closed')
-    expectCode(await failure(resource.streamEntry('a.jpg', () => {})), 'canceled', 'zip-closed')
+    expectCode(await failure(resource.streamEntry('a.jpg', () => undefined)), 'canceled', 'zip-closed')
     expectCode(await failure(resource.loadText('a.jpg')), 'canceled', 'zip-closed')
     expectCode(await failure(resource.loadBlob('a.jpg')), 'canceled', 'zip-closed')
     expect(resource.getSize('a.jpg')).toBe(64)

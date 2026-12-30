@@ -23,7 +23,7 @@ import type { Ref } from 'vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { stillCovers } from '#layers/ui/app/utils/coverTilt'
 
-interface Parts {
+type Parts = {
   /**
    * The coordinate root the copies are laid out in: the page's root on the
    * page, the body of the sheet in a sheet. Geometry is measured relative to it.
@@ -49,7 +49,7 @@ interface Parts {
   above: Readonly<Ref<boolean>>
 }
 
-interface Captured {
+type Captured = {
   /** The old hero, laid out as it was (a copy of the section with its content). */
   hero: HTMLElement
   /** The two colours of the old light (UiAmbient's `--pool-a`, `--pool-b`). */
@@ -214,7 +214,7 @@ export function useEditionChange(parts: Parts) {
       for (const animation of animations) animation.play()
       void Promise.all(animations.map((animation) => animation.finished)).then(
         () => running === motion && finish(),
-        () => {},
+        () => undefined,
       )
     }
     const wait = () => {

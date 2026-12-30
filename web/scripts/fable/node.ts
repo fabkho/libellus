@@ -58,7 +58,7 @@ function makeRequest(log: (line: string) => void) {
  * `fetch` the way the search repositories take it, with the same patience: Apple
  * one request at a time and a little apart, rate limits waited out, retries.
  */
-export function nodeFetch(log: (line: string) => void = () => {}): FetchLike {
+export function nodeFetch(log: (line: string) => void = () => undefined): FetchLike {
   const apple = paced(350)
   const request = makeRequest(log)
   return (url) => {
@@ -67,7 +67,7 @@ export function nodeFetch(log: (line: string) => void = () => {}): FetchLike {
   }
 }
 
-export function nodeLookupDeps(log: (line: string) => void = () => {}): CoverLookupDeps {
+export function nodeLookupDeps(log: (line: string) => void = () => undefined): CoverLookupDeps {
   const apple = paced(350)
   const request = makeRequest(log)
 

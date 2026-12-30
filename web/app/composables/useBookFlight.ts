@@ -96,7 +96,7 @@ const SOFT_SCALE = 1.15
 /** The stretch of the way (0–1) over which it goes. */
 const SOFT_FADE = 0.15
 
-interface Layers {
+type Layers = {
   /** Under the chrome, over the page: the page being left. */
   under: HTMLElement
   /** Over everything but sheets: the flying cover. */
@@ -104,7 +104,7 @@ interface Layers {
 }
 
 /** A flight about to start: taken while the page being left is still in the document. */
-interface Departure {
+type Departure = {
   towards: Towards
   /** The book page's path. */
   path: string
@@ -132,7 +132,7 @@ interface Departure {
   sharpSrc: string | null
 }
 
-interface Origin {
+type Origin = {
   /** The page the book was opened from. */
   page: string
   /** Opened from the search palette, which is gone when Back is tapped. */
@@ -145,7 +145,7 @@ interface Origin {
   cover: WeakRef<HTMLElement> | null
 }
 
-interface Flight {
+type Flight = {
   towards: Towards
   path: string
   /** The cover's box in the list, on the book page. */
@@ -770,7 +770,7 @@ function sharpen(flight: Flight, src: string, copies: HTMLElement[], rowBox: Box
     const fade = sharp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationToken('quick'), easing: easingToken('standard'), fill: 'both' })
     if (running === flight) flight.channels.cover.push(fade)
   }
-  sharp.decode().then(reveal, () => {})
+  sharp.decode().then(reveal, () => undefined)
 }
 
 function pop(departure: Departure, to: RouteLocationNormalized) {

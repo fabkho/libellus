@@ -10,7 +10,7 @@ import { DENIED_URLS, IGNORED_ERRORS, TRACES_SAMPLE_RATE } from './sentryConfig'
 import { clickPath, deviceContexts, scrubEvent } from './sentryScrub'
 import { FROZEN_MS, frozenEvent, watchFrozen } from './uiFrozen'
 
-export interface SentryStart {
+export type SentryStart = {
   dsn: string
   environment: string
   /** The app's version (`version.txt`); '' leaves the release unset. */

@@ -102,7 +102,7 @@ const read = (over: Partial<ReadingSession> = {}): ReadingSession =>
 vi.mock('~/stores/book', () => ({ useBookStore: () => reactive({}) }))
 vi.mock('~/stores/collections', () => ({ useCollectionsStore: () => reactive({}) }))
 vi.mock('~/stores/library', () => ({
-  useLibraryStore: () => reactive({ readInYear: null, library: () => null, entryById: () => null, entryChanged: () => {} }),
+  useLibraryStore: () => reactive({ readInYear: null, library: () => null, entryById: () => null, entryChanged: () => undefined }),
 }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada' } }) }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => reactive({ holds: () => false }) }))

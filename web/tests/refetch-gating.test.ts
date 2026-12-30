@@ -113,7 +113,7 @@ vi.mock('~/data/collections', async (original) => ({
 }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => session }))
 vi.mock('~/stores/library', () => ({ useLibraryStore: () => libraryStub }))
-vi.mock('~/stores/libraryView', () => ({ useLibraryViewStore: () => ({ provideGenres: () => {} }) }))
+vi.mock('~/stores/libraryView', () => ({ useLibraryViewStore: () => ({ provideGenres: () => undefined }) }))
 vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ repository: () => ({}) }) }))
 /** What the sync store tells the others (`stores/sync.ts`): `pending`, the write queue, and `holds` — whether a write waits to sync — which a test can turn on. */
 const syncStub = { pending: 0, waiting: false, queue: { open: () => false }, holds: () => syncStub.waiting }
@@ -129,7 +129,7 @@ function stubNuxt() {
   vi.stubGlobal('useBackend', () => ({}))
   vi.stubGlobal('useOnline', () => online)
   vi.stubGlobal('isOnline', () => online.value)
-  vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, length: 0, key: () => null } })
+  vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined, length: 0, key: () => null } })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)

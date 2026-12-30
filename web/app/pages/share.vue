@@ -63,7 +63,7 @@ async function addShared() {
 async function dropShared() {
   const waiting = confirming.value
   confirming.value = null
-  if (waiting) await ebooks.dropShared(waiting.id).catch(() => {})
+  if (waiting) await ebooks.dropShared(waiting.id).catch(() => undefined)
   await navigateTo('/', { replace: true })
 }
 

@@ -34,7 +34,7 @@ export type ComicGcRecord = {
 export const comicLeaseKey = (memberId: string) => `${memberId}#comic.lease`
 export const comicGcKey = (memberId: string) => `${memberId}#comic.gc`
 
-export interface ComicTx {
+export type ComicTx = {
   listEbooks(memberId: string): Promise<EbookRecord[]>
   /** Valid schema-1 comic records of one member. Unknown schemas stay untouched. */
   listComics(memberId: string): Promise<ComicRecord[]>
@@ -48,7 +48,7 @@ export interface ComicTx {
   deleteFolder(key: string): Promise<void>
 }
 
-export interface ComicDb {
+export type ComicDb = {
   read<T>(fn: (tx: ComicTx) => Promise<T>): Promise<T>
   write<T>(fn: (tx: ComicTx) => Promise<T>): Promise<T>
   close?(): Promise<void>

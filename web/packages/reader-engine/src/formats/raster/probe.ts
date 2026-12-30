@@ -13,7 +13,7 @@ export type RasterFormat = 'jpeg' | 'png' | 'webp'
 export type RasterMimeType = 'image/jpeg' | 'image/png' | 'image/webp'
 export type ExifOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
-export interface RasterProbe {
+export type RasterProbe = {
   readonly format: RasterFormat
   readonly mimeType: RasterMimeType
   /** Encoded byte size of the whole image (not just the header prefix). */
@@ -33,7 +33,7 @@ export interface RasterProbe {
   readonly decodedBytes: number
 }
 
-export interface RasterProbeOptions {
+export type RasterProbeOptions = {
   /** Resolved or partial raster limits; resolved over provisional defaults. */
   readonly limits?: Partial<RasterLimits>
   readonly signal?: AbortSignal

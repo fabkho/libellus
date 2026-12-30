@@ -176,7 +176,7 @@ export const useAppUpdateStore = defineStore('appUpdate', () => {
     if (!container) return new Promise((resolve) => setTimeout(resolve, timeoutMs))
     if (container.controller !== before) return Promise.resolve()
     return new Promise((resolve) => {
-      let timer: ReturnType<typeof setTimeout> | undefined
+      let timer: ReturnType<typeof setTimeout> | undefined = undefined
       const finish = () => {
         if (timer !== undefined) clearTimeout(timer)
         container.removeEventListener('controllerchange', finish)

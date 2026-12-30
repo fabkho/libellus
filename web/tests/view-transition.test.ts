@@ -73,7 +73,7 @@ describe('waiting for the photo to decode', () => {
 
   it('stops waiting at the limit', async () => {
     let settled = false
-    void imagesDecoded([scopeOf(() => new Promise(() => {}))], 250).then(() => (settled = true))
+    void imagesDecoded([scopeOf(() => new Promise(() => undefined))], 250).then(() => (settled = true))
     await vi.advanceTimersByTimeAsync(249)
     expect(settled).toBe(false)
     await vi.advanceTimersByTimeAsync(2)

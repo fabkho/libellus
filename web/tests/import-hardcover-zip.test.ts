@@ -616,20 +616,20 @@ describe('lists → Collections (option A)', () => {
 describe('zip and CSV of one account', () => {
   /** What Hardcover's CSV export would write for an account's library (the columns hardcover.ts reads). */
   function csvOf(account: Account): string {
-    const { user_books, user_book_reads, books, editions, lists, list_books, publishers, languages, book_series, series } = account.records() as Record<string, Record<string, any>[]>
-    const byId = (rows: Record<string, any>[], id: unknown) => rows.find((rec) => rec.id === id)
+    const { user_books, user_book_reads, books, editions, lists, list_books, publishers, languages, book_series, series } = account.records() as Record<string, Record<string, unknown>[]>
+    const byId = (rows: Record<string, unknown>[], id: unknown) => rows.find((rec) => rec.id === id)
     const rows = user_books!.map((entry) => {
       const book = byId(books!, entry.book_id)!
       const edition = byId(editions!, entry.edition_id)
       const reads = user_book_reads!.filter((read) => read.user_book_id === entry.id)
       const link = book_series!.find((one) => one.book_id === book.id)
-      const credits = (edition?.cached_contributors?.length ? edition : book).cached_contributors as { author: { name: string }; contribution: string }[]
+      const credits = ((edition?.cached_contributors as unknown[] | undefined)?.length ? edition : book).cached_contributors as { author: { name: string }; contribution: string }[]
       const named = lists!.filter((list) => list_books!.some((on) => on.list_id === list.id && on.book_id === book.id)).map((list) => list.name)
-      const status = ['', 'Want to Read', 'Currently Reading', 'Read', 'Paused', 'Did Not Finish', 'Ignored'][entry.status_id]
+      const status = ['', 'Want to Read', 'Currently Reading', 'Read', 'Paused', 'Did Not Finish', 'Ignored'][entry.status_id as number]
       return {
         Title: edition?.title ?? book.title,
         Author: credits.map((credit) => (credit.contribution === 'Author' ? credit.author.name : `${credit.author.name} (${credit.contribution})`)).join(', '),
-        Series: link ? `${byId(series!, link.series_id)!.name} (#${link.position})` : '',
+        Series: link ? `${String(byId(series!, link.series_id)!.name)} (#${String(link.position)})` : '',
         Status: status,
         'Hardcover Book ID': String(book.id),
         'Hardcover Edition ID': edition ? String(edition.id) : '',
@@ -649,7 +649,7 @@ describe('zip and CSV of one account', () => {
         Owned: String(entry.owned),
       }
     })
-    return Papa.unparse({ fields: [...hardcoverAdapter.columns], data: rows.map((row) => hardcoverAdapter.columns.map((column) => (row as Record<string, string>)[column] ?? '')) })
+    return Papa.unparse({ fields: [...hardcoverAdapter.columns], data: rows.map((row) => hardcoverAdapter.columns.map((column) => (row as unknown as Record<string, string>)[column] ?? '')) })
   }
 
   function parityAccount(): Account {
