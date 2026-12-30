@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "node scripts/check-lint-baseline.mjs && eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix",
+    "lint:fix": "node scripts/check-lint-baseline.mjs && eslint . --fix --max-warnings=0",
     "lint:prune": "eslint . --prune-suppressions",
     "e2e": "playwright test",
     "schema:snapshot": "node ../scripts/schema-snapshot/run.mjs",
