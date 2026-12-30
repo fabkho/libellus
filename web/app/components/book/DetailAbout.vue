@@ -21,9 +21,12 @@ const props = withDefaults(
   bookKey: string
   /** Page keeps its current framing; sheet draws the Cover light About card. */
   frame?: 'sheet' | 'page'
+  /** A returned Book sheet restores the expanded About before its scroll is applied. */
+  restoreExpanded?: boolean
   }>(),
-  { frame: 'page' },
+  { frame: 'page', restoreExpanded: false },
 )
+const emit = defineEmits<{ expanded: [boolean] }>()
 
 const { t } = useI18n()
 
@@ -31,6 +34,8 @@ const { t } = useI18n()
 const long = computed(() => props.description.length > 320 || props.description.split('\n').length > 5)
 const expanded = ref(false)
 watch(() => props.bookKey, () => (expanded.value = false))
+watch(expanded, (value) => emit('expanded', value), { immediate: true, flush: 'sync' })
+watch(() => props.restoreExpanded, (value) => { if (value) expanded.value = true }, { immediate: true })
 
 const aboutEl = useTemplateRef<HTMLElement>('aboutEl')
 defineExpose({ about: aboutEl })

@@ -168,6 +168,7 @@ const chipRating = computed(() =>
   display: inline-flex;
 }
 .sheet-goodreads-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;

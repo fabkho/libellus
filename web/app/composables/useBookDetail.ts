@@ -497,7 +497,7 @@ export function provideBookDetail(): BookDetailController {
         origin: visit.origin,
         trigger: visit.trigger ?? null,
         pager: visit.pager,
-        restore: { scroll: visit.scroll },
+        restore: { scroll: visit.scroll, aboutExpanded: visit.aboutExpanded ?? false },
       })
     },
     { flush: 'post' },

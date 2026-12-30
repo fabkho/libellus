@@ -20,7 +20,7 @@ import { createBookPagerSource, liveBookPagerKeys } from '../app/composables/use
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import type { Component } from 'vue'
 import type { BookOpen, BookOpenContext } from '../app/utils/bookSheet'
-import { rememberBookNotesReturn, peekBookNotesReturn } from '../app/utils/bookNotesReturn'
+import { clearBookNotesReturn, peekBookNotesReturn, rememberBookNotesReturn } from '../app/utils/bookNotesReturn'
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
@@ -244,5 +244,23 @@ describe('Book sheet controller paginate', () => {
     controller.afterLeave()
     expect(document.activeElement).toBe(triggerB)
     controller.dispose()
+  })
+
+  it('keeps both the pager list context and About expansion in the Notes handoff', () => {
+    const pager = { listId: 'list-1', keys: [A, B, C] }
+    rememberBookNotesReturn({
+      memberId: FRIEND,
+      notesPath: `/notes/${A}`,
+      notesBasePath: `/notes/${A}`,
+      originFullPath: '/library',
+      href: `/book/${A}`,
+      key: A,
+      origin: 'standard',
+      scroll: 320,
+      pager,
+      aboutExpanded: true,
+    })
+    expect(peekBookNotesReturn()).toMatchObject({ scroll: 320, pager, aboutExpanded: true })
+    clearBookNotesReturn()
   })
 })

@@ -13,6 +13,8 @@ export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 /** Where the sheet was scrolled when it returns from Notes (no rise or flight replays it). */
 export type BookSheetRestore = {
   scroll: number
+  /** The About text was expanded when the member left for Notes: restore it before the scroll is applied. */
+  aboutExpanded?: boolean
 }
 
 /** The ordered list a Book sheet was opened from (pager peeks, swipe and focus/close target). */

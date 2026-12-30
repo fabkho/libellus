@@ -16,6 +16,8 @@ export type BookNotesReturn = {
   scroll: number
   /** The pager list context at the time (so Back keeps the list's peeks and swipes). */
   pager?: BookPager
+  /** Whether About was expanded at the visit: restored before the scroll lands so the layout matches. */
+  aboutExpanded?: boolean
 }
 
 let kept: BookNotesReturn | null = null

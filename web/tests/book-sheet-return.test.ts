@@ -24,6 +24,7 @@ const visit = {
   key: 'book-a',
   origin: 'standard' as const,
   scroll: 421,
+  aboutExpanded: true,
 }
 
 describe('Book → Notes → Back return memory', () => {
@@ -88,6 +89,8 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(sheet).toContain('router.resolve(raw)')
     expect(sheet).toContain('bookNotesBasePath(resolved.path)')
     expect(sheet).toContain('scroll: bodyEl.value.scrollTop')
+    expect(sheet).toContain('aboutExpanded: Boolean(body.value?.aboutExpanded)')
+    expect(sheet).toContain(':restore-about-expanded="current.restore?.aboutExpanded ?? false"')
     expect(sheet).toContain('originFullPath: trimBookNotesPath(route.fullPath)')
     expect(sheet).toContain('rememberBookNotesReturn({')
   })
@@ -99,7 +102,7 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(host).toContain("window.history.state as { forward?: unknown }")
     expect(host).toContain('if (forward !== kept.notesPath)')
     expect(host).toContain('await untilRouteStill(fullPath)')
-    expect(host).toContain('restore: { scroll: visit.scroll }')
+    expect(host).toContain('restore: { scroll: visit.scroll, aboutExpanded: visit.aboutExpanded ?? false }')
     expect(host).toContain('restore: context.restore')
   })
 
@@ -133,6 +136,31 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(sheet).toContain('backdrop-filter: blur(calc(var(--blur-chrome) * 0.75)) saturate(1.15);')
     expect(sheet).not.toContain('--sheet-progress')
     expect(sheet).toContain("html[data-glass='off'] [data-testid='book.sheet.scrim']")
+    expect(sheet).toContain("html[data-glass='off'] [data-testid='book.sheet.scrim'] {\n  background: var(--color-surface-stage);")
+    expect(sheet).not.toContain('color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim))')
     expect(sheet).toContain('@media (prefers-reduced-transparency: reduce)')
+    const reduced = sheet.slice(sheet.indexOf('@media (prefers-reduced-transparency: reduce)'))
+    expect(reduced).toMatch(/\[data-testid='book\.sheet\.scrim'\] \{\s*background: var\(--color-surface-stage\);/)
+  })
+
+  it('blocks taps in the compact header and keeps an opaque backing under its veil', () => {
+    expect(sheet).toContain("[data-testid='book.sheet.header'][data-compact] {\n  pointer-events: auto;")
+    expect(sheet).toContain('--book-compact-backing: var(--color-surface-sheet);')
+    expect(sheet).toContain('linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%)')
+    expect(sheet).toContain('linear-gradient(to bottom, var(--book-compact-backing) 0%, var(--book-compact-backing) 48%, transparent 100%)')
+  })
+
+  it('restores expanded About from the visit and resets locally on a true key change', () => {
+    const body = read('components/book/DetailBody.vue')
+    const about = read('components/book/DetailAbout.vue')
+    expect(sheet).toContain(':restore-about-expanded="current.restore?.aboutExpanded ?? false"')
+    expect(body).toContain(':restore-expanded="restoreAboutExpanded"')
+    expect(body).toContain('@expanded="aboutExpanded = $event"')
+    expect(body).toContain('restoreAboutExpanded?: boolean')
+    expect(body).toContain('aboutExpanded,')
+    expect(about).toContain('restoreExpanded?: boolean')
+    expect(about).toContain('watch(() => props.restoreExpanded, (value) => { if (value) expanded.value = true }, { immediate: true })')
+    expect(about).toContain("watch(expanded, (value) => emit('expanded', value), { immediate: true, flush: 'sync' })")
+    expect(about).toContain('const expanded = ref(false)\nwatch(() => props.bookKey, () => (expanded.value = false))')
   })
 })
