@@ -1,750 +1,230 @@
-# Genres done properly: the sources' tags, her own tags, the twenty for the chart
+# Tags: final implementation plan
 
-Owner's ask (12 Oct 2026): "this should be thought through and great". A Book's genres today are a closed
-list of twenty; the mapping drops everything that does not fit, so "New Adult", "Christmas", "Halloween",
-"Dark Romance" or "Enemies to Lovers" can never exist, and a member cannot add her own. Decided so far (owner,
-12 Oct, issue #344): not only the twenty; keep each source's raw labels with their source and derive the twenty
-from them for the chart; show labels as chips on Books and search results; she may add her own (private to her
-entry); a seasonal set like "Summer" that no source returns is a Collection by name today.
+**Audited 29 December 2026 against `origin/main` at `0b6c9836` (v1.79.3).** Scope: [#358](https://github.com/fabkho/libellus/issues/358), with the owner's 7 and 29 December decisions below. [#655](https://github.com/fabkho/libellus/pull/655) is merged; it is a test, not a Tags release. This document replaces the old rollout and appendix instructions. It does not authorise production access or deployment.
 
-This is the plan, no code. Status: **draft for the owner** (open questions at the end, each with my answer).
-Measured 15 Oct 2026 on production (read-only `SELECT`s, counts only) and on the live sources (58 well-known
-books, the 175 Catalogue ISBNs; counts and the sources' labels only, no member data). Mock-ups:
-`docs/prototypes/genres/` (static HTML on the real tokens), shots in `docs/images/genres/`.
+## 1. Decisions and current state
 
-**Revalidated against `main` on 29 Nov 2026** (229 commits after 15 Oct, up to `675d3beb`, 1.51.3). Checked: every
-file, table and function the plan names (all still there; one path is gone — `utils/importMatches.ts`, see "Code
-facts"); the Book page's hero, rewritten in #611 — the facts row no longer exists and the chips sit under the series
-line now, so §4's placement, one app comment and the first mock were corrected; the eight-PR order, which holds (no
-PR is made easier or harder, one is bigger); and the 16 open questions, all still open and answerable. Changed here:
-the facts-line neighbour throughout, the deleted `importMatches` path, the mock (`book.html`) and its two shots, the
-production numbers (marked "as of 15 Oct 2026, not re-measured": see "What exists today" for why and what to
-re-read before PR 1), and one thing the plan did not know — Google Books' `categories` are a fourth genre signal,
-whose value is already one of the twenty. Nothing about the model, the vocabulary, the resolver or the open
-questions changed, and no question was invalidated.
+A Tag describes a Book or how you think of it. A Collection is a list you put together, can order, and may want to share. *Summer* is a Tag; *What I'll read this summer* is a Collection. A **Genre** is one of the existing twenty canonical chart buckets. A **source signal** is evidence, not a display label. A **curated tag** is a reviewed bilingual key. An **own tag** is a curated key the member pins or her own wording; it belongs to her Library entry only. A **hide** suppresses a shared tag for one member without editing the shared Book.
 
-**Words.** In code and in this file a *label* is one word a source or a member puts on a Book ("New Adult",
-"Weihnachten"). In the interface it is a **Tag** (EN and DE, open question 1). *The twenty* are the canonical
-genres (`genres`, `web/app/data/enrich/genres.ts`), unchanged and still what the Profile chart buckets by.
+**Core decisions.** Numbers refer to the 7 December decisions. (1) Tags in both locales; (2) only curated source labels displayed; (3) raw signals stay in `book_enrichment.signals`; (4) canonical twenty and explicit chart overrides stay separate; (5) 10 own tags per Book, 40 characters per name, 300 distinct own tags per member; (6) personal hide; (7) Tags AND, Genre OR; (8) content notes behind a row, not chips; (11) Goodreads shelves remain Collections; (12) Regal gets the first effective canonical genre; (13) launch with the 75 in Appendix A, including Spicy, not BookTok; (14) a displayed subgenre replaces its parent genre chips only; (15) search shows up to three tags, never queries by tag; (16) own tags never fold into `+N`. Ship core in **one release**, using only existing Apple, Open Library, Wikidata and Google signals (Google still casts no tag vote). §9 lists the two remaining owner confirmations.
 
-## In ten lines
+**Follow-ups after core.** (9) German National Library (DNB) enrichment for German-market ISBNs remains approved as a future follow-up and is the first separately scheduled task. (10) Hardcover **Content Warning and Mood** candidates only, not member annotations, no Genre or Tag category intake. Candidate review tooling and monthly curation (the rest of decision 13) also follow core. None is a core release gate.
 
-1. A small **curated vocabulary** (75 tags to start, English and German names, a *kind*: sub-genre, audience,
-   trope, setting, season, mood, theme, content note; which of the twenty each implies) lives in code like the
-   genre mapping and is seeded into a `labels` table.
-2. The **raw layer already exists**: `book_enrichment.signals` holds every Apple genre name, Open Library subject
-   and Wikidata genre of every Catalogue Book (4,284 signals on 186 Books on 15 Oct 2026; the Catalogue has grown
-   since, so treat the counts as the measurement's, not today's). It stays the raw store; the DNB joins it. Google
-   Books' `categories` are already in it, as one of the twenty's ids rather than a raw label.
-3. A pure **resolver** (normalise, block, split paths, aliases EN/DE, per-source trust, threshold) turns signals
-   into a Book's tags: `book_labels`, computed by `enrich` beside `book_genres`, recomputed from the stored
-   signals with no source asked again.
-4. **Only curated tags are ever shown.** Unknown labels are kept, counted and listed for curation (a script), never
-   shown: this alone removes the noise measured below (character names, reading levels, French and Spanish
-   subjects, publishers' SEO words).
-5. Measured with a prototype of that resolver: 48 of 58 sample books (romance-heavy, EN and DE) get at least one
-   tag beyond the twenty, median 3; without the DNB 47, median 2, and tropes on 4 books instead of 14. On the
-   sci-fi-heavy Catalogue of 15 Oct 2026: 108 of 194 Books, median 1.
-6. **Her own tags** (`entry_labels`): any curated tag or her own words, up to 10 a Book, private to her, through
-   the outbox (offline first); she may also **hide** a source's tag for herself.
-7. **The twenty stay the chart's buckets**: `book_genres` still computed by the existing mapping (an equivalence
-   test proves nothing moves), `entry_genres` still her explicit override. Her tags never change the chart.
-8. Where it shows: chips on the Book page (two lines, then +N), one quiet line of up to three tags on search
-   results, a Tags facet in the Library filter (AND), and a drill-down from a Genres row on the Profile.
-9. Where labels come from: `enrich` for the Catalogue (Apple, Open Library, Wikidata as now, Google Books already
-   asking, but only for the twenty, **plus the German National Library** for German ISBNs: the best trope source
-   measured), the live search answers for search rows, her Hardcover CSV (Genres, Moods, Tags, Content Warnings) as
-   her own tags. The import stores nothing itself.
-10. Eight small PRs; the first shows tags on the Book page from data already in production, with zero new source
-    requests.
+**Out of scope.** #358's data-export substory is deferred and not included, with no replacement download. General data export [#170](https://github.com/fabkho/libellus/issues/170) remains closed **Not planned**. Existing account deletion and the canonical genre addition to Regal still stand.
 
-## What exists today (as of 15 Oct 2026, production — not re-measured)
+| Area | Shipped at the audit base | Not shipped / correction to old plan |
+|---|---|---|
+| Chart guard | [`genres-equivalence.test.ts`](../../web/tests/genres-equivalence.test.ts), from #655, seeds **seven** Books (six recorded, 179 signals, plus Google-only), with literal expected rows. Checks the ordered IDs and source of Books with signals **and** stored genre rows in the test stack. PR reports a prior read-only production check: 495 qualifying Books, 8,620 signals, 161 with multiple genres, zero ID/rank disagreements. | Not a live production check today and not a test of every Book without genre rows. No new equivalence PR; keep the guard and add targeted invariants in later slices. |
+| Catalogue | [`enrich`](../../supabase/functions/enrich/) writes signals/genres through `enrich_save`; `remap`/`enrich_save_genres` reuse stored signals, selecting lower `map_version`. Apple, Open Library, Wikidata and fallback Google already run. Google signals are canonical IDs, not raw BISAC text. [`dnb-lookup`](../../supabase/functions/dnb-lookup/) already serves search, scan, editions and import using SRU `oai_dc` and a shared `dnb` pace bucket. | No tag vocabulary/table, tag resolver or label version. DNB subject enrichment does **not** exist and is not required for core; the follow-up adds an ISBN-only MARC21 path to `enrich`, not a duplicate lookup function or another global budget. |
+| Book, Library, Profile | `book/Genres.vue` sits under the series line, before the Goodreads block in `pages/book/[key].vue`; `book/Meta.vue` holds facts under About. `GenreSheet` sets/resets up to three genres online. `libraryView` already provides the Genre OR facet; `profile/index.vue` and `profile/[year].vue` already open genre reads sheets with **Show in Library**. | Tags are not in the hero, sheets, filters or stats drill-down. Preserve the existing stats path and semantics, not an earlier sketch of a new chart. |
+| Search and import | Apple `genres` and Open Library `subject` already reach candidate snapshots; `withLabels` in `data/books.ts` keeps at most 20. `mergeGenreLabels` collects evidence for match tooling, not storage. Offline search is cached Library title/author/ISBN only. `import-job` is server-side; matching is not a trusted client genre writer. `data/import/detect.ts` recognises Goodreads and Hardcover CSV; there are separate adapters (including Fable, READO and Reading Tracker) and a flagged Hardcover ZIP route. | No tag line. Genres/Moods/Tags/Warnings from Hardcover CSV do not become tags; the ZIP adapter does not import crowdsourced `cached_tags` as personal annotations. Goodreads `collectionShelves` remains unchanged. |
+| Sync and Regal | `stores/genres.ts`/`deviceGenres.ts` store `libellus.genres` v1 per member. Existing outbox and `sync_write` support ordered, UUID-deduped commands, not genre edits. Service worker wakes open clients; it does not hold a session or send writes. `delete_my_account` deletes Library entries and then the account. Regal has a shared export mapper with a CLI reader and a separate service-role Edge reader. | No private tag data; Regal `genre` is currently omitted. |
 
-The counts in this section are the ones taken on 15 Oct 2026. The library has grown since, and these numbers are
-**stale, not wrong**. They could not be taken again: the local stack (the only database this session may read) holds
-7 rows of its own test data and 0 `book_enrichment`, `book_genres` or `library_entries` rows, and production is out of
-reach for this pass. The sizes that matter to the plan (rows a Book carries, rows a member carries) are order-of-
-magnitude in §5, not these counts, so nothing in the design rests on them. **Before PR 1, re-run Appendix B's
-`SELECT`s**: the two numbers PR 1's equivalence test needs (how many Books have signals, and that no `book_genres`
-row moves) must be read from production on the day.
+Main's migrations and generated [`schema-snapshot`](../../supabase/schema-snapshot/) are the database baseline. Do not use the stale `fabkho/genres-refresh` or `origin/plan/genres` branches as implementation bases. Appendix B separates historical measurements from this audit.
 
-| Thing | 15 Oct 2026 |
+## 2. What other reading apps teach us
+
+All linked sources in this section accessed **2026-12-29**. “Documented” includes public screens and developer-provided store listings; “Implication” is a design judgement, not a claim about their internals. No authenticated tests, export downloads or scraping.
+
+| Ecosystem and evidence | Documented or directly observed | Implication for Libellus |
+|---|---|---|
+| **The StoryGraph** — [features](https://www.thestorygraph.com/), [public Browse](https://app.thestorygraph.com/browse), [Plus](https://app.thestorygraph.com/plus), [Include All Tags request](https://roadmap.thestorygraph.com/features/posts/include-all-tags), [offline request](https://roadmap.thestorygraph.com/requests-ideas/posts/offline-mode-on-mobile-app) | Distinguishes custom tags/shareable lists, content warnings, and browsable genre/mood/pace descriptors. Plus documents tag-based charts and stats filters. The roadmap marks the 25 Aug 2021 request for intersection of custom tags as Shipped; this documents the option, not its current placement. Offline comments are reports, not a guarantee. | **Adopt** separation and an explicit “every selected tag” rule. **Adapt** discovery to a single non-blocking line and notes behind a row. **Reject for launch** shareable tag sets, pace taxonomy and tag charts; they are not needed to explain a Book or filter a private Library. |
+| **Goodreads** — public [Enemies To Lovers](https://www.goodreads.com/shelf/show/enemies-to-lovers) and [Christmas Romance](https://www.goodreads.com/shelf/show/christmas-romance) shelves | Public shelf pages aggregate books for this reader vocabulary, separately from the site's broad genre navigation. They are evidence that these concepts are useful, not that any specific book is correctly classified or that anybody's private shelves are public. | **Adopt** recognisable terms. **Adapt** Goodreads import by preserving ordered/organisational shelves as Collections and not blending the crowd into private tags. **Reject** public counts as truth, harvesting labels and a public tag directory. |
+| **Hardcover** — [developer App Store listing](https://apps.apple.com/us/app/hardcover-app/id1663379893), [public changelog](https://roadmap.hardcover.app/changelog) | Lists and tags are separate organising tools. The 15 Sep 2026 changelog documents opening Vibes browsing to logged-out visitors; neither source defines ownership of `cached_tags`. Appendix B records the older export observation separately. | **Adopt** a clear separation between curation and ownership. **Adapt** crowd Warning/Mood vocabulary as opt-in review material, not per-Book claims. **Reject** social discovery/voting, crowd inference as a personal tag, and a new API/token dependency. |
+| **Fable** — [most-read genres](https://help.fable.co/article/174-how-do-i-edit-my-most-read-genres), [list privacy](https://help.fable.co/article/68-privatelists), [Goodreads CSV beta help](https://help.fable.co/article/131-can-i-import-my-goodreads-data-from-a-csv-file) | Chart is top five, for a year or all time; counts can overlap. Finished-list genre/year filters explain what counted, incorrect book metadata goes to a form. List help (updated 31 Oct 2025) says lists are public by default with a private option; CSV import is documented as beta. | **Adopt** the way from a number to its reads. **Adapt** with in-sheet tag filters and the existing Finished-library jump. **Reject** public-by-default organisation and changing Libellus' chart to a top-five statistic. |
+| **Bookmory** — [developer App Store listing](https://apps.apple.com/us/app/bookmory-reading-tracker/id1515533482) | Custom tags coexist with collections and series; the listing advertises tag stats, CSV import, record export and iCloud backup; automatic cross-device sync is listed under Premium. No specification of conflict behaviour or offline tag editing. | **Adopt** personal tags without making new Collections. **Adapt** cross-device sync to Libellus' existing outbox; a backup does not define how competing edits resolve. **Reject** tag-stat scope in this release. |
+| **Open Library** — [Subjects API](https://openlibrary.org/dev/docs/api/subjects), [API use and limits](https://openlibrary.org/developers/api), [licensing](https://openlibrary.org/developers/licensing) | Experimental subject-to-works lookup and related subjects. The Internet Archive asserts no new rights over the database but notes underlying rights may exist. Its APIs aren't a bulk backend. | **Adopt** reuse of existing subject evidence with provenance. **Adapt** work-level subjects through a bilingual alias table, low trust and explicit blocks. **Reject** exposing arbitrary subjects, a bulk crawler and the old unqualified “all subjects are CC0” claim. |
+| **READO** — [German developer App Store listing](https://apps.apple.com/de/app/reado-all-about-books/id1519479662) | German-first listing documents lists, barcode scan, Goodreads import, reading stats and genre discovery. Discussion is designed around the reader's current page to avoid spoilers. It does not substantiate custom tag aliases, Boolean filtering, or a spoiler-free taxonomy. | **Adopt** fluent German copy, barcode parity and not spoiling by default. **Adapt** spoiler protection to a closed notes row, not page-level notes. **Reject** inferring tags from community discussions. |
+
+Public evidence did not establish the competitors' alias collision rules, cap enforcement, per-member source-tag hiding, exact ZIP/CSV tag round-trips or two-device conflict semantics. Do not infer absence or copy an undocumented rule. Libellus' typeahead and deterministic EN/DE aliases solve a local data/UI problem; its private-by-default and offline guarantees are acceptance criteria, not competitor comparisons.
+
+## 3. Vocabulary, resolver and evidence sources
+
+`web/app/data/enrich/labels.ts` owns `LABELS`, aliases and `LABEL_MAP_VERSION` (start at 1). Share a framework-free resolver with Deno and the web app. Appendix A is the complete launch seed, not a promise that every tag will occur on day one. English follows app spelling (*Cosy*); German uses familiar reading terms (*Cosy Crime*, *Regionalkrimi*, *Slow Burn*). Keep IDs stable; don't reuse removed IDs. Retire a tag by marking it `blocked`, not by deleting rows or changing its meaning. Omit it from suggestions, chip/filter views and typeahead; keep existing own pins removable in the editor as “Retired tag / Eingestellter Tag”. Names and aliases are data, not duplicated in the copy catalog; controls still use EN/DE `tag.*` messages.
+
+### Resolver v1
+
+1. Reject malformed or empty strings and values over 256 Unicode code points; never truncate into a match. Keep valid source text verbatim at rest. For matching: NFKC, locale-independent lowercasing, standardise dash/apostrophe variants, `&` → `and`, squash Unicode whitespace, strip trailing `. ; :`. Try the precise alias first, then at most one terminal English plural `s` removal if no exact match (no stemming of IDs). Explicit German compounds, not suffix guessing or machine translation.
+2. Strip `genre:`/`form:` only for Open Library; reject other bookkeeping prefixes (`nyt:`, `award:`, `series:`, `serie:`, `franchise:`, `collectionID:`). Block whole noise labels and scoped patterns, not substrings: access and carrier markers (`Accessible book`, `Protected DAISY`, `In library`, `Large type books`, `Reading level`, `Braille books`), awards/bestseller lists, call numbers/isolated years, person headings with life dates, fictional characters/imaginary places and organisations, SEO (`BookTok`, `neuerscheinung`, `geschenk…`, `farbschnitt`, `special edition`, `abitur…`), and generic standalone headings (`fiction`, `literature`, `roman`, `general`, `belletristik`). Legitimate whole phrases such as `Christmas fiction` keep their strength; neither `romance` inside `Romantasy` nor `summer` inside a marketing token is enough.
+3. Try the whole normalised string, then slash path components and adjacent pairs, comma-flattened BISAC, and ` -- ` / `--` LCSH separators. Match segments and adjacent pairs both with and without their path separators. Match a whole phrase with a `fiction`/`stories` suffix **before** splitting; a bare season match stays weak. Skip splitting inside an exact alias such as `grumpy/sunshine`. Require an alias match against the whole candidate, never arbitrary substrings or concatenation of distinct raw labels. Wikidata Q-id alias takes priority over its text. Tests reject aliases duplicated across keys after normalisation. Appendix strengths override default strong names; e.g. bare *Dark*, *Weihnachten*, and *Mafia* are weak. `women sleuths` is weak, not a synonym asserted on a lone subject.
+4. Score in integer tenths. A strong match gives source weight, a weak match half; take the **max per source family per tag**, then sum. Work + edition Open Library, multiple Wikidata claims and Apple editions do not manufacture independent votes. Minimum **6** for tags, **10** for notes. Only explicitly marked warnings (`content warning:`, `trigger warning:`, `triggerwarnung:`, `inhaltswarnung:` on a text field from an allowed, matched source) may enter the content-note calculation. No subject heading, diagnosis, theme, genre/form or mood alone is evidence of a warning; do not lower the threshold to fill the row. At launch the safe default may be no shared notes on many or all Books. Members can attach the four curated notes privately. Return `{key, score, sources}` sorted deterministically; readers get ordered keys, not evidence. Keep integer totals (do not clamp at 10).
+5. Display kind order: subgenre, audience, season, trope, setting, theme, mood; score descending then seed `position`. For chip/search presentation put effective genres not covered by a **visible** subgenre first. Suppress every named parent only if a matching subgenre is actually shown there (own curated subgenre included on the Book, not in Catalogue search). Test each ranked subgenre as a replacement for its effective parent(s) before filling remaining slots. Keep the replacement only when it fits with the other visible items and the overflow control, if needed. If capping or hiding leaves the subgenre off that surface, restore its fallback parents. Content notes excluded from chips, search, facets and drill-down. Filters use the untruncated visible tag set, never the chip-fit result. `labels.genre_ids` is display metadata, not a vote for chart genres in this release (see §9).
+
+### Core source rules
+
+| Signal | Current behaviour and core rule |
 |---|---|
-| Catalogue Books | 194 (Apple 120, Open Library 66, import 8); languages: none 133, eng/en 49, ger/de 12 |
-| `book_enrichment` | 191 enriched (186 with signals), 3 not found |
-| Raw signals stored | 4,284: Open Library 3,378 (1,234 distinct), Apple 606 (52 distinct), Wikidata 300 (59 distinct) |
-| Open Library subjects per Book | median 12, 90th percentile 41, max 124; 708 of 1,234 distinct subjects occur on one Book only |
-| `book_genres` | 258 rows (sci-fi 127, fantasy 68, literary 16, horror 14, ya 10, …, romance 1) |
-| `entry_genres` | **0 rows** (nobody has corrected a genre yet) |
-| Library entries / Collections | 132 / 7 |
+| **Apple** `apple`, 10 | Use existing names from store results. Catalogue: only resolved by exact Apple ID or ISBN for **new Tags**; live: use the genres attached to the candidate itself, never transfer genres across a fuzzy title-only merge. [`enrich.ts`](../../supabase/functions/enrich/enrich.ts) looks up persisted track IDs across storefronts; without an ID, the ISBN batch can fall back to matching a title. Record future evidence `match` as `id`, `isbn` or `title` without changing the existing genre input. A current `apple_id` does not prove which lookup produced a legacy signal. Omit unmarked Apple signals for Tags until a normally scheduled verified refresh; leave their old genre votes alone. No new calls for the label backfill or new permanent collection; respect [Search API terms](https://performance-partners.apple.com/search-api) and [current processor notes](../THIRD-PARTY.md). Disable Apple tag derivation independently if terms/preflight require it. |
+| **Open Library** `openlibrary`, 6 | Existing subjects from matching work/edition; live result subjects already requested in `OPENLIBRARY_FIELDS`. This metadata needn't describe the edition. Same family max for all repeats; low trust, explicit alias list. No new source calls. |
+| **Wikidata** `wikidata`, 10 | Existing P136 statement from matched item or parent; prefer Q-id aliases only for the corresponding P136 item. Not narrative motif P6962, not descriptions. [Wikidata structured data CC0](https://www.wikidata.org/wiki/Wikidata:Licensing) (accessed 2026-12-29). |
+| **Google Books** `google`, no tag vote | Current ISBN-only fallback when the others didn't yield a canonical genre. Leave `value` intact for `mapGenres`. Do not alias the stored ID, retain raw categories, add requests or change quota/cache rules. See [volume field reference](https://developers.google.com/books/docs/v1/reference/volumes) (accessed 2026-12-29) and project processor notes. |
 
-What did move since, from the code (not from a count): Google Books is a fourth book source and a fourth genre signal
-(`google`, §3), and the `book_genres_source` check already names it — PR 5's widening is therefore `'dnb'` on top of
-four values, not three.
+### Follow-up (not in core): DNB evidence and licence
 
-Code facts that shape the plan:
+**Eligibility and budget.** Use only checksum-valid ISBN-13 in group `978-3`, including converted `3`-group ISBN-10. German UI/language or title alone never qualifies. Reuse shared `dnb` global 5 req/s pace, 4 s timeout and the circuit-breaker pattern. Tag work adds a shared `dnb-tags` bucket at one start/s and ≤30 ISBNs per privileged drain. Take the tag slot before a `dnb` slot with zero wait; skip instead of reserving capacity when normal lookup is busy.
 
-- `enrich` (`supabase/functions/enrich`) asks Apple (`lang=en_us`, ISBN lookup), Open Library (work and edition
-  subjects, all of them) and Wikidata (P136) for every Book that enters the Catalogue, within minutes; it stores
-  the raw signals in `book_enrichment.signals` and three genres in `book_genres`; `remap` recomputes the genres
-  from the stored signals without asking a source (`GENRE_MAP_VERSION`). Since #513 it asks a fourth: Google Books'
-  `categories` (BISAC paths), by ISBN only, and only for a Book the other three left with no genre. Its signal is
-  the exception the resolver must know about: `google`'s `value` is **already one of the twenty ids**, not a raw
-  label (`signals` holds ids for that source), so the resolver passes those through and never tries to alias them.
-  See §3's table and §2.6's trust row.
-- The import collects labels on the merged match (`genreLabels`, `mergeGenreLabels`, `Edition.genres`, PR #348)
-  and drops them: nothing reads `Edition.genres` in a screen (only `web/scripts/import-quality.ts` counts them),
-  and `bookToRow` has no column. The match memory that used to strip them is gone with the import's move to a
-  server job (#329/#387: `utils/importMatches.ts` and its `lean` were deleted); the server job
-  (`supabase/functions/import-job`) never collects `genreLabels` at all, so nothing is stored today either way.
-  Search hits still carry `book.genreLabels` (Apple genres, Open Library `subject`, at most 20 a source,
-  `GENRE_LABELS_KEPT`) and no row renders them.
-- Hardcover's CSV has `Genres`, `Moods`, `Tags`, `Content Warnings`; the importer drops them on purpose
-  (`data/import/hardcover.ts`). Goodreads' `Bookshelves` already become Collections (`collectionShelves`).
-- The Library filter's Genre facet is OR within the facet, AND across facets (`data/libraryView.ts`, `Facet`); there
-  is no Collection or tag facet. The facet is pluggable (`stores/libraryView.ts` `provideGenres`); a Tags facet
-  takes the same seam. Genre writes (`set_entry_genres`, `reset_entry_genres`) are still **not** in the outbox
-  (`QUEUED_ACTIONS` in `data/queuedWrites.ts` and the `case` in `sync_write` both lack them;
-  `docs/ENRICHMENT.md` §"Not yet").
-- No in-app data export (#170, still open) exists yet; `delete_my_account` cascades every per-entry table through
-  `library_entries` and `auth.users`.
+**Match and parsing.** Parse SRU `MARC21-xml`, not `oai_dc`. Bound the response (1 MiB, max 5 records, max 128 distinct retained values, no DTD/entity expansion). Require exact valid `020$a` ISBN (not cancelled `$z`) and choose one verified DNB record. Never pool formats/editions. If more than one distinct matching record cannot be disambiguated by a proven format, contribute no DNB tags and count `ambiguous`. Treat SRU HTTP 200 diagnostics as errors, not misses.
 
-## What the sources really say (measured)
+**Fields and weights.** Add `dnb` as one source family. Keep `655$a` at 10 only with a reviewed authority marker (start with `$2=gatbeg`); other retained 655s get 6. Keep reviewed `(VLB-WN)` paths from `653$a` at 10, extracting the path after the binding in `(VLB-WN)<number>: <binding> / <path>`. Free `653$a` gets 6. Drop other coded fields; no 650/689 (subject headings), call numbers, ratings, addresses or covers. Apply the same alias, noise and warning rules; 653/655/VLB hits share a family max. Two weak 653 Christmas hits still score 3, not 6; an independent weak Open Library hit raises it to 6. A strong 655 Christmas hit from a reviewed authority scores 10 by itself. DNB participates only in Catalogue Tags, not live search fetches or genre writes.
 
-58 well-known books (42 English via the US store, 16 German via the DE store: romance, romantasy, new adult,
-cosy crime, Christmas and Halloween books, plus controls), asked by title and author: Open Library `search.json`
-(`subject`), Apple Search (`genres`), DNB SRU (MARC21: 653 free keywords, 655 genre/form, 650/689 GND, 082 DDC;
-up to three records a book, so pooled over editions), lobid for the German ones. The 175 Catalogue ISBNs were
-asked of the DNB by ISBN. Apple: 58 requests, never refused.
+**Licence gate.** The repository's [processor policy](../THIRD-PARTY.md) records DNB catalogue facts as CC0, not cover art. Verify that retained 655/653 and publisher/VLB payloads are covered before enabling DNB enrichment. Drop fields whose reuse is not confirmed, record the allowed fields and update source/purpose docs. References: [LOC 653](https://www.loc.gov/marc/bibliographic/bd653.html), [LOC 655](https://www.loc.gov/marc/bibliographic/bd655.html), [one exact-ISBN SRU response](https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=num%3D9783751203036&maximumRecords=2&recordSchema=MARC21-xml) (accessed 2026-12-29).
 
-| Source | Books with any label | Median labels a book | Books with a real trope or New Adult string |
-|---|---:|---:|---:|
-| Open Library `subject` | 43 / 58 (EN 38/42, **DE 5/16**) | 15 | 7 |
-| Apple `genres` | 56 / 58 | 5 | 11 (only "New Adult …") |
-| DNB 653 (pooled over ≤3 records) | 47 / 58 | 41.5 | **22** |
+### Follow-up (not in core): candidate intake and curation
 
-Open Library subject sizes (`/subjects/<key>.json` work count): new adult 182, enemies to lovers 248, dark romance
-485, slow burn 38, found family 38, fake dating 34, forced proximity 117, friends to lovers 119, second chance
-romance 59, romantasy 147, paranormal romance 624, contemporary romance 2,189, cozy mystery 282 (cosy mystery 6),
-christmas 11,776, christmas stories 4,809, halloween 2,524, summer 1,480, beach reading 0, booktok 2,
-weihnachten 178, weihnachtsroman 0, liebesroman 15, jugendbuch 214. Spellings vary (`Enemies To Lovers`,
-`enemies-to-lovers`, `Fiction, romance, new adult`, `Christmas-fiction`, `Christmas, fiction`).
+**Catalogue report.** A service-only read-only `label-candidates` script pages Catalogue signals and reports unknown or below-threshold candidates separately. Group by normalised phrase/kind hint, source family/field, distinct Books and matches. Report only when ≥3 Books or ≥2 independent families, with up to three safe public-source spellings after blocks. Drop control characters; omit IDs, ISBNs, titles, member records and raw ZIPs. Exclude canonical-only genre aliases and Google pass-through.
 
-What this changes in the brief's research (verify, extend):
+**Hardcover candidate intake.** A separate opt-in operator command accepts a locally supplied consented v1 ZIP or a sanitised `books.json` extract. Use existing ZIP limits/manifest conventions. Extract only accepted `cached_tags` entries in Content Warning/Mood, count distinct Books and occurrences, drop malformed/unrecognised records. An optional `count` is crowd votes, never a confidence score or evidence of consent. Do not read private `tags.json`/`taggings.json`, parse the four CSV columns for candidates, put data in an import job payload, upload exports for curation, make source requests or write signals/labels. Keep these candidate counts separate from the Catalogue report. Normal import stays unchanged.
 
-- **The DNB is the best trope source**, not Hardcover or Open Library: its 653 keywords are the publishers' own
-  (VLB), with English trope words even for German editions of English books: `Enemies to Lovers`,
-  `Forced Proximity`, `Grumpy-meets-Sunshine`, `Slow Burn`, `Found Family`, `He falls first`, `Rivals to Lovers`.
-  Its noise is heavy (VLB/BISAC codes `(Produktform)Paperback`, SEO words `neuerscheinung`, `2026`, `buch`, gift
-  words `Weihnachtsgeschenk`, author and series names, typos `Weihachten`) and it only knows German-market ISBNs
-  (14 of the 175 Catalogue ISBNs; 0 of the English ones). Its **VLB Warengruppe** (`(VLB-WN)1177: Hardcover,
-  Softcover / Belletristik/New Adult/Romantasy & Romantic Fantasy`) and 655 (`New Adult/Romance`) are controlled
-  and clean.
-- **Apple has "New Adult Romance" literally** (US: Ugly Love, Twisted Love, Haunting Adeline, The Hating Game) and
-  `New Adult-Liebesromane`, `Cosy Crime`, `Zeitgenössische Liebesromane` in the German store; also
-  `Romantic Comedies`, `LGBTQIA+ Romance`, `Holiday Romance`, `Cozy Mysteries`, `… for Young Adults`. Clean, coarse,
-  no tropes. `enrich` asks in English; the German names only matter for the search palette (DE storefront).
-- **"Weihnachtsroman" was not seen** in 16 German books (`Weihnachten`, `Weihnachtsgeschenk` were). It stays an
-  alias; it is not evidence.
-- **"Summer" does appear, rarely**: Open Library `Summer Reads` (The Spanish Love Deception), `summer vacation`;
-  DNB `Liebesromane Sommer`, `Beach Read`, `Urlaubslektüre`. 3 of 58 books get *Summer*, 5 *Beach read* from the
-  sources. Her own tag stays the dependable way (below).
-- **Wikidata P6962 (narrative motif) is useless here**: 1,421 items, folklore motifs (The Moon 42, giant ogre 13,
-  doppelgänger 12). P136 does carry `romantic fantasy` (Q930383) on Fourth Wing and the ACOTAR series. Items exist
-  for new-adult fiction (Q7005086), enemies to lovers (Q133830942), dark romance (Q115216305): useful as stable
-  ids for aliases.
-- **Single sources are wrong sometimes**: Open Library files Klara and the Sun, Der Vorleser and Normal People
-  under "Romance"; Apple put The Haunting of Hill House under Paranormal Romance (probably a wrong title match;
-  `enrich` takes Apple's track id, then the ISBN, and a title search only as the fallback, which is safer than the
-  sample's title search but not proof).
-- **Open Library's data is public domain / CC0, not ODbL** ("Our catalog was created by the generous donations of
-  libraries who dedicated their data into the public domain", openlibrary.org/help/faq/using): no attribution or
-  share-alike duty for stored subjects.
+**Monthly owner review.** Confirm meaning with public records and negative examples; check EN/DE wording, collisions, spoilers and source permissions. Only human-reviewed wording can become an alias/label through a seed/version PR. Dry-run changed keys and coverage, then remap **labels only** from stored signals (zero upstream requests). Core quality review uses fixtures to tune aliases/blocks within the 75 and needs none of this tooling.
 
-## 1. The data model
+## 4. Database and RPC contract
 
-Four pieces, three of them new. Catalogue facts are readable by every member and written only by the service role
-(as `book_genres`); hers are readable by her alone and written only through functions (as `entry_genres`).
+The core tables and RPCs below are **proposed**, not in the current snapshot. The DNB follow-up has its own contract at the end of this section. Use append-only migrations, fixed `search_path`, explicit grants/revokes and generated snapshots. All columns are `NOT NULL` unless marked nullable; timestamps `timestamptz`.
 
-```
-labels            the vocabulary (curated, seeded from code)        new, ~75 rows, grows by PR
-book_enrichment   .signals: the raw labels of a Catalogue Book       exists, + 'dnb' signals, + lang/count
-book_labels       a Catalogue Book's tags, derived from the signals  new, ~3–8 rows a Book
-entry_labels      her own tags and the ones she hid, per entry       new, ≤ 10 + hidden a Book
-genres / book_genres / entry_genres                                   unchanged: the twenty for the chart
-```
-
-### `labels`: the vocabulary
-
-| Column | |
+| Object | Columns, constraints and access paths |
 |---|---|
-| `key text primary key` | stable, `^[a-z][a-z0-9-]{1,40}$` (`new-adult`, `enemies-to-lovers`, `christmas`); the i18n-free id |
-| `kind text` | `subgenre` · `audience` · `trope` · `setting` · `season` · `mood` · `theme` · `content-note` |
-| `name_en`, `name_de text` | display names; a curated tag is shown in her app language |
-| `genre_ids text[]` | which of the twenty it implies (`romantasy` → `{fantasy,romance}`); references `genres` by a check trigger |
-| `wikidata_id text` | where an item exists (Q7005086 new-adult fiction): one more stable alias for P136 |
-| `position smallint` | order inside its kind (the sheet, the typeahead) |
-| `status text` | `shown` or `blocked` (kept so a key never changes meaning and a blocked one is never re-used) |
+| `public.labels` | `key text PK` (`^[a-z][a-z0-9-]{1,40}$`); `kind text` checked against the eight Appendix kinds; `name_en text`, `name_de text`, nonblank and ≤40 code points for the launch seed; `genre_ids text[] DEFAULT '{}'`, deduped, no nulls, validated against `genres` on write, nonempty only for `subgenre`; `position smallint UNIQUE CHECK (>0)` (appendix order); `status text DEFAULT 'shown' CHECK IN ('shown','blocked')`. No separate `parent` column: a subgenre can have two parents. |
+| `private.label_aliases` | `alias_key text PK` (normalised exact spelling or Q-id); `label_key text FK labels(key) ON DELETE RESTRICT`; `strength smallint CHECK IN (5,10)`; index `(label_key)`. Seed from the same manifest, including both names. Shared check fixtures pin SQL/TS canonicalisation; only exact word/alias lookup for personal writes. No client chooses trust or score. |
+| `public.book_labels` | `book_id uuid FK books(id) ON DELETE CASCADE`, `label_key text FK labels(key) ON DELETE RESTRICT`, PK `(book_id,label_key)`; `rank smallint CHECK (>0)` unique per Book; `score smallint CHECK (score BETWEEN 6 AND 26)`, `sources text[]` nonempty, deduped, checked subset of `apple,openlibrary,wikidata`; `computed_at DEFAULT now()`. Index `(label_key,book_id)`. Rank is resolver order; only above-threshold, shown labels at computation time. Readers also check current status. |
+| `public.book_enrichment` | Add nullable `label_map_version integer CHECK (>0)`; `NULL` = not computed for current signals, current version with no `book_labels` = known empty. Partial work index `(label_map_version NULLS FIRST, book_id) WHERE status IN ('enriched','not_found')`. Keep raw signals in the existing array `{source,value,id?,lang?,match?}` (`match` records the Apple match type when known; Wikidata `id` holds the P136 target Q-id). Preserve `enriched_at` and the existing Google signal shape. |
+| `public.entry_labels` | `entry_id uuid FK library_entries(id) ON DELETE CASCADE`, `member_id uuid FK auth.users(id) ON DELETE CASCADE`, `mode text CHECK IN ('own','hide')`, `key text`, `label_key text NULL FK labels(key) ON DELETE RESTRICT`, `name text NULL`, `created_at DEFAULT now()`. PK `(entry_id,mode,key)`, index `(member_id,mode,key)`. Check: curated row has non-null `label_key`, `key=label_key` and `name IS NULL`; a custom row has `mode='own'`, null `label_key` and non-null `name`, `key=concat('own:', normalised_name)` and validated trimmed 1–40-code-point `name`. Owner derived from the locked entry, never from the payload; assert entry owner in RLS as well. Separate modes allow pinning a tag and hiding its recommendation independently. |
 
-The source of truth is code, the way the genre mapping is: `web/app/data/enrich/labels.ts` (`LABELS`, `ALIASES`,
-`LABEL_MAP_VERSION`), shared by Deno and the app, pure, unit-tested; a migration seeds the table and a pgTAP plus a
-Vitest test hold the two together (as `genres` and `GENRES` are held today). The app ships the vocabulary in its
-bundle, so names, the typeahead and the filter work offline and in both languages without a request. Why not
-i18n keys: the names are data that grows with curation and the SQL readers (export, candidates report) need them.
+**Grants.** `labels`: authenticated SELECT of shown rows. `book_labels`: authenticated SELECT of `(book_id,label_key,rank)` only on currently derived, shown rows of readable Catalogue Books, matching `books_readable` (not “all UUIDs”); service-only writers. `entry_labels`: authenticated SELECT only where row and entry belong to `(select auth.uid())`; no direct authenticated INSERT/UPDATE/DELETE. No anon/PUBLIC table or RPC access to Tags. Member readers use invoker/RLS and `auth.uid()`, never a caller-supplied member; writers are narrowly granted definer RPCs, checking ownership again, with no arbitrary SQL. Private helpers inaccessible to client roles. Existing `book_enrichment` SELECT policy is broader (can read enrichment for a readable Book); this plan neither exposes it through new APIs nor moves private data there. No raw fields on any new reader, export, feed, public page or telemetry. Separate review required to tighten an existing grant.
 
-### Raw: `book_enrichment.signals` stays the raw layer
-
-The brief asks for a raw table (book, source, label as given, normalised key, language, confidence/count,
-seen_at). Everything in it is already in `book_enrichment` except two fields:
-
-| Brief | Where |
+| RPC (schema `public` unless noted) | Contract |
 |---|---|
-| book | `book_enrichment.book_id` (one row a Catalogue Book) |
-| source | each signal's `source`: `apple`, `openlibrary`, `wikidata`, `google` (its `value` is already a genre id, see §2.6), new `dnb` (and later `hardcover`) |
-| label as given | each signal's `value`, verbatim (Wikidata adds its Q-id in `id`) |
-| normalised key | **not stored**: computed by the resolver (versioned); the candidates script computes it |
-| language | new optional `lang` on a signal where the source says it (DNB `ger`, Apple storefront) |
-| confidence / count | new optional `count` (Hardcover taggers later; Open Library gives none); trust is per source in code |
-| seen_at | `book_enrichment.enriched_at` (refreshed after 30 days) |
+| `book_tags(p_book uuid)` | Zero rows for unreadable/missing; one for readable Book: `{book_id, entry_id?, computed_version?, suggested_keys[], own[{key,name?,created_at}], hidden_keys[]}`. `entry_id`, own and hide are only the caller's entry; empty arrays for no private part. Suggested keys ordered by derived rank, blocked keys and stale results omitted, not filtered by personal hide; app derives the visible set below. No genre shape changes to `book_genres`. |
+| `library_tags(p_after uuid DEFAULT NULL, p_limit integer DEFAULT 500)` | Same projection (non-null entry ID), one row per caller-owned entry including empty/manual; `p_after IS NULL OR entry_id > p_after`, ordered by `entry_id`, validated 1–500, await all pages to replace cache. Use existing `library_genres()` for genres, preserve explicit empty override. No query per Book. |
+| `book_tags_for(p_books uuid[])` | Max **50** IDs before dedup; reject null items, preserve caller ordering after dedup; one row per readable **Catalogue** Book `{book_id, computed_version?, suggested_keys[], genre_ids[]}`; `computed_version` is null for uncomputed/stale Catalogue tags, with empty suggested keys; a current version with empty keys is authoritative. The returned canonical genre IDs are ordered by rank from `book_genres` rows, **not** `book_genres(p_book)` (which is member-aware). No own, hidden or override data. Read-only under RLS. |
+| `apply_entry_tags(p_entry uuid, p_delta jsonb)` | Authenticated, `RETURNS void`. Internal per-key operations: `remove:[key]`, `add:[{key}]` (curated) or `add:[{name}]` (custom), `hide:[{key,hidden}]`, optional `genre:{mode:'set',ids:[…]}` or `{mode:'reset'}`. Send only dirty keys, not a replacement set. Omitted section = unchanged; `ids:[]` = explicit empty override. Reject unknown fields/shape, duplicates/conflicting ops in the same dimension, >10 adds/removes, >75 hide edits per batch (one per launch key; revisit this bound when growing the vocabulary), payload >16 KiB. Private helpers can implement add/remove/hide; no second public write API. |
+| `enrich_save_labels(p_book uuid, p_expected_signals jsonb, p_expected_version integer, p_version integer, p_labels jsonb)` | Service-only, returns applied boolean. Lock matching enrichment row, compare signals and version (NULL-safe), reject stale/lower version, validate keys/sources/scores and contiguous unique ranks, reject duplicate keys, replace only that Book's derived `book_labels`, then write version. Empty output still marks a successful evaluation. Does not touch any genre or `enriched_at`. Compute expected snapshot in Deno, not SQL. Normal refresh invalidates label version when signals change; label drain rechecks. |
 
-Why not a new table: one jsonb array a Book is what `enrich_save` already writes atomically and what `remap`
-already reads; a row per label would be ~22 rows a Book today and ~60 for a German Book with DNB keywords, for no
-reader that needs SQL over raw labels except the curation script, which reads the jsonb fine. If the owner wants
-SQL over raw labels later, a view (`jsonb_array_elements`) gives it. The DNB's coded strings
-(`(Produktform)…`, `(VLB-PF)…`, `(Zielgruppe)…`, BISAC codes) are dropped before they are stored, except the VLB
-Warengruppe and 655, which carry the genre.
+**Validation and consistency.** The app and server use the same test vectors: NFKC, trim/collapse Unicode whitespace for own-tag identity, invariant Unicode case-fold (pin Unicode data or prove runtime parity with fixtures; no active-locale lowercasing), and no control/bidi override characters. Count trimmed display code points **and** cap the canonical normalised name at 40, not JS UTF-16 units. Preserve the first entered trimmed spelling per entry. Use the §3 punctuation normaliser on exact curated alias lookup (separate from custom identity), with no strength check (it is the member's choice); no plural/substring guesses on writes. `own:` keys cannot collide with curated keys. Both curated pins and custom names count towards 10 per entry and 300 distinct `mode='own'` keys across all the member's entries; repeated use counts once across the Library. Hides do not count. Use a transaction-scoped, namespaced member advisory lock before locking the owned entry; apply removals first, then additions and check final quotas under the lock. A hide applies to a known shared key of the entry's Book (unhide of any stored preference is safe); removal of already-absent own and repeat add/hide are no-ops. No-op at the limit succeeds; no cross-member locks. `42501 not_signed_in`, `P0002 entry_not_found`, `22023 labels_invalid`, distinct `entry_tags_limit` / `member_tags_limit` application messages (same `22023`); no offending label in errors. Concurrent entry deletion fails the queued update, never re-creates the entry. Change edition keeps entry ID, own tags and preferences; a hide is dormant if the new edition lacks the key. If a staged hide refers to a key never applied and absent on the new edition, refuse the batch instead of hiding a different tag. Removing/re-adding a Book creates a new entry and doesn't recover old private tags.
 
-### `book_labels`: a Book's tags, derived
+**Versioning and jobs.** Existing `mapGenres`, `GENRE_MAP_VERSION`, `entry_genres`, rank rules and the `book_genres_source` constraint stay unchanged. `enrich_save` keeps its old signature and return. Mark labels stale when evidence changes; attest future Apple match types in the existing request, not by refetching old data. Tag workers derive labels under a separate privileged `enrich` drain/explicit remap budget, independent of the legacy `remap` that writes genres. Readers ignore stale rows until recomputed. Start with max 100 label computations or 30 seconds per tag-only invocation, whichever comes first (each Book committed separately). Select null/older versions including legitimate `not_found`, and repeat until backlog is empty.
 
-| Column | |
+Add columns, functions and indexes only on live tables (compatible function replacements where needed for dispatch/refresh); seed new dictionary tables only; **no backfill, row update or deletion in a migration on existing tables**. Use Supabase CLI 3.5.0, a private throwaway stack, pgTAP and `pnpm schema:snapshot` from `web/`; never edit applied migrations or snapshots by hand. Backfills are separate, bounded and resumable operator jobs after deploy; do not touch linked data from a feature worker.
+
+### Follow-up (not in core): DNB storage and jobs
+
+**Additive schema.** Add nullable `dnb_isbn text` (13 digits), `dnb_checked_at`, `dnb_due_at` (lease or retry time) and `dnb_failures smallint CHECK (dnb_failures BETWEEN 0 AND 12)` to `book_enrichment`. Add a partial index `(dnb_due_at NULLS FIRST, book_id) WHERE status IN ('enriched','not_found')`. No rewriting existing rows. Extend the existing signals array for `dnb`: `field` = `653`/`655`/`vlb`, `authority` = verified `655 $2` when present; optional `id` for authority. Expand the `book_labels` source allowlist and service save validation to include `dnb` and scores up to 36. Leave reader shapes and client grants unchanged. DNB records its own check date, not `enriched_at`.
+
+- **`enrich_claim_dnb(p_limit integer)`.** Service-only. Claim at most 30 due, eligible Catalogue rows in deterministic due/id order with row locks/`SKIP LOCKED`; set `dnb_due_at` as a five-minute lease and return `{book_id,isbn,lease}`.
+- **`enrich_finish_dnb(p_book uuid, p_isbn text, p_lease timestamptz, p_outcome text, p_signals jsonb)`.** Service-only. Lock the row, check lease + current exact ISBN and allowed outcome, and accept only bounded DNB signals. Pace refusal releases the lease with the advertised delay and does not increment source failures. On hit replace **only** the DNB subset; on verified miss or ambiguous match clear only that subset for the ISBN. Invalidate label version when evidence changes. Record the checked ISBN/time and next due at +30 days for those three outcomes. On temporary failure retain previous evidence; back off 5 min then exponentially up to 24 h, honour `Retry-After` and cap the failure counter. Do not retry indefinitely within one drain.
+- **Refresh and legacy callers.** Keep `enrich_save`'s old signature and return: discard DNB from the base payload and preserve the verified DNB subset in its existing row upsert under the same lock. ISBN change drops stale DNB evidence and makes the old claim inapplicable. Before any DNB evidence enters the shared array, filter legacy `remap` input to the original four families; `mapGenres` does not accept unknown families today. Edge rollback must retain that adapter or pause legacy remap. A DNB signal never reaches a genre writer.
+
+## 5. Outbox, device state and ownership
+
+- **One Save, one atomic delta.** Diff from the sheet's opening state, fold toggles and keep only keys the member changed. `QUEUED_ACTIONS`, `queuedWrites` overlay and `sync_write` get one allowlisted `apply_entry_tags` branch; use the existing genre set/reset functions inside it for that subdraft. Send every Tags Save through the persisted outbox, including currently online, so a response lost after commit replays the *same* request UUID. This replaces independent per-button RPCs from the old draft; no partial success between own tags, hides and chart override. Keep legacy genre RPCs for older clients. On durable-storage failure don't report “Saved offline”; leave the draft editable and show retry. Don't replay a request outside the dedupe retention guarantee: reconcile and require review for a tag request queued ≥29 days ago (daily purge ≥30 days).
+- **Durability prerequisite.** `outbox.ts` currently swallows persistence errors and saves a whole in-memory line per tab. Two tabs can overwrite each other's queues even though `sync_write` dedupes the requests it receives. Before enabling new writes, put enqueue, conditional head settlement, retries and alias rewrites behind atomic IndexedDB read/modify/write transactions against current persisted state. Key all operations by member, settle only the head UUID sent, and re-read on cross-tab invalidation/focus; duplicate sends of one head are safe, not duplicate queue entries. Version the queue storage; migrate existing items, failure records and aliases idempotently in the DB upgrade, and force stale tabs to reload before writing. Older assets must not overwrite the new queue or drain it with an older action allowlist; rollback keeps the compatible queue code with the Tags UI disabled. Surface durable enqueue failure before clearing the draft; an in-memory fallback is not offline Save.
+- **Conflict rule.** Independent keys merge, and repeated identical intents are idempotent. At the same key, add vs remove and hide vs unhide are not commutative: last **accepted server transaction** wins within its dimension, not device clocks. A pin and a hide can coexist: pin stays visible as own, removing it reveals only an unhidden recommendation. Chart override is one whole value, last accepted set/reset wins; untouched genre edits are omitted, so a stale sheet cannot wipe another device's unrelated changes. At a shared quota boundary one transaction wins and the other is refused as a whole; never silently truncate. Request claims replay a small result only for the same member; never put names, keys, arguments or full entry data in `synced_writes.result`. A refusal appears in existing Sync status with a translated reason, without text in Sentry or analytics. Reconcile from server and reapply only still-pending deltas; no blind re-send as a fresh UUID after a refusal. On a newly queued local entry rewrite only the ID slots when the existing alias settles, not a custom tag string that happens to look like a local ID. If an add-to-library fails, the dependent edit is also refused, not rebound to a different Book.
+- **Device cache.** Keep `libellus.genres` v1 readable and unchanged by the Tags model; use a separate `libellus.tags` v1 member-scoped base cache keyed by entry ID plus Book ID (and a small in-memory Catalogue cache). Keep `computed_version`, ordered curated keys, hidden keys and private names, not signals. Vocabulary bundled; ignore unknown keys safely until new assets arrive, do not erase them or a member's selections in storage. Cache retains last successful full page set, never replaces it with empty on failure. Start from it, rebase pending outbox commands in order, and reconcile on Library add/remove/edition change, sync settlement, online/re-entry after five minutes, and sign-in/resume. Do not replace good cache with an out-of-order response or keep a response across member change. An edition change invalidates suggested keys for that entry until the new Book is read; own state follows. Late reads reapply pending writes. Uncached offline data is **unknown**, not known empty: the board can still stage own tags for a cached entry; don't guess suggestions, limits or a stale chart draft. Treat stale cap estimates as advisory; server limits win. Persist filter keys per member in existing `libellus-library-view`, not text in route/query or public cache.
+- **Privacy and deletion.** Don't store private tag payloads in HTTP/service-worker caches, URLs, server errors, event breadcrumbs, public reading pages/friends feeds or shared exports. Service worker only wakes foreground clients. Wipe cache and queued payloads through existing member-local teardown on logout/account switch/account deletion (and other tabs), including the outbox and view filters. Token expiry alone preserves unsent writes under the same member's owner marker (existing `sessionEnded` behaviour); no unsigned rendering or replays before the same member reauthenticates. Entry and account cascades delete own/hide rows; failed/replayed writes can't recreate them. Catalogue evidence remains shared; custom wording is never evidence. Document the existing 35-day backup expiry (not immediate erasure from backups). Put storage/purpose changes in the privacy notice and [`THIRD-PARTY.md`](../THIRD-PARTY.md), operations details in [`OPERATIONS.md`](../OPERATIONS.md), no new processor.
+
+## 6. Screen behaviour and mock coverage
+
+Existing [HTML sketches](../prototypes/genres/) (`?theme=dark&lang=de`, `?w=360` for narrow layout) and [screenshots](../images/genres/) are references, not acceptance tests. `mock.js` swaps copy/theme; it doesn't demonstrate interaction, offline behaviour or measurement. Reuse design tokens and components; update [`parity.md`](../parity.md) with states, copy/actions/test IDs and list native as unimplemented unless verified. Production web targets EN/DE, both themes, mobile and keyboard; this planning pass doesn't rebuild mock assets.
+
+| Surface | Final behaviour | Reference / gap |
+|---|---|---|
+| **Book hero** | Under `SeriesLine`, where current genre chips live. Plain chips. Measure actual layout, after fonts, locale or width changes: ≤2 lines of automatic tags/genres, reserve space for `+N` when needed, cap even in 360px DE; `+N` counts only eligible automatic items not shown, never hidden tags, content notes or own tags. Own non-note chips with a distinctive dot sit directly below the auto cluster and wrap without a cap; suppress duplicate automatic chip when pinned. **Edit tags** / **Add tags** outside the cap, independent of chip-fit; use an explicit read-only **Tags** opener outside the Library whenever any tag/content note is known, including notes-only. `+N` opens the same sheet. Library Book renders from device, keeps a one-chip skeleton/minimum height when unknown; an outside Book with no known tags doesn't reserve an empty row. Single very long chip truncates visually but exposes its full accessible name. | [Book EN light](../images/genres/1-book-light-en.jpg), [DE dark](../images/genres/1-book-dark-de.jpg). DE mock wraps *Bearbeiten* to a third line: intentional dedicated action outside cap, not a failure allowed in the automatic cluster. Mocks lack max-own, empty/loading and outside-Library states. |
+| **Tags sheet and typeahead** | `UiSheet`: Cancel · Tags · Save for a Library Book. “Your tags / Deine Tags”, remove buttons, `n of 10`, “Only you see your tags”, add field. Show curated suggestions by exact then prefix then contains, from two characters, EN/DE names and aliases with kind labels; then previously used own names, then create after valid text. Exact curated alias resolves to its key, no duplicate “create” option. Keyboard listbox/combobox, arrows/Enter/Escape, IME-safe; tap targets ≥44px, focus returns to opener, meaningful accessible names and `aria-pressed` for hide. “From the book” groups curated shared keys by kind, hidden shown with a state label/icon as well as a strike; plain canonical genres live in **Genres for your chart**, nested picker with three selections/reset, no independent Save. Cancel abandons changes; read-only sheet has no edit, own or hide controls. Save reports offline pending or error; queued failure gives recovery through Sync status. | [Sheet EN](../images/genres/2-sheet-dark-en.jpg), [sheet DE](../images/genres/2-sheet-light-de.jpg), [add EN](../images/genres/3-add-dark-en.jpg), [add DE](../images/genres/3-add-light-de.jpg). Need real focus/keyboard, stale/pending, limit errors, nested save/cancel and read-only coverage. |
+| **Content notes** | Separate collapsed **Content notes / Inhaltshinweise** row in Tags sheet; optional count, no note names announced or visible until opened. List clearly distinguishes available curated notes from own curated notes, with self-only hide/remove controls in edit mode. Typeahead exposes content-note matches **only within this section**, not in the default add list. No content warning in collapsed copy and no absence-as-safety claim (“No notes available” when known, unavailable when not loaded). Free-text tags are not a warning classifier: no keyword guessing of member wording. | Row sketched; expanded/empty/read-only/hidden-note states and focus return aren't mocked. |
+| **Search, editions, scanner** | `SearchSurface`/`SearchOverlay`, `book/EditionPicker`, ISBN/barcode result: quiet plain text, at most three curated tags or remaining canonical genres on one supporting line alongside existing year/edition cues. Tag text truncates first; title, author, format/other edition and status kept. Resolve live Apple/OL subjects on the same candidate **before** the 20-item snapshot cap (250 inspected per source maximum; carry only resolved keys/order in the result model, never trust/persist client keys as shared facts). Render results first. One active batch for up to 50 visible Catalogue IDs, discard late generations; once a Catalogue row is computed, even known empty, it's authoritative over live hints. If uncomputed/unavailable use exact candidate's live evidence only, not another edition's. No additional upstream request, not-found suppression, new query term, or rank change. A live hit without supported tag evidence may show none; offline cached Library search may show cached **Catalogue** tags only. Edition change selection does not commit any tag. | [Search EN 360](../images/genres/4-search-light-en-360.jpg), [DE 360](../images/genres/4-search-dark-de-360.jpg). The mock already shows a result with no labels; no picker, scan, stale-request or offline mock. |
+| **Library filter** | Add Tags after Genre in `library/FilterSheet.vue` via `libraryView` provider; select stable keys. Own first then by count, ties localized name/key; count unique entries across currently scoped shelf/search/year and **other facets**, before applying selected Tags so pills don't disappear. Offer 12, “All N tags” and filter search when >12; kept/dormant selections remain removable in `ViewBar.vue` even at zero results. Tags intersect (AND), genres union (OR), facets intersect; both built-in and custom use same key if pinned. Don't offer unknown/hidden-only keys; retained state is shown when data temporarily unavailable, not reinterpreted as no matches. | [Filter EN](../images/genres/5-filter-dark-en.jpg), [DE](../images/genres/5-filter-light-de.jpg). Need count semantics, zero results, view-bar chips, offline unknown state. |
+| **Profile/year in review** | Keep the current Genres chart, ranks/denominator and top-three in year review: finished reads in the year they end, one in each effective genre, share denominator is reads with ≥1 genre. A genre row opens its already scoped reads sheet; “All N” and most common visible non-note tags (top 12 by read count, ties by localised name/key) narrow **only** those reads, one pill at a time (All clears), count reads, including re-reads, not unique Books. Keep year/genre and selection on Back from a Book; “Show in Library” retains today's Finished/year/genre, does not transfer temporary tag selection. No private tag pills on public/friend profiles. | [Chart EN](../images/genres/6-chart-light-en.jpg). Need DE/year-review validation; no filtered sheet back/empty/offline mock. |
+| **Import and Regal export** | Goodreads shelves still map to Collections. Normal Hardcover CSV/ZIP preview and server import do not imply or create private/shared tags from third-party tag data; no “Tags: 4” badge. A help sentence can explain the distinction. Regal keeps its existing scope and adds just `genre` (§7). | No mock; verify existing import and Regal paths, labels and no private data in previews or public routes. |
+
+Effective non-note tag set = (shown Catalogue keys minus hides) union unblocked own pins/custom. Keep ownership for one chip and one filter key where they overlap. Loading and offline are not zero results. Accessibly announce errors, not a full tag list on every reflow; focus stays on a stable control when chips reflow. Suggested test IDs: `book.tags`, `book.tagsMore`, `book.tagsEdit`, `tagSheet.*`, `libraryFilter.section.tag`, `libraryFilter.tag`, and `profile.genreTag` / `yearInReview.genreTag`; no member text in IDs or telemetry.
+
+## 7. Regal genre export
+
+- **Regal.** Populate optional `genre` in `web/app/data/export/regal.ts` with the **English name of the first ordered effective genre**. No override row → rank 1 computed; explicit `[]` → omit (no fallback); no effective genre → omit. Call-site data must be intentionally scoped: `memberLibrary.ts` (CLI) and `supabase/functions/regal-export/library.ts` (Edge) look up canonical genre by owning entry and existing export member scope, in bulk per page, never from the session's unrelated entry or raw tags. The service role must not query `entry_labels`; pin same output for both readers. Keep cover/status/shelf policy unchanged. This canonical field can appear on the published Regal shelf; private Tags, hides, note counts and source evidence cannot.
+
+## 8. Acceptance and verification plan
+
+### Core release gates
+
+| Gate | Measurable acceptance / test seam |
 |---|---|
-| `book_id uuid` | references `books` on delete cascade |
-| `label_key text` | references `labels` |
-| `score real` | sum of the sources' trust (below), capped at 1 |
-| `sources text[]` | which sources said it (never shown: as today, "no source is ever named", docs/parity.md *Genres*) |
-| `map_version integer` | `LABEL_MAP_VERSION` that computed it |
-| `computed_at timestamptz` | |
+| Resolver & seed (Vitest) | 75 unique seeds, both nonblank languages, 8 kinds, no alias collisions, deterministic sorted order independent of signal order/duplication; pin weak seasons and `dark`, per-family max, scale/threshold boundaries, exact Q-ids, no Google aliasing, no mixed-edition boosts, no generic SEO/format/title/name matches, and no content note from `depression` or `violence` as an ordinary subject. Positive bilingual fixtures: Romantasy (+ two display parents), New adult, Cosy mystery, Enemies to lovers, Slow burn, Found family, Christmas, Halloween, Summer/Beach read; negative controls include BookTok, gift terms and bogus titles. Pin `labels`/aliases SQL seed parity and Unicode length/normalisation (decomposed accents, case, ligatures, emoji). |
+| Chart & database (pgTAP + #655) | Existing equivalence guard stays green. Snapshot every fixture's IDs/ranks/source before/after Tags-only remap, including zero genres, Google-only and explicit empty override; same chart/read counts after own/hide edits. Two-member/anon/service matrix: read on own/manual/public Catalogue only as defined, no cross-member UUID/Bulk leakage, no direct writes, reject too-large batches and invalid aliases or types, exact atomicity and 10/11, 40/41, 300/301 boundaries, duplicate/pending/no-op behaviours, cascades with removal/account deletion. Concurrent quota race under two connections, same-request UUID replay vs cross-member refusal; verify no payload in replay record. |
+| Core enrichment/remap (Deno + local DB) | Verify Apple match provenance: accept ID/ISBN; exclude title/legacy-unmarked evidence for Tags, without changing its genre votes. Zero HTTP calls in label-only remap. Visit version-null/zero-label rows and stale tasks; interruption/resume/drain twice yields identical rows. Test normal refresh racing a stale label save without losing evidence or changing charts. Review Apple terms and scope per §3. Run a blinded quality review of ≥40 public or synthetic fixture Books using the core sources, including ≥10 negative/noisy controls. Record numerator/denominator and coverage: ≤5% incorrect visible tags in reviewed assignments and **zero** unsupported shared content notes. If missed, tune rules/disable a contributor; don't loosen the floor. No coverage minimum. |
+| Sync/cache (Vitest + targeted browser) | Offline add/remove/hide/reset; durable reload; sign-out/switch with outstanding fetch; restart and lost response; two devices edit different keys, same key, and cap boundary; stale response and refusal rebase; alias for pending local entry; edition move; mixed v1 cache/new bundle/language/older client. Private names, pins and hides stay in owner-authorised reads/writes and member-scoped device state. No private payloads in HTTP caches, logs, route paths or sync telemetry; capture requests/contexts with two synthetic members. |
+| Screen acceptance (component/browser/a11y) | 360/390px and desktop, both locales/themes and 200% zoom: ≤2 automatic chip lines; `+N` exact, all ten own tags accessible, action reachable; content notes never announced collapsed. Keyboard/focus/IME, touch targets ≥44px, filter AND + Genre OR and count scopes, Back restores Profile selection, empty/loading/offline/refusal and read-only states; test fallback with late fonts, LTR bilingual names and long German labels. Search tags never alter row order/count; inject a ≥2 s tag read and verify row visible before response on palette/picker/scan; counts/labels absent should not hide results. One release user flow: add own tag offline, reload, reconnect, Library filter and hide a shared tag, confirm after second-device refresh. Other coverage stays at cheaper seams. |
+| Import, Regal and privacy | Hardcover CSV/ZIP warnings/moods never become `entry_labels` or shared facts. Goodreads shelves retain mappings. Regal CLI/Edge produce the same English first genre including override-empty and no genre, with no private fields. Account deletion/cold sign-in doesn't resurrect device data. |
+| Performance | At 1,000 seeded entries and ten tags per entry, 2 Library tag pages at default 500, no per-Book joins from client, index-backed pagination (inspect `EXPLAIN` on private stack); local target ≤100ms p95 for filter/recount on the project Android emulator/representative browser on warm cache, excluding network. Search max one active tag request, ≤50 IDs, zero new upstream requests, no result wait. Check payload ≤2 MiB per page uncompressed for that stress fixture with 40-character Unicode names or lower page size before launch; record actual fixture timing and size. |
 
-Primary key `(book_id, label_key)`; only tags at or above the threshold are stored (unknown and below-threshold
-labels stay in the signals). Written by `enrich` wherever it writes `book_genres` today: `enrich_save` (a new or
-refreshed Book; it gains a `labels` argument) and `enrich_save_genres` (the `remap` path; it becomes
-`enrich_save_tags(p_book, p_genres, p_labels, p_versions)`). `book_enrichment` gains `label_map_version` beside
-`map_version`, and `remapCandidates` picks a Book when either is behind. Readable by every member
-(`exists (select 1 from books …)`, as `book_genres`). Manual books have none (never sent anywhere).
+Run targeted Vitest, Deno and pgTAP on each slice as applicable, [`docs/TESTING.md`](../TESTING.md) and [`CONTRIBUTING.md`](../../CONTRIBUTING.md); never full typecheck. CI schema compares generated local state to committed snapshot. Keep the one release flow as the user-facing check, run explicit focused local browser cases in the owning PR, log baselines rather than claiming timings in advance.
 
-### `entry_labels`: hers
+### Follow-up (not in core): DNB gates
 
-| Column | |
+| Gate | Measurable acceptance / test seam |
 |---|---|
-| `entry_id uuid` | references `library_entries` on delete cascade (follows Change edition, like `entry_genres`) |
-| `member_id uuid` | references `auth.users` on delete cascade |
-| `key text` | a `labels.key`, or `own:<normalised>` for her own words |
-| `name text` | her spelling for `own:` (1–40 characters, trimmed), null for curated |
-| `hidden boolean` | true: a Book tag she hid for herself (only for curated keys) |
-| `position smallint`, `updated_at` | her order; when she last changed it |
+| Parser, resolver and pacing (Deno + Vitest) | Recorded MARC for exact ISBN, 653/655/VLB family max and authority weights, ineligible/invalid ISBN, out-of-order/duplicate/ambiguous records, diagnostic HTTP 200, no hit, overlarge/invalid XML, pacing and backoff with fake time. With success/miss/ambiguous, at most one MARC query per eligible ISBN per 30 days, aside from bounded retries on errors; no Apple/OL/Wikidata/Google backfill calls. Existing `dnb-lookup` and live search paths add no requests. |
+| Job consistency and chart guard (local DB + #655) | Pin the service-only claim/finish boundary, bounded drain, lease expiry/reclaim, stale exact ISBN rejection, retry, pause/resume and rerun. No lost evidence after regular refresh/DNB races. Compare ordered genre IDs/ranks/source before/after DNB lookup and legacy remap with mixed stored signals, including zero genres, Google-only and explicit empty override. Verify pre-follow-up web and supported Edge rollback paths remain compatible. |
+| Licence and relevance before enablement | Complete §3's field-level licence check. Run a blinded review of ≥40 public or synthetic fixture Books (≥15 eligible German ISBNs, ≥10 negative/noisy controls). Compare with/without DNB on the same fixtures, record numerator/denominator and coverage, require ≤5% incorrect visible tags in reviewed assignments and **zero** unsupported shared content notes. If missed, narrow rules or leave the contributor off; don't loosen the floor. No coverage promise based on the October sample. |
 
-Primary key `(entry_id, key)`, an index on `member_id`. At most 10 of her own (not hidden) a Book and at most 300
-distinct own words a member, checked on the server. Written only through three small functions, each idempotent
-and commutative, so the outbox can replay them in any order and two devices that tagged the same Book offline
-both keep what they added (a whole-set replace would let the last device to sync erase the other's tags):
+### Follow-up (not in core): curation gates
 
-- `add_entry_tag(p_entry uuid, p_key text, p_name text)`: a curated key (it must exist with `status = 'shown'`)
-  or, with `p_key` null, her own words: the server normalises `p_name`, stores the curated key when the words
-  are a curated name or alias (she types "Weihnachtsroman", she gets *Weihnachten*), else `own:<normalised>`;
-  adding what is there is a no-op;
-- `remove_entry_tag(p_entry, p_key)`: removing what is not there is a no-op;
-- `set_entry_tag_hidden(p_entry, p_key, p_hidden)`: curated keys only.
+Fixtures for the Catalogue report verify minimum group sizes and no IDs, titles, member data or raw files. Hardcover intake reports only Content Warning/Mood candidates; malformed rows and Genre/Tag are dropped, private files are never read, and no tags are written. Use public or sanitised fixtures for the first review and show EN/DE aliases, blocks and coverage in the dry run before proposing seed changes.
 
-They return nothing: `synced_writes` keeps a replayed write's result for 60 days, and her words should not sit
-there. The Tags sheet's Save queues the difference between what it opened with and what she leaves. Refusals as
-today: `not_signed_in` 42501, `entry_not_found` P0002, `labels_invalid` 22023 (unknown or blocked key, a hidden
-`own:` key, a name outside 1–40 characters, over a limit). `revoke all … from public, anon; grant execute … to
-authenticated`, as `set_entry_genres`.
+## 9. Delivery and owner gates
 
-### The twenty: derived, unchanged where it matters
+### Core Tags (ship first, one release)
 
-- `book_genres` keeps its shape and its rule: `mapGenres` over the signals. PR 1 only moves its call next to the
-  label resolver and adds a test that recomputes every enriched Book from its stored signals with no change (186
-  of them on 15 Oct 2026; **measured again on production, read-only, 7 Dec 2026: 909 Books, 881 of them
-  enriched**). Later (PR 5) a curated tag's `genre_ids` may feed `mapGenres` as one more signal (Romantasy from
-  the DNB's VLB group making a German romantasy book *Fantasy* + *Romance*), under a new `GENRE_MAP_VERSION` and
-  `remap`.
-- **PR 1's equivalence test is stated more loosely than the data allows, and the difference is settled.** The
-  production read shows 495 of the 881 enriched Books carrying a `book_genres` row and 386 carrying none
-  (`book_genres` 676 rows in total, `entry_genres` 65), so "recompute every enriched Book from its stored signals
-  with no change" is not a claim the catalogue can satisfy for those 386. Measured on 7 Dec 2026, they are two
-  different populations and both are correct: **204 have an empty `signals` array** (nothing to resolve) and
-  **182 hold signals that map onto none of the twenty** — `"English literature"`, `"New York Times bestseller"`,
-  `"Series:Boys-of-Tommen"`, `nyt:` bestseller flags. `mapGenres` scores each `genresOfSignal` onto the canonical
-  list and keeps nothing below `THRESHOLD`, so it writes no row, which is the designed behaviour and not a fault
-  (`web/app/data/enrich/genres.ts:461`, `:484`). **PR 1's test therefore asserts equivalence for the 495 Books
-  that have a row, and says nothing about the output for the other 386** — asserting emptiness across all of them
-  would pin a coincidence, since the 182 may legitimately gain a genre when the vocabulary grows.
-- Recomputed whenever the labels change: `enrich` (new Book, 30-day refresh, member request) and `remap` (a new
-  vocabulary or mapping version) write `book_genres` and `book_labels` together.
-- `entry_genres` stays her explicit choice of the twenty (0 rows on 15 Oct 2026; keeping it costs nothing). **Her tags
-  never change her twenty by themselves**: she adds *Dark Romance*, her chart does not move unless she sets
-  *Romance* in "Genres for your chart" (mock 2). A rule she can predict beats an invisible derivation, and the
-  chart's shares stay comparable.
-- Rejected: folding `entry_genres` into `entry_labels` (the twenty as tags she adds or hides). It would make the
-  chart a function of her free-form tagging, needs the ranking and the three-genre cap re-implemented in SQL or
-  on the device, and buys nothing a member can see.
+**Order.** C1 → C2 → C3 and C4 in parallel → C5a → C5b → C6 → C7. Regal (C8) uses the existing canonical genre contract and can run alongside C6/C7. C9 integrates all core slices. No DNB enrichment schema, RPC, source call, backfill or gate in these waves; existing `dnb-lookup` stays unchanged. No candidate tooling or new vocabulary beyond the 75.
 
-### Readers (RPCs)
+| Wave / PR | Depends on | Size / tier | File areas, handoff and guard |
+|---|---|---|---|
+| 1 / C1. Vocabulary and resolver | main after #655 | S / normal | Add the framework-free manifest/resolver and seed generator under `web/app/data/enrich/`; share with Deno. Pin the 75, EN/DE aliases, source trust, score and display-order fixtures (§3, §8). No DB or network changes. Keep `web/tests/genres-equivalence.test.ts` unchanged. Handoff: keys, normaliser and version for C2. |
+| 2 / C2. Shared storage and reads | C1; chart confirmation below | M / hard | `supabase/migrations/`, generated `supabase/schema-snapshot/`, `supabase/tests/` and `supabase/functions/enrich/{handler,store,enrich}.ts`. Land seed/derived tables, nullable label version, `book_tags_for`, service save/remap and compatible stale invalidation. Test safe uncomputed/known-empty reads and no-fetch, chart-invariant refresh/remap (§4, §8). Handoff: Catalogue batch shape, effective readiness and RLS for C3/C4. |
+| 3 / C3. Book display and search | C2 | M / normal | `web/app/pages/book/[key].vue`, `components/book/`, `components/shell/` and `data/books.ts` under `web/app/`. Add the hero/read-only sheet, overflow and non-blocking palette/picker/scan line. Use `book_tags_for` for Catalogue tags and existing genre readers for the Book's effective genres; no writable affordance. Pin subgenre fallback, late reads, and unchanged search order (§6, §8). Handoff: presentation components for C5b. |
+| 3 / C4. Private Tags boundary | C2; quota confirmation below | M / hard | Migrations, generated snapshot and pgTAP: `entry_labels`, `book_tags`/`library_tags`, `apply_entry_tags` and the `sync_write` dispatch. Keep legacy genre callers working. Pin owner/anon/service boundaries, delta/replay atomicity, quotas, races and cascades (§4, §8). Handoff: member projection, error codes and queued action contract, still no UI. |
+| 4 / C5a. Durable outbox | After C4 in this schedule; no new RPC needed | M / hard | `web/app/data/outbox.ts`, IndexedDB queue upgrade and `web/tests/outbox.test.ts`. Preserve existing actions. Pin failed persistence, two-tab append/settlement, old-tab fencing and replay of the same request UUID before enabling Tags writes (§5). |
+| 4 / C5b. Offline edits and cache | C3, C4, C5a | M / hard | `web/app/data/queuedWrites.ts`, member tag store/cache alongside `stores/genres.ts` and `data/enrich/deviceGenres.ts`, Book sheet/typeahead and `web/i18n/locales/`. Connect member readers, hide/notes and nested genre picker; wire device teardown, pending overlay/refusal rebase and edition changes. Keep the existing genre cache readable. Build the release user flow (§5, §8), with Library assertions completed by C6. Handoff: member-scoped tag state and one effective tag-set helper. |
+| 5 / C6. Library facet | C5b | S / normal | `web/app/{data,stores}/libraryView.ts` and `components/library/{FilterSheet,ViewBar}.vue`. Use the effective tag set for Tags AND, counts/search and persisted ViewBar keys. Pin count scope, Genre OR, own/hide collisions, stale/offline states and the filter leg of the release flow (§6, §8). |
+| 5 / C7. Profile and Year in Review | C6 | S / normal | `web/app/pages/profile/{index,[year]}.vue` and `components/profile/ReadsSheet.vue`. Apply the effective tag set only inside scoped genre reads; preserve reread counts, Back and Show in Library. Pin existing chart values and public/friend privacy (§6, §8). |
+| 5 / C8. Regal genre only | Existing canonical genre contract on main; no Tags API dependency | M / normal | `web/app/data/export/{regal,memberLibrary}.ts`, `web/scripts/export-regal.ts` if needed and `supabase/functions/regal-export/library.ts`. Bulk lookup scoped to the owning entry and existing export member. Pin CLI/Edge parity: English first effective genre; explicit empty or no genre omits it; no reads of `entry_labels` (§7, §8). |
+| 6 / C9. Integration and docs | C1–C8 (including both C5 PRs) | S / simple | Verify core-only rehearsal, bilingual 75, one release flow, import non-regressions and §8 gates. Update `docs/parity.md`, `web/app/legal/privacy.ts`, `docs/THIRD-PARTY.md` and `docs/OPERATIONS.md`. Record baselines and go/no-go. Route safety or role-boundary fixes to their owning slice, not to the integration worker. |
 
-| Call | Answers |
+Keep migration slices ordered, rebase on the prior migration and regenerate the snapshot. Schedule one hard slice at a time. Use the owning PR to verify each handoff before dependent work starts; parallel slices should not change each other's contract.
+
+**One release, not one large PR.** Merge reviewed core slices to main and leave the release-please PR open; no unrelated release merge that includes a partial Tags arc. If an unrelated release must ship, hold unmerged Tags slices or ask the owner before changing this cadence. Per the [release workflow](../../.github/workflows/release.yml), tagged user flows gate deploy; migration dry-run/push (`--include-all`), Edge deploy and web deploy are coordinated from that tag. Coordinator/owner uses private rehearsal: apply all core migrations on one stack, test previous and fresh web/Edge callers, and prove that core ships without a backfill or future source present. Migration PRs state what happens to existing rows (“adds nullable columns/indexes and compatible functions; changes no existing row”).
+
+Owner schedules the bounded tag-only backfill after release and before showing a catalogue-wide coverage claim. Normal enrichment yields progressively ready tags even while backfill runs. Legacy `remap` is not a tag backfill. Historical counts and local fixtures are not a fresh production baseline; coordinator may separately approve a read-only aggregate guard comparing rank/source before/after, never a feature-worker production command.
+
+| Core risk | Detection / rollback |
 |---|---|
-| `book_tags(p_book)` | the Book's tags for her: `book_labels` minus the ones she hid, plus hers; `{key, kind, name?, mine, hidden}`, in display order |
-| `library_tags()` | every entry of her Library with its tag keys (the same rule), paged 1,000 like `library_genres()`: the filter and the drill-down |
-| `book_tags_for(p_books uuid[])` | for up to 50 Catalogue Books at once (search results): their twenty (`book_genres`) and tags, no member part |
-| `add_entry_tag`, `remove_entry_tag`, `set_entry_tag_hidden` | her writes (above); nothing returned, the device already knows |
+| Bad aliases or mistaken source matches | Review corpus, provenance/quality counts, no names/ISBNs in logs. Disable affected contributor or halt derivation, retire key or narrow alias and bump label version; recompute from stored vetted signals as a forward fix. Keep personal data and chart rows. |
+| Client/API skew, dropped or leaking queued writes | Feature flags for Tags UI/writers. Disable new edits first, keep compatible `sync_write` and queue code to settle accepted queues, or pause pending tag actions explicitly without refusing/dropping them. Roll back web/Edge behaviour; leave additive schema and private rows in place. If there is a privacy incident, disable affected reads and use a reviewed forward patch. Never roll back by dropping columns, tags or member notes. Recheck old-client genre filters and sign-out. |
+| Storage or perf growth | At average 5 derived tags, 10k Catalogue Books → ~50k join rows plus indexes; a 1k-entry stress Library has up to 10k own occurrences, hides additional. Measure bytes/heap and query plans rather than treating historical estimates as limits. If latency rises, reduce page/visible batch size, retain no raw device data and pause backfill before expanding capacity. |
 
-### RLS, sync, exports, deletion
+### Follow-up tasks (after core ships, separately scheduled)
 
-- **RLS.** `labels`: select for `authenticated`. `book_labels`: select where the Book is readable; insert, update,
-  delete for `service_role` only. `entry_labels`: select `member_id = auth.uid()`; no direct writes (security
-  definer functions). The friends' views and the public reading pages (`/r/…`) never read `entry_labels`.
-- **Sync and offline (the device Library).** The vocabulary is in the bundle. `stores/genres.ts` becomes the
-  tags store too: its device copy (`libellus.genres`, `DEVICE_GENRES_VERSION` bumped from 1 to 2) keeps each
-  entry's twenty *and* tag keys, so chips, filter and drill-down open offline. The three tag writers join
-  `QUEUED_ACTIONS` and `sync_write`'s `case` (a branch each), and so do `set_entry_genres` and
-  `reset_entry_genres` in the same PR, closing ENRICHMENT.md's "Not yet" (her twenty: one value an entry, the last
-  write to sync wins, which is right for a choice she makes as a whole). A Book outside her Library shows its tags
-  when online (one `book_tags` call, like `book_genres` now).
-- **The Regal export** (`data/export/regal.ts`): the file format already has an optional `genre`; fill it with her
-  first of the twenty (hers, else the computed one) in English. Tags stay out (the format has no field for them).
-  The comment in `regal.ts` that lists `genre` among the fields left out changes with it.
-- **The data export (#170)**, when it is built: her tags (key, name in her language, hidden), her twenty, and for
-  each Book the tag names shown to her. `data/export/memberLibrary.ts` gets the same.
-- **Account deletion.** `entry_labels` cascades from `library_entries` (which `delete_my_account` deletes first)
-  and from `auth.users`; her words live nowhere else (the candidates script reads source signals only). The device
-  copy goes with every `libellus.` key on sign-out.
+The owner schedules each follow-up separately. DNB is first; it ships later and does not hold the core release. Candidate tooling and curation are operator work, not new member-facing import paths.
 
-### One thing this pass found that is not staleness
+| Task | Depends on | Size / tier | File areas and guards |
+|---|---|---|---|
+| F1. DNB enrichment | Core shipped; tag-only backfill health checks and §3 licence verification before enabling | M / hard | Extend the resolver and `supabase/functions/enrich/` with the exact-ISBN MARC path, reuse `supabase/functions/_shared/pace.ts`, and add the follow-up migration, pgTAP and generated snapshot. Keep `dnb-lookup` and the genre map unchanged. Rehearse forward/rollback compatibility and the §8 DNB gates. Add source/purpose notes to `docs/THIRD-PARTY.md` and operational controls to `docs/OPERATIONS.md`. |
+| F2. Catalogue candidate report | Core shipped; no DNB dependency | S / normal | Service-only operator script near `supabase/functions/enrich/`; counts-only report against public/synthetic fixtures (§3, §8). Can report on core signals without F1. |
+| F3. Hardcover candidate intake | Core shipped; no report/runtime dependency | S / normal | Local opt-in adapter beside existing operator scripts in `web/scripts/`, reusing the ZIP limits/manifest conventions. No member-facing CSV/ZIP or `import-job` changes. Keep separate candidate counts and test rejected fields/files (§3, §8). |
+| F4. First curation round, then monthly reviews | F2; F3 only if using Hardcover candidates | S / normal per reviewed vocabulary PR | Review public/sanitised evidence and negative cases; change aliases or keys in the shared vocabulary and seed only after review. Dry-run then label-only remap; no upstream fetch or genre write. |
 
-It does not change the model; it is for PR 1 to settle, recorded here rather than silently patched.
+**DNB enablement and rollback.** Use an independent kill switch and drain budget. Watch coverage, hit/miss/ambiguous/failure ratio, oldest due, backoff and total source starts. Pause on sustained busy/timeouts; the shared pace and per-drain limit bound impact, with no mass resend. Keep last good evidence on temporary failure. If evidence is inaccurate, stop its contribution and recompute affected labels without it; keep core evidence and chart rows. Never expose a DNB signal to a legacy genre writer, including during rollback.
 
-**`google` signals are not labels, and the resolver must know it.** `book_enrichment.signals` is not homogeneous any
-more: `apple`, `openlibrary`, `wikidata` (and, from PR 5, `dnb`) carry raw source words, while `google` carries one
-of the twenty ids already (`enrich/enrich.ts` pushes `googleGenres`' answer, and its comment says so: "the raw
-categories are never kept"). §2's resolver would block or alias those values as if they were Google's BISAC parts,
-and writing `book_labels` from them would invent a tag ("sci-fi") that is a genre, not a tag. PR 1 therefore
-resolves `source !== 'google'` — and must **not** strip them from the signals, because `mapGenres` still reads them;
-that is also what keeps PR 1's equivalence test meaningful. Nothing in the data model changes; the resolver's input
-just needs the one filter.
+### Owner confirmations
 
-## 2. Label quality: the hard part
+Confirm before the corresponding slice, not before resolver work:
 
-The rule that carries everything: **a source's label reaches a member only through the curated vocabulary.**
-Everything else in this section decides which curated tag a raw label is, and whether a Book has it.
-
-### The resolver (pure, `labels.ts`, versioned)
-
-1. **Normalise**: NFKC, lower case, one kind of dash, `&` → `and`, curly quotes straight, spaces collapsed,
-   trailing `.;:` dropped (the genre mapping's `normalize`, extended).
-2. **Unwrap**: Open Library's `genre:` and `form:` prefixes are kept without the prefix (`genre:science fiction`);
-   the DNB's coded strings are dropped except `(VLB-WN)<n>: <binding> / <path>`, whose path is kept.
-3. **Block** (never a candidate): provenance and bookkeeping (`nyt:`, `award:`, `series:`, `serie:`, `franchise:`,
-   `collectionID:`, `New York Times bestseller`, `Accessible book`, `Protected DAISY`, `In library`, `Lending
-   library`, `Large type books`, `Reading level-…`, `Open Library staff picks`, `Long Now Manual for Civilization`,
-   `Braille books`, `Study guides`); characters and places (`(fictitious character)`, `(imaginary place)`,
-   `(imaginary organization)`); people (`Surname, Forename, 1907-1987`); call numbers (`PS3603.H53 A6 2016`,
-   `599.9`); years; the publishers' SEO and format words (`neuerscheinung`, `buch`, `bücher`, `taschenbuch`,
-   `hörbuch`, `lesung`, `ebooks`, `bestseller`, `geschenk…`, `tiktok…`, `booktok`, `bookstagram`, `farbschnitt`,
-   `special edition`, `buch zum film`, `abitur…`, `interpretation`, `inhaltsangabe`); words that name no kind
-   (`fiction`, `general`, `literature`, `novel(s)`, `roman(e)`, `belletristik`, `ficción`). Measured: the list
-   removes 15 % of the Catalogue's raw labels and 22 % of the sample's (the DNB's codes and SEO words).
-4. **Split paths**, keeping the whole and every segment and adjacent pair: BISAC (`FICTION / Mystery & Detective /
-   Cozy / General`), Open Library's comma-flattened BISAC (`Fiction, romance, new adult` → `romance new adult`),
-   LCSH (`Christmas -- Fiction`, `Fairies--Fiction.`), VLB (`Belletristik/New Adult/Romantasy & Romantic
-   Fantasy`), the suffix form `Christmas, fiction`.
-5. **Resolve** each candidate against `ALIASES` (the curated names in both languages, plus each tag's aliases:
-   English and German spellings, plurals, the sources' own phrasings, Wikidata Q-ids); a trailing plural *s* is
-   tried once more. German compounds are aliases written out (`weihnachtsroman`, `liebesromane sommer`), never
-   split by rule. No machine translation: a French or Spanish subject (`romans, nouvelles`, `magos`) never resolves
-   and so is never shown; a curated tag may add such aliases when the candidates report shows they pay.
-6. **Score**: each source adds its trust times the alias's strength, once per source:
-
-   | Source | Trust | Why |
-   |---|---:|---|
-   | Apple genre name | 1.0 | a closed, edited store taxonomy; `enrich` finds the edition by Apple id or ISBN first (a title fallback exists) |
-   | Wikidata P136 | 1.0 | a curated statement |
-   | DNB 655, VLB Warengruppe | 1.0 | controlled vocabularies (`New Adult/Romance`) |
-   | Open Library subject | 0.6 | rich but per-work and gathered from every edition |
-   | DNB 653 free keyword | 0.6 | the publisher's own words, mixed with marketing |
-   | Google Books `category` | — | **never a label**: its signal is one of the twenty already, so it is passed through, not resolved (PR 1 keeps that pass-through; `mapGenres` reads it as it does today) |
-   | Hardcover API tag (later) | 1.0 with ≥ 3 taggers | community votes |
-
-   A *weak* alias counts half (`christmas`, `weihnachten`, `summer`, `winter`, `mafia`, `humor`, `dark`: words that
-   name a theme, a gift or a setting at least as often as the kind of book). A tag is a Book's at **0.6**: one
-   clean source, one specific Open Library or DNB phrase, or two weak hints that agree. Content notes need 1.0.
-   Scores are kept in integer tenths (6 + 3 + 3), so "two weak hints" never miss the threshold by a float's
-   rounding.
-7. **Order and collapse** for display: kind order sub-genre, audience, season, trope, setting, theme, mood (content
-   notes never as chips); inside a kind by score, then the vocabulary's position. A genre of the twenty is not
-   repeated as a chip when a shown sub-genre implies it (*Romantasy*, not *Fantasy · Romance · Romantasy*), and
-   the twenty that no tag covers come first (*Romance · New adult · Christmas …*).
-
-### Measured with a prototype of exactly this resolver (scratch code, not in the repository)
-
-| Set | Books | Raw labels | Blocked | Books with ≥ 1 tag beyond the twenty | Median / max tags | Tropes / seasons |
-|---|---:|---:|---:|---:|---:|---:|
-| Sample, Open Library + Apple + DNB 653 | 58 | 4,328 | 22 % | **48** | 3 / 12 | 14 / 9 books |
-| Sample without the DNB | 58 | 1,373 | 11 % | 47 | 2 / 8 | 4 / 4 books |
-| Catalogue (stored signals: Apple, Open Library, Wikidata, Google; 15 Oct 2026) | 194 | 4,284 | 15 % | 108 | 1 / 5 | 0 / 0 (sci-fi) |
-
-The 16 German sample books: 11 get tags either way (Apple's `New Adult-Liebesromane`, `Cosy Crime` carry them);
-the DNB adds the tropes. 13 of 58 sample books have more than five tags with the DNB (4 without): the Book page
-needs its +N.
-
-What the sample looks like (tags as resolved, best first): *Twisted Love*: New adult, Contemporary romance,
-Brother's best friend, Forbidden love, Romantic comedy, Dark romance, … (12). *Fourth Wing*: New adult, Romantasy,
-Epic fantasy, Dragons, Enemies to lovers. *Begin Again* (DE): New adult, Contemporary romance, Enemies to lovers,
-Forced proximity, Grumpy/sunshine, Emotional, College. *The Thursday Murder Club*: Cosy mystery, Funny, Cosy.
-*Hercule Poirot's Christmas*: Cosy mystery, Christmas, Police procedural. *The Hallowe'en Party*: Cosy mystery,
-Halloween. *Dune*: Epic fantasy (Apple's word). *Sapiens*, *Educated*, *Der Vorleser*: none.
-
-False positives the prototype met, and the rule each one produced (all in the resolver above):
-
-- *Weihnachten* on the German Thursday Murder Club and on *Silber* (DNB: a book marketed as a Christmas
-  present): a season named bare is a weak alias, and the curated names count as aliases only at the strength the
-  table gives them.
-- *Funny* on *Dune* and *The Hobbit* (a VLB group `Comic, Cartoon, Humor, Satire` from a comic edition among the
-  pooled DNB records): `enrich` asks the DNB by ISBN (that edition only), and `humor` alone is weak.
-- *Post-apocalyptic* on *Project Hail Mary* (Open Library `End of the world`): such an alias is not added.
-- Left as they are, judged acceptable: *Beach read* on *It Ends with Us* (DNB `Urlaubslektüre`, the publisher's
-  word), *Paranormal romance* on *The Haunting of Hill House* (Apple, a wrong title match in the sample; `enrich`
-  looks Apple up by id and ISBN before it tries a title).
-
-### Unknown labels: kept, counted, curated, never shown
-
-- Every unknown label stays in the signals. `web/scripts/label-candidates.ts` (service role, read-only, counts
-  only) resolves all signals with the current vocabulary and prints the unknown normalised labels seen on **≥ 3
-  Books or from ≥ 2 sources**, with counts and three example raw spellings. On the Catalogue of 15 Oct 2026: 219 such
-  candidates (most are spellings of the twenty, which the genre mapping handles and the report leaves out;
-  the rest are curation material: `friendship`, `magic`, `wizards`, `space warfare`, `life on other planets`,
-  `good and evil`, `schools`, `man-woman relationships`, `murder mystery`).
-- The owner promotes a batch every month or so: a PR adding entries and aliases to `labels.ts`, a new
-  `LABEL_MAP_VERSION`, `remap` recomputes every Book from its stored signals (no source asked).
-- No automatic promotion (recommended, question 2): a label that fourteen Books carry can still be a
-  publisher's SEO word or a series name, and an automatic tag has no German name.
-
-### The first vocabulary
-
-75 tags, in the appendix with their kinds, English and German names, the twenty they imply and their main
-aliases: 25 sub-genres, 3 audiences (Young adult is one of the twenty), 19 tropes, 4 settings, 6 seasons and
-occasions, 5 moods, 9 themes, 4 content notes. Chosen from what the sources measurably carry (Apple's store
-genres, the DNB's trope keywords, Open Library's subjects) and what the brief names (New Adult, Dark Romance,
-Enemies to Lovers, Slow Burn, Found Family, Cosy Mystery, Christmas, Halloween, Summer, Beach read, Cozy fantasy).
-English names in British spelling like the app (*Cosy*), the American spellings as aliases; German names as
-German readers say them (BookTok's English trope names stay English: *Enemies to Lovers*, *Slow Burn*; *Cosy
-Crime*, *Regionalkrimi*, *Weihnachten*).
-
-## 3. Where each source's labels enter
-
-One rule decides the path: **what is shared is fetched by our server; what comes from her device is hers.** A
-label a client sends can never become a Catalogue fact every member sees (a member could otherwise write any word
-onto a shared Book); it can only become her own tag.
-
-| Where | Sources | How | Stored as | Status |
-|---|---|---|---|---|
-| **`enrich`, the Catalogue** | Apple (lookup by Apple id or ISBN, a title fallback; English names), Open Library (work + edition subjects), Wikidata (P136) | as today, every Book entering the Catalogue within minutes, refreshed after 30 days, `member` requests | signals → `book_labels` + `book_genres` | exists; PR 1 resolves what is already stored |
-| | **Google Books**: `categories` (BISAC paths) → `googleGenres` → ids | already asked today by `enrich` (#513), by ISBN only, only for a Book the other sources left without a genre; the raw categories are **never stored** — the signal's `value` is one of the twenty | signals (`source: 'google'`, ids) | exists; no change (the resolver passes these through, never aliases them) |
-| | **German National Library**: 653, 655, VLB Warengruppe | **new**: by ISBN-13 only, for ISBNs in group 978-3 (the German-speaking countries) or a Book in German; a new SRU request in `recordSchema=MARC21-xml` and its parser beside `dnbRecord.ts` (which reads the flat `oai_dc` record and has no keywords) | signals (`source: 'dnb'`) | PR 5 |
-| | Hardcover API (tags, moods, content warnings with counts) | later: needs a token the owner has not made, and its terms read | signals (`count`) | skip for now |
-| **Search palette, edition picker, scan, Book page cold** (#344) | the live answers already fetched: Apple `genres` (storefront language), Open Library `subject` | resolved on the device with the same `labels.ts`; a Catalogue hit reads `book_tags_for` (one call for the visible rows, after they render); a DNB-only row shows none | nothing (the row is a snapshot) | PR 2 |
-| **The import** | collected on the match (`Edition.genres`, `withGenres` in `data/bookImport.ts` — read by `web/scripts/import-quality.ts` only; the **server job** of #329/#387 does not collect them at all) | not stored: every imported Book enters the Catalogue and `enrich` fetches its labels itself; `Edition.genres` may feed a preview later, nothing else | – | no change |
-| **Hardcover CSV** | `Genres`, `Moods`, `Tags`, `Content Warnings` (comma-separated) | resolved to curated keys where they match, else her own words; the first 10 a Book; the preview says "Tags: 4" on the row | `entry_labels` (hers) | PR 6 |
-| **Goodreads CSV** | `Bookshelves` | unchanged: shelves stay Collections (question 11) | Collections | – |
-| **Her own** | typed in the Tags sheet | typeahead from the vocabulary (both languages, aliases) and her earlier own tags | `entry_labels` | PR 3 |
-
-Two details for the search path: resolve **before** `GENRE_LABELS_KEPT` (20 a source) truncates, so a trope at
-Open Library's 35th subject is not cut; and the row never waits for tags (the tag line fills in or stays empty).
-
-## 4. The member experience (mock-ups)
-
-Mobile first (390 and 360), light and dark, English and German, on the tokens of docs/DESIGN.md. The mock-ups
-are static HTML in `docs/prototypes/genres/` (open one with `?theme=dark&lang=de`; `node shoot.cjs` renders the
-shots, WebKit at 2×) and imitate the real components (the Book page's chip row, `UiSheet`, `UiPill`, the result
-row, the filter sheet, the reads sheet). No app code.
-
-### The Book page: chips in the hero, under the series line
-
-*(Corrected 29 Nov 2026: #611 moved the facts out of the hero. The chips are no longer "under the facts line" —
-that line no longer exists (`book.facts` and `book.factsLoading` were deleted from `pages/book/[key].vue`; the
-year, format, pages, the edition and the links are now `components/book/Meta.vue`, a two-column grid under About).
-`components/book/Genres.vue` sits in the hero, directly under `SeriesLine`, followed by `BookGoodreads`
-(`pages/book/[key].vue`, the `v-if="book"` block). The mock and its two shots are re-drawn to that shape.)*
-
-| Light, English | Dark, German |
-|---|---|
-| ![The Book page's tags, light](../images/genres/1-book-light-en.jpg) | ![The Book page's tags, dark, German](../images/genres/1-book-dark-de.jpg) |
-
-- Where the genre chips are now (`book/Genres.vue`), the same chip: the twenty no tag covers first, then the
-  Book's tags in kind order (§2.7), **as many as fit in two lines** (measured, at least three), then **hers**
-  (never folded away: the `fill` chip with a small dot, "Comfort read"), then **+N** for the rest, then the quiet
-  **Edit** (or **Add tags**). +N and Edit open the same sheet.
-- A Book outside her Library shows the Book's tags only (no Edit, +N opens the sheet read-only). The row keeps
-  its room for a Book of hers, so nothing moves when the tags arrive (they are on the device).
-- Plain chips, not links, as today. (A tag as a link to "all Books with this tag" is the Library filter's job.)
-
-**Why the hero and not `Meta.vue`, now that the facts have moved.** #611 left the hero shorter (cover, title,
-authors, series line, chips, Goodreads) and put the facts in a block whose own rule is *nothing is an object there*
-(a two-column grid of eyebrow over value, no fill, no radius, no hairline, no control). The plan's "chips beside
-chips" argument comes out **stronger**, not weaker: the chip row is now the last content line of the hero and
-nothing else in the hero is a chip, so the twenty and the tags mixing in one wrapping row read as one row more
-plainly than they did beside the mono facts line. In `Meta.vue` they would be the one *object* in a block that has
-none, the one row that grows, wraps and carries a control (**Edit**) and a per-member state (hers, hidden) — and
-the sheet, the reserved height and the placeholder chip that make "nothing moves when the tags arrive" true all
-live in `Genres.vue` today. Keep them there. The cost to watch is that the same row is now a larger share of a
-shorter hero: the two-line cap and the **+N** matter more than they did (German is up to half as long again), and
-a Book with neither genres nor a Goodreads rating must still not make the hero shorter than its neighbour's.
-
-That cost is measured, not hypothetical: the re-drawn mock at 390 px wraps the German row onto a **third** line
-(*Bearbeiten*, "Edit", pushed below the two chip lines that fit), so "as many as fit in two lines" must count the
-**Edit** word too — or **Edit** must sit outside the capped area (its own line, or beside **+N** at a fixed width).
-PR 1 decides it; nothing else in the plan depends on which.
-
-### The Tags sheet (replaces the Genres sheet)
-
-| Dark, English | Light, German |
-|---|---|
-| ![The Tags sheet](../images/genres/2-sheet-dark-en.jpg) | ![The Tags sheet, German](../images/genres/2-sheet-light-de.jpg) |
-
-- `UiSheet` "Tags" (Cancel · Tags · **Save**), the Book line first.
-- **Your tags**: her chips with ×, the count "1 of 10", the field **Add a tag**, and one line: "Only you see your
-  tags."
-- **From the book**, by kind (eyebrow left, chips right): tap one to hide it for her (struck through, in
-  `inkFaint`; tap again to bring it back). The kinds a Book has none of are left out. The twenty are not in this
-  list (they are not hidden, they are chosen: the row below).
-- Two rows under it: **Genres for your chart** → the twenty pills of today's `GenreSheet` (up to three, Back to
-  suggested), now a picker inside this sheet that hands its choice back instead of saving on its own;
-  **Content notes · 2** → a list (the sources' content notes and hers), never chips.
-- One Save for everything: the tag writes the change needs (`add_entry_tag`, `remove_entry_tag`,
-  `set_entry_tag_hidden`) plus `set_entry_genres` or `reset_entry_genres` when the twenty changed, all into the
-  outbox. Offline it saves too (queued, the sync chip shows it) instead of "Offline".
-- Every chip and pill keeps a 44 px hit area (an invisible `::after`, as `UiPill` does), the 32 px drawing
-  notwithstanding.
-
-### Adding her own tag: typeahead
-
-| Light, German ("Weihnachtsrom…") | Dark, English ("cosy") |
-|---|---|
-| ![Typeahead, German](../images/genres/3-add-light-de.jpg) | ![Typeahead, English](../images/genres/3-add-dark-en.jpg) |
-
-- Suggestions as she types (from the second letter): curated tags whose name or alias in **either** language
-  contains it, best match first, the kind at the right ("Weihnachten · Jahreszeit", "also: Weihnachtsroman,
-  Christmas"); then her own earlier tags ("Dein Tag"); last, **Add "…" as your own tag**. Enter takes the lit
-  one. Typing a curated alias stores the curated key.
-- Limits: 10 own tags a Book, 40 characters, 300 distinct own tags a member (question 5). At the limit the field
-  says so ("10 of 10: remove one to add another").
-
-### Search results: one quiet line
-
-| Light, English, 360 | Dark, German, 360 |
-|---|---|
-| ![Search results with tags](../images/genres/4-search-light-en-360.jpg) | ![Search results with tags, German](../images/genres/4-search-dark-de-360.jpg) |
-
-- The result row's third line (year, "Other edition") gains **up to three tags**, footnote size, `inkFaint`, one
-  line, truncated with an ellipsis, in the Book page's order (the twenty no tag covers, then the most specific:
-  sub-genre, audience, season, trope). No chips, no +N: a row that already has its year line stays as tall as
-  today; a row without a year gains the line only when it has tags.
-- None when no source said any (*Winterkuss*): a result is never hidden or ranked lower for lacking tags (#344's
-  acceptance). Never waits: the line fills in when `book_tags_for` answers or the source's own labels are there.
-- The search itself does not match tags in this plan (a query "christmas romance" still matches titles and
-  authors as today); searching her Library by tag is the filter's job.
-
-### The Library filter: a Tags facet
-
-| Dark, English | Light, German |
-|---|---|
-| ![Filter by tag](../images/genres/5-filter-dark-en.jpg) | ![Filter by tag, German](../images/genres/5-filter-light-de.jpg) |
-
-- A **Tags** section after **Genre** in every list's filter, offered when the list's Books have any tag; pills
-  with counts, **her own first**, then by count; up to twelve shown, **All 46 tags** opens the rest, and
-  a search field above them once there are more than twelve (the Author facet's pattern).
-- **AND within the facet** ("Books with every tag you choose.": Christmas *and* Enemies to lovers), unlike Genre's
-  OR: tags are properties that narrow, genres are buckets (question 7). AND across facets as today.
-- The chosen tags show as removable chips in the view bar (`ViewBar.vue`) like the other filters; kept per member
-  on the device (`libellus-library-view`).
-
-### The Profile: still the twenty, now with a way in
-
-![The Genres chart drills into tags](../images/genres/6-chart-light-en.jpg)
-
-- The Genres block keeps its twenty rows and its numbers (`book_genres` unchanged; her `entry_genres` first).
-- Tapping a row opens the reads sheet of that genre (exists); new: a row of tag pills over the list ("All 41 ·
-  New adult 19 · Enemies to lovers 12 · …", the tags of those reads, most common first) that narrows the list.
-  No new figures and no chart of tags (a later idea: "Your most-read tropes" in a year in review).
-
-### Tags or a Collection? One rule
-
-> **A tag says what a Book is. A Collection says what a Book is to you.**
-
-A tag is true for anyone who reads the Book (a genre, a trope, an audience, a season it is set in or made for, a
-mood, a content note); it has no order, is never shared, and every Book that has it shows up in the filter at
-once. A Collection is hers and chosen: a named, ordered set (a plan, a challenge, a book club, favourites) that
-can be shown as a mosaic and later shared. When in doubt: would she want it *on the Book page as a fact*? Tag.
-Would she want *a list she arranges*? Collection.
-
-The **Summer** case: "a summery book" is the curated tag *Summer* (season; *Beach read* next to it). The sources
-give it to a few Books (3 of 58 in the sample); she adds it to the rest in two taps, and the filter shows "Summer"
-across her whole Library. "What I'll read this summer" is a Collection. The same for Christmas: *Christmas* the
-tag (most Christmas novels get it from the sources), "Advent 2026" the Collection.
-
-### States and details
-
-- Loading: the existing placeholder chip; none: the row keeps its room with Add tags; offline: everything reads
-  from the device, writes queue; a failed write shows in the sync sheet like any queued write.
-- Accessibility: the chip list is labelled "Tags"; her chips say "Your tag: Comfort read"; a hidden one is a
-  toggle (`aria-pressed`); suggestions are a listbox under the field (arrow keys, Enter).
-- Friends and public pages: a friend's view of a Book may show the Book's tags (Catalogue facts), never hers.
-- Copy keys: `tag.*` beside `genre.*`; the 75 names live in `labels.ts`, not in `en.json`/`de.json`.
-
-## 5. Costs and risks
-
-| Topic | Estimate / answer |
-|---|---|
-| Storage | `book_labels`: ~3–8 rows a Book (sample median 3, max 12; Catalogue median 1): 10,000 Books ≈ 50,000 rows ≈ 5 MB with indexes. `entry_labels`: ≤ 10 own + hidden a Book; a 700-Book Library rarely above 2,000 rows. Signals grow only for German Books with DNB records (≈ 20–40 kept keywords after the codes are dropped). Negligible on the current plan. |
-| `enrich` load | **No new Apple, Open Library or Wikidata requests**: the labels are in the answers it already fetches (Google's pass-through likewise: that request is already made, and only for a Book without a genre). +1 DNB SRU request a German Book (14 of 194 Catalogue Books on 15 Oct 2026; most of a German reader's import). PR 1's backfill is `remap` over the stored signals: 0 requests. PR 5's backfill: one DNB request for each German ISBN in the Catalogue. |
-| Source limits | Apple untouched (`enrich` paces it at one every 3 s; the import's Apple budget is untouched). DNB: `enrich` asks at most 2 a second (4 s timeout, its own breaker), so with `dnb-lookup`'s 5 a second the two never send the DNB more than 7 a second; `dnb-lookup`'s member budgets (30/min, 120/min import) are untouched. Open Library's proxy (`openlibrary`, 360/min a member) untouched. Search: Open Library's `subject` is already in `OPENLIBRARY_FIELDS`; +1 `book_tags_for` RPC a search (Catalogue hits only). |
-| Licences | Open Library: public domain / CC0 (not ODbL as the brief assumed): no duty. Wikidata, DNB: CC0. Apple: genre names are already stored per Catalogue Book (`signals`, THIRD-PARTY.md); they stay limited to Books members added, never a bulk copy. Hardcover API: terms to read before PR "later". Goodreads, StoryGraph: no API, no scraping. THIRD-PARTY.md gets the DNB row's purpose extended ("keywords for tags"). |
-| Moderation | None needed: the only text other members ever see is the curated vocabulary. Her own tags are private (RLS), never in feeds, friends' views, public pages or exports of others. |
-| GDPR | Her tags are her data: in the data export (#170), deleted with the entry and the account, cleared from the device on sign-out. The privacy notice's list of what is stored gains "tags you add to your Books". No new processor. |
-| Language mix | Curated tags in her app language; her own as she typed them; unknown source labels never shown, so French, Spanish and Polish subjects never leak. A German member reads *Weihnachten*, an English one *Christmas*, for the same Book. |
-| Quality | Wrong source matches (a Book's Apple genres of another book) → `enrich` looks Apple up by id and ISBN before a title, the threshold; marketing words → curated only, weak aliases; drift → the candidates report, versioned remaps. Residual: a wrong tag now and then; she can hide it for herself. |
-| Owner effort | Curation: a batch of 10–20 tags from the report, about 30 minutes, monthly at first; German names are part of each batch. |
-| Performance | `library_tags()` one paged call like `library_genres()`, kept on the device; the filter counts on the device (a 1,000-entry Library: a few thousand keys). |
-
-## 6. Build plan
-
-Small PRs in order; each ships something a member sees or makes the next one safe. Tiers as the owner's agent setup names them
-(hard: Opus, normal: DeepSeek V4.1 Flash on GOAT, simple: Haiku; Sonnet at high for UI-heavy ones).
-
-**The owner's decision, 7 Dec 2026: all of it goes out as one release.** `release-please` opens a release pull
-request on every push to `main`, but nothing merges it — so the release is whatever the owner does not merge. The
-slices merge as usual and **the release pull request is left open until the last one**, which makes the whole arc a
-single version bump and a single `user flows` run. This costs nothing: `release.yml` pushes with
-`--include-all`, so one release ships every migration pending, and nothing here needs an owner of its own.
-
-The one thing that must not happen is a slice merging its own release pull request early. That would split the arc
-across versions for no benefit and force a second flows run. A slice that is merged as `feat` therefore has a
-release pull request sitting open and **waiting** — that is the intended state, not an oversight.
-
-
-**Order re-checked against `main` on 29 Nov 2026.** It holds, and nothing shipped since makes a PR easier or harder
-in substance. What landed and does *not* touch this order: `composables/useShelfRow.ts` and `utils/bookStatus.ts`
-(#601) are one view model for shelf rows — the search row of PR 2 keeps its own third line, and the row's status
-word is theirs, so PR 2 adds a line under `useShelfRow`'s output rather than competing with it; `components/book/
-Meta.vue` (#611) only moves facts out of the hero, so PR 1's row still starts directly under `SeriesLine` where
-`Genres.vue` is; the thread composable and the buddy-read views (`utils/buddyThread.ts` and friends) touch no screen
-this plan draws on. Two things did change under PR 1's and PR 5's feet: Google Books is a fourth signal source whose
-`value` is already one of the twenty (pass it through, never alias it — otherwise the resolver would try to map
-"romance" as a raw label and, worse, the equivalence test would see a genre move), and the import's merge engine is
-the server job now, so PR 6's "the preview says Tags: 4" reads its count from the *server's* row summary
-(`supabase/functions/import-job`, `EditionSummary`) rather than from a device-side `Edition`, which is one more place
-to thread it through. PR 1 is bigger than it was written: the chip row is now the only content row in a shorter hero,
-so its two-line cap and reserved height must be measured at 360 px German again before the shots are taken.
-
-**Re-derived against the code on 7 Dec 2026, because the numbering below is not the order to build in.** Row 1 is
-four slices' worth of work wearing one number: `labels.ts`, a five-table migration, `enrich` writing labels, and
-the chip row all land in it, and only the "move `mapGenres` next to the resolver" part of it was already true
-(`supabase/functions/enrich/enrich.ts:350`, `handler.ts:148`) — that is done, the rest is unbuilt. Build it as
-four: **(1) the equivalence test** over the Books that have a `book_genres` row, as a `test` commit, which is the
-guard every later slice leans on and risks nothing; **(2)** `labels.ts` alone, pure and unit-tested, no database;
-**(3)** the migration and the remap backfill; **(4)** the chip row, which is the first thing a member ever sees.
-Everything after row 1 keeps its number. Two constraints that ordering exists to protect: **`GENRE_MAP_VERSION`
-is bumped exactly once, in row 5**, because `remapCandidates` re-queues every Book behind the version
-(`supabase/functions/enrich/store.ts:89`) — so vocabulary growth goes through a separate `LABEL_MAP_VERSION` and
-monthly curation never recomputes `book_genres`; and a migration is append-only, so row 3 cannot precede the
-module it imports or row 5's `book_genres_source` widening cannot move into an earlier file.
-
-| # | PR | Size | Tier | Visible value |
-|---|---|---|---|---|
-| 1 | **Tags on the Book page**: `labels.ts` (vocabulary, aliases, resolver, block list, tests incl. the prototype's false positives), migration (`labels`, `book_labels`, `book_tags`, `library_tags`, `enrich_save_tags`), `enrich` writes `book_labels` beside `book_genres` (equivalence test: no Book's genres move; the Google pass-through is part of it), `remap` backfill from stored signals (0 requests), the chip row with +N and a read-only sheet | L | hard | every Catalogue Book with Apple/Open Library/Wikidata/Google labels shows its tags (108 of 194 on 15 Oct 2026) |
-| 2 | **Tags on search results** (#344): resolve the live labels on the device before the cap, `book_tags_for` for Catalogue hits, the third-line tags | S | normal | the palette, picker and scan show tags; #344's acceptance |
-| 3 | **Her own tags**: `entry_labels`, `add_entry_tag` / `remove_entry_tag` / `set_entry_tag_hidden` in `QUEUED_ACTIONS` and `sync_write` (and `set_entry_genres` / `reset_entry_genres` with them), the Tags sheet (yours, from the book with hide, the twenty as a nested picker, content notes), typeahead, device copy v2 | M–L | hard (or Sonnet high) | she adds *Comfort read*, *Summer*, hides *Spicy* |
-| 4 | **Library filter by tag**: the facet, AND, counts, search above twelve, view-bar chips | S–M | normal | "all my Christmas romances" in two taps |
-| 5 | **The DNB in `enrich`**: ISBN lookup for German Books, 653/655/VLB parsed, codes dropped, `source: 'dnb'`; `label-candidates.ts`; curated `genre_ids` feed `mapGenres` (new `GENRE_MAP_VERSION`, `remap`; the `book_genres_source` check widened to `dnb` on top of its four values) | M | normal | tropes for German Books (14 vs 4 in the sample); German romance gets *Romance* reliably |
-| 6 | **Hardcover's Content Warnings and Moods** → vocabulary candidates, not her tags (question 10, answered 7 Dec 2026: the export's labels are the crowd's, with `count` naming how many readers; its Genres are nationalities and settings, and are not imported) | S | normal | a Hardcover member's content notes fill from what other readers warned about |
-| 7 | **Profile drill-down**: tag pills in the genre reads sheet; Regal export's `genre` (and its comment) | S | normal | "what kind of romance did I read this year" |
-| 8 | **Curation round 1**: the first candidates report, 10–20 tags with German names, `remap` | S | simple | more Books with tags; then monthly |
-
-Ships first for visible value: PR 1 (from data already in production), then 2 and 3 together in one release if
-possible (the search line is small; own tags are the owner's headline).
-
-Skipped on purpose: the Hardcover API (no token, terms unread), Wikidata P6962 (measured useless), Goodreads or
-StoryGraph scraping, automatic promotion of unknown labels, public or voted tags, spice levels and ratings of
-tags, search matching tags, tags on Regal's shelf, a chart of tags. Each can come later without changing the
-model.
-
-## 7. Questions for the owner — answered
-
-**Answered 7 Dec 2026: all 16.** The owner took every recommendation ("all defaults"), with one narrowing the
-evidence forced: **10** imports less than it recommended, because his own export turned out to hold the crowd's
-labels rather than his (the measurement is under the question). **13** stands as written — the 75-tag appendix
-is the first vocabulary. Nothing here blocks PR 1 any more.
-
-Each with my recommendation; "yes" takes it, "default" means the same.
-
-*Re-checked 29 Nov 2026: all 16 are still open and still answerable — none was invalidated by what shipped since.
-Question 11 refers to `collectionShelves` (`data/import/goodreads.ts`), still there; question 12 to the Regal
-export's `genre` (`data/export/regal.ts`), still left out with the same comment; question 16 to the chip row in
-`Genres.vue`, which is still the row — only its neighbour changed (see §4).*
-
-1. **The word in the app is "Tags"** (DE "Tags", "Deine Tags", "Tag hinzufügen"; Hardcover and StoryGraph say
-   tags, German apps too; "Labels" reads oddly in German). *Recommend: yes.*
-2. **Only curated tags are ever shown**; unknown labels wait in the candidates report until you add them (no
-   automatic promotion, no raw chips). This narrows #344's "show the raw labels". *Recommend: yes.*
-3. **The raw layer stays `book_enrichment.signals`** (jsonb a Book) instead of a new raw table. *Recommend: yes.*
-4. **The twenty stay as they are**: `book_genres` by the existing mapping, `entry_genres` her explicit choice
-   ("Genres for your chart"); her tags never change the chart by themselves. *Recommend: yes.*
-5. **Limits**: 10 own tags a Book, 40 characters each, 300 distinct own tags a member. *Recommend: yes.*
-6. **She may hide a Book's tag for herself** (not for others). *Recommend: yes.*
-7. **The Library's Tags facet combines with AND** (Genre stays OR). *Recommend: yes.*
-8. **Content notes never as chips**, only behind the "Content notes" row in the sheet. *Recommend: yes.*
-9. **Ask the German National Library in `enrich`** for German ISBNs (CC0; the best trope source measured).
-   *Recommend: yes.*
-10. **Hardcover's Content Warnings and Moods become candidates for her own tags; its Genres and Tags do not.**
-    *Answered on 7 Dec 2026 from the owner's own export (`hardcover-export-3921`, 113 Books, 31 Oct 2026), which
-    settles what the plan could only guess at.* The export is **JSON, not CSV**, and it separates them cleanly:
-    `tags.json` and `taggings.json` — the member's *own* tags — are **empty arrays**, so every label in it is
-    **community data**. `books.json` → `cached_tags` carries them by category with the crowd behind each:
-    `{"tag": "Unloveable Characters", "count": 15, "category": "Tag”}`. `count: 15` is fifteen other readers, so
-    "become her own tags" cannot be implemented as written — it would present the crowd's opinion as hers.
-    What each category actually holds, measured over the 113 Books:
-    - **Content Warning** — 54 Books, 81 distinct (`Abandonment`, `Ableism`, `Addiction`, `Child abuse`,
-      `Cannibalism`, `Colonisation`…). **The best data in the export** and exactly what the "Content notes" row
-      needs. Import as candidates.
-    - **Mood** — 89 Books, 39 distinct (`Adventurous`, `Dark Ambiance`, `Gory`, `Mind-Bending`,
-      `Thought-Provoking`…). Usable. Import as candidates.
-    - **Genre** — 107 Books, **155** distinct, and mostly not genres: `American`, `Communist`, `English`,
-      `Russian`, `Antiquities`, `Africa`, `Algeria` are settings and nationalities. **Do not import**: feeding
-      these into a curated vocabulary would pollute it, and it confirms the plan's rule that genres come from
-      signals rather than an import's genre column.
-    - **Tag** — 96 Books, 96 distinct, noisy (`Character driven`, `Female Leads`, `#digitally-own`,
-      `Calibre Import`, stray years). Gray after a curation pass; not a first-vocabulary source.
-    Some values are malformed JSON-in-strings (`"mysterious"]`, `["Adventurous"`, `["tense"]`); the importer must
-    tolerate or drop them. The export is a 113-Book slice as of 31 Oct 2026, not her whole library.
-    *Decision: import Content Warnings and Moods as vocabulary candidates; do not import Genres; Tags later.*
-11. **Goodreads shelves stay Collections** (as the import does now), not tags. *Recommend: default.*
-12. **The Regal export fills its `genre` field** with her first genre of the twenty. *Recommend: yes.*
-13. **The first vocabulary as in the appendix** (75 tags; *Spicy* in, *BookTok* out as marketing), and you review a
-    candidates report monthly. *Recommend: yes.*
-14. **A sub-genre stands in for its genre on the chips** (*Romantasy*, not *Fantasy · Romance · Romantasy*); the
-    chart still counts the twenty. *Recommend: yes.*
-15. **Search results show up to three tags on the third line**, no chips, no matching by tag in the query.
-    *Recommend: yes.*
-16. **Hers in the Book page's chip row are never folded into +N.** *Recommend: yes.*
+1. **Keep `labels.genre_ids` display-only; charts invariant (C2, also binding on F1).** #358 requires unchanged figures but its implementation paragraph (and old PR 5) also sends `genre_ids` from new tags into `mapGenres`. Those can change ranks/shares. Keep the twenty buckets, ranks, sources, overrides and denominators unchanged. No `GENRE_MAP_VERSION` bump and no change even for Books that previously had no genre. Any genre-data improvement needs separate approval and a measured diff.
+2. **Count curated pins and custom names toward the 300; exclude hides (C4).** #358 and the recorded answer say “distinct own tags”; the old storage sketch says “own words,” which implies only custom text. Confirm the shared cap before pinning the quota tests.
 
 ## Appendix A: the first vocabulary (75 tags)
 
-`implies` is the share of the twenty a tag adds to `mapGenres` from PR 5 on (and the drill-down's grouping);
-aliases are normalised (lower case, `&` as `and`); the curated names in both languages are aliases too; *italic*
-aliases are weak (half strength, §2.6). Wikidata Q-ids (new-adult fiction Q7005086, romantic fantasy Q930383,
-enemies to lovers Q133830942, dark romance Q115216305) join their tags as aliases.
+25 subgenres, 3 audiences, 19 tropes, 4 settings, 6 seasons, 5 moods, 9 themes and 4 content notes. **Chip parents** are canonical IDs suppressed on surfaces showing that subgenre, not inputs to `mapGenres`. The names in both languages and comma-separated entries in the last column are exact alias spellings after §3 normalisation. Italic entries are weak (including when they are also a display name). Add the four stable P136 aliases: `Q7005086` → `new-adult`, `Q930383` → `romantasy`, `Q133830942` → `enemies-to-lovers`, `Q115216305` → `dark-romance`. [Wikidata's entity labels](https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q7005086%7CQ930383%7CQ133830942%7CQ115216305&props=labels&languages=en%7Cde&format=json) confirm those names (accessed 2026-12-29); use the aliases only when P136 already supplies the ID.
 
-| Key | Kind | English | German | Implies | Main aliases (besides the names) |
+| Key | Kind | English | German | Chip parents | Main aliases (besides the names) |
 |---|---|---|---|---|---|
 | `romantasy` | subgenre | Romantasy | Romantasy | fantasy, romance | romantic fantasy, romantasy and romantic fantasy, fantasy romance, new adult fantasy |
 | `dark-romance` | subgenre | Dark romance | Dark Romance | romance | dark new adult |
@@ -754,7 +234,7 @@ enemies to lovers Q133830942, dark romance Q115216305) join their tags as aliase
 | `historical-romance` | subgenre | Historical romance | Historischer Liebesroman | romance, historical | romance historical, historische liebesromane |
 | `romantic-suspense` | subgenre | Romantic suspense | Romantic Suspense | romance, thriller | romantische thriller, romance suspense |
 | `sports-romance` | subgenre | Sports romance | Sports Romance | romance | romance sports |
-| `cosy-mystery` | subgenre | Cosy mystery | Cosy Crime | crime | cozy mystery, cozy mysteries, cosy crime, mystery and detective / cozy, women sleuths |
+| `cosy-mystery` | subgenre | Cosy mystery | Cosy Crime | crime | cozy mystery, cozy mysteries, cosy crime, mystery and detective / cozy, *women sleuths* |
 | `police-procedural` | subgenre | Police procedural | Polizeiroman | crime | polizeiromane, mystery and detective police procedural |
 | `regional-crime` | subgenre | Regional crime | Regionalkrimi | crime | regionalkrimis |
 | `psychological-thriller` | subgenre | Psychological thriller | Psychothriller | thriller | psychological thrillers, thrillers psychological |
@@ -771,7 +251,7 @@ enemies to lovers Q133830942, dark romance Q115216305) join their tags as aliase
 | `gothic` | subgenre | Gothic | Schauerroman | horror | gothic fiction, gothic novel |
 | `magical-realism` | subgenre | Magical realism | Magischer Realismus | – | magic realism |
 | `family-saga` | subgenre | Family saga | Familiensaga | – | familien roman, familienroman |
-| `new-adult` | audience | New adult | New Adult | – | new adult romance, new adult fiction, new adult-liebesromane, fiction / romance / new adult, new adult/romance (DNB 655) |
+| `new-adult` | audience | New adult | New Adult | – | new adult romance, new adult fiction, new adult-liebesromane, fiction / romance / new adult, new adult/romance |
 | `middle-grade` | audience | Middle grade | Kinderbuch ab 10 | – | middle-grade |
 | `childrens` | audience | Children's | Kinderbuch | – | childrens books, kinderbücher, children's stories |
 | `enemies-to-lovers` | trope | Enemies to lovers | Enemies to Lovers | – | enemies-to-lovers, haters to lovers |
@@ -797,53 +277,42 @@ enemies to lovers Q133830942, dark romance Q115216305) join their tags as aliase
 | `college` | setting | College | College & Uni | – | college romance, college and university, campus, universität |
 | `boarding-school` | setting | Boarding school | Internat | – | boarding schools, internatsroman, school stories |
 | `royals` | setting | Royals | Royals | – | royalty, kings and rulers, princes, princesses |
-| `christmas` | season | Christmas | Weihnachten | – | christmas stories, christmas fiction, weihnachtsroman, weihnachtsgeschichte; weak: *christmas*, *weihnachten*, *holidays and celebrations* |
+| `christmas` | season | Christmas | Weihnachten | – | christmas stories, christmas fiction, weihnachtsroman, weihnachtsgeschichte, *christmas*, *weihnachten*, *holidays and celebrations* |
 | `halloween` | season | Halloween | Halloween | – | halloween, halloween fiction, halloween stories |
-| `summer` | season | Summer | Sommer | – | summer reads, sommerroman, liebesromane sommer; weak: *summer*, *summer vacation*, *sommer* |
-| `winter` | season | Winter | Winter | – | winter romance, winterroman; weak: *winter* |
-| `autumn` | season | Autumn | Herbst | – | autumn romance, fall romance, herbstroman; weak: *autumn*, *herbst* |
+| `summer` | season | Summer | Sommer | – | summer reads, sommerroman, liebesromane sommer, *summer*, *summer vacation*, *sommer* |
+| `winter` | season | Winter | Winter | – | winter romance, winterroman, *winter* |
+| `autumn` | season | Autumn | Herbst | – | autumn romance, fall romance, herbstroman, *autumn*, *herbst* |
 | `beach-read` | season | Beach read | Strandlektüre | – | beach reads, beach reading, urlaubslektüre, urlaubsroman |
 | `cosy` | mood | Cosy | Wohlfühlbuch | – | feel-good, feel good, wohlfühlroman, cosy read, cozy read |
-| `funny` | mood | Funny | Humorvoll | – | humorous, humorous fiction; weak: *humor*, *humour*, *witzig*, *lustig* |
+| `funny` | mood | Funny | Humorvoll | – | humorous, humorous fiction, *humor*, *humour*, *witzig*, *lustig* |
 | `emotional` | mood | Emotional | Emotional | – | große gefühle, tearjerker |
 | `spicy` | mood | Spicy | Spicy | – | steamy, *sexy*, erotic romance |
-| `dark` | mood | Dark | Düster | – | weak only: *dark*, *düster* |
+| `dark` | mood | Dark | Düster | – | *dark*, *düster* |
 | `coming-of-age` | theme | Coming of age | Coming-of-Age | – | bildungsroman, bildungsromans, erwachsenwerden, coming of age fiction for young adults, coming of age - fiction |
 | `lgbtqia` | theme | LGBTQIA+ | LGBTQIA+ | – | lgbtqia+ fiction, lgbtqia+ romance, lgbtq, lgbtq+, lgbt |
 | `dragons` | theme | Dragons | Drachen | – | drachenreiter, dragon riders |
 | `fae` | theme | Fae | Feen & Elfen | – | faeries, fairies, elfen, elfenfantasy, feen |
 | `witches` | theme | Witches | Hexen | – | witchcraft, witch |
 | `vampires` | theme | Vampires | Vampire | – | vampire fiction |
-| `mafia` | theme | Mafia | Mafia | – | mafia romance; weak: *mafia* (Open Library's `mafia` is mostly non-fiction) |
+| `mafia` | theme | Mafia | Mafia | – | mafia romance, *mafia* |
 | `grief` | theme | Grief | Trauer | – | bereavement |
 | `mental-health` | theme | Mental health | Psychische Gesundheit | – | mental illness, depression, psychische erkrankung |
 | `cn-domestic-abuse` | content-note | Domestic abuse | Häusliche Gewalt | – | domestic violence, family violence |
 | `cn-sexual-content` | content-note | Sexual content | Sexuelle Inhalte | – | explicit sexual content |
 | `cn-self-harm` | content-note | Self-harm | Selbstverletzung | – | self harm, suicide, suizid |
 | `cn-violence` | content-note | Violence | Gewalt | – | graphic violence |
-Considered and left out of the first list: *BookTok* (marketing, not a property of the Book), *Booktok
-made me buy it*, *Spice level* (a rating, not a tag), *Holiday romance* (Apple US means Christmas, British readers
-mean a summer holiday: a candidate once the report shows how it is used), *Bad boy*, *Rich boy/poor girl*,
-*Groveling*, *Bully romance* (seen in DNB keywords; the report will tell whether they recur), the Hardcover moods
-beyond the five here (*adventurous*, *reflective*, *tense*, …: added with PR 6 if the export carries them).
+Excluded at launch: *BookTok* and its variants (marketing), *Spice level* (a rating), ambiguous *Holiday romance* (which holiday?), *Bad boy*, *Rich boy/poor girl*, *Groveling*, *Bully romance* and moods beyond the five listed. Candidate evidence can justify a later bilingual addition, not a launch-time expansion.
 
-## Appendix B: method and reproducing
+## Appendix B: evidence and reproduction
 
-- Production: read-only `SELECT`s through the Supabase management API (`read_only: true`), counts only: Books,
-  `book_enrichment.signals` per source, label frequencies, `book_genres`, `entry_genres`, entries, Collections.
-  Nothing of a member's (no titles of her Library, no ISBN list) is in this repository.
-- Sources: Open Library (`search.json`, `subjects/<key>.json`, 1 request a second, identified), Apple Search
-  (58 requests, one every 2 s, never refused), DNB SRU (MARC21, ≤ 3 a second), lobid, Wikidata SPARQL (6 queries)
-  and `wbsearchentities`, on 15 Oct 2026. 58 well-known books chosen to cover romance, romantasy, new adult, cosy
-  crime, Christmas and Halloween in English and German, plus controls (Dune, Sapiens, Normal People, Der
-  Vorleser, …). Caveats: title-and-author top hits are sometimes another book; DNB keywords pooled over up to three
-  records (other editions, audiobooks) inflate its counts.
-- The resolver measured in §2 is a scratch prototype of §2's rules (75 tags, the block list, path splitting,
-  trust 1.0 / 0.6, weak aliases, threshold 0.6), run over the stored Catalogue signals and the sample; PR 1
-  implements it properly with the measured cases as tests.
-- Mock-ups: `docs/prototypes/genres/*.html` (static, tokens copied from `tokens.generated.css`, re-checked against
-  it on 29 Nov 2026: no mock token is stale, though the app has gained a few the mocks do not use); shots
-  with `PLAYWRIGHT=<path to @playwright/test> node docs/prototypes/genres/shoot.cjs` → `docs/images/genres/`.
-  `book.html` was re-drawn on 29 Nov 2026 to the hero as #611 left it (cover, title, authors, series line,
-  genre/tag chips, status line, action — no facts row; the facts are under About in `Meta.vue` now and are not
-  part of this mock's subject). `base.css`'s chip comment was corrected with it.
+| Evidence | What it shows | Limits |
+|---|---|---|
+| **15 Oct 2026, old public-source probe** | 58 public titles: 42 English, 16 German, deliberately rich in romance/seasonal fiction plus controls. Open Library subjects found for 43/58 (5/16 German); Apple names 56/58; DNB 653 47/58. Trope or New Adult wording on 7, 11 (Apple mostly New Adult) and 22 respectively. Old resolver: 48/58 with ≥1 tag, median 3, 14 with tropes; without DNB 47/58, median 2, four with tropes. Summer on three, Beach read on five. | Apple/OL title matches could be a different Book; DNB title search pooled up to three editions/formats. Biased sample and a scratch resolver with different trust filters. Measure the exact-ISBN path separately in the DNB follow-up. |
+| **15 Oct 2026, old Catalogue aggregates** | 194 Books, 186 with signals, 4,284 signals (Apple 606, Open Library 3,378, Wikidata 300); 258 genre rows. Old prototype yielded an extra tag on 108/194 (median one). | Historical counts, not present-day population or launch coverage promise. Apple provenance and stricter warning handling may lower coverage. |
+| **7–11 Dec 2026, historical genre guard** | Old plan reports 909 Catalogue Books, 881 enriched, of which 495 had both signals and stored genres, 204 had no signals and 182 signalled but had no genre row. #655 then reports the 495-Book production equivalence result and pins seven local fixture Books. | Distinguish the prior production observation, the local test and the additional negative fixtures proposed here. This planning pass did not connect to production or the linked stack. |
+| **31 Oct export, reviewed in the 7 Dec answers** | One 113-Book Hardcover v1 JSON ZIP: personal `tags.json`/`taggings.json` empty. `books.json.cached_tags` had Content Warnings on 54 Books (81 distinct), Mood on 89 (39), Genre on 107 (155, including nationalities/settings), Tag on 96 (96, including housekeeping). Mixed malformed bracket/quote strings. | One consented historical example, not today's published format or representative coverage. No source file, member identity or book list in the plan. A crowd count is not the member's annotation, even when it ships in her file. |
+| **29 Dec 2026, this audit** | Fresh repo and issue/PR inspection, seven public reading ecosystems (§2), and one public exact-ISBN SRU response (`9783751203036`, §3): `020$a` inventory matched, `653$a` includes format/marketing/character-like words and a `(VLB-WN)` path, `655$a` is typed with `$2=gatbeg`. Public documentation and the repo establish source paths, not new coverage counts. | No bulk metadata fetch, authenticated competitor session or new quality benchmark. Treat denied pages as unavailable, not evidence of missing features. |
+
+For core, reproduce the technical baseline with the recordings under [`supabase/functions/enrich/fixtures`](../../supabase/functions/enrich/fixtures/) plus synthetic controls. In the DNB follow-up only, use [`supabase/functions/dnb-lookup/fixtures`](../../supabase/functions/dnb-lookup/fixtures/) for existing lookup behaviour and add a recorded exact-ISBN MARC variant with positives, a clean negative, a repeated record and a diagnostic. Record roles, match type and check date, not member data. Do not query Catalogue member ISBNs to recreate the October probe. The public SRU example demonstrates why types, exact matching and the blocklist matter; it does not prove a trope score. No claims of a current production benchmark.
+
+Review existing mocks via the links in §6; `docs/prototypes/genres/shoot.cjs` uses WebKit at 2× and takes `PLAYWRIGHT=<path to @playwright/test>` if a future UI slice needs to rerender. This pass did not change screenshots or tokens. The DE hero image does put the Edit action below the two chip lines; the narrow DE search image already includes an untagged result (*Winterkuss*); the chart image lacks the existing **Show in Library** foot action, which the final UI must retain.
