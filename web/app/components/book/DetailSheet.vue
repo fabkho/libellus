@@ -22,6 +22,7 @@ import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from 
 import { abortBookFlightOnNavigation, type BookOpen } from '~/utils/bookSheet'
 import { sheetPoolOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { layerFlightZ } from '~/utils/readerLayer'
+import { bookNotesBasePath, rememberBookNotesReturn, trimBookNotesPath } from '~/utils/bookNotesReturn'
 
 const props = defineProps<{
   request: BookOpen
@@ -34,6 +35,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
 
 /** The request the body shows; kept through the leave, cleared only after the leave settles. */
 const current = shallowRef<BookOpen>(props.request)
@@ -86,7 +89,7 @@ const ownDepth = ref(depth.value + 1)
  * sheet, the live 3D volume switch in the body hero, and a 2D short fade for
  * every fallback. Ordinary 2D origins keep the base sheet's own rise/leave.
  */
-const shelfMotion = computed(() => usesShelfFlightMotion(current.value))
+const shelfMotion = computed(() => !current.value?.restore && usesShelfFlightMotion(current.value))
 const {
   volume: volumeHero,
   enter: onSheetEnter,
@@ -115,6 +118,7 @@ useBookSheetScrollReset({
   id: () => current.value?.id,
   root: () => bodyEl.value,
   onTargetChanged: () => abortFlight('target-changed'),
+  scroll: () => current.value?.restore?.scroll,
 })
 /** A real router navigation aborts the flight before the base sheet's route close takes its 2D fade. */
 const stopNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortFlight)
@@ -126,6 +130,33 @@ watch(
   },
   { flush: 'sync' },
 )
+function rememberNotesLink(event: MouseEvent) {
+  if (!current.value || !bodyEl.value) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+  if (!target || target.hasAttribute('download') || (target.target && target.target !== '_self')) return
+  const raw = target.getAttribute('href')
+  if (!raw) return
+  try {
+    const resolved = router.resolve(raw)
+    const base = bookNotesBasePath(resolved.path)
+    if (!base) return
+    rememberBookNotesReturn({
+      memberId: session.member?.id ?? null,
+      notesPath: trimBookNotesPath(resolved.fullPath),
+      notesBasePath: base,
+      originFullPath: trimBookNotesPath(route.fullPath),
+      href: current.value.href,
+      key: current.value.key,
+      withMember: current.value.withMember,
+      origin: current.value.origin,
+      trigger: current.value.trigger ?? null,
+      scroll: bodyEl.value.scrollTop,
+    })
+  } catch {
+    return
+  }
+}
 /** A layer above this Book host (a child sheet, confirm or reader) still shown: edition change waits only for these. */
 const layersAbove = computed(() => depth.value > ownDepth.value)
 
@@ -245,6 +276,7 @@ onBeforeUnmount(() => disposeFlight())
     header-mode="fixed"
     size="full"
     :layer-href="current.href"
+    :restore="current.restore ?? null"
     :enter="shelfMotion ? onSheetEnter : undefined"
     :leave="shelfMotion ? onSheetLeave : undefined"
     @ready="onReady"
@@ -273,6 +305,7 @@ onBeforeUnmount(() => disposeFlight())
       :class="coverLight ? 'has-cover-light' : undefined"
       :style="surfaceStyle"
       :data-cover-light="coverLight ? '' : undefined"
+      @click.capture="rememberNotesLink"
     >
       <div class="book-sheet-measure relative">
         <BookDetailBody
@@ -300,6 +333,12 @@ onBeforeUnmount(() => disposeFlight())
 /* UiSheet still owns lift, drag, focus, history and the only scroller. Clip at
    the moving panel, not the inner measure: the atmosphere runs edge to edge. */
 [data-testid='book.sheet.scrim'] {
+  background: color-mix(in srgb, var(--color-scrim) 68%, transparent);
+  background: color-mix(in srgb, var(--color-scrim) calc(68% * var(--sheet-progress, 1)), transparent);
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.75 * var(--sheet-progress, 1))) saturate(1.15);
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.75 * var(--sheet-progress, 1))) saturate(1.15);
+}
+html[data-glass='off'] [data-testid='book.sheet.scrim'] {
   background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
 }
 section.sheet[data-testid='book.sheet'] {
@@ -497,9 +536,90 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   background: var(--color-fill);
   box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
 }
+
+/* Apple Books-like scroll expansion, on the sheet's own body scroller: the
+   panel's top edge travels up to the screen top, its inset/corners flatten to
+   full width, the header controls settle to the page bar, and the surface gains
+   the same top offset back as padding so the content still scrolls only its
+   own scrollTop. The scrim stays the sheet's; drag transform and layer history
+   are UiSheet's and untouched. Reduced motion or unsupported clients keep the
+   fixed rounded sheet. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: --book-sheet-scroll) and (scroll-timeline-name: --book-sheet-scroll) and (timeline-scope: --book-sheet-scroll) and (animation-range: 0px 1px) {
+    section.sheet[data-testid='book.sheet'] {
+      --book-sheet-rest-top: calc(var(--bar-top) + var(--spacing-sm));
+      --book-sheet-page-top: max(var(--safe-area-top, 0px), var(--spacing-bar-top));
+      timeline-scope: --book-sheet-scroll;
+      top: var(--book-sheet-rest-top);
+      height: auto;
+      max-height: none;
+      animation: book-sheet-expand linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-sheet-body] {
+      scroll-timeline-name: --book-sheet-scroll;
+      scroll-timeline-axis: block;
+      overflow-anchor: none;
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] {
+      animation: book-sheet-header-in linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] > span[aria-hidden='true'] {
+      animation: book-sheet-grabber linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] [data-testid='book.sheet.header'] h2 {
+      animation: book-sheet-title linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+    section.sheet[data-testid='book.sheet'] .book-sheet-surface {
+      animation: book-sheet-surface-comp linear both;
+      animation-timeline: --book-sheet-scroll;
+      animation-range: 0px var(--spacing-xxxl);
+    }
+  }
+}
+@keyframes book-sheet-expand {
+  from {
+    top: var(--book-sheet-rest-top);
+    max-width: var(--size-max-content);
+    border-radius: var(--radius-book-sheet) var(--radius-book-sheet) 0 0;
+  }
+  to {
+    top: 0;
+    max-width: 100vw;
+    border-radius: 0;
+  }
+}
+@keyframes book-sheet-header-in {
+  from { padding-top: var(--spacing-md); }
+  to { padding-top: var(--book-sheet-page-top); }
+}
+@keyframes book-sheet-title {
+  from { top: calc(var(--spacing-md) + var(--size-touch) / 2); }
+  to { top: calc(var(--book-sheet-page-top) + var(--size-touch) / 2); }
+}
+@keyframes book-sheet-grabber {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes book-sheet-surface-comp {
+  from { padding-top: var(--book-controls); }
+  to { padding-top: calc(var(--book-controls) + var(--book-sheet-rest-top)); }
+}
 @media (prefers-reduced-transparency: reduce) {
   [data-testid='book.sheet.header']::before {
     background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-testid='book.sheet.scrim'] {
+    background: color-mix(in srgb, var(--color-surface-stage) 36%, var(--color-scrim));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

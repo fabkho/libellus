@@ -227,9 +227,17 @@ describe('Cover light sheet source contracts', () => {
     expect(sheet).toContain(':root:not([data-theme])')
     expect(sheet).toContain("[data-theme='light']")
     expect(sheet).toContain("[data-theme='sepia']")
-    // No motion added, no forced smooth scroll, no horizontal plane/listener in the sheet.
+    // Scroll-driven sheet expansion is the only animation in the sheet; no forced smooth scroll, no gesture listener.
+    const morphGuard = sheet.indexOf('@supports (animation-timeline: --book-sheet-scroll)')
+    const morphKeyframes = sheet.indexOf('@keyframes book-sheet-expand')
+    expect(morphGuard).toBeGreaterThan(-1)
+    expect(morphKeyframes).toBeGreaterThan(morphGuard)
+    expect(sheet).toContain('animation-timeline: --book-sheet-scroll')
+    expect(sheet).toContain('scroll-timeline-name: --book-sheet-scroll')
+    expect(sheet).toContain('timeline-scope: --book-sheet-scroll')
+    expect(sheet).toContain('@media (width < 48rem) and (prefers-reduced-motion: no-preference)')
     expect(sheet).not.toMatch(/scroll-behavior:\s*smooth/)
-    expect(sheet).not.toMatch(/@keyframes|animation:/)
+    expect(sheet).not.toMatch(/animation-duration|animation-delay|transition:.*(?:transform|translate|top|max-width|border-radius)/)
     for (const source of [sheet, body, compact]) expect(source).not.toMatch(/touchstart|touchmove|pointermove|wheel|scrollLeft/)
     expect(sheet).not.toMatch(/router\.(push|replace)|pushState|replaceState|useBackDismiss/)
     for (const source of [sheet, body, actions, about, heroMetadata, compact]) {

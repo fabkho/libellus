@@ -53,6 +53,13 @@ import {
   type BookOpenResult,
   type BookSheetPhase,
 } from '~/utils/bookSheet'
+import {
+  clearBookNotesReturn,
+  isKeptNotesPath,
+  peekBookNotesReturn,
+  takeBookNotesReturn,
+  trimBookNotesPath,
+} from '~/utils/bookNotesReturn'
 
 export interface ResolvedBookRoute {
   path: string
@@ -258,6 +265,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       origin: context.origin ?? 'standard',
       trigger: context.trigger ?? null,
       shelf: context.shelf,
+      restore: context.restore,
     }
     request.value = next
     open.value = true
@@ -396,6 +404,59 @@ export function provideBookDetail(): BookDetailController {
       if (!controller.open.value) controller.requestClose('context')
     },
     { flush: 'sync' },
+  )
+  watch(
+    memberId,
+    (next, before) => {
+      if (next !== before) clearBookNotesReturn()
+    },
+    { flush: 'sync' },
+  )
+  async function untilRouteStill(fullPath: string): Promise<boolean> {
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    for (let i = 0; i < 150; i++) {
+      await nextTick()
+      if (route.fullPath !== fullPath) return false
+      if (!document.documentElement.hasAttribute('data-moving')) return true
+      await frame()
+    }
+    return route.fullPath === fullPath
+  }
+  // Book → Notes → Back: the Notes page is a real route; Back lands on the Book's origin route with
+  // the forward entry naming the Notes page just left. Put the Book sheet back there at rest, with its
+  // scroll and origin, rather than leaving the member on the bare list. A push onto the origin (a tab
+  // tap, a link) has no such forward entry and clears the kept visit instead.
+  watch(
+    () => route.fullPath,
+    async (fullPath) => {
+      const kept = peekBookNotesReturn()
+      if (!kept) return
+      if (kept.memberId !== memberId.value) {
+        clearBookNotesReturn()
+        return
+      }
+      if (isKeptNotesPath(fullPath, kept)) return
+      if (trimBookNotesPath(fullPath) !== kept.originFullPath) {
+        clearBookNotesReturn()
+        return
+      }
+      const state = typeof window === 'undefined' ? null : (window.history.state as { forward?: unknown } | null)
+      const forward = typeof state?.forward === 'string' ? trimBookNotesPath(state.forward) : ''
+      if (forward !== kept.notesPath) {
+        clearBookNotesReturn()
+        return
+      }
+      const visit = takeBookNotesReturn()
+      if (!visit || !(await untilRouteStill(fullPath))) return
+      if (memberId.value !== visit.memberId) return
+      if (trimBookNotesPath(route.fullPath) !== visit.originFullPath) return
+      await controller.openBook(visit.href, {
+        origin: visit.origin,
+        trigger: visit.trigger ?? null,
+        restore: { scroll: visit.scroll },
+      })
+    },
+    { flush: 'post' },
   )
   provide(BOOK_DETAIL_KEY, controller)
   onScopeDispose(() => controller.dispose())

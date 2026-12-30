@@ -8,10 +8,10 @@ import { nextTick, watch } from 'vue'
  * edition change (same request id, new key) keeps its place; a same-route
  * close/reopen keeps the base sheet's own lifecycle.
  */
-export function resetBookSheetScroll(root: HTMLElement | null): void {
+export function resetBookSheetScroll(root: HTMLElement | null, top = 0): void {
   if (!root) return
-  if (typeof root.scrollTo === 'function') root.scrollTo({ top: 0 })
-  else root.scrollTop = 0
+  if (typeof root.scrollTo === 'function') root.scrollTo({ top })
+  else root.scrollTop = top
 }
 
 export interface BookSheetScrollResetOptions {
@@ -21,12 +21,14 @@ export interface BookSheetScrollResetOptions {
   root: () => HTMLElement | null
   /** Called synchronously before the next-tick scroll (the flight aborts with `target-changed`). */
   onTargetChanged?: () => void
+  /** Where to put a restored sheet back (default the top). */
+  scroll?: () => number | undefined
 }
 
 export function useBookSheetScrollReset(options: BookSheetScrollResetOptions): void {
   watch(options.id, (id, before) => {
     if (!id || !before || id === before) return
     options.onTargetChanged?.()
-    void nextTick(() => resetBookSheetScroll(options.root()))
+    void nextTick(() => resetBookSheetScroll(options.root(), options.scroll?.() ?? 0))
   })
 }

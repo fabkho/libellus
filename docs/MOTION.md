@@ -289,6 +289,14 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   cover flies back over the sheet (the flying layer goes above it, `data-over-sheet`) and lands on its
   row in the sheet. A fresh opening (the tally tapped again) rises as always, and the way out is
   unchanged. Reduce Motion: as for every sheet, nothing moves either way (checked by eye; no flow).
+- **Book sheet expands with scroll.** On the new Book sheet (narrow screens, motion allowed,
+  scroll-driven animation support) the sheet body's 0–64 px scroll drives the panel from the rounded
+  bottom sheet to the full-width page: top edge to 0, radius to 0, header controls settle to the page bar,
+  grabber fades and the surface compensates its top padding so content scrolls 1:1. Scrolling back reverses
+  it; no JS scroll listener. Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's
+  translucent wash and `--blur-chrome` backdrop blur follow `--sheet-progress` while dragging; reduced
+  transparency and glass-off keep the opaque wash. A Book → Notes → Back return puts the same sheet back at
+  its remembered scroll (expanded when scrolled past the range) with no rise or flight.
 - **Reveal.** Something that was not there until it had something to say (the book page's figures,
   chart and reading log before any progress was tracked, `UiReveal`) opens its room and fades in over
   `standard`, so what sits under it glides down instead of jumping; it closes over `exit`. Clipped only
