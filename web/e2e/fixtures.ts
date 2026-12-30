@@ -5,6 +5,8 @@ import { stack } from '../tests/support/stack'
 import { CSP_REPORT_ANSWER, isCspReport } from './reporting'
 import { isLocalAddress, isOwnRefusal } from './refusedRead'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Where the flows may go: the app itself and the local stack, nothing else. A
  * request to any other host that no spec answered from the recordings
@@ -140,7 +142,7 @@ export const test = base.extend<{
       // unhandled rejection there, not as a `console` error) fails the test at its end, with each
       // one's message and stack. A feed refresh once threw on every load and the suite passed (social v1).
       const thrown: string[] = []
-      const own = ownOrigins(baseURL!)
+      const own = ownOrigins(must(baseURL))
       const watch = (ctx: BrowserContext) => {
         const onPage = (page: Page) => {
           page.on('pageerror', (error) => {

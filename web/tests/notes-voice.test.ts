@@ -7,6 +7,8 @@ import { NOTE_VOICE_BUCKET, notePath, voiceFromNoteJson } from '@/data/noteVoice
 import { noteItems, noteJob, noteQuoteOf, noteVoiceJob, noteVoiceOfJob, pendingNote, sentNote, tombstoneNote, visibilityOfJob, type NoteThreadContext } from '@/utils/notes'
 import { replyChipOf, VOICE_UNSIGNED } from '@/utils/roomThread'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Voice notes, the parts that need no stack (the rules through the database are tests/notes-voice-db.test.ts and supabase/tests/notes_private_voice_test.sql):
  * the object's name (the database works out the same one), how a row, a queue job and a stored note become a voice note, how the thread draws one (a placeholder
@@ -112,14 +114,14 @@ describe('a voice note in a queue and in a thread', () => {
     // Stored: the stand-in until she presses play (the thread never fetches a sound); a copy on this device plays from there.
     expect(item).toMatchObject({ voice: true, kind: 'media', body: '', media: { kind: 'voice', url: VOICE_UNSIGNED, path: `${ME}/${ROOM}/${CLIENT}.webm`, durationMs: 2_000, peaks: [5, 80] } })
     const [mine] = noteItems([sentNote({ ...(pending as NoteMessage), id: 'n1' })], ctx({ previewOf: () => 'blob:copy' }))
-    expect(mine!.media?.url).toBe('blob:copy')
+    expect(mine?.media?.url).toBe('blob:copy')
     const [sending] = noteItems([pending], ctx())
-    expect(sending!.media?.url).toBeNull()
+    expect(sending?.media?.url).toBeNull()
   })
 
   it('says "Voice message" in the chip of the answer, and is a tombstone with nothing to play once deleted', () => {
     const [item] = noteItems([sentNote({ ...(pendingNote(job, ME, 'Mia') as NoteMessage), id: 'n1' })], ctx())
-    expect(replyChipOf(item!, { someone: 'Someone', you: 'You', voice: 'Voice message' })).toEqual({ name: 'You', preview: 'Voice message' })
+    expect(replyChipOf(must(item), { someone: 'Someone', you: 'You', voice: 'Voice message' })).toEqual({ name: 'You', preview: 'Voice message' })
     const gone = tombstoneNote(sentNote({ ...(pendingNote(job, ME, 'Mia') as NoteMessage), id: 'n1' }), '2026-11-18T11:00:00Z')
     expect(gone).toMatchObject({ kind: 'text', body: '', voice: null })
     expect(noteItems([gone], ctx())[0]).toMatchObject({ removed: true, voice: false, media: null })
@@ -253,7 +255,7 @@ describe('the store sends a recording as a note at her audience (Only me or Frie
     expect(notes.previewOf(clientId)).toMatch(/^blob:/)
     await settle()
     expect(server.uploads).toEqual([{ path: notePath(ME, ROOM, clientId, 'audio/webm'), type: 'audio/webm' }])
-    const post = server.calls.find((c) => c.fn === 'post_note_voice')!
+    const post = must(server.calls.find((c) => c.fn === 'post_note_voice'))
     expect(post.args).toEqual({
       p_room: ROOM,
       p_section: CH,
@@ -268,11 +270,11 @@ describe('the store sends a recording as a note at her audience (Only me or Frie
     expect(notes.messagesOf(ROOM, CH)[0]).toMatchObject({ state: 'sent', kind: 'voice', voice: { mime: 'audio/webm' } })
     // The upload comes first: the post never goes out before its sound is stored.
     expect(server.calls.filter((c) => c.fn === 'post_note_voice')).toHaveLength(1)
-    expect(notes.threads[`${ROOM}#${CH}`]!.messages).toHaveLength(1)
+    expect(notes.threads[`${ROOM}#${CH}`]?.messages).toHaveLength(1)
     // At Friends the same send says Friends (Everyone is refused before anything leaves, by the gate below).
     const asFriend = await notes.sendVoice(ROOM, CH, good(), 'friends')
     await settle()
-    expect(server.calls.filter((c) => c.fn === 'post_note_voice')!.at(-1)!.args.p_visibility).toBe('friends')
+    expect(server.calls.filter((c) => c.fn === 'post_note_voice')?.at(-1)?.args.p_visibility).toBe('friends')
     expect(notes.messagesOf(ROOM, CH).find((m) => m.clientId === (asFriend.ok ? asFriend.clientId : ''))).toMatchObject({ visibility: 'friends', state: 'sent' })
   })
 
@@ -343,22 +345,22 @@ describe('the store sends a recording as a note at her audience (Only me or Frie
     // Hers and private: the answer goes with the post.
     await notes.sendVoice(ROOM, CH, good(), 'private', { replyTo: 'n-private', quote: { kind: 'note', id: 'n-private', author: card(ME, 'Mia'), excerpt: 'mine', voice: false } })
     await settle()
-    expect(server.calls.find((c) => c.fn === 'post_note_voice')!.args.p_reply_to).toBe('n-private')
+    expect(server.calls.find((c) => c.fn === 'post_note_voice')?.args.p_reply_to).toBe('n-private')
     // Her own Friends voice note, at Friends: the answer goes too, and the post says Friends.
     server.calls = []
     await notes.sendVoice(ROOM, CH, good(), 'friends', { replyTo: 'n-friends-voice', quote: { kind: 'note', id: 'n-friends-voice', author: card(ME, 'Mia'), excerpt: '', voice: true } })
     await settle()
-    expect(server.calls.find((c) => c.fn === 'post_note_voice')!.args.p_reply_to).toBe('n-friends-voice')
-    expect(server.calls.find((c) => c.fn === 'post_note_voice')!.args.p_visibility).toBe('friends')
+    expect(server.calls.find((c) => c.fn === 'post_note_voice')?.args.p_reply_to).toBe('n-friends-voice')
+    expect(server.calls.find((c) => c.fn === 'post_note_voice')?.args.p_visibility).toBe('friends')
     // Her own Friends text note (the database takes no voice answer to it), somebody else's, one that is not in the thread, and an answer
     // wider than its parent: no answer, and no quote on the bubble.
     for (const [replyTo, visibility] of [['n-friends', 'private'], ['n-theirs', 'private'], ['n-gone', 'private'], ['n-private', 'friends']] as const) {
       server.calls = []
       const sent = await notes.sendVoice(ROOM, CH, good(), visibility, { replyTo, quote: { kind: 'note', id: replyTo, author: card(ME, 'Mia'), excerpt: 'x', voice: false } })
       await settle()
-      const post = server.calls.find((c) => c.fn === 'post_note_voice')!
+      const post = must(server.calls.find((c) => c.fn === 'post_note_voice'))
       expect(post.args.p_reply_to, replyTo).toBeNull()
-      const bubble = notes.messagesOf(ROOM, CH).find((m) => m.clientId === (sent.ok ? sent.clientId : ''))!
+      const bubble = must(notes.messagesOf(ROOM, CH).find((m) => m.clientId === (sent.ok ? sent.clientId : '')))
       expect(bubble.replyTo, replyTo).toBeNull()
       expect(bubble.quote, replyTo).toBeNull()
     }
@@ -371,7 +373,7 @@ describe('the store signs a URL only when she presses play', () => {
     await notes.sendVoice(ROOM, CH, good(), 'private')
     await settle()
     expect(server.signed).toEqual([])
-    const path = notes.messagesOf(ROOM, CH)[0]!.voice!.path!
+    const path = must(notes.messagesOf(ROOM, CH)[0]?.voice?.path)
     const first = await notes.voiceUrl(path)
     expect(first.error).toBeNull()
     expect(server.signed).toEqual([path])
@@ -390,8 +392,8 @@ describe('the store signs a URL only when she presses play', () => {
     const notes = await store()
     await notes.sendVoice(ROOM, CH, good(), 'private')
     await settle()
-    const bubble = notes.messagesOf(ROOM, CH)[0]!
-    const path = bubble.voice!.path!
+    const bubble = must(notes.messagesOf(ROOM, CH)[0])
+    const path = must(bubble.voice?.path)
     await notes.voiceUrl(path)
     expect(await notes.deleteNote(ROOM, CH, bubble.id)).toBeNull()
     expect(notes.messagesOf(ROOM, CH)[0]).toMatchObject({ kind: 'text', voice: null, deletedAt: expect.any(String) })

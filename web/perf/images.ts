@@ -143,8 +143,10 @@ function sleepFor(ms: number) {
 }
 
 async function main() {
-  const profile = { ...PROFILES[args.profile!]!, cpu: Number(args.cpu) }
-  const only = new Set(args.screens!.split(',').filter(Boolean))
+  const base = PROFILES[args.profile ?? 'slow4g-4x']
+  if (!base) throw new Error('missing profile')
+  const profile = { ...base, cpu: Number(args.cpu) }
+  const only = new Set(args.screens?.split(',').filter(Boolean))
   const browser = await launch(profile)
   const context = await newContext(browser, profile, await memberSession())
   const page = await context.newPage()

@@ -60,7 +60,7 @@ describe('BackCover: lazy renderer and DOM fallback', () => {
       'props.description',
       'genre.value',
     ]) {
-      expect(key![1]).toContain(field)
+      expect(key?.[1]).toContain(field)
     }
     expect(source).not.toMatch(/PROTOTYPE/)
   })

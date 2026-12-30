@@ -56,7 +56,11 @@ const MORE: Record<string, { author: string; cover: string }> = {
   'Mrs Dalloway': { author: 'Virginia Woolf', cover: `${M}Publication211/v4/ee/8a/bb/ee8abb2a-fd99-da9b-5392-bfcf968b41a7/PDEN202100006.jpg/600x900bb.jpg` },
 }
 
-const cover = (title: string) => WALL_COVERS.find((book) => book.title === title) ?? MORE[title]!
+const cover = (title: string) => {
+  const found = WALL_COVERS.find((book) => book.title === title) ?? MORE[title]
+  if (!found) throw new Error(`missing cover for ${title}`)
+  return found
+}
 
 /** What the app works out from a cover when a member adds it: its colours and thumbhash (the Stack's spines are in them). */
 async function describe(url: string) {

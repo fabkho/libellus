@@ -40,8 +40,8 @@ test('the Profile gear opens Settings, the groups and rows keep their mocked ord
   const gear = page.getByTestId('profile.settings')
   await expect(gear).toHaveAttribute('aria-label', en.settings.title)
   const box = await gear.boundingBox()
-  expect(box!.width).toBeGreaterThanOrEqual(44)
-  expect(box!.height).toBeGreaterThanOrEqual(44)
+  expect(box?.width).toBeGreaterThanOrEqual(44)
+  expect(box?.height).toBeGreaterThanOrEqual(44)
   await gear.click()
 
   await expect(page).toHaveURL(/\/profile\/settings\/?$/)

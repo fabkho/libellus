@@ -75,7 +75,7 @@ export function bookOpenHref(key: string, withMember?: string | null): string {
 export function parseBookTarget(path: string, query: Record<string, unknown> = {}): BookTarget {
   const match = /^\/book\/([^/]+)$/.exec(path)
   if (!match) return { kind: 'other' }
-  const key = match[1]!
+  const key = match[1] ?? ''
   if (!parseBookKey(key)) return { kind: 'page', reason: 'key' }
   for (const name of Object.keys(query)) if (!BOOK_QUERY.has(name)) return { kind: 'page', reason: 'query' }
   let withMember: string | undefined

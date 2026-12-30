@@ -105,7 +105,7 @@ const SHELF_OUTCOME: Record<string, SessionOutcome | null | undefined> = {
 
 const day = (value: string | null | undefined): string | null => {
   const match = value?.match(/^(\d{4}-\d{2}-\d{2})/)
-  return match ? match[1]! : null
+  return match?.[1] ?? null
 }
 
 const year = (value: string | null | undefined): number | null => {
@@ -207,12 +207,14 @@ function readOf(record: CorrectedBook, report: ImportReport): ImportSession | nu
 
 /** The most recent edition among records of one book: the owner's pinned one first. */
 function newestEdition(records: CorrectedBook[], pinned: Set<string>): CorrectedBook {
-  return [...records].sort((a, b) =>
+  const newest = [...records].sort((a, b) =>
     Number(pinned.has(b.id)) - Number(pinned.has(a.id))
     || (year(b.yearPublished) ?? 0) - (year(a.yearPublished) ?? 0)
     || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
     || a.id.localeCompare(b.id),
-  )[0]!
+  )[0]
+  if (!newest) throw new Error('no editions')
+  return newest
 }
 
 const sameDays = (a: ImportSession, b: ImportSession) =>

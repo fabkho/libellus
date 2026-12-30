@@ -9,6 +9,8 @@ import { clearImportWorld, lockImportWorld, runTitle, sql, TEST_PUBLISHER, uniqu
 import { test } from './fixtures'
 import { expectAccessible, goto, reopen, signedIn } from './support'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The import runs on the server (proposal #329, docs/parity.md "The import as a server job"): the member picks the file, the app reads it
  * on the device and sends its books up, and from then on the page and the pill show the JOB: waiting in line, looking the books up,
@@ -38,7 +40,7 @@ test.afterEach(async () => {
 })
 
 const FILE = readFileSync(new URL('../tests/fixtures/goodreads/library_export.csv', import.meta.url))
-const words = (plural: string, index: number) => plural.split(' | ')[index]!
+const words = (plural: string, index: number) => must(plural.split(' | ')[index])
 
 /** Somebody else's import is running: a row that has the slot and whose last beat is far ahead, so it never expires during the flow. */
 async function someoneElseRuns() {
@@ -59,7 +61,7 @@ async function chooseTheFile(page: Page) {
 }
 
 /** The job of this member, and what the "runner" does to it. */
-const jobOf = async (memberId: string) => (await sql<{ id: string; total: number; state: string }>('select id, total, state from public.import_jobs where member_id = $1 order by created_at desc limit 1', [memberId]))[0]!
+const jobOf = async (memberId: string) => must((await sql<{ id: string; total: number; state: string }>('select id, total, state from public.import_jobs where member_id = $1 order by created_at desc limit 1', [memberId]))[0])
 async function runnerSets(jobId: string, set: string) {
   await sql(`update public.import_jobs set ${set} where id = $1`, [jobId])
 }
@@ -254,7 +256,7 @@ test('the job moves in the moment between the join and the server subscribing he
   await expect(running).toHaveAttribute('data-kind', 'queued')
   const job = await jobOf(member.id)
   // Joined, and the join's read made (it saw the job queued); the server is still setting her changes up: the runner starts the job now.
-  await expect.poll(() => realtime.joinedAt !== null && reads.some((at) => at >= realtime.joinedAt!)).toBe(true)
+  await expect.poll(() => realtime.joinedAt !== null && reads.some((at) => at >= must(realtime.joinedAt))).toBe(true)
   await expect.poll(() => realtime.held.length).toBeGreaterThan(0)
   await runnerSets(job.id, `state = 'running', done = 3`)
   await expect.poll(() => realtime.missed).toBeGreaterThan(0)
@@ -348,8 +350,8 @@ test('when the job is done, the one-time Apple cover upgrade lists the books it 
     publisher: TEST_PUBLISHER, description: null, coverUrl: null, coverThumbhash: null, coverColors: null, source: 'apple',
     appleId: uniqueAppleId(), openLibraryEditionKey: null, openLibraryWorkKey: null,
   })
-  const added = (await library.addToLibrary(book('Added by the import'))).data!
-  const held = (await library.addToLibrary(book('Held before the import'))).data!
+  const added = must((await library.addToLibrary(book('Added by the import'))).data)
+  const held = must((await library.addToLibrary(book('Held before the import'))).data)
 
   await chooseTheFile(page)
   await expect(page.getByTestId('import.running')).toBeVisible()
@@ -366,5 +368,5 @@ test('when the job is done, the one-time Apple cover upgrade lists the books it 
     }, UPGRADE_LISTS_KEY)
   await expect.poll(async () => (await lists()).map((list) => list.id)).toEqual([`import-${job.id}`])
   const [list] = await lists()
-  expect(list!.rows.map((row) => row.bookId)).toEqual([added.book.id])
+  expect(list?.rows.map((row) => row.bookId)).toEqual([added.book.id])
 })

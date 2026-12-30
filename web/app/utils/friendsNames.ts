@@ -10,6 +10,6 @@ export function friendsNameParts(names: readonly string[], more: number): { key:
   const total = names.length + Math.max(0, more)
   if (total <= 1) return { key: 'one', args: { a: names[0] ?? '' }, count: 1 }
   if (total === 2) return { key: 'two', args: { a: names[0] ?? '', b: names[1] ?? '' }, count: 2 }
-  if (total === 3 && names.length === 3) return { key: 'three', args: { a: names[0]!, b: names[1]!, c: names[2]! }, count: 3 }
+  if (total === 3 && names.length === 3) return { key: 'three', args: { a: names[0] ?? '', b: names[1] ?? '', c: names[2] ?? '' }, count: 3 }
   return { key: 'others', args: { a: names[0] ?? '', b: names[1] ?? '', count: total - 2 }, count: total - 2 }
 }

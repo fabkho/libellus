@@ -95,7 +95,8 @@ function blockEligible(el: HTMLElement): boolean {
 function fallbackBlocks(roots: HTMLElement[]): HTMLElement[] {
   if (!roots.length) return []
   if (roots.length === 1) {
-    const root = roots[0]!
+    const root = roots[0]
+    if (!root) return []
     if (root.matches(ITEM)) return []
     const children = Array.from(root.children).filter((node): node is HTMLElement => node instanceof HTMLElement)
     if (children.length) return children.filter(blockEligible)
@@ -213,7 +214,8 @@ function scan() {
   const hostEl = host.value
   const roots = pageRoots(hostEl)
   // A fixed/immersive page root is left alone altogether (the thread, the shelf).
-  if (roots.length === 1 && isFixedRoot(roots[0]!)) {
+  const first = roots[0]
+  if (roots.length === 1 && first && isFixedRoot(first)) {
     close()
     return
   }

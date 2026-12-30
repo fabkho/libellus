@@ -6,6 +6,8 @@ import { bookDays, dayBook, utcToday } from '../tests/support/progressDays'
 import { expect, test } from './fixtures'
 import { openSettings, reopen, signedIn } from './support'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 // The dates sent by the browser and the fixtures agree even when the runner is not in UTC.
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
@@ -63,11 +65,11 @@ test('stats arriving after the greeting hold their line and move nothing below i
     const reading = page.getByTestId('home.reading')
     await expect(page.getByTestId('home.readingCard')).toHaveCount(1)
     await expect(page.getByTestId('home.stats')).toHaveCount(0)
-    const before = (await reading.boundingBox())!
+    const before = must((await reading.boundingBox()))
     expect(before).not.toBeNull()
     release()
     await expect(page.getByTestId('home.stats')).toHaveText('12 pages logged today')
-    const after = (await reading.boundingBox())!
+    const after = must((await reading.boundingBox()))
     expect(after.y).toBe(before.y)
   } finally {
     release()
@@ -118,13 +120,13 @@ test('the delayed tally goal caption keeps its line and moves nothing below the 
     await expect(page.getByTestId('home.tallyGoal')).toHaveCount(0)
     const upNext = page.getByTestId('home.upNext')
     await expect(upNext).toBeVisible()
-    const before = (await upNext.boundingBox())!
+    const before = must((await upNext.boundingBox()))
     expect(before).not.toBeNull()
     release()
     const tallyGoal = page.getByTestId('home.tallyGoal')
     await expect(tallyGoal).toHaveText('Goal 2 books · 1 to go')
     await expect(tallyGoal).toHaveAttribute('data-goal-state', 'progress')
-    const after = (await upNext.boundingBox())!
+    const after = must((await upNext.boundingBox()))
     expect(after.y).toBe(before.y)
   } finally {
     release()
@@ -222,7 +224,7 @@ test('a dated finish fills a free slot and falls away at local midnight without 
   const library = createLibrary(member.client)
   const entry = await library.addToLibrary(dayBook('Ends before midnight', 240), { status: 'reading', startedOn: today })
   expect(entry.error).toBeNull()
-  expect((await library.finish(entry.data!.id, { endedOn: today })).error).toBeNull()
+  expect((await library.finish(entry.data?.id, { endedOn: today })).error).toBeNull()
 
   await initial.clock.install({ time: new Date(`${today}T23:59:15Z`) })
   const page = await reopen(initial)
@@ -242,12 +244,12 @@ test('pages and streak take the two slots ahead of a finish, even on a narrow ph
   const yesterday = addDays(today, -1)
   const reading = await library.addToLibrary(dayBook('Under the reading lamp', 300), { status: 'reading', startedOn: yesterday })
   expect(reading.error).toBeNull()
-  const session = await library.sessions(reading.data!.id)
+  const session = await library.sessions(reading.data?.id)
   expect(session.error).toBeNull()
-  await bookDays(session.data![0]!.id, [[1, null, 10], [0, 10, 42]], 42)
+  await bookDays(session.data?.[0]?.id, [[1, null, 10], [0, 10, 42]], 42)
   const finished = await library.addToLibrary(dayBook('A second reading lamp', 180), { status: 'reading', startedOn: today })
   expect(finished.error).toBeNull()
-  expect((await library.finish(finished.data!.id, { endedOn: today })).error).toBeNull()
+  expect((await library.finish(finished.data?.id, { endedOn: today })).error).toBeNull()
 
   const page = await reopen(initial)
   await page.setViewportSize({ width: 320, height: 844 })
@@ -309,11 +311,11 @@ test('weekly surfaces on Friday only after the daily goal is met, and yearly sit
 
   const entry = await library.addToLibrary(dayBook('Weekend goal book', 300), { status: 'reading', startedOn: addDays(monday, -1) })
   expect(entry.error).toBeNull()
-  expect((await library.setProgressDay(entry.data!.id, monday, { page: 30 })).error).toBeNull()
-  expect((await library.setProgressDay(entry.data!.id, friday, { page: 55 })).error).toBeNull()
+  expect((await library.setProgressDay(entry.data?.id, monday, { page: 30 })).error).toBeNull()
+  expect((await library.setProgressDay(entry.data?.id, friday, { page: 55 })).error).toBeNull()
   const finished = await library.addToLibrary(dayBook('One book this year', 180), { status: 'reading', startedOn: monday })
   expect(finished.error).toBeNull()
-  expect((await library.finish(finished.data!.id, { endedOn: friday })).error).toBeNull()
+  expect((await library.finish(finished.data?.id, { endedOn: friday })).error).toBeNull()
 
   const repo = createHomeReadingStats(member.client, { online: () => true })
   expect(await repo.saveGoal(member.id, { dailyPages: 30, weeklyPages: 120, yearlyBooks: 2 })).toBe(true)

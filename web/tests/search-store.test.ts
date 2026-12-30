@@ -121,7 +121,7 @@ const settle = async () => {
   await vi.advanceTimersByTimeAsync(0)
   await vi.advanceTimersByTimeAsync(0)
 }
-const ownIds = (search: Awaited<ReturnType<typeof stores>>['search']) => search.own.map((hit) => hit.entry!.id)
+const ownIds = (search: Awaited<ReturnType<typeof stores>>['search']) => search.own.map((hit) => hit.entry?.id)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })

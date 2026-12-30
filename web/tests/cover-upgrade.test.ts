@@ -23,6 +23,8 @@ import {
   writeUpgradeLists,
 } from '@/utils/coverUpgradeList'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The one-time Apple cover upgrade after an import (data/coverUpgrade.ts, issue #366): only the import's own books, only a larger
  * cover, idempotent, resumable, an Apple refusal pauses quietly. Stubs only: no test here reaches Apple, Open Library or the database.
@@ -103,7 +105,7 @@ function apple(isbns: Record<string, BookSnapshot | null> = {}, titles: Record<s
         calls.searches.push({ query, storefront: options?.storefront, at: clock() })
         if (refuse()) return { results: [], pending: false as const, failed: true }
         const key = Object.keys(titles).find((title) => query.includes(title))
-        return { results: (key ? titles[key]! : []).map((book) => ({ book })), pending: false as const, failed: false }
+        return { results: (key ? must(titles[key]) : []).map((book) => ({ book })), pending: false as const, failed: false }
       },
     } satisfies CoverUpgradeDeps['search'] as CoverUpgradeDeps['search'],
   }
@@ -171,8 +173,8 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
     expect(run).toEqual({ done: true, paused: false })
     expect(t.list.rows.map((one) => one.result)).toEqual(['upgraded', 'upgraded'])
     expect(t.db.written).toHaveLength(1)
-    expect(t.db.written[0]![0]).toMatchObject({ book_id: 'book-1', cover_url: APPLE(1), replaces: OL(1) })
-    expect(t.db.written[0]![0]!.cover_thumbhash).toBeTruthy()
+    expect(t.db.written[0]?.[0]).toMatchObject({ book_id: 'book-1', cover_url: APPLE(1), replaces: OL(1) })
+    expect(t.db.written[0]?.[0]?.cover_thumbhash).toBeTruthy()
     expect(t.list.counters).toMatchObject({ upgraded: 2, noBetter: 0, skipped: 0, refused: 0, asked: 2, calls: 1 })
   })
 
@@ -180,7 +182,7 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
     const t = setup([row(1, { cover: GR(1) }), row(2, { cover: null })], { isbns: { [isbn(1)]: appleBook(1), [isbn(2)]: appleBook(2) } })
     await t.run()
     expect(t.list.rows.map((one) => one.result)).toEqual(['upgraded', 'upgraded'])
-    expect(t.db.written[0]!.map((one) => [one.book_id, one.replaces])).toEqual([['book-1', GR(1)], ['book-2', null]])
+    expect(t.db.written[0]?.map((one) => [one.book_id, one.replaces])).toEqual([['book-1', GR(1)], ['book-2', null]])
     // The Goodreads cover was not downloaded to be measured: it counts as the height it is asked at.
     expect(t.probed.some((url) => url.includes('gr-assets'))).toBe(false)
   })
@@ -189,7 +191,7 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
     const t = setup([row(1, { cover: HC(1) })], { isbns: { [isbn(1)]: appleBook(1) } })
     await t.run()
     expect(t.list.rows.map((one) => one.result)).toEqual(['upgraded'])
-    expect(t.db.written[0]!.map((one) => [one.book_id, one.replaces])).toEqual([['book-1', HC(1)]])
+    expect(t.db.written[0]?.map((one) => [one.book_id, one.replaces])).toEqual([['book-1', HC(1)]])
     expect(t.probed.some((url) => url.includes('hardcover'))).toBe(false)
   })
 
@@ -227,7 +229,7 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
     // The stub's primeIsbns hands the row its Apple book as primed; a row whose ISBN Apple does not know goes to the title search.
     const t = setup([row(1, { isbn13: null })], { titles: { 'Der Roman 1': [appleBook(9, { title: 'Ein ganz anderes Buch', authors: ['Jemand Anderes'] })] } })
     await t.run()
-    expect(t.list.rows[0]!.result).toBe('none')
+    expect(t.list.rows[0]?.result).toBe('none')
     expect(t.db.written).toEqual([])
   })
 
@@ -241,8 +243,8 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
       },
     })
     await t.run()
-    expect(t.list.rows[0]!.result).toBe('upgraded')
-    expect(t.db.written[0]![0]!.cover_url).toBe(APPLE(6))
+    expect(t.list.rows[0]?.result).toBe('upgraded')
+    expect(t.db.written[0]?.[0]?.cover_url).toBe(APPLE(6))
     expect(t.apple.calls.batches).toEqual([])
   })
 
@@ -250,7 +252,7 @@ describe('what is upgraded: only a larger Apple cover of the right book', () => 
     const t = setup([row(1)], { isbns: { [isbn(1)]: appleBook(1) }, writeOk: false })
     const run = await t.run()
     expect(run).toEqual({ done: false, paused: true })
-    expect(t.list.rows[0]!.result).toBeUndefined()
+    expect(t.list.rows[0]?.result).toBeUndefined()
     expect(t.list.counters.upgraded).toBe(0)
   })
 
@@ -276,7 +278,7 @@ describe('Apple pace: batches of 40, a search every 3 seconds', () => {
     await t.run()
     const times = t.apple.calls.searches.map((search) => search.at)
     expect(t.apple.calls.searches.map((search) => search.storefront)).toEqual([0, 1, 0, 1])
-    for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(3000)
+    for (let i = 1; i < times.length; i++) expect(must(times[i]) - must(times[i - 1])).toBeGreaterThanOrEqual(3000)
   })
 
   it('an ISBN the import\'s own lookup already asked Apple for costs no call', async () => {
@@ -285,7 +287,7 @@ describe('Apple pace: batches of 40, a search every 3 seconds', () => {
     t.apple.calls.batches.length = 0
     await t.run()
     expect(t.apple.calls.batches).toEqual([])
-    expect(t.list.rows[0]!.result).toBe('upgraded')
+    expect(t.list.rows[0]?.result).toBe('upgraded')
   })
 })
 
@@ -303,7 +305,7 @@ describe('idempotent, one-time, resumable', () => {
   it('a book checked without a better result is never asked again', async () => {
     const t = setup([row(1, { cover: null })], { isbns: { [isbn(1)]: appleBook(1) }, sizes: { [APPLE(1)]: 100 } })
     await t.run()
-    expect(t.list.rows[0]!.result).toBe('none')
+    expect(t.list.rows[0]?.result).toBe('none')
     const calls = t.apple.calls.batches.length + t.apple.calls.searches.length
     await t.run()
     expect(t.apple.calls.batches.length + t.apple.calls.searches.length).toBe(calls)
@@ -311,7 +313,7 @@ describe('idempotent, one-time, resumable', () => {
 
   it('a worked-off list is dropped from the device: it cannot run again on a later start', () => {
     const storage = memory()
-    const list = makeUpgradeList('import-a', [row(1), row(2)], 5_000)!
+    const list = must(makeUpgradeList('import-a', [row(1), row(2)], 5_000))
     writeUpgradeLists(storage, 'her', [list])
     expect(readUpgradeLists(storage, 'her', 6_000)).toHaveLength(1)
     for (const one of list.rows) one.result = 'upgraded'
@@ -337,7 +339,7 @@ describe('idempotent, one-time, resumable', () => {
     expect(worked).toBeGreaterThan(0)
     expect(worked).toBeLessThan(6)
     // What was saved is what a next start reads back.
-    const kept = JSON.parse(t.saves.at(-1)!) as UpgradeList
+    const kept = JSON.parse(must(t.saves.at(-1))) as UpgradeList
     expect(kept.rows.filter((one) => one.result)).toHaveLength(worked)
 
     const callsBefore = t.apple.calls.searches.length
@@ -369,7 +371,7 @@ describe('idempotent, one-time, resumable', () => {
     const t = setup([row(1, { isbn13: null })], { titles: { 'Der Roman 1': [appleBook(1)] }, refuse: () => ++calls === 1 })
     expect(await t.run()).toEqual({ done: true, paused: false })
     expect(t.list.counters.refused).toBe(1)
-    expect(t.list.rows[0]!.result).toBe('upgraded')
+    expect(t.list.rows[0]?.result).toBe('upgraded')
   })
 
   it('waits the host\'s own refusal out (hostBlockedFor) before the next request', async () => {
@@ -395,9 +397,9 @@ describe('idempotent, one-time, resumable', () => {
 describe('the device list and its books', () => {
   it('a new import makes a list only for its own books, next to the earlier one, never merged into it', () => {
     const storage = memory()
-    const first = makeUpgradeList('import-a', [row(1), row(2)], 1_000)!
+    const first = must(makeUpgradeList('import-a', [row(1), row(2)], 1_000))
     writeUpgradeLists(storage, 'her', [first])
-    const second = makeUpgradeList('import-b', [row(3)], 2_000)!
+    const second = must(makeUpgradeList('import-b', [row(3)], 2_000))
     writeUpgradeLists(storage, 'her', [...readUpgradeLists(storage, 'her', 3_000), second])
     const lists = readUpgradeLists(storage, 'her', 3_000)
     expect(lists.map((list) => [list.id, list.rows.map((one) => one.bookId)])).toEqual([
@@ -410,17 +412,17 @@ describe('the device list and its books', () => {
 
   it('keeps each row\'s result across reads, and lets an old list go', () => {
     const storage = memory()
-    const list = makeUpgradeList('import-a', [row(1), row(2)], 1_000)!
-    list.rows[0]!.result = 'none'
+    const list = must(makeUpgradeList('import-a', [row(1), row(2)], 1_000))
+    must(list.rows[0]).result = 'none'
     writeUpgradeLists(storage, 'her', [list])
-    expect(readUpgradeLists(storage, 'her', 2_000)[0]!.rows.map((one) => one.result)).toEqual(['none', undefined])
+    expect(readUpgradeLists(storage, 'her', 2_000)[0]?.rows.map((one) => one.result)).toEqual(['none', undefined])
     expect(readUpgradeLists(storage, 'her', 1_000 + (UPGRADE_LIST_DAYS + 1) * 86_400_000)).toEqual([])
   })
 
   it('storage that fails keeps nothing and says nothing; garbage on the device is no list', () => {
     const broken = { getItem: () => '{not json', setItem: () => { throw new Error('full') }, removeItem: () => { throw new Error('no') } }
     expect(readUpgradeLists(broken, 'her')).toEqual([])
-    expect(() => writeUpgradeLists(broken, 'her', [makeUpgradeList('x', [row(1)])!])).not.toThrow()
+    expect(() => writeUpgradeLists(broken, 'her', [must(makeUpgradeList('x', [row(1)]))])).not.toThrow()
   })
 
   it('only the entries an import ADDED make its list: not a book she had, an earlier import\'s, a failed row, nor her own pick of an edition', () => {
@@ -449,14 +451,14 @@ describe('the device list and its books', () => {
         select: () => ({
           in: (_column: string, ids: string[]) => {
             asked.push(ids)
-            return { returns: async () => ({ data: ids.map((id) => ({ id, book: { id: `book-${id}`, isbn13: null, title: 'T', authors: ['A'], language: null, page_count: null, published_year: null, ...books[id]! } })), error: null }) }
+            return { returns: async () => ({ data: ids.map((id) => ({ id, book: { id: `book-${id}`, isbn13: null, title: 'T', authors: ['A'], language: null, page_count: null, published_year: null, ...must(books[id]) } })), error: null }) }
           },
         }),
       }),
     }
     const rows = await createUpgradeCatalogue(client as never).rowsForEntries(['e1', 'e2', 'e3', 'e4', 'e5'])
     expect(asked).toEqual([['e1', 'e2', 'e3', 'e4', 'e5']])
-    expect(rows!.map((one) => one.bookId)).toEqual(['book-e1', 'book-e5'])
+    expect(rows?.map((one) => one.bookId)).toEqual(['book-e1', 'book-e5'])
   })
 
   it('writes through fill_book_covers, 200 a call; false when it could not', async () => {

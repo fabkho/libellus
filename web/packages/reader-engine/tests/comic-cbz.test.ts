@@ -20,6 +20,8 @@ import { createCbzAdapter } from '../src/formats/cbz/adapter'
 import { parseComicInfoText } from '../src/formats/cbz/comicinfo'
 import type { CbzRuntime } from '../src/formats/cbz/runtime'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 // ---------------------------------------------------------------------------
 // Fixtures (generated raster fixtures from R1, wrapped in generated ZIP archives)
 // ---------------------------------------------------------------------------
@@ -60,7 +62,7 @@ const CRC_TABLE = (() => {
 
 function fixtureCrc32(bytes: Uint8Array): number {
   let c = 0xffffffff
-  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8)
+  for (const byte of bytes) c = must(CRC_TABLE[(c ^ byte) & 0xff]) ^ (c >>> 8)
   return (c ^ 0xffffffff) >>> 0
 }
 
@@ -229,7 +231,7 @@ function buildZip(entries: FixtureEntry[], options: FixtureOptions = {}): BuiltZ
   }
   const centralOffset = offset
   for (let i = 0; i < built.length; i++) {
-    const meta = centralMeta[i]!
+    const meta = must(centralMeta[i])
     const centralHeader = new Uint8Array(46)
     u32(centralHeader, 0, CENTRAL_SIG)
     u16(centralHeader, 4, meta.versionMadeBy)
@@ -425,7 +427,7 @@ const JPEG_ORIENTATION_6_MATRIX = [0, 1, -1, 0, 2, 0] as const
 
 function expectMatrixClose(actual: readonly number[], expected: readonly number[], epsilon = 1e-9): void {
   expect(actual).toHaveLength(6)
-  expected.forEach((value, index) => expect(Math.abs(actual[index]! - value)).toBeLessThanOrEqual(epsilon))
+  expected.forEach((value, index) => expect(Math.abs(must(actual[index]) - value)).toBeLessThanOrEqual(epsilon))
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +499,7 @@ describe('CBZ adapter: public subpath and detection', () => {
     expect(manifest.metadata).toEqual({ title: 'Sorted Book' })
     expect(manifest.hints).toEqual({ direction: null })
     // Every story page is probed via R1; junk/sidecar payloads are never read.
-    const junkEntry = built.entries.find((entry) => entry.path === 'extra-readme.txt')!
+    const junkEntry = must(built.entries.find((entry) => entry.path === 'extra-readme.txt'))
     for (const [start, end] of calls) {
       expect(overlaps(start, end, junkEntry.dataOffset, junkEntry.dataOffset + junkEntry.dataLength)).toBe(false)
     }
@@ -515,7 +517,7 @@ describe('CBZ adapter: public subpath and detection', () => {
     const manifest = await adapter.inspect(memoryLocal(built.bytes, { calls }), context())
     expect(manifest.pageCount).toBe(1)
     expect(manifest.pages?.[0]).toMatchObject({ ordinal: 0, width: 3, height: 2 })
-    const entry = built.entries[0]!
+    const entry = must(built.entries[0])
     const headerLimit = Math.min(bigData.length, 512 * 1024)
     for (const [start, end] of calls) {
       expect(overlaps(start, end, entry.dataOffset + headerLimit, entry.dataOffset + bigData.length)).toBe(false)
@@ -650,14 +652,14 @@ describe('bounded ComicInfo.xml', () => {
       parseOptions,
     )
     expect(parsed).not.toBeNull()
-    expect(parsed!.metadata).toEqual({
+    expect(parsed?.metadata).toEqual({
       title: 'Tom & Jerry — Vol 1',
       series: 'Series A',
       number: '2',
       writers: ['Alice', 'Bob & Carol'],
       publisher: 'Pub',
     })
-    expect(parsed!.hints).toEqual({ direction: 'rtl', coverPage: 0, widePages: [1, 2] })
+    expect(parsed?.hints).toEqual({ direction: 'rtl', coverPage: 0, widePages: [1, 2] })
   })
 
   it('parses namespace-prefixed tags without trusting namespace URIs', () => {
@@ -756,7 +758,7 @@ describe('bounded ComicInfo.xml', () => {
     const calls: [number, number][] = []
     const hugeManifest = await adapter.inspect(memoryLocal(huge.bytes, { calls }), context())
     expect(hugeManifest.metadata).toEqual({})
-    const xmlEntry = huge.entries.find((entry) => entry.path === 'ComicInfo.xml')!
+    const xmlEntry = must(huge.entries.find((entry) => entry.path === 'ComicInfo.xml'))
     for (const [start, end] of calls) {
       expect(overlaps(start, end, xmlEntry.dataOffset, xmlEntry.dataOffset + xmlEntry.dataLength)).toBe(false)
     }
@@ -860,7 +862,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
       expect(g0).toMatchObject({ ordinal: 0, sourceWidth: 3, sourceHeight: 2 })
       const g1 = await doc.describePage(1)
       expect(g1).toMatchObject({ ordinal: 1, sourceWidth: 3, sourceHeight: 2 })
-      const page0 = built.entries[0]!
+      const page0 = must(built.entries[0])
       const headerLimit = Math.min(bigData.length, 512 * 1024)
       for (const [start, end] of calls) {
         expect(overlaps(start, end, page0.dataOffset + headerLimit, page0.dataOffset + bigData.length)).toBe(false)
@@ -910,8 +912,8 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
         0,
       ] as const
       const expected = multiply([...backing] as [number, number, number, number, number, number], viewport.transform)
-      expectMatrixClose(fake.transforms[0]!, expected)
-      const bitmap = fake.bitmaps[0]!
+      expectMatrixClose(must(fake.transforms[0]), expected)
+      const bitmap = must(fake.bitmaps[0])
       expect(bitmap.close).not.toHaveBeenCalled()
       lease.release()
       expect(bitmap.close).toHaveBeenCalledTimes(1)
@@ -949,7 +951,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
         0,
       ] as const
       expectMatrixClose(
-        fake.transforms[0]!,
+        must(fake.transforms[0]),
         multiply([...backing0] as [number, number, number, number, number, number], rotated.transform),
       )
       expect(lease0.transform).toEqual(rotated.transform)
@@ -979,7 +981,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
         pageToBacking,
         [...JPEG_ORIENTATION_6_MATRIX] as [number, number, number, number, number, number],
       )
-      expectMatrixClose(fake.transforms[1]!, expected)
+      expectMatrixClose(must(fake.transforms[1]), expected)
       expect(fake.draws[1]?.slice(1)).toEqual([0, 0, 4, 2])
       lease3.release()
     } finally {
@@ -1001,9 +1003,9 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
       const lease = await doc.preparePage(1, { viewport })
       lease.release()
       const pageCalls = calls.slice(before)
-      const page1 = built.entries.find((entry) => entry.path === '002.png')!
-      const page2 = built.entries.find((entry) => entry.path === 'readme.txt')!
-      const page0 = built.entries.find((entry) => entry.path === '001.jpg')!
+      const page1 = must(built.entries.find((entry) => entry.path === '002.png'))
+      const page2 = must(built.entries.find((entry) => entry.path === 'readme.txt'))
+      const page0 = must(built.entries.find((entry) => entry.path === '001.jpg'))
       for (const [start, end] of pageCalls) {
         expect(overlaps(start, end, page0.dataOffset, page0.dataOffset + page0.dataLength)).toBe(false)
         expect(overlaps(start, end, page2.dataOffset, page2.dataOffset + page2.dataLength)).toBe(false)
@@ -1118,7 +1120,7 @@ describe('CBZ PageDocument: geometry, prepare, cancel/release/close', () => {
     const inflight = doc.preparePage(0, { viewport })
     await until(() => fake.createImageBitmap.mock.calls.length === 1)
     const lease1 = await doc.preparePage(1, { viewport })
-    const bitmap1 = fake.bitmaps[0]!
+    const bitmap1 = must(fake.bitmaps[0])
     await doc.close()
     expect(await codeOf(inflight)).toBe('canceled')
     const lateBitmap = fakeBitmap(3, 2)

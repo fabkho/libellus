@@ -28,6 +28,8 @@ import { addDays, isoDay } from '@/utils/dates'
 import { signUpMember, type TestMember } from './support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Social version 2a, data layer (docs/proposals/social-v2a-contract.md §2): the review's spoiler flag
  * (arguments, the device's copy of a queued write, the outbox), the new fields on feed entries and a
@@ -77,7 +79,7 @@ const follow = async (follower: TestMember, followee: TestMember) => {
 async function finished(member: TestMember, snapshot: BookSnapshot, extra: { rating?: number; review?: string; reviewSpoilers?: boolean; endedOn?: string } = {}) {
   const added = await library(member).addToLibrary(snapshot, { status: 'finished', startedOn: today, endedOn: today, ...extra })
   expect(added.error).toBeNull()
-  return added.data!
+  return must(added.data)
 }
 
 
@@ -321,8 +323,8 @@ describe('against the social stack', () => {
   })
 
   async function sessionId(member: TestMember, entry: LibraryEntry): Promise<string> {
-    const read = (await library(member).sessions(entry.id)).data!.find((s) => s.outcome === 'finished')
-    return read!.id
+    const read = (await library(member).sessions(entry.id)).data?.find((s) => s.outcome === 'finished')
+    return read?.id
   }
 
   it("carries a flagged review to a follower folded, with the read's id and likes, and unfolded once she has finished it", async () => {
@@ -335,18 +337,18 @@ describe('against the social stack', () => {
     const circe = await finished(ida, book('Circe', 'OLV2ACIR'), { rating: 16, review: 'Lovely.' })
     await finished(cy, book('Piranesi (Cy)', 'OLV2APIR'))
 
-    const read = (await library(ida).sessions(piranesi.id)).data![0]!
+    const read = must((await library(ida).sessions(piranesi.id)).data?.[0])
     expect(read.reviewSpoilers).toBe(true)
-    expect((await library(ida).sessions(circe.id)).data![0]!.reviewSpoilers).toBe(false)
+    expect((await library(ida).sessions(circe.id)).data?.[0]?.reviewSpoilers).toBe(false)
 
-    const entryOf = async (member: TestMember, id: string) => (await createFeed(member.client, { online: () => true }).page()).data!.find((e) => e.book.id === id)!
+    const entryOf = async (member: TestMember, id: string) => must((await createFeed(member.client, { online: () => true }).page()).data?.find((e) => e.book.id === id))
     const forBen = await entryOf(ben, piranesi.book.id)
     expect(forBen).toMatchObject({ spoilers: true, folded: true, review: 'The twist is the house.', sessionId: read.id, likes: 0, liked: false })
     expect(await entryOf(ben, circe.book.id)).toMatchObject({ spoilers: false, folded: false, review: 'Lovely.' })
     expect(await entryOf(cy, piranesi.book.id)).toMatchObject({ spoilers: true, folded: false })
 
     // A member's finished rows say the same.
-    const profile = (await social(ben).profile(ida.id)).data!
+    const profile = must((await social(ben).profile(ida.id)).data)
     if (!profile.visible) throw new Error('Ida should be visible to her follower')
     expect(profile.finished.find((f) => f.book.id === piranesi.book.id)).toMatchObject({
       spoilers: true,
@@ -355,7 +357,7 @@ describe('against the social stack', () => {
       likes: 0,
       liked: false,
     })
-    const cyProfile = (await social(cy).profile(ida.id)).data!
+    const cyProfile = must((await social(cy).profile(ida.id)).data)
     if (!cyProfile.visible) throw new Error('visible')
     expect(cyProfile.finished.find((f) => f.book.id === piranesi.book.id)).toMatchObject({ spoilers: true, folded: false })
   })
@@ -375,7 +377,7 @@ describe('against the social stack', () => {
     await sql(`update public.likes set created_at = now() - interval '1 hour' where member_id = $1`, [ben.id])
     expect(await social(cy).like(session)).toEqual({ data: { likes: 2, liked: true }, error: null })
 
-    const feedEntry = (await createFeed(ben.client, { online: () => true }).page()).data!.find((e) => e.book.id === entry.book.id)!
+    const feedEntry = must((await createFeed(ben.client, { online: () => true }).page()).data?.find((e) => e.book.id === entry.book.id))
     expect(feedEntry).toMatchObject({ sessionId: session, likes: 2, liked: true })
 
     expect((await social(sam).like(session)).error).toBe('not_found')
@@ -383,16 +385,16 @@ describe('against the social stack', () => {
     expect((await social(ben).like('00000000-0000-4000-8000-000000000000')).error).toBe('not_found')
     expect((await social(ben).like('not-a-uuid')).error).toBe('not_found')
 
-    const likers = (await social(ida).sessionLikers(session)).data!
+    const likers = must((await social(ida).sessionLikers(session)).data)
     expect(likers.map((l) => l.id)).toEqual([cy.id, ben.id])
     expect(likers[0]).toEqual({ id: cy.id, name: null, photo: null })
     expect((await social(ben).sessionLikers(session)).error).toBe('not_found')
 
-    const recent = (await social(ida).myRecentLikes()).data!
+    const recent = must((await social(ida).myRecentLikes()).data)
     expect(recent).toHaveLength(1)
     expect(recent[0]).toMatchObject({ session, count: 2, book: { id: entry.book.id } })
-    expect(recent[0]!.likers.map((l) => l.id)).toEqual([cy.id, ben.id])
-    expect(recent[0]!.at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    expect(recent[0]?.likers.map((l) => l.id)).toEqual([cy.id, ben.id])
+    expect(recent[0]?.at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
 
     expect(await social(ben).unlike(session)).toEqual({ data: { likes: 1, liked: false }, error: null })
     expect(await social(ben).unlike(session)).toEqual({ data: { likes: 1, liked: false }, error: null })
@@ -413,14 +415,14 @@ describe('against the social stack', () => {
     const bensEdition = book('Shared (Ben)', 'OLV2ASHARED')
     await finished(ben, bensEdition, { rating: 12 })
 
-    const both = (await social(ben).bothRead(ida.id)).data!
+    const both = must((await social(ben).bothRead(ida.id)).data)
     expect(both).toHaveLength(1)
     expect(both[0]).toMatchObject({
       book: { title: runTitle('Shared') },
       mine: { rating: 12, endedOn: today },
       hers: { rating: 16, endedOn: today },
     })
-    expect(both[0]!.book.id).not.toBe(alone.book.id)
+    expect(both[0]?.book.id).not.toBe(alone.book.id)
     expect((await social(ben).bothRead(ida.id, Number(today.slice(0, 4)))).data).toHaveLength(1)
     expect((await social(ben).bothRead(ida.id, 1999)).data).toEqual([])
     expect((await social(sam).bothRead(ida.id)).data).toEqual([])
@@ -439,20 +441,20 @@ describe('against the social stack', () => {
     for (const reader of readers.slice(0, 2)) await library(reader).addToLibrary(book('Emma', 'OLV2AEMMA'), { status: 'want_to_read' })
     await library(outsider).addToLibrary(book('Dune (outsider)', 'OLV2ADUNE'), { status: 'reading', startedOn: today })
 
-    const reading = (await social(ben).circleReading([mine.data!.book.id, wanted.data!.book.id])).data!
+    const reading = must((await social(ben).circleReading([mine.data?.book.id, wanted.data?.book.id])).data)
     expect(reading).toHaveLength(1)
-    expect(reading[0]!.book).toBe(mine.data!.book.id)
-    expect(reading[0]!.members).toHaveLength(3)
-    expect(reading[0]!.more).toBe(1)
-    expect(reading[0]!.members.every((m) => readers.some((r) => r.id === m.id))).toBe(true)
+    expect(reading[0]?.book).toBe(mine.data?.book.id)
+    expect(reading[0]?.members).toHaveLength(3)
+    expect(reading[0]?.more).toBe(1)
+    expect(reading[0]?.members.every((m) => readers.some((r) => r.id === m.id))).toBe(true)
 
-    const want = (await social(ben).circleWant([mine.data!.book.id, wanted.data!.book.id])).data!
+    const want = must((await social(ben).circleWant([mine.data?.book.id, wanted.data?.book.id])).data)
     expect(want).toHaveLength(1)
-    expect(want[0]!.book).toBe(wanted.data!.book.id)
-    expect(want[0]!.members.map((m) => m.id).sort()).toEqual(readers.slice(0, 2).map((r) => r.id).sort())
-    expect(want[0]!.more).toBe(0)
+    expect(want[0]?.book).toBe(wanted.data?.book.id)
+    expect(want[0]?.members.map((m) => m.id).sort()).toEqual(readers.slice(0, 2).map((r) => r.id).sort())
+    expect(want[0]?.more).toBe(0)
 
-    expect((await social(outsider).circleReading([mine.data!.book.id])).data).toEqual([])
+    expect((await social(outsider).circleReading([mine.data?.book.id])).data).toEqual([])
   })
 
   it('refuses a like without a connection', async () => {
@@ -486,7 +488,7 @@ describe('the review flag in the outbox', () => {
     const member = await signUpMember()
     const phone = device(member)
     const added = phone.keep(await phone.repo.addToLibrary(book('Queued Finish'), { status: 'reading', startedOn: addDays(today, -2) }))
-    const entryId = added.data!.id
+    const entryId = added.data?.id
 
     phone.state.offline = true
     const finished = phone.keep(await phone.repo.finish(entryId, { endedOn: today, rating: 16, review: 'The twist.', reviewSpoilers: true }))
@@ -497,32 +499,32 @@ describe('the review flag in the outbox', () => {
 
     phone.state.offline = false
     expect(await phone.outbox.flush()).toMatchObject({ refused: [], waiting: 0 })
-    const synced = (await createLibrary(member.client).sessions(entryId)).data!
+    const synced = must((await createLibrary(member.client).sessions(entryId)).data)
     expect(synced[0]).toMatchObject({ outcome: 'finished', review: 'The twist.', reviewSpoilers: true })
 
     // An edit queued offline carries it too, and one without the flag clears it (the whole state).
     phone.state.offline = true
-    const edit = sessionEditOf(synced[0]!)
-    phone.keep(await phone.repo.updateSession(entryId, synced[0]!, { ...edit, reviewSpoilers: false }))
+    const edit = sessionEditOf(must(synced[0]))
+    phone.keep(await phone.repo.updateSession(entryId, must(synced[0]), { ...edit, reviewSpoilers: false }))
     expect(phone.outbox.items().map((item) => item.action)).toEqual(['update_session'])
-    expect(phone.outbox.items()[0]!.args).not.toHaveProperty('p_review_spoilers')
+    expect(phone.outbox.items()[0]?.args).not.toHaveProperty('p_review_spoilers')
     phone.state.offline = false
     await phone.outbox.flush()
-    expect((await createLibrary(member.client).sessions(entryId)).data![0]!.reviewSpoilers).toBe(false)
+    expect((await createLibrary(member.client).sessions(entryId)).data?.[0]?.reviewSpoilers).toBe(false)
   })
 
   it('goes with an online finish and an online edit too, and an old call writes none', async () => {
     const member = await signUpMember()
     const repo = createLibrary(member.client)
-    const added = (await repo.addToLibrary(book('Online Finish'), { status: 'reading', startedOn: addDays(today, -2) })).data!
+    const added = must((await repo.addToLibrary(book('Online Finish'), { status: 'reading', startedOn: addDays(today, -2) })).data)
     await repo.finish(added.id, { endedOn: today, review: 'Plot.', reviewSpoilers: true })
-    const [read] = (await repo.sessions(added.id)).data!
-    expect(read!.reviewSpoilers).toBe(true)
-    await repo.updateSession(added.id, read!, { ...sessionEditOf(read!), review: 'Plot, revised.' })
-    expect((await repo.sessions(added.id)).data![0]).toMatchObject({ review: 'Plot, revised.', reviewSpoilers: true })
-    await repo.updateSession(added.id, read!, { ...sessionEditOf(read!), review: 'Plot, revised.', reviewSpoilers: false })
-    expect((await repo.sessions(added.id)).data![0]).toMatchObject({ review: 'Plot, revised.', reviewSpoilers: false })
-    const manual = (await repo.addToLibrary(book('Old Call'), { status: 'finished', endedOn: today, review: 'Fine.' })).data!
-    expect((await repo.sessions(manual.id)).data![0]!.reviewSpoilers).toBe(false)
+    const [read] = must((await repo.sessions(added.id)).data)
+    expect(read?.reviewSpoilers).toBe(true)
+    await repo.updateSession(added.id, must(read), { ...sessionEditOf(must(read)), review: 'Plot, revised.' })
+    expect((await repo.sessions(added.id)).data?.[0]).toMatchObject({ review: 'Plot, revised.', reviewSpoilers: true })
+    await repo.updateSession(added.id, must(read), { ...sessionEditOf(must(read)), review: 'Plot, revised.', reviewSpoilers: false })
+    expect((await repo.sessions(added.id)).data?.[0]).toMatchObject({ review: 'Plot, revised.', reviewSpoilers: false })
+    const manual = must((await repo.addToLibrary(book('Old Call'), { status: 'finished', endedOn: today, review: 'Fine.' })).data)
+    expect((await repo.sessions(manual.id)).data?.[0]?.reviewSpoilers).toBe(false)
   })
 })

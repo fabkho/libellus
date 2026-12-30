@@ -13,6 +13,8 @@ import type { ImportBook } from '@/data/import/rows'
 import { createLibrary, bookToRow } from '@/data/library'
 import { GOOGLE_BELOW, createSearch, type SearchOutcome } from '@/data/search'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Google Books as a source (issue #305, docs/parity.md "Google Books"): the mapping of a volumes answer, the genre table,
  * the client of the `google-books` function, and where a member meets it: Search (an ISBN nobody has, a query the others
@@ -73,7 +75,7 @@ describe('the mapping of a volumes answer', () => {
     // The description is in the recording and in nothing that comes out.
     expect(JSON.stringify(fixture('isbn-hit'))).toContain('blurb')
     expect(JSON.stringify(hit)).not.toContain('blurb')
-    expect(Object.keys(hit[0]!)).not.toContain('description')
+    expect(Object.keys(must(hit[0]))).not.toContain('description')
   })
 
   it('lists one volume per ISBN-13 in Google\'s order, one without an ISBN or author kept as it is', () => {
@@ -84,7 +86,7 @@ describe('the mapping of a volumes answer', () => {
       ['Hafenlichter', 'de', '9791034567928'],
       ['Le Port silencieux', 'fr', '9791034567935'],
     ])
-    expect(german[3]!.authors).toEqual([])
+    expect(german[3]?.authors).toEqual([])
   })
 
   it('never throws: one hostile volume is one volume less, not a failed answer', () => {
@@ -122,7 +124,7 @@ describe('the mapping of a volumes answer', () => {
     for (const other of ['https://evil.example/books/content?id=abcd1234', 'https://books.google.com.evil.example/books/content?id=abcd1234', 'https://books.google.com/books?id=abcd1234', 'https://books.google.com/books/content', 'not a url', null, 3]) {
       expect(coverUrlOf(other)).toBeNull()
     }
-    expect(isGoogleCover(hit[0]!.coverUrl)).toBe(true)
+    expect(isGoogleCover(hit[0]?.coverUrl)).toBe(true)
     expect(isGoogleCover('https://covers.openlibrary.org/b/id/1-L.jpg')).toBe(false)
     expect(isGoogleCover('https://books.google.com/books?id=a')).toBe(false)
   })
@@ -135,11 +137,11 @@ describe('the mapping of a volumes answer', () => {
   })
 
   it('is a snapshot of source google, with no id and no description; one without an ISBN or an author is none', () => {
-    const snapshot = snapshotFromGoogleVolume(hit[0]!)!
+    const snapshot = must(snapshotFromGoogleVolume(must(hit[0])))
     expect(snapshot).toMatchObject({ source: 'google', isbn13: ISBN_HIT, language: 'de', pageCount: 412, year: 2019, description: null, appleId: null })
     expect(snapshot).not.toHaveProperty('id')
-    expect(snapshotFromGoogleVolume(german[2]!)).toBeNull()
-    expect(snapshotFromGoogleVolume(german[3]!)).toBeNull()
+    expect(snapshotFromGoogleVolume(must(german[2]))).toBeNull()
+    expect(snapshotFromGoogleVolume(must(german[3]))).toBeNull()
   })
 })
 
@@ -242,7 +244,7 @@ describe('Search', () => {
   it('shows a Google-only result like any other, with nothing to say where it came from beside the internal source', async () => {
     const outcome = await withGoogle({ lookupIsbn: async () => null, search: async () => volumeBooks }).search('stille hafen beispiel')
     expect(outcome.results.map((r) => r.book.title)).toEqual(['Der stille Hafen', 'The Quiet Harbour', 'Le Port silencieux'])
-    expect(outcome.results[0]!.book).toMatchObject({ isbn13: ISBN_DE, language: 'de', pageCount: 320, publisher: 'Musterverlag', source: 'google' })
+    expect(outcome.results[0]?.book).toMatchObject({ isbn13: ISBN_DE, language: 'de', pageCount: 320, publisher: 'Musterverlag', source: 'google' })
     expect(outcome).toMatchObject({ pending: false, failed: false, unanswered: [] })
     // The list carries the Books, the entry and the other-edition flag, never a source's name.
     for (const result of outcome.results) expect(Object.keys(result).sort()).toEqual(['book', 'entry', 'otherEdition'])
@@ -267,11 +269,11 @@ describe('Search', () => {
 
   it('an ISBN: Google is asked last, when none of the others had it', async () => {
     const calls: string[] = []
-    const google = { lookupIsbn: async (isbn13: string) => (calls.push(`google:${isbn13}`), snapshotFromGoogleVolume(hit[0]!)), search: async () => [] }
+    const google = { lookupIsbn: async (isbn13: string) => (calls.push(`google:${isbn13}`), snapshotFromGoogleVolume(must(hit[0]))), search: async () => [] }
     const dnb = { lookupIsbn: async (isbn13: string) => (calls.push(`dnb:${isbn13}`), null) }
     const outcome = await withGoogle(google, { dnb }).search(ISBN_HIT)
     expect(calls).toEqual([`dnb:${ISBN_HIT}`, `google:${ISBN_HIT}`])
-    expect(outcome.results[0]!.book).toMatchObject({ isbn13: ISBN_HIT, title: 'Das Leuchten der Nordsee' })
+    expect(outcome.results[0]?.book).toMatchObject({ isbn13: ISBN_HIT, title: 'Das Leuchten der Nordsee' })
 
     const found: string[] = []
     const dnbKnows = { lookupIsbn: async () => book({ isbn13: ISBN_HIT, source: 'dnb', title: 'Das Leuchten der Nordsee' }) }
@@ -296,7 +298,7 @@ describe('Search', () => {
   })
 
   it('opens a book page cold: the ISBN lookup falls back to Google, never calling the row unsure', async () => {
-    const search = withGoogle({ lookupIsbn: async () => snapshotFromGoogleVolume(hit[0]!), search: async () => [] })
+    const search = withGoogle({ lookupIsbn: async () => snapshotFromGoogleVolume(must(hit[0])), search: async () => [] })
     expect((await search.lookupIsbn(ISBN_HIT, { strict: true }))?.title).toBe('Das Leuchten der Nordsee')
     expect(await withGoogle({ lookupIsbn: async () => null, search: async () => [] }).lookupIsbn(ISBN_HIT, { strict: true })).toBeNull()
   })
@@ -306,7 +308,7 @@ describe('the edition picker', () => {
   const stored = catalogueBook({ title: 'Der stille Hafen', isbn13: '9791034567805', language: 'de' })
 
   it('adds Google\'s editions of the work, only those of it', async () => {
-    const google = { lookupIsbn: async () => null, editions: async () => [...german.map(snapshotFromGoogleVolume), snapshotFromGoogleVolume({ ...german[0]!, title: 'Ein ganz anderes Buch', isbn13: '9791034568000' })].filter((b): b is BookSnapshot => b !== null) }
+    const google = { lookupIsbn: async () => null, editions: async () => [...german.map(snapshotFromGoogleVolume), snapshotFromGoogleVolume({ ...must(german[0]), title: 'Ein ganz anderes Buch', isbn13: '9791034568000' })].filter((b): b is BookSnapshot => b !== null) }
     const found = await createEditions({ fetch: nobody, languages: ['de-DE'], google }).find(stored)
     // The English edition has another title (`isEditionOf`): not an edition of this Book as the picker reads it.
     expect(found.candidates.map((c) => c.book.isbn13)).toEqual([stored.isbn13, ISBN_DE])
@@ -322,7 +324,7 @@ describe('the edition picker', () => {
   })
 
   it('finds an ISBN the others do not know, with the stored book\'s authors when it names none', async () => {
-    const edition = snapshotFromGoogleVolume({ ...hit[0]! })!
+    const edition = must(snapshotFromGoogleVolume({ ...must(hit[0]) }))
     const editions = createEditions({ fetch: nobody, languages: ['de-DE'], google: { editions: async () => [], lookupIsbn: async () => edition } })
     const outcome = await editions.lookupIsbn({ authors: ['Ida Beispiel'] }, ISBN_HIT)
     expect(outcome.edition).toMatchObject({ isbn13: ISBN_HIT, publisher: 'Musterverlag', source: 'google' })
@@ -393,7 +395,7 @@ describe('the import', () => {
     const lookups: Lookups = { catalogue: { search: async () => [] }, search: searcher, google }
     const edition = await findEdition(row({ title: 'Das Leuchten der Nordsee', isbn13: ISBN_HIT }), lookups)
     expect(edition.via).toBe('isbn')
-    expect(edition.book).toMatchObject({ isbn13: ISBN_HIT, source: 'google', coverUrl: hit[0]!.coverUrl, language: 'de', pageCount: 412 })
+    expect(edition.book).toMatchObject({ isbn13: ISBN_HIT, source: 'google', coverUrl: hit[0]?.coverUrl, language: 'de', pageCount: 412 })
     expect(edition.unsure).toBe(false)
   })
 
@@ -419,7 +421,7 @@ describe('the import', () => {
 })
 
 describe('adding a Google edition', () => {
-  const row = { id: '22222222-2222-4222-8222-222222222222', title: 'Der stille Hafen', authors: ['Ida Beispiel'], isbn13: ISBN_DE, isbn10: null, page_count: 320, published_year: 2021, language: 'de', publisher: 'Musterverlag', description: null, cover_url: german[0]!.coverUrl, cover_thumbhash: null, cover_dominant: null, cover_secondary: null, source: 'import', apple_id: null, openlibrary_edition_key: null, openlibrary_work_key: null, created_at: '2026-11-05T10:00:00Z' }
+  const row = { id: '22222222-2222-4222-8222-222222222222', title: 'Der stille Hafen', authors: ['Ida Beispiel'], isbn13: ISBN_DE, isbn10: null, page_count: 320, published_year: 2021, language: 'de', publisher: 'Musterverlag', description: null, cover_url: german[0]?.coverUrl, cover_thumbhash: null, cover_dominant: null, cover_secondary: null, source: 'import', apple_id: null, openlibrary_edition_key: null, openlibrary_work_key: null, created_at: '2026-11-05T10:00:00Z' }
 
   function clientWith(answerOf: (name: string, body: Record<string, unknown>) => unknown) {
     const invoked: { name: string; body: Record<string, unknown> }[] = []
@@ -433,17 +435,17 @@ describe('adding a Google edition', () => {
   }
 
   it('is written as an import Book, and made by the google-books function from what Google says: nothing of the snapshot goes', async () => {
-    const snapshot = snapshotFromGoogleVolume(german[0]!)!
+    const snapshot = must(snapshotFromGoogleVolume(must(german[0])))
     expect(bookToRow(snapshot).source).toBe('import')
     const { client, invoked, rpcs } = clientWith(() => ({ status: 'found', book: row }))
     await createLibrary(client).addToLibrary(snapshot, { status: 'want_to_read' } as never)
     expect(invoked).toEqual([{ name: 'google-books', body: { action: 'book', isbn13: ISBN_DE } }])
-    expect(rpcs[0]!.name).toBe('add_to_library')
-    expect(rpcs[0]!.args.p_book).toMatchObject({ isbn13: ISBN_DE, source: 'import', cover_url: german[0]!.coverUrl })
+    expect(rpcs[0]?.name).toBe('add_to_library')
+    expect(rpcs[0]?.args.p_book).toMatchObject({ isbn13: ISBN_DE, source: 'import', cover_url: german[0]?.coverUrl })
   })
 
   it('says unknown when the function cannot make it (no key, no longer found), and adds nothing', async () => {
-    const snapshot = snapshotFromGoogleVolume(german[0]!)!
+    const snapshot = must(snapshotFromGoogleVolume(must(german[0])))
     for (const answer of [{ status: 'unavailable', reason: 'not_configured' }, { status: 'not_found' }]) {
       const { client, rpcs } = clientWith(() => answer)
       const added = await createLibrary(client).addToLibrary(snapshot, { status: 'want_to_read' } as never)
@@ -461,7 +463,7 @@ describe('adding a Google edition', () => {
 
 describe('what a Google result never carries', () => {
   it('no description, even when the volume had one (the merge withholds it too)', () => {
-    const snapshot = snapshotFromGoogleVolume({ ...(hit[0] as GoogleVolume), description: 'A long publisher blurb that must never be kept anywhere.' } as GoogleVolume)!
+    const snapshot = must(snapshotFromGoogleVolume({ ...(hit[0] as GoogleVolume), description: 'A long publisher blurb that must never be kept anywhere.' } as GoogleVolume))
     expect(snapshot.description).toBeNull()
     expect(snapshot).not.toHaveProperty('categories')
   })

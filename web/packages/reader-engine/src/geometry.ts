@@ -258,14 +258,16 @@ export function buildSpreads(options: SpreadOptions): SpreadLayout {
     }
     const index = spreads.length
     for (const spreadPage of pages) spreadOfPage[spreadPage] = index
-    const placement =
-      pages.length === 1
-        ? direction === 'rtl'
-          ? { left: null, right: pages[0]! }
-          : { left: pages[0]!, right: null }
-        : direction === 'rtl'
-          ? { left: pages[1]!, right: pages[0]! }
-          : { left: pages[0]!, right: pages[1]! }
+    const first = pages[0]
+    if (first === undefined) throw new Error('empty spread')
+    let placement
+    if (pages.length === 1) {
+      placement = direction === 'rtl' ? { left: null, right: first } : { left: first, right: null }
+    } else {
+      const second = pages[1]
+      if (second === undefined) throw new Error('incomplete spread')
+      placement = direction === 'rtl' ? { left: second, right: first } : { left: first, right: second }
+    }
     spreads.push({ index, pages, placement })
   }
   return { spreads, spreadOfPage, direction }
@@ -289,7 +291,8 @@ export function spreadGeometry(
   const halfWidth = request.viewportWidth / (spread.pages.length === 2 ? 2 : 1)
   const halves: SpreadHalf[] = []
   for (let i = 0; i < spread.pages.length; i += 1) {
-    const page = spread.pages[i]!
+    const page = spread.pages[i]
+    if (page === undefined) throw new Error('missing page geometry')
     const geometry = pages[page]
     if (!geometry) throw new Error('missing page geometry')
     const viewport = computeViewport(geometry, {

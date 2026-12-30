@@ -77,12 +77,12 @@ export function useVoicePress(options: VoicePressOptions) {
     const now = Date.now()
     const before = lastPress.get(item.key)
     const canLike = options.canLike() && !!item.id && event.detail > 0
-    if (canLike && before && now - before.at <= DOUBLE_TAP_MS) {
+    if (canLike && item.id && before && now - before.at <= DOUBLE_TAP_MS) {
       lastPress.delete(item.key)
       // The first press may still be waiting for its URL: it is told not to play when it comes.
       before.liked = true
       if (before.started) voicePlayer.stop()
-      options.like(item.id!, options.likeEmoji)
+      options.like(item.id, options.likeEmoji)
       return
     }
     const press: Press = { at: now, started: false, liked: false }
@@ -92,7 +92,8 @@ export function useVoicePress(options: VoicePressOptions) {
 
   async function play(item: ThreadItem, press: Press) {
     options.notice(null)
-    const path = item.media!.path!
+    const path = item.media?.path
+    if (!path) return
     // Her press again on the one that is playing (or paused): the base's player pauses or resumes it, with no new URL.
     if (voicePlayer.current.key === item.key && !voicePlayer.current.failed) {
       const playing = voicePlayer.current.playing

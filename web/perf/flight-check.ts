@@ -15,7 +15,9 @@ import { appUrl } from './env'
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const { values: args } = parseArgs({ options: { rows: { type: 'string', default: '6' }, cpu: { type: 'string', default: '4' }, scroll: { type: 'string', default: '3000' } } })
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const profile = { ...PROFILES['slow4g-4x']!, cpu: Number(args.cpu) }
+const base = PROFILES['slow4g-4x']
+if (!base) throw new Error('missing profile')
+const profile = { ...base, cpu: Number(args.cpu) }
 const browser = await launch(profile)
 const context = await newContext(browser, profile, await memberSession())
 const page = await context.newPage()
@@ -100,7 +102,8 @@ for (let n = 0; n < Number(args.rows); n++) {
   if (process.env.DEBUG_FLIGHT) console.log('after', JSON.stringify(after), await page.evaluate(() => ({ rows: document.querySelectorAll('[data-testid="library.entry"]').length, seg: document.querySelector('[role=tab][aria-selected=true]')?.textContent, y: window.scrollY, h: document.documentElement.scrollHeight, url: location.pathname })))
   const scrollAfter = await page.evaluate(() => Math.round(window.scrollY))
   const pushStart = push[0] && before ? dist(push[0], before) : null
-  const popEnd = pop.at(-1) && after ? dist(pop.at(-1)!, after) : null
+  const lastPop = pop.at(-1)
+  const popEnd = lastPop && after ? dist(lastPop, after) : null
   const ok = push.length > 3 && pop.length > 3 && pushStart !== null && pushStart < 3 && popEnd !== null && popEnd < 3 && Math.abs(scrollAfter - scrollBefore) <= 2
   if (!ok) bad++
   rows.push(`row ${index} scroll ${scrollBefore}→${scrollAfter}: push ${push.length} frames, starts ${pushStart} px off its cover; pop ${pop.length} frames, lands ${popEnd} px off the row's cover ${ok ? 'OK' : 'FAIL'}`)

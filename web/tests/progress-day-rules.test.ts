@@ -16,6 +16,8 @@ import {
 } from '@/data/progressDays'
 import { addDays } from '@/utils/dates'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The rules of progress on an earlier day (docs/plans/backdated-progress.md, section 4, E1-E15) as the client
  * works them out, without a database: the chain of the plan's mock, today = Tue 3 Nov, 480 pages. The random
@@ -35,7 +37,7 @@ const at = (days: readonly ProgressDay[], n: number) => days.find((d) => d.day =
 
 /** The chain invariant: each row starts where the one before ended. */
 function chained(days: readonly ProgressDay[]) {
-  for (let i = 1; i < days.length; i++) expect(days[i]!.start).toEqual(days[i - 1]!.end)
+  for (let i = 1; i < days.length; i++) expect(days[i]?.start).toEqual(days[i - 1]?.end)
 }
 
 describe('the range of an earlier day (R3)', () => {
@@ -147,14 +149,14 @@ describe('setting an earlier day (R3, R4, R5; E1-E14)', () => {
     expect(withDaySet(chain, ago(3), pct(101), ctx)).toEqual(chain)
     expect(withDaySet(chain, ago(3), page(180), { ...ctx, pageCount: null })).toEqual(chain)
     // An old row stays editable before the start date.
-    expect(withDaySet(chain, ago(11), page(25), { ...ctx, startedOn: ago(5) }).find((d) => d.day === ago(11))!.end).toEqual(page(25))
+    expect(withDaySet(chain, ago(11), page(25), { ...ctx, startedOn: ago(5) }).find((d) => d.day === ago(11))?.end).toEqual(page(25))
   })
 
   it('works in percent for a read without a page count', () => {
     const days = [{ day: ago(3), start: null, end: pct(20) }, { day: ago(1), start: pct(20), end: pct(50) }]
     const edit = dayEdit(days, ago(2), pct(30), { current: pct(50), pageCount: null })
     expect(edit.days.map((d) => d.end)).toEqual([pct(20), pct(30), pct(50)])
-    expect(edit.days[2]!.start).toEqual(pct(30))
+    expect(edit.days[2]?.start).toEqual(pct(30))
   })
 
   it('stores a percent that lands on the next day\'s page as that page, so the days keep leading in both units', () => {
@@ -237,7 +239,7 @@ describe('the log and the chart show what exists (R12)', () => {
     expect(dailyAmounts(back, today, 3, 480).at(-1)).toEqual({ day: today, amount: 0 })
     expect(lastTimeOf(back, today, 480)).toEqual({ day: ago(1), amount: 24 })
     expect(paceOf(back, today, 480)).toBe(paceOf(chain, today, 480))
-    expect(amountOf(back.at(-1)!, 480)).toBe(-6)
+    expect(amountOf(must(back.at(-1)), 480)).toBe(-6)
   })
 })
 

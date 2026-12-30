@@ -55,7 +55,8 @@ export function isSupportedRasterName(name: string): boolean {
 }
 
 function codePointAt(text: string, index: number): { code: number; next: number } {
-  const code = text.codePointAt(index)!
+  const code = text.codePointAt(index)
+  if (code === undefined) throw new Error('index out of range')
   return { code, next: index + (code > 0xffff ? 2 : 1) }
 }
 

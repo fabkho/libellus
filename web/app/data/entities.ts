@@ -46,6 +46,6 @@ export function decodeEntities(text: string): string {
     const direct = NAMED_ENTITIES[name]
     if (direct !== undefined) return direct
     const lower = name.toLowerCase()
-    return (BASIC as readonly string[]).includes(lower) ? NAMED_ENTITIES[lower]! : whole
+    return (BASIC as readonly string[]).includes(lower) ? NAMED_ENTITIES[lower] ?? whole : whole
   })
 }

@@ -9,6 +9,8 @@ import type { TestMember } from '../tests/support/member'
 import { serviceRoleKey, sql, stack } from '../tests/support/stack'
 import { itemsOf, removeFromBuckets, sweep } from '../../supabase/functions/buddy-voice-sweep/sweep'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * Voice messages in the flows (e2e/buddy-voice.spec.ts, e2e/buddy-gestures.spec.ts): a two-second tone as the phones record it (AAC in mp4, opus in webm:
  * tests/fixtures/voice.m4a and voice.webm, made once with ffmpeg), a message sent the way her phone does it (stored, then posted), the sweep the Edge Function
@@ -50,7 +52,7 @@ export async function runVoiceSweep() {
 /** Whether the object is in the bucket (past RLS). */
 export async function objectInBucket(path: string, bucket: string = VOICE_BUCKET): Promise<boolean> {
   const [row] = await sql<{ n: string }>(`select count(*) as n from storage.objects where bucket_id = $1 and name = $2`, [bucket, path])
-  return Number(row!.n) > 0
+  return Number(row?.n) > 0
 }
 
 /**
@@ -72,7 +74,7 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>,
   // `pointerleave` the browser sends once the bar is gone would end the press (UiBubble) mid-hold. Out of the way first, and the events delivered.
   await page.mouse.move(1, 1)
   await page.waitForTimeout(150)
-  const box = (await target.boundingBox())!
+  const box = must((await target.boundingBox()))
   const point = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, buttons: 1, bubbles: true }
   await target.dispatchEvent('pointerdown', point)
   await page.waitForTimeout(hold)
@@ -103,7 +105,7 @@ export type Finger = { down(): Promise<void>; move(dx: number, dy: number): Prom
 /** One finger on the microphone: the pointer events of a touch pointer on its own element, which they keep after the panel has taken the button's place. */
 export async function finger(page: Page, mic: string = MIC): Promise<Finger> {
   const button = (await page.getByTestId(mic).elementHandle()) as ElementHandle<HTMLElement>
-  const box = (await page.getByTestId(mic).boundingBox())!
+  const box = must((await page.getByTestId(mic).boundingBox()))
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   const fire = (type: 'pointerdown' | 'pointermove' | 'pointerup', dx: number, dy: number) =>
@@ -133,7 +135,7 @@ export async function pair(page: Page, browser: import('@playwright/test').Brows
   await Promise.all([ida, benMember].map((m, i) => sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('name', $2::text) where id = $1`, [m.id, i ? 'Ben' : 'Ida'])))
   await follows(ida, benMember)
   const made = await startRead(ida, { title: 'The Hold Flow', parts: 2, link: true })
-  await joinRead(benMember, made.linkToken!)
+  await joinRead(benMember, must(made.linkToken))
   expect((await buddyOf(ida).read(made.id)).error).toBeNull()
   return { context, ben, ida, made, room: `/together/${made.id}/room` }
 }

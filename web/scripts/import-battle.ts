@@ -98,8 +98,8 @@ const rows: ImportRow[] = parsed.books.map((book, index) => ({
   addedOn: book.addedOn,
   // Every shelf kept, as the preview offers them.
   collections: book.shelves,
-  book: editions[index]!.book,
-  coverFrom: editions[index]!.coverFrom ?? null,
+  book: editions[index]?.book,
+  coverFrom: editions[index]?.coverFrom ?? null,
 }))
 const writeStart = performance.now()
 const written = await repository.write(rows, { onWritten: () => { /* noop */ } })
@@ -160,7 +160,8 @@ type RowReport = Record<string, unknown>
 const perRow: RowReport[] = []
 const edition = { isbnInFile: 0, exact: 0, exactFromFile: 0, coverLent: 0, otherEditionSameWork: 0, byTitle: 0, byTitleSameIsbn: 0, fromFile: 0, unsure: 0, pagesWithin10: 0, pagesKnown: 0 }
 parsed.books.forEach((book: ImportBook, index) => {
-  const found = editions[index]!
+  const found = editions[index]
+  if (!found) throw new Error('missing edition')
   const picked = found.book
   if (book.isbn13) edition.isbnInFile++
   if (!found.via && book.isbn13 && digits(picked.isbn13) === book.isbn13) edition.exactFromFile++
@@ -190,7 +191,7 @@ parsed.books.forEach((book: ImportBook, index) => {
 
 const shelves = countByStatus(parsed.books)
 const report = {
-  file: file.split('/').pop()!.replace(/[^a-z0-9._-]/gi, '_'),
+  file: file.split('/').pop()?.replace(/[^a-z0-9._-]/gi, '_'),
   rowsRead: parsed.books.length + parsed.skipped.length,
   books: parsed.books.length,
   skipped: parsed.skipped.length,

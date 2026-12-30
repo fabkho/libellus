@@ -4,6 +4,8 @@ import { buddyOf, follows, joinRead, startRead } from './support/buddy'
 import { signUpMember, type TestMember } from './support/member'
 import { stack } from './support/stack'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 /**
  * The live channel of a buddy read (data/buddyLive.ts, the database's side: supabase/migrations/20261113040000_buddy_read_realtime.sql) over the REAL
  * Realtime client (`#realtime-client`, the one door the app has to it; the stub is not used here) against the local stack: a member's private
@@ -108,12 +110,12 @@ describe('the real client, on the stack', () => {
     await waitFor(() => live.status === 'live', 'the channel live')
 
     // Ben joins: the read changed.
-    await joinRead(ben, made.linkToken!)
+    await joinRead(ben, must(made.linkToken))
     await waitFor(() => heardOf(heard, 'changed').find((e) => e.readId === made.id), 'buddy_read.changed after a join')
 
-    const section = (await buddyOf(ada).read(made.id)).data!.chapters[0]!.id
+    const section = (await buddyOf(ada).read(made.id)).data?.chapters[0]?.id
     const clientId = crypto.randomUUID()
-    const sent = (await buddyOf(ben).post({ readId: made.id, sectionId: section, clientId, body: 'Heard live' })).data!
+    const sent = must((await buddyOf(ben).post({ readId: made.id, sectionId: section, clientId, body: 'Heard live' })).data)
     const arrived = await waitFor(() => heardOf(heard, 'message').find((e) => e.message.id === sent.id), 'message.new')
     expect(arrived.message).toMatchObject({ conversationId: made.id, threadId: section, senderId: ben.id, clientId, kind: 'text', body: 'Heard live', spoiler: false, replyTo: null, media: null })
     expect(arrived.message.createdAt).toBe(sent.createdAt)
@@ -154,7 +156,7 @@ describe('the real client, on the stack', () => {
 
   it('is refused for a member who joins another’s topic: nothing arrives and the status says so', async () => {
     const made = await startRead(ada, { title: 'Private topic' })
-    await joinRead(ben, made.linkToken!)
+    await joinRead(ben, must(made.linkToken))
     const { live, heard } = liveOf(ben)
     open.push(live)
     // Ben's connection, but the channel of Ada's topic: what the policy refuses.
@@ -321,7 +323,7 @@ describe('the page’s listeners', () => {
   it('are taken off again when the connection is disposed, and no event reaches a handler after', async () => {
     const listeners = new Map<string, Set<() => void>>()
     const target = (name: string) => ({
-      addEventListener: (type: string, fn: () => void) => void (listeners.get(`${name}:${type}`) ?? listeners.set(`${name}:${type}`, new Set()).get(`${name}:${type}`)!).add(fn),
+      addEventListener: (type: string, fn: () => void) => void (listeners.get(`${name}:${type}`) ?? must(listeners.set(`${name}:${type}`, new Set()).get(`${name}:${type}`))).add(fn),
       removeEventListener: (type: string, fn: () => void) => void listeners.get(`${name}:${type}`)?.delete(fn),
     })
     const page: LivePage = { navigator: { onLine: true }, document: { visibilityState: 'visible', ...target('document') }, ...target('window') }

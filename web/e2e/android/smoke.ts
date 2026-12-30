@@ -34,6 +34,8 @@ import { createLibrary } from '../../app/data/library'
 import type { BookSnapshot } from '../../app/data/books'
 import { isoDay } from '../../app/utils/dates'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3062' },
@@ -45,7 +47,7 @@ const { values: args } = parseArgs({
   },
 })
 
-const OUT = args.out!
+const OUT = must(args.out)
 mkdirSync(OUT, { recursive: true })
 process.env.LIBELLUS_TEST_RUN ??= 'android'
 
@@ -60,7 +62,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The phone's localhost is the Mac's: the app's port, the stack's API, and Chrome's DevTools socket. */
 function connectPorts() {
-  const appPort = new URL(args.base!).port || '80'
+  const appPort = new URL(must(args.base)).port || '80'
   const apiPort = new URL(stack.url).port
   for (const port of [appPort, apiPort]) adb('reverse', `tcp:${port}`, `tcp:${port}`)
   adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
@@ -87,7 +89,7 @@ async function pageOrigin(page: Page): Promise<{ x: number; y: number; dpr: numb
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: event.touches[0]?.clientX, y: event.touches[0]?.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -99,8 +101,8 @@ async function pageOrigin(page: Page): Promise<{ x: number; y: number; dpr: numb
 }
 
 function screenSize() {
-  const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number)
-  return { width: width!, height: height! }
+  const [width, height] = must(shell('wm size').match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number)
+  return { width: must(width), height: must(height) }
 }
 
 /** A real finger on an element (adb input), so focusing a field brings up the real keyboard. */
@@ -152,10 +154,10 @@ function probe(page: Page) {
       insetTop: style.paddingTop,
       insetBottom: style.paddingBottom,
       maxInsetBottom: getComputedStyle(max).height === '12345px' ? 'unsupported' : getComputedStyle(max).height,
-      dvh: sizes[0]!.offsetHeight,
-      svh: sizes[1]!.offsetHeight,
-      lvh: sizes[2]!.offsetHeight,
-      vh: sizes[3]!.offsetHeight,
+      dvh: sizes[0]?.offsetHeight,
+      svh: sizes[1]?.offsetHeight,
+      lvh: sizes[2]?.offsetHeight,
+      vh: sizes[3]?.offsetHeight,
       floatBottom: getComputedStyle(document.documentElement).getPropertyValue('--float-bottom'),
       barTop: getComputedStyle(document.documentElement).getPropertyValue('--bar-top'),
       tabs: rect('shell.tabs'),
@@ -256,7 +258,7 @@ async function main() {
   // A Chrome tab, or the installed app (a page of the app's origin in display-mode standalone).
   let page: Page | undefined
   for (const candidate of pages) {
-    if (!candidate.url().startsWith(args.base!)) continue
+    if (!candidate.url().startsWith(must(args.base))) continue
     const standalone = await candidate.evaluate(() => matchMedia('(display-mode: standalone)').matches).catch(() => false)
     if (standalone === args.standalone) page = candidate
   }
@@ -305,7 +307,7 @@ async function main() {
       await sleep(1500)
       await step('search-keyboard-scrolled')
       await keyboardDown()
-      await page.getByTestId('search.cancel').click().catch(() => page!.keyboard.press('Escape'))
+      await page.getByTestId('search.cancel').click().catch(() => page?.keyboard.press('Escape'))
       await sleep(600)
     }
     await page.evaluate(() => scrollTo(0, 0))
@@ -330,7 +332,7 @@ async function main() {
     await step('search-keyboard')
     await keyboardDown()
     await step('search-no-keyboard')
-    await page.getByTestId('search.cancel').click().catch(() => page!.keyboard.press('Escape'))
+    await page.getByTestId('search.cancel').click().catch(() => page?.keyboard.press('Escape'))
     await sleep(600)
   }
   if (wanted('name')) {

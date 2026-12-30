@@ -158,7 +158,7 @@ export function normalize(value: string): string {
  */
 export function workTitle(title: string): string {
   const bare = title.replace(/\s*[([][^()[\]]*[)\]]/g, ' ').replace(/\s+/g, ' ').trim()
-  return normalize(bare.split(':')[0]!) || normalize(title)
+  return normalize(bare.split(':')[0] ?? '') || normalize(title)
 }
 
 /** The last word of an author's name, normalised: "H. G. Wells" and "H.G. Wells" agree. */
@@ -170,7 +170,7 @@ export function surname(name: string | null | undefined): string {
 export function splitSeriesTitle(rawTitle: string): { title: string; seriesTitle: string | null } {
   const match = rawTitle.match(/^(.*)\s\(([^()]*#[^()]*)\)\s*$/)
   if (!match) return { title: rawTitle, seriesTitle: null }
-  return { title: match[1]!.trim(), seriesTitle: match[2]!.trim() }
+  return { title: match[1]?.trim(), seriesTitle: match[2]?.trim() }
 }
 
 // ----------------------------------------------------------------- overrides
@@ -231,7 +231,7 @@ function resolveIds(books: ReadingTrackerBook[], overrides: Overrides, warnings:
   const find = (key: string) => {
     const hits = books.filter((book) => book.id === key || (key.length >= 8 && book.id.startsWith(key)))
     if (hits.length !== 1) warnings.push(`Override "${key}" matches ${hits.length} tracker records; ignored.`)
-    return hits.length === 1 ? hits[0]!.id : null
+    return hits.length === 1 ? hits[0]?.id : null
   }
   for (const [key, override] of Object.entries(overrides.books ?? {})) {
     const id = find(key)
@@ -292,7 +292,8 @@ export function applyOverrides(
     return targetOf(override.mergeInto, seen)
   }
   for (const [id, override] of resolved) {
-    const book = byId.get(id)!
+    const book = byId.get(id)
+    if (!book) continue
     if (override.mergeInto && override.mergeInto !== id) {
       const target = targetOf(id)
       if (!target) {
@@ -300,7 +301,8 @@ export function applyOverrides(
         report.dropped.push({ id, title: book.title, reason: 'merged into a record that is skipped or merges back' })
         continue
       }
-      const into = byId.get(target)!
+      const into = byId.get(target)
+      if (!into) throw new Error('missing merge target')
       fillGaps(into, book)
       into.mergedIds.push(id)
       drop.add(id)

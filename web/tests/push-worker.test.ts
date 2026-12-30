@@ -30,13 +30,13 @@ function worker(windows: FakeWindow[] = []) {
   /** Delivers a push; `data` is what the browser decrypted: JSON text, nothing, or something unreadable. */
   async function push(data: string | null) {
     const waits: Promise<unknown>[] = []
-    listeners.push!({ data: data === null ? null : { json: () => JSON.parse(data) }, waitUntil: (done: Promise<unknown>) => void waits.push(done) })
+    listeners.push?.({ data: data === null ? null : { json: () => JSON.parse(data) }, waitUntil: (done: Promise<unknown>) => void waits.push(done) })
     await Promise.all(waits)
   }
   async function tap(url: string | undefined) {
     const waits: Promise<unknown>[] = []
     let closed = false
-    listeners.notificationclick!({
+    listeners.notificationclick?.({
       notification: { close: () => void (closed = true), data: url === undefined ? undefined : { url } },
       waitUntil: (done: Promise<unknown>) => void waits.push(done),
     })
@@ -53,8 +53,8 @@ describe('a push', () => {
     const w = worker()
     await w.push(JSON.stringify(message))
     expect(w.shown).toHaveLength(1)
-    expect(w.shown[0]!.title).toBe('Import done')
-    expect(w.shown[0]!.options).toMatchObject({ body: '12 books added to your Library · 4 kept', tag: 'import-job', lang: 'en', icon: '/icon-192.png', data: { url: '/import' } })
+    expect(w.shown[0]?.title).toBe('Import done')
+    expect(w.shown[0]?.options).toMatchObject({ body: '12 books added to your Library · 4 kept', tag: 'import-job', lang: 'en', icon: '/icon-192.png', data: { url: '/import' } })
   })
 
   it('shows one even for a push with no message or one it cannot read (a browser that shows nothing loses the subscription)', async () => {
@@ -70,8 +70,8 @@ describe('a push', () => {
     const w = worker()
     await w.push(JSON.stringify({ ...message, title: 'Import fertig', lang: 'de', url: 'https://evil.example/phish' }))
     await w.push(JSON.stringify({ ...message, url: '//evil.example/x' }))
-    expect(w.shown[0]!.options).toMatchObject({ lang: 'de', data: { url: '/import' } })
-    expect(w.shown[1]!.options).toMatchObject({ data: { url: '/import' } })
+    expect(w.shown[0]?.options).toMatchObject({ lang: 'de', data: { url: '/import' } })
+    expect(w.shown[1]?.options).toMatchObject({ data: { url: '/import' } })
   })
 })
 

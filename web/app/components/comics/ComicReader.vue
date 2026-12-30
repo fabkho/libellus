@@ -452,12 +452,12 @@ let gesture: {
 function pointerDistance(): number {
   const list = [...pointers.values()]
   if (list.length < 2) return 0
-  return Math.hypot(list[0]!.x - list[1]!.x, list[0]!.y - list[1]!.y)
+  return Math.hypot(list[0]?.x - list[1]?.x, list[0]?.y - list[1]?.y)
 }
 function pointerCenterRelative(): { x: number; y: number } {
   const list = [...pointers.values()]
-  const clientX = list.length >= 2 ? (list[0]!.x + list[1]!.x) / 2 : (list[0]?.x ?? 0)
-  const clientY = list.length >= 2 ? (list[0]!.y + list[1]!.y) / 2 : (list[0]?.y ?? 0)
+  const clientX = list.length >= 2 ? (list[0]?.x + list[1]?.x) / 2 : (list[0]?.x ?? 0)
+  const clientY = list.length >= 2 ? (list[0]?.y + list[1]?.y) / 2 : (list[0]?.y ?? 0)
   const el = readerMode.value === 'paged' ? stage.value : scroller.value
   const rect = el?.getBoundingClientRect()
   const width = rect?.width || initialWidth

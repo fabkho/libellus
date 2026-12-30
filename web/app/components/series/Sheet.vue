@@ -31,7 +31,7 @@ watch(
   },
 )
 const info = computed(() => (shown.value ? series.info(shown.value.seriesId) : undefined))
-const place = computed(() => (shown.value ? series.ofBook(shown.value.bookId)?.series.find((s) => s.id === shown.value!.seriesId) : undefined))
+const place = computed(() => (shown.value ? series.ofBook(shown.value.bookId)?.series.find((s) => s.id === shown.value?.seriesId) : undefined))
 const mine = computed(() => place.value?.membership === 'member')
 /** The work the sheet was opened from: her Book's, else the one at the Book's place. */
 const currentIndex = computed(() => {
