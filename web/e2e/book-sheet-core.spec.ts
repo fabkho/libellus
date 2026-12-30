@@ -37,7 +37,8 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   // position (the result row stays fully visible) to prove Search keeps both its DOM and
   // its place under the Book.
   const searchScroll = await page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')!
+    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')
+    if (!list) throw new Error('search results list missing')
     const state = window as unknown as { __searchOverlay?: Element | null; __searchList?: Element | null; __searchScroll?: number }
     state.__searchOverlay = document.querySelector('[data-testid="search.overlay"]')
     state.__searchList = list
@@ -117,7 +118,7 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
     .poll(() =>
       page.evaluate(() => {
         const state = window as unknown as { __searchScroll?: number }
-        return document.querySelector<HTMLElement>('[data-testid="search.results"]')!.scrollTop === state.__searchScroll
+        return (document.querySelector<HTMLElement>('[data-testid="search.results"]')?.scrollTop ?? -1) === state.__searchScroll
       }),
     )
     .toBe(true)

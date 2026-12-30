@@ -1145,26 +1145,30 @@ export const useEbooksStore = defineStore('ebooks', () => {
   // The Book she added while finding is the file's; any other add may be the Book a waiting file is.
   library.$onAction(({ name, args, after }) => {
     if (name === 'confirmAdd') {
-      after(async (entry) => {
-        if (!entry) return
-        // Not synced yet (added from search, optimistic): a waiting file is matched once it has (below).
-        if (isLocalId((entry as LibraryEntry).id)) return
-        const sought = Date.now() - findingSince < FIND_WINDOW_MS ? finding.value : null
-        finding.value = null
-        // As it is now: ignored or linked meanwhile, it is not hers to link any more.
-        const record = sought ? ((await (await repo())?.list() ?? []).find((r) => r.id === sought.id && r.state === 'unlinked') ?? null) : null
-        if (record) await link(record, entry as LibraryEntry)
-        else if (waiting.value.length) {
-          await (await repo())?.rematch(await entries())
-          await refresh()
-        }
+      after((entry) => {
+        void (async () => {
+          if (!entry) return
+          // Not synced yet (added from search, optimistic): a waiting file is matched once it has (below).
+          if (isLocalId((entry as LibraryEntry).id)) return
+          const sought = Date.now() - findingSince < FIND_WINDOW_MS ? finding.value : null
+          finding.value = null
+          // As it is now: ignored or linked meanwhile, it is not hers to link any more.
+          const record = sought ? ((await (await repo())?.list() ?? []).find((r) => r.id === sought.id && r.state === 'unlinked') ?? null) : null
+          if (record) await link(record, entry as LibraryEntry)
+          else if (waiting.value.length) {
+            await (await repo())?.rematch(await entries())
+            await refresh()
+          }
+        })()
       })
     }
     if (name === 'editionChanged') {
       const entry = args[0] as LibraryEntry
-      after(async () => {
-        await (await repo())?.followEdition(entry)
-        await load()
+      after(() => {
+        void (async () => {
+          await (await repo())?.followEdition(entry)
+          await load()
+        })()
       })
     }
   })

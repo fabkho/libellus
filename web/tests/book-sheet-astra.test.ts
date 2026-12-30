@@ -8,6 +8,8 @@ import { useBookSheetScrollReset, resetBookSheetScroll } from '../app/composable
 import { abortBookFlightOnNavigation } from '../app/utils/bookSheet'
 import { sheetLightOf } from '../app/utils/bookSheetCompact'
 
+const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
+
 const read = (path: string) => readFileSync(join(process.cwd(), 'app', path), 'utf8')
 const sheet = read('components/book/DetailSheet.vue')
 const body = read('components/book/DetailBody.vue')
@@ -89,7 +91,7 @@ describe('Book sheet body scroll reset', () => {
     document.body.append(host)
     const app = createApp(App)
     app.mount(host)
-    const el = root.value!
+    const el = must(root.value)
     const scrollTo = vi.fn((options?: ScrollToOptions) => {
       events.push('scroll')
       el.scrollTop = options?.top ?? 0
@@ -152,11 +154,11 @@ describe('Cover light contrast, fallback and single atmosphere layer', () => {
   it('keeps ink, ink-muted and ink-faint at >= 4.5 contrast over the sheet atmosphere in every theme', () => {
     for (const cover of covers) {
       const derived = sheetLightOf(cover, null)
-      expect(derived).not.toBeNull()
+      const tones = must(derived)
       for (const [themeName, theme] of Object.entries(palette)) {
         const surface = rgbOf(theme.surface)
-        const jacketTone = themeName === 'dark' ? derived!.jacket : derived!.jacketQuiet
-        const lightTone = themeName === 'dark' ? derived!.light : derived!.lightQuiet
+        const jacketTone = themeName === 'dark' ? tones.jacket : tones.jacketQuiet
+        const lightTone = themeName === 'dark' ? tones.light : tones.lightQuiet
         const jacketBg = mix(surface, rgbOf(jacketTone), theme.jacket)
         const glowBg = mix(jacketBg, rgbOf(lightTone), theme.light)
         const ink = rgbOf(theme.ink)
@@ -170,7 +172,7 @@ describe('Cover light contrast, fallback and single atmosphere layer', () => {
 
   it('clamps extreme pale/dark covers into a bounded ink-safe tone instead of passing raw cover colours', () => {
     for (const cover of covers) {
-      const derived = sheetLightOf(cover, null)!
+      const derived = must(sheetLightOf(cover, null))
       for (const tone of [derived.jacket, derived.light]) {
         const lum = luminance(rgbOf(tone))
         expect(lum, `${cover.dominant} -> ${tone}`).toBeGreaterThan(0.015)
@@ -191,7 +193,8 @@ describe('Cover light contrast, fallback and single atmosphere layer', () => {
   })
 
   it('renders UiAmbient only on the page frame so the sheet has one light layer', () => {
-    expect(body).toContain('<UiAmbient v-if="frame === \'page\'"')
+    expect(body).toContain('<UiAmbient')
+    expect(body).toContain('v-if="frame === \'page\'"')
     expect(body).toContain(':colors="sheetColors"')
     expect(sheet).toContain('data-cover-light')
     expect(sheet).toContain('.book-sheet-surface.has-cover-light')

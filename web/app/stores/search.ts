@@ -259,7 +259,7 @@ export const useSearchStore = defineStore('search', () => {
       return
     }
     phase.value = 'loading'
-    timer = setTimeout(() => run(text), SEARCH_DEBOUNCE_MS)
+    timer = setTimeout(() => { void run(text) }, SEARCH_DEBOUNCE_MS)
   })
 
   // The connection came back (or went) with a query showing: ask again, so

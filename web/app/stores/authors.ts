@@ -128,7 +128,7 @@ export const useAuthorsStore = defineStore('authors', () => {
   function want(bookId: string) {
     if (asked.has(bookId) || copy.data.bookAuthors[bookId] !== undefined || !authors()) return
     pending.add(bookId)
-    flushing ??= setTimeout(flush, 30)
+    flushing ??= setTimeout(() => { void flush() }, 30)
   }
 
   async function flush() {
