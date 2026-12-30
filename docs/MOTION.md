@@ -312,8 +312,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   card draws its header, metadata, reading actions, About and Notes pair from the same components and
   caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. Both
   sides ahead (up to two Books each way) are warmed (page, description and cover) when the sheet opens or
-  the active Book changes, so every peek edge is already populated before a swipe and the edge exposed
-  after pagination stays put without an entrance animation. It lifts and undims over the centre-to-centre distance, including the gap.
+  the active Book changes, and the second-next/second-previous peek cards are mounted offscreen in the
+  same pager track (`next-beyond`/`prev-beyond`) and translate with the drag/settle, so every peek edge
+  is already populated and already in the track as it arrives (no entrance animation or pop at commit).
+  It lifts and undims over the centre-to-centre distance, including the gap.
   A horizontal drag tracks the finger 1:1 with a rubber-band at the ends, axis-locked
   against the sheet's vertical scroll/dismiss and ignored on controls, horizontal scrollers and child
   layers; release settles on distance or a directional flick (`standard`) and replaces the layer address; a swipe begun while a settle is still running queues behind it (bounded, newest dropped past four) and runs after the commit's DOM update, so fast successive swipes all land.

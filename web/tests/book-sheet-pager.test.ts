@@ -315,6 +315,19 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).not.toContain('pagerCommitted')
   })
 
+  it('keeps the second-next and second-previous peek edges mounted in the pager track', () => {
+    const sheet = read('components/book/DetailSheet.vue')
+    expect(sheet).toContain("const prevBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value - 1, 'prev'))")
+    expect(sheet).toContain("const nextBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value + 1, 'next'))")
+    expect(sheet).toContain('cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value]')
+    expect(sheet).toContain('data-side="prev-beyond"')
+    expect(sheet).toContain('data-side="next-beyond"')
+    expect(sheet).toContain('data-testid="book.sheet.pagerPrevBeyond"')
+    expect(sheet).toContain('data-testid="book.sheet.pagerNextBeyond"')
+    expect(sheet).toContain(".book-sheet-peek[data-side='prev-beyond']")
+    expect(sheet).toContain(".book-sheet-peek[data-side='next-beyond']")
+  })
+
   it('keeps inert peeks free of reading-day lookups, genre skeletons and edit controls', () => {
     const sheetPeek = read('components/book/SheetPeek.vue')
     const genres = read('components/book/Genres.vue')

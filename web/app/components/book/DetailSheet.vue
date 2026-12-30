@@ -81,6 +81,8 @@ const body = useTemplateRef<SheetBodyHost>('body')
 const panelEl = ref<HTMLElement | null>(null)
 const prevPeekEl = ref<HTMLElement | null>(null)
 const nextPeekEl = ref<HTMLElement | null>(null)
+const prevBeyondPeekEl = ref<HTMLElement | null>(null)
+const nextBeyondPeekEl = ref<HTMLElement | null>(null)
 const bodyEl = ref<HTMLElement | null>(null)
 const headerEl = ref<HTMLElement | null>(null)
 const coverLight = ref<BookSheetLight | null>(null)
@@ -95,6 +97,8 @@ const pagerKeys = computed(() => {
 const pagerIndexNow = computed(() => pagerIndex(pagerKeys.value, current.value?.key))
 const prevKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'prev'))
 const nextKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value, 'next'))
+const prevBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value - 1, 'prev'))
+const nextBeyondKey = computed(() => pagerNeighbour(pagerKeys.value, pagerIndexNow.value + 1, 'next'))
 const hasPager = computed(() => pagerKeys.value.length > 1 && pagerIndexNow.value >= 0)
 const pagerVisible = computed(() => Boolean(prevKey.value || nextKey.value))
 const pagerRootStyle = computed(() => ({
@@ -262,7 +266,7 @@ const pager = useBookSheetPager({
     return Math.abs(card.offsetLeft + card.offsetWidth / 2 - window.innerWidth / 2)
   },
   panel: () => panelEl.value,
-  cards: () => [prevPeekEl.value, nextPeekEl.value],
+  cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value],
   onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
 })
 const pagerDragging = pager.dragging
@@ -367,8 +371,10 @@ function onAfterLeave() {
   settleFlight()
   settleCoverMotion()
   panelEl.value = null
+  prevBeyondPeekEl.value = null
   prevPeekEl.value = null
   nextPeekEl.value = null
+  nextBeyondPeekEl.value = null
   bodyEl.value = null
   headerEl.value = null
   coverLight.value = null
@@ -485,6 +491,21 @@ onBeforeUnmount(() => disposeCoverMotion())
       inert
     >
       <div
+        v-if="prevBeyondKey"
+        ref="prevBeyondPeekEl"
+        class="book-sheet-peek"
+        data-side="prev-beyond"
+        data-testid="book.sheet.pagerPrevBeyond"
+        :data-key="prevBeyondKey"
+      >
+        <BookSheetPeek
+          :key="prevBeyondKey"
+          :book-key="prevBeyondKey"
+          :revealed="false"
+        />
+        <div class="book-sheet-peek-dim" />
+      </div>
+      <div
         v-if="prevKey"
         ref="prevPeekEl"
         class="book-sheet-peek"
@@ -511,6 +532,21 @@ onBeforeUnmount(() => disposeCoverMotion())
           :key="nextKey"
           :book-key="nextKey"
           :revealed="pager.incoming.value === 'next'"
+        />
+        <div class="book-sheet-peek-dim" />
+      </div>
+      <div
+        v-if="nextBeyondKey"
+        ref="nextBeyondPeekEl"
+        class="book-sheet-peek"
+        data-side="next-beyond"
+        data-testid="book.sheet.pagerNextBeyond"
+        :data-key="nextBeyondKey"
+      >
+        <BookSheetPeek
+          :key="nextBeyondKey"
+          :book-key="nextBeyondKey"
+          :revealed="false"
         />
         <div class="book-sheet-peek-dim" />
       </div>
@@ -1124,6 +1160,12 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 .book-sheet-peek[data-side='next'] {
   left: calc(var(--book-pager-inset) + var(--book-pager-card-width) + var(--book-pager-gap));
+}
+.book-sheet-peek[data-side='prev-beyond'] {
+  left: calc(var(--book-pager-inset) - 2 * var(--book-pager-card-width) - 2 * var(--book-pager-gap));
+}
+.book-sheet-peek[data-side='next-beyond'] {
+  left: calc(var(--book-pager-inset) + 2 * var(--book-pager-card-width) + 2 * var(--book-pager-gap));
 }
 .book-sheet-peek > * {
   pointer-events: none;
