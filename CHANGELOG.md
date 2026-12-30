@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.81.0](https://github.com/fabkho/libellus/compare/v1.80.0...v1.81.0) (2026-12-30)
+
+
+### Features
+
+* **book-sheet:** finish release sheet and add owner page preference ([#860](https://github.com/fabkho/libellus/issues/860)) ([3bc8f4d](https://github.com/fabkho/libellus/commit/3bc8f4d6bffafb58a344f7325973f1ad5705c4db))
+* **book-sheet:** owner-gated sheet polish, queued paging and animated incoming previews ([#863](https://github.com/fabkho/libellus/issues/863)) ([4546b59](https://github.com/fabkho/libellus/commit/4546b59c4f0df6bfda7986f7fafc17fbaeba73fc))
+* **book-sheet:** swipe between books and grow the sheet from the cover ([#862](https://github.com/fabkho/libellus/issues/862)) ([2bd3bdd](https://github.com/fabkho/libellus/commit/2bd3bdd0810752ce5ca15cf04476e5edac712a79))
+* **book:** add Cover light sheet and compact header ([#835](https://github.com/fabkho/libellus/issues/835)) ([fb8a1f3](https://github.com/fabkho/libellus/commit/fb8a1f3c439c1e0ef47844e243854cee7f02bcf9))
+* **book:** add live DetailVolume and shelf flight geometry kernel ([#838](https://github.com/fabkho/libellus/issues/838)) ([8bf60a0](https://github.com/fabkho/libellus/commit/8bf60a05711e91bb1dfd1abe3647d835da1c9506))
+* **book:** host the detail sheet behind the owner rollout ([#831](https://github.com/fabkho/libellus/issues/831)) ([bd914a2](https://github.com/fabkho/libellus/commit/bd914a2943bf2bf2cc422b149eb25d9cb5e38be7))
+* **book:** open discovery and list Books in the detail sheet ([#837](https://github.com/fabkho/libellus/issues/837)) ([74472ca](https://github.com/fabkho/libellus/commit/74472ca1d0aec1d7a4bb46b3c0587595f0a53f60))
+* **book:** route core Book entry points through the owner-gated sheet ([#839](https://github.com/fabkho/libellus/issues/839)) ([527c759](https://github.com/fabkho/libellus/commit/527c7593162578214d87fbb934e02d54d51166ff))
+* **book:** wire the measured shelf flight into the Book sheet ([#840](https://github.com/fabkho/libellus/issues/840)) ([5b69bda](https://github.com/fabkho/libellus/commit/5b69bdab45d5eac25716cd40276bbe486661349a))
+* **shelf:** bridge Regal row selection to the owner-gated Book sheet ([#832](https://github.com/fabkho/libellus/issues/832)) ([c2511cd](https://github.com/fabkho/libellus/commit/c2511cd6890402e0e26b2371b01c7fe675339414))
+* **shell:** scroll content under the Android status bar ([#864](https://github.com/fabkho/libellus/issues/864)) ([84fa640](https://github.com/fabkho/libellus/commit/84fa6402b5031024ffd33e4d8a474d8980572bb0))
+* **web:** enable type-aware promise lint rules ([87b2014](https://github.com/fabkho/libellus/commit/87b2014a4a1e0531486b7348c2f0fba463b7409d))
+* **web:** enable type-aware promise lint rules ([0158c8d](https://github.com/fabkho/libellus/commit/0158c8db705e4ed305957ed35c6cda4ae191d8c4))
+
+
+### Fixes
+
+* **book-sheet:** address Astra review findings 2-11 ([#845](https://github.com/fabkho/libellus/issues/845)) ([189443a](https://github.com/fabkho/libellus/commit/189443ae191bfbd618ebfc20084d3641c47b04e3))
+* **book-sheet:** restore Goodreads hit area and fix sheet parity details ([#861](https://github.com/fabkho/libellus/issues/861)) ([f3373e4](https://github.com/fabkho/libellus/commit/f3373e4f919d1e0f627855e7cf0fca4334aad343))
+* **book:** cancel stale N1/N2 activations and scanner lookups ([#843](https://github.com/fabkho/libellus/issues/843)) ([b54bb4a](https://github.com/fabkho/libellus/commit/b54bb4a2dc94523da8c57612a8f7c47385450d81))
+* **book:** canonical volume root, cold row seed, reverse hold ([#841](https://github.com/fabkho/libellus/issues/841)) ([f12e0a2](https://github.com/fabkho/libellus/commit/f12e0a274fb8748cdff73ea222b7281d7cd1bde7))
+* **ci:** quote lint step name containing a colon ([302e211](https://github.com/fabkho/libellus/commit/302e2116023203b3256f343e426ed21a4188ecc8))
+* **ci:** quote lint step name containing a colon ([75aa411](https://github.com/fabkho/libellus/commit/75aa41128d877e052317ff5c0b1f428c29b6cc8c))
+* **docs:** handle code blocks, comments and table pipes in guardrails ([b3a021f](https://github.com/fabkho/libellus/commit/b3a021f63608f1efedbf949cc964ec69f513700f))
+* **i18n:** refresh stale German translations and lock hashes ([881e58b](https://github.com/fabkho/libellus/commit/881e58bd2be5bb669534afebe9bf88625486df24))
+* **i18n:** refresh stale German translations and lock hashes ([fc4acc7](https://github.com/fabkho/libellus/commit/fc4acc7544e2a7d9a7f65978d38c9a92588cd9f6))
+* **tooling:** include type-only tests and fix stack-env recipe ([e97396d](https://github.com/fabkho/libellus/commit/e97396dec14ca53454780c64609f1934104933bf))
+* **web:** clear lint violations in newer Book-sheet code ([cf0533f](https://github.com/fabkho/libellus/commit/cf0533ffc5fb88569d1ce3d41b9493ffdbd43e7c))
+* **web:** clear TypeScript and Vue lint suppressions ([9f5a65a](https://github.com/fabkho/libellus/commit/9f5a65ad84f449368c52278f2c3d55a1b8e595e6))
+* **web:** clear TypeScript and Vue lint violations in set B ([36df81b](https://github.com/fabkho/libellus/commit/36df81ba936c51c722b0bd00edf591e212c7f61e))
+* **web:** guard lint:fix too ([ae93090](https://github.com/fabkho/libellus/commit/ae93090034f3759526d15f128bc7279b0a1d1311))
+* **web:** preserve rendered text spacing in formatted templates ([87eacb1](https://github.com/fabkho/libellus/commit/87eacb110201f4aca0e4c932a4a8bc3e79e2cd34))
+* **web:** preserve strict TypeScript types in non-null cleanups ([f076b53](https://github.com/fabkho/libellus/commit/f076b53205e78967ae17a6cfd89378fef13f1e21))
+* **web:** remove no-non-null-assertion suppressions in file set B ([d0f0f2b](https://github.com/fabkho/libellus/commit/d0f0f2b8cf7f7f9b96b2bf48a10b9dfca4805083))
+* **web:** remove no-non-null-assertion suppressions in set D ([91a12f1](https://github.com/fabkho/libellus/commit/91a12f1f694d2df1d76d5751100bed40dd8f1f90))
+* **web:** remove non-null assertion lint suppressions ([b24cc6f](https://github.com/fabkho/libellus/commit/b24cc6feb8bf7cf9eb267a40bdff99c92373bfbd))
+* **web:** remove non-null assertions in file set E ([36b1f90](https://github.com/fabkho/libellus/commit/36b1f90bc691b1eacfe34143127c36951450e87f))
+* **web:** remove non-null assertions in lint set A ([8df556e](https://github.com/fabkho/libellus/commit/8df556e386b96546c21e47fc2d8f0b19d25153c5))
+* **web:** remove non-null assertions in lint set F ([2f51d07](https://github.com/fabkho/libellus/commit/2f51d07e3125137e3c98692579d5bd1916fc1ae5))
+* **web:** replace TypeSheet prop proxy with emitted setting updates ([3dc1584](https://github.com/fabkho/libellus/commit/3dc15844d82ccf9ad93b80c5abdd91e48fbd822a))
+* **web:** resolve TypeScript/Vue lint violations in file set C ([311771f](https://github.com/fabkho/libellus/commit/311771f076988cc982ee751ba0d1379e5f5abbec))
+* **web:** restore idle timeout and widen plugin TS extension ([8517bbe](https://github.com/fabkho/libellus/commit/8517bbee85863b9dbcdbd68045d8f5933abaff3e))
+* **web:** shorten comments to fit max-comment-lines (set B) ([3d01817](https://github.com/fabkho/libellus/commit/3d01817f48a4036c883b7df15b8c387ed8559e8d))
+
 ## [1.80.0](https://github.com/fabkho/libellus/compare/v1.79.3...v1.80.0) (2026-12-29)
 
 
