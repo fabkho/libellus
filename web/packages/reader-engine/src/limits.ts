@@ -58,7 +58,7 @@ export const MAX_METADATA_STRING_LENGTH = 512
 export const MAX_METADATA_ARRAY_LENGTH = 16
 export const MAX_MANIFEST_BYTES = 256 * 1024
 
-export interface ReaderLimits {
+export type ReaderLimits = {
   workerSliceBytes: number
   maxFileBytes: number
   stagingHeadroomBytes: number
@@ -133,7 +133,7 @@ export function stagingHeadroomBytes(quotaBytes: number, limits: ReaderLimits = 
   return Math.max(limits.stagingHeadroomBytes, lowQuotaFloor)
 }
 
-export interface StagingAdmissionInput {
+export type StagingAdmissionInput = {
   fileBytes: number
   /** Size of the copy being replaced; counted until the retire transaction commits (S1). */
   oldCopyBytes?: number
@@ -141,7 +141,7 @@ export interface StagingAdmissionInput {
   usageBytes?: number
 }
 
-export interface StagingAdmissionResult {
+export type StagingAdmissionResult = {
   admitted: boolean
   freeBytes: number
   requiredBytes: number

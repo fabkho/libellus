@@ -53,13 +53,13 @@ import {
   type BookSheetPhase,
 } from '~/utils/bookSheet'
 
-export interface ResolvedBookRoute {
+export type ResolvedBookRoute = {
   path: string
   query: Record<string, unknown>
   fullPath: string
 }
 
-export interface BookDetailControllerOptions {
+export type BookDetailControllerOptions = {
   /** The app router's resolution: path, query and fullPath of a destination. */
   resolve: (to: RouteLocationRaw) => ResolvedBookRoute
   /** The router's current path and fullPath (the page stays on `/library` under the Book layer). */
@@ -83,7 +83,7 @@ export interface BookDetailControllerOptions {
   restoreFocus?: (request: BookOpen) => void
 }
 
-export interface BookDetailController {
+export type BookDetailController = {
   /** The lazily loaded sheet component (null until first prewarm/open). */
   component: Readonly<Ref<Component | null>>
   /** The current/last request; kept until afterLeave completes. */

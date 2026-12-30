@@ -11,7 +11,7 @@
  * focus, no taps, hidden from assistive technology by its layer.
  */
 
-export interface Snapshot {
+export type Snapshot = {
   /** The copy, positioned in a layer that covers the viewport. */
   root: HTMLElement
   /** The copy of an element of the page (if it was copied). */

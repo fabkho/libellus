@@ -441,7 +441,7 @@ describe("her whole finished history, a page at a time (her shelf's Stack)", () 
   })
 
   it('asks for one page at a time, however many scrolls ask at once', async () => {
-    let release = () => {}
+    let release = () => { /* no-op */ }
     finishedGate = new Promise<void>((resolve) => (release = resolve))
     finishedAnswers = [{ data: page(2, 1, 3, { day: '2026-01-01', at: '2026-01-01T00:00:00Z', entry: 'b2' }), error: null }]
     const members = await store()

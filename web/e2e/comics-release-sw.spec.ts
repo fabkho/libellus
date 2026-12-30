@@ -13,7 +13,6 @@ import {
   localPlace,
   openBook,
   openComic,
-  openOptions,
   outboxFor,
   pdf,
   pdfFixture,

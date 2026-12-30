@@ -27,16 +27,14 @@
 // button and every double tap its bar, so a reaction never needs more than a tap; the recorder's buttons, the play button and the bar are
 // real buttons of 44 px with labels and announced states; Reduce Motion cuts the base's motion; the page reflows at 200 % text (the base's
 // chat screen is fixed to the viewport).
-import type { BarAction } from '#layers/ui/app/components/ui/ReactionBar.vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
-import { threadKey } from '#layers/chat/app/utils/thread'
-import { BUDDY_EMOJI, type BuddyErrorCode, type ReportReason } from '~/data/buddyReads'
+import { BUDDY_EMOJI, type BuddyErrorCode } from '~/data/buddyReads'
 import { VOICE_MAX_MS, type PreparedVoice } from '~/data/buddyVoice'
 import { isReadId, isSectionSegment, roomPath, sectionOfSegment } from '~/utils/buddyRoute'
 import { buddyErrorKey } from '~/utils/buddyRead'
 import { sectionTitle } from '~/utils/buddySectionTitle'
 import { isRetryableBuddyError } from '~/data/buddyReads'
-import { sameAuthorRun, type ThreadItem } from '~/utils/roomThread'
+import { sameAuthorRun } from '~/utils/roomThread'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
 import { useThreadScreen } from '~/composables/useThreadScreen'
 import { revealThread } from '~/utils/threadReveal'

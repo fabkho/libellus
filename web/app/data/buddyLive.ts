@@ -180,7 +180,7 @@ export function createLazyRealtime(deps: LazyRealtimeDeps) {
       const open = client
       client = null
       building = null
-      if (open) await Promise.resolve(open.disconnect()).catch(() => {})
+      if (open) await Promise.resolve(open.disconnect()).catch(() => { /* no-op */ })
     },
   }
 }
@@ -237,7 +237,7 @@ export function createBuddyLive(deps: BuddyLiveDeps): BuddyLive {
   let timer: unknown = null
   /** A stop and a start may overlap: each waits for the one before, and one failing does not stop the next. */
   let chain: Promise<void> = Promise.resolve()
-  const queued = (step: () => Promise<void> | void): Promise<void> => (chain = chain.then(step).catch(() => {}))
+  const queued = (step: () => Promise<void> | void): Promise<void> => (chain = chain.then(step).catch(() => { /* no-op */ }))
 
   // The join gives no word when the server will not take it (the Free plan's 200 connections): it just never goes live. A channel that has not
   // been live for `stuckMs` is called stuck, once, and joined again from the start every `stuckMs` until it is live (this also frees the layer's

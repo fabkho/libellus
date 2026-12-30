@@ -1,5 +1,5 @@
-export interface Finding { key: string, kind: string, detail: string }
-export interface VerifyResult {
+export type Finding = { key: string, kind: string, detail: string }
+export type VerifyResult = {
   errors: Finding[]
   warnings: Finding[]
   stats: Record<string, number>

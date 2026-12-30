@@ -70,7 +70,7 @@ const PURIFY: Config = {
 
 /** A URL inside the book (one of foliate's blobs, a fragment, or inline data that is not a document). */
 function isBookUrl(url: string): boolean {
-  const value = url.trim().replace(/[\s\u0000-\u001f]/g, '')
+  const value = Array.from(url.trim()).filter((char) => char.charCodeAt(0) > 0x1f && !/\s/.test(char)).join('')
   if (value.startsWith('#')) return true
   if (/^blob:/i.test(value)) return true
   return /^data:/i.test(value) && !/^data:(?:text\/html|application\/xhtml|image\/svg|text\/xml|application\/xml)/i.test(value)

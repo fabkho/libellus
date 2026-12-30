@@ -134,7 +134,7 @@ for (const frames of ['scriptless', 'scripted'] as const) {
     expect(page1.policy).toContain("script-src 'none'")
 
     // The javascript: link tapped, the page turned on and back: still nothing ran.
-    await frame.locator('#trap-link').click({ force: true }).catch(() => {})
+    await frame.locator('#trap-link').click({ force: true }).catch(() => { /* no-op */ })
     const opened = (await reader.getAttribute('data-fraction'))!
     await page.keyboard.press('ArrowRight')
     await expect(reader).not.toHaveAttribute('data-fraction', opened)

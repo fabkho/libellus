@@ -9,7 +9,7 @@ import type { ImportEntry } from '../../app/data/import/fable'
 import { lookupEdition, lookupKey, withLookup, type EditionLookup } from '../fable/covers'
 import { LookupCache, nodeLookupDeps } from '../fable/node'
 
-export interface LookUpOptions {
+export type LookUpOptions = {
   /** Where the lookups are kept between runs. */
   cachePath: string
   /** Ask nobody: only what the cache knows. */

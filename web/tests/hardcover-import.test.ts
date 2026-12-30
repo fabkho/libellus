@@ -83,7 +83,7 @@ const rowsOf = (books: readonly ImportBook[], editions: readonly Edition[]): Imp
 async function importFile(member: Awaited<ReturnType<typeof signUpMember>>, text: string) {
   const file = parseExport(text, today)
   const importer = createBookImport(member.client, { lookups: { catalogue: createCatalogueSearch(member.client), search: nowhere }, probe: async () => null })
-  const written = await importer.write(rowsOf(file.books, await matchAll(importer, file.books)), { onWritten: () => {} })
+  const written = await importer.write(rowsOf(file.books, await matchAll(importer, file.books)), { onWritten: () => { /* no-op */ } })
   expect(written.error).toBeNull()
   return { file, outcomes: written.data!.map((outcome) => outcome.outcome) }
 }

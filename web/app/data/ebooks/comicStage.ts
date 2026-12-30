@@ -33,7 +33,7 @@ import type { EbookFiles } from './files'
 /** Never a whole-buffer fallback; actual writer is `createOpfsComicWriter`. */
 export type ComicChunkHandler = (chunk: Uint8Array, offset: number) => Promise<void> | void
 
-export interface ComicObjectWriter {
+export type ComicObjectWriter = {
   /** Writes the blob in bounded chunks; calls `onChunk(chunk, offset)` before writing each chunk; returns actual bytes written. */
   write(blob: Blob, onChunk: ComicChunkHandler): Promise<number>
   flush?(): Promise<void>
@@ -167,7 +167,6 @@ export async function stageComicObject({ request, files, openWriter, checkLease,
   try {
     await writeJson(files, metaPath, baseJob)
     writer = await openWriter(partPath, { chunkSize: limits.workerSliceBytes })
-    const chunkSize = limits.workerSliceBytes
     const sourceHash = sha256.create()
     let sourceBytes = 0
     const written = await writer.write(request.file, async (chunk, offset) => {

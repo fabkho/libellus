@@ -17,7 +17,7 @@ export const CBZ_MAX_PAGES = 4096
 /** Maximum ComicInfo.xml bytes read; defaults to C1 `maxManifestBytes` (256 KiB provisional). */
 export const CBZ_DEFAULT_COMICINFO_BYTES = 256 * 1024
 
-export interface CbzLimits {
+export type CbzLimits = {
   readonly orderVersion: number
   readonly maxPages: number
   readonly maxComicInfoBytes: number
@@ -27,7 +27,7 @@ export interface CbzLimits {
   readonly raster: RasterLimits
 }
 
-export interface CbzLimitOverrides {
+export type CbzLimitOverrides = {
   readonly orderVersion?: number
   readonly maxPages?: number
   readonly maxComicInfoBytes?: number

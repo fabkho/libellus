@@ -328,7 +328,7 @@ export async function titleCandidates(row: ImportBook, lookups: Lookups, signal?
   if (!german && (all || !same.some((book) => book.coverUrl))) await askDnb()
   // Nothing of the row's work anywhere: Google Books, once. Its failure or silence is not `incomplete`.
   if (!same.length && lookups.google) {
-    const found = await asker(lookups, signal, () => {})((s) => lookups.google!.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
+    const found = await asker(lookups, signal, () => { /* no-op */ })((s) => lookups.google!.editions({ title: aboutDnb?.title ?? row.title, authors: aboutDnb ? [...aboutDnb.authors] : row.authors.slice(0, 1) }, { signal: s }))
     if (found?.length) keep(found)
   }
   return { same, near: nearEditions(row, pool).map(({ book }) => book), incomplete }
@@ -352,7 +352,7 @@ export type CatalogueFirst = { books: (Book | BookSnapshot)[]; same: (Book | Boo
  * "unsure": the ladder asks it again. Rejects only when `signal` aborts.
  */
 export async function catalogueFirst(row: ImportBook, lookups: Lookups, signal?: AbortSignal): Promise<CatalogueFirst> {
-  const ask = asker(lookups, signal, () => {})
+  const ask = asker(lookups, signal, () => { /* no-op */ })
   const books: (Book | BookSnapshot)[] = []
   const answer = (sure: Book | BookSnapshot | null): CatalogueFirst => {
     const pool = books.map((book) => ({ book }))
@@ -466,7 +466,7 @@ async function editionOf(row: ImportBook, lookups: Lookups, signal?: AbortSignal
 
   const titled = await titleCandidates(row, lookups, signal)
   // The work's other editions are a nicety: one that does not come in time makes the row no less sure.
-  const found = await inRowLanguage(row, titled, lookups, asker(lookups, signal, () => {}))
+  const found = await inRowLanguage(row, titled, lookups, asker(lookups, signal, () => { /* no-op */ }))
   const alternatives = found.same.slice(0, ALTERNATIVES_KEPT)
   const near = found.near.slice(0, NEAR_KEPT)
   if (exactFields) {
@@ -1027,7 +1027,7 @@ export function createBookImport(
       const isbnRows = rows.flatMap((row) => (row.isbn13 ? [{ isbn13: row.isbn13, title: row.title, authors: row.authors }] : []))
       const primed = (async () => {
         if (!lookups.search.primeIsbns || !isbnRows.length) return
-        const ask = asker(lookups, signal, () => {})
+        const ask = asker(lookups, signal, () => { /* no-op */ })
         const held = isbnRows.map(() => false)
         await eachLimited(isbnRows, IMPORT_CONCURRENCY, async (row, index) => {
           const found = await ask((s) => lookups.catalogue.search(row.isbn13, s))
@@ -1035,7 +1035,7 @@ export function createBookImport(
         })
         const unknown = isbnRows.filter((_, index) => !held[index])
         if (unknown.length) await lookups.search.primeIsbns(unknown, (row, book) => isSameWork(row, book), { signal })
-      })().catch(() => {})
+      })().catch(() => { /* no-op */ })
       // The rows without an ISBN first: they need no batch answer and are looked up while it comes.
       const order = rows.map((_, index) => index).sort((a, b) => Number(Boolean(rows[a]!.isbn13)) - Number(Boolean(rows[b]!.isbn13)) || a - b)
       await eachLimited(

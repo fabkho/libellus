@@ -9,7 +9,7 @@ export type ReaderTheme = 'light' | 'dark' | 'sepia'
 /** The PDF reader's own room; pure black (OLED) by default, independent of the prose reader's theme. */
 export type ComicTheme = 'black' | 'sepia' | 'light'
 
-export interface ReaderSettings {
+export type ReaderSettings = {
   /** Pages, or one scrolling page per chapter. */
   flow: 'pages' | 'scroll'
   /** The printed page (the default: a folio, a small capsule) or the classic one (bars at the top and the bottom). */

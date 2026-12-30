@@ -92,13 +92,13 @@ describe('the cover upgrade against the Catalogue', () => {
     // She adds a book herself first (search, scan, Choose edition: no import row): it is a Catalogue Book with a small cover.
     const addedHerself = await createBookImport(her.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null }).write(
       [rowOf('goodreads:900', books[2]!)],
-      { onWritten: () => {} },
+      { onWritten: () => { /* no-op */ } },
     )
     expect(addedHerself.data?.[0]?.outcome).toBe('added')
 
     // The import: two rows added.
     const importer = createBookImport(her.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null })
-    const written = await importer.write([rowOf('goodreads:1', books[0]!), rowOf('goodreads:2', books[1]!)], { onWritten: () => {} })
+    const written = await importer.write([rowOf('goodreads:1', books[0]!), rowOf('goodreads:2', books[1]!)], { onWritten: () => { /* no-op */ } })
     expect(written.data?.map((outcome) => outcome.outcome)).toEqual(['added', 'added'])
 
     const catalogue = createUpgradeCatalogue(her.client)
@@ -108,7 +108,7 @@ describe('the cover upgrade against the Catalogue', () => {
     const list = makeUpgradeList('import-1', rows!)!
 
     const { calls, search } = apple({ [one]: { ...books[0]!, coverUrl: APPLE(1), source: 'apple' }, [two]: { ...books[1]!, coverUrl: APPLE(2), source: 'apple' }, [mine]: { ...books[2]!, coverUrl: APPLE(3), source: 'apple' } })
-    const deps: CoverUpgradeDeps = { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => {} }
+    const deps: CoverUpgradeDeps = { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => { /* no-op */ } }
     expect(await runCoverUpgrade(list, deps)).toEqual({ done: true, paused: false })
     expect(list.rows.map((row) => row.result)).toEqual(['upgraded', 'upgraded'])
     expect(calls).toEqual({ batches: 1, searches: 0 })
@@ -129,7 +129,7 @@ describe('the cover upgrade against the Catalogue', () => {
     const other = await signUpMember()
     const second = await createBookImport(other.client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null }).write(
       [rowOf('goodreads:1', books[0]!)],
-      { onWritten: () => {} },
+      { onWritten: () => { /* no-op */ } },
     )
     const otherCatalogue = createUpgradeCatalogue(other.client)
     const none = await otherCatalogue.rowsForEntries(importedEntryIds(second.data!, new Set()))
@@ -142,8 +142,8 @@ describe('the cover upgrade against the Catalogue', () => {
     const stranger = await signUpMember()
     const [held, notHers] = [uniqueIsbn(), uniqueIsbn()]
     const importer = (client: typeof her.client) => createBookImport(client, { lookups: { catalogue: { search: async () => [] }, search: nowhere }, probe: async () => null })
-    const mineWritten = await importer(her.client).write([rowOf('goodreads:1', snapshot(11, held))], { onWritten: () => {} })
-    await importer(stranger.client).write([rowOf('goodreads:2', snapshot(12, notHers))], { onWritten: () => {} })
+    const mineWritten = await importer(her.client).write([rowOf('goodreads:1', snapshot(11, held))], { onWritten: () => { /* no-op */ } })
+    await importer(stranger.client).write([rowOf('goodreads:2', snapshot(12, notHers))], { onWritten: () => { /* no-op */ } })
     const [{ id: heldId }] = await sql<{ id: string }>('select id from public.books where isbn13 = $1', [held])
     const [{ id: strangerId }] = await sql<{ id: string }>('select id from public.books where isbn13 = $1', [notHers])
 
@@ -160,7 +160,7 @@ describe('the cover upgrade against the Catalogue', () => {
     // The list reads the Catalogue first: the changed cover is skipped, no Apple call.
     const list: UpgradeList = { id: 'x', at: Date.now(), counters: emptyCounters(), rows: [{ bookId: heldId, isbn13: held, title: 't', authors: ['a'], language: null, pageCount: null, year: null, cover: OL(11) }] }
     const { calls, search } = apple({})
-    expect(await runCoverUpgrade(list, { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => {} })).toEqual({ done: true, paused: false })
+    expect(await runCoverUpgrade(list, { search, probe, currentCovers: catalogue.currentCovers, write: catalogue.write, wait: async () => { /* no-op */ } })).toEqual({ done: true, paused: false })
     expect(list.rows[0]!.result).toBe('skipped')
     expect(calls).toEqual({ batches: 0, searches: 0 })
   })

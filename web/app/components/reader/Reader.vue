@@ -786,7 +786,7 @@ async function applyWake() {
   }
 }
 function releaseWake() {
-  void wakeSentinel?.release().catch(() => {})
+  void wakeSentinel?.release().catch(() => { /* no-op */ })
   wakeSentinel = null
 }
 watch(() => settings.keepAwake, applyWake)

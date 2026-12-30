@@ -124,7 +124,7 @@ export const useMemberPhotosStore = defineStore('memberPhotos', () => {
       let again = true
       while (again && run === generation) {
         const asked = wanted.get(memberId) ?? null
-        await reconcile(memberId, run).catch(() => {})
+        await reconcile(memberId, run).catch(() => { /* no-op */ })
         again = run === generation && (wanted.get(memberId) ?? null) !== asked
       }
     })().finally(() => {

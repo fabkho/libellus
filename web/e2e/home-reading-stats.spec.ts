@@ -50,7 +50,7 @@ test('stats arriving after the greeting hold their line and move nothing below i
         books_this_year: 0,
         goal_yearly_books: null,
       }),
-    }).catch(() => {})
+    }).catch(() => { /* no-op */ })
   })
   const member = await signedIn(initial)
   const library = createLibrary(member.client)
@@ -102,7 +102,7 @@ test('the delayed tally goal caption keeps its line and moves nothing below the 
         books_this_year: 1,
         goal_yearly_books: 2,
       }),
-    }).catch(() => {})
+    }).catch(() => { /* no-op */ })
   })
   const member = await signedIn(initial)
   const library = createLibrary(member.client)

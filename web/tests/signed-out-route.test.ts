@@ -3,7 +3,7 @@ import type { SessionStorage } from '@/data/createSupabaseClient'
 import { DEVICE_LIBRARY_KEY } from '@/data/deviceLibrary'
 import { IMPRINT_ENABLED } from '@/legal/config'
 import { type DeviceStorage } from '@/data/localData'
-import { keepPending, peekPending } from '@/utils/pendingLink'
+import { peekPending } from '@/utils/pendingLink'
 import { knownSignedOut, PENDING_SIGN_IN_KEY, pendingLinkToOpen, signedOutDestination, withoutSlash } from '@/utils/signedOutRoute'
 import { signUpMember } from './support/member'
 

@@ -11,7 +11,7 @@ import {
   type ComicSearchHit,
 } from '@/components/comics/search'
 
-interface FakePage {
+type FakePage = {
   text?: string | null
   error?: boolean
 }
@@ -65,7 +65,7 @@ function makeDocument(pages: FakePage[], options: { describeDelay?: Promise<void
         },
       }
     },
-    async close() {},
+    async close() { /* no-op */ },
   }
   return { document, stats }
 }
@@ -138,7 +138,7 @@ describe('comic search over page text layers', () => {
       async preparePage() {
         throw new Error('unused')
       },
-      async close() {},
+      async close() { /* no-op */ },
     }
     const withoutPrepareText = await searchComicDocument(plain, 'lamp')
     expect(withoutPrepareText).toMatchObject({ hits: [], hasText: false, searched: true, aborted: false })

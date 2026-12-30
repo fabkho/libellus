@@ -45,7 +45,7 @@ export const IMPORT_KEY_PREFIX = 'fable:'
 
 export const importKey = (trackerId: string) => `${IMPORT_KEY_PREFIX}${trackerId}`
 
-export interface ImportSession {
+export type ImportSession = {
   /** `fable:<tracker id>` of the record whose read this is. */
   key: string
   startedOn: string | null
@@ -58,7 +58,7 @@ export interface ImportSession {
   abandonReason: string | null
 }
 
-export interface ImportEntry {
+export type ImportEntry = {
   /** `fable:<tracker id>` of the record kept for this entry. */
   key: string
   /** Every tracker record folded into this entry, the kept one first. */
@@ -83,14 +83,14 @@ export interface ImportEntry {
   status: EntryStatus
 }
 
-export interface ImportReport extends OverrideReport {
+export type ImportReport = {
   /** Records folded into another entry as another edition of the same book. */
   merged: { id: string; title: string; into: string }[]
   /** Records or fields that could not be carried over as they were. */
   unmapped: { id: string; title: string; reason: string }[]
-}
+} & OverrideReport
 
-export interface ImportPlan {
+export type ImportPlan = {
   entries: ImportEntry[]
   report: ImportReport
 }

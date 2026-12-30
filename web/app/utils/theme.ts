@@ -91,8 +91,7 @@ export function applyPreference(doc: ThemeDocument, preference: ThemePreference,
   if (preference) doc.documentElement.setAttribute('data-theme', preference)
   else doc.documentElement.removeAttribute('data-theme')
   const tags = doc.querySelectorAll('meta[name="theme-color"]')
-  for (let i = 0; i < tags.length; i++) {
-    const tag = tags[i]!
+  for (const tag of tags) {
     const media = tag.getAttribute('media') ?? ''
     const own: Theme = media.includes('dark') ? 'dark' : 'light'
     tag.setAttribute('content', themeColorFor(preference, own, colors))

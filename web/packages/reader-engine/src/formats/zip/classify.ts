@@ -15,7 +15,7 @@ import { createZipResource, type ZipOpenOptions, type ZipResource } from './reso
 
 export type ZipContainerKind = 'epub' | 'cbz' | 'unknown'
 
-export interface ZipClassification {
+export type ZipClassification = {
   readonly kind: ZipContainerKind
   readonly hasEpubMimetype: boolean
   readonly hasEpubContainer: boolean
@@ -24,7 +24,7 @@ export interface ZipClassification {
   readonly entryCount: number
 }
 
-export interface ZipClassifyOptions {
+export type ZipClassifyOptions = {
   signal?: AbortSignal
   /** Override the default baseline image-path predicate (R1/F1 may pass header-aware matching). */
   isImagePath?: (path: string, entry: ZipEntry) => boolean

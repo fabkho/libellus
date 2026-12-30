@@ -27,7 +27,7 @@ export type GifInvoke = (body: { q: string; page: number; feed: string; locale?:
  */
 export function klipySearch(invoke: GifInvoke, word: (code: GifErrorCode) => string, locale?: string): GifSearch {
   return async (q, page, feed): Promise<GifResult> => {
-    let answer: Awaited<ReturnType<GifInvoke>> | null = null
+    let answer: Awaited<ReturnType<GifInvoke>> | null
     const code = locale?.trim().toLowerCase()
     try {
       answer = await invoke({

@@ -28,12 +28,12 @@ export const TAB_ROOTS: readonly string[] = ['/', '/library', '/friends']
 
 export const isTabRoot = (path: string, pushed = false) => !pushed && TAB_ROOTS.includes(path.length > 1 ? path.replace(/\/+$/, '') : path)
 
-export interface ScrollPlace {
+export type ScrollPlace = {
   left: number
   top: number
 }
 
-export interface Arrival {
+export type Arrival = {
   /** The path being entered. */
   to: string
   /** The page being entered is a pushed screen, though its path is a tab's (the Friends feed with its tab off). */
@@ -91,7 +91,7 @@ export const tabPlaces = createTabPlaces()
 export const PLACE_PATIENCE = 2000
 
 /** What `untilReachable` needs of the page; the router hands it the document's (app/router.options.ts). */
-export interface PageWatch {
+export type PageWatch = {
   /** How far down the page can be scrolled right now. */
   maxTop(): number
   /** Calls `changed` whenever the page's size may have changed; returns the undo. */
@@ -115,7 +115,7 @@ export type Reach = 'reachable' | 'member' | 'patience' | 'cancelled'
  * ends it early (a newer navigation took over).
  */
 export function untilReachable(place: ScrollPlace, page: PageWatch, patience = PLACE_PATIENCE) {
-  let end: (reach: Reach) => void = () => {}
+  let end: (reach: Reach) => void = () => { /* no-op */ }
   const reached = new Promise<Reach>((resolve) => {
     if (place.top <= page.maxTop()) return resolve('reachable')
     const stops: (() => void)[] = []
@@ -145,12 +145,12 @@ export const KEEP_PATIENCE = 1500
 export const KEEP_TOLERANCE = 2
 
 /** What `keepPlace` needs of the page: `untilReachable`'s, and where the page is now and a way to put it back. */
-export interface HeldPage extends PageWatch {
+export type HeldPage = {
   /** How far down the page is scrolled now. */
   top(): number
   /** Scrolls the page to `top` at once. */
   scrollTo(top: number): void
-}
+} & PageWatch
 
 /**
  * A page that has landed on its place keeps it for a moment. Rows that come in after it landed (Home's

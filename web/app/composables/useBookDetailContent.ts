@@ -23,18 +23,18 @@ import { loadReader, prefetchReader } from '~/utils/readerChunks'
 import { useChunkRecovery } from '~/composables/useChunkRecovery'
 import { useComicSession, type ComicSession, type ComicSettledLike } from '~/composables/useComicSession'
 import { useReadingDays } from '~/composables/useReadingDays'
-import { comicErrorKey, comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
+import { comicFailureCode, isComicLocalFormat } from '~/data/reader/comicFormat'
 import type { ComicRecord } from '~/data/ebooks/comic'
 import type { ComicPlaceLayout } from '~/data/reader/comicPlace'
 import type { PageDocument } from '@libellus/reader-engine/types'
 
-export interface BookDetailAnchors {
+export type BookDetailAnchors = {
   hero: HTMLElement | null
   cover: HTMLElement | null
   title: HTMLElement | null
 }
 
-export interface BookDetailContentInputs {
+export type BookDetailContentInputs = {
   /** The route's Book key (or the sheet request's), reactive. */
   pageKey: () => string
   /** The `?with=` friend preselection, reactive; passed to the Read together row. */
@@ -61,7 +61,7 @@ export interface BookDetailContentInputs {
 }
 
 /** What a host (page or sheet header) can call or read on the shared body. */
-export interface BookDetailHost {
+export type BookDetailHost = {
   /** A Book (or preview) is shown: its options are available. */
   hasBook: boolean
   loading: boolean
@@ -347,7 +347,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
   const { offered: updateOffered, recovering, recover, updateAndRetry } = useChunkRecovery()
   const comicOpening = ref(false)
   const comicReadFailed = ref<string | null>(null)
-  interface OpenComic {
+  type OpenComic = {
     record: ComicRecord
     entry: LibraryEntry
     document: PageDocument
@@ -358,7 +358,7 @@ export function useBookDetailContent(inputs: BookDetailContentInputs) {
     unregister: () => void
   }
   const openComicState = shallowRef<OpenComic | null>(null)
-  interface ApproximateOffer {
+  type ApproximateOffer = {
     readonly page: number
     readonly count: number
   }
