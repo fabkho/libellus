@@ -401,9 +401,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 [data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
   transition: none;
 }
-[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true'] {
-  display: none;
-}
+/* Compact keeps the base hairline over the veil so the scrolled header separates from the content, as in the capture. */
 [data-testid='book.sheet.header'] > span:first-child {
   top: var(--spacing-sm);
   height: var(--spacing-xs);

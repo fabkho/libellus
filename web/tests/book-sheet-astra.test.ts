@@ -16,6 +16,9 @@ const body = read('components/book/DetailBody.vue')
 const compact = read('utils/bookSheetCompact.ts')
 const actions = read('components/book/DetailActions.vue')
 const about = read('components/book/DetailAbout.vue')
+const goodreads = read('components/book/Goodreads.vue')
+const meta = read('components/book/Meta.vue')
+const progressSummary = read('components/book/ProgressSummary.vue')
 const tokens = read('assets/css/tokens.generated.css')
 
 type Rgb = [number, number, number]
@@ -241,5 +244,35 @@ describe('Cover light contrast, fallback and single atmosphere layer', () => {
     expect(sheet).not.toContain('z-index: 55')
     expect(sheet).toContain('flightZ: () => layerFlightZ(Math.max(0, ownDepth.value - 1))')
     expect(compact).toContain('SHEET_TONE_LUMINANCE')
+  })
+})
+
+describe('Astra review regressions', () => {
+  it('scopes the sheet Goodreads chip touch target to the pill, not the hero', () => {
+    const chipStart = goodreads.indexOf('.sheet-goodreads-chip {')
+    const chipEnd = goodreads.indexOf('.sheet-goodreads-star {', chipStart)
+    expect(chipStart).toBeGreaterThan(-1)
+    const chip = goodreads.slice(chipStart, chipEnd)
+    expect(chip).toContain('position: relative;')
+    expect(chip).toContain('display: inline-flex;')
+    const afterAt = goodreads.indexOf('.sheet-goodreads-chip::after {')
+    expect(afterAt).toBeGreaterThan(-1)
+    const after = goodreads.slice(afterAt, goodreads.indexOf('}', afterAt) + 1)
+    expect(after).toContain('position: absolute;')
+    expect(after).toContain('inset: 50% 0 auto;')
+    expect(after).toContain('height: var(--size-touch);')
+  })
+
+  it('uses the capture second-column ratio in both sheet facts and reading-log grids', () => {
+    const ratio = 'grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);'
+    for (const source of [meta, progressSummary]) {
+      expect(source).toContain(ratio)
+      expect(source).not.toContain('minmax(0, 1.18fr) minmax(0, 1fr)')
+    }
+  })
+
+  it('shows the compact header hairline over the veil instead of hiding it', () => {
+    expect(sheet).not.toContain("[data-testid='book.sheet.header'][data-compact] .rule[aria-hidden='true']")
+    expect(sheet).not.toMatch(/\[data-compact\][^{]*\.rule[^{]*\{[^}]*display:\s*none/)
   })
 })

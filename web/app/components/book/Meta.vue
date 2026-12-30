@@ -91,10 +91,11 @@ const hasLinks = computed(() => props.frame === 'sheet' || links.value.length > 
 
 <style scoped>
 /* Cover light (sheet frame only): the facts grid is the About card's lower half.
-   The first column is slightly wider so the second begins further right, aligned
-   with the reading log's figures; rows are roomier, labels quieter over ink values. */
+   The second column is slightly wider, as in the capture, and shared with the
+   reading log's figures so both second columns align on the sheet; rows are
+   roomier, labels quieter over ink values. */
 .sheet-meta {
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
   gap: var(--spacing-sheet-card) var(--spacing-sm);
 }
 .sheet-meta .meta-cell {
