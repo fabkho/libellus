@@ -103,19 +103,22 @@ async function seeAll() {
 <template>
   <UiReveal :show="logShow" data-testid="book.readingLog">
     <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
-      <div class="mb-ms flex flex-wrap items-start justify-between gap-x-sm gap-y-xs">
+      <div class="relative mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
         <h2 class="eyebrow">{{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}</h2>
         <button
           v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
           ref="add"
           type="button"
-          class="add-day relative inline-flex min-h-(--size-button-sm) shrink-0 items-center gap-xs rounded-pill py-xs pr-md pl-sm text-footnote whitespace-nowrap text-ink-muted edge hover:bg-fill"
+          class="add-day inline-flex shrink-0 items-center whitespace-nowrap text-footnote text-ink-muted focus-visible:outline-(length:--stroke-focus) focus-visible:outline-offset-2 focus-visible:outline-accent-ink"
+          :class="frame === 'sheet' ? 'sheet-add-day justify-center rounded-pill p-0 hover:text-ink active:opacity-60' : 'relative min-h-(--size-button-sm) gap-xs rounded-pill py-xs pr-md pl-sm edge hover:bg-fill'"
           aria-haspopup="dialog"
           :aria-label="t('book.progress.logAddLabel')"
           data-testid="book.logAdd"
           @click="openOn($event, addDay)"
         >
-          <UiIcon name="plus" :size="14" bold />{{ t('book.progress.logAdd') }}
+          <UiIcon name="plus" :size="frame === 'sheet' ? 16 : 14" bold />
+          <span v-if="frame === 'sheet'" class="sr-only">{{ t('book.progress.logAdd') }}</span>
+          <template v-else>{{ t('book.progress.logAdd') }}</template>
         </button>
       </div>
       <template v-if="frame === 'sheet'">
@@ -169,6 +172,17 @@ async function seeAll() {
   height: var(--size-touch);
   content: '';
   transform: translate(-50%, -50%);
+}
+/* Sheet frame: quiet icon-only Add day floating on the heading's centre line,
+   not a taller pill stretching the header row. */
+.sheet-add-day {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--spacing-inset));
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  transform: translateY(-50%);
 }
 /* Cover light's lower card (DetailSheet owns its shell): the figures and chart sit above
    the log rows; the row group is flat inside that card, only its hairlines between rows. */
