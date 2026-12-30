@@ -56,7 +56,8 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   `node_modules/`, `perf/.data/` and the vendored `app/reader/foliate-js/` are ignored.
 - **Baseline:** legacy violations that predate the strict config are tracked in `web/eslint-suppressions.json`
   (0 entries today). The 12,808 legacy violations from adoption were cleared in the lint cleanup PR stack; the
-  baseline is now empty (`{}`). `pnpm lint` fails on any violation, even in an existing file. Never run
+  baseline is now empty (`{}`). `pnpm lint` runs `scripts/check-lint-baseline.mjs` (fails if the baseline
+  gains any entry) and `eslint . --max-warnings=0`, so any error or warning fails, even in an existing file. Never run
   `eslint --suppress-all` to hide new code — new code follows the rules. Keep the baseline empty; run
   `pnpm lint:prune` only if an explicit baseline entry ever needs removing.
 

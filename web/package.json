@@ -14,7 +14,7 @@
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint .",
+    "lint": "node scripts/check-lint-baseline.mjs && eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "lint:prune": "eslint . --prune-suppressions",
     "e2e": "playwright test",
