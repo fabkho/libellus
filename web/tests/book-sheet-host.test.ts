@@ -413,8 +413,9 @@ describe('Book sheet host source contract', () => {
 
   it('Link wraps UiPressLink with take/preload, forwards attrs and events, and never arms the page flight for a handled sheet', () => {
     expect(link).toContain('<UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">')
-    expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link })')
-    expect(link).toContain('controller.preload(to)')
+    expect(link).toContain('controller.take(to, { origin: props.origin, trigger: link, forceSheet: props.sheet })')
+    expect(link).toContain('controller.preload(to, { forceSheet: props.sheet })')
+    expect(link).toContain("controller?.canOpen(props.to, { forceSheet: props.sheet })")
     expect(link).toContain("defineOptions({ inheritAttrs: false })")
     expect(link).toContain('if (!props.flight || handled()) return')
     expect(link).toContain("emit('press', link)")

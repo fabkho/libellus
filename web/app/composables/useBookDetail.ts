@@ -40,6 +40,7 @@ import {
   type Ref,
 } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { useBookPresentation } from '~/composables/useBookPresentation'
 import {
   bookOpenHref,
   bookSheetAllowed,
@@ -81,6 +82,8 @@ export interface BookDetailControllerOptions {
   ownerId: () => unknown
   /** `runtimeConfig.public.bookSheet` (NUXT_PUBLIC_BOOK_SHEET), default `owner`. */
   rollout: () => unknown
+  /** Dev comparison: false in Astra page mode, so ordinary Book links become real `/book/<key>` navigation. */
+  sheetEnabled?: () => boolean
   /** The 48rem wide-cutoff check at activation (injectable for tests). */
   wide?: () => boolean
   /** The lazy sheet chunk loader (default: dynamic import of components/book/DetailSheet.vue). */
@@ -103,11 +106,11 @@ export interface BookDetailController {
   /** Read-only lifecycle phase of the host. */
   phase: Readonly<Ref<BookSheetPhase>>
   /** Whether `to` is an eligible Book address for this member right now (rollout, wide cutoff, not a standalone Book page). */
-  canOpen: (to: RouteLocationRaw) => boolean
+  canOpen: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink handled hook: true when the sheet took the activation, false for ordinary navigation. */
   take: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** PressLink preload hook: true for an eligible Book (warms the lazy sheet instead of preloading the page). */
-  preload: (to: RouteLocationRaw) => boolean
+  preload: (to: RouteLocationRaw, context?: BookOpenContext) => boolean
   /** Opens the sheet, or falls back to the real Book page once; resolves after the host is ready / navigation settles. */
   openBook: (to: RouteLocationRaw, context?: BookOpenContext) => Promise<BookOpenResult>
   /** Idempotent close request (✕, Escape, scrim, Back, successful remove). */
@@ -193,17 +196,19 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   function eligible(
     resolved: ResolvedBookRoute,
     target: ReturnType<typeof parseBookTarget>,
+    context: BookOpenContext = {},
   ): boolean {
     if (disposed || !target || target.kind !== 'sheet') return false
     if (!bookSheetAllowed(options.rollout(), memberId.value, options.ownerId())) return false
+    if (!context.forceSheet && options.sheetEnabled && !options.sheetEnabled()) return false
     if (wide()) return false
     if (isStandaloneBookPath(options.currentPath())) return false
     return true
   }
 
-  function canOpen(to: RouteLocationRaw): boolean {
+  function canOpen(to: RouteLocationRaw, context: BookOpenContext = {}): boolean {
     const { resolved, target } = targetOf(to)
-    return eligible(resolved, target)
+    return eligible(resolved, target, context)
   }
 
   async function fallbackNavigate(to: RouteLocationRaw, resolved: ResolvedBookRoute): Promise<BookOpenResult> {
@@ -220,7 +225,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     if (disposed) return 'ignored'
     const { resolved, target } = targetOf(to)
     if (!target || target.kind === 'other') return 'ignored'
-    if (!eligible(resolved, target)) return fallbackNavigate(to, resolved)
+    if (!eligible(resolved, target, context)) return fallbackNavigate(to, resolved)
     // target is narrowed to a sheet target by eligible().
     const sheetTarget = target as Extract<typeof target, { kind: 'sheet' }>
     if (open.value && request.value && request.value.href === sheetTarget.href) return 'ignored'
@@ -248,7 +253,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     }
     if (stale()) return 'ignored'
     // Conditions may have changed while the chunk loaded (account change invalidated the token above).
-    const stillEligible = eligible(resolved, target)
+    const stillEligible = eligible(resolved, target, context)
     if (!stillEligible) {
       phaseRef.value = 'idle'
       return fallbackNavigate(to, resolved)
@@ -286,13 +291,13 @@ export function createBookDetailController(options: BookDetailControllerOptions)
   }
 
   function take(to: RouteLocationRaw, context: BookOpenContext = {}): boolean {
-    if (!canOpen(to)) return false
+    if (!canOpen(to, context)) return false
     void openBook(to, context).catch(() => undefined)
     return true
   }
 
-  function preload(to: RouteLocationRaw): boolean {
-    if (!canOpen(to)) return false
+  function preload(to: RouteLocationRaw, context: BookOpenContext = {}): boolean {
+    if (!canOpen(to, context)) return false
     prewarm()
     return true
   }
@@ -382,6 +387,7 @@ export function provideBookDetail(): BookDetailController {
   const config = useRuntimeConfig().public as { shelfOwnerId?: unknown; bookSheet?: unknown }
   const session = useSessionStore()
   const search = useSearchStore()
+  const presentation = useBookPresentation()
   const memberId = computed(() => session.member?.id ?? null)
   const originContext = () => `${route.fullPath}|${search.isOpen ? 'search' : 'page'}`
   const controller = createBookDetailController({
@@ -395,6 +401,7 @@ export function provideBookDetail(): BookDetailController {
     memberId,
     ownerId: () => config.shelfOwnerId,
     rollout: () => config.bookSheet,
+    sheetEnabled: () => presentation.mode.value === 'sheet',
     originContext,
   })
   watch(

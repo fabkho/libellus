@@ -244,7 +244,7 @@ describe('N2 core entry points source contracts', () => {
     expect(resultRow).not.toContain("resolveComponent('UiPressLink')")
     expect(resultRow).not.toContain('flightOf(')
     expect(resultRow).toContain(':is="linking ? \'button\' : BookLink"')
-    expect(resultRow).toContain("linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}`, origin: 'standard' }")
+    expect(resultRow).toContain("linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}`, origin: 'standard', sheet: true }")
     expect(resultRow).toContain('@press="book.prefetch(hit.key)"')
     expect(resultRow).toContain('@click="linking && $emit(\'pick\')"')
     expect(resultRow).toContain('data-testid="search.result"')

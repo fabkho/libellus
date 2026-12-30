@@ -54,7 +54,7 @@ const addLabel = computed(() => {
   <div class="flex min-h-(--size-row) items-center pr-xs hover:bg-fill">
     <component
       :is="linking ? 'button' : BookLink"
-      v-bind="linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}`, origin: 'standard' }"
+      v-bind="linking ? { type: 'button', 'aria-label': pickLabel } : { to: `/book/${hit.key}`, origin: 'standard', sheet: true }"
       class="flex min-w-0 flex-1 items-center gap-ms py-xs pl-md text-left active:bg-fill-strong"
       data-testid="search.result"
       @press="book.prefetch(hit.key)"

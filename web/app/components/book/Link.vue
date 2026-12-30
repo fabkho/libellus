@@ -29,6 +29,8 @@ const props = withDefaults(
     origin?: BookOpenOrigin
     /** Preserve the page cover flight on ordinary (non-sheet) navigation; off never arms it. */
     flight?: boolean
+    /** Dev comparison: Search's inline preview stays a sheet even in Astra page mode. */
+    sheet?: boolean
   }>(),
   { origin: 'standard', flight: true },
 )
@@ -45,16 +47,16 @@ const router = useRouter()
 const path = computed(() => router.resolve(props.to).path)
 
 /** Whether the shell takes this destination into the sheet right now. */
-const handled = () => controller?.canOpen(props.to) ?? false
+const handled = () => controller?.canOpen(props.to, { forceSheet: props.sheet }) ?? false
 
 const take: PressTake = (to: PressTarget, link: HTMLElement) => {
   if (!controller) return false
-  return controller.take(to, { origin: props.origin, trigger: link })
+  return controller.take(to, { origin: props.origin, trigger: link, forceSheet: props.sheet })
 }
 
 const preload: PressPreload = (to: PressTarget) => {
   if (!controller) return false
-  return controller.preload(to)
+  return controller.preload(to, { forceSheet: props.sheet })
 }
 
 function onPress(link: HTMLElement) {

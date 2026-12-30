@@ -7,6 +7,7 @@ import { useReadingLayoutStore } from '~/stores/readingLayout'
 import { useThemeStore } from '~/stores/theme'
 import { BOOK_TITLE_FONTS } from '~/utils/bookTitles'
 import { GLASS_LEVELS } from '~/utils/glass'
+import DevBookPresentationToggle from '~/components/shell/DevBookPresentationToggle.vue'
 
 definePageMeta({ layout: 'tabs', screen: 'customization', pushed: true })
 
@@ -61,6 +62,7 @@ function reset() {
 
     <div class="flex flex-col gap-ms px-screen pt-ms">
       <h1 class="text-large-title hyphens-auto wrap-anywhere" data-testid="customization.title">{{ t('customization.title') }}</h1>
+      <DevBookPresentationToggle />
       <CustomizationAccent />
       <CustomizationTiles
         kind="glass"
