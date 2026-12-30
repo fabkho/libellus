@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// A follow link (social v1, §B 7): `/f/<token>`, the address a member sends her follow link as.
-// Signed in, the token resolves (`follow_target`, stores/social.ts) and the page replaces itself in
-// the history with her profile (`/friends/<id>`, which shows her card or her reading and Follow /
-// Ask to follow); her own link goes to Profile. A dead link (renewed, unknown, or she blocked the
-// visitor: the database answers null for all of them alike) says so, with a way Home. Offline
-// nothing is asked: the app's offline line and Try again.
-//
-// Signed out, the link never gets this far: the auth middleware keeps the token on the device and
-// sends the visitor to Sign in, and brings her back here once she is in (utils/pendingLink.ts).
-// Like the share target it has no tab bar: it is a moment's redirect.
+// A follow link (social v1, §B 7): `/f/<token>`, the address a member sends her follow link as. Signed in, the token resolves (`follow_target`, stores/social.ts) and the page replaces itself in history with her profile (`/friends/<id>`, showing her card or her reading and Follow / Ask to follow); her own link goes to Profile.
+// A dead link (renewed, unknown, or she blocked the visitor: the database answers null for all alike) says so, with a way Home. Offline nothing is asked: the app's offline line and Try again.
+// Signed out, the link never gets this far: the auth middleware keeps the token on the device and sends the visitor to Sign in, bringing her back here once she is in (utils/pendingLink.ts). Like the share target it has no tab bar: a moment's redirect.
 import { useSocialStore } from '~/stores/social'
 import { forgetPending, isPendingToken } from '~/utils/pendingLink'
 

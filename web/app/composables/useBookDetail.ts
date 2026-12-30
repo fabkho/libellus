@@ -1,28 +1,11 @@
 /**
- * The Book detail sheet host (docs/plans/book-detail-sheet-implementation.md,
- * N1 host; Address, Back and focus): one shell-scoped controller provided by
- * layouts/tabs.vue and one lazy BookDetailSheet mounted outside the page slot.
- * No DOM handles in Pinia, serialized Nuxt state, URL or history; the UI base's
- * UiSheet owns the layer, the address marker (`layerHref`) and history.
+ * The Book detail sheet host (docs/plans/book-detail-sheet-implementation.md, N1 host; Address, Back and focus): one shell-scoped controller provided by layouts/tabs.vue and one lazy BookDetailSheet mounted outside the page slot. No DOM handles in Pinia, serialized Nuxt state, URL or history; the UI base's UiSheet owns the layer, the address marker (`layerHref`) and history.
  *
- * The factory (`createBookDetailController`) is framework-light so
- * tests/book-sheet-host.test.ts drives the state machine and fallbacks in
- * Vitest; `provideBookDetail()` wires Nuxt's router, runtime config and session.
+ * The factory (`createBookDetailController`) is framework-light so tests/book-sheet-host.test.ts drives the state machine and fallbacks in Vitest; `provideBookDetail()` wires Nuxt's router, runtime config and session.
  *
- * Rollout (utils/bookSheet.ts): `runtimeConfig.public.bookSheet`
- * (`NUXT_PUBLIC_BOOK_SHEET`, default `owner`) makes the sheet owner-only for
- * the first production release; the owner is the existing `shelfOwnerId`
- * (`NUXT_PUBLIC_SHELF_OWNER_ID`, utils/shelfOwner.ts). Every other member and
- * every `off` / missing owner id stays on the normal Book page; `all` is the
- * later full-release flip of the same flag.
+ * Rollout (utils/bookSheet.ts): `runtimeConfig.public.bookSheet` (`NUXT_PUBLIC_BOOK_SHEET`, default `owner`) makes the sheet owner-only for the first production release; the owner is the existing `shelfOwnerId` (`NUXT_PUBLIC_SHELF_OWNER_ID`, utils/shelfOwner.ts). Every other member and every `off` / missing owner id stays on the normal Book page; `all` is the later full-release flip of the same flag.
  *
- * One operation owns a request: stale lazy-import or open completions are
- * invalidated by token/id. A different Book gets a fresh request (and body);
- * an edition change replaces the address of the same request. The request and
- * body stay mounted until the sheet emits `afterLeave`. A failed lazy import
- * falls back to the normal Book page once (no loop); so do a wide activation
- * (48rem), a non-opt-in member, an unsupported query/key and a link from a
- * standalone Book page (real router navigation, never a second Book body).
+ * One operation owns a request: stale lazy-import or open completions are invalidated by token/id. A different Book gets a fresh request (and body); an edition change replaces the address of the same request. The request and body stay mounted until the sheet emits `afterLeave`. A failed lazy import falls back to the normal Book page once (no loop); so do a wide activation (48rem), a non-opt-in member, an unsupported query/key and a link from a standalone Book page (real router navigation, never a second Book body).
  */
 import {
   computed,

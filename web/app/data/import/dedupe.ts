@@ -55,18 +55,8 @@ export function libraryIndex(entries: readonly LibraryEntry[]): (book: Book | Bo
 }
 
 /**
- * Her Library, ready to answer "does she have this row's book, under any
- * edition?" (issue #104): an entry whose Book has the same work title (brackets
- * and subtitle dropped) and an author with the first author's surname. After
- * Change edition the entry holds another edition than the file's ISBN finds,
- * so the Book itself no longer matches (`libraryIndex`). For a finished row
- * that has an end day, her entry's latest read must not have ended on another
- * day; an entry without a read, or a read without a day, still matches. The
- * database applies the same rule (`import_books`), so this only spares the
- * lookups. Edited dates, or a title she changed, may still import a second
- * entry: accepted, her own edit. An entry imported from one of the file's
- * other rows of the work (`otherKeys`, looked up in `imported`: key → entry
- * id) is another edition she shelved and never matches (#111).
+ * Her Library, ready to answer "does she have this row's book, under any edition?" (issue #104): an entry whose Book has the same work title (brackets and subtitle dropped) and an author with the first author's surname. After Change edition the entry holds another edition than the file's ISBN finds, so the Book itself no longer matches (`libraryIndex`).
+ * For a finished row that has an end day, her entry's latest read must not have ended on another day; an entry without a read, or a read without a day, still matches. The database applies the same rule (`import_books`), so this only spares the lookups; edited dates, or a title she changed, may still import a second entry (accepted, her own edit). An entry imported from one of the file's other rows of the work (`otherKeys`, looked up in `imported`: key → entry id) is another edition she shelved and never matches (#111).
  */
 export function libraryTitleIndex(
   entries: readonly LibraryEntry[],

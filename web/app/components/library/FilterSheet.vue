@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// Filter (issue #169): every facet the Status list can be filtered by, as quiet pills in one
-// sheet: Author, Rating, Year read, Pages, and Genre once the Catalogue has genres
-// (#168; no section until the store has a lookup). The sheet works on a copy of the list's
-// view: the live count at the top and the action ("Apply") show what it would leave, Cancel
-// leaves the Library as it was. A facet with nothing to choose from (no author here, no year
-// read) is not offered.
+// Filter (issue #169): every facet the Status list can be filtered by as quiet pills in one sheet — Author, Rating, Year read, Pages, and Genre once the Catalogue has genres (#168; no section until the store has a lookup).
+// It works on a copy of the list's view: the live count at the top and the action ("Apply") show what it would leave, Cancel leaves the Library as it was; a facet with nothing to choose from (no author here, no year read) is not offered.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
 import {
   arrange,

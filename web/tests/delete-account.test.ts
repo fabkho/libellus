@@ -11,12 +11,8 @@ import { signUpMember } from './support/member'
 import { accountExists, authUserExists, createInviteCode, newClient, resetInviteChecks, runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from './support/stack'
 
 /**
- * Deleting the account (issue #101) through the data layer, against the local
- * stack, as a real signed-in member: `deleteAccount` removes the sign-in and
- * everything the member owns, refuses offline before anything is sent, leaves
- * other members and the shared Catalogue alone, ends the session on the device,
- * and the address can only come back with a new invite. What the session store
- * does on top (the device forgets the member) is `clearLocalData` here.
+ * Deleting the account (issue #101) through the data layer, against the local stack, as a real signed-in member: `deleteAccount` removes the sign-in and everything the member owns, refuses offline before anything is sent, leaves other members and the shared Catalogue alone, ends the session on the device, and the address can only come back with a new invite.
+ * What the session store does on top (the device forgets the member) is `clearLocalData` here.
  */
 
 function browserStorage(): SessionStorage & DeviceStorage & { keys: () => string[] } {

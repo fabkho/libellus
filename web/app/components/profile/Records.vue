@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// A year's records (issue #78, A's): the longest and the shortest Book, the
-// quickest read and the one that took its time — each a Library row with the
-// label over the title and the figure at the right, opening its book page.
-// While the reading record loads (`figures` null) four rows of placeholders
-// stand where they will be, a cover's box and the lines of text, in the
-// loading wave (docs/MOTION.md, Loading).
+// A year's records (issue #78, A's): the longest and the shortest Book, the quickest read and the one that took its time — each a Library row with the label over the title and the figure at the right, opening its book page.
+// While the reading record loads (`figures` null) four placeholder rows stand where they will be (a cover's box and the lines of text) in the loading wave (docs/MOTION.md, Loading).
 import type { YearFigures } from '~/data/stats'
 
 const props = defineProps<{ figures: YearFigures | null; foreign?: boolean }>()

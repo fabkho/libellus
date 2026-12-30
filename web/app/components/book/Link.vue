@@ -1,15 +1,6 @@
 <script setup lang="ts">
-// A Book link inside the signed-in shell (docs/plans/book-detail-sheet-implementation.md,
-// N1 host; Activation and scope). Wraps the base PressLink for an internal Book
-// anchor: an eligible Book (valid key, no or supported `?with=`, rollout for
-// this member, phone width, not already on a standalone Book page) opens the
-// shell's Book detail sheet through the controller (`take`, `preload` warms the
-// lazy sheet instead of the page); everything else keeps ordinary navigation
-// (real href, route preload, modified/middle clicks, target/download and
-// `[data-press-to]` author links). Caller handlers (`@press` data prefetch,
-// seedCover, etc.) are forwarded unchanged. The page cover flight is armed only
-// on a fallback that really navigates to the page; a handled sheet activation
-// never prepares or launches it.
+// A Book link inside the signed-in shell (docs/plans/book-detail-sheet-implementation.md, N1 host): wraps the base PressLink for an internal Book anchor. An eligible Book (valid key, no or supported `?with=`, rollout for this member, phone width, not already on a standalone Book page) opens the shell's Book detail sheet via the controller (`take`, `preload` warms the lazy sheet); everything else keeps ordinary navigation (real href, route preload, modified/middle clicks, target/download and `[data-press-to]` author links).
+// Caller handlers (`@press` data prefetch, seedCover) pass through unchanged; the page cover flight is armed only on a fallback that really navigates, never on a handled sheet activation.
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 type PressTarget = RouteLocationRaw

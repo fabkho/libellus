@@ -1,10 +1,8 @@
 #!/usr/bin/env tsx
-// Writes (or checks) the generated CSP block of web/public/_headers from
-// web/app/utils/csp.ts: one source of truth for the policy behind static answers and the
-// `/r/` Pages Function.   pnpm csp:headers         rewrite the lines in the `/*` rule
-//                            pnpm csp:headers --check  exit 1 when the file is stale
-// The rest of `_headers` is hand-written; only the `Reporting-Endpoints` and
-// `Content-Security-Policy-Report-Only` lines inside the catch-all `/*` rule are generated.
+// Writes (or checks) the generated CSP block of web/public/_headers from web/app/utils/csp.ts: one source of truth for the policy behind static answers and the `/r/` Pages Function.
+//   pnpm csp:headers         rewrite the lines in the `/*` rule
+//   pnpm csp:headers --check  exit 1 when the file is stale
+// The rest of `_headers` is hand-written; only the `Reporting-Endpoints` and `Content-Security-Policy-Report-Only` lines inside the catch-all `/*` rule are generated.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { CSP_HEADERS } from '../app/utils/csp.ts'

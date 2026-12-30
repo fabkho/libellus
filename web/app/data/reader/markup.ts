@@ -1,32 +1,13 @@
 import DOMPurify, { type Config } from 'dompurify'
 
 /**
- * A book's pages are its publisher's (X)HTML, and an EPUB can come from
- * anywhere. The reader shows each page in a frame of the app's own origin
- * (foliate-js reaches into it for layout, selection and taps), so markup that
- * ran a script there could read the member's session. Every section, SVG and
- * stylesheet is therefore cleaned before foliate makes its blob (#131,
- * phase 2), as the second of three layers:
+ * A book's pages are its publisher's (X)HTML, and an EPUB can come from anywhere. The reader shows each page in a frame of the app's own origin (foliate-js reaches into it for layout, selection and taps), so markup that ran a script there could read the member's session. Every section, SVG and stylesheet is therefore cleaned before foliate makes its blob (#131, phase 2), as the second of three layers:
  *
- * 1. The frame's sandbox: no `allow-scripts` where the browser still delivers
- *    events to a scriptless frame (Chromium, Firefox); WebKit does not
- *    (https://bugs.webkit.org/show_bug.cgi?id=218086), so there the frame keeps
- *    it (`reader/engine.ts`, `frameSandbox`).
- * 2. This sanitizer: DOMPurify's allowlist over the parsed document, in place,
- *    so nothing able to run a script survives (elements, `on…` handlers,
- *    `javascript:`/`vbscript:`/`data:` URLs, frames, objects, forms, `<base>`,
- *    `<meta http-equiv>`, SVG `<script>`/`<foreignObject>`/`<set>`/`<animate>`),
- *    and nothing reaches outside the book (`<link>` and CSS `url()`/`@import`
- *    only to the book's own blobs).
- * 3. A Content-Security-Policy `<meta>` written into every (X)HTML page
- *    (`SECTION_CSP`, `script-src 'none'`): a blob document honours its own
- *    policy, so even markup the sanitizer missed cannot run, in any browser.
+ * 1. The frame's sandbox: no `allow-scripts` where the browser still delivers events to a scriptless frame (Chromium, Firefox); WebKit does not (https://bugs.webkit.org/show_bug.cgi?id=218086), so there the frame keeps it (`reader/engine.ts`, `frameSandbox`).
+ * 2. This sanitizer: DOMPurify's allowlist over the parsed document, in place, so nothing able to run a script survives (elements, `on…` handlers, `javascript:`/`vbscript:`/`data:` URLs, frames, objects, forms, `<base>`, `<meta http-equiv>`, SVG `<script>`/`<foreignObject>`/`<set>`/`<animate>`), and nothing reaches outside the book (`<link>` and CSS `url()`/`@import` only to the book's own blobs).
+ * 3. A Content-Security-Policy `<meta>` written into every (X)HTML page (`SECTION_CSP`, `script-src 'none'`): a blob document honours its own policy, so even markup the sanitizer missed cannot run, in any browser.
  *
- * DOMPurify (Apache-2.0 / MPL-2.0) rather than hand-written rules: an
- * allowlist kept current against parser quirks and mutation XSS, where a
- * denylist written here would miss the next trick. Plain DOM in, plain DOM
- * out: it runs wherever a `DOMParser` and DOMPurify do (the browser; jsdom in
- * the tests).
+ * DOMPurify (Apache-2.0 / MPL-2.0) rather than hand-written rules: an allowlist kept current against parser quirks and mutation XSS, where a denylist written here would miss the next trick. Plain DOM in, plain DOM out: it runs wherever a `DOMParser` and DOMPurify do (the browser; jsdom in the tests).
  */
 
 /** The policy every (X)HTML page of a book carries: no script, no frame, nothing fetched from outside the book but the app's own fonts. */

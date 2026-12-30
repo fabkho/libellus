@@ -1,17 +1,7 @@
 /**
- * The page never moves sideways, on a real device: Chrome on the Android
- * emulator, driven over adb and the DevTools protocol like `smoke.ts`
- * (docs/TESTING.md). On every main screen it writes down whether the document is
- * wider than the viewport (`scrollWidth` against `clientWidth`, and the visual
- * viewport's offset) and which elements stick out; on the Profile it puts a real
- * finger on the page and swipes it sideways (the page must stay), then on the
- * year cards and on Regal's row (they must scroll). Not part of CI.
- *
+ * The page never moves sideways, on a real device: Chrome on the Android emulator, driven over adb and the DevTools protocol like `smoke.ts` (docs/TESTING.md). On every main screen it writes down whether the document is wider than the viewport (`scrollWidth` against `clientWidth`, and the visual viewport's offset) and which elements stick out; on the Profile it puts a real finger on the page and swipes it sideways (the page must stay), then on the year cards and on Regal's row (they must scroll). Not part of CI.
  *   pnpm tsx e2e/android/scroll-x.ts --base http://localhost:3128 --email <the owner's address>
- *
- * The app must be served with NUXT_PUBLIC_SHELF_OWNER_ID set to that member's id
- * (the Profile then shows the shelf row). Screenshots (`scroll-x-<step>.jpg`, whole
- * screen, at most 1000 px high) and the measurements (`scroll-x.json`) go to `--out`.
+ * The app must be served with NUXT_PUBLIC_SHELF_OWNER_ID set to that member's id (the Profile then shows the shelf row). Screenshots (`scroll-x-<step>.jpg`, whole screen, at most 1000 px high) and the measurements (`scroll-x.json`) go to `--out`.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'

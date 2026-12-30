@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// The small menu of one Currently reading card on Home (docs/parity.md, *Buddy read, Reading together on Home*), opened by the card's "...": **Read together**, which opens the
-// setup sheet (W3) for the card's Library entry, or, when she is already in an active read of that Book, **Open the buddy read**, which goes into its
-// room. The app's small-menu pattern, a plain `UiSheet` with a group of rows (as Next in your series). Home builds it (a chunk of its own, with the setup
-// sheet and the big store) when a "..." is first pressed. The setup sheet is this component's second sheet: the menu closes as it opens.
-//
-// Props: `entry` (the card's Library entry, null before the first press). v-model:open. Test ids: `homeTogetherMenu` (+ `.start`, `.open`), the sheet's own `buddySetup`.
+// The small menu of one Currently reading card on Home (docs/parity.md, *Buddy read, Reading together on Home*), opened by the card's "...": **Read together**, opening the setup sheet (W3) for the card's Library entry, or, when already in an active read of that Book, **Open the buddy read**, going into its room.
+// The app's small-menu pattern (a plain `UiSheet` with a group of rows); Home builds it (a chunk of its own) when a "..." is first pressed; the setup sheet is this component's second sheet and the menu closes as it opens. Props: `entry` (null before the first press), v-model:open. Test ids: `homeTogetherMenu` (+ `.start`, `.open`), the sheet's `buddySetup`.
 import type { LibraryEntry } from '~/data/library'
 import { useBuddyInvitesStore } from '~/stores/buddyInvites'
 import { readOfBook } from '~/utils/buddyEntry'

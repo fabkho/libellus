@@ -10,12 +10,8 @@ const defined = <T>(value: T | null | undefined, what = 'expected a value'): T =
 }
 
 /**
- * The pure step of the Goodreads import (#40): a library export → books,
- * Statuses and sessions. The fixtures (tests/fixtures/goodreads) are synthetic
- * rows in the structure of real exports: a BOM, `="…"` ISBNs, quoted fields
- * with commas, quotes and line breaks, HTML reviews, series in titles, a
- * custom shelf, a duplicate and an empty row; `newer_export.csv` has no
- * Average Rating column and CRLF line ends, as newer exports do.
+ * The pure step of the Goodreads import (#40): a library export → books, Statuses and sessions. The fixtures (tests/fixtures/goodreads) are synthetic rows in the structure of real exports: a BOM, `="…"` ISBNs, quoted fields with commas, quotes and line breaks, HTML reviews, series in titles, a custom shelf, a duplicate and an empty row.
+ * `newer_export.csv` has no Average Rating column and CRLF line ends, as newer exports do.
  */
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/goodreads/${name}`, import.meta.url), 'utf8')

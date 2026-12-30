@@ -6,13 +6,8 @@ import { test } from './fixtures'
 import { dragRating, recordedApple, settledBox, signedIn } from './support'
 
 /**
- * The heart of the loop (#7): a Book on Want to read is started, finished
- * with an end date, 3.75 stars and a review, and found under Finished with
- * its Rating. Apple answers from the recordings; the Library is the real
- * local stack. With docs/parity.md this is the behavioural reference for the
- * book page's actions (one per state: Start reading, then Update progress, whose
- * sheet holds Finish and DNF), the Start and Finish sheets, the rating control
- * and the Library's Currently reading and Finished segments.
+ * The heart of the loop (#7): a Book on Want to read is started, finished with an end date, 3.75 stars and a review, and found under Finished with its Rating. Apple answers from the recordings; the Library is the real local stack.
+ * With docs/parity.md this is the behavioural reference for the book page's actions (one per state: Start reading, then Update progress, whose sheet holds Finish and DNF), the Start and Finish sheets, the rating control and the Library's Currently reading and Finished segments.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -64,10 +59,7 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('progress')).toBeHidden()
 
-  // In the Library it is the same card Home shows (the owner's decision, docs/proposals/home-card-mocks-2026-11-15.md):
-  // the bar, the numbers and the percent, and Update as its one action. There is no Finish on the card itself, since
-  // the card is one component on both screens and a read is finished through its own action (#68); Finish is one
-  // press in, in the progress sheet that Update opens.
+  // In the Library it is the same card Home shows (the owner's decision, docs/proposals/home-card-mocks-2026-11-15.md): the bar, the numbers and the percent, and Update as its one action. There is no Finish on the card itself, since the card is one component on both screens and a read is finished through its own action (#68); Finish is one press in, in the progress sheet that Update opens.
   await page.getByTestId('shell.tab.library').click()
   await page.getByTestId('library.segment.reading').click()
   await expect(page.getByTestId('library.segment.reading')).toContainText('1')

@@ -1,16 +1,6 @@
 <script setup lang="ts">
-// The back face of the book page's tilted cover: the Book's back as the member shelf
-// draws it (Regal's `drawBack`, flat in the Book's one shelf colour, with its genre,
-// praise quotes, blurb, imprint and real EAN-13 barcode). Decorative at the hero size
-// (140 px wide): the full blurb is in About below, and an sr-only summary names the
-// back for screen readers (the book page renders that summary outside the flip control,
-// associated with it through aria-describedby while the back is showing).
-//
-// The renderer is a tiny chunk of its own (`regal-face`, regal.config.ts) imported on
-// the first flip, never on page mount. Until it arrives, without Regal in the build, or
-// when its chunk cannot be fetched offline, a DOM fallback prints the same title, author,
-// praise quotes, blurb, genre, imprint and ISBN on the shelf colour, so a flip is never
-// blank; the fallback is hidden from assistive technology because the summary already says it.
+// The back face of the book page's tilted cover: Regal's `drawBack` (genre, praise quotes, blurb, imprint, real EAN-13 barcode), flat in the Book's shelf colour. Decorative at 140 px (the blurb is in About below), with an sr-only summary outside the flip control, associated by aria-describedby while the back shows.
+// The renderer is its own tiny lazy chunk (`regal-face`, regal.config.ts) imported on the first flip, never on mount; until it arrives, without Regal, or offline when unfetchable, a DOM fallback prints the same fields on the shelf colour so a flip is never blank, hidden from assistive tech since the summary already says it.
 import type { Book } from '~/data/books'
 import { genreLabel } from '~/data/enrich/genres'
 import { useGenresStore } from '~/stores/genres'

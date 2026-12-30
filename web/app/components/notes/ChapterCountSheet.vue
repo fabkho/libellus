@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// "Chapter count" (docs/plans/book-notes.md part 2.2; docs/parity.md, *Notes page*): the count was typed wrong once, and the chapters exist. Unlike
-// *Add chapters* this changes the count itself, in either direction (1…300), and it calls the function the page says she may:
-// `setChapterCount` while no chapter of the Book holds a note (`chapterEdit: 'free'`), `ownerSetChapterCount` for the instance owner
-// (`'override'`). Prefilled with the count there is; a refusal stays in the sheet, worded, and the sheet stays open. Nothing is sent offline.
+// "Chapter count" (docs/plans/book-notes.md part 2.2; docs/parity.md, *Notes page*): unlike *Add chapters* this changes the count itself, in either direction (1…300), calling what the page says she may — `setChapterCount` while no chapter of the Book holds a note (`chapterEdit: 'free'`), `ownerSetChapterCount` for the instance owner (`'override'`).
+// Prefilled with the count there is; a refusal stays worded in the sheet and the sheet stays open; nothing is sent offline.
 import { CHAPTERS_MAX, type NoteErrorCode, type NotesRoom } from '~/data/notes'
 import { noteErrorKey } from '~/utils/notes'
 import { useNotesStore } from '~/stores/notes'

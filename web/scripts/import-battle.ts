@@ -1,11 +1,6 @@
 /**
- * Measures the import (issue #111) against a real Goodreads or Hardcover export on the
- * local stack: a fresh test member, the file through the same repository the
- * import screen uses (live Apple Books, OpenLibrary and the Catalogue), the
- * rows written through `import_books`, the same file again, and what ended up
- * in her Library. Prints counts only, never a title, so the output may go into
- * an issue; `--rows <file>` writes the per-row detail (titles included) to a
- * file of your choosing, which stays out of git.
+ * Measures the import (issue #111) against a real Goodreads or Hardcover export on the local stack: a fresh test member, the file through the same repository the import screen uses (live Apple Books, OpenLibrary and the Catalogue), the rows written through `import_books`, the same file again, and what ended up in her Library.
+ * Prints counts only, never a title, so the output may go into an issue; `--rows <file>` writes the per-row detail (titles included) to a file of your choosing, which stays out of git.
  *
  *   pnpm tsx scripts/import-battle.ts <export.csv> [--rows /tmp/rows.json] [--keep]
  *
@@ -13,9 +8,7 @@
  *   --rows <file>   per-row detail (picked edition vs. the file) as JSON
  *   --keep          keep the test member and her Books (default: removed by id)
  *
- * Only the local stack: the member is `import-battle-<run>-<random>@libellus.test`
- * and is removed by her id afterwards, with the Catalogue Books her import made
- * that nobody else holds.
+ * Only the local stack: the member is `import-battle-<run>-<random>@libellus.test` and is removed by her id afterwards, with the Catalogue Books her import made that nobody else holds.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'

@@ -8,31 +8,15 @@ import { editionKeys, normalise } from './merge.ts'
 import { createOpenLibrary, openLibraryLanguage } from './openLibrary.ts'
 
 /**
- * The editions a Library entry can change to (issue #41): the other editions
- * of its work and what a search for its title and first author finds, in one
- * list. Built from the search repositories (the own Catalogue, Apple Books,
- * OpenLibrary) plus OpenLibrary's list of a work's editions:
+ * The editions a Library entry can change to (issue #41): the other editions of its work and what a search for its title and first author finds, in one list. Built from the search repositories (the own Catalogue, Apple Books, OpenLibrary) plus OpenLibrary's list of a work's editions:
  *
- * - **the work's editions**: OpenLibrary's editions of the Book's work, by its
- *   work key, then by the work OpenLibrary files its ISBN under, then by the
- *   first title-search find that is an edition of the Book and names a work;
- * - **a search** for "<title> <first author>" in the Catalogue, Apple Books and
- *   OpenLibrary, keeping only what is an edition of the Book (`isEditionOf`:
- *   the same title, or the title within the other's by the same first author),
- *   so another book by the same author, or sharing a word, does not show.
- *   Apple and OpenLibrary ask once more with the title alone when that combined
- *   query finds no edition; the Catalogue does not retry.
+ * - **the work's editions**: OpenLibrary's editions of the Book's work, by its work key, then by the work OpenLibrary files its ISBN under, then by the first title-search find that is an edition of the Book and names a work;
+ * - **a search** for "<title> <first author>" in the Catalogue, Apple Books and OpenLibrary, keeping only what is an edition of the Book (`isEditionOf`: the same title, or the title within the other's by the same first author), so another book by the same author, or sharing a word, does not show. Apple and OpenLibrary ask once more with the title alone when that combined query finds no edition; the Catalogue does not retry.
  *
- * One row per edition: answers are merged by ISBN-13 (an ISBN-10 converted)
- * and source ids, but different records of one source never merge merely by
- * sharing an ISBN; cross-source answers of one edition still do. A Catalogue
- * Book wins over what a source says about it. Unlike search, editions of the
- * same title are *not* collapsed: they are the point — but ones with the same
- * unchanged `editionSignature` are one row (the richest), and rows stay where
- * they were first shown while sources answer (new ones are added at the end).
- * Where a candidate came from is never shown. The entry's own Book is the first row,
- * marked current. Framework-free; `fetch` and the Catalogue come in from
- * outside, so the tests answer from recordings.
+ * One row per edition: answers are merged by ISBN-13 (an ISBN-10 converted) and source ids, but different records of one source never merge merely by sharing an ISBN; cross-source answers of one edition still do. A Catalogue Book wins over what a source says about it.
+ *
+ * Unlike search, editions of the same title are *not* collapsed: they are the point — but ones with the same unchanged `editionSignature` are one row (the richest), and rows stay where they were first shown while sources answer (new ones are added at the end).
+ * Where a candidate came from is never shown. The entry's own Book is the first row, marked current. Framework-free; `fetch` and the Catalogue come in from outside, so the tests answer from recordings.
  */
 
 /** One row of the list. `current`: the edition the entry has now. */
@@ -323,17 +307,8 @@ export function mergeEditions(
 }
 
 /**
- * The list a member is looking at, updated by a newer merge: every shown row
- * keeps its place (a tap never lands on another edition because a slower
- * source answered; the sheet keys rows by position), a row the merge knows
- * better — a slower source filled in its language or page count — takes the
- * merge's version of the same edition, and what the merge found that is not
- * shown yet is added at the end, in the merge's own order. A find that is the
- * same edition as a shown row (a shared edition key, with no conflicting
- * source record) or looks the same as one is left out. The source records
- * carried by each row keep that identity intact even when its displayed Book
- * is another source's representative. Pure; the first merge (nothing shown)
- * is taken as it is.
+ * The list a member is looking at, updated by a newer merge: every shown row keeps its place (a tap never lands on another edition because a slower source answered; the sheet keys rows by position), a row the merge knows better — a slower source filled in its language or page count — takes the merge's version of the same edition, and what the merge found that is not shown yet is added at the end, in the merge's own order.
+ * A find that is the same edition as a shown row (a shared edition key, with no conflicting source record) or looks the same as one is left out. The source records carried by each row keep that identity intact even when its displayed Book is another source's representative. Pure; the first merge (nothing shown) is taken as it is.
  */
 export function appendEditions(shown: readonly EditionCandidate[], merged: readonly EditionCandidate[]): EditionCandidate[] {
   if (!shown.length) return [...merged]

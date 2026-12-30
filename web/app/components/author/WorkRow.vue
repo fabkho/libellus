@@ -1,17 +1,5 @@
 <script setup lang="ts">
-// One work on an author page or in a series sheet (#167): small cover, serif
-// title, a mono line with its place ("Book 3"), its year and what the work is
-// (its kind, a quiet caption: "1956 · novelette"), one popularity figure where
-// the card carries one ("1.2K want to read", in the app's own abbreviation), and
-// her status beside it — ✓ with her Rating, Reading, Want to read — or, for a
-// work she does not have, "+ Want to read", which opens the Add sheet on the
-// edition in her language (Want to read chosen). The row opens the Book's page from the
-// touch-down, its cover flying into the hero; a work with no edition to open
-// is a plain row, and where it has no edition we could add, "Find" opens the
-// search with its title (and author), as a scanned book nothing knows does, so
-// she can add the edition search finds. `trailing` is a slot after the status (Home's series
-// rows put their "..." menu there). Her status follows what this device
-// knows of her Library, so a Start or an add elsewhere shows here at once.
+// One work on an author page or a series sheet (#167): small cover, serif title, mono line with place/year/kind ("1956 · novelette"), popularity figure where the card carries one ("1.2K want to read"), and her status (✓ Rating, Reading, Want to read) or "+ Want to read", which opens the Add sheet on the edition in her language. The row opens the Book's page from touch-down (cover flies into the hero); a work with no edition to open is a plain row, and where there is no edition we could add, "Find" opens search with its title and author as for a scanned unknown book. `trailing` is a slot after the status (Home's series rows put their "..." menu there); her status follows what this device knows of her Library, so a Start or an add elsewhere shows here at once.
 import { isNotFinished } from '~/data/library'
 import type { WorkCard } from '~/data/enrich'
 import { popularityOf } from '~/utils/authorPage'

@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// Settings, pushed from the gear in the Profile's top bar: one list in the mocked order — Friends,
-// Share, Account, Customization (every member), Owner (the owner only), then Sign out / Delete
-// account and Version · What's new.
-// The groups own their rows, stores and sheets; this page owns only navigation and the Photo and
-// Name sheets their rows ask for. Back is the router's ordinary back, with the Profile as fallback.
+// Settings, pushed from the gear in the Profile's top bar: one list in the mocked order — Friends, Share, Account, Customization (every member), Owner (the owner only), then Sign out / Delete account and Version · What's new.
+// The groups own their rows, stores and sheets; this page owns only navigation and the Photo and Name sheets their rows ask for. Back is the router's ordinary back, with the Profile as fallback.
 definePageMeta({ layout: 'tabs', screen: 'settings', pushed: true })
 
 const { t } = useI18n()

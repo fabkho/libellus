@@ -1,12 +1,7 @@
 <script setup lang="ts">
-// One finished Book on a member's profile (social v1, U4b), in the section and in its *See all* sheet: the
-// cover, title, author, her stars and the day, and her review folded at four lines with More. The stars and
-// the review are there only where her switches let them through (the database sends them null otherwise).
-// A cover or title opens the Book, flying into its page; a Manual book opens nothing. The title's link is the
-// Book's one link for the keyboard and screen readers (the cover's is hidden from both, as the feed's rows have it).
-// Social v2a: at the row's right edge, a narrow column centred on the cover with Want to read on top and the heart under it
-// (FriendsRowActions: `member.finishedWantToRead`, `member.finishedLike`, `name` is hers, for the screen reader); a review flagged as
-// spoilers that the reader may not read yet is folded behind *Show anyway* (`member.finishedFolded`).
+// One finished Book on a member's profile (social v1, U4b), in the section and its *See all* sheet: cover, title, author, her stars and day, and her review folded at four lines with More; stars and review appear only where her switches let them through (null otherwise).
+// A cover or title opens the Book, flying into its page; a Manual book opens nothing; the title's link is the Book's one link for keyboard and screen readers (the cover's is hidden from both, as feed rows do).
+// Social v2a: at the row's right edge a narrow column centred on the cover, Want to read above the heart (FriendsRowActions: `member.finishedWantToRead`, `member.finishedLike`, `name` is hers for the screen reader); a spoiler-flagged review the reader may not read yet folds behind *Show anyway* (`member.finishedFolded`).
 import type { MemberFinished } from '~/data/social'
 import { likeable } from '~/utils/likes'
 

@@ -1,13 +1,6 @@
 <script setup lang="ts">
-// Her reading page's sheet (issue #171; Settings → Share → Reading page). The
-// switch first: off by default, and off means nobody sees anything. On, the
-// page has its link: Share link (the platform's share sheet, the clipboard
-// where there is none), Copy link, Open page, and New link (behind a Confirm:
-// the old link dies at once). Then the sections it shows, each its own switch,
-// and what never shows. Every change is written at once and the sheet shows
-// what the database answered (stores/sharing.ts); offline the switches say so
-// and wait. The owner's shelf section is Regal's 3D row on the page, anyone
-// else's a row of covers: the switch is the same.
+// Her reading page's sheet (issue #171; Settings → Share → Reading page). The switch first: off by default, and off means nobody sees anything. On, the page has its link: Share link (platform share sheet, clipboard where there is none), Copy link, Open page, and New link (behind a Confirm: the old link dies at once).
+// Then the sections it shows, each its own switch, and what never shows. Every change is written at once and the sheet shows what the database answered (stores/sharing.ts); offline the switches say so and wait. The owner's shelf section is Regal's 3D row on the page, anyone else's a row of covers: the switch is the same.
 import { READING_PAGE_SECTIONS, type ReadingPageSection } from '~/data/readingPage'
 import { useSharingStore } from '~/stores/sharing'
 import { copyLink, shareLink, type ShareOutcome } from '~/utils/shareLink'

@@ -1,20 +1,7 @@
 <script setup lang="ts">
-// One search result: cover, title in the serif, author, year. Tapping it opens
-// the Book in the shell's owner-gated detail sheet while Search stays mounted
-// with its query and results (the page otherwise, and a route change closes
-// Search); the + opens the Add
-// sheet. A Book already in the Library shows its status instead of the +; one
-// the member has in another edition says so under the author, and keeps its +.
-// The title takes two lines before it is cut, so a long one stays readable next
-// to the status; the row presses to the stronger fill, and a pointer that can
-// hover gets the lighter one across the whole row (Tailwind's `hover:` is `@media (hover: hover)`).
-// `linking` (search opened by Find book, #131): the row is a button that picks
-// the result for the ebook file (`pick`) instead of a link to its page: one of
-// her Books links the file to it, another edition of one asks which edition,
-// a new one opens the Add sheet. Its name says so ("Link the ebook to …").
-// `target` (search opened by a Collection's +): the + puts the Book on that Collection ("Add … to
-// {name}"), also one already in the Library; one that is on it says so instead of the + (`onTarget`).
-// `adding` holds the + while its call is on its way. Offline only a Book in the Library can be added.
+// One search result: cover, serif title, author, year. Tapping it opens the Book in the shell's owner-gated detail sheet while Search stays mounted with its query and results (the page otherwise, and a route change closes Search); the + opens the Add sheet. A Book already in the Library shows its status instead of the +; one in another edition says so under the author and keeps its +.
+// The title takes two lines before it is cut; the row presses to the stronger fill, a hovering pointer gets the lighter one across the whole row (Tailwind's `hover:` is `@media (hover: hover)`). `linking` (search opened by Find book, #131): the row is a button picking the result for the ebook file (`pick`) instead of a link to its page — one of her Books links the file to it, another edition asks which, a new one opens the Add sheet; its name says so ("Link the ebook to …").
+// `target` (search opened by a Collection's +): the + puts the Book on that Collection ("Add … to {name}"), also one already in the Library; one already on it says so instead of the + (`onTarget`). `adding` holds the + while its call is on its way; offline only a Book in the Library can be added.
 import { useBookStore } from '~/stores/book'
 import type { SearchHit } from '~/stores/search'
 

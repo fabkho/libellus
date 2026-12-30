@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The Settings end group: Sign out and Delete account, with their existing confirms unchanged.
-// Signing out deletes writes still waiting to sync (a shared phone), so with any waiting it asks
-// first: Sync first, Sign out anyway, Cancel. Delete account is online only, behind a Confirm that
-// names waiting writes and says what goes and that it cannot be undone; afterwards she is on Sign in.
+// The Settings end group: Sign out and Delete account, with their existing confirms unchanged. Signing out deletes writes still waiting to sync (a shared phone), so with any waiting it asks first: Sync first, Sign out anyway, Cancel.
+// Delete account is online only, behind a Confirm that names waiting writes and says what goes and that it cannot be undone; afterwards she is on Sign in.
 import { useSessionStore } from '~/stores/session'
 import { useSyncStore } from '~/stores/sync'
 

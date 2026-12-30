@@ -1,15 +1,6 @@
 <script setup lang="ts">
-// One reader on a Book's page (social v2a, contract §1.5): the member she follows who holds this work, in her
-// most relevant state. Her avatar and name (both open her profile, `/friends/<id>`), her state and its day
-// ("Finished · 3 Oct", "Reading · 2 Oct", "Put down · 30 Sep", "Wants to read · 1 Oct") with her stars when she
-// shows them, and her review in the serif italic folded at four lines (FriendsMemberReview), or behind *Show
-// anyway* when she flagged spoilers and the caller has not finished this work (FriendsReviewFold, as the feed). A
-// finished read with a review carries the heart, alone in the shared icon column at the row's right edge
-// (FriendsRowActions `cover="avatar"`, the column as tall as the avatar, so the heart is level with it, on her name and
-// state lines; a row without one has no column and keeps its width). No *Want to read*: she is on the Book's page, which has its own add.
-//
-// Props: `reader` (BookReader), `title` (the Book's, for the heart's label), `testid`. The row is `<testid>`; the
-// heart is `<testid>.like`.
+// One reader on a Book's page (social v2a, contract §1.5): the member she follows who holds this work, in her most relevant state — avatar and name (both open `/friends/<id>`), state and day ("Finished · 3 Oct", "Reading · 2 Oct", "Put down · 30 Sep", "Wants to read · 1 Oct") with her stars when shown, and her review in serif italic folded at four lines (FriendsMemberReview), or behind *Show anyway* for spoiler-flagged reviews when the caller has not finished this work.
+// A finished read with a review carries the heart alone in the shared right-edge icon column (FriendsRowActions `cover="avatar"`, as tall as the avatar; no column otherwise). No *Want to read*: the Book's page has its own add. Props: `reader` (BookReader), `title` (for the heart's label), `testid` (`<testid>` row, `<testid>.like` heart).
 import type { BookReader } from '~/data/social'
 import { likeable } from '~/utils/likes'
 import { readerStateKey } from '~/utils/bookReaders'

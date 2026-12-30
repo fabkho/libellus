@@ -1,29 +1,7 @@
 <script setup lang="ts">
-// The barcode scanner (issue #92): a full-screen camera view opened from the
-// search overlay's query row, only on browsers that can read an EAN-13 (Chrome
-// on Android). It is always night, like a photo viewer: the stage and its
-// controls take the dark tokens whatever the theme is (`data-theme="dark"`).
-//
-// The back camera fills the screen behind a framing guide; a book's barcode
-// found inside (utils/barcode.ts: an ISBN-13, or an ISBN-10 converted) ticks the
-// phone, and the scanner looks the ISBN up like a typed one (search store,
-// `findByIsbn`): a Book found opens its Book (the owner-gated detail sheet
-// over Search for an eligible owner, the page otherwise, after the scanner
-// closes and the camera is released), nothing found
-// (or no connection, or no source answering) opens the search with the ISBN as
-// the query, so the member can add it by hand.
-//
-// States: asking (the permission prompt is up) · scanning · denied (explains,
-// and closes) · no camera. Offline the scan still works; it says the Library
-// is all that can be searched. Closed by its ✕, Escape, the system Back
-// (the UI base's useBackDismiss), a change of page, or the app going to the background —
-// and then the camera is off: every track is stopped. Reduce Motion: the scan
-// line holds still.
-//
-// With `pick` (a sheet's ISBN field: Change edition's "My edition isn't
-// listed") the scanner only reads: the ISBN found goes to `pick` and the
-// scanner closes, nothing is looked up. It is then a layer of its own over the
-// sheet (the UI base's useModalLayer), and Escape closes only the scanner.
+// The barcode scanner (issue #92): a full-screen camera view opened from the search overlay's query row, only on browsers that can read an EAN-13 (Chrome on Android); always night, taking the dark tokens whatever the theme (`data-theme="dark"`). The back camera fills the screen behind a framing guide; a book's barcode found inside (utils/barcode.ts: ISBN-13, or ISBN-10 converted) ticks the phone and the scanner looks the ISBN up like a typed one (search store, `findByIsbn`): a Book found opens its Book (owner-gated detail sheet over Search for an eligible owner, the page otherwise, after the scanner closes and the camera is released); nothing found (or no connection, or no source answering) opens search with the ISBN as the query so she can add it by hand.
+// States: asking (the permission prompt is up) · scanning · denied (explains and closes) · no camera. Offline the scan still works and says the Library is all that can be searched. Closed by its ✕, Escape, the system Back (useBackDismiss), a change of page, or the app going to the background — then the camera is off, every track stopped. Reduce Motion: the scan line holds still.
+// With `pick` (a sheet's ISBN field: Change edition's "My edition isn't listed") the scanner only reads: the ISBN found goes to `pick` and it closes, nothing looked up; it is then a layer of its own over the sheet (useModalLayer), and Escape closes only the scanner.
 import { tick } from '#layers/ui/app/utils/haptics'
 import { useBookDetail } from '~/composables/useBookDetail'
 import { useSearchStore } from '~/stores/search'

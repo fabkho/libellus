@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// What selected words (or a tapped highlight) can do: Translate, Define, Copy,
-// Search, and the four highlight colours (plus Remove on a highlight), in an
-// ink bubble by the words with its tail pointing at them — above them, as the
-// reader draws its own selection and Android's Copy / Share bar never shows
-// (Reader.vue); below them only where there is no room above. (Owner's pick
-// after round 2: the bubble is the only menu; dock and peek were dropped.)
+// What selected words (or a tapped highlight) can do: Translate, Define, Copy, Search, and the four highlight colours (plus Remove on a highlight), in an ink bubble by the words with its tail pointing at them.
+// Above them, as the reader draws its own selection and Android's Copy / Share bar never shows (Reader.vue); below them only where there is no room above. (Owner's pick after round 2: the bubble is the only menu; dock and peek were dropped.)
 import { HIGHLIGHT_COLORS, type HighlightColor } from '~/data/reader/device'
 import type { Box } from '~/reader/engine'
 

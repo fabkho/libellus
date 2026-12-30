@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The search palette at rest, for empty states: a raised field with a lamp
-// halo that opens the search overlay. Not an input — tapping it opens the real
-// one, so there is only ever one search field. With `collection` (a Collection's empty state) the search
-// opens aimed at it: a Book she picks goes onto that Collection.
+// The search palette at rest, for empty states: a raised field with a lamp halo that opens the search overlay. Not an input — tapping it opens the real one, so there is only ever one search field.
+// With `collection` (a Collection's empty state) the search opens aimed at it: a Book she picks goes onto that Collection.
 import { useSearchStore, type SearchTarget } from '~/stores/search'
 
 const props = defineProps<{ testid: string; collection?: SearchTarget }>()

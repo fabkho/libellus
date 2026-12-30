@@ -1,16 +1,12 @@
 /**
+/**
  * The README's screenshots (docs/images/*.jpg), taken from the running app, never by hand.
  *
  *   # the local stack running (`supabase start`), a dev server on any port, then:
  *   LIBELLUS_SHOTS_URL=http://localhost:3125 pnpm exec tsx scripts/readme-shots.ts
  *
- * Makes a throwaway member on the local stack (an @libellus.test address tagged `shots`), fills
- * her Library with a few classics whose Apple Books covers the sign-in wall already uses
- * (components/auth/wall.ts), gives her a name and two Book links, and shoots the
- * phone in WebKit at iPhone size, light and dark. Each shot is written as a JPEG at most 1000 px
- * tall. The README's hero is not made here: design/readme/ (scripts/hero-shots.ts). Covers load from Apple's CDN,
- * so it needs the network; nothing else leaves the machine. Afterwards the member and exactly the
- * Catalogue Books this run made are deleted again.
+ * Makes a throwaway member on the local stack (an @libellus.test address tagged `shots`), fills her Library with a few classics whose Apple Books covers the sign-in wall already uses (components/auth/wall.ts), gives her a name and two Book links, and shoots the phone in WebKit at iPhone size, light and dark.
+ * Each shot is written as a JPEG at most 1000 px tall. The README's hero is not made here: design/readme/ (scripts/hero-shots.ts). Covers load from Apple's CDN, so it needs the network; nothing else leaves the machine. Afterwards the member and exactly the Catalogue Books this run made are deleted again.
  */
 import { mkdirSync } from 'node:fs'
 import { devices, webkit, type Browser, type Page } from '@playwright/test'

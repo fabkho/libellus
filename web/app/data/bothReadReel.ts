@@ -6,25 +6,14 @@ import { LIBRARY_FILE_VERSION, type LibraryBook, type RegalLibraryFile } from '.
 import type { BothRead } from './socialShapes'
 
 /**
- * "You both read" as a Regal reel (docs/plans/shared-books-slideshow.md, F and H): the answer of `both_read`
- * turned into the in-memory library document `RegalBooksReel` takes, and nothing else.
+ * "You both read" as a Regal reel (docs/plans/shared-books-slideshow.md, F and H): the answer of `both_read` turned into the in-memory library document `RegalBooksReel` takes, and nothing else.
  *
- * **What reaches Regal is a whitelist.** A friend's data crosses into the canvas only here, and only these keys:
- * a Book's `id`, `title`, `authors`, `status` (always `read`) and its `assets` (`front`: the cover at the reel's size, and `color`).
- * Never her rating, the day she finished, the caller's own read, a page count, a blurb or a review, even where
- * the answer carries them: the pills and the sheet's meta line are drawn by Libellus from its own `BothRead`
- * (by Book id) through the reel's slots. `tests/both-read-reel.test.ts` pins the keys, so a later change that
- * feeds more into the document fails there first.
+ * **What reaches Regal is a whitelist.** A friend's data crosses into the canvas only here, and only these keys: a Book's `id`, `title`, `authors`, `status` (always `read`) and its `assets` (`front`: the cover at the reel's size, and `color`).
+ * Never her rating, the day she finished, the caller's own read, a page count, a blurb or a review, even where the answer carries them: the pills and the sheet's meta line are drawn by Libellus from its own `BothRead` (by Book id) through the reel's slots. `tests/both-read-reel.test.ts` pins the keys, so a later change that feeds more into the document fails there first.
  *
- * Her edition is the one shown (as the row did). A Book the check could not confirm (`unverified`) carries no
- * title, authors or cover: the one string `outside` stands in as the title, the Book gets its Placeholder's
- * colour and no image (`shownBook`). Pure and framework-free: a native port copies it.
+ * Her edition is the one shown (as the row did). A Book the check could not confirm (`unverified`) carries no title, authors or cover: the one string `outside` stands in as the title, the Book gets its Placeholder's colour and no image (`shownBook`). Pure and framework-free: a native port copies it.
  *
- * The unverified branch stays though `both_read` cannot return such a Book today (W6, docs/plans/shared-books-w6-verification.md,
- * W6-7): `private.book_shown` shows a `check_failed` Book to every member who holds it, and `both_read` matches only
- * Books the caller holds, so it arrives with its real title. The branch is the data layer's guarantee, not a
- * case of the screen: whatever a later database rule lets through as `unverified` (no title, authors or cover) is
- * never given to Regal, and `tests/both-read-reel.test.ts` pins that. It costs one `shownBook` call.
+ * The unverified branch stays though `both_read` cannot return such a Book today (W6, docs/plans/shared-books-w6-verification.md, W6-7): `private.book_shown` shows a `check_failed` Book to every member who holds it, and `both_read` matches only Books the caller holds, so it arrives with its real title. The branch is the data layer's guarantee, not a case of the screen: whatever a later database rule lets through as `unverified` (no title, authors or cover) is never given to Regal, and `tests/both-read-reel.test.ts` pins that. It costs one `shownBook` call.
  */
 
 /** Books in the reel: the newest of hers; the text list shows all of them (the plan's G, question 6). */

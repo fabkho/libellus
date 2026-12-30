@@ -1,19 +1,7 @@
 <script setup lang="ts">
-// *Want to read* on a friend's Book (social v2a, contract §3; the owner's layout B): an icon in the column at the
-// row's right edge (FriendsRowActions), above the heart. Three things it can be (`wantState`, utils/wantToRead.ts):
-//  - a Book that is not in her Library: a bookmark with a plus, which adds it as Want to read at once
-//    (stores/library.ts, `addWantToRead`: the existing add, so offline it waits in the outbox, once the Book is
-//    known to the device). Offline, with a Book the device does not hold: the same icon, faint, `aria-disabled`
-//    (the name says "Offline");
-//  - a Book she has, in any list: a filled bookmark, quiet, which opens the Book (a link), named with where it
-//    stands: "On your Want to read", "Reading", "Read", "Not finished" (the existing strings);
-//  - nothing for a Manual book, or one the check could not confirm.
-// After an add the control becomes the filled bookmark (the Library store's lists have the Book) and focus goes to it;
-// a live region (`role=status`, mounted from the start so it is announced) says "Added to Want to read". The friend is
-// not told. A refusal turns the icon to the error colour and is said as a `role=alert` (the icon is the whole control
-// here; tapping again tries again). Busy and Offline are `aria-disabled`, not `disabled`: focus stays.
-// Props: `book` (SocialBook), `testid`. Test ids: `<testid>` (the button, or the link when she has the Book),
-// `<testid>.error`.
+// *Want to read* on a friend's Book (social v2a, contract §3; layout B): an icon in the right-edge column (FriendsRowActions) above the heart, in three states (`wantState`, utils/wantToRead.ts). A Book not in her Library is a bookmark-plus that adds it as Want to read at once (`addWantToRead`, waiting in the outbox offline once the Book is known; offline with an unknown Book it is faint, `aria-disabled`, named "Offline").
+// A Book she has in any list is a filled bookmark that opens the Book, named with where it stands ("On your Want to read", "Reading", "Read", "Not finished"); nothing for a Manual book or a check it could not confirm. After an add it becomes the filled bookmark with focus on it, and a live region (`role=status`, mounted from the start) says "Added to Want to read"; the friend is not told.
+// A refusal turns the icon to the error colour and says so as `role=alert` (tapping again tries again); Busy and Offline are `aria-disabled`, not `disabled`, so focus stays. Props: `book` (SocialBook), `testid` (`<testid>` button or link, `<testid>.error`).
 import type { SocialBook } from '~/data/socialShapes'
 import { useBookStore } from '~/stores/book'
 import { useLibraryStore } from '~/stores/library'

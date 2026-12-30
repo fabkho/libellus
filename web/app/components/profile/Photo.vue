@@ -1,19 +1,6 @@
 <script setup lang="ts">
-// The member's profile photo (issue #156): picked, cropped to a circle and
-// uploaded from the Settings Account group's Photo row and the Profile hero's avatar
-// both call `start()`. Without a photo that opens the device's picker at once
-// (in the tap: browsers only open it from one); with one, the sheet `photo`
-// shows it with Choose another and Remove photo. A picked picture opens the
-// same sheet as the crop, "Move and scale": the picture under a round mask
-// (the avatar is a circle, the upload the square around it), moved with a
-// finger or the mouse, zoomed by pinching, the wheel, the slider and its − / +,
-// and by the keys (arrows move, + and − zoom). Save cuts the square out, makes
-// the two small files on the device (data/avatar.ts: 512 and 128 px, WebP or
-// JPEG, no EXIF) and uploads them; the sheet closes and every avatar shows it.
-// Writing needs the connection: offline the row and the hero's avatar are
-// disabled, and the sheet's actions say "Offline". The picker takes images
-// only (`accept="image/*"`); on a phone it offers the camera too. The input
-// itself is never shown: the row and the ring open it.
+// The member's profile photo (issue #156): picked, cropped to a circle and uploaded, from the Settings Account group's Photo row and the Profile hero's avatar, both calling `start()`. Without a photo that opens the device's picker at once (in the tap: browsers only open it from one); with one the `photo` sheet shows it with Choose another and Remove photo. A picked picture opens the same sheet as the crop, "Move and scale": the picture under a round mask moved with finger or mouse, zoomed by pinch, wheel, slider and its − / +, and by keys (arrows move, + and − zoom).
+// Save cuts the square out, makes the two small files on the device (data/avatar.ts: 512 and 128 px, WebP or JPEG, no EXIF) and uploads them; the sheet closes and every avatar shows it. Writing needs the connection: offline the row and the hero's avatar are disabled and the sheet's actions say "Offline". The picker takes images only (`accept="image/*"`; the camera is offered on a phone); the input is never shown, the row and the ring open it.
 import { encodeAvatar } from '~/data/avatar'
 import { useAvatarStore } from '~/stores/avatar'
 import { useSessionStore } from '~/stores/session'

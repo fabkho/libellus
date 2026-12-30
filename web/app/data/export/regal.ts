@@ -10,42 +10,11 @@ import {
 } from './regalLibraryFile.ts'
 
 /**
- * The Regal export (issue #22): a member's Library as a Regal library file,
- * version 2 (`regalLibraryFile.ts`), the one input of Regal, the owner's 3D
- * bookshelf. Pure and deterministic: the same Library gives the same file,
- * byte for byte (`generatedAt` aside), so Regal assets (`pnpm regal-assets`)
- * finds every Book it has seen before and rebuilds nothing.
- *
- * A BetterReads Book is one edition, which is what Regal calls a Book too, so one
- * Library entry is one Book in the file:
- *
- * - `id` is the Book's id (the edition, not the entry): stable across exports
- *   and re-adds, unique within a Library (one entry per Book).
- * - `status` follows from the latest Reading session (`sortSessions`, the order
- *   of `latest_session`): none → `to-read` (Want to read), open →
- *   `currently-reading`, finished → `read`, abandoned → `dnf`.
- * - `dateStarted` is the latest session's start; `dateRead`, `rating` and the
- *   `review` come from the latest *finished* read, so a re-read in progress or
- *   abandoned keeps what the last finish said. A Book never finished takes the
- *   review of its latest read (an abandoned read may have one). `rating` is the
- *   stored quarters (1–20) as stars (0.25–5); unrated is left out (Regal: 0).
- * - `readCount` is the number of finished reads (re-reads included).
- * - `pages` is the member's own page count for the entry when they set one
- *   (`pageCountOverride`, issue #60: an ebook's differ from the edition's), else
- *   the edition's.
- * - `dateAdded` is the day the entry was made, in `timeZone`.
- * - Cover: `assets.front` is the Cover URL (http(s) only), `assets.palette` is
- *   made from the Cover's two precomputed colours (`coverPalette`). The
- *   thumbhash has no place in the format and is left out.
- * - Left out, because BetterReads does not know them: `seriesTitle` (the title
- *   is stored as the source gives it), `binding`, `originalYear`, `genre`,
- *   `quotes`, `reviewHasSpoiler`, Spine and back art. Regal assets fills what
- *   it can (art, pile copies, colours, a blurb where `description` is missing).
- * - Empty values are left out rather than written as null: both mean
- *   "unknown" to Regal, and a lean file diffs well.
- *
- * Books are written in the order of their ids (Regal sorts on its own), and
- * every Book's fields in one fixed order.
+ * The Regal export (issue #22): a member's Library as a Regal library file, version 2 (`regalLibraryFile.ts`), the one input of Regal, the owner's 3D bookshelf. Pure and deterministic: the same Library gives the same file byte for byte (`generatedAt` aside), so Regal assets (`pnpm regal-assets`) finds every Book it has seen before and rebuilds nothing.
+ * A BetterReads Book is one edition, which is what Regal calls a Book too, so one Library entry is one Book in the file: `id` is the Book's id (the edition, not the entry; stable across exports and re-adds); `status` follows from the latest Reading session (`sortSessions`, the order of `latest_session`): none → `to-read`, open → `currently-reading`, finished → `read`, abandoned → `dnf`.
+ * `dateStarted` is the latest session's start; `dateRead`, `rating` and `review` come from the latest *finished* read, so a re-read in progress or abandoned keeps what the last finish said (a Book never finished takes the review of its latest read; `rating` is the stored quarters 1–20 as stars 0.25–5, unrated left out since Regal sees 0). `readCount` is the number of finished reads (re-reads included); `pages` is the member's own page count when set (`pageCountOverride`, issue #60: an ebook's differ from the edition's), else the edition's; `dateAdded` is the day the entry was made, in `timeZone`.
+ * Cover: `assets.front` is the Cover URL (http(s) only), `assets.palette` made from the Cover's two precomputed colours (`coverPalette`); the thumbhash has no place in the format and is left out. Left out because BetterReads does not know them: `seriesTitle` (the title is stored as the source gives it), `binding`, `originalYear`, `genre`, `quotes`, `reviewHasSpoiler`, Spine and back art; Regal assets fills what it can (art, pile copies, colours, a blurb where `description` is missing). Empty values are left out rather than written as null (both mean "unknown" to Regal, and a lean file diffs well).
+ * Books are written in the order of their ids (Regal sorts on its own), and every Book's fields in one fixed order.
  */
 
 export type RegalExportOptions = {

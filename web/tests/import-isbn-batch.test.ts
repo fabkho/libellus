@@ -4,15 +4,8 @@ import { isSameWork } from '@/data/import/editions'
 import { APPLE_ISBN_BATCH, createSearch, type FetchLike, type IsbnRow } from '@/data/search'
 
 /**
- * The import's batch lookup by ISBN (`createSearch().primeIsbns`, search.ts:
- * Apple Books asked for many ISBNs in one request a storefront,
- * `APPLE_ISBN_BATCH` a request): which ISBN an answer is primed under, and
- * which ISBNs stay to their own lookup. A fake `fetch` records every URL and
- * answers from what each case says (apple.ts's `{ resultCount, results }` of
- * iTunes items; anything else an empty OpenLibrary answer) — the live APIs are
- * never called. The rows are invented ("Bleak House"/"Charles Dickens",
- * "Persuasion"/"Jane Austen"), their ISBNs invented 979s with a real check
- * digit (as tests/goodreads-import.test.ts's `uniqueIsbn`).
+ * The import's batch lookup by ISBN (`createSearch().primeIsbns`, search.ts: Apple Books asked for many ISBNs in one request a storefront, `APPLE_ISBN_BATCH` a request): which ISBN an answer is primed under, and which ISBNs stay to their own lookup.
+ * A fake `fetch` records every URL and answers from what each case says (apple.ts's `{ resultCount, results }` of iTunes items; anything else an empty OpenLibrary answer) — the live APIs are never called. The rows are invented ("Bleak House"/"Charles Dickens", "Persuasion"/"Jane Austen"), their ISBNs invented 979s with a real check digit (as tests/goodreads-import.test.ts's `uniqueIsbn`).
  */
 
 /** An invented ISBN-13 of the 979 range, its check digit computed. */

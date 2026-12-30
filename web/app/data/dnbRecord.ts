@@ -1,10 +1,6 @@
 /**
- * The German National Library's catalogue (Deutsche Nationalbibliothek, DNB) read as editions.
- * Its bibliographic data is open (CC0: no attribution, no storing limit); it has no covers and no
- * real genres, so it only says which edition a German ISBN or title is: title, authors, ISBN-13,
- * publisher, year, language, pages. Asked server-side by the `dnb-lookup` edge function
- * (supabase/functions/dnb-lookup), which imports this file: no imports of its own, so Deno, Node
- * and the browser read it alike. Pure; the tests answer from recordings.
+ * The German National Library's catalogue (Deutsche Nationalbibliothek, DNB) read as editions. Its bibliographic data is open (CC0: no attribution, no storing limit); it has no covers and no real genres, so it only says which edition a German ISBN or title is: title, authors, ISBN-13, publisher, year, language, pages.
+ * Asked server-side by the `dnb-lookup` edge function (supabase/functions/dnb-lookup), which imports this file: no imports of its own, so Deno, Node and the browser read it alike. Pure; the tests answer from recordings.
  */
 
 /** The SRU interface (CQL), answering the flat `oai_dc` record. */

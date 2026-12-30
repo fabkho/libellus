@@ -1,11 +1,6 @@
 <script setup lang="ts">
-// The scroll's chrome (#131 phase 2; Aa → Scroll, for either style): a
-// chapter is one long page. Along the top edge a lamp hairline fills as the
-// chapter scrolls by, the chapter floating under it on a short veil of the
-// room. Scrolling up (or a tap) brings the book page's kind of top bar (round
-// glass buttons over a fade) and a bar at the bottom: where you are, the time
-// left in the book, Aa. At a chapter's end a quiet pill goes on to the next
-// (pulling on past the end does too).
+// The scroll's chrome (#131 phase 2; Aa → Scroll, for either style): a chapter is one long page. Along the top edge a lamp hairline fills as the chapter scrolls by, the chapter floating under it on a short veil of the room.
+// Scrolling up (or a tap) brings the book page's kind of top bar (round glass buttons over a fade) and a bar at the bottom: where you are, the time left in the book, Aa. At a chapter's end a quiet pill goes on to the next (pulling on past the end does too).
 import { runningHead, timeLeft, type ChromeInfo } from '~/utils/readerChrome'
 
 const props = defineProps<{ shown: boolean; ready: boolean; info: ChromeInfo; nextLabel: string; search: 'capsule' | 'morph' | 'palette' }>()

@@ -8,13 +8,8 @@ import { longPress, seedVoice, watchBucket } from './buddyVoice'
 import { expectAccessible, goto, signedIn, untilStill } from './support'
 
 /**
- * The message gestures of a buddy read thread, in the real thread and on a phone (WebKit, a touch screen, Reduce Motion on), as Trappist's chat has them:
- * a **double tap** on another member's message puts ❤️ on it and the next takes it back (a double click does the same with a mouse); a **long press** (and a
- * right click, and the bubble's own React button, which is the single-tap way) opens the bar with the six reactions, one reaction a member and message (a
- * new one replaces hers, the same one again removes it); **Reply** from the bar and a **swipe** to the right answer a message, the quote stands over the
- * answer and a tap on it jumps to the original. All of it on a text message and on a voice message (a double tap on its card likes and does not play; on its
- * play button, where the first tap plays, the second inside the window likes and silences it). The reactions are the database's (one row a member and
- * message), the second member sees them live.
+ * The message gestures of a buddy read thread, in the real thread and on a phone (WebKit, a touch screen, Reduce Motion on): a **double tap** on another member's message puts ❤️ on it and the next takes it back (a double click does the same with a mouse); a **long press** (and a right click, and the bubble's own React button, the single-tap way) opens the bar with the six reactions, one per member and message (a new one replaces hers, the same one again removes it); **Reply** from the bar and a **swipe** to the right answer a message, with the quote over the answer and a tap on it jumping to the original.
+ * All of it on a text message and on a voice message (a double tap on its card likes and does not play; on its play button, where the first tap plays, the second inside the window likes and silences it). The reactions are the database's (one row a member and message), the second member sees them live.
  *
  * Tagged @full (docs/TESTING.md): it runs in the release run and on a pull request with the `full-e2e` label.
  */

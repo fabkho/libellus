@@ -1,11 +1,6 @@
 <script setup lang="ts">
-// What the member reads, by genre (issue #168: "Your year: 40 % sci-fi"): one row per genre, most
-// read first, up to `limit`: the name, a bar on a hairline that fills to its share, the share in
-// mono. A Book counts in each of its (up to three) genres, so the shares of a year can add up to
-// more than a whole: each bar is its own share of the books that have a genre
-// (data/enrich/genreFigures.ts). A row is a button: it opens the Library, Finished, filtered by
-// that genre (and by the year in view). While the reading record loads (`figures` null), `limit`
-// rows stand with their empty bars in the loading wave (docs/MOTION.md, Loading).
+// What the member reads, by genre (issue #168: "Your year: 40 % sci-fi"): one row per genre, most read first, up to `limit` — name, a bar on a hairline filled to its share, share in mono. A Book counts in each of its (up to three) genres, so shares of a year can exceed a whole; each bar is its own share of books that have a genre (data/enrich/genreFigures.ts).
+// A row is a button opening the Library, Finished, filtered by that genre (and the year in view). While the reading record loads (`figures` null), `limit` rows stand with empty bars in the loading wave (docs/MOTION.md, Loading).
 import type { GenreFigures } from '~/data/enrich/genreFigures'
 import type { GenreId } from '~/data/enrich/genres'
 
