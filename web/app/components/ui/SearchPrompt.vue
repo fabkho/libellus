@@ -17,7 +17,10 @@ const search = useSearchStore()
     :data-testid="testid"
     @click="search.open({ collection: props.collection })"
   >
-    <UiIcon name="search" :size="19" />
+    <UiIcon
+      name="search"
+      :size="19"
+    />
     <span class="truncate">{{ t('search.placeholder') }}</span>
   </button>
 </template>

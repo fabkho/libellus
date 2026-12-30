@@ -38,10 +38,26 @@ const options = computed<IconSegment<BookFormat>[]>(() =>
 
 <template>
   <div>
-    <p :id="labelId" class="eyebrow mx-xs" :class="[invalid && 'text-error', help ? 'mb-xxs' : 'mb-ms']">
-      {{ label }}<span v-if="required" class="ml-xxs text-accent-ink" aria-hidden="true">*</span>
+    <p
+      :id="labelId"
+      class="eyebrow mx-xs"
+      :class="[invalid && 'text-error', help ? 'mb-xxs' : 'mb-ms']"
+    >
+      {{ label }}<span
+        v-if="required"
+        class="ml-xxs text-accent-ink"
+        aria-hidden="true"
+      >*</span>
     </p>
-    <p v-if="help" :id="helpId" class="mx-xs mb-ms text-caption text-ink-faint" aria-live="polite" :data-testid="`${testid}Help`">{{ help }}</p>
+    <p
+      v-if="help"
+      :id="helpId"
+      class="mx-xs mb-ms text-caption text-ink-faint"
+      aria-live="polite"
+      :data-testid="`${testid}Help`"
+    >
+      {{ help }}
+    </p>
     <UiIconSegments
       :options="options"
       :value="value"

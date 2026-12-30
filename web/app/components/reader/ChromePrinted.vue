@@ -273,11 +273,18 @@ function onCapsuleClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="gutter pointer-events-none fixed inset-y-0 left-1/2 z-10" aria-hidden="true" />
+  <div
+    class="gutter pointer-events-none fixed inset-y-0 left-1/2 z-10"
+    aria-hidden="true"
+  />
 
 
   <Transition name="capsule">
-    <div v-if="shown" class="capsule-wrap fixed inset-x-0 z-30 flex flex-col items-center gap-sm" data-testid="reader.capsule">
+    <div
+      v-if="shown"
+      class="capsule-wrap fixed inset-x-0 z-30 flex flex-col items-center gap-sm"
+      data-testid="reader.capsule"
+    >
       <button
         v-if="info.behind"
         type="button"
@@ -290,7 +297,12 @@ function onCapsuleClick(event: MouseEvent) {
       </button>
       <!-- The search palette grows out of this capsule (BookSearch.vue), as the app's palette grows out of the tab bar. -->
       <!-- While the scrubber is open, its label stands where the progress note would. -->
-      <p v-if="visible" class="glass edge figures flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float" aria-live="polite" data-testid="reader.scrubLabel">
+      <p
+        v-if="visible"
+        class="glass edge figures flex min-h-(--size-button-sm) items-center rounded-pill px-md text-caption text-ink shadow-float"
+        aria-live="polite"
+        data-testid="reader.scrubLabel"
+      >
         {{ label }}
       </p>
       <nav
@@ -304,7 +316,13 @@ function onCapsuleClick(event: MouseEvent) {
         @pointercancel="onCapsuleUp"
         @click.capture="onCapsuleClick"
       >
-        <UiRoundButton data-reader-morph="item" icon="back" :label="t('reader.back')" data-testid="reader.back" @click="$emit('back')" />
+        <UiRoundButton
+          data-reader-morph="item"
+          icon="back"
+          :label="t('reader.back')"
+          data-testid="reader.back"
+          @click="$emit('back')"
+        />
         <!-- The name starts with the "10 % · 108 left" it draws, then says what the button does (WCAG 2.5.3). -->
         <button
           type="button"
@@ -316,9 +334,27 @@ function onCapsuleClick(event: MouseEvent) {
         >
           {{ where }}
         </button>
-        <UiRoundButton icon="search" :label="t('reader.search')" data-reader-morph="search" :class="search === 'morph' && 'flying'" data-testid="reader.search" @click="$emit('search')" />
-        <UiRoundButton data-reader-morph="item" icon="contents" :label="t('reader.contents')" data-testid="reader.contents" @click="$emit('contents')" />
-        <UiRoundButton data-reader-morph="item" :label="t('reader.text')" data-testid="reader.type" @click="$emit('type')">
+        <UiRoundButton
+          icon="search"
+          :label="t('reader.search')"
+          data-reader-morph="search"
+          :class="search === 'morph' && 'flying'"
+          data-testid="reader.search"
+          @click="$emit('search')"
+        />
+        <UiRoundButton
+          data-reader-morph="item"
+          icon="contents"
+          :label="t('reader.contents')"
+          data-testid="reader.contents"
+          @click="$emit('contents')"
+        />
+        <UiRoundButton
+          data-reader-morph="item"
+          :label="t('reader.text')"
+          data-testid="reader.type"
+          @click="$emit('type')"
+        >
           <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
         </UiRoundButton>
       </nav>
@@ -340,7 +376,10 @@ function onCapsuleClick(event: MouseEvent) {
           data-testid="reader.scrubBack"
           @click="tick(), $emit('returnToOrigin')"
         >
-          <UiIcon name="repeat" :size="15" />{{ origin }}
+          <UiIcon
+            name="repeat"
+            :size="15"
+          />{{ origin }}
         </button>
         <div
           ref="track"
@@ -361,14 +400,36 @@ function onCapsuleClick(event: MouseEvent) {
           @pointercancel="onTrackUp"
           @keydown="onTrackKey"
         >
-          <span class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+          <span
+            class="rule absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong"
+            aria-hidden="true"
+          >
             <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
           </span>
-          <span v-for="(c, i) in chapters" :key="i" class="tick absolute top-1/2 bg-ink-ghost" :style="{ left: `${c.fraction * 100}%` }" aria-hidden="true" />
-          <span v-if="saved !== null" class="tick saved absolute top-1/2 bg-ink-faint" aria-hidden="true" />
-          <span class="thumb absolute top-1/2 rounded-pill bg-accent" :class="dragging && 'on'" aria-hidden="true" />
+          <span
+            v-for="(c, i) in chapters"
+            :key="i"
+            class="tick absolute top-1/2 bg-ink-ghost"
+            :style="{ left: `${c.fraction * 100}%` }"
+            aria-hidden="true"
+          />
+          <span
+            v-if="saved !== null"
+            class="tick saved absolute top-1/2 bg-ink-faint"
+            aria-hidden="true"
+          />
+          <span
+            class="thumb absolute top-1/2 rounded-pill bg-accent"
+            :class="dragging && 'on'"
+            aria-hidden="true"
+          />
         </div>
-        <UiRoundButton icon="check" :label="t('reader.slider.done')" data-testid="reader.scrubDone" @click="scrubbing = false" />
+        <UiRoundButton
+          icon="check"
+          :label="t('reader.slider.done')"
+          data-testid="reader.scrubDone"
+          @click="scrubbing = false"
+        />
       </section>
     </div>
   </Transition>

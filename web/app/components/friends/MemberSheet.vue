@@ -64,7 +64,11 @@ async function run(action: MemberAction): Promise<boolean> {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="name" testid="memberSheet">
+  <UiSheet
+    v-model:open="open"
+    :title="name"
+    testid="memberSheet"
+  >
     <div class="flex flex-col gap-sm pt-xs pb-lg">
       <UiRowGroup>
         <UiRow
@@ -77,7 +81,10 @@ async function run(action: MemberAction): Promise<boolean> {
           data-testid="memberSheet.unfollow"
           @click="run('unfollow')"
         >
-          <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+          <span
+            v-if="!online"
+            class="text-ink-muted"
+          >{{ t('common.offline') }}</span>
         </UiRow>
         <UiRow
           v-if="actions.includes('remove')"
@@ -89,7 +96,10 @@ async function run(action: MemberAction): Promise<boolean> {
           data-testid="memberSheet.remove"
           @click="run('remove')"
         >
-          <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+          <span
+            v-if="!online"
+            class="text-ink-muted"
+          >{{ t('common.offline') }}</span>
         </UiRow>
         <UiRow
           as="button"
@@ -101,11 +111,23 @@ async function run(action: MemberAction): Promise<boolean> {
           data-testid="memberSheet.block"
           @click="((failed = false), (confirming = true))"
         >
-          <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
+          <span
+            v-if="!online"
+            class="text-ink-muted"
+          >{{ t('common.offline') }}</span>
         </UiRow>
       </UiRowGroup>
-      <p class="px-xs text-footnote text-ink-faint">{{ t('people.sheetNote', { name }) }}</p>
-      <p v-if="failed && !confirming" class="px-xs text-footnote text-error" role="alert" data-testid="memberSheet.error">{{ t('people.error') }}</p>
+      <p class="px-xs text-footnote text-ink-faint">
+        {{ t('people.sheetNote', { name }) }}
+      </p>
+      <p
+        v-if="failed && !confirming"
+        class="px-xs text-footnote text-error"
+        role="alert"
+        data-testid="memberSheet.error"
+      >
+        {{ t('people.error') }}
+      </p>
     </div>
   </UiSheet>
 

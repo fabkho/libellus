@@ -37,14 +37,31 @@ function size(step: number) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('reader.type.title')" testid="readerType">
-    <UiSegmented v-model="settings.flow" class="mb-md" :options="flows" :label="t('reader.type.layout')" testid="readerType.flow">
+  <UiSheet
+    v-model:open="open"
+    :title="t('reader.type.title')"
+    testid="readerType"
+  >
+    <UiSegmented
+      v-model="settings.flow"
+      class="mb-md"
+      :options="flows"
+      :label="t('reader.type.layout')"
+      testid="readerType.flow"
+    >
       <template #option="{ option }">
-        <UiIcon :name="option.value === 'pages' ? 'read' : 'ebook'" :size="18" />{{ option.label }}
+        <UiIcon
+          :name="option.value === 'pages' ? 'read' : 'ebook'"
+          :size="18"
+        />{{ option.label }}
       </template>
     </UiSegmented>
 
-    <div class="grid grid-cols-3 gap-ms" role="radiogroup" :aria-label="t('reader.type.room')">
+    <div
+      class="grid grid-cols-3 gap-ms"
+      role="radiogroup"
+      :aria-label="t('reader.type.room')"
+    >
       <button
         v-for="room in ROOMS"
         :key="room"
@@ -57,12 +74,19 @@ function size(step: number) {
         :data-testid="`readerType.theme.${room}`"
         @click="settings.theme = room"
       >
-        <span class="book-title text-callout" aria-hidden="true">Aa</span>
+        <span
+          class="book-title text-callout"
+          aria-hidden="true"
+        >Aa</span>
         <span class="text-meta text-ink-muted">{{ t(`reader.type.${room}`) }}</span>
       </button>
     </div>
 
-    <div class="mt-md grid grid-cols-2 gap-ms" role="radiogroup" :aria-label="t('reader.type.typeface')">
+    <div
+      class="mt-md grid grid-cols-2 gap-ms"
+      role="radiogroup"
+      :aria-label="t('reader.type.typeface')"
+    >
       <button
         v-for="face in ['serif', 'sans'] as const"
         :key="face"
@@ -74,7 +98,11 @@ function size(step: number) {
         :data-testid="`readerType.font.${face}`"
         @click="settings.font = face"
       >
-        <span class="text-title" :class="face === 'serif' ? 'font-serif' : 'font-sans'" aria-hidden="true">Aa</span>
+        <span
+          class="text-title"
+          :class="face === 'serif' ? 'font-serif' : 'font-sans'"
+          aria-hidden="true"
+        >Aa</span>
         <span>
           <span class="block text-caption text-ink">{{ face === 'serif' ? 'Newsreader' : 'Geist' }}</span>
           <span class="block text-meta text-ink-faint">{{ t(`reader.type.${face}`) }}</span>
@@ -82,7 +110,10 @@ function size(step: number) {
       </button>
     </div>
 
-    <div class="mt-md flex h-(--size-row) items-center rounded-md bg-fill edge-faint" data-testid="readerType.size">
+    <div
+      class="mt-md flex h-(--size-row) items-center rounded-md bg-fill edge-faint"
+      data-testid="readerType.size"
+    >
       <button
         type="button"
         class="flex h-full w-(--size-query) items-center justify-center text-ink disabled:text-ink-ghost"
@@ -91,12 +122,26 @@ function size(step: number) {
         data-testid="readerType.smaller"
         @click="size(-1)"
       >
-        <span class="book-title text-caption" aria-hidden="true">A</span>
+        <span
+          class="book-title text-caption"
+          aria-hidden="true"
+        >A</span>
       </button>
-      <span class="flex flex-1 items-center justify-center gap-sm" aria-hidden="true">
-        <span v-for="(_, i) in FONT_SIZES" :key="i" class="step rounded-pill" :class="i <= settings.size ? 'bg-ink' : 'bg-ink-ghost'" />
+      <span
+        class="flex flex-1 items-center justify-center gap-sm"
+        aria-hidden="true"
+      >
+        <span
+          v-for="(_, i) in FONT_SIZES"
+          :key="i"
+          class="step rounded-pill"
+          :class="i <= settings.size ? 'bg-ink' : 'bg-ink-ghost'"
+        />
       </span>
-      <span class="sr-only" aria-live="polite">{{ t('reader.type.sizeOf', { size: settings.size + 1, count: FONT_SIZES.length }) }}</span>
+      <span
+        class="sr-only"
+        aria-live="polite"
+      >{{ t('reader.type.sizeOf', { size: settings.size + 1, count: FONT_SIZES.length }) }}</span>
       <button
         type="button"
         class="flex h-full w-(--size-query) items-center justify-center text-ink disabled:text-ink-ghost"
@@ -105,38 +150,72 @@ function size(step: number) {
         data-testid="readerType.larger"
         @click="size(1)"
       >
-        <span class="book-title text-title" aria-hidden="true">A</span>
+        <span
+          class="book-title text-title"
+          aria-hidden="true"
+        >A</span>
       </button>
     </div>
 
     <p class="mt-md mb-xs flex items-baseline justify-between px-xs text-caption">
       <span class="text-ink-muted">{{ t('reader.type.margins') }}</span><span class="text-ink-faint">{{ t(`reader.type.marginNames.${settings.margins}`) }}</span>
     </p>
-    <UiSegmented v-model="settings.margins" :options="margins" :label="t('reader.type.margins')" testid="readerType.margins">
+    <UiSegmented
+      v-model="settings.margins"
+      :options="margins"
+      :label="t('reader.type.margins')"
+      testid="readerType.margins"
+    >
       <template #option="{ option }">
-        <UiIcon :name="`margins${option.value}` as 'margins0'" :size="20" />
+        <UiIcon
+          :name="`margins${option.value}` as 'margins0'"
+          :size="20"
+        />
       </template>
     </UiSegmented>
 
     <p class="mt-md mb-xs flex items-baseline justify-between px-xs text-caption">
       <span class="text-ink-muted">{{ t('reader.type.spacing') }}</span><span class="text-ink-faint">{{ t(`reader.type.spacingNames.${settings.leading}`) }}</span>
     </p>
-    <UiSegmented v-model="settings.leading" :options="spacings" :label="t('reader.type.spacing')" testid="readerType.leading">
+    <UiSegmented
+      v-model="settings.leading"
+      :options="spacings"
+      :label="t('reader.type.spacing')"
+      testid="readerType.leading"
+    >
       <template #option="{ option }">
-        <UiIcon :name="`leading${option.value}` as 'leading0'" :size="20" />
+        <UiIcon
+          :name="`leading${option.value}` as 'leading0'"
+          :size="20"
+        />
       </template>
     </UiSegmented>
 
     <UiRowGroup class="mt-md">
-      <UiSwitchRow v-model="settings.justify" :label="t('reader.type.justify')" testid="readerType.justify" />
+      <UiSwitchRow
+        v-model="settings.justify"
+        :label="t('reader.type.justify')"
+        testid="readerType.justify"
+      />
     </UiRowGroup>
-    <p class="mt-sm mb-xs px-xs text-caption text-ink-faint" data-testid="readerType.justifyHint">
+    <p
+      class="mt-sm mb-xs px-xs text-caption text-ink-faint"
+      data-testid="readerType.justifyHint"
+    >
       {{ settings.justify ? t('reader.type.justifyOn') : t('reader.type.justifyOff') }}
     </p>
 
     <UiRowGroup class="mt-md">
-      <UiSwitchRow v-model="settings.keepAwake" :label="t('reader.type.awake')" testid="readerType.awake" />
-      <UiSwitchRow v-model="classic" :label="t('reader.type.classic')" testid="readerType.classic" />
+      <UiSwitchRow
+        v-model="settings.keepAwake"
+        :label="t('reader.type.awake')"
+        testid="readerType.awake"
+      />
+      <UiSwitchRow
+        v-model="classic"
+        :label="t('reader.type.classic')"
+        testid="readerType.classic"
+      />
     </UiRowGroup>
     <p class="mt-sm mb-xs px-xs text-caption text-ink-faint">
       {{ settings.keepAwake ? t('reader.type.awakeOn') : t('reader.type.awakeOff') }}

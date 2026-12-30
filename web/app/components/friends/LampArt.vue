@@ -9,20 +9,81 @@ const cone = useId()
 </script>
 
 <template>
-  <div class="lamp relative flex w-full items-end justify-center" aria-hidden="true" data-testid="friends.lamp">
+  <div
+    class="lamp relative flex w-full items-end justify-center"
+    aria-hidden="true"
+    data-testid="friends.lamp"
+  >
     <span class="pool" />
-    <svg viewBox="0 0 240 250" fill="none" class="relative h-full text-ink-faint">
-      <path d="M120 0v52" stroke="currentColor" stroke-width="1" />
-      <path d="M104 52h32l12 26H92z" stroke="currentColor" stroke-width="1" stroke-linejoin="round" />
-      <path class="cone" d="M92 78 52 214h136L148 78" :fill="`url(#${cone})`" />
-      <rect x="80" y="132" width="22" height="82" rx="2" stroke="currentColor" stroke-width="1" />
-      <rect x="106" y="146" width="18" height="68" rx="2" stroke="currentColor" stroke-width="1" />
-      <rect x="132" y="140" width="20" height="74" rx="2" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" transform="rotate(12 142 214)" />
-      <path d="M36 214.5h168" stroke="currentColor" stroke-width="1" />
+    <svg
+      viewBox="0 0 240 250"
+      fill="none"
+      class="relative h-full text-ink-faint"
+    >
+      <path
+        d="M120 0v52"
+        stroke="currentColor"
+        stroke-width="1"
+      />
+      <path
+        d="M104 52h32l12 26H92z"
+        stroke="currentColor"
+        stroke-width="1"
+        stroke-linejoin="round"
+      />
+      <path
+        class="cone"
+        d="M92 78 52 214h136L148 78"
+        :fill="`url(#${cone})`"
+      />
+      <rect
+        x="80"
+        y="132"
+        width="22"
+        height="82"
+        rx="2"
+        stroke="currentColor"
+        stroke-width="1"
+      />
+      <rect
+        x="106"
+        y="146"
+        width="18"
+        height="68"
+        rx="2"
+        stroke="currentColor"
+        stroke-width="1"
+      />
+      <rect
+        x="132"
+        y="140"
+        width="20"
+        height="74"
+        rx="2"
+        stroke="currentColor"
+        stroke-width="1"
+        stroke-dasharray="3 4"
+        transform="rotate(12 142 214)"
+      />
+      <path
+        d="M36 214.5h168"
+        stroke="currentColor"
+        stroke-width="1"
+      />
       <defs>
-        <linearGradient :id="cone" x1="120" y1="78" x2="120" y2="214" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          :id="cone"
+          x1="120"
+          y1="78"
+          x2="120"
+          y2="214"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop class="cone-start" />
-          <stop offset="1" class="cone-end" />
+          <stop
+            offset="1"
+            class="cone-end"
+          />
         </linearGradient>
       </defs>
     </svg>

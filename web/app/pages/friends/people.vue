@@ -198,41 +198,102 @@ watch(
 </script>
 
 <template>
-  <div class="relative min-h-dvh" data-testid="people">
-    <UiTopBar :back-label="t('member.back')" back-testid="people.back" @back="back" />
+  <div
+    class="relative min-h-dvh"
+    data-testid="people"
+  >
+    <UiTopBar
+      :back-label="t('member.back')"
+      back-testid="people.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 ref="heading" tabindex="-1" class="text-large-title" data-testid="people.title">{{ t('people.title') }}</h1>
+      <h1
+        ref="heading"
+        tabindex="-1"
+        class="text-large-title"
+        data-testid="people.title"
+      >
+        {{ t('people.title') }}
+      </h1>
     </header>
 
-    <p class="sr-only" role="status" data-testid="people.status">{{ said }}</p>
+    <p
+      class="sr-only"
+      role="status"
+      data-testid="people.status"
+    >
+      {{ said }}
+    </p>
 
     <div class="flex flex-col gap-md px-screen pt-ms">
-      <UiSegmented v-model="segment" :options="options" :label="t('people.title')" testid="people.segment" />
+      <UiSegmented
+        v-model="segment"
+        :options="options"
+        :label="t('people.title')"
+        testid="people.segment"
+      />
 
-      <FriendsNote v-if="loadFailed" :text="t('people.loadError')" data-testid="people.loadError">
-        <UiButton tone="secondary" size="md" data-testid="people.retry" @click="social.loadPeople(true)">
+      <FriendsNote
+        v-if="loadFailed"
+        :text="t('people.loadError')"
+        data-testid="people.loadError"
+      >
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="people.retry"
+          @click="social.loadPeople(true)"
+        >
           {{ t('people.retry') }}
         </UiButton>
       </FriendsNote>
 
-      <FriendsNote v-else-if="offlineEmpty" :text="t('people.offline')" data-testid="people.offline" />
+      <FriendsNote
+        v-else-if="offlineEmpty"
+        :text="t('people.offline')"
+        data-testid="people.offline"
+      />
 
       <template v-else-if="!loading">
         <!-- Following -->
         <template v-if="segment === 'following'">
-          <UiListMotion v-if="people?.following.length" tag="ul" class="flex flex-col">
-            <li v-for="member in people.following" :key="member.id" class="border-hairline not-first:border-t">
-              <FriendsPersonRow :member="member" @more="openSheet(member, { following: true, follower: member.followsYou })" />
+          <UiListMotion
+            v-if="people?.following.length"
+            tag="ul"
+            class="flex flex-col"
+          >
+            <li
+              v-for="member in people.following"
+              :key="member.id"
+              class="border-hairline not-first:border-t"
+            >
+              <FriendsPersonRow
+                :member="member"
+                @more="openSheet(member, { following: true, follower: member.followsYou })"
+              />
             </li>
           </UiListMotion>
-          <FriendsNote v-else :text="t('people.emptyFollowing')" data-testid="people.empty" />
+          <FriendsNote
+            v-else
+            :text="t('people.emptyFollowing')"
+            data-testid="people.empty"
+          />
         </template>
 
         <!-- Followers -->
         <template v-else-if="segment === 'followers'">
-          <UiListMotion v-if="people?.followers.length" tag="ul" class="flex flex-col">
-            <li v-for="member in people.followers" :key="member.id" class="border-hairline not-first:border-t">
+          <UiListMotion
+            v-if="people?.followers.length"
+            tag="ul"
+            class="flex flex-col"
+          >
+            <li
+              v-for="member in people.followers"
+              :key="member.id"
+              class="border-hairline not-first:border-t"
+            >
               <FriendsPersonRow
                 :member="member"
                 :follow-back="followBackFace(member, asked, followed)"
@@ -243,12 +304,24 @@ watch(
               />
             </li>
           </UiListMotion>
-          <FriendsNote v-else :text="t('people.emptyFollowers')" data-testid="people.empty" />
+          <FriendsNote
+            v-else
+            :text="t('people.emptyFollowers')"
+            data-testid="people.empty"
+          />
         </template>
 
         <!-- Requests -->
-        <UiListMotion v-else tag="ul" class="flex flex-col">
-          <li v-for="item in waiting" :key="item.id" class="border-hairline not-first:border-t">
+        <UiListMotion
+          v-else
+          tag="ul"
+          class="flex flex-col"
+        >
+          <li
+            v-for="item in waiting"
+            :key="item.id"
+            class="border-hairline not-first:border-t"
+          >
             <FriendsRequestRow
               :request="requestRowOf(item)"
               :state="requestRowOf(item).state"
@@ -262,20 +335,59 @@ watch(
         </UiListMotion>
 
         <!-- More of Following or Followers on its way: rows of a person's height under the last one. -->
-        <div v-if="loadingMore" class="flex flex-col" aria-busy="true" data-testid="people.loadingMore">
-          <FriendsRowPlaceholder v-for="i in 2" :key="i" kind="person" :wave="i * 0.1" />
+        <div
+          v-if="loadingMore"
+          class="flex flex-col"
+          aria-busy="true"
+          data-testid="people.loadingMore"
+        >
+          <FriendsRowPlaceholder
+            v-for="i in 2"
+            :key="i"
+            kind="person"
+            :wave="i * 0.1"
+          />
         </div>
-        <div v-if="hasMore" ref="end" class="h-px" aria-hidden="true" data-testid="people.end" />
+        <div
+          v-if="hasMore"
+          ref="end"
+          class="h-px"
+          aria-hidden="true"
+          data-testid="people.end"
+        />
 
-        <p v-if="failed && online" class="text-footnote text-error" role="alert" data-testid="people.error">{{ t('people.error') }}</p>
+        <p
+          v-if="failed && online"
+          class="text-footnote text-error"
+          role="alert"
+          data-testid="people.error"
+        >
+          {{ t('people.error') }}
+        </p>
       </template>
 
       <!-- The first answer on its way: rows of a person's height, so the list does not jump when it comes. -->
-      <div v-else class="flex flex-col" aria-busy="true" data-testid="people.loading">
-        <FriendsRowPlaceholder v-for="i in 4" :key="i" kind="person" :wave="i * 0.1" />
+      <div
+        v-else
+        class="flex flex-col"
+        aria-busy="true"
+        data-testid="people.loading"
+      >
+        <FriendsRowPlaceholder
+          v-for="i in 4"
+          :key="i"
+          kind="person"
+          :wave="i * 0.1"
+        />
       </div>
     </div>
 
-    <FriendsMemberSheet v-model:open="sheet" :member="sheetMember" :following="sheetRelation.following" :follower="sheetRelation.follower" @changed="changed" />
+    <FriendsMemberSheet
+      v-model:open="sheet"
+      :member="sheetMember"
+      :following="sheetRelation.following"
+      :follower="sheetRelation.follower"
+      @changed="changed"
+    />
   </div>
 </template>

@@ -101,22 +101,70 @@ function fallbackAuthors(book: { author: string | null; additionalAuthors?: read
 </script>
 
 <template>
-  <RegalBooksRow class="shelf-row regal-themed" theme="auto" inspect="viewport" :year="props.year ?? null" :limit="props.limit ?? null" :label="props.label ?? ''" :library="props.library ?? null" :back-button="false" rotate="turntable" :selection="selection">
+  <RegalBooksRow
+    class="shelf-row regal-themed"
+    theme="auto"
+    inspect="viewport"
+    :year="props.year ?? null"
+    :limit="props.limit ?? null"
+    :label="props.label ?? ''"
+    :library="props.library ?? null"
+    :back-button="false"
+    rotate="turntable"
+    :selection="selection"
+  >
     <!-- The whole details, BetterReads' own (BookSheet): Regal keeps the container, its fade and the Book's gestures. -->
     <template #detail="{ book, close, flip, face, sheet }">
-      <ShelfBookSheet :book="book" :face="face" :sheet="sheet" @close="close" @flip="flip" />
+      <ShelfBookSheet
+        :book="book"
+        :face="face"
+        :sheet="sheet"
+        @close="close"
+        @flip="flip"
+      />
     </template>
     <!-- R2's labelled 2D fallback, only for the rows that opted into the owner-gated Book sheet; other rows keep Regal's default status. -->
-    <template v-if="props.bookSheet" #fallback="{ books, reason }">
-      <div class="flex h-full min-h-0 items-stretch gap-sm overflow-x-auto px-md py-md" role="list" :aria-label="props.label || undefined" :data-reason="reason" data-testid="shelfRow.fallback">
-        <div v-for="fallbackBook in books" :key="fallbackBook.id" role="listitem" class="shrink-0">
-          <BookLink v-if="fallbackHref(fallbackBook.id)" :to="fallbackHref(fallbackBook.id)!" :origin="props.bookSheet.origin" :flight="false" class="block rounded-md bg-surface px-md py-sm text-ink" data-testid="shelfRow.fallbackBook">
+    <template
+      v-if="props.bookSheet"
+      #fallback="{ books, reason }"
+    >
+      <div
+        class="flex h-full min-h-0 items-stretch gap-sm overflow-x-auto px-md py-md"
+        role="list"
+        :aria-label="props.label || undefined"
+        :data-reason="reason"
+        data-testid="shelfRow.fallback"
+      >
+        <div
+          v-for="fallbackBook in books"
+          :key="fallbackBook.id"
+          role="listitem"
+          class="shrink-0"
+        >
+          <BookLink
+            v-if="fallbackHref(fallbackBook.id)"
+            :to="fallbackHref(fallbackBook.id)!"
+            :origin="props.bookSheet.origin"
+            :flight="false"
+            class="block rounded-md bg-surface px-md py-sm text-ink"
+            data-testid="shelfRow.fallbackBook"
+          >
             <span class="book-title block">{{ fallbackBook.title }}</span>
-            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+            <span
+              v-if="fallbackAuthors(fallbackBook)"
+              class="block text-footnote text-ink-muted"
+            >{{ fallbackAuthors(fallbackBook) }}</span>
           </BookLink>
-          <span v-else class="block rounded-md px-md py-sm" data-testid="shelfRow.fallbackInaccessible">
+          <span
+            v-else
+            class="block rounded-md px-md py-sm"
+            data-testid="shelfRow.fallbackInaccessible"
+          >
             <span class="book-title block">{{ fallbackBook.title }}</span>
-            <span v-if="fallbackAuthors(fallbackBook)" class="block text-footnote text-ink-muted">{{ fallbackAuthors(fallbackBook) }}</span>
+            <span
+              v-if="fallbackAuthors(fallbackBook)"
+              class="block text-footnote text-ink-muted"
+            >{{ fallbackAuthors(fallbackBook) }}</span>
           </span>
         </div>
       </div>

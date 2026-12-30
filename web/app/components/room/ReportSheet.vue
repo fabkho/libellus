@@ -58,17 +58,44 @@ async function submit() {
     :testid="prefix"
     @action="submit"
   >
-    <div v-if="sent" class="flex flex-col items-center gap-sm px-xl pt-md pb-xl text-center" :data-testid="`${prefix}.done`">
-      <p class="book-title text-callout">{{ t(`${prefix}.doneTitle`) }}</p>
-      <p class="text-subhead text-ink-muted" role="status">{{ t(`${prefix}.doneText`) }}</p>
-      <UiButton tone="secondary" size="md" class="mt-ms" :data-testid="`${prefix}.close`" @click="open = false">{{ t('together.done') }}</UiButton>
+    <div
+      v-if="sent"
+      class="flex flex-col items-center gap-sm px-xl pt-md pb-xl text-center"
+      :data-testid="`${prefix}.done`"
+    >
+      <p class="book-title text-callout">
+        {{ t(`${prefix}.doneTitle`) }}
+      </p>
+      <p
+        class="text-subhead text-ink-muted"
+        role="status"
+      >
+        {{ t(`${prefix}.doneText`) }}
+      </p>
+      <UiButton
+        tone="secondary"
+        size="md"
+        class="mt-ms"
+        :data-testid="`${prefix}.close`"
+        @click="open = false"
+      >
+        {{ t('together.done') }}
+      </UiButton>
     </div>
 
-    <div v-else class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted">{{ t(`${prefix}.intro`) }}</p>
+    <div
+      v-else
+      class="flex flex-col gap-md pt-xs pb-lg"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t(`${prefix}.intro`) }}
+      </p>
 
       <UiRowGroup>
-        <div role="radiogroup" :aria-label="t(`${prefix}.reasonLabel`)">
+        <div
+          role="radiogroup"
+          :aria-label="t(`${prefix}.reasonLabel`)"
+        >
           <button
             v-for="r in REPORT_REASONS"
             :key="r"
@@ -80,15 +107,40 @@ async function submit() {
             @click="reason = r"
           >
             <span class="min-w-0 flex-1">{{ t(`${prefix}.reason.${r}`) }}</span>
-            <UiIcon v-if="reason === r" name="check" :size="18" class="text-accent-ink" />
+            <UiIcon
+              v-if="reason === r"
+              name="check"
+              :size="18"
+              class="text-accent-ink"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <UiTextArea :id="`${prefix.replace(/\./g, '-')}-note`" v-model="note" :label="t(`${prefix}.noteLabel`)" :hint="t(`${prefix}.optional`)" :maxlength="REPORT_NOTE_MAX" :data-testid="`${prefix}.note`" />
+      <UiTextArea
+        :id="`${prefix.replace(/\./g, '-')}-note`"
+        v-model="note"
+        :label="t(`${prefix}.noteLabel`)"
+        :hint="t(`${prefix}.optional`)"
+        :maxlength="REPORT_NOTE_MAX"
+        :data-testid="`${prefix}.note`"
+      />
 
-      <p v-if="!online" class="text-footnote text-ink-faint" :data-testid="`${prefix}.offline`">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" :data-testid="`${prefix}.error`">{{ t(errorKey(error)) }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        :data-testid="`${prefix}.offline`"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        :data-testid="`${prefix}.error`"
+      >
+        {{ t(errorKey(error)) }}
+      </p>
     </div>
   </UiSheet>
 </template>

@@ -290,7 +290,11 @@ onBeforeUnmount(() => close())
 </script>
 
 <template>
-  <div ref="host" class="page-reveal" data-page-reveal>
+  <div
+    ref="host"
+    class="page-reveal"
+    data-page-reveal
+  >
     <slot />
   </div>
 </template>

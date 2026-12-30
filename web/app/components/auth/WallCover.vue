@@ -42,7 +42,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <canvas ref="canvas" class="cover" :class="{ 'cover-in': drawn }" :width="WIDTH" :height="HEIGHT" />
+  <canvas
+    ref="canvas"
+    class="cover"
+    :class="{ 'cover-in': drawn }"
+    :width="WIDTH"
+    :height="HEIGHT"
+  />
 </template>
 
 <style scoped>

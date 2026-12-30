@@ -14,7 +14,7 @@ export function resetBookSheetScroll(root: HTMLElement | null): void {
   else root.scrollTop = 0
 }
 
-export interface BookSheetScrollResetOptions {
+export type BookSheetScrollResetOptions = {
   /** The current request id; a different Book always gets a fresh id (an edition change keeps it). */
   id: () => string | null | undefined
   /** The sheet's `[data-sheet-body]` scroller. */

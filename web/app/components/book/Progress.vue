@@ -26,9 +26,21 @@ withDefaults(
 </script>
 
 <template>
-  <div :class="frame === 'sheet' ? 'sheet-progress' : 'mb-ml'" data-testid="book.progress">
-    <BookProgressSummary :entry="entry" :view="view" :frame="frame" :show-figures="frame !== 'sheet'" />
-    <BookProgressDetail v-if="frame !== 'sheet'" :entry="entry" :view="view" />
+  <div
+    :class="frame === 'sheet' ? 'sheet-progress' : 'mb-ml'"
+    data-testid="book.progress"
+  >
+    <BookProgressSummary
+      :entry="entry"
+      :view="view"
+      :frame="frame"
+      :show-figures="frame !== 'sheet'"
+    />
+    <BookProgressDetail
+      v-if="frame !== 'sheet'"
+      :entry="entry"
+      :view="view"
+    />
   </div>
 </template>
 

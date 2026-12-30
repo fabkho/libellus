@@ -27,7 +27,10 @@ const nthRead = (n: number) => (ORDINALS[n - 1] ? t(`history.ordinal.${ORDINALS[
 </script>
 
 <template>
-  <FriendsMemberBookLink :book="link" class="row flex items-center gap-inset py-sm">
+  <FriendsMemberBookLink
+    :book="link"
+    class="row flex items-center gap-inset py-sm"
+  >
     <UiCover
       decorative
       :title="read.book.title"
@@ -38,24 +41,52 @@ const nthRead = (n: number) => (ORDINALS[n - 1] ? t(`history.ordinal.${ORDINALS[
       size="sm"
     />
     <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-      <span v-if="label" class="eyebrow">{{ label }}</span>
-      <span class="book-title title-wrap text-callout" data-testid="profile.readTitle">{{ read.book.title }}</span>
+      <span
+        v-if="label"
+        class="eyebrow"
+      >{{ label }}</span>
+      <span
+        class="book-title title-wrap text-callout"
+        data-testid="profile.readTitle"
+      >{{ read.book.title }}</span>
       <template v-if="!label">
         <span class="flex min-w-0 items-center gap-sm text-caption text-ink-muted">
           <span class="truncate">{{ formatAuthors(read.book.authors, t('common.etAl')) }}</span>
-          <span v-if="read.nth > 1" class="figures flex shrink-0 items-center gap-xxs text-meta text-ink-faint" data-testid="profile.readAgain">
-            <UiIcon name="repeat" :size="11" />{{ nthRead(read.nth) }}
+          <span
+            v-if="read.nth > 1"
+            class="figures flex shrink-0 items-center gap-xxs text-meta text-ink-faint"
+            data-testid="profile.readAgain"
+          >
+            <UiIcon
+              name="repeat"
+              :size="11"
+            />{{ nthRead(read.nth) }}
           </span>
         </span>
         <span class="figures mt-xxs flex items-center gap-sm overflow-hidden text-meta whitespace-nowrap text-ink-faint">
-          <UiStars v-if="read.rating" :quarters="read.rating" />
-          <span v-else class="text-ink-faint">{{ t('rating.none') }}</span>
-          <template v-if="read.endedOn"><span class="dot" aria-hidden="true" />{{ formatDay(read.endedOn, { year: withYear }) }}</template>
-          <template v-if="read.days !== null"><span class="dot" aria-hidden="true" />{{ readIn(read) }}</template>
+          <UiStars
+            v-if="read.rating"
+            :quarters="read.rating"
+          />
+          <span
+            v-else
+            class="text-ink-faint"
+          >{{ t('rating.none') }}</span>
+          <template v-if="read.endedOn"><span
+            class="dot"
+            aria-hidden="true"
+          />{{ formatDay(read.endedOn, { year: withYear }) }}</template>
+          <template v-if="read.days !== null"><span
+            class="dot"
+            aria-hidden="true"
+          />{{ readIn(read) }}</template>
         </span>
       </template>
     </span>
-    <span v-if="figure" class="figures shrink-0 text-caption text-ink-muted">{{ figure }}</span>
+    <span
+      v-if="figure"
+      class="figures shrink-0 text-caption text-ink-muted"
+    >{{ figure }}</span>
   </FriendsMemberBookLink>
 </template>
 

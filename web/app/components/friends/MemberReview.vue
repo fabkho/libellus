@@ -24,7 +24,15 @@ watch(() => body.value?.textContent, () => nextTick(measure))
 
 <template>
   <div class="mt-xs flex flex-col items-start gap-xs">
-    <p ref="body" tabindex="-1" class="book-title whitespace-pre-line text-subhead text-ink-muted italic" :class="{ 'line-clamp-4': !open }" data-testid="member.finishedReview">{{ text }}</p>
+    <p
+      ref="body"
+      tabindex="-1"
+      class="book-title whitespace-pre-line text-subhead text-ink-muted italic"
+      :class="{ 'line-clamp-4': !open }"
+      data-testid="member.finishedReview"
+    >
+      {{ text }}
+    </p>
     <button
       v-if="folded && !open"
       type="button"

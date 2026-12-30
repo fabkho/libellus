@@ -69,15 +69,34 @@ const hasLinks = computed(() => props.frame === 'sheet' || links.value.length > 
 </script>
 
 <template>
-  <div v-if="cells.length || hasLinks" class="grid grid-cols-2 gap-x-md gap-y-ms" :class="frame === 'sheet' && 'sheet-meta'" data-testid="book.thisEdition">
-    <div v-for="cell in cells" :key="cell.testid" class="meta-cell flex min-w-0 flex-col gap-px">
+  <div
+    v-if="cells.length || hasLinks"
+    class="grid grid-cols-2 gap-x-md gap-y-ms"
+    :class="frame === 'sheet' && 'sheet-meta'"
+    data-testid="book.thisEdition"
+  >
+    <div
+      v-for="cell in cells"
+      :key="cell.testid"
+      class="meta-cell flex min-w-0 flex-col gap-px"
+    >
       <span class="eyebrow">{{ cell.label }}</span>
-      <span class="meta-value text-caption text-ink-muted" :class="cell.figures && 'figures'" :data-testid="cell.testid">{{ cell.value }}</span>
+      <span
+        class="meta-value text-caption text-ink-muted"
+        :class="cell.figures && 'figures'"
+        :data-testid="cell.testid"
+      >{{ cell.value }}</span>
     </div>
     <!-- The links hold both columns: Goodreads and Open Library lead in the sheet, with her and the instance's
          other links below them; the page keeps its quiet dotted row of the store's links alone. -->
-    <div v-if="hasLinks" class="col-span-2 min-w-0">
-      <BookLinks :book="book" :frame="frame" />
+    <div
+      v-if="hasLinks"
+      class="col-span-2 min-w-0"
+    >
+      <BookLinks
+        :book="book"
+        :frame="frame"
+      />
     </div>
   </div>
 </template>

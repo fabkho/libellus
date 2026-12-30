@@ -108,7 +108,10 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="flex flex-col items-center" data-no-swipe>
+  <div
+    class="flex flex-col items-center"
+    data-no-swipe
+  >
     <div class="flex w-full items-center justify-between px-xs">
       <span class="eyebrow">{{ t('rating.title') }}</span>
       <button
@@ -121,16 +124,26 @@ function onKeydown(event: KeyboardEvent) {
       >
         {{ t('rating.clear') }}
       </button>
-      <span v-else class="eyebrow flex min-h-(--size-touch) items-center text-ink-faint">{{ t('rating.optional') }}</span>
+      <span
+        v-else
+        class="eyebrow flex min-h-(--size-touch) items-center text-ink-faint"
+      >{{ t('rating.optional') }}</span>
     </div>
 
     <!-- The value, large; "Not rated" in its place until there is one. -->
-    <p class="flex h-(--text-figure--line-height) items-baseline gap-xs" aria-hidden="true" :data-testid="`${testid}.value`">
+    <p
+      class="flex h-(--text-figure--line-height) items-baseline gap-xs"
+      aria-hidden="true"
+      :data-testid="`${testid}.value`"
+    >
       <template v-if="model">
         <span class="figures text-figure text-accent">{{ ratingText(model) }}</span>
         <span class="figures text-subhead text-ink-faint">{{ t('rating.outOf') }}</span>
       </template>
-      <span v-else class="self-center text-subhead text-ink-faint">{{ t('rating.none') }}</span>
+      <span
+        v-else
+        class="self-center text-subhead text-ink-faint"
+      >{{ t('rating.none') }}</span>
     </p>
 
     <div
@@ -154,9 +167,24 @@ function onKeydown(event: KeyboardEvent) {
       @lostpointercapture="onPointercancel"
       @keydown="onKeydown"
     >
-      <span class="block" aria-hidden="true"><UiStars :quarters="model" size="input" :show-value="false" /></span>
-      <span v-if="model" class="guide" :style="position(value)" aria-hidden="true" />
-      <span class="rail" aria-hidden="true">
+      <span
+        class="block"
+        aria-hidden="true"
+      ><UiStars
+        :quarters="model"
+        size="input"
+        :show-value="false"
+      /></span>
+      <span
+        v-if="model"
+        class="guide"
+        :style="position(value)"
+        aria-hidden="true"
+      />
+      <span
+        class="rail"
+        aria-hidden="true"
+      >
         <span
           v-for="notch in NOTCHES"
           :key="notch.quarters"
@@ -164,10 +192,19 @@ function onKeydown(event: KeyboardEvent) {
           :class="{ whole: notch.whole, lit: model && notch.quarters <= model }"
           :style="notch.style"
         />
-        <span class="thumb" :class="!model && 'empty'" :style="position(value)" />
+        <span
+          class="thumb"
+          :class="!model && 'empty'"
+          :style="position(value)"
+        />
       </span>
     </div>
-    <p :id="hintId" class="mt-xs text-footnote text-ink-faint">{{ t('rating.hint') }}</p>
+    <p
+      :id="hintId"
+      class="mt-xs text-footnote text-ink-faint"
+    >
+      {{ t('rating.hint') }}
+    </p>
   </div>
 </template>
 

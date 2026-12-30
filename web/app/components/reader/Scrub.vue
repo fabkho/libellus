@@ -35,13 +35,29 @@ function onChange(event: Event) {
 </script>
 
 <template>
-  <div class="scrub relative h-(--size-touch) w-full" :style="{ '--f': shown, '--s': saved ?? -1 }">
-    <span class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong" aria-hidden="true">
+  <div
+    class="scrub relative h-(--size-touch) w-full"
+    :style="{ '--f': shown, '--s': saved ?? -1 }"
+  >
+    <span
+      class="track pointer-events-none absolute inset-x-0 top-1/2 rounded-pill bg-hairline-strong"
+      aria-hidden="true"
+    >
       <span class="fill absolute inset-y-0 left-0 rounded-pill bg-accent" />
-      <span v-if="saved !== null" class="tick absolute top-1/2 bg-ink-faint" />
+      <span
+        v-if="saved !== null"
+        class="tick absolute top-1/2 bg-ink-faint"
+      />
     </span>
-    <span class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent" :class="dragging !== null && 'on'" aria-hidden="true" />
-    <span v-if="dragging !== null" class="bubble figures pointer-events-none absolute rounded-pill bg-ink px-sm text-meta text-on-ink">{{ placeOf(dragging) }}</span>
+    <span
+      class="thumb pointer-events-none absolute top-1/2 rounded-pill bg-accent"
+      :class="dragging !== null && 'on'"
+      aria-hidden="true"
+    />
+    <span
+      v-if="dragging !== null"
+      class="bubble figures pointer-events-none absolute rounded-pill bg-ink px-sm text-meta text-on-ink"
+    >{{ placeOf(dragging) }}</span>
     <input
       type="range"
       class="absolute inset-0 size-full cursor-pointer opacity-0"
@@ -53,7 +69,7 @@ function onChange(event: Event) {
       data-testid="reader.scrub"
       @input="onInput"
       @change="onChange"
-    />
+    >
   </div>
 </template>
 

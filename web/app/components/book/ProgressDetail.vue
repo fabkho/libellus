@@ -39,15 +39,40 @@ const chartLabel = computed(() =>
 <template>
   <UiReveal :show="shown === 'days' || awaitingDays">
     <div class="pt-md">
-      <div v-if="awaitingDays" class="chart-space skeleton wave" aria-hidden="true" />
-      <ProgressSpark v-else :class="{ arrive: arriving }" :amounts="chart" size="lg" :label="chartLabel" data-testid="book.progressChart" />
+      <div
+        v-if="awaitingDays"
+        class="chart-space skeleton wave"
+        aria-hidden="true"
+      />
+      <ProgressSpark
+        v-else
+        :class="{ arrive: arriving }"
+        :amounts="chart"
+        size="lg"
+        :label="chartLabel"
+        data-testid="book.progressChart"
+      />
     </div>
   </UiReveal>
 
   <UiReveal :show="atEnd || !!lastTime || awaitingLastTime">
-    <div v-if="awaitingLastTime" class="pt-sm text-meta" aria-hidden="true"><span class="skeleton wave block h-lh w-1/2" /></div>
-    <p v-else :class="{ arrive: arriving && !atEnd }" class="figures pt-sm text-meta text-ink-faint" data-testid="book.lastTime">
-      <span v-if="atEnd" class="text-body text-ink">{{ t('book.progress.atEndLine') }}</span>
+    <div
+      v-if="awaitingLastTime"
+      class="pt-sm text-meta"
+      aria-hidden="true"
+    >
+      <span class="skeleton wave block h-lh w-1/2" />
+    </div>
+    <p
+      v-else
+      :class="{ arrive: arriving && !atEnd }"
+      class="figures pt-sm text-meta text-ink-faint"
+      data-testid="book.lastTime"
+    >
+      <span
+        v-if="atEnd"
+        class="text-body text-ink"
+      >{{ t('book.progress.atEndLine') }}</span>
       <template v-else-if="lastTime">
         <span class="eyebrow mr-sm">{{ t('book.progress.lastTime') }}</span>{{ t('book.progress.lastTimeLine', { day: dayWords(lastTime.day), amount: amountWords(lastTime.amount) }) }}
       </template>

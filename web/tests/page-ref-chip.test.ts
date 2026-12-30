@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 import { pageRefSegments, type Segment } from '@/utils/pageRefs'
 
 /**
@@ -98,9 +99,9 @@ describe('the chip', () => {
   it('names itself in the reader’s language instead', () => {
     expect(template).toMatch(/:aria-label="label"/)
     // A bare span's role is generic, and ARIA does not let a generic element be named: the chip is a note (a footnote's reference).
-    expect(template).toMatch(/<span class="page-ref"[^>]*role="note"/)
+    expect(squash(template)).toMatch(/<span class="page-ref"[^>]*role="note"/)
     // The drawn runs are the name's fallback, not a second reading of it.
-    expect(template).toMatch(/aria-hidden="true">\{\{ run\.text \}\}/)
+    expect(squash(template)).toMatch(/aria-hidden="true">\{\{ run\.text \}\}/)
   })
 
   it('is a label in this slice: no link, no button, no promise of a jump', () => {
@@ -165,7 +166,7 @@ describe('the thread’s body slot', () => {
     // the parent's (a slot's `v-if` cannot see the slot's own scope) and asks for the message's key only; what is drawn inside is the
     // slot's own `bodyItem`, cut once per note by `chipsOf`.
     expect(THREAD).toMatch(/const chipsOf = computed\(\(\) => new Map\(items\.value\.map\(\(note\) => \[note\.key, bodyChips\(note\)\]\)\)\)/)
-    expect(THREAD).toMatch(/<template v-if="chipsOf\.get\(item\.key\) && !veiledOf\(item\)" #body=/)
+    expect(squash(THREAD)).toMatch(/<template v-if="chipsOf\.get\(item\.key\) && !veiledOf\(item\)" #body=/)
     // While a spoiler is veiled the base's own body draws it (with its invisible/inert wrapper and veil button), never this custom card.
     expect(THREAD).toContain('data-testid="notesThread.bubble"')
     expect(THREAD).toContain('v-for="segment in chipsOf.get(bodyItem.key) ?? []"')
@@ -177,8 +178,8 @@ describe('the thread’s body slot', () => {
   })
 
   it('draws a text run as text and a reference as the chip, inside the bubble the base draws', () => {
-    expect(THREAD).toContain('<NotesPageRef v-if="segment.kind === \'ref\'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />')
-    expect(THREAD).toContain('<template v-else>{{ segment.text }}</template>')
+    expect(squash(THREAD)).toContain(squash('<NotesPageRef v-if="segment.kind === \'ref\'" :page-ref="segment.ref" data-testid="notesThread.pageRef" />'))
+    expect(squash(THREAD)).toContain(squash('<template v-else>{{ segment.text }}</template>'))
     // The slot is the base's whole body, so the bubble keeps its test id and its ground (hers is ink), copied from `@fabkho/ui`
     // `Bubble.vue`'s default body — and the comment says so, which is what a UI bump has to check against.
     expect(THREAD).toContain('data-testid="notesThread.bubble"')
@@ -196,13 +197,13 @@ describe('the quote over a note', () => {
 
   it('is drawn once, by components/notes/Quote.vue, for both slots and for both of its branches', () => {
     // The thread names the component in the two places a quote is drawn, and holds neither branch itself.
-    expect(THREAD).toContain('<NotesQuote v-if="quote" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />')
-    expect(THREAD).toContain('<NotesQuote v-if="bodyQuote" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />')
+    expect(squash(THREAD)).toContain(squash('<NotesQuote v-if="quote" :quote="quote" :mine="mine" testid="notesThread" @tap="tap" />'))
+    expect(squash(THREAD)).toContain(squash('<NotesQuote v-if="bodyQuote" :quote="bodyQuote" :mine="bodyItem.mine" testid="notesThread" @tap="tapQuote" />'))
     expect(THREAD).not.toContain('<UiQuote')
     expect(THREAD).not.toContain('data-testid="notesThread.quote"')
     // The base's quote for a message that is still there, and the app's own block for one that is gone.
-    expect(QUOTE).toMatch(/<UiQuote v-if="quote\.id"/)
-    expect(QUOTE).toMatch(/v-else\n/)
+    expect(squash(QUOTE)).toMatch(/<UiQuote v-if="quote\.id"/)
+    expect(squash(QUOTE)).toMatch(/<span v-else\b/)
     expect(QUOTE).toContain('data-deleted="true"')
     expect(QUOTE).toContain('min-height: calc(var(--text-caption--line-height) * 2);')
     // The one thing a tap on a live quote still means: the thread jumps to the message.

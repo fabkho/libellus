@@ -11,5 +11,12 @@ const failed = computed(() => !!props.row.sessionId && likes.failed[props.row.se
 </script>
 
 <template>
-  <p v-if="failed" class="text-caption text-error" role="alert" :data-testid="`${testid}.error`">{{ t('social.like.error') }}</p>
+  <p
+    v-if="failed"
+    class="text-caption text-error"
+    role="alert"
+    :data-testid="`${testid}.error`"
+  >
+    {{ t('social.like.error') }}
+  </p>
 </template>

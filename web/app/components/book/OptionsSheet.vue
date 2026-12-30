@@ -157,7 +157,11 @@ async function unlink() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('bookOptions.title')" testid="bookOptions">
+  <UiSheet
+    v-model:open="open"
+    :title="t('bookOptions.title')"
+    testid="bookOptions"
+  >
     <div class="pt-xs pb-sm">
       <UiBookLine
         v-if="book"
@@ -168,7 +172,14 @@ async function unlink() {
         :colors="book.coverColors"
       />
       <UiRowGroup>
-        <UiRow v-if="entry" as="button" icon="share" :label="t('bookOptions.share')" data-testid="bookOptions.share" @click="share" />
+        <UiRow
+          v-if="entry"
+          as="button"
+          icon="share"
+          :label="t('bookOptions.share')"
+          data-testid="bookOptions.share"
+          @click="share"
+        />
         <UiSwitchRow
           v-if="entry"
           :model-value="entry.hidden ?? false"
@@ -189,7 +200,14 @@ async function unlink() {
           @click="changeEdition"
         />
         <!-- Her correction of the Book's series (#167): the edit sheet lives with the page's series line. -->
-        <UiRow v-if="entry" as="button" icon="pencil" :label="t('series.optionsRow')" data-testid="bookOptions.series" @click="editSeries" />
+        <UiRow
+          v-if="entry"
+          as="button"
+          icon="pencil"
+          :label="t('series.optionsRow')"
+          data-testid="bookOptions.series"
+          @click="editSeries"
+        />
         <template v-if="ebooks.supported && entry">
           <UiRow
             icon="ebook"
@@ -204,9 +222,16 @@ async function unlink() {
               :aria-label="ebook ? t('bookOptions.replaceEbook') : t('bookOptions.addEbook')"
               :data-testid="ebook ? 'bookOptions.replaceEbook' : 'bookOptions.addEbook'"
               @change="picked"
-            />
+            >
           </UiRow>
-          <UiRow v-if="ebook" as="button" icon="close" :label="t('bookOptions.unlinkEbook')" data-testid="bookOptions.unlinkEbook" @click="askUnlink" />
+          <UiRow
+            v-if="ebook"
+            as="button"
+            icon="close"
+            :label="t('bookOptions.unlinkEbook')"
+            data-testid="bookOptions.unlinkEbook"
+            @click="askUnlink"
+          />
         </template>
         <UiRow
           v-if="entry"
@@ -218,12 +243,28 @@ async function unlink() {
           @click="ask"
         />
       </UiRowGroup>
-      <p v-if="hideError" class="mt-xs text-footnote text-error" role="alert" data-testid="bookOptions.hideError">{{ t(`library.error.${hideError}`) }}</p>
-      <p v-if="entry?.hidden" class="mt-xs text-footnote text-ink-faint" data-testid="bookOptions.hideHint">{{ t('bookOptions.hideHint') }}</p>
+      <p
+        v-if="hideError"
+        class="mt-xs text-footnote text-error"
+        role="alert"
+        data-testid="bookOptions.hideError"
+      >
+        {{ t(`library.error.${hideError}`) }}
+      </p>
+      <p
+        v-if="entry?.hidden"
+        class="mt-xs text-footnote text-ink-faint"
+        data-testid="bookOptions.hideHint"
+      >
+        {{ t('bookOptions.hideHint') }}
+      </p>
     </div>
   </UiSheet>
 
-  <SharingBookSheet v-model:open="sharing" :entry="entry" />
+  <SharingBookSheet
+    v-model:open="sharing"
+    :entry="entry"
+  />
 
   <UiConfirm
     v-model:open="confirming"

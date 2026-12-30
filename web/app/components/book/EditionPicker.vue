@@ -106,12 +106,29 @@ function says(row: EditionRow): string {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="title" testid="edition" :action="action" :action-disabled="actionDisabled" @action="emit('action')">
-    <p class="mx-xs mb-ms text-caption text-ink-faint" data-testid="edition.hint">{{ hint }}</p>
+  <UiSheet
+    v-model:open="open"
+    :title="title"
+    testid="edition"
+    :action="action"
+    :action-disabled="actionDisabled"
+    @action="emit('action')"
+  >
+    <p
+      class="mx-xs mb-ms text-caption text-ink-faint"
+      data-testid="edition.hint"
+    >
+      {{ hint }}
+    </p>
     <slot name="top" />
 
     <UiRowGroup>
-      <UiListMotion :key="opened" still role="radiogroup" :aria-label="t('book.edition.listLabel')">
+      <UiListMotion
+        :key="opened"
+        still
+        role="radiogroup"
+        :aria-label="t('book.edition.listLabel')"
+      >
         <button
           v-for="(row, index) in rows"
           :key="index"
@@ -136,16 +153,34 @@ function says(row: EditionRow): string {
             :priority="index < FIRST_COVERS"
           />
           <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-            <span class="book-title title-wrap text-callout text-ink" data-testid="edition.candidateTitle">{{ row.book.title }}</span>
+            <span
+              class="book-title title-wrap text-callout text-ink"
+              data-testid="edition.candidateTitle"
+            >{{ row.book.title }}</span>
             <span class="truncate text-caption text-ink-faint">{{ formatAuthors(row.book.authors, t('common.etAl')) }}</span>
             <!-- The last fact (the publisher, mostly) is the one that gives way when the row is narrow. -->
-            <span v-if="facts(row).length" class="figures flex min-w-0 items-center gap-xs text-meta text-ink-faint" data-testid="edition.candidateFacts">
-              <template v-for="(fact, i) in facts(row)" :key="i">
-                <span v-if="i" class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current" aria-hidden="true" />
+            <span
+              v-if="facts(row).length"
+              class="figures flex min-w-0 items-center gap-xs text-meta text-ink-faint"
+              data-testid="edition.candidateFacts"
+            >
+              <template
+                v-for="(fact, i) in facts(row)"
+                :key="i"
+              >
+                <span
+                  v-if="i"
+                  class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current"
+                  aria-hidden="true"
+                />
                 <span :class="i === facts(row).length - 1 ? 'min-w-0 truncate' : 'shrink-0 whitespace-nowrap'">{{ fact }}</span>
               </template>
             </span>
-            <span v-if="says(row)" class="text-footnote text-ink-muted" data-testid="edition.current">{{ says(row) }}</span>
+            <span
+              v-if="says(row)"
+              class="text-footnote text-ink-muted"
+              data-testid="edition.current"
+            >{{ says(row) }}</span>
             <!-- A refusal shows on the edition it is about, where the member is looking. -->
             <span
               v-if="error && isPicked(row.book)"
@@ -156,29 +191,78 @@ function says(row: EditionRow): string {
               {{ t(`library.error.${error}`) }}
             </span>
           </span>
-          <span class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill" :class="isPicked(row.book) && 'on'" aria-hidden="true">
-            <UiIcon v-if="isPicked(row.book)" name="check" :size="14" bold />
+          <span
+            class="check flex size-(--size-star-lg) shrink-0 items-center justify-center rounded-pill"
+            :class="isPicked(row.book) && 'on'"
+            aria-hidden="true"
+          >
+            <UiIcon
+              v-if="isPicked(row.book)"
+              name="check"
+              :size="14"
+              bold
+            />
           </span>
         </button>
       </UiListMotion>
     </UiRowGroup>
 
     <UiReveal :show="status !== null">
-      <p v-if="said === 'offline'" class="mt-ms px-xs text-caption text-ink-faint" role="status" data-testid="edition.offline">{{ offline }}</p>
-      <p v-else-if="said === 'loading'" class="mt-ms px-xs text-caption text-ink-faint" role="status" data-testid="edition.loading">
+      <p
+        v-if="said === 'offline'"
+        class="mt-ms px-xs text-caption text-ink-faint"
+        role="status"
+        data-testid="edition.offline"
+      >
+        {{ offline }}
+      </p>
+      <p
+        v-else-if="said === 'loading'"
+        class="mt-ms px-xs text-caption text-ink-faint"
+        role="status"
+        data-testid="edition.loading"
+      >
         {{ t('book.edition.loading') }}
       </p>
-      <div v-else-if="said === 'failed'" class="mt-ms flex items-center justify-between gap-sm px-xs" data-testid="edition.failed">
-        <p class="text-caption text-ink-faint">{{ t('book.edition.failed') }}</p>
-        <UiButton tone="secondary" size="sm" data-testid="edition.retry" @click="emit('retry')">{{ t('book.edition.retry') }}</UiButton>
+      <div
+        v-else-if="said === 'failed'"
+        class="mt-ms flex items-center justify-between gap-sm px-xs"
+        data-testid="edition.failed"
+      >
+        <p class="text-caption text-ink-faint">
+          {{ t('book.edition.failed') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="sm"
+          data-testid="edition.retry"
+          @click="emit('retry')"
+        >
+          {{ t('book.edition.retry') }}
+        </UiButton>
       </div>
-      <p v-else class="mt-ms px-xs text-caption text-ink-faint" data-testid="edition.none">
+      <p
+        v-else
+        class="mt-ms px-xs text-caption text-ink-faint"
+        data-testid="edition.none"
+      >
         {{ none ?? t('book.edition.none') }}
       </p>
     </UiReveal>
 
-    <UiButton v-if="missing" class="mt-ml" tone="secondary" block :disabled="busy" data-testid="edition.missing" @click="emit('missing')">
-      <UiIcon name="search" :size="18" />{{ missing }}
+    <UiButton
+      v-if="missing"
+      class="mt-ml"
+      tone="secondary"
+      block
+      :disabled="busy"
+      data-testid="edition.missing"
+      @click="emit('missing')"
+    >
+      <UiIcon
+        name="search"
+        :size="18"
+      />{{ missing }}
     </UiButton>
 
     <div class="h-(--spacing-lg)" />

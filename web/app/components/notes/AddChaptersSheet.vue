@@ -48,7 +48,9 @@ async function add() {
     @action="add"
   >
     <div class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted">{{ t('notes.add.intro') }}</p>
+      <p class="text-subhead text-ink-muted">
+        {{ t('notes.add.intro') }}
+      </p>
       <UiField
         id="notes-add-count"
         v-model="text"
@@ -60,8 +62,21 @@ async function add() {
         autocomplete="off"
         data-testid="notes.add.count"
       />
-      <p v-if="!online" class="text-footnote text-ink-faint" data-testid="notes.add.offline">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="notes.add.error">{{ t(noteErrorKey(error)) }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        data-testid="notes.add.offline"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="notes.add.error"
+      >
+        {{ t(noteErrorKey(error)) }}
+      </p>
     </div>
   </UiSheet>
 </template>

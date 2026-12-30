@@ -28,7 +28,11 @@ async function mute() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="item?.series.name ?? ''" testid="homeSeriesMenu">
+  <UiSheet
+    v-model:open="open"
+    :title="item?.series.name ?? ''"
+    testid="homeSeriesMenu"
+  >
     <div class="pt-xs pb-sm">
       <UiRowGroup>
         <UiRow
@@ -41,8 +45,17 @@ async function mute() {
           @click="mute"
         />
       </UiRowGroup>
-      <p class="mt-ms px-xs text-caption text-ink-faint">{{ t('series.muteHint') }}</p>
-      <p v-if="failure" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="homeSeriesMenu.error">{{ failure }}</p>
+      <p class="mt-ms px-xs text-caption text-ink-faint">
+        {{ t('series.muteHint') }}
+      </p>
+      <p
+        v-if="failure"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="homeSeriesMenu.error"
+      >
+        {{ failure }}
+      </p>
     </div>
   </UiSheet>
 </template>

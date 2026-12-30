@@ -41,7 +41,11 @@ const reasonId = useId()
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('abandon.title')" testid="abandon">
+  <UiSheet
+    v-model:open="open"
+    :title="t('abandon.title')"
+    testid="abandon"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -77,13 +81,28 @@ const reasonId = useId()
         />
       </div>
 
-      <p v-if="reading.abandonError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="abandon.error">
+      <p
+        v-if="reading.abandonError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="abandon.error"
+      >
         {{ t(`library.error.${reading.abandonError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.abandonBusy" :aria-busy="reading.abandonBusy" data-testid="abandon.submit" @click="reading.confirmAbandon()">
-          <UiIcon name="slash" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.abandonBusy"
+          :aria-busy="reading.abandonBusy"
+          data-testid="abandon.submit"
+          @click="reading.confirmAbandon()"
+        >
+          <UiIcon
+            name="slash"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

@@ -213,7 +213,9 @@ onBeforeUnmount(() => disposeFlight())
     @ready="onReady"
     @after-leave="onAfterLeave"
   >
-    <template #title>{{ title || t('common.sheet') }}</template>
+    <template #title>
+      {{ title || t('common.sheet') }}
+    </template>
     <template #actions>
       <UiRoundButton
         v-if="body?.collectionsAvailable"

@@ -28,7 +28,14 @@ const seriesLineOf = computed(() => {
 </script>
 
 <template>
-  <AuthorWorkRow :work="item.next" :place="place" :series="seriesLineOf" :testid="testid" :year="false" :eager="eager">
+  <AuthorWorkRow
+    :work="item.next"
+    :place="place"
+    :series="seriesLineOf"
+    :testid="testid"
+    :year="false"
+    :eager="eager"
+  >
     <template #trailing>
       <button
         type="button"
@@ -38,7 +45,10 @@ const seriesLineOf = computed(() => {
         :data-testid="`${testid}Menu`"
         @click="emit('more', item)"
       >
-        <UiIcon name="more" :size="20" />
+        <UiIcon
+          name="more"
+          :size="20"
+        />
       </button>
     </template>
   </AuthorWorkRow>

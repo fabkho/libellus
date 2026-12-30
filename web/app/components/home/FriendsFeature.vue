@@ -67,8 +67,13 @@ async function unfold() {
 </script>
 
 <template>
-  <UiLitCard v-slot="{ onFallback }" :colors="book.coverColors" :title="book.title" class="flex items-start gap-ml p-inset" data-testid="home.friendsFeature">
-
+  <UiLitCard
+    v-slot="{ onFallback }"
+    :colors="book.coverColors"
+    :title="book.title"
+    class="flex items-start gap-ml p-inset"
+    data-testid="home.friendsFeature"
+  >
     <BookLink
       v-if="!book.manual && !book.unverified"
       :to="bookPath"
@@ -78,15 +83,44 @@ async function unfold() {
       data-testid="home.friendsFeature.cover"
       @press="books.prefetch(book.id, book)"
     >
-      <UiCover decorative :title="book.title" :authors="book.authors" v-bind="coverImage(book, 'lg', coverHosts)" :thumbhash="book.coverThumbhash" :colors="book.coverColors" size="lg" glow :eager="eager" @fallback="onFallback" />
+      <UiCover
+        decorative
+        :title="book.title"
+        :authors="book.authors"
+        v-bind="coverImage(book, 'lg', coverHosts)"
+        :thumbhash="book.coverThumbhash"
+        :colors="book.coverColors"
+        size="lg"
+        glow
+        :eager="eager"
+        @fallback="onFallback"
+      />
     </BookLink>
-    <span v-else class="relative shrink-0">
-      <UiCover decorative :title="book.title" :authors="book.authors" v-bind="coverImage(book, 'lg', coverHosts)" :thumbhash="book.coverThumbhash" :colors="book.coverColors" size="lg" glow :eager="eager" @fallback="onFallback" />
+    <span
+      v-else
+      class="relative shrink-0"
+    >
+      <UiCover
+        decorative
+        :title="book.title"
+        :authors="book.authors"
+        v-bind="coverImage(book, 'lg', coverHosts)"
+        :thumbhash="book.coverThumbhash"
+        :colors="book.coverColors"
+        size="lg"
+        glow
+        :eager="eager"
+        @fallback="onFallback"
+      />
     </span>
 
     <div class="relative flex min-w-0 flex-1 flex-col items-start gap-xs">
       <div class="flex min-w-0 flex-wrap items-center gap-x-sm gap-y-xxs text-subhead">
-        <NuxtLink :to="`/friends/${card.member.id}`" class="reach flex min-w-0 items-center gap-sm" data-testid="home.friendsFeature.member">
+        <NuxtLink
+          :to="`/friends/${card.member.id}`"
+          class="reach flex min-w-0 items-center gap-sm"
+          data-testid="home.friendsFeature.member"
+        >
           <FriendsAvatar :card="card.member" />
           <span class="truncate font-medium">{{ name }}</span>
         </NuxtLink>
@@ -99,22 +133,51 @@ async function unfold() {
         class="reach book-title text-callout"
         data-testid="home.friendsFeature.title"
         @press="books.prefetch(book.id, book)"
-      >{{ book.title }}</BookLink>
-      <span v-else class="book-title text-callout" data-testid="home.friendsFeature.title">{{ book.title }}</span>
+      >
+        {{ book.title }}
+      </BookLink>
+      <span
+        v-else
+        class="book-title text-callout"
+        data-testid="home.friendsFeature.title"
+      >{{ book.title }}</span>
 
-      <UiStars v-if="card.rating" :quarters="card.rating" data-testid="home.friendsFeature.stars" />
+      <UiStars
+        v-if="card.rating"
+        :quarters="card.rating"
+        data-testid="home.friendsFeature.stars"
+      />
 
-      <FriendsLikeError v-if="showHeart" :row="card" testid="home.friendsFeature.like" />
+      <FriendsLikeError
+        v-if="showHeart"
+        :row="card"
+        testid="home.friendsFeature.like"
+      />
 
-      <FriendsReviewFold v-if="card.review" :folded="card.folded" :name="name" testid="home.friendsFeature.folded">
-        <p ref="review" tabindex="-1" class="book-title text-subhead text-ink-muted italic" :class="!expanded && 'line-clamp-3'" data-testid="home.friendsFeature.review">{{ card.review }}</p>
+      <FriendsReviewFold
+        v-if="card.review"
+        :folded="card.folded"
+        :name="name"
+        testid="home.friendsFeature.folded"
+      >
+        <p
+          ref="review"
+          tabindex="-1"
+          class="book-title text-subhead text-ink-muted italic"
+          :class="!expanded && 'line-clamp-3'"
+          data-testid="home.friendsFeature.review"
+        >
+          {{ card.review }}
+        </p>
         <button
           v-if="clamped && !expanded"
           type="button"
           class="-mt-xs -mb-sm min-h-(--size-touch) text-caption text-ink-faint hover:text-ink-muted"
           data-testid="home.friendsFeature.more"
           @click="unfold"
-        >{{ t('feed.more') }}</button>
+        >
+          {{ t('feed.more') }}
+        </button>
       </FriendsReviewFold>
     </div>
 

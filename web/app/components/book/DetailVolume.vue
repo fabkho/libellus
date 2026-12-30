@@ -301,9 +301,18 @@ onBeforeUnmount(() => {
     @contextmenu.prevent
     @dragstart.prevent
   >
-    <div class="detail-volume__stage" aria-hidden="true">
-      <div class="detail-volume__book" @transitionend="onTransitionEnd">
-        <div class="detail-volume__face detail-volume__front" data-testid="book.volume.front">
+    <div
+      class="detail-volume__stage"
+      aria-hidden="true"
+    >
+      <div
+        class="detail-volume__book"
+        @transitionend="onTransitionEnd"
+      >
+        <div
+          class="detail-volume__face detail-volume__front"
+          data-testid="book.volume.front"
+        >
           <slot name="front">
             <img
               v-if="showCover"
@@ -314,28 +323,64 @@ onBeforeUnmount(() => {
               draggable="false"
               decoding="async"
               @error="coverFailed = true"
-            />
-            <div v-else class="detail-volume__cloth detail-volume__cloth--front" data-testid="book.volume.cloth">
+            >
+            <div
+              v-else
+              class="detail-volume__cloth detail-volume__cloth--front"
+              data-testid="book.volume.cloth"
+            >
               <span class="book-title text-caption text-balance">{{ title }}</span>
-              <span v-if="authorLine" class="figures text-meta">{{ authorLine }}</span>
+              <span
+                v-if="authorLine"
+                class="figures text-meta"
+              >{{ authorLine }}</span>
             </div>
           </slot>
         </div>
-        <div class="detail-volume__face detail-volume__spine" data-testid="book.volume.spine">
+        <div
+          class="detail-volume__face detail-volume__spine"
+          data-testid="book.volume.spine"
+        >
           <slot name="spine">
-            <span v-if="title" class="detail-volume__spine-title book-title">{{ title }}</span>
+            <span
+              v-if="title"
+              class="detail-volume__spine-title book-title"
+            >{{ title }}</span>
           </slot>
         </div>
-        <div class="detail-volume__face detail-volume__pageEdge" data-testid="book.volume.pageEdge">
+        <div
+          class="detail-volume__face detail-volume__pageEdge"
+          data-testid="book.volume.pageEdge"
+        >
           <slot name="pageEdge" />
         </div>
-        <div class="detail-volume__face detail-volume__back" data-testid="book.volume.back">
+        <div
+          class="detail-volume__face detail-volume__back"
+          data-testid="book.volume.back"
+        >
           <slot name="back">
             <div class="detail-volume__cloth detail-volume__cloth--back">
-              <p class="book-title text-caption text-balance">{{ title }}</p>
-              <p v-if="authorLine" class="figures text-meta">{{ authorLine }}</p>
-              <p v-if="description" class="detail-volume__blurb text-footnote">{{ description }}</p>
-              <p v-if="isbn13" class="figures text-meta">{{ t('book.backSummaryIsbn', { isbn: isbn13 }) }}</p>
+              <p class="book-title text-caption text-balance">
+                {{ title }}
+              </p>
+              <p
+                v-if="authorLine"
+                class="figures text-meta"
+              >
+                {{ authorLine }}
+              </p>
+              <p
+                v-if="description"
+                class="detail-volume__blurb text-footnote"
+              >
+                {{ description }}
+              </p>
+              <p
+                v-if="isbn13"
+                class="figures text-meta"
+              >
+                {{ t('book.backSummaryIsbn', { isbn: isbn13 }) }}
+              </p>
             </div>
           </slot>
         </div>
@@ -348,8 +393,16 @@ onBeforeUnmount(() => {
       :aria-describedby="summaryId"
       data-testid="book.volume.flip"
       @click="onClick"
-    ></button>
-    <p :id="summaryId" class="sr-only" role="status" aria-live="polite" data-testid="book.volume.summary">{{ summary }}</p>
+    />
+    <p
+      :id="summaryId"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      data-testid="book.volume.summary"
+    >
+      {{ summary }}
+    </p>
   </div>
 </template>
 

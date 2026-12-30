@@ -42,10 +42,26 @@ function back() {
 </script>
 
 <template>
-  <div class="relative min-h-dvh" :aria-busy="loading || comicOpening || undefined" :inert="comicOpening || undefined">
-    <UiTopBar :back-label="t('book.back')" back-testid="book.back" @back="back">
-      <template v-if="body?.hasBook" #trailing>
-        <UiRoundButton icon="more" :label="t('book.options')" data-testid="book.options" @click="body?.openOptions()" />
+  <div
+    class="relative min-h-dvh"
+    :aria-busy="loading || comicOpening || undefined"
+    :inert="comicOpening || undefined"
+  >
+    <UiTopBar
+      :back-label="t('book.back')"
+      back-testid="book.back"
+      @back="back"
+    >
+      <template
+        v-if="body?.hasBook"
+        #trailing
+      >
+        <UiRoundButton
+          icon="more"
+          :label="t('book.options')"
+          data-testid="book.options"
+          @click="body?.openOptions()"
+        />
       </template>
     </UiTopBar>
     <BookDetailBody

@@ -60,15 +60,32 @@ onMounted(() => void invites.load({ force: true }))
       class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.together.open"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.openRoom') }}</span>
-        <span class="row-detail block text-subhead text-ink-muted wrap-anywhere" data-testid="book.together.summary">
+        <span
+          class="row-detail block text-subhead text-ink-muted wrap-anywhere"
+          data-testid="book.together.summary"
+        >
           {{ readers }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ whereText }}
         </span>
       </span>
-      <TogetherUnreadBadge :count="read.unread" :label="t('together.entry.unread', { count: read.unread })" />
-      <UiIcon name="chevron" :size="15" bold class="row-chevron text-ink-ghost" />
+      <TogetherUnreadBadge
+        :count="read.unread"
+        :label="t('together.entry.unread', { count: read.unread })"
+      />
+      <UiIcon
+        name="chevron"
+        :size="15"
+        bold
+        class="row-chevron text-ink-ghost"
+      />
     </NuxtLink>
     <button
       v-else-if="row?.kind === 'start'"
@@ -78,12 +95,23 @@ onMounted(() => void invites.load({ force: true }))
       data-testid="book.together.start"
       @click="start"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.start') }}</span>
         <span class="sheet-only-detail row-detail hidden text-ink-muted wrap-anywhere">{{ t('together.entry.hint') }}</span>
       </span>
-      <UiIcon name="chevron" :size="15" bold class="row-chevron text-ink-ghost" />
+      <UiIcon
+        name="chevron"
+        :size="15"
+        bold
+        class="row-chevron text-ink-ghost"
+      />
     </button>
     <button
       v-else-if="row?.kind === 'unavailable'"
@@ -93,12 +121,31 @@ onMounted(() => void invites.load({ force: true }))
       aria-describedby="book-together-why"
       data-testid="book.together.start"
     >
-      <span class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint" aria-hidden="true"><UiIcon name="people" :size="22" /></span>
+      <span
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        aria-hidden="true"
+      ><UiIcon
+        name="people"
+        :size="22"
+      /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body text-ink-faint">{{ t('together.entry.start') }}</span>
       </span>
     </button>
-    <p v-if="row?.kind === 'unavailable'" id="book-together-why" class="row-why px-inset pb-sm text-caption text-ink-muted" data-testid="book.together.unavailable">{{ t('together.entry.unavailable') }}</p>
-    <LazyTogetherSetupSheet v-if="asked" v-model:open="open" :entry="entry" :book="book" :friend="friend" />
+    <p
+      v-if="row?.kind === 'unavailable'"
+      id="book-together-why"
+      class="row-why px-inset pb-sm text-caption text-ink-muted"
+      data-testid="book.together.unavailable"
+    >
+      {{ t('together.entry.unavailable') }}
+    </p>
+    <LazyTogetherSetupSheet
+      v-if="asked"
+      v-model:open="open"
+      :entry="entry"
+      :book="book"
+      :friend="friend"
+    />
   </section>
 </template>

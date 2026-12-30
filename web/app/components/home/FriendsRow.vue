@@ -41,15 +41,31 @@ const BookLink = resolveComponent('BookLink')
 </script>
 
 <template>
-  <li class="relative" data-testid="home.friendsRow">
+  <li
+    class="relative"
+    data-testid="home.friendsRow"
+  >
     <div class="flex items-start gap-ms py-ms">
-      <NuxtLink :to="memberPath" class="reach relative z-1 shrink-0" tabindex="-1" aria-hidden="true" data-testid="home.friendsRow.avatar">
+      <NuxtLink
+        :to="memberPath"
+        class="reach relative z-1 shrink-0"
+        tabindex="-1"
+        aria-hidden="true"
+        data-testid="home.friendsRow.avatar"
+      >
         <FriendsAvatar :card="friend.member" />
       </NuxtLink>
       <div class="flex min-w-0 flex-1 flex-col gap-xxs">
         <div class="flex items-baseline justify-between gap-sm">
-          <NuxtLink :to="memberPath" class="reach relative z-1 min-w-0 truncate text-subhead font-medium" data-testid="home.friendsRow.member">{{ name }}</NuxtLink>
-          <span class="eyebrow shrink-0" aria-hidden="true">{{ dayLabel }}</span>
+          <NuxtLink
+            :to="memberPath"
+            class="reach relative z-1 min-w-0 truncate text-subhead font-medium"
+            data-testid="home.friendsRow.member"
+          >{{ name }}</NuxtLink>
+          <span
+            class="eyebrow shrink-0"
+            aria-hidden="true"
+          >{{ dayLabel }}</span>
         </div>
         <!-- The row's tap: the sheet of her reads, or the Book of the one read; stretched over the whole row. -->
         <component
@@ -62,22 +78,36 @@ const BookLink = resolveComponent('BookLink')
         >
           <span class="sr-only">{{ name }}: </span>
           <span class="line-clamp-2 min-w-0 text-caption text-ink-muted">
-            <template v-for="(phrase, index) in friend.phrases" :key="index">
+            <template
+              v-for="(phrase, index) in friend.phrases"
+              :key="index"
+            >
               <template v-if="index > 0">
                 <span aria-hidden="true">{{ t('friends.join') }}</span>
                 <span class="sr-only">, </span>
               </template>
               <template v-if="phrase.type === 'batch'">{{ t(`feed.${phrase.key}`, { count: phrase.count }) }}</template>
-              <i18n-t v-else-if="phrase.verb === 'want'" keypath="friends.want" tag="span" scope="global">
+              <i18n-t
+                v-else-if="phrase.verb === 'want'"
+                keypath="friends.want"
+                tag="span"
+                scope="global"
+              >
                 <template #title>
-                  <template v-for="(book, at) in phrase.books" :key="book.id">
+                  <template
+                    v-for="(book, at) in phrase.books"
+                    :key="book.id"
+                  >
                     <template v-if="at > 0">{{ t('friends.and') }}</template><i class="book-title italic">{{ shown(book).title }}</i>
                   </template>
                 </template>
               </i18n-t>
               <template v-else>
                 {{ t(`feed.${phrase.verb}`) }}
-                <template v-for="(book, at) in phrase.books" :key="book.id">
+                <template
+                  v-for="(book, at) in phrase.books"
+                  :key="book.id"
+                >
                   <template v-if="at > 0">{{ t('friends.and') }}</template><i class="book-title italic">{{ shown(book).title }}</i>
                 </template>
               </template>
@@ -85,7 +115,10 @@ const BookLink = resolveComponent('BookLink')
             <!-- The day is drawn at the top right; read, it follows the sentence. -->
             <span class="sr-only">, {{ dayLabel }}</span>
           </span>
-          <span class="flex shrink-0" aria-hidden="true">
+          <span
+            class="flex shrink-0"
+            aria-hidden="true"
+          >
             <UiCover
               v-for="book in friend.books"
               :key="book.id"

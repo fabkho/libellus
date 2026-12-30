@@ -39,9 +39,23 @@ const bars = computed(() => {
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"
   >
-    <span v-for="bar in bars" :key="bar.day" class="col" :data-amount="bar.amount">
-      <span class="bar" :class="{ today: bar.today, none: !bar.amount }" :style="{ '--h': bar.height }" />
-      <span v-if="size === 'lg'" class="letter figures" :class="bar.today ? 'text-accent' : 'text-ink-ghost'" aria-hidden="true">{{ bar.letter }}</span>
+    <span
+      v-for="bar in bars"
+      :key="bar.day"
+      class="col"
+      :data-amount="bar.amount"
+    >
+      <span
+        class="bar"
+        :class="{ today: bar.today, none: !bar.amount }"
+        :style="{ '--h': bar.height }"
+      />
+      <span
+        v-if="size === 'lg'"
+        class="letter figures"
+        :class="bar.today ? 'text-accent' : 'text-ink-ghost'"
+        aria-hidden="true"
+      >{{ bar.letter }}</span>
     </span>
   </div>
 </template>

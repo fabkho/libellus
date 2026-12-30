@@ -86,28 +86,39 @@ const baseId = useId()
     :action-disabled="links.saving || !changed || !online"
     @action="save()"
   >
-    <form novalidate class="flex flex-col gap-lg pt-xs pb-lg" @submit.prevent="save()">
-      <p class="text-footnote text-ink-faint">{{ t('socialLinks.intro') }}</p>
+    <form
+      novalidate
+      class="flex flex-col gap-lg pt-xs pb-lg"
+      @submit.prevent="save()"
+    >
+      <p class="text-footnote text-ink-faint">
+        {{ t('socialLinks.intro') }}
+      </p>
 
-      <div v-for="spec in SOCIAL_PLATFORMS" :key="spec.id" class="flex items-end gap-xs" :data-testid="`socialLinks.${spec.id}.item`">
+      <div
+        v-for="spec in SOCIAL_PLATFORMS"
+        :key="spec.id"
+        class="flex items-end gap-xs"
+        :data-testid="`socialLinks.${spec.id}.item`"
+      >
         <div class="min-w-0 flex-1">
-        <UiField
-          :id="`${baseId}-${spec.id}`"
-          v-model="drafts[spec.id]"
-          :label="spec.name"
-          :error="problems[spec.id] ? t(`socialLinks.invalid.${spec.id}`) : null"
-          :error-testid="`socialLinks.${spec.id}.error`"
-          type="text"
-          :inputmode="spec.inputmode === 'url' ? 'url' : 'text'"
-          autocapitalize="off"
-          autocorrect="off"
-          autocomplete="off"
-          spellcheck="false"
-          :maxlength="spec.maxlength"
-          :placeholder="t('socialLinks.placeholder', { prefix: spec.prefix, example: spec.example })"
-          :data-testid="`socialLinks.${spec.id}`"
-          @update:model-value="problems[spec.id] = false"
-        />
+          <UiField
+            :id="`${baseId}-${spec.id}`"
+            v-model="drafts[spec.id]"
+            :label="spec.name"
+            :error="problems[spec.id] ? t(`socialLinks.invalid.${spec.id}`) : null"
+            :error-testid="`socialLinks.${spec.id}.error`"
+            type="text"
+            :inputmode="spec.inputmode === 'url' ? 'url' : 'text'"
+            autocapitalize="off"
+            autocorrect="off"
+            autocomplete="off"
+            spellcheck="false"
+            :maxlength="spec.maxlength"
+            :placeholder="t('socialLinks.placeholder', { prefix: spec.prefix, example: spec.example })"
+            :data-testid="`socialLinks.${spec.id}`"
+            @update:model-value="problems[spec.id] = false"
+          />
         </div>
         <button
           v-if="drafts[spec.id]"
@@ -118,17 +129,38 @@ const baseId = useId()
           :data-testid="`socialLinks.${spec.id}.remove`"
           @click="clear(spec.id)"
         >
-          <UiIcon name="close" :size="18" />
+          <UiIcon
+            name="close"
+            :size="18"
+          />
         </button>
       </div>
 
       <div class="flex flex-col gap-sm">
         <span class="eyebrow">{{ t('socialLinks.visibility.label') }}</span>
-        <UiSegmented v-model="visibility" :options="options" :label="t('socialLinks.visibility.label')" testid="socialLinks.visibility" />
-        <p class="text-footnote text-ink-faint" aria-live="polite" data-testid="socialLinks.visibilityHint">{{ t(`socialLinks.visibility.hint.${visibility}`) }}</p>
+        <UiSegmented
+          v-model="visibility"
+          :options="options"
+          :label="t('socialLinks.visibility.label')"
+          testid="socialLinks.visibility"
+        />
+        <p
+          class="text-footnote text-ink-faint"
+          aria-live="polite"
+          data-testid="socialLinks.visibilityHint"
+        >
+          {{ t(`socialLinks.visibility.hint.${visibility}`) }}
+        </p>
       </div>
 
-      <p v-if="saveError" class="text-footnote text-error" role="alert" data-testid="socialLinks.error">{{ saveError }}</p>
+      <p
+        v-if="saveError"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="socialLinks.error"
+      >
+        {{ saveError }}
+      </p>
     </form>
   </UiSheet>
 </template>

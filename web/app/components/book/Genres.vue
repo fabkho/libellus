@@ -35,8 +35,17 @@ watch(bookId, () => (sheetOpen.value = false))
 
 <template>
   <Transition name="book-detail">
-    <div v-if="shown" class="flex min-h-(--size-button-sm) items-center justify-center" :class="frame === 'sheet' ? 'sheet-genres' : 'pt-ms box-content'" data-testid="book.genres">
-      <ul :class="[frame === 'sheet' && 'sheet-genres-list', { 'chips-arriving': arriving }]" class="flex flex-wrap items-center justify-center gap-xs" :aria-label="t('genre.book.label')">
+    <div
+      v-if="shown"
+      class="flex min-h-(--size-button-sm) items-center justify-center"
+      :class="frame === 'sheet' ? 'sheet-genres' : 'pt-ms box-content'"
+      data-testid="book.genres"
+    >
+      <ul
+        :class="[frame === 'sheet' && 'sheet-genres-list', { 'chips-arriving': arriving }]"
+        class="flex flex-wrap items-center justify-center gap-xs"
+        :aria-label="t('genre.book.label')"
+      >
         <li
           v-for="id in list ?? []"
           :key="id"
@@ -48,7 +57,11 @@ watch(bookId, () => (sheetOpen.value = false))
           {{ t(`genre.${id}`) }}
         </li>
         <!-- Not yet known (and the device is online): a chip's room, so the row does not grow when they come. -->
-        <li v-if="entry && list === undefined && online" class="chip skeleton wave w-(--size-cover-xl) rounded-pill" aria-hidden="true" />
+        <li
+          v-if="entry && list === undefined && online"
+          class="chip skeleton wave w-(--size-cover-xl) rounded-pill"
+          aria-hidden="true"
+        />
         <li v-if="entry && list !== undefined">
           <button
             type="button"
@@ -63,7 +76,11 @@ watch(bookId, () => (sheetOpen.value = false))
       </ul>
     </div>
   </Transition>
-  <BookGenreSheet v-if="entry" v-model:open="sheetOpen" :entry="entry" />
+  <BookGenreSheet
+    v-if="entry"
+    v-model:open="sheetOpen"
+    :entry="entry"
+  />
 </template>
 
 <style scoped>

@@ -50,13 +50,34 @@ watch(open, async (isOpen) => {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="words.contents" testid="comic.contentsSheet">
+  <UiSheet
+    v-model:open="open"
+    :title="words.contents"
+    testid="comic.contentsSheet"
+  >
     <div class="mb-sm min-w-0 px-xs">
-      <p class="book-title title-wrap text-callout" data-testid="comic.contentsSheet.title">{{ title }}</p>
-      <p class="figures mt-xxs truncate text-meta text-ink-faint" data-testid="comic.contentsSheet.page">{{ pageLine }}</p>
+      <p
+        class="book-title title-wrap text-callout"
+        data-testid="comic.contentsSheet.title"
+      >
+        {{ title }}
+      </p>
+      <p
+        class="figures mt-xxs truncate text-meta text-ink-faint"
+        data-testid="comic.contentsSheet.page"
+      >
+        {{ pageLine }}
+      </p>
     </div>
-    <ol ref="list" class="-mx-ml" data-testid="comic.contentsSheet.list">
-      <li v-for="(item, i) in outline" :key="`${item.page}-${item.depth}-${i}`">
+    <ol
+      ref="list"
+      class="-mx-ml"
+      data-testid="comic.contentsSheet.list"
+    >
+      <li
+        v-for="(item, i) in outline"
+        :key="`${item.page}-${item.depth}-${i}`"
+      >
         <button
           type="button"
           class="relative flex min-h-(--size-row) w-full items-center gap-ms px-ml py-sm text-left not-disabled:hover:bg-fill active:bg-fill-strong"
@@ -65,12 +86,23 @@ watch(open, async (isOpen) => {
           :data-testid="`comic.contentsSheet.item.${i}`"
           @click="pick(item)"
         >
-          <span class="lamp shrink-0" :class="i === currentIndex && 'on'" aria-hidden="true" />
-          <span class="book-title min-w-0 flex-1 text-callout" :class="i < currentIndex ? 'text-ink-muted' : 'text-ink'">{{ item.label }}</span>
+          <span
+            class="lamp shrink-0"
+            :class="i === currentIndex && 'on'"
+            aria-hidden="true"
+          />
+          <span
+            class="book-title min-w-0 flex-1 text-callout"
+            :class="i < currentIndex ? 'text-ink-muted' : 'text-ink'"
+          >{{ item.label }}</span>
           <span class="figures shrink-0 text-meta text-ink-faint">{{ pageLabel(item) }}</span>
         </button>
       </li>
-      <li v-if="!outline.length" class="px-ml py-md text-subhead text-ink-muted" data-testid="comic.contentsSheet.none">
+      <li
+        v-if="!outline.length"
+        class="px-ml py-md text-subhead text-ink-muted"
+        data-testid="comic.contentsSheet.none"
+      >
         {{ words.contentsNone }}
       </li>
     </ol>

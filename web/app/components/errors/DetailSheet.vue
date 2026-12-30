@@ -94,28 +94,68 @@ const facts = computed(() => {
     :action-disabled="!group"
     @action="copy()"
   >
-    <div v-if="group" class="flex flex-col gap-lg pt-xs pb-lg">
-      <p class="wrap-anywhere text-body text-ink" data-testid="errorDetail.message">{{ group.message }}</p>
+    <div
+      v-if="group"
+      class="flex flex-col gap-lg pt-xs pb-lg"
+    >
+      <p
+        class="wrap-anywhere text-body text-ink"
+        data-testid="errorDetail.message"
+      >
+        {{ group.message }}
+      </p>
 
       <section class="flex flex-col gap-sm">
-        <h3 class="eyebrow">{{ t('ownerErrors.detail.stack') }}</h3>
+        <h3 class="eyebrow">
+          {{ t('ownerErrors.detail.stack') }}
+        </h3>
         <pre
           v-if="detail?.stack"
           class="stack scrollbar-none overflow-auto rounded-md bg-fill p-md font-mono text-meta text-ink-muted edge-faint"
           tabindex="0"
           data-testid="errorDetail.stack"
-          >{{ detail.stack }}</pre
+        >{{ detail.stack }}</pre>
+        <p
+          v-else-if="known"
+          class="text-subhead text-ink-faint"
+          data-testid="errorDetail.noStack"
         >
-        <p v-else-if="known" class="text-subhead text-ink-faint" data-testid="errorDetail.noStack">{{ t('ownerErrors.detail.stackNone') }}</p>
-        <p v-else-if="errors.detailError" class="text-subhead text-error" role="alert" data-testid="errorDetail.stackError">
-          {{ t('ownerErrors.detail.stackError') }}
-          <UiButton tone="plain" size="sm" :offline="!online" data-testid="errorDetail.retry" @click="fetchStack()">{{ t('ownerErrors.retry') }}</UiButton>
+          {{ t('ownerErrors.detail.stackNone') }}
         </p>
-        <p v-else class="text-subhead text-ink-faint" data-testid="errorDetail.stackLoading">{{ t('ownerErrors.detail.stackLoading') }}</p>
+        <p
+          v-else-if="errors.detailError"
+          class="text-subhead text-error"
+          role="alert"
+          data-testid="errorDetail.stackError"
+        >
+          {{ t('ownerErrors.detail.stackError') }}
+          <UiButton
+            tone="plain"
+            size="sm"
+            :offline="!online"
+            data-testid="errorDetail.retry"
+            @click="fetchStack()"
+          >
+            {{ t('ownerErrors.retry') }}
+          </UiButton>
+        </p>
+        <p
+          v-else
+          class="text-subhead text-ink-faint"
+          data-testid="errorDetail.stackLoading"
+        >
+          {{ t('ownerErrors.detail.stackLoading') }}
+        </p>
       </section>
 
       <UiRowGroup>
-        <UiRow v-for="[id, label, value] in facts" :key="id" :label="label" mono :data-testid="`errorDetail.${id}`">
+        <UiRow
+          v-for="[id, label, value] in facts"
+          :key="id"
+          :label="label"
+          mono
+          :data-testid="`errorDetail.${id}`"
+        >
           <span class="truncate">{{ value }}</span>
         </UiRow>
       </UiRowGroup>

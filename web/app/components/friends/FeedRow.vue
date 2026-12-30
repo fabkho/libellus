@@ -84,8 +84,18 @@ async function unfold() {
 </script>
 
 <template>
-  <li class="flex items-start gap-ms py-inset [--row-pad:var(--spacing-inset)]" :data-testid="testid">
-    <BookLink v-if="!book.manual && !book.unverified" :to="bookPath" class="shrink-0" tabindex="-1" aria-hidden="true" @press="books.prefetch(book.id, book)">
+  <li
+    class="flex items-start gap-ms py-inset [--row-pad:var(--spacing-inset)]"
+    :data-testid="testid"
+  >
+    <BookLink
+      v-if="!book.manual && !book.unverified"
+      :to="bookPath"
+      class="shrink-0"
+      tabindex="-1"
+      aria-hidden="true"
+      @press="books.prefetch(book.id, book)"
+    >
       <UiCover
         decorative
         :title="book.title"
@@ -97,7 +107,10 @@ async function unfold() {
         :eager="eager"
       />
     </BookLink>
-    <span v-else class="shrink-0">
+    <span
+      v-else
+      class="shrink-0"
+    >
       <UiCover
         decorative
         :title="book.title"
@@ -111,15 +124,26 @@ async function unfold() {
     </span>
 
     <div class="flex min-w-0 flex-1 flex-col items-start">
-      <div v-if="!bare" class="who mb-sm flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm">
+      <div
+        v-if="!bare"
+        class="who mb-sm flex min-h-(--size-avatar) w-full min-w-0 items-start justify-between gap-sm"
+      >
         <div class="flex min-h-(--size-avatar) min-w-0 flex-wrap items-center gap-x-sm text-subhead">
-          <NuxtLink :to="`/friends/${entry.member.id}`" class="reach reach-who flex min-w-0 items-center gap-sm" :data-testid="`${testid}Member`">
+          <NuxtLink
+            :to="`/friends/${entry.member.id}`"
+            class="reach reach-who flex min-w-0 items-center gap-sm"
+            :data-testid="`${testid}Member`"
+          >
             <FriendsAvatar :card="entry.member" />
             <span class="truncate font-medium">{{ name }}</span>
           </NuxtLink>
           <span class="min-w-0 text-ink-muted">{{ verb }}</span>
         </div>
-        <span v-if="dayLabel" class="eyebrow shrink-0 pt-xs" :data-testid="`${testid}Day`">{{ dayLabel }}</span>
+        <span
+          v-if="dayLabel"
+          class="eyebrow shrink-0 pt-xs"
+          :data-testid="`${testid}Day`"
+        >{{ dayLabel }}</span>
       </div>
 
       <!-- The title may take two lines (a long one is still the Book); the link's 44 px box is its ::after, so the clamp is on the span inside. -->
@@ -129,30 +153,62 @@ async function unfold() {
         class="reach reach-title book-title min-w-(--size-touch) text-callout"
         :data-testid="`${testid}Book`"
         @press="books.prefetch(book.id, book)"
-      ><span class="line-clamp-2">{{ book.title }}</span></BookLink>
-      <span v-else class="book-title line-clamp-2 text-callout" :data-testid="`${testid}Book`">{{ book.title }}</span>
+      >
+        <span class="line-clamp-2">{{ book.title }}</span>
+      </BookLink>
+      <span
+        v-else
+        class="book-title line-clamp-2 text-callout"
+        :data-testid="`${testid}Book`"
+      >{{ book.title }}</span>
 
-      <div v-if="authorLine || entry.rating" class="mt-xxs flex w-full min-w-0 items-center justify-between gap-sm">
-        <p v-if="authorLine" class="min-w-0 truncate text-caption text-ink-muted">{{ authorLine }}</p>
-        <UiStars v-if="entry.rating" :quarters="entry.rating" class="ml-auto shrink-0" :data-testid="`${testid}Stars`" />
+      <div
+        v-if="authorLine || entry.rating"
+        class="mt-xxs flex w-full min-w-0 items-center justify-between gap-sm"
+      >
+        <p
+          v-if="authorLine"
+          class="min-w-0 truncate text-caption text-ink-muted"
+        >
+          {{ authorLine }}
+        </p>
+        <UiStars
+          v-if="entry.rating"
+          :quarters="entry.rating"
+          class="ml-auto shrink-0"
+          :data-testid="`${testid}Stars`"
+        />
       </div>
-      <FriendsLikeError v-if="showHeart" :row="entry" :testid="`${testid}Like`" />
+      <FriendsLikeError
+        v-if="showHeart"
+        :row="entry"
+        :testid="`${testid}Like`"
+      />
 
-      <FriendsReviewFold v-if="showReview" :folded="entry.folded" :name="name" :testid="`${testid}Folded`">
+      <FriendsReviewFold
+        v-if="showReview"
+        :folded="entry.folded"
+        :name="name"
+        :testid="`${testid}Folded`"
+      >
         <p
           ref="review"
           tabindex="-1"
           class="book-title mt-xs text-subhead text-ink-muted italic"
           :class="!expanded && 'line-clamp-2'"
           :data-testid="`${testid}Review`"
-        >{{ entry.review }}</p>
+        >
+          {{ entry.review }}
+        </p>
         <button
           v-if="clamped && !expanded"
           type="button"
           class="reach min-w-(--size-touch) text-left text-caption text-ink-faint hover:text-ink-muted"
           :data-testid="`${testid}More`"
           @click="unfold"
-        >{{ t('feed.more') }}</button>
+        >
+          {{ t('feed.more') }}
+        </button>
       </FriendsReviewFold>
     </div>
 

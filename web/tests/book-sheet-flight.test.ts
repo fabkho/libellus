@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import {
   createShelfBookFlight,
   usesShelfFlightMotion,
@@ -1232,7 +1233,7 @@ describe('M2 wiring source contracts', () => {
     expect(body).toContain("v-if=\"volume && frame === 'sheet'\"")
     expect(body).toContain(':face="volume.face"')
     expect(body).toContain('@update:face="emit(\'volumeFace\', $event)"')
-    expect(body).toContain('<slot name="cover" v-bind="coverSlotProps">')
+    expect(squash(body)).toContain(squash('<slot name="cover" v-bind="coverSlotProps">'))
     expect(body).toContain('<UiFlipCover')
     expect(body).toContain('bookId,')
     expect(body).toContain('volumeData,')

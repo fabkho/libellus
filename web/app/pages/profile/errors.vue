@@ -72,7 +72,11 @@ function open(group: OwnerErrorGroup) {
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('ownerErrors.back')" back-testid="errors.back" @back="back">
+    <UiTopBar
+      :back-label="t('ownerErrors.back')"
+      back-testid="errors.back"
+      @back="back"
+    >
       <template #trailing>
         <UiRoundButton
           icon="repeat"
@@ -86,8 +90,15 @@ function open(group: OwnerErrorGroup) {
     </UiTopBar>
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="errors.title">{{ t('ownerErrors.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('ownerErrors.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="errors.title"
+      >
+        {{ t('ownerErrors.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('ownerErrors.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
@@ -114,8 +125,15 @@ function open(group: OwnerErrorGroup) {
         </button>
       </div>
 
-      <ul v-if="shown.length" class="flex flex-col divide-y divide-hairline" data-testid="errors.list">
-        <li v-for="group in shown" :key="group.hash">
+      <ul
+        v-if="shown.length"
+        class="flex flex-col divide-y divide-hairline"
+        data-testid="errors.list"
+      >
+        <li
+          v-for="group in shown"
+          :key="group.hash"
+        >
           <button
             type="button"
             class="row flex min-h-(--size-touch) w-full flex-col items-stretch gap-xs py-md text-left"
@@ -123,26 +141,71 @@ function open(group: OwnerErrorGroup) {
             @click="open(group)"
           >
             <span class="flex items-center gap-sm">
-              <span class="chip eyebrow rounded-pill bg-fill-strong px-sm py-xxs" data-testid="errors.groupKind">{{ t(`ownerErrors.kind.${group.kind}`) }}</span>
-              <span v-if="isNew(group)" class="eyebrow text-accent-ink" data-testid="errors.groupNew">{{ t('ownerErrors.new') }}</span>
-              <span class="figures ml-auto text-body text-ink" data-testid="errors.groupTimes">{{ t('ownerErrors.times', { count: count(group.times) }) }}</span>
-              <UiIcon name="chevron" :size="15" bold class="-mr-xs text-ink-ghost" />
+              <span
+                class="chip eyebrow rounded-pill bg-fill-strong px-sm py-xxs"
+                data-testid="errors.groupKind"
+              >{{ t(`ownerErrors.kind.${group.kind}`) }}</span>
+              <span
+                v-if="isNew(group)"
+                class="eyebrow text-accent-ink"
+                data-testid="errors.groupNew"
+              >{{ t('ownerErrors.new') }}</span>
+              <span
+                class="figures ml-auto text-body text-ink"
+                data-testid="errors.groupTimes"
+              >{{ t('ownerErrors.times', { count: count(group.times) }) }}</span>
+              <UiIcon
+                name="chevron"
+                :size="15"
+                bold
+                class="-mr-xs text-ink-ghost"
+              />
             </span>
-            <span class="line-clamp-3 wrap-anywhere text-body text-ink" data-testid="errors.groupMessage">{{ group.message }}</span>
-            <span class="figures truncate text-meta text-ink-faint" data-testid="errors.groupMeta">{{ meta(group) }}</span>
+            <span
+              class="line-clamp-3 wrap-anywhere text-body text-ink"
+              data-testid="errors.groupMessage"
+            >{{ group.message }}</span>
+            <span
+              class="figures truncate text-meta text-ink-faint"
+              data-testid="errors.groupMeta"
+            >{{ meta(group) }}</span>
           </button>
         </li>
       </ul>
 
-      <UiEmptyState v-else-if="empty" screen="errors" :title="t('ownerErrors.empty.title')" :text="t('ownerErrors.empty.text')" compact />
+      <UiEmptyState
+        v-else-if="empty"
+        screen="errors"
+        :title="t('ownerErrors.empty.title')"
+        :text="t('ownerErrors.empty.text')"
+        compact
+      />
 
-      <div v-else-if="failed" class="flex flex-col items-start gap-md" role="alert" data-testid="errors.loadFailed">
-        <p class="text-subhead text-ink-muted">{{ t('ownerErrors.loadError') }}</p>
-        <UiButton tone="secondary" size="md" :offline="!online" data-testid="errors.retry" @click="errors.load()">{{ t('ownerErrors.retry') }}</UiButton>
+      <div
+        v-else-if="failed"
+        class="flex flex-col items-start gap-md"
+        role="alert"
+        data-testid="errors.loadFailed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ t('ownerErrors.loadError') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          :offline="!online"
+          data-testid="errors.retry"
+          @click="errors.load()"
+        >
+          {{ t('ownerErrors.retry') }}
+        </UiButton>
       </div>
     </div>
 
-    <ErrorsDetailSheet v-model:open="detailOpen" :group="opening" />
+    <ErrorsDetailSheet
+      v-model:open="detailOpen"
+      :group="opening"
+    />
   </div>
 </template>
 

@@ -52,13 +52,34 @@ const noAuto = computed(() => props.read.me.auto === null)
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('together.marker.title')" :cancel="false" :action="t('together.done')" testid="together.marker" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('together.marker.title')"
+    :cancel="false"
+    :action="t('together.done')"
+    testid="together.marker"
+    @action="open = false"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
-      <p class="text-subhead text-ink-muted" data-testid="together.marker.hint">{{ t('together.marker.hint') }}</p>
-      <p v-if="noAuto" class="text-footnote text-ink-faint" data-testid="together.marker.noAuto">{{ t('together.marker.noAuto') }}</p>
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="together.marker.hint"
+      >
+        {{ t('together.marker.hint') }}
+      </p>
+      <p
+        v-if="noAuto"
+        class="text-footnote text-ink-faint"
+        data-testid="together.marker.noAuto"
+      >
+        {{ t('together.marker.noAuto') }}
+      </p>
 
       <UiRowGroup>
-        <div role="radiogroup" :aria-label="t('together.marker.title')">
+        <div
+          role="radiogroup"
+          :aria-label="t('together.marker.title')"
+        >
           <button
             v-for="c in choices"
             :key="c.key"
@@ -73,16 +94,43 @@ const noAuto = computed(() => props.read.me.auto === null)
           >
             <span class="min-w-0 flex-1">
               <span class="block">{{ label(c.kind, c.section) }}</span>
-              <span v-if="c.kind === 'auto'" class="block text-footnote text-ink-faint">{{ t('together.marker.autoHint') }}</span>
+              <span
+                v-if="c.kind === 'auto'"
+                class="block text-footnote text-ink-faint"
+              >{{ t('together.marker.autoHint') }}</span>
             </span>
-            <UiIcon v-if="c.key === chosen" name="check" :size="18" class="text-accent-ink" />
+            <UiIcon
+              v-if="c.key === chosen"
+              name="check"
+              :size="18"
+              class="text-accent-ink"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <p v-if="!online" class="text-footnote text-ink-faint" data-testid="together.marker.offline">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="together.marker.error">{{ t(buddyErrorKey(error)) }}</p>
-      <p class="sr-only" role="status" data-testid="together.marker.status">{{ said }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        data-testid="together.marker.offline"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="together.marker.error"
+      >
+        {{ t(buddyErrorKey(error)) }}
+      </p>
+      <p
+        class="sr-only"
+        role="status"
+        data-testid="together.marker.status"
+      >
+        {{ said }}
+      </p>
     </div>
   </UiSheet>
 </template>

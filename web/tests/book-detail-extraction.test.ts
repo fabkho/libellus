@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 
 /**
  * The Book detail extraction (B1): the page keeps only its host chrome and the
@@ -26,7 +27,7 @@ describe('book page host', () => {
     expect(page).toContain('const routeKey = computed(() => String(route.params.key))')
     expect(page).toContain('const withMember = computed(() => route.query[WITH_PARAM])')
     expect(page).toMatch(/useHead\(\{ title: \(\) => \(title\.value \? `\$\{title\.value\} · \$\{t\('app\.name'\)\}` : t\('app\.name'\)\) \}\)/)
-    expect(page).toContain('<UiTopBar :back-label="t(\'book.back\')" back-testid="book.back" @back="back">')
+    expect(squash(page)).toContain(squash('<UiTopBar :back-label="t(\'book.back\')" back-testid="book.back" @back="back">'))
     expect(page).toContain('data-testid="book.options"')
     expect(page).toContain('@click="body?.openOptions()"')
     expect(page).toContain('if (window.history.state?.back) router.back()')
@@ -69,7 +70,7 @@ describe('shared book detail body', () => {
     expect(body).toContain('anchors: [anchors: BookDetailAnchors]')
     expect(body).not.toMatch(/\buseRoute\(|\buseRouter\(|route\.query/)
     expect(body).toContain(':with-member="withMember"')
-    expect(body).toContain('<TogetherBookRow v-if="book" :book="book" :entry="entry" :with-member="withMember" />')
+    expect(squash(body)).toContain(squash('<TogetherBookRow v-if="book" :book="book" :entry="entry" :with-member="withMember" />'))
   })
 
   it('exposes the narrow commands and reactive availability for a sheet header', () => {
@@ -103,7 +104,7 @@ describe('shared book detail body', () => {
       '<BookMoreFromAuthor',
       'data-testid="book.missing"',
     ]
-    const at = (needle: string) => body.indexOf(needle)
+    const at = (needle: string) => squash(body).indexOf(squash(needle))
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1)
     for (let i = 1; i < order.length; i++) expect(at(order[i]!), order[i]).toBeGreaterThan(at(order[i - 1]!))
     expect(body).toContain('<UiAmbient')
@@ -200,6 +201,6 @@ describe('together row preselection', () => {
     expect(row).toContain('friend.value = props.withMember')
     expect(row).not.toMatch(/useRoute\(|route\.query|WITH_PARAM/)
     expect(row).toContain(':friend="friend"')
-    expect(row).toContain('<LazyTogetherSetupSheet v-if="asked"')
+    expect(squash(row)).toContain(squash('<LazyTogetherSetupSheet v-if="asked"'))
   })
 })

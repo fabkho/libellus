@@ -24,7 +24,11 @@ function choose(key: CollectionSortKey) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('collection.sort.title')" testid="collectionSort">
+  <UiSheet
+    v-model:open="open"
+    :title="t('collection.sort.title')"
+    testid="collectionSort"
+  >
     <UiRowGroup>
       <UiRow
         v-for="key in COLLECTION_SORTS"
@@ -37,11 +41,25 @@ function choose(key: CollectionSortKey) {
       >
         <template v-if="sort.key === key">
           <template v-if="key === 'order'">
-            <UiIcon name="check" :size="15" bold class="shrink-0 text-accent-ink" />
+            <UiIcon
+              name="check"
+              :size="15"
+              bold
+              class="shrink-0 text-accent-ink"
+            />
           </template>
           <template v-else>
-            <span class="text-caption text-ink-muted" :data-testid="`collectionSort.${key}.dir`">{{ dirName(key, sort.dir) }}</span>
-            <UiIcon name="down" :size="15" bold class="shrink-0 text-accent-ink transition-transform duration-(--duration-quick) ease-standard" :class="sort.dir === 'asc' && 'rotate-180'" />
+            <span
+              class="text-caption text-ink-muted"
+              :data-testid="`collectionSort.${key}.dir`"
+            >{{ dirName(key, sort.dir) }}</span>
+            <UiIcon
+              name="down"
+              :size="15"
+              bold
+              class="shrink-0 text-accent-ink transition-transform duration-(--duration-quick) ease-standard"
+              :class="sort.dir === 'asc' && 'rotate-180'"
+            />
           </template>
         </template>
       </UiRow>

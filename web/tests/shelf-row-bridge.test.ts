@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { friendMemberShelfBookSheet, ownMemberShelfBookSheet, publishedMemberShelfBookSheet, type MemberShelfBookSheet } from '../app/data/memberShelf'
 import { forgetPreviews, previewOf } from '../app/utils/bookPreview'
 import {
@@ -315,12 +316,12 @@ describe('R2 row wiring, fallback and no-Three common chunks', () => {
 
   it('Row.vue offers a labelled, authorized 2D fallback only for opted-in rows (no-WebGL/error/context-lost)', () => {
     const row = read('components/shelf/Row.vue')
-    expect(row).toMatch(/<template v-if="props\.bookSheet" #fallback="\{ books, reason \}">/)
+    expect(squash(row)).toMatch(/<template v-if="props\.bookSheet" #fallback="\{ books, reason \}">/)
     expect(row).toContain('role="list"')
     expect(row).toContain(':aria-label="props.label || undefined"')
     expect(row).toContain(':data-reason="reason"')
     expect(row).toContain('data-testid="shelfRow.fallback"')
-    expect(row).toContain('<BookLink v-if="fallbackHref(fallbackBook.id)"')
+    expect(squash(row)).toContain(squash('<BookLink v-if="fallbackHref(fallbackBook.id)"'))
     expect(row).toContain(':origin="props.bookSheet.origin"')
     expect(row).toContain(':flight="false"')
     expect(row).toContain('data-testid="shelfRow.fallbackBook"')

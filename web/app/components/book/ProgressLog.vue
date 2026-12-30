@@ -101,10 +101,15 @@ async function seeAll() {
 </script>
 
 <template>
-  <UiReveal :show="logShow" data-testid="book.readingLog">
+  <UiReveal
+    :show="logShow"
+    data-testid="book.readingLog"
+  >
     <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
       <div class="mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
-        <h2 class="eyebrow">{{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}</h2>
+        <h2 class="eyebrow">
+          {{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}
+        </h2>
         <button
           v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
           ref="add"
@@ -115,13 +120,25 @@ async function seeAll() {
           data-testid="book.logAdd"
           @click="openOn($event, addDay)"
         >
-          <UiIcon name="plus" :size="14" bold />{{ t('book.progress.logAdd') }}
+          <UiIcon
+            name="plus"
+            :size="14"
+            bold
+          />{{ t('book.progress.logAdd') }}
         </button>
       </div>
       <template v-if="frame === 'sheet'">
         <div class="sheet-log-stats">
-          <BookProgressSummary :entry="entry" :view="view" frame="sheet" :show-meter="false" />
-          <BookProgressDetail :entry="entry" :view="view" />
+          <BookProgressSummary
+            :entry="entry"
+            :view="view"
+            frame="sheet"
+            :show-meter="false"
+          />
+          <BookProgressDetail
+            :entry="entry"
+            :view="view"
+          />
         </div>
       </template>
       <template v-if="logView.rows.length > 0">
@@ -139,13 +156,23 @@ async function seeAll() {
             data-testid="book.logDay"
             @click="openOn($event, row.day, true)"
           >
-            <span :class="row.back ? 'text-ink-faint' : 'text-accent-ink'" data-testid="book.logAmount">{{ amountText(row) }}</span>
+            <span
+              :class="row.back ? 'text-ink-faint' : 'text-accent-ink'"
+              data-testid="book.logAmount"
+            >{{ amountText(row) }}</span>
             <!-- A space between the two, not drawn in a flex row, but in the row's text: the name says what the row shows ("Sat +18 p. 188"). -->
             {{ ' ' }}
-            <span v-if="row.end !== null" class="text-ink-faint" data-testid="book.logEnd">{{ endText(row.end) }}</span>
+            <span
+              v-if="row.end !== null"
+              class="text-ink-faint"
+              data-testid="book.logEnd"
+            >{{ endText(row.end) }}</span>
           </UiRow>
         </UiRowGroup>
-        <div v-if="logView.more > 0" class="mt-sm flex justify-end">
+        <div
+          v-if="logView.more > 0"
+          class="mt-sm flex justify-end"
+        >
           <UiSeeAll
             :aria-label="t('book.progress.logSeeAllLabel', { count: logView.rows.length + logView.more })"
             data-testid="book.logAll"

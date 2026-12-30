@@ -22,7 +22,13 @@ const { formatDay } = useDays()
 
 <template>
   <div class="flex items-start gap-inset py-sm">
-    <FriendsMemberBookLink :book="item.book" class="shrink-0" tabindex="-1" aria-hidden="true" data-testid="member.finishedCover">
+    <FriendsMemberBookLink
+      :book="item.book"
+      class="shrink-0"
+      tabindex="-1"
+      aria-hidden="true"
+      data-testid="member.finishedCover"
+    >
       <UiCover
         decorative
         :title="shown.title"
@@ -34,17 +40,43 @@ const { formatDay } = useDays()
       />
     </FriendsMemberBookLink>
     <div class="flex min-w-0 flex-1 flex-col gap-xxs">
-      <FriendsMemberBookLink :book="item.book" class="flex flex-col gap-xxs" data-testid="member.finishedBook">
-        <span class="book-title title-wrap text-callout" data-testid="member.finishedTitle">{{ shown.title }}</span>
-        <span v-if="shown.authors.length" class="truncate text-caption text-ink-muted">{{ formatAuthors(shown.authors, t('common.etAl')) }}</span>
+      <FriendsMemberBookLink
+        :book="item.book"
+        class="flex flex-col gap-xxs"
+        data-testid="member.finishedBook"
+      >
+        <span
+          class="book-title title-wrap text-callout"
+          data-testid="member.finishedTitle"
+        >{{ shown.title }}</span>
+        <span
+          v-if="shown.authors.length"
+          class="truncate text-caption text-ink-muted"
+        >{{ formatAuthors(shown.authors, t('common.etAl')) }}</span>
       </FriendsMemberBookLink>
       <span class="figures mt-xxs flex min-w-0 items-center gap-sm text-meta whitespace-nowrap text-ink-faint">
-        <UiStars v-if="item.rating" :quarters="item.rating" />
-        <span v-if="item.rating && item.endedOn" class="dot shrink-0" aria-hidden="true" />
+        <UiStars
+          v-if="item.rating"
+          :quarters="item.rating"
+        />
+        <span
+          v-if="item.rating && item.endedOn"
+          class="dot shrink-0"
+          aria-hidden="true"
+        />
         <span v-if="item.endedOn">{{ formatDay(item.endedOn) }}</span>
       </span>
-      <FriendsLikeError v-if="likeable(item)" :row="item" testid="member.finishedLike" />
-      <FriendsReviewFold v-if="item.review" :folded="item.folded" :name="name" testid="member.finishedFolded">
+      <FriendsLikeError
+        v-if="likeable(item)"
+        :row="item"
+        testid="member.finishedLike"
+      />
+      <FriendsReviewFold
+        v-if="item.review"
+        :folded="item.folded"
+        :name="name"
+        testid="member.finishedFolded"
+      >
         <FriendsMemberReview :text="item.review" />
       </FriendsReviewFold>
     </div>

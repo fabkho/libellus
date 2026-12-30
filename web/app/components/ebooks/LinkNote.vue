@@ -18,18 +18,38 @@ watch(
 </script>
 
 <template>
-  <div class="note-place pointer-events-none fixed inset-x-ms z-30 mx-auto flex max-w-(--size-max-content) justify-center" role="status">
+  <div
+    class="note-place pointer-events-none fixed inset-x-ms z-30 mx-auto flex max-w-(--size-max-content) justify-center"
+    role="status"
+  >
     <Transition name="note">
       <div
         v-if="ebooks.linkUndo && shown"
         class="pointer-events-auto flex min-h-(--size-button) max-w-full items-center gap-sm rounded-pill bg-surface-raised py-xs pr-xs pl-md text-subhead shadow-raised edge"
         data-testid="ebooks.linkNote"
       >
-        <UiIcon name="ebook" :size="15" class="shrink-0 text-ink-faint" />
-        <BookLink :to="`/book/${shown.bookId}`" :flight="false" class="min-w-0 truncate text-ink" data-testid="ebooks.linkNoteBook">
+        <UiIcon
+          name="ebook"
+          :size="15"
+          class="shrink-0 text-ink-faint"
+        />
+        <BookLink
+          :to="`/book/${shown.bookId}`"
+          :flight="false"
+          class="min-w-0 truncate text-ink"
+          data-testid="ebooks.linkNoteBook"
+        >
           {{ t('ebooks.linkedNote', { title: shown.title }) }}
         </BookLink>
-        <UiButton v-if="shown.before" tone="plain" size="sm" data-testid="ebooks.linkUndo" @click="ebooks.undoLink()">{{ t('ebooks.undo') }}</UiButton>
+        <UiButton
+          v-if="shown.before"
+          tone="plain"
+          size="sm"
+          data-testid="ebooks.linkUndo"
+          @click="ebooks.undoLink()"
+        >
+          {{ t('ebooks.undo') }}
+        </UiButton>
       </div>
     </Transition>
   </div>

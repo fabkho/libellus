@@ -42,7 +42,11 @@ const label = computed(() =>
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t(TITLE_KEYS[kind])" testid="start">
+  <UiSheet
+    v-model:open="open"
+    :title="t(TITLE_KEYS[kind])"
+    testid="start"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -64,13 +68,28 @@ const label = computed(() =>
         />
       </UiRowGroup>
 
-      <p v-if="reading.startError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="start.error">
+      <p
+        v-if="reading.startError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="start.error"
+      >
         {{ t(`library.error.${reading.startError}`) }}
       </p>
 
       <div class="mt-lg mb-sm">
-        <UiButton block :disabled="reading.startBusy" :aria-busy="reading.startBusy" data-testid="start.submit" @click="reading.confirmStart()">
-          <UiIcon :name="kind === 'start' ? 'arrow' : 'repeat'" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="reading.startBusy"
+          :aria-busy="reading.startBusy"
+          data-testid="start.submit"
+          @click="reading.confirmStart()"
+        >
+          <UiIcon
+            :name="kind === 'start' ? 'arrow' : 'repeat'"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
     </template>

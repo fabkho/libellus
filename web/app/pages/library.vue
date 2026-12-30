@@ -282,105 +282,199 @@ watch(
 
 <template>
   <div>
-  <CollectionsLibraryLink v-if="library.loaded" :only-if-any="empty" class="mb-md" />
-  <UiEmptyState v-if="empty" screen="library" :title="t('library.emptyTitle')" :text="t('library.empty')" class="pt-xl">
-    <UiSearchPrompt testid="library.search" />
-  </UiEmptyState>
-
-  <div v-else-if="library.loaded">
-    <div ref="tabs" role="tablist" :aria-label="t('library.segmentsLabel')" class="flex flex-wrap gap-x-ml border-b-(length:--stroke-hairline) border-hairline-strong">
-      <button
-        v-for="status in SEGMENTS"
-        :key="status"
-        type="button"
-        role="tab"
-        :id="tabId(status)"
-        :aria-selected="segment === status"
-        :aria-controls="panelId"
-        :tabindex="segment === status ? 0 : -1"
-        class="segment relative flex h-(--size-touch) items-center gap-xs text-body whitespace-nowrap"
-        :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
-        :data-testid="`library.segment.${status}`"
-        @click="segment = status"
-        @keydown="onTabsKeydown"
-      >
-        {{ t(`library.segment.${status}`) }}
-        <span class="figures text-caption" :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'">{{ counts[status] }}</span>
-      </button>
-    </div>
-
-    <div :id="panelId" role="tabpanel" :aria-labelledby="tabId(segment)">
-    <!-- Filters and sort of the chosen list (#169), whatever there is to filter. -->
-    <LibraryViewBar v-if="base.length" :status="segment" :view="view" :entries="base" :shown="arranged.length" :genres="genres" />
-
-    <!-- The swipe surface: everything under the view bar, never the tabs, the pills or a sheet. -->
-    <div
-      ref="surface"
-      class="swipe-surface"
-      data-testid="library.swipeSurface"
-      @lostpointercapture="onSwipeCancel"
-      @click.capture="swallowSwipe"
-      @keydown.capture="clearSwipeClick"
+    <CollectionsLibraryLink
+      v-if="library.loaded"
+      :only-if-any="empty"
+      class="mb-md"
+    />
+    <UiEmptyState
+      v-if="empty"
+      screen="library"
+      :title="t('library.emptyTitle')"
+      :text="t('library.empty')"
+      class="pt-xl"
     >
-      <UiListMotion v-if="segment === 'want_to_read' && lists.want_to_read.length" class="flex flex-col pt-xs" data-testid="library.wantToRead">
-        <LibraryEntryRow v-for="(entry, index) in arranged" :key="entry.id" :entry="entry" :eager="index < 8" :friends="friendsWant[entry.book.id]" />
-      </UiListMotion>
+      <UiSearchPrompt testid="library.search" />
+    </UiEmptyState>
 
-      <UiListMotion v-else-if="segment === 'reading' && lists.reading.length" class="flex flex-col gap-ms pt-md" data-testid="library.reading">
-        <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
-             its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
-        <ReadingCard
-          v-for="(entry, index) in arranged"
-          :key="entry.id"
-          :entry="entry"
-          :eager="index < 4"
-          scope="library"
-          cover="md"
-          :since="sinceOf(entry)"
+    <div v-else-if="library.loaded">
+      <div
+        ref="tabs"
+        role="tablist"
+        :aria-label="t('library.segmentsLabel')"
+        class="flex flex-wrap gap-x-ml border-b-(length:--stroke-hairline) border-hairline-strong"
+      >
+        <button
+          v-for="status in SEGMENTS"
+          :id="tabId(status)"
+          :key="status"
+          type="button"
+          role="tab"
+          :aria-selected="segment === status"
+          :aria-controls="panelId"
+          :tabindex="segment === status ? 0 : -1"
+          class="segment relative flex h-(--size-touch) items-center gap-xs text-body whitespace-nowrap"
+          :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
+          :data-testid="`library.segment.${status}`"
+          @click="segment = status"
+          @keydown="onTabsKeydown"
+        >
+          {{ t(`library.segment.${status}`) }}
+          <span
+            class="figures text-caption"
+            :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'"
+          >{{ counts[status] }}</span>
+        </button>
+      </div>
+
+      <div
+        :id="panelId"
+        role="tabpanel"
+        :aria-labelledby="tabId(segment)"
+      >
+        <!-- Filters and sort of the chosen list (#169), whatever there is to filter. -->
+        <LibraryViewBar
+          v-if="base.length"
+          :status="segment"
+          :view="view"
+          :entries="base"
+          :shown="arranged.length"
+          :genres="genres"
         />
-      </UiListMotion>
 
-      <div v-else-if="segment === 'finished' && lists.finished.length" class="flex flex-col" data-testid="library.finished">
-        <section v-for="(group, g) in years" :key="group.year ?? 'all'" class="flex flex-col" data-testid="library.year">
-          <!-- Pinned while its year scrolls by, as iOS lists pin their section headers. -->
-          <!-- Named as one phrase: the year and its count side by side read as one number ("202615"). -->
-          <h2
-            v-if="group.year !== null"
-            class="year sticky z-10 -mx-screen flex items-center justify-between bg-surface px-screen pt-md pb-xs"
-            :aria-label="t('library.yearHeading', { year: group.year || t('library.undated'), count: group.entries.length }, group.entries.length)"
+        <!-- The swipe surface: everything under the view bar, never the tabs, the pills or a sheet. -->
+        <div
+          ref="surface"
+          class="swipe-surface"
+          data-testid="library.swipeSurface"
+          @lostpointercapture="onSwipeCancel"
+          @click.capture="swallowSwipe"
+          @keydown.capture="clearSwipeClick"
+        >
+          <UiListMotion
+            v-if="segment === 'want_to_read' && lists.want_to_read.length"
+            class="flex flex-col pt-xs"
+            data-testid="library.wantToRead"
           >
-            <span class="eyebrow" data-testid="library.yearTitle">{{ group.year || t('library.undated') }}</span>
-            <span class="eyebrow text-ink-faint">{{ group.entries.length }}</span>
-          </h2>
-          <UiListMotion class="flex flex-col">
-            <LibraryEntryRow v-for="(entry, index) in group.entries" :key="entry.id" :entry="entry" :eager="g === 0 && index < 8" />
+            <LibraryEntryRow
+              v-for="(entry, index) in arranged"
+              :key="entry.id"
+              :entry="entry"
+              :eager="index < 8"
+              :friends="friendsWant[entry.book.id]"
+            />
           </UiListMotion>
-        </section>
-      </div>
 
-      <div v-else class="px-lg pt-xxl text-center" :data-testid="`library.segmentEmpty.${segment}`">
-        <p class="book-title text-callout">{{ t(`library.segmentEmpty.${segment}.title`) }}</p>
-        <p class="mt-xs text-subhead text-ink-muted">{{ t(`library.segmentEmpty.${segment}.text`) }}</p>
-      </div>
+          <UiListMotion
+            v-else-if="segment === 'reading' && lists.reading.length"
+            class="flex flex-col gap-ms pt-md"
+            data-testid="library.reading"
+          >
+            <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
+             its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
+            <ReadingCard
+              v-for="(entry, index) in arranged"
+              :key="entry.id"
+              :entry="entry"
+              :eager="index < 4"
+              scope="library"
+              cover="md"
+              :since="sinceOf(entry)"
+            />
+          </UiListMotion>
 
-      <!-- The filters leave nothing: not an empty list, a way out. -->
-      <div v-if="noMatch" class="px-lg pt-xxl text-center" data-testid="library.viewEmpty">
-        <p class="book-title text-callout">{{ t('library.view.empty.title') }}</p>
-        <p class="mt-xs text-subhead text-ink-muted">{{ t('library.view.empty.text') }}</p>
-        <UiButton tone="secondary" size="md" class="mt-md" data-testid="library.viewEmpty.clear" @click="libraryView.clear(segment)">
-          {{ t('library.view.empty.clear') }}
-        </UiButton>
+          <div
+            v-else-if="segment === 'finished' && lists.finished.length"
+            class="flex flex-col"
+            data-testid="library.finished"
+          >
+            <section
+              v-for="(group, g) in years"
+              :key="group.year ?? 'all'"
+              class="flex flex-col"
+              data-testid="library.year"
+            >
+              <!-- Pinned while its year scrolls by, as iOS lists pin their section headers. -->
+              <!-- Named as one phrase: the year and its count side by side read as one number ("202615"). -->
+              <h2
+                v-if="group.year !== null"
+                class="year sticky z-10 -mx-screen flex items-center justify-between bg-surface px-screen pt-md pb-xs"
+                :aria-label="t('library.yearHeading', { year: group.year || t('library.undated'), count: group.entries.length }, group.entries.length)"
+              >
+                <span
+                  class="eyebrow"
+                  data-testid="library.yearTitle"
+                >{{ group.year || t('library.undated') }}</span>
+                <span class="eyebrow text-ink-faint">{{ group.entries.length }}</span>
+              </h2>
+              <UiListMotion class="flex flex-col">
+                <LibraryEntryRow
+                  v-for="(entry, index) in group.entries"
+                  :key="entry.id"
+                  :entry="entry"
+                  :eager="g === 0 && index < 8"
+                />
+              </UiListMotion>
+            </section>
+          </div>
+
+          <div
+            v-else
+            class="px-lg pt-xxl text-center"
+            :data-testid="`library.segmentEmpty.${segment}`"
+          >
+            <p class="book-title text-callout">
+              {{ t(`library.segmentEmpty.${segment}.title`) }}
+            </p>
+            <p class="mt-xs text-subhead text-ink-muted">
+              {{ t(`library.segmentEmpty.${segment}.text`) }}
+            </p>
+          </div>
+
+          <!-- The filters leave nothing: not an empty list, a way out. -->
+          <div
+            v-if="noMatch"
+            class="px-lg pt-xxl text-center"
+            data-testid="library.viewEmpty"
+          >
+            <p class="book-title text-callout">
+              {{ t('library.view.empty.title') }}
+            </p>
+            <p class="mt-xs text-subhead text-ink-muted">
+              {{ t('library.view.empty.text') }}
+            </p>
+            <UiButton
+              tone="secondary"
+              size="md"
+              class="mt-md"
+              data-testid="library.viewEmpty.clear"
+              @click="libraryView.clear(segment)"
+            >
+              {{ t('library.view.empty.clear') }}
+            </UiButton>
+          </div>
+        </div>
       </div>
     </div>
-    </div>
-  </div>
 
-  <div v-else-if="library.loadError" class="px-lg pt-xxl text-center" data-testid="library.loadError">
-    <p class="text-subhead text-ink-muted">{{ t('library.loadError') }}</p>
-    <UiButton tone="secondary" size="md" class="mt-md" data-testid="library.retry" @click="library.load()">
-      {{ t('library.retry') }}
-    </UiButton>
-  </div>
+    <div
+      v-else-if="library.loadError"
+      class="px-lg pt-xxl text-center"
+      data-testid="library.loadError"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t('library.loadError') }}
+      </p>
+      <UiButton
+        tone="secondary"
+        size="md"
+        class="mt-md"
+        data-testid="library.retry"
+        @click="library.load()"
+      >
+        {{ t('library.retry') }}
+      </UiButton>
+    </div>
   </div>
 </template>
 

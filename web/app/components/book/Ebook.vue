@@ -81,11 +81,23 @@ watch(
 </script>
 
 <template>
-  <p v-if="adding" class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint" :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'" role="status" data-testid="book.ebookAdding">
+  <p
+    v-if="adding"
+    class="flex items-center justify-center gap-xs text-center text-caption text-ink-faint"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    role="status"
+    data-testid="book.ebookAdding"
+  >
     <UiSpinner :size="14" />
     <span>{{ t(ebooks.busy?.format === 'pdf' ? 'comics.preparing' : 'bookEbook.adding') }}</span>
   </p>
-  <p v-else-if="failed" class="text-center text-caption text-error" :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'" role="alert" data-testid="book.ebookError">
+  <p
+    v-else-if="failed"
+    class="text-center text-caption text-error"
+    :class="frame === 'sheet' ? 'sheet-ebook' : 'mt-ms'"
+    role="alert"
+    data-testid="book.ebookError"
+  >
     {{ t(failed.key) }}
   </p>
   <template v-else-if="record">
@@ -95,28 +107,72 @@ watch(
       data-testid="book.ebook"
       :data-missing="missing || undefined"
     >
-      <UiIcon name="ebook" :size="14" />
+      <UiIcon
+        name="ebook"
+        :size="14"
+      />
       <span v-if="comic">{{ missing ? t(comicKeys?.missing ?? 'bookEbook.pdfMissing') : t(comicKeys?.line ?? 'bookEbook.pdfLine') }}</span>
       <span v-else>{{ missing ? t('bookEbook.missing') : t('bookEbook.line') }}</span>
       <template v-if="comic && readiness && !missing">
-        <span class="text-ink-ghost" aria-hidden="true">·</span>
-        <span :class="readiness.offlineReady ? 'text-ink-faint' : 'text-error'" data-testid="book.ebookReadiness" :data-ready="readiness.offlineReady || undefined">{{ readiness.label }}</span>
+        <span
+          class="text-ink-ghost"
+          aria-hidden="true"
+        >·</span>
+        <span
+          :class="readiness.offlineReady ? 'text-ink-faint' : 'text-error'"
+          data-testid="book.ebookReadiness"
+          :data-ready="readiness.offlineReady || undefined"
+        >{{ readiness.label }}</span>
       </template>
       <template v-if="read && !missing">
-        <span class="text-ink-ghost" aria-hidden="true">·</span>
-        <button type="button" class="relative font-medium after:absolute after:-inset-ms after:content-['']" :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'" data-testid="book.ebookRead" @click="$emit('read')">
+        <span
+          class="text-ink-ghost"
+          aria-hidden="true"
+        >·</span>
+        <button
+          type="button"
+          class="relative font-medium after:absolute after:-inset-ms after:content-['']"
+          :class="frame === 'sheet' ? 'text-accent-ink' : 'text-accent'"
+          data-testid="book.ebookRead"
+          @click="$emit('read')"
+        >
           {{ t('book.read') }}
         </button>
       </template>
     </p>
-    <p v-if="comic && !missing && approxProgress" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookApprox">{{ t('bookEbook.approxProgress', approxProgress) }}</p>
-    <p v-if="missing" class="mt-xxs text-center text-meta text-ink-faint" data-testid="book.ebookMissingHint">{{ comic ? t('bookEbook.comicMissingHint') : t('bookEbook.missingHint') }}</p>
+    <p
+      v-if="comic && !missing && approxProgress"
+      class="mt-xxs text-center text-meta text-ink-faint"
+      data-testid="book.ebookApprox"
+    >
+      {{ t('bookEbook.approxProgress', approxProgress) }}
+    </p>
+    <p
+      v-if="missing"
+      class="mt-xxs text-center text-meta text-ink-faint"
+      data-testid="book.ebookMissingHint"
+    >
+      {{ comic ? t('bookEbook.comicMissingHint') : t('bookEbook.missingHint') }}
+    </p>
   </template>
 
-  <UiSheet v-model:open="asking" :title="t('bookEbook.another.title')" :action="t('bookEbook.another.action')" testid="ebookAnother" @action="ebooks.confirmPick()">
+  <UiSheet
+    v-model:open="asking"
+    :title="t('bookEbook.another.title')"
+    :action="t('bookEbook.another.action')"
+    testid="ebookAnother"
+    @action="ebooks.confirmPick()"
+  >
     <div class="pt-xs pb-sm">
-      <UiBookLine v-if="asked" :title="asked.title || t('ebooks.untitled')" :authors="asked.authors" />
-      <p class="mt-sm text-subhead text-ink-muted" data-testid="ebookAnother.text">
+      <UiBookLine
+        v-if="asked"
+        :title="asked.title || t('ebooks.untitled')"
+        :authors="asked.authors"
+      />
+      <p
+        class="mt-sm text-subhead text-ink-muted"
+        data-testid="ebookAnother.text"
+      >
         {{ t('bookEbook.another.text', { title: asked?.title || t('ebooks.untitled') }) }}
       </p>
     </div>

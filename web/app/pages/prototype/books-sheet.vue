@@ -56,7 +56,14 @@ const reads = computed<StatsRead[]>(() =>
 
 <template>
   <div class="min-h-dvh p-lg">
-    <UiButton tone="secondary" size="md" data-testid="proto.open" @click="open = true">Open the sheet</UiButton>
+    <UiButton
+      tone="secondary"
+      size="md"
+      data-testid="proto.open"
+      @click="open = true"
+    >
+      {{ 'Open the sheet' }}
+    </UiButton>
     <ProfileReadsSheet
       v-model:open="open"
       :title="t('profile.sheet.stars', { count: 4, year: t('profile.sheet.allYears') }, 4)"
@@ -65,8 +72,13 @@ const reads = computed<StatsRead[]>(() =>
       :loading="state === 'loading'"
       :empty="t('profile.sheet.empty')"
     >
-      <template v-if="'top' in route.query" #top>
-        <p class="pb-md text-subhead text-ink-muted">A header slot</p>
+      <template
+        v-if="'top' in route.query"
+        #top
+      >
+        <p class="pb-md text-subhead text-ink-muted">
+          {{ 'A header slot' }}
+        </p>
       </template>
     </ProfileReadsSheet>
   </div>

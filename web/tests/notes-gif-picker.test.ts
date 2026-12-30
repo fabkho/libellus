@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { effectScope, nextTick, ref, watch } from 'vue'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { squash } from './support/source'
 import type { GifResult, GifSearch } from '#layers/ui/app/utils/chat/gif'
 import { useNotesGifSearch } from '~/composables/useNotesGifSearch'
 import { syncNotesGifLayer } from '~/utils/notesGifLayer'
@@ -118,8 +119,8 @@ const FEEDS = readFileSync(new URL('../app/components/notes/NotesGifFeeds.vue', 
 
 describe('the Notes GIF palette, drawn and closed', () => {
   it('makes the leaving panel inert and keeps a second tap in the fade from sending again', () => {
-    expect(PICKER).toMatch(/<div v-if="open"[^>]*:inert="!open"/)
-    expect(PICKER).toMatch(/<section[\s\S]*?:inert="!open"[\s\S]*?data-testid="notesThread.gif.gifPicker"/)
+    expect(squash(PICKER)).toMatch(/<div v-if="open"[^>]*:inert="!open"/)
+    expect(squash(PICKER)).toMatch(/<section[\s\S]*?:inert="!open"[\s\S]*?data-testid="notesThread.gif.gifPicker"/)
     expect(PICKER).toMatch(/\.palette-leave-active \.panel \{\n {2}pointer-events: none;\n\}/)
     expect(PICKER).toMatch(/\.palette-leave-active \{\n {2}transition: opacity var\(--duration-exit\) var\(--ease-exit\);\n {2}pointer-events: none;\n\}/)
     expect(PICKER).toContain('watch(open, active => syncNotesGifLayer(layer.value, active), { flush: \'sync\' })')
@@ -155,8 +156,8 @@ describe('the Notes GIF palette, drawn and closed', () => {
   })
 
   it('renders the attribution with the KLIPY brand in an i18n slot at semibold weight with matching tracking', () => {
-    expect(PICKER).toContain('<i18n-t keypath="notes.gif.attribution"')
-    expect(PICKER).toContain('<template #brand><strong class="brand">KLIPY</strong></template>')
+    expect(squash(PICKER)).toContain(squash('<i18n-t keypath="notes.gif.attribution"'))
+    expect(squash(PICKER)).toContain(squash('<template #brand><strong class="brand">KLIPY</strong></template>'))
     expect(PICKER).toMatch(/\.attribution \.brand \{\n {2}font-weight: var\(--font-weight-semibold\);\n {2}letter-spacing: 0\.04em;\n\}/)
     for (const locale of ['en', 'de']) {
       const messages = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as {

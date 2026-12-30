@@ -43,8 +43,15 @@ function reset() {
 </script>
 
 <template>
-  <div class="relative min-h-dvh pb-xl" data-testid="customization">
-    <UiTopBar :back-label="t('customization.back')" back-testid="customization.back" @back="back">
+  <div
+    class="relative min-h-dvh pb-xl"
+    data-testid="customization"
+  >
+    <UiTopBar
+      :back-label="t('customization.back')"
+      back-testid="customization.back"
+      @back="back"
+    >
       <template #trailing>
         <button
           type="button"
@@ -53,14 +60,22 @@ function reset() {
           data-testid="customization.theme"
           @click="theme.toggle()"
         >
-          <UiIcon :name="theme.theme === 'dark' ? 'moon' : 'sun'" :size="17" />
+          <UiIcon
+            :name="theme.theme === 'dark' ? 'moon' : 'sun'"
+            :size="17"
+          />
           {{ t(`customization.${theme.theme}`) }}
         </button>
       </template>
     </UiTopBar>
 
     <div class="flex flex-col gap-ms px-screen pt-ms">
-      <h1 class="text-large-title hyphens-auto wrap-anywhere" data-testid="customization.title">{{ t('customization.title') }}</h1>
+      <h1
+        class="text-large-title hyphens-auto wrap-anywhere"
+        data-testid="customization.title"
+      >
+        {{ t('customization.title') }}
+      </h1>
       <CustomizationAccent />
       <CustomizationTiles
         kind="glass"
@@ -78,8 +93,17 @@ function reset() {
         :sample-title="entry?.book.title ?? t('customization.sampleTitle')"
         @update:model-value="titles.set"
       />
-      <UiButton tone="plain" size="md" class="-mt-xs min-h-fit max-w-full self-center" data-testid="customization.reset" @click="reset">
-        <UiIcon name="history" :size="16" />
+      <UiButton
+        tone="plain"
+        size="md"
+        class="-mt-xs min-h-fit max-w-full self-center"
+        data-testid="customization.reset"
+        @click="reset"
+      >
+        <UiIcon
+          name="history"
+          :size="16"
+        />
         <span class="text-balance whitespace-normal">{{ t('customization.reset') }}</span>
       </UiButton>
     </div>

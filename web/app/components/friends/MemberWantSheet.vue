@@ -16,10 +16,22 @@ const { formatDay } = useDays()
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="title" testid="memberWant">
+  <UiSheet
+    v-model:open="open"
+    :title="title"
+    testid="memberWant"
+  >
     <ul class="flex flex-col pb-lg">
-      <li v-for="item in items" :key="item.book.id" data-testid="memberWant.row">
-        <FriendsMemberBookLink :book="item.book" class="flex items-center gap-inset py-sm active:opacity-80" data-testid="memberWant.book">
+      <li
+        v-for="item in items"
+        :key="item.book.id"
+        data-testid="memberWant.row"
+      >
+        <FriendsMemberBookLink
+          :book="item.book"
+          class="flex items-center gap-inset py-sm active:opacity-80"
+          data-testid="memberWant.book"
+        >
           <UiCover
             decorative
             :title="shown(item.book).title"
@@ -31,7 +43,10 @@ const { formatDay } = useDays()
           />
           <span class="flex min-w-0 flex-1 flex-col gap-xxs">
             <span class="book-title title-wrap text-callout">{{ shown(item.book).title }}</span>
-            <span v-if="shown(item.book).authors.length" class="truncate text-caption text-ink-muted">{{ formatAuthors(shown(item.book).authors, t('common.etAl')) }}</span>
+            <span
+              v-if="shown(item.book).authors.length"
+              class="truncate text-caption text-ink-muted"
+            >{{ formatAuthors(shown(item.book).authors, t('common.etAl')) }}</span>
             <span class="figures text-meta text-ink-faint">{{ formatDay(item.addedOn) }}</span>
           </span>
         </FriendsMemberBookLink>

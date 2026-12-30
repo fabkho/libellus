@@ -127,22 +127,58 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('library.view.sheetTitle')" :action="t('library.view.apply')" testid="libraryFilter" @action="apply">
+  <UiSheet
+    v-model:open="open"
+    :title="t('library.view.sheetTitle')"
+    :action="t('library.view.apply')"
+    testid="libraryFilter"
+    @action="apply"
+  >
     <div class="flex flex-col gap-lg pb-sm">
       <!-- As tall as the button, which is always there: it fades in rather than pushing the sections down. -->
       <div class="flex h-(--size-button-md) items-center justify-between">
-        <p class="figures text-caption text-ink-muted" role="status" data-testid="libraryFilter.count">{{ t('library.view.showCount', { count: n(left) }, left) }}</p>
+        <p
+          class="figures text-caption text-ink-muted"
+          role="status"
+          data-testid="libraryFilter.count"
+        >
+          {{ t('library.view.showCount', { count: n(left) }, left) }}
+        </p>
         <!-- `inert` while there is nothing to clear: out of reach and out of the accessibility tree, not just invisible. -->
-        <span class="transition-opacity duration-(--duration-quick) ease-standard" :class="!anySet && 'opacity-0'" :inert="!anySet">
-          <UiButton tone="plain" size="md" data-testid="libraryFilter.clear" @click="clearAll">{{ t('library.view.clearAll') }}</UiButton>
+        <span
+          class="transition-opacity duration-(--duration-quick) ease-standard"
+          :class="!anySet && 'opacity-0'"
+          :inert="!anySet"
+        >
+          <UiButton
+            tone="plain"
+            size="md"
+            data-testid="libraryFilter.clear"
+            @click="clearAll"
+          >{{ t('library.view.clearAll') }}</UiButton>
         </span>
       </div>
 
-      <template v-for="facet in facets" :key="facet">
-        <section v-if="offered(facet)" :aria-labelledby="sectionIds[facet]" :data-testid="`libraryFilter.section.${facet}`">
-          <h3 :id="sectionIds[facet]" class="eyebrow mb-sm text-ink-faint">{{ t(`library.view.facet.${facet}`) }}</h3>
+      <template
+        v-for="facet in facets"
+        :key="facet"
+      >
+        <section
+          v-if="offered(facet)"
+          :aria-labelledby="sectionIds[facet]"
+          :data-testid="`libraryFilter.section.${facet}`"
+        >
+          <h3
+            :id="sectionIds[facet]"
+            class="eyebrow mb-sm text-ink-faint"
+          >
+            {{ t(`library.view.facet.${facet}`) }}
+          </h3>
 
-          <div v-if="facet === 'status'" class="flex flex-wrap gap-sm">
+          <div
+            v-if="facet === 'status'"
+            class="flex flex-wrap gap-sm"
+          >
             <UiPill
               v-for="option in statuses"
               :key="option.value"
@@ -167,7 +203,7 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
               :placeholder="t('library.view.author.search')"
               class="mb-sm min-h-(--size-touch) w-full border-b-(length:--stroke-rule) border-hairline-strong bg-transparent pb-xs text-input text-ink caret-accent outline-none placeholder:text-ink-faint focus:border-accent"
               data-testid="libraryFilter.authorSearch"
-            />
+            >
             <div class="flex flex-wrap gap-sm">
               <UiPill
                 v-for="option in authors.shown"
@@ -179,11 +215,19 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
               >
                 {{ option.value }}
               </UiPill>
-              <p v-if="!authors.shown.length" class="text-subhead text-ink-faint">{{ t('library.view.author.none') }}</p>
+              <p
+                v-if="!authors.shown.length"
+                class="text-subhead text-ink-faint"
+              >
+                {{ t('library.view.author.none') }}
+              </p>
             </div>
           </div>
 
-          <div v-else-if="facet === 'rating'" class="flex flex-wrap gap-sm">
+          <div
+            v-else-if="facet === 'rating'"
+            class="flex flex-wrap gap-sm"
+          >
             <UiPill
               v-for="minimum in RATING_MINIMUMS"
               :key="minimum"
@@ -193,12 +237,19 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
             >
               {{ minimum === 20 ? t('library.view.rating.top') : t('library.view.rating.min', { stars: minimum / 4 }) }}
             </UiPill>
-            <UiPill :pressed="draft.rating === 'unrated'" data-testid="libraryFilter.rating.unrated" @click="chooseRating('unrated')">
+            <UiPill
+              :pressed="draft.rating === 'unrated'"
+              data-testid="libraryFilter.rating.unrated"
+              @click="chooseRating('unrated')"
+            >
               {{ t('library.view.rating.unrated') }}
             </UiPill>
           </div>
 
-          <div v-else-if="facet === 'year'" class="flex flex-wrap gap-sm">
+          <div
+            v-else-if="facet === 'year'"
+            class="flex flex-wrap gap-sm"
+          >
             <UiPill
               v-for="option in years"
               :key="option.value"
@@ -211,7 +262,10 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
             </UiPill>
           </div>
 
-          <div v-else-if="facet === 'pages'" class="grid grid-cols-2 gap-ml">
+          <div
+            v-else-if="facet === 'pages'"
+            class="grid grid-cols-2 gap-ml"
+          >
             <UiField
               :id="minId"
               v-model="minText"
@@ -234,7 +288,10 @@ const sectionIds = Object.fromEntries(['author', 'rating', 'year', 'pages', 'gen
             />
           </div>
 
-          <div v-else-if="facet === 'genre'" class="flex flex-wrap gap-sm">
+          <div
+            v-else-if="facet === 'genre'"
+            class="flex flex-wrap gap-sm"
+          >
             <UiPill
               v-for="option in genreChoices"
               :key="option.value"

@@ -543,7 +543,11 @@ onUnmounted(() => {
         v-on="handlers"
       >
         <!-- The room is the whole box; what is drawn of it is the part under the gap (usePaletteRoom.ts). -->
-        <div ref="shade" class="drawn pointer-events-none absolute inset-x-0 top-0 rounded-xl shadow-palette" aria-hidden="true" />
+        <div
+          ref="shade"
+          class="drawn pointer-events-none absolute inset-x-0 top-0 rounded-xl shadow-palette"
+          aria-hidden="true"
+        />
         <!-- The taps: only where the palette is drawn (above it the veil is tapped), also while the
              body's clip is still growing out of the capsule. -->
         <div
@@ -557,19 +561,40 @@ onUnmounted(() => {
           class="body relative flex h-full flex-col overflow-hidden rounded-xl"
           :class="closing ? 'pointer-events-none' : 'pointer-events-auto'"
         >
-          <div ref="plate" class="drawn absolute inset-x-0 top-0 rounded-xl bg-surface-raised edge" aria-hidden="true" />
+          <div
+            ref="plate"
+            class="drawn absolute inset-x-0 top-0 rounded-xl bg-surface-raised edge"
+            aria-hidden="true"
+          />
 
-          <div ref="results" class="relative flex min-h-0 flex-1 flex-col justify-end" data-room>
+          <div
+            ref="results"
+            class="relative flex min-h-0 flex-1 flex-col justify-end"
+            data-room
+          >
             <slot>
-              <p class="px-lg py-lg text-center text-caption text-ink-faint" data-testid="search.empty">
+              <p
+                class="px-lg py-lg text-center text-caption text-ink-faint"
+                data-testid="search.empty"
+              >
                 {{ t('search.empty') }}
               </p>
             </slot>
-            <div class="h-(--stroke-hairline) shrink-0 bg-hairline" aria-hidden="true" />
+            <div
+              class="h-(--stroke-hairline) shrink-0 bg-hairline"
+              aria-hidden="true"
+            />
           </div>
 
-          <div class="relative flex h-(--size-query) shrink-0 items-center gap-sm" :class="typing ? 'pr-inset pl-md' : 'pr-inset pl-sm'">
-            <div v-if="!typing" ref="lead" class="flex shrink-0 items-center gap-sm">
+          <div
+            class="relative flex h-(--size-query) shrink-0 items-center gap-sm"
+            :class="typing ? 'pr-inset pl-md' : 'pr-inset pl-sm'"
+          >
+            <div
+              v-if="!typing"
+              ref="lead"
+              class="flex shrink-0 items-center gap-sm"
+            >
               <NuxtLink
                 v-for="tab in PAGES"
                 :key="tab.key"
@@ -579,18 +604,37 @@ onUnmounted(() => {
                 :aria-current="onPage(tab.to) ? 'page' : undefined"
                 :data-testid="`search.tab.${tab.key}`"
               >
-                <UiIcon :name="tab.icon" :bold="onPage(tab.to)" />
+                <UiIcon
+                  :name="tab.icon"
+                  :bold="onPage(tab.to)"
+                />
                 <span class="sr-only">{{ t(`tabs.${tab.key}`) }}</span>
-                <span v-if="onPage(tab.to)" class="dot" aria-hidden="true" />
+                <span
+                  v-if="onPage(tab.to)"
+                  class="dot"
+                  aria-hidden="true"
+                />
               </NuxtLink>
-              <span class="mr-xs h-lg w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
+              <span
+                class="mr-xs h-lg w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+                aria-hidden="true"
+              />
             </div>
 
-            <span ref="glyph" class="glyph flex shrink-0 text-accent">
-              <UiIcon name="search" :size="19" />
+            <span
+              ref="glyph"
+              class="glyph flex shrink-0 text-accent"
+            >
+              <UiIcon
+                name="search"
+                :size="19"
+              />
             </span>
 
-            <div ref="field" class="flex min-w-0 flex-1 items-center gap-sm self-stretch">
+            <div
+              ref="field"
+              class="flex min-w-0 flex-1 items-center gap-sm self-stretch"
+            >
               <input
                 ref="input"
                 v-model="search.query"
@@ -607,7 +651,7 @@ onUnmounted(() => {
                 data-testid="search.query"
                 @focus="typing = true"
                 @blur="search.isOpen && (typing = false)"
-              />
+              >
               <button
                 v-if="scanSupported && !search.query"
                 ref="scanButton"
@@ -618,7 +662,10 @@ onUnmounted(() => {
                 @pointerdown.prevent
                 @click="openScanner"
               >
-                <UiIcon name="camera" :size="20" />
+                <UiIcon
+                  name="camera"
+                  :size="20"
+                />
               </button>
               <button
                 v-if="search.query"
@@ -629,12 +676,23 @@ onUnmounted(() => {
                 @pointerdown.prevent
                 @click="search.query = ''"
               >
-                <UiIcon name="close" :size="13" bold />
+                <UiIcon
+                  name="close"
+                  :size="13"
+                  bold
+                />
               </button>
             </div>
 
-            <div v-if="typing" ref="trail" class="flex shrink-0 items-center gap-sm">
-              <span class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong" aria-hidden="true" />
+            <div
+              v-if="typing"
+              ref="trail"
+              class="flex shrink-0 items-center gap-sm"
+            >
+              <span
+                class="ml-xs h-ml w-(--stroke-hairline) shrink-0 bg-hairline-strong"
+                aria-hidden="true"
+              />
               <button
                 type="button"
                 class="min-h-(--size-touch) shrink-0 pl-xs text-body text-ink-muted"
@@ -649,7 +707,11 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <ShellBarcodeScanner v-if="scanSupported" v-model:open="scanning" :trigger="scanButton" />
+      <ShellBarcodeScanner
+        v-if="scanSupported"
+        v-model:open="scanning"
+        :trigger="scanButton"
+      />
     </template>
   </Teleport>
 </template>

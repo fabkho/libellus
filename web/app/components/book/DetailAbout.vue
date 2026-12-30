@@ -45,9 +45,21 @@ defineExpose({ about: aboutEl })
 </script>
 
 <template>
-  <section v-if="description" ref="aboutEl" class="relative px-ml pt-xxl" :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']" data-testid="book.about">
-    <h2 class="eyebrow mb-ms">{{ t('book.about') }}</h2>
-    <p class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere" :class="long && !expanded && 'clamped'" data-testid="book.description">
+  <section
+    v-if="description"
+    ref="aboutEl"
+    class="relative px-ml pt-xxl"
+    :class="[{ arrive: aboutArriving }, frame === 'sheet' && 'sheet-card sheet-about-card']"
+    data-testid="book.about"
+  >
+    <h2 class="eyebrow mb-ms">
+      {{ t('book.about') }}
+    </h2>
+    <p
+      class="text-subhead whitespace-pre-line text-ink-muted wrap-anywhere"
+      :class="long && !expanded && 'clamped'"
+      data-testid="book.description"
+    >
       {{ description }}
     </p>
     <button
@@ -62,22 +74,66 @@ defineExpose({ about: aboutEl })
     </button>
     <!-- 16 under the text, or under More's own 44 px box when the button is there (the mock measures the same gap either way). -->
     <template v-if="frame === 'sheet'">
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" frame="sheet" />
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+        frame="sheet"
+      />
     </template>
     <template v-else>
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+      />
     </template>
   </section>
-  <section v-else-if="aboutLoading" class="relative px-ml pt-xxl" :class="frame === 'sheet' && 'sheet-card sheet-about-card'" data-testid="book.aboutLoading">
-    <span class="line eyebrow-line mb-ms w-1/4" aria-hidden="true"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 }" /></span>
-    <div class="description-space" aria-hidden="true">
-      <span v-for="i in 4" :key="i" class="line subhead-line" :class="i === 4 ? 'w-2/3' : 'w-full'"><span class="skeleton wave w-full" :style="{ '--wave': 0.6 + i * 0.1 }" /></span>
+  <section
+    v-else-if="aboutLoading"
+    class="relative px-ml pt-xxl"
+    :class="frame === 'sheet' && 'sheet-card sheet-about-card'"
+    data-testid="book.aboutLoading"
+  >
+    <span
+      class="line eyebrow-line mb-ms w-1/4"
+      aria-hidden="true"
+    ><span
+      class="skeleton wave w-full"
+      :style="{ '--wave': 0.6 }"
+    /></span>
+    <div
+      class="description-space"
+      aria-hidden="true"
+    >
+      <span
+        v-for="i in 4"
+        :key="i"
+        class="line subhead-line"
+        :class="i === 4 ? 'w-2/3' : 'w-full'"
+      ><span
+        class="skeleton wave w-full"
+        :style="{ '--wave': 0.6 + i * 0.1 }"
+      /></span>
     </div>
     <template v-if="frame === 'sheet'">
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" frame="sheet" />
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+        frame="sheet"
+      />
     </template>
     <template v-else>
-      <BookMeta v-if="book" class="mt-md" :book="book" :entry="entry" />
+      <BookMeta
+        v-if="book"
+        class="mt-md"
+        :book="book"
+        :entry="entry"
+      />
     </template>
   </section>
   <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
@@ -85,9 +141,19 @@ defineExpose({ about: aboutEl })
        mock's panel C, `.cardmeta.alone`). In the sheet frame it is its own card, with no empty card when it has nothing
        to say (BookMeta renders nothing then). -->
   <template v-else-if="frame === 'sheet' && book">
-    <BookMeta class="sheet-card sheet-about-card sheet-meta-card" :book="book" :entry="entry" frame="sheet" />
+    <BookMeta
+      class="sheet-card sheet-about-card sheet-meta-card"
+      :book="book"
+      :entry="entry"
+      frame="sheet"
+    />
   </template>
-  <BookMeta v-else-if="book" class="relative px-ml mt-ms" :book="book" :entry="entry" />
+  <BookMeta
+    v-else-if="book"
+    class="relative px-ml mt-ms"
+    :book="book"
+    :entry="entry"
+  />
 </template>
 
 <style scoped>

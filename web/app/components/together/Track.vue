@@ -37,10 +37,22 @@ const youLine = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-sm" :aria-label="t('together.track.label')" data-testid="together.track">
-    <div class="bar relative" aria-hidden="true">
+  <section
+    class="flex flex-col gap-sm"
+    :aria-label="t('together.track.label')"
+    data-testid="together.track"
+  >
+    <div
+      class="bar relative"
+      aria-hidden="true"
+    >
       <span class="rail" />
-      <span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${tick}%` }" />
+      <span
+        v-for="tick in ticks"
+        :key="tick"
+        class="tick"
+        :style="{ left: `${tick}%` }"
+      />
       <span
         v-for="p in placed"
         :key="p.member.id"
@@ -50,17 +62,39 @@ const youLine = computed(() => {
         :data-testid="p.member.id === me ? 'together.track.me' : 'together.track.member'"
         :data-where="p.member.where?.kind"
       >
-        <FriendsAvatar :card="{ id: p.member.id, name: p.member.name, photo: p.member.photo }" single />
+        <FriendsAvatar
+          :card="{ id: p.member.id, name: p.member.name, photo: p.member.photo }"
+          single
+        />
       </span>
     </div>
 
-    <ul class="sr-only" data-testid="together.track.list">
-      <li v-for="m in read.members" :key="m.id">{{ nameOf(m.id, m.name) }}: {{ whereWords(m.where) }}</li>
+    <ul
+      class="sr-only"
+      data-testid="together.track.list"
+    >
+      <li
+        v-for="m in read.members"
+        :key="m.id"
+      >
+        {{ nameOf(m.id, m.name) }}: {{ whereWords(m.where) }}
+      </li>
     </ul>
 
     <div class="flex flex-wrap items-center justify-between gap-x-md">
-      <p class="text-subhead text-ink-muted" data-testid="together.track.you">{{ youLine }}</p>
-      <UiButton v-if="read.status !== 'archived'" tone="quiet" size="sm" data-testid="together.track.marker" @click="emit('marker')">
+      <p
+        class="text-subhead text-ink-muted"
+        data-testid="together.track.you"
+      >
+        {{ youLine }}
+      </p>
+      <UiButton
+        v-if="read.status !== 'archived'"
+        tone="quiet"
+        size="sm"
+        data-testid="together.track.marker"
+        @click="emit('marker')"
+      >
         {{ t('together.marker.open') }}
       </UiButton>
     </div>

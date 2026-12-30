@@ -41,20 +41,59 @@ watch([open, () => props.text], ([isOpen]) => isOpen && run(), { immediate: true
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('reader.define.title')" testid="readerDefine">
-    <p class="book-title text-headline" data-testid="readerDefine.word">{{ result?.word ?? text }}</p>
-    <p v-if="busy" class="mt-md text-subhead text-ink-faint">{{ t('reader.define.busy') }}</p>
-    <p v-else-if="error" class="mt-md text-subhead text-ink-muted">{{ t(`reader.define.error.${error}`) }}</p>
-    <p v-else-if="none" class="mt-md text-subhead text-ink-muted" data-testid="readerDefine.none">{{ t('reader.define.none') }}</p>
+  <UiSheet
+    v-model:open="open"
+    :title="t('reader.define.title')"
+    testid="readerDefine"
+  >
+    <p
+      class="book-title text-headline"
+      data-testid="readerDefine.word"
+    >
+      {{ result?.word ?? text }}
+    </p>
+    <p
+      v-if="busy"
+      class="mt-md text-subhead text-ink-faint"
+    >
+      {{ t('reader.define.busy') }}
+    </p>
+    <p
+      v-else-if="error"
+      class="mt-md text-subhead text-ink-muted"
+    >
+      {{ t(`reader.define.error.${error}`) }}
+    </p>
+    <p
+      v-else-if="none"
+      class="mt-md text-subhead text-ink-muted"
+      data-testid="readerDefine.none"
+    >
+      {{ t('reader.define.none') }}
+    </p>
     <template v-else-if="result">
-      <section v-for="(entry, i) in result.entries" :key="i" class="mt-lg">
-        <h3 class="eyebrow mb-sm">{{ entry.partOfSpeech }}</h3>
+      <section
+        v-for="(entry, i) in result.entries"
+        :key="i"
+        class="mt-lg"
+      >
+        <h3 class="eyebrow mb-sm">
+          {{ entry.partOfSpeech }}
+        </h3>
         <ol class="grid gap-ms">
-          <li v-for="(sense, j) in entry.senses.slice(0, 5)" :key="j" class="grid grid-cols-[auto_1fr] gap-x-ms">
+          <li
+            v-for="(sense, j) in entry.senses.slice(0, 5)"
+            :key="j"
+            class="grid grid-cols-[auto_1fr] gap-x-ms"
+          >
             <span class="figures pt-xxs text-meta text-ink-faint">{{ j + 1 }}</span>
             <span>
               <span class="block text-subhead text-ink">{{ sense.definition }}</span>
-              <span v-for="(example, k) in sense.examples" :key="k" class="book-title mt-xxs block text-caption text-ink-muted italic">{{ example }}</span>
+              <span
+                v-for="(example, k) in sense.examples"
+                :key="k"
+                class="book-title mt-xxs block text-caption text-ink-muted italic"
+              >{{ example }}</span>
             </span>
           </li>
         </ol>
@@ -62,7 +101,12 @@ watch([open, () => props.text], ([isOpen]) => isOpen && run(), { immediate: true
     </template>
     <p class="mt-lg mb-xs flex items-center justify-between px-xs text-meta text-ink-faint">
       <span>{{ t('reader.define.credit') }}</span>
-      <button type="button" class="min-h-(--size-touch) text-caption font-medium text-accent-ink" data-testid="readerDefine.translate" @click="$emit('translate')">
+      <button
+        type="button"
+        class="min-h-(--size-touch) text-caption font-medium text-accent-ink"
+        data-testid="readerDefine.translate"
+        @click="$emit('translate')"
+      >
         {{ t('reader.define.translate') }}
       </button>
     </p>

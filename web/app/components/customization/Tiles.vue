@@ -17,7 +17,12 @@ const choices = computed(() =>
 
 <template>
   <section class="flex flex-col gap-sm">
-    <h2 :id="uid" class="eyebrow">{{ label }}</h2>
+    <h2
+      :id="uid"
+      class="eyebrow"
+    >
+      {{ label }}
+    </h2>
     <UiChoiceTiles
       :options="choices"
       :model-value="selected"

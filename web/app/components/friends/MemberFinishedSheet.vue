@@ -9,10 +9,23 @@ defineProps<{ title: string; items: readonly MemberFinished[]; name?: string; me
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="title" testid="memberFinished">
+  <UiSheet
+    v-model:open="open"
+    :title="title"
+    testid="memberFinished"
+  >
     <ul class="flex flex-col pb-lg">
-      <li v-for="item in items" :key="item.book.id" class="row" data-testid="memberFinished.row">
-        <FriendsMemberFinishedRow :item="item" :name="name" :member-id="memberId" />
+      <li
+        v-for="item in items"
+        :key="item.book.id"
+        class="row"
+        data-testid="memberFinished.row"
+      >
+        <FriendsMemberFinishedRow
+          :item="item"
+          :name="name"
+          :member-id="memberId"
+        />
       </li>
     </ul>
   </UiSheet>

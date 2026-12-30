@@ -17,9 +17,19 @@ const options = APP_LOCALES.map(({ code, name }) => ({ value: code, label: name 
 </script>
 
 <template>
-  <UiRow icon="globe" :label="t('language.row')" data-testid="profile.language">
+  <UiRow
+    icon="globe"
+    :label="t('language.row')"
+    data-testid="profile.language"
+  >
     <template #trailing>
-      <UiSegmented v-model="model" compact :options="options" :label="t('language.label')" testid="profile.languageChoice" />
+      <UiSegmented
+        v-model="model"
+        compact
+        :options="options"
+        :label="t('language.label')"
+        testid="profile.languageChoice"
+      />
     </template>
   </UiRow>
 </template>

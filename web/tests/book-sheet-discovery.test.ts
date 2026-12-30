@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ref, type Component } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { bookOpenHref, bookSheetAllowed, parseBookTarget, type BookOpen } from '../app/utils/bookSheet'
 import { createBookDetailController, type BookDetailControllerOptions } from '../app/composables/useBookDetail'
 import { bookPathOf, linkOf } from '../app/utils/memberProfile'
@@ -209,7 +210,7 @@ describe('N3 discovery converted activation source contracts', () => {
     expect(read('components/home/FriendsRow.vue')).toContain("single ? BookLink : 'button'")
     expect(read('components/home/FriendsRow.vue')).toContain('@press="single && books.prefetch(single.id, single)"')
     expect(read('components/friends/FeedRow.vue').match(/<BookLink/g)?.length).toBe(2)
-    expect(read('components/friends/MemberBookLink.vue')).toContain('<BookLink v-if="to" :to="to"')
+    expect(squash(read('components/friends/MemberBookLink.vue'))).toContain(squash('<BookLink v-if="to" :to="to"'))
     expect(read('components/friends/MemberBookLink.vue')).toContain('@press="books.prefetch(book.id)"')
     expect(read('components/friends/WantToReadButton.vue')).toContain('<BookLink')
     expect(read('components/friends/BuddySuggestions.vue')).toContain(':to="row.to"')
@@ -252,7 +253,7 @@ describe('N3 discovery converted activation source contracts', () => {
     expect(ebooks).not.toContain('v-on="flightOf(')
     expect(ebooks).toContain(':to="entry ? `/book/${entry.book.id}` : `/book/${record.bookId}`"')
     const note = read('components/ebooks/LinkNote.vue')
-    expect(note).toContain('<BookLink :to="`/book/${shown.bookId}`"')
+    expect(squash(note)).toContain(squash('<BookLink :to="`/book/${shown.bookId}`"'))
     expect(note).toContain(':flight="false"')
     expect(note).not.toContain('<NuxtLink')
 

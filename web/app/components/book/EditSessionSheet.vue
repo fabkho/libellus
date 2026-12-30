@@ -138,7 +138,11 @@ watch(
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('editSession.title')" testid="editSession">
+  <UiSheet
+    v-model:open="open"
+    :title="t('editSession.title')"
+    testid="editSession"
+  >
     <template v-if="entry">
       <UiBookLine
         :title="entry.book.title"
@@ -170,7 +174,10 @@ watch(
           testid="editSession.ended"
         />
       </UiRowGroup>
-      <div v-if="outcome && history.draft.startedOn" class="mt-sm flex justify-end px-xs">
+      <div
+        v-if="outcome && history.draft.startedOn"
+        class="mt-sm flex justify-end px-xs"
+      >
         <button
           type="button"
           class="min-h-(--size-touch) text-caption text-accent-ink"
@@ -205,7 +212,12 @@ watch(
           />
         </div>
 
-        <UiRatingInput v-model="history.draft.rating" class="mt-md" :disabled="history.editBusy" testid="editSession.rating" />
+        <UiRatingInput
+          v-model="history.draft.rating"
+          class="mt-md"
+          :disabled="history.editBusy"
+          testid="editSession.rating"
+        />
 
         <div class="mt-lg">
           <UiTextArea
@@ -219,13 +231,20 @@ watch(
             data-testid="editSession.review"
           >
             <template #footer>
-              <BookSpoilerSwitch v-model="history.draft.reviewSpoilers" :disabled="history.editBusy" testid="editSession.spoilers" />
+              <BookSpoilerSwitch
+                v-model="history.draft.reviewSpoilers"
+                :disabled="history.editBusy"
+                testid="editSession.spoilers"
+              />
             </template>
           </UiTextArea>
         </div>
       </template>
 
-      <div v-else-if="outcome === 'abandoned'" class="mt-lg">
+      <div
+        v-else-if="outcome === 'abandoned'"
+        class="mt-lg"
+      >
         <UiTextArea
           :id="reasonId"
           v-model="history.draft.abandonReason"
@@ -238,22 +257,49 @@ watch(
         />
       </div>
 
-      <p v-if="history.editError" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="editSession.error">
+      <p
+        v-if="history.editError"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="editSession.error"
+      >
         {{ t(`library.error.${history.editError}`) }}
       </p>
       <!-- The read was saved and her page count was not (a refusal, or no connection to queue it): said plainly,
            because the dates, the Rating and the review are kept and only the count is not. -->
-      <p v-else-if="history.totalFailed" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="editSession.totalError">
+      <p
+        v-else-if="history.totalFailed"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="editSession.totalError"
+      >
         {{ t('editSession.pageCountFailed') }}
       </p>
 
       <div class="mt-lg">
-        <UiButton block :disabled="history.editBusy" :aria-busy="history.editBusy" data-testid="editSession.submit" @click="save()">
-          <UiIcon name="check" :size="18" bold />{{ label }}
+        <UiButton
+          block
+          :disabled="history.editBusy"
+          :aria-busy="history.editBusy"
+          data-testid="editSession.submit"
+          @click="save()"
+        >
+          <UiIcon
+            name="check"
+            :size="18"
+            bold
+          />{{ label }}
         </UiButton>
       </div>
       <div class="mt-sm mb-sm">
-        <UiButton block tone="danger" :disabled="history.editBusy" :offline="!online" data-testid="editSession.delete" @click="history.askDelete()">
+        <UiButton
+          block
+          tone="danger"
+          :disabled="history.editBusy"
+          :offline="!online"
+          data-testid="editSession.delete"
+          @click="history.askDelete()"
+        >
           {{ t('editSession.delete') }}
         </UiButton>
       </div>

@@ -66,15 +66,40 @@ watch(
       @click="opens && emit('open')"
     >
       <div class="flex min-w-0 flex-col gap-ms">
-        <span class="text-body text-ink-muted" data-testid="home.tallyLabel">{{ t('home.readIn', { year }) }}</span>
+        <span
+          class="text-body text-ink-muted"
+          data-testid="home.tallyLabel"
+        >{{ t('home.readIn', { year }) }}</span>
         <Transition :name="pageRevealActive ? 'none' : 'goal'">
-          <span v-if="goalCaption" class="text-footnote text-ink-muted" data-testid="home.tallyGoal" :data-goal-state="goal?.state" data-page-reveal-item>{{ goalCaption }}</span>
+          <span
+            v-if="goalCaption"
+            class="text-footnote text-ink-muted"
+            data-testid="home.tallyGoal"
+            :data-goal-state="goal?.state"
+            data-page-reveal-item
+          >{{ goalCaption }}</span>
         </Transition>
         <!-- The caption's line is held even with no goal (the same quiet blank line), so the tally
              marks and everything below the strip move nothing when the caption arrives. -->
-        <div v-if="!goalCaption" class="h-(--text-footnote--line-height)" aria-hidden="true" />
-        <TransitionGroup v-show="count" :name="motion" tag="span" class="ticks" aria-hidden="true" data-testid="home.ticks">
-          <span v-for="n in count ?? 0" :key="n" class="tick" :class="{ fifth: n % 5 === 0 }" />
+        <div
+          v-if="!goalCaption"
+          class="h-(--text-footnote--line-height)"
+          aria-hidden="true"
+        />
+        <TransitionGroup
+          v-show="count"
+          :name="motion"
+          tag="span"
+          class="ticks"
+          aria-hidden="true"
+          data-testid="home.ticks"
+        >
+          <span
+            v-for="n in count ?? 0"
+            :key="n"
+            class="tick"
+            :class="{ fifth: n % 5 === 0 }"
+          />
         </TransitionGroup>
       </div>
       <!-- One space between the label and the count, which are two words of the one name ("Read in 2026: 1"): drawn
@@ -82,8 +107,16 @@ watch(
            A flex item of white space alone is not rendered, so nothing moves. -->
       {{ ' ' }}
       <span class="flex shrink-0 items-center gap-xs">
-        <span class="text-figure text-ink tabular-nums" data-testid="home.tallyCount">{{ count ?? '–' }}</span>
-        <UiIcon v-if="opens" name="chevron" :size="15" class="text-ink-ghost" />
+        <span
+          class="text-figure text-ink tabular-nums"
+          data-testid="home.tallyCount"
+        >{{ count ?? '–' }}</span>
+        <UiIcon
+          v-if="opens"
+          name="chevron"
+          :size="15"
+          class="text-ink-ghost"
+        />
       </span>
     </component>
   </div>

@@ -53,7 +53,11 @@ async function hand(how: 'share' | 'copy') {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('sharing.book.title')" testid="shareBook">
+  <UiSheet
+    v-model:open="open"
+    :title="t('sharing.book.title')"
+    testid="shareBook"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <UiBookLine
         v-if="book"
@@ -65,32 +69,86 @@ async function hand(how: 'share' | 'copy') {
       />
 
       <template v-if="sharing.settings && !on">
-        <p class="text-subhead text-ink-muted" data-testid="shareBook.off">{{ t('sharing.book.off') }}</p>
-        <UiButton tone="primary" size="md" block :offline="!online" :disabled="sharing.busy" data-testid="shareBook.turnOn" @click="sharing.setOn(true)">
+        <p
+          class="text-subhead text-ink-muted"
+          data-testid="shareBook.off"
+        >
+          {{ t('sharing.book.off') }}
+        </p>
+        <UiButton
+          tone="primary"
+          size="md"
+          block
+          :offline="!online"
+          :disabled="sharing.busy"
+          data-testid="shareBook.turnOn"
+          @click="sharing.setOn(true)"
+        >
           {{ t('sharing.book.turnOn') }}
         </UiButton>
       </template>
 
       <template v-else-if="sharing.settings">
         <UiRowGroup v-if="hasReview">
-          <UiSwitchRow v-model="review" icon="pencil" :label="t('sharing.book.review')" testid="shareBook.review" />
+          <UiSwitchRow
+            v-model="review"
+            icon="pencil"
+            :label="t('sharing.book.review')"
+            testid="shareBook.review"
+          />
         </UiRowGroup>
-        <p v-if="hasReview && review" class="text-footnote text-ink-faint">{{ t('sharing.book.reviewNote') }}</p>
+        <p
+          v-if="hasReview && review"
+          class="text-footnote text-ink-faint"
+        >
+          {{ t('sharing.book.reviewNote') }}
+        </p>
         <div class="flex gap-sm">
-          <UiButton tone="primary" size="md" class="flex-1" :offline="!online" :disabled="sharing.busy" data-testid="shareBook.share" @click="hand('share')">
-            <UiIcon name="share" :size="16" />{{ t('sharing.book.share') }}
+          <UiButton
+            tone="primary"
+            size="md"
+            class="flex-1"
+            :offline="!online"
+            :disabled="sharing.busy"
+            data-testid="shareBook.share"
+            @click="hand('share')"
+          >
+            <UiIcon
+              name="share"
+              :size="16"
+            />{{ t('sharing.book.share') }}
           </UiButton>
-          <UiButton tone="secondary" size="md" class="flex-1" :offline="!online" :disabled="sharing.busy" data-testid="shareBook.copy" @click="hand('copy')">
-            <UiIcon name="copy" :size="16" />{{ t('sharing.book.copy') }}
+          <UiButton
+            tone="secondary"
+            size="md"
+            class="flex-1"
+            :offline="!online"
+            :disabled="sharing.busy"
+            data-testid="shareBook.copy"
+            @click="hand('copy')"
+          >
+            <UiIcon
+              name="copy"
+              :size="16"
+            />{{ t('sharing.book.copy') }}
           </UiButton>
         </div>
       </template>
 
-      <p v-else-if="sharing.loadError" class="text-subhead text-ink-muted" data-testid="shareBook.loadError">
+      <p
+        v-else-if="sharing.loadError"
+        class="text-subhead text-ink-muted"
+        data-testid="shareBook.loadError"
+      >
         {{ sharing.loadError === 'offline' ? t('sharing.error.offline') : t('sharing.loadError') }}
       </p>
 
-      <p class="min-h-(--text-footnote--line-height) text-footnote" :class="sharing.error ? 'text-error' : 'text-ink-muted'" role="status" data-testid="shareBook.outcome">
+      <p
+        class="min-h-(--text-footnote--line-height) text-footnote"
+        :class="sharing.error ? 'text-error' : 'text-ink-muted'"
+        role="status"
+        data-testid="shareBook.outcome"
+      >
         {{ sharing.error ? t(`sharing.error.${sharing.error}`) : outcome === 'copied' ? t('sharing.book.copied') : '' }}
       </p>
     </div>

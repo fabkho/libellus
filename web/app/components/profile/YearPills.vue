@@ -54,7 +54,13 @@ watch(year, () => nextTick(() => reveal(prefersReducedMotion() ? 'instant' : 'sm
       {{ y === 'all' ? t('profile.all') : y }}
     </button>
     <template v-if="loading">
-      <span v-for="i in 4" :key="i" class="waiting skeleton wave h-(--size-button-sm) w-(--spacing-xxxl) shrink-0" :style="{ '--wave': i * 0.12 }" aria-hidden="true" />
+      <span
+        v-for="i in 4"
+        :key="i"
+        class="waiting skeleton wave h-(--size-button-sm) w-(--spacing-xxxl) shrink-0"
+        :style="{ '--wave': i * 0.12 }"
+        aria-hidden="true"
+      />
     </template>
   </div>
 </template>

@@ -30,24 +30,78 @@ onMounted(() => void avatar.load())
   <!-- A fixed height (main.css, `--both-read-caption-height`): the pills' row is there for every Book (empty without a
        rating), room for the title on two lines (a longer one is cut with …) and the author on one, the text from the
        top of it, so the card under it never changes size as the Books come and go. -->
-  <div class="flex h-(--both-read-caption-height) flex-col items-center gap-sm overflow-hidden text-center" data-testid="member.bothRead.caption">
+  <div
+    class="flex h-(--both-read-caption-height) flex-col items-center gap-sm overflow-hidden text-center"
+    data-testid="member.bothRead.caption"
+  >
     <div class="flex h-(--both-read-pills-height) shrink-0 items-center justify-center gap-xl">
       <template v-if="item.hers.rating || item.mine.rating">
-        <span v-if="item.hers.rating && card" class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint" role="img" :aria-label="hers" data-testid="member.bothRead.hers">
-          <FriendsAvatar :card="card" aria-hidden="true" />
-          <UiIcon name="star" :size="16" class="text-accent" aria-hidden="true" />
-          <span class="figures text-subhead" aria-hidden="true">{{ ratingText(item.hers.rating) }}</span>
+        <span
+          v-if="item.hers.rating && card"
+          class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint"
+          role="img"
+          :aria-label="hers"
+          data-testid="member.bothRead.hers"
+        >
+          <FriendsAvatar
+            :card="card"
+            aria-hidden="true"
+          />
+          <UiIcon
+            name="star"
+            :size="16"
+            class="text-accent"
+            aria-hidden="true"
+          />
+          <span
+            class="figures text-subhead"
+            aria-hidden="true"
+          >{{ ratingText(item.hers.rating) }}</span>
         </span>
-        <span v-if="item.mine.rating" class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint" role="img" :aria-label="mine" data-testid="member.bothRead.mine">
-          <UiAvatar :initials="myInitials" :photo="avatar.small" aria-hidden="true" />
-          <UiIcon name="star" :size="16" class="text-accent" aria-hidden="true" />
-          <span class="figures text-subhead" aria-hidden="true">{{ ratingText(item.mine.rating) }}</span>
+        <span
+          v-if="item.mine.rating"
+          class="inline-flex items-center gap-xs rounded-pill bg-surface-raised p-xxs pr-ms shadow-raised edge-faint"
+          role="img"
+          :aria-label="mine"
+          data-testid="member.bothRead.mine"
+        >
+          <UiAvatar
+            :initials="myInitials"
+            :photo="avatar.small"
+            aria-hidden="true"
+          />
+          <UiIcon
+            name="star"
+            :size="16"
+            class="text-accent"
+            aria-hidden="true"
+          />
+          <span
+            class="figures text-subhead"
+            aria-hidden="true"
+          >{{ ratingText(item.mine.rating) }}</span>
         </span>
       </template>
     </div>
-    <component :is="to ? BookLink : 'div'" :to="to ?? undefined" :flight="false" class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen" :class="to && 'pointer-events-auto'">
-      <p class="book-title line-clamp-2 text-headline text-balance" data-testid="member.bothRead.title">{{ shown.title }}</p>
-      <p v-if="shown.authors.length" class="truncate text-subhead text-ink-muted">{{ shown.authors.join(', ') }}</p>
+    <component
+      :is="to ? BookLink : 'div'"
+      :to="to ?? undefined"
+      :flight="false"
+      class="flex min-h-0 max-w-full flex-1 flex-col gap-xxs px-screen"
+      :class="to && 'pointer-events-auto'"
+    >
+      <p
+        class="book-title line-clamp-2 text-headline text-balance"
+        data-testid="member.bothRead.title"
+      >
+        {{ shown.title }}
+      </p>
+      <p
+        v-if="shown.authors.length"
+        class="truncate text-subhead text-ink-muted"
+      >
+        {{ shown.authors.join(', ') }}
+      </p>
     </component>
   </div>
 </template>

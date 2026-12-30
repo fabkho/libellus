@@ -198,15 +198,31 @@ const isbnText = computed(() => book.value?.isbn13 ?? book.value?.isbn10 ?? '')
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('ownerBook.back')" back-testid="ownerBook.back" @back="back" />
+    <UiTopBar
+      :back-label="t('ownerBook.back')"
+      back-testid="ownerBook.back"
+      @back="back"
+    />
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="ownerBook.heading">{{ t('ownerBook.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('ownerBook.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="ownerBook.heading"
+      >
+        {{ t('ownerBook.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('ownerBook.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
-      <form class="flex flex-col gap-md" :aria-busy="store.lookingUp" data-testid="ownerBook.lookupForm" @submit.prevent="lookup">
+      <form
+        class="flex flex-col gap-md"
+        :aria-busy="store.lookingUp"
+        data-testid="ownerBook.lookupForm"
+        @submit.prevent="lookup"
+      >
         <UiField
           id="owner-book-isbn"
           v-model="isbn"
@@ -223,15 +239,32 @@ const isbnText = computed(() => book.value?.isbn13 ?? book.value?.isbn10 ?? '')
           enterkeyhint="go"
           data-testid="ownerBook.isbn"
         />
-        <UiButton type="submit" block :disabled="store.lookingUp || store.saving" :offline="!online" data-testid="ownerBook.lookup">
+        <UiButton
+          type="submit"
+          block
+          :disabled="store.lookingUp || store.saving"
+          :offline="!online"
+          data-testid="ownerBook.lookup"
+        >
           {{ store.lookingUp ? t('ownerBook.lookingUp') : t('ownerBook.lookup') }}
         </UiButton>
       </form>
 
-      <p v-if="errorMessage" class="text-footnote text-error" role="alert" data-testid="ownerBook.error">{{ errorMessage }}</p>
+      <p
+        v-if="errorMessage"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="ownerBook.error"
+      >
+        {{ errorMessage }}
+      </p>
 
       <template v-if="book">
-        <section class="flex items-start gap-md" aria-labelledby="owner-book-title" data-testid="ownerBook.book">
+        <section
+          class="flex items-start gap-md"
+          aria-labelledby="owner-book-title"
+          data-testid="ownerBook.book"
+        >
           <UiCover
             decorative
             :title="draft.title || book.title"
@@ -245,21 +278,64 @@ const isbnText = computed(() => book.value?.isbn13 ?? book.value?.isbn10 ?? '')
             data-testid="ownerBook.cover"
           />
           <div class="flex min-w-0 flex-1 flex-col gap-xs pt-xs">
-            <h2 id="owner-book-title" class="book-title text-headline wrap-anywhere" data-testid="ownerBook.title">{{ book.title }}</h2>
-            <p class="text-body text-ink-muted" data-testid="ownerBook.authors">{{ formatAuthors(book.authors, t('common.etAl')) }}</p>
-            <p class="figures text-meta text-ink-faint" data-testid="ownerBook.isbnValue">{{ isbnText }}</p>
+            <h2
+              id="owner-book-title"
+              class="book-title text-headline wrap-anywhere"
+              data-testid="ownerBook.title"
+            >
+              {{ book.title }}
+            </h2>
+            <p
+              class="text-body text-ink-muted"
+              data-testid="ownerBook.authors"
+            >
+              {{ formatAuthors(book.authors, t('common.etAl')) }}
+            </p>
+            <p
+              class="figures text-meta text-ink-faint"
+              data-testid="ownerBook.isbnValue"
+            >
+              {{ isbnText }}
+            </p>
           </div>
         </section>
 
-        <p v-if="coverBusy" class="text-footnote text-ink-muted" role="status" data-testid="ownerBook.coverStatus">{{ t('ownerBook.coverResolving') }}</p>
+        <p
+          v-if="coverBusy"
+          class="text-footnote text-ink-muted"
+          role="status"
+          data-testid="ownerBook.coverStatus"
+        >
+          {{ t('ownerBook.coverResolving') }}
+        </p>
 
-        <section v-if="saved" class="rounded-md bg-fill p-md" role="status" data-testid="ownerBook.saved">
-          <p class="text-body text-ink">{{ t('ownerBook.saved') }}</p>
-          <p class="book-title mt-xs text-body-large wrap-anywhere" data-testid="ownerBook.savedTitle">{{ book.title }}</p>
-          <p class="mt-xxs text-caption text-ink-muted">{{ formatAuthors(book.authors, t('common.etAl')) }}</p>
+        <section
+          v-if="saved"
+          class="rounded-md bg-fill p-md"
+          role="status"
+          data-testid="ownerBook.saved"
+        >
+          <p class="text-body text-ink">
+            {{ t('ownerBook.saved') }}
+          </p>
+          <p
+            class="book-title mt-xs text-body-large wrap-anywhere"
+            data-testid="ownerBook.savedTitle"
+          >
+            {{ book.title }}
+          </p>
+          <p class="mt-xxs text-caption text-ink-muted">
+            {{ formatAuthors(book.authors, t('common.etAl')) }}
+          </p>
         </section>
 
-        <form class="flex flex-col gap-md" novalidate :aria-busy="store.saving" data-testid="ownerBook.editForm" @submit.prevent="save">
+        <form
+          class="flex flex-col gap-md"
+          novalidate
+          :aria-busy="store.saving"
+          data-testid="ownerBook.editForm"
+          @submit.prevent="save"
+        >
           <UiField
             id="owner-book-cover"
             v-model="draft.coverUrl"
@@ -335,11 +411,24 @@ const isbnText = computed(() => book.value?.isbn13 ?? book.value?.isbn10 ?? '')
             data-testid="ownerBook.language"
           />
 
-          <p v-if="hasOwnerBookErrors(fieldErrors)" class="text-footnote text-error" role="alert" data-testid="ownerBook.validation">
+          <p
+            v-if="hasOwnerBookErrors(fieldErrors)"
+            class="text-footnote text-error"
+            role="alert"
+            data-testid="ownerBook.validation"
+          >
             {{ t('ownerBook.validation.summary') }}
           </p>
-          <p class="text-footnote text-ink-faint">{{ t('ownerBook.optionalHint') }}</p>
-          <UiButton type="submit" block :disabled="store.saving || store.lookingUp || coverBusy" :offline="!online" data-testid="ownerBook.save">
+          <p class="text-footnote text-ink-faint">
+            {{ t('ownerBook.optionalHint') }}
+          </p>
+          <UiButton
+            type="submit"
+            block
+            :disabled="store.saving || store.lookingUp || coverBusy"
+            :offline="!online"
+            data-testid="ownerBook.save"
+          >
             {{ store.saving ? t('ownerBook.saving') : t('ownerBook.save') }}
           </UiButton>
         </form>

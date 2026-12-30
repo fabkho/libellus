@@ -14,11 +14,20 @@ const { count } = useFigures()
 </script>
 
 <template>
-  <section id="shelf" :aria-label="t('shelf.year.title')" class="flex flex-col gap-md" data-testid="yearInReview.shelf">
+  <section
+    id="shelf"
+    :aria-label="t('shelf.year.title')"
+    class="flex flex-col gap-md"
+    data-testid="yearInReview.shelf"
+  >
     <div class="flex h-(--size-button-sm) items-center justify-between gap-md">
       <h2 class="eyebrow">
         {{ t('shelf.year.title') }}
-        <span v-if="books.length" class="figures ml-xs text-ink-faint" data-testid="yearInReview.shelfCount">{{ count(books.length) }}</span>
+        <span
+          v-if="books.length"
+          class="figures ml-xs text-ink-faint"
+          data-testid="yearInReview.shelfCount"
+        >{{ count(books.length) }}</span>
       </h2>
       <UiSeeAll
         v-if="books.length"
@@ -29,6 +38,10 @@ const { count } = useFigures()
         {{ t('shelf.card.all') }}
       </UiSeeAll>
     </div>
-    <ShelfRowCard :year="year" :label="t('shelf.year.rowLabel', { year })" data-testid="yearInReview.shelfRow" />
+    <ShelfRowCard
+      :year="year"
+      :label="t('shelf.year.rowLabel', { year })"
+      data-testid="yearInReview.shelfRow"
+    />
   </section>
 </template>

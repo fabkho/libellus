@@ -135,7 +135,11 @@ async function want(event?: MouseEvent) {
 </script>
 
 <template>
-  <li class="row flex items-center gap-sm" :data-testid="testid" :data-current="current ? '' : undefined">
+  <li
+    class="row flex items-center gap-sm"
+    :data-testid="testid"
+    :data-current="current ? '' : undefined"
+  >
     <component
       :is="key ? BookLink : 'div'"
       v-bind="key ? { to: `/book/${key}` } : {}"
@@ -144,22 +148,51 @@ async function want(event?: MouseEvent) {
       :aria-current="current ? 'page' : undefined"
       @press="press"
     >
-      <UiCover decorative :title="work.title" v-bind="coverImage(work, 'sm', coverHosts)" :thumbhash="owned?.coverThumbhash" :colors="owned?.coverColors" size="sm" :eager="eager" :class="notFinished && 'dimmed'" />
+      <UiCover
+        decorative
+        :title="work.title"
+        v-bind="coverImage(work, 'sm', coverHosts)"
+        :thumbhash="owned?.coverThumbhash"
+        :colors="owned?.coverColors"
+        size="sm"
+        :eager="eager"
+        :class="notFinished && 'dimmed'"
+      />
       <span class="flex min-w-0 flex-1 flex-col gap-xxs">
-        <span class="book-title title-wrap text-body-large" :data-testid="`${testid}Title`">{{ work.title }}</span>
+        <span
+          class="book-title title-wrap text-body-large"
+          :data-testid="`${testid}Title`"
+        >{{ work.title }}</span>
         <!-- The dots are drawn, not read, and a real space stands beside each, so the pieces are separate words to a
              screen reader (docs/ACCESSIBILITY.md, "Text drawn in pieces"). -->
-        <span v-if="meta || popularity || current" class="figures flex flex-wrap items-center gap-x-xs text-meta text-ink-faint">
-          <span v-if="meta" :data-testid="`${testid}Meta`">{{ meta }}</span>
+        <span
+          v-if="meta || popularity || current"
+          class="figures flex flex-wrap items-center gap-x-xs text-meta text-ink-faint"
+        >
+          <span
+            v-if="meta"
+            :data-testid="`${testid}Meta`"
+          >{{ meta }}</span>
           <template v-if="popularity">
-            <span v-if="meta" class="dot" aria-hidden="true" />
+            <span
+              v-if="meta"
+              class="dot"
+              aria-hidden="true"
+            />
             {{ ' ' }}
             <span :data-testid="`${testid}Popularity`">{{ popularityText }}</span>
           </template>
           <template v-if="current">
-            <span v-if="meta || popularity" class="dot" aria-hidden="true" />
+            <span
+              v-if="meta || popularity"
+              class="dot"
+              aria-hidden="true"
+            />
             {{ ' ' }}
-            <span class="text-accent-ink" :data-testid="`${testid}Current`">{{ t('series.thisBook') }}</span>
+            <span
+              class="text-accent-ink"
+              :data-testid="`${testid}Current`"
+            >{{ t('series.thisBook') }}</span>
           </template>
         </span>
       </span>
@@ -169,17 +202,37 @@ async function want(event?: MouseEvent) {
          other's place (a Want to read just added) the button fades away and the status arrives in its stead. -->
     <div class="state grid shrink-0 justify-items-end">
       <Transition name="state">
-        <span v-if="status" key="status" class="status col-start-1 row-start-1 flex items-center gap-xs text-footnote text-ink-faint" :data-testid="`${testid}Status`">
+        <span
+          v-if="status"
+          key="status"
+          class="status col-start-1 row-start-1 flex items-center gap-xs text-footnote text-ink-faint"
+          :data-testid="`${testid}Status`"
+        >
           <template v-if="status === 'finished' && !notFinished">
-            <UiIcon name="check" :size="13" bold class="text-ink-muted" />
+            <UiIcon
+              name="check"
+              :size="13"
+              bold
+              class="text-ink-muted"
+            />
             <span class="sr-only">{{ t('status.finished') }}</span>
-            <UiStars v-if="rating" :quarters="rating" :show-value="false" />
+            <UiStars
+              v-if="rating"
+              :quarters="rating"
+              :show-value="false"
+            />
           </template>
           <template v-else-if="notFinished">
-            <UiIcon name="slash" :size="12" />{{ t('status.notFinished') }}
+            <UiIcon
+              name="slash"
+              :size="12"
+            />{{ t('status.notFinished') }}
           </template>
           <template v-else-if="status === 'reading'">
-            <span class="lamp" aria-hidden="true" />{{ t('author.reading') }}
+            <span
+              class="lamp"
+              aria-hidden="true"
+            />{{ t('author.reading') }}
           </template>
           <template v-else>{{ t('status.want_to_read') }}</template>
         </span>
@@ -193,8 +246,19 @@ async function want(event?: MouseEvent) {
           :data-testid="`${testid}Want`"
           @click="want($event)"
         >
-          <template v-if="online"><UiIcon name="plus" :size="14" bold />{{ t('author.want') }}</template>
-          <template v-else><UiIcon name="offline" :size="14" />{{ t('common.offline') }}</template>
+          <template v-if="online">
+            <UiIcon
+              name="plus"
+              :size="14"
+              bold
+            />{{ t('author.want') }}
+          </template>
+          <template v-else>
+            <UiIcon
+              name="offline"
+              :size="14"
+            />{{ t('common.offline') }}
+          </template>
         </button>
         <button
           v-else
@@ -206,8 +270,19 @@ async function want(event?: MouseEvent) {
           :data-testid="`${testid}Find`"
           @click="find"
         >
-          <template v-if="online"><UiIcon name="search" :size="14" bold />{{ t('author.find') }}</template>
-          <template v-else><UiIcon name="offline" :size="14" />{{ t('common.offline') }}</template>
+          <template v-if="online">
+            <UiIcon
+              name="search"
+              :size="14"
+              bold
+            />{{ t('author.find') }}
+          </template>
+          <template v-else>
+            <UiIcon
+              name="offline"
+              :size="14"
+            />{{ t('common.offline') }}
+          </template>
         </button>
       </Transition>
     </div>

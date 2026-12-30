@@ -31,8 +31,13 @@ function choose(status: AddDraft['status']) {
 </script>
 
 <template>
-  <p class="eyebrow mx-xs mt-sm mb-ms">{{ t('add.statusLabel') }}</p>
-  <UiRowGroup role="radiogroup" :aria-label="t('add.statusLabel')">
+  <p class="eyebrow mx-xs mt-sm mb-ms">
+    {{ t('add.statusLabel') }}
+  </p>
+  <UiRowGroup
+    role="radiogroup"
+    :aria-label="t('add.statusLabel')"
+  >
     <button
       v-for="status in ADDABLE_STATUSES"
       :key="status"
@@ -44,15 +49,28 @@ function choose(status: AddDraft['status']) {
       :data-testid="`${testid}.status.${status}`"
       @click="choose(status)"
     >
-      <span class="radio" :class="draft.status === status && 'on'" aria-hidden="true" />
+      <span
+        class="radio"
+        :class="draft.status === status && 'on'"
+        aria-hidden="true"
+      />
       <span class="flex-1">{{ t(`status.${status}`) }}</span>
       <span class="text-caption text-ink-faint">{{ t(`add.needs.${status}`) }}</span>
     </button>
   </UiRowGroup>
 
-  <Transition name="fields" mode="out-in">
-    <div v-if="draft.status === 'reading'" key="reading" :data-testid="`${testid}.reading`">
-      <p class="eyebrow mx-xs mt-lg mb-ms">{{ t('add.datesLabel') }}</p>
+  <Transition
+    name="fields"
+    mode="out-in"
+  >
+    <div
+      v-if="draft.status === 'reading'"
+      key="reading"
+      :data-testid="`${testid}.reading`"
+    >
+      <p class="eyebrow mx-xs mt-lg mb-ms">
+        {{ t('add.datesLabel') }}
+      </p>
       <UiRowGroup>
         <UiDateRow
           v-model="draft.startedOn"
@@ -66,8 +84,14 @@ function choose(status: AddDraft['status']) {
       </UiRowGroup>
     </div>
 
-    <div v-else-if="draft.status === 'finished'" key="finished" :data-testid="`${testid}.finished`">
-      <p class="eyebrow mx-xs mt-lg mb-ms">{{ t('add.datesLabel') }}</p>
+    <div
+      v-else-if="draft.status === 'finished'"
+      key="finished"
+      :data-testid="`${testid}.finished`"
+    >
+      <p class="eyebrow mx-xs mt-lg mb-ms">
+        {{ t('add.datesLabel') }}
+      </p>
       <UiRowGroup>
         <UiDateRow
           v-model="draft.startedOn"
@@ -89,7 +113,10 @@ function choose(status: AddDraft['status']) {
           :testid="`${testid}.ended`"
         />
       </UiRowGroup>
-      <div v-if="draft.startedOn" class="mt-sm flex justify-end px-xs">
+      <div
+        v-if="draft.startedOn"
+        class="mt-sm flex justify-end px-xs"
+      >
         <button
           type="button"
           class="min-h-(--size-touch) text-caption text-accent-ink"
@@ -100,7 +127,12 @@ function choose(status: AddDraft['status']) {
         </button>
       </div>
 
-      <UiRatingInput v-model="draft.rating" class="mt-md" :disabled="busy" :testid="`${testid}.rating`" />
+      <UiRatingInput
+        v-model="draft.rating"
+        class="mt-md"
+        :disabled="busy"
+        :testid="`${testid}.rating`"
+      />
 
       <div class="mt-lg">
         <UiTextArea
@@ -114,7 +146,11 @@ function choose(status: AddDraft['status']) {
           :data-testid="`${testid}.review`"
         >
           <template #footer>
-            <BookSpoilerSwitch v-model="draft.reviewSpoilers" :disabled="busy" :testid="`${testid}.spoilers`" />
+            <BookSpoilerSwitch
+              v-model="draft.reviewSpoilers"
+              :disabled="busy"
+              :testid="`${testid}.spoilers`"
+            />
           </template>
         </UiTextArea>
       </div>

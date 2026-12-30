@@ -46,7 +46,11 @@ const fieldId = useId()
     :action-disabled="session.nameBusy || !changed || !online"
     @action="save()"
   >
-    <form novalidate class="flex flex-col gap-md pt-xs pb-lg" @submit.prevent="save()">
+    <form
+      novalidate
+      class="flex flex-col gap-md pt-xs pb-lg"
+      @submit.prevent="save()"
+    >
       <UiField
         :id="fieldId"
         v-model="name"
@@ -63,7 +67,9 @@ const fieldId = useId()
         data-autofocus
         data-testid="accountName.input"
       />
-      <p class="text-footnote text-ink-faint">{{ t('account.nameHint') }}</p>
+      <p class="text-footnote text-ink-faint">
+        {{ t('account.nameHint') }}
+      </p>
       <UiButton
         v-if="current"
         tone="secondary"

@@ -201,20 +201,63 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
 
 <template>
   <!-- Not in it (any more), or not a Section of it: one quiet answer. -->
-  <div v-if="missing" class="relative min-h-dvh" data-testid="together.thread.missing">
-    <UiTopBar :back-label="t('together.thread.back')" back-testid="together.thread.back" @back="back" />
-    <FriendsNote heading :title="t('together.missingTitle')" :text="t('together.missingText')">
-      <UiButton tone="secondary" size="md" data-testid="together.thread.missingHome" @click="navigateTo('/')">{{ t('together.home') }}</UiButton>
+  <div
+    v-if="missing"
+    class="relative min-h-dvh"
+    data-testid="together.thread.missing"
+  >
+    <UiTopBar
+      :back-label="t('together.thread.back')"
+      back-testid="together.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="t('together.missingTitle')"
+      :text="t('together.missingText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="together.thread.missingHome"
+        @click="navigateTo('/')"
+      >
+        {{ t('together.home') }}
+      </UiButton>
     </FriendsNote>
   </div>
 
   <!-- A veiled Section: nothing of it is read. The number, why, and the one way in. -->
-  <div v-else-if="view?.veiled" class="relative min-h-dvh" data-testid="together.thread.veiled">
-    <UiTopBar :back-label="t('together.thread.back')" back-testid="together.thread.back" @back="back" />
-    <FriendsNote heading :title="chapter?.kind === 'end' ? t('together.thread.veiledEnd') : t('together.thread.veiledTitle', { n: chapter?.position ?? '' })" :text="t('together.thread.veiledText')">
-      <UiButton tone="secondary" size="md" data-testid="together.thread.showAnyway" @click="showOpen = true">{{ t('together.showAnyway.action') }}</UiButton>
+  <div
+    v-else-if="view?.veiled"
+    class="relative min-h-dvh"
+    data-testid="together.thread.veiled"
+  >
+    <UiTopBar
+      :back-label="t('together.thread.back')"
+      back-testid="together.thread.back"
+      @back="back"
+    />
+    <FriendsNote
+      heading
+      :title="chapter?.kind === 'end' ? t('together.thread.veiledEnd') : t('together.thread.veiledTitle', { n: chapter?.position ?? '' })"
+      :text="t('together.thread.veiledText')"
+    >
+      <UiButton
+        tone="secondary"
+        size="md"
+        data-testid="together.thread.showAnyway"
+        @click="showOpen = true"
+      >
+        {{ t('together.showAnyway.action') }}
+      </UiButton>
     </FriendsNote>
-    <RoomShowAnyway v-model:open="showOpen" :number="chapter?.position ?? ''" :end="chapter?.kind === 'end'" @show="showAnyway" />
+    <RoomShowAnyway
+      v-model:open="showOpen"
+      :number="chapter?.position ?? ''"
+      :end="chapter?.kind === 'end'"
+      @show="showAnyway"
+    />
   </div>
 
   <UiChatThread
@@ -238,31 +281,66 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
     @click.capture="voicePress"
   >
     <template #top>
-      <UiRoundButton class="pointer-events-auto" icon="back" :label="t('together.thread.back')" data-testid="together.thread.back" @click="back" />
+      <UiRoundButton
+        class="pointer-events-auto"
+        icon="back"
+        :label="t('together.thread.back')"
+        data-testid="together.thread.back"
+        @click="back"
+      />
       <h1
         class="absolute left-1/2 w-max -translate-x-1/2 text-center text-body font-medium wrap-anywhere"
         style="max-width: calc(100% - 2 * (var(--spacing-inset) + var(--size-touch) + var(--spacing-sm)))"
         data-testid="together.thread.title"
       >
-        {{ title }}<span v-if="range" class="figures block text-caption font-normal text-ink-muted" data-testid="together.thread.range">{{ range }}</span>
+        {{ title }}<span
+          v-if="range"
+          class="figures block text-caption font-normal text-ink-muted"
+          data-testid="together.thread.range"
+        >{{ range }}</span>
       </h1>
       <span />
     </template>
 
-    <template v-if="ahead || paused" #banner>
-      <p v-if="ahead" class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted" data-testid="together.thread.ahead">{{ t('together.thread.ahead') }}</p>
+    <template
+      v-if="ahead || paused"
+      #banner
+    >
+      <p
+        v-if="ahead"
+        class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted"
+        data-testid="together.thread.ahead"
+      >
+        {{ t('together.thread.ahead') }}
+      </p>
       <!-- The Free plan's connection limit says nothing: the channel just never goes live. Said quietly; the store reads what was missed every 25 s meanwhile. -->
-      <p v-if="paused" class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted" role="status" data-testid="together.thread.paused">{{ t('together.thread.paused') }}</p>
+      <p
+        v-if="paused"
+        class="glass edge mx-auto w-fit max-w-full rounded-pill px-md py-xs text-center text-caption text-ink-muted"
+        role="status"
+        data-testid="together.thread.paused"
+      >
+        {{ t('together.thread.paused') }}
+      </p>
     </template>
 
     <template #head>
-      <p class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted" data-testid="together.thread.empty">
+      <p
+        class="mx-auto max-w-prose px-xl py-xl text-center text-subhead text-ink-muted"
+        data-testid="together.thread.empty"
+      >
         {{ sectionId === null ? t('together.thread.emptyRoom') : t('together.thread.empty') }}
       </p>
     </template>
 
     <template #message="{ item, signed, endsRun, reacting, placement, highlight, openReactions, closeReactions }">
-      <p v-if="item.kind === 'system'" class="px-md py-xs text-center text-caption text-ink-faint italic" data-testid="buddyThread.removed">{{ t('together.thread.removed') }}</p>
+      <p
+        v-if="item.kind === 'system'"
+        class="px-md py-xs text-center text-caption text-ink-faint italic"
+        data-testid="buddyThread.removed"
+      >
+        {{ t('together.thread.removed') }}
+      </p>
       <UiBubble
         v-else
         :item="item"
@@ -304,26 +382,54 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
              the base draws their body itself.
              The condition is the parent's — a slot's `v-if` cannot see the slot's own scope — and it asks for nothing but the message's
              key; everything drawn inside is the slot's own `bodyItem`. -->
-        <template v-if="chipsOf.get(item.key)" #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }">
+        <template
+          v-if="chipsOf.get(item.key)"
+          #body="{ item: bodyItem, quote: bodyQuote, tail: bodyTail, tapQuote }"
+        >
           <div
             class="relative rounded-lg px-inset py-sm text-body"
             :class="[bodyTail, bodyItem.mine ? 'bg-ink text-on-ink' : 'edge bg-surface-raised text-ink shadow-raised']"
             data-testid="buddyThread.bubble"
           >
-            <UiQuote v-if="bodyQuote" class="mb-xs" :quote="bodyQuote" :mine="bodyItem.mine" testid="buddyThread" @tap="tapQuote" />
+            <UiQuote
+              v-if="bodyQuote"
+              class="mb-xs"
+              :quote="bodyQuote"
+              :mine="bodyItem.mine"
+              testid="buddyThread"
+              @tap="tapQuote"
+            />
             <!-- The body's own characters, in order: a text run as it was typed, a reference as one chip. -->
             <span class="block break-words whitespace-pre-wrap">
-              <template v-for="segment in chipsOf.get(bodyItem.key) ?? []" :key="segment.start">
-                <NotesPageRef v-if="segment.kind === 'ref'" :page-ref="segment.ref" data-testid="buddyThread.pageRef" />
+              <template
+                v-for="segment in chipsOf.get(bodyItem.key) ?? []"
+                :key="segment.start"
+              >
+                <NotesPageRef
+                  v-if="segment.kind === 'ref'"
+                  :page-ref="segment.ref"
+                  data-testid="buddyThread.pageRef"
+                />
                 <template v-else>{{ segment.text }}</template>
               </template>
             </span>
           </div>
         </template>
         <!-- A message that was refused: why, "Try again" unless nothing can change it (removed, blocked, archived, invalid), and "Delete" for good. -->
-        <template v-if="item.delivery === 'failed'" #meta="{ time, showTime }">
-          <time :datetime="item.createdAt" class="px-xs pt-xs text-caption text-ink-faint tabular-nums" :class="showTime ? '' : 'sr-only'">{{ time }}</time>
-          <p class="max-w-[78%] px-xs pt-xs text-right text-caption text-error" role="status" data-testid="buddyThread.failed">
+        <template
+          v-if="item.delivery === 'failed'"
+          #meta="{ time, showTime }"
+        >
+          <time
+            :datetime="item.createdAt"
+            class="px-xs pt-xs text-caption text-ink-faint tabular-nums"
+            :class="showTime ? '' : 'sr-only'"
+          >{{ time }}</time>
+          <p
+            class="max-w-[78%] px-xs pt-xs text-right text-caption text-error"
+            role="status"
+            data-testid="buddyThread.failed"
+          >
             {{ item.error }} {{ item.permanent ? t('together.thread.notSentFinal') : t('uiText.chat.retryHint') }}
           </p>
           <div class="flex justify-end gap-xs">
@@ -377,7 +483,12 @@ const ahead = computed(() => view.value?.open === true && view.value.peeked && !
       testid="together.thread.delete"
       @confirm="confirmDelete"
     />
-    <RoomReportSheet v-model:open="reportOpen" :message-id="reportId" :send="reportMessage" :error-key="(code) => buddyErrorKey(code as BuddyErrorCode)" />
+    <RoomReportSheet
+      v-model:open="reportOpen"
+      :message-id="reportId"
+      :send="reportMessage"
+      :error-key="(code) => buddyErrorKey(code as BuddyErrorCode)"
+    />
   </UiChatThread>
 </template>
 

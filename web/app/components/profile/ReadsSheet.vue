@@ -191,16 +191,44 @@ const emptyText = computed(() => props.empty ?? (rateable.value ? t('profile.she
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="title" :testid="testid" :restore="restore">
+  <UiSheet
+    v-model:open="open"
+    :title="title"
+    :testid="testid"
+    :restore="restore"
+  >
     <slot name="top" />
-    <div ref="list" class="flex flex-col" :data-testid="`${testid}.list`" :aria-busy="loading || undefined">
+    <div
+      ref="list"
+      class="flex flex-col"
+      :data-testid="`${testid}.list`"
+      :aria-busy="loading || undefined"
+    >
       <template v-if="loading && !reads.length">
-        <ProfileRowPlaceholder v-for="i in 6" :key="i" :wave="i * 0.06" :data-testid="`${testid}.placeholder`" />
+        <ProfileRowPlaceholder
+          v-for="i in 6"
+          :key="i"
+          :wave="i * 0.06"
+          :data-testid="`${testid}.placeholder`"
+        />
       </template>
       <!-- Rows come and go whole (a rated one leaves, an undone one comes back): the change moves in place. -->
-      <UiListMotion still class="flex flex-col">
-        <div v-for="read in rows" :key="read.sessionId" class="flex flex-col" :data-testid="`${testid}.row`">
-          <ProfileReadRow :read="read" :with-year="withYear" :foreign="foreign" :data-testid="`${testid}.read`" />
+      <UiListMotion
+        still
+        class="flex flex-col"
+      >
+        <div
+          v-for="read in rows"
+          :key="read.sessionId"
+          class="flex flex-col"
+          :data-testid="`${testid}.row`"
+        >
+          <ProfileReadRow
+            :read="read"
+            :with-year="withYear"
+            :foreign="foreign"
+            :data-testid="`${testid}.read`"
+          />
           <ProfileRateRow
             v-if="rateable"
             :read="read"
@@ -209,7 +237,10 @@ const emptyText = computed(() => props.empty ?? (rateable.value ? t('profile.she
             @rate="(stars) => rate(read, stars)"
           />
           <!-- Her own page count on this read (the pagesMissing sheet, issue #60): empty is the edition's count. -->
-          <div v-if="totalsEditable" class="total flex items-center">
+          <div
+            v-if="totalsEditable"
+            class="total flex items-center"
+          >
             <input
               type="number"
               inputmode="numeric"
@@ -228,21 +259,57 @@ const emptyText = computed(() => props.empty ?? (rateable.value ? t('profile.she
         </div>
       </UiListMotion>
     </div>
-    <p v-if="emptyText && !loading && !reads.length" class="py-xl text-center text-subhead text-ink-muted" :data-testid="`${testid}.empty`">{{ emptyText }}</p>
-    <div v-if="next" ref="end" class="flex justify-center py-sm">
-      <UiButton tone="plain" size="md" :data-testid="`${testid}.more`" @click="showMore">{{ t('profile.sheet.showMore', { count: count(next) }) }}</UiButton>
+    <p
+      v-if="emptyText && !loading && !reads.length"
+      class="py-xl text-center text-subhead text-ink-muted"
+      :data-testid="`${testid}.empty`"
+    >
+      {{ emptyText }}
+    </p>
+    <div
+      v-if="next"
+      ref="end"
+      class="flex justify-center py-sm"
+    >
+      <UiButton
+        tone="plain"
+        size="md"
+        :data-testid="`${testid}.more`"
+        @click="showMore"
+      >
+        {{ t('profile.sheet.showMore', { count: count(next) }) }}
+      </UiButton>
     </div>
     <slot name="foot" />
     <!-- Room for the Undo pill (below), held whether it is showing or not: nothing moves under the stars, and no row is ever under it. -->
-    <div v-if="rateable" class="h-(--size-touch)" aria-hidden="true" />
+    <div
+      v-if="rateable"
+      class="h-(--size-touch)"
+      aria-hidden="true"
+    />
     <!-- The Rating just made and its Undo (5 s): a pill over the foot of the sheet, as the reader's toast. -->
-    <div v-if="rateable" class="toast pointer-events-none fixed inset-x-0 z-40 flex justify-center px-ml">
+    <div
+      v-if="rateable"
+      class="toast pointer-events-none fixed inset-x-0 z-40 flex justify-center px-ml"
+    >
       <Transition name="toast">
-        <div v-if="undo" class="flex items-center gap-sm rounded-pill bg-ink px-md py-xs shadow-float">
-          <p class="figures text-meta text-on-ink" role="status" :data-testid="`${testid}.rated`">
+        <div
+          v-if="undo"
+          class="flex items-center gap-sm rounded-pill bg-ink px-md py-xs shadow-float"
+        >
+          <p
+            class="figures text-meta text-on-ink"
+            role="status"
+            :data-testid="`${testid}.rated`"
+          >
             {{ t('profile.sheet.rated', { count: undo.stars }, undo.stars) }}
           </p>
-          <button type="button" class="pointer-events-auto text-meta font-medium text-on-ink underline" :data-testid="`${testid}.undo`" @click="undoIt">
+          <button
+            type="button"
+            class="pointer-events-auto text-meta font-medium text-on-ink underline"
+            :data-testid="`${testid}.undo`"
+            @click="undoIt"
+          >
             {{ t('profile.sheet.undo') }}
           </button>
         </div>

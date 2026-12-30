@@ -49,19 +49,47 @@ const failure = computed(() => (problem.value === 'rate_limited' ? t('readingPag
 </script>
 
 <template>
-  <section :aria-labelledby="`${id}-title`" class="flex w-full flex-col gap-md text-left" data-testid="readingPage.waitlist">
-    <div v-if="joined" role="status" class="flex flex-col gap-xs" data-testid="readingPage.waitlistDone">
-      <h2 :id="`${id}-title`" class="book-title text-title">{{ t('readingPage.waitlist.doneTitle') }}</h2>
-      <p class="text-subhead text-ink-muted">{{ t('readingPage.waitlist.doneText') }}</p>
+  <section
+    :aria-labelledby="`${id}-title`"
+    class="flex w-full flex-col gap-md text-left"
+    data-testid="readingPage.waitlist"
+  >
+    <div
+      v-if="joined"
+      role="status"
+      class="flex flex-col gap-xs"
+      data-testid="readingPage.waitlistDone"
+    >
+      <h2
+        :id="`${id}-title`"
+        class="book-title text-title"
+      >
+        {{ t('readingPage.waitlist.doneTitle') }}
+      </h2>
+      <p class="text-subhead text-ink-muted">
+        {{ t('readingPage.waitlist.doneText') }}
+      </p>
     </div>
 
     <template v-else>
       <div class="flex flex-col gap-xs">
-        <h2 :id="`${id}-title`" class="book-title text-title">{{ t('readingPage.waitlist.title') }}</h2>
-        <p class="text-subhead text-ink-muted">{{ t('readingPage.waitlist.text') }}</p>
+        <h2
+          :id="`${id}-title`"
+          class="book-title text-title"
+        >
+          {{ t('readingPage.waitlist.title') }}
+        </h2>
+        <p class="text-subhead text-ink-muted">
+          {{ t('readingPage.waitlist.text') }}
+        </p>
       </div>
 
-      <form class="flex flex-col gap-md" novalidate data-testid="readingPage.waitlistForm" @submit.prevent="submit">
+      <form
+        class="flex flex-col gap-md"
+        novalidate
+        data-testid="readingPage.waitlistForm"
+        @submit.prevent="submit"
+      >
         <UiField
           :id="`${id}-email`"
           v-model="email"
@@ -81,14 +109,39 @@ const failure = computed(() => (problem.value === 'rate_limited' ? t('readingPag
         />
 
         <!-- The honeypot: nobody sees it, nobody tabs to it, a screen reader skips it; a bot fills every field. -->
-        <div class="sr-only" aria-hidden="true">
+        <div
+          class="sr-only"
+          aria-hidden="true"
+        >
           <label :for="`${id}-website`">{{ t('readingPage.waitlist.honeypot') }}</label>
-          <input :id="`${id}-website`" v-model="website" type="text" name="website" tabindex="-1" autocomplete="off" data-testid="readingPage.waitlistWebsite" />
+          <input
+            :id="`${id}-website`"
+            v-model="website"
+            type="text"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            data-testid="readingPage.waitlistWebsite"
+          >
         </div>
 
-        <p v-if="failure" class="text-footnote text-error" role="alert" data-testid="readingPage.waitlistError">{{ failure }}</p>
+        <p
+          v-if="failure"
+          class="text-footnote text-error"
+          role="alert"
+          data-testid="readingPage.waitlistError"
+        >
+          {{ failure }}
+        </p>
 
-        <UiButton type="submit" tone="primary" size="md" :disabled="sending" :offline="!online" data-testid="readingPage.waitlistJoin">
+        <UiButton
+          type="submit"
+          tone="primary"
+          size="md"
+          :disabled="sending"
+          :offline="!online"
+          data-testid="readingPage.waitlistJoin"
+        >
           {{ sending ? t('readingPage.waitlist.joining') : problem === 'unknown' ? t('readingPage.waitlist.retry') : t('readingPage.waitlist.join') }}
         </UiButton>
       </form>

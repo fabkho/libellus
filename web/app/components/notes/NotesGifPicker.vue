@@ -67,10 +67,24 @@ watch([error, next], async () => {
 
 <template>
   <Teleport to="body">
-    <Transition name="palette" @after-leave="afterLeave">
+    <Transition
+      name="palette"
+      @after-leave="afterLeave"
+    >
       <!-- The clear backdrop leaves the rail visible. Tapping the lit chip again dismisses the modal. -->
-      <div v-if="open" ref="layer" class="fixed inset-0 z-50" :inert="!open" @keydown.esc.stop.prevent="close">
-        <div class="absolute inset-0 touch-none" aria-hidden="true" data-testid="notesThread.gif.gifPicker.scrim" @click="close" />
+      <div
+        v-if="open"
+        ref="layer"
+        class="fixed inset-0 z-50"
+        :inert="!open"
+        @keydown.esc.stop.prevent="close"
+      >
+        <div
+          class="absolute inset-0 touch-none"
+          aria-hidden="true"
+          data-testid="notesThread.gif.gifPicker.scrim"
+          @click="close"
+        />
         <div
           class="placement screen-bottom pointer-events-none fixed inset-x-0 flex items-end justify-center"
           :data-keyboard="shown || undefined"
@@ -89,18 +103,43 @@ watch([error, next], async () => {
             v-on="handlers"
           >
             <div class="topics-row flex shrink-0 flex-wrap items-center gap-x-sm gap-y-xs py-xs">
-              <NotesGifFeeds :labels="feeds" :chosen="chosen" @choose="choose" />
+              <NotesGifFeeds
+                :labels="feeds"
+                :chosen="chosen"
+                @choose="choose"
+              />
               <div class="ml-auto flex min-w-0 items-center gap-sm">
-                <i18n-t keypath="notes.gif.attribution" tag="span" scope="global" class="attribution text-meta text-ink-muted" data-testid="notesThread.gif.gifAttribution">
-                  <template #brand><strong class="brand">KLIPY</strong></template>
+                <i18n-t
+                  keypath="notes.gif.attribution"
+                  tag="span"
+                  scope="global"
+                  class="attribution text-meta text-ink-muted"
+                  data-testid="notesThread.gif.gifAttribution"
+                >
+                  <template #brand>
+                    <strong class="brand">KLIPY</strong>
+                  </template>
                 </i18n-t>
-                <button type="button" class="close grid size-(--size-touch) shrink-0 place-items-center rounded-pill text-ink-muted" :aria-label="closeLabel" data-testid="notesThread.gif.gifPicker.close" @click="close">
-                  <span class="grid place-items-center rounded-pill bg-fill"><UiIcon name="close" :size="20" /></span>
+                <button
+                  type="button"
+                  class="close grid size-(--size-touch) shrink-0 place-items-center rounded-pill text-ink-muted"
+                  :aria-label="closeLabel"
+                  data-testid="notesThread.gif.gifPicker.close"
+                  @click="close"
+                >
+                  <span class="grid place-items-center rounded-pill bg-fill"><UiIcon
+                    name="close"
+                    :size="20"
+                  /></span>
                 </button>
               </div>
             </div>
 
-            <p class="sr-only" role="status" data-testid="notesThread.gif.gifHeading">
+            <p
+              class="sr-only"
+              role="status"
+              data-testid="notesThread.gif.gifHeading"
+            >
               {{ busy ? words.loading : status === 'ready' && items.length ? fillWords(words.results, { q: topic }) : '' }}
             </p>
             <div
@@ -114,13 +153,32 @@ watch([error, next], async () => {
               :data-status="status"
               data-testid="notesThread.gif.gifResults"
             >
-              <div v-if="status === 'loading' && !items.length" class="grid grid-cols-3 gap-xs" aria-hidden="true">
-                <UiSkeleton v-for="n in 9" :key="n" :wave="n / 12" class="tile rounded-sm" />
+              <div
+                v-if="status === 'loading' && !items.length"
+                class="grid grid-cols-3 gap-xs"
+                aria-hidden="true"
+              >
+                <UiSkeleton
+                  v-for="n in 9"
+                  :key="n"
+                  :wave="n / 12"
+                  class="tile rounded-sm"
+                />
               </div>
-              <p v-else-if="status === 'ready' && !items.length" class="py-md text-center text-body text-ink-muted" role="status" data-testid="notesThread.gif.gifNone">
+              <p
+                v-else-if="status === 'ready' && !items.length"
+                class="py-md text-center text-body text-ink-muted"
+                role="status"
+                data-testid="notesThread.gif.gifNone"
+              >
                 {{ fillWords(words.none, { q: topic }) }}
               </p>
-              <div v-else-if="items.length" class="grid grid-cols-3 gap-xs" :class="status === 'loading' && 'opacity-50'" :inert="status === 'loading'">
+              <div
+                v-else-if="items.length"
+                class="grid grid-cols-3 gap-xs"
+                :class="status === 'loading' && 'opacity-50'"
+                :inert="status === 'loading'"
+              >
                 <button
                   v-for="(gif, i) in items"
                   :key="`${gif.id}:${i}`"
@@ -131,21 +189,62 @@ watch([error, next], async () => {
                   data-testid="notesThread.gif.gif"
                   @click="emit('pick', gif)"
                 >
-                  <img :src="gif.preview" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+                  <img
+                    :src="gif.preview"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="absolute inset-0 size-full object-cover"
+                  >
                 </button>
               </div>
-              <div v-if="error" class="flex flex-col items-center gap-xs py-sm">
-                <p class="rounded-md bg-error-soft px-md py-sm text-center text-caption" role="alert" data-testid="notesThread.gif.gifError">{{ error }}</p>
-                <UiButton tone="secondary" size="md" data-testid="notesThread.gif.gifRetry" @click="retry">{{ words.retry }}</UiButton>
+              <div
+                v-if="error"
+                class="flex flex-col items-center gap-xs py-sm"
+              >
+                <p
+                  class="rounded-md bg-error-soft px-md py-sm text-center text-caption"
+                  role="alert"
+                  data-testid="notesThread.gif.gifError"
+                >
+                  {{ error }}
+                </p>
+                <UiButton
+                  tone="secondary"
+                  size="md"
+                  data-testid="notesThread.gif.gifRetry"
+                  @click="retry"
+                >
+                  {{ words.retry }}
+                </UiButton>
               </div>
-              <div v-else-if="next !== null" class="flex justify-center py-sm">
-                <UiButton tone="plain" size="md" :disabled="busy" data-testid="notesThread.gif.gifMore" @click="loadMore">{{ busy ? words.loading : words.more }}</UiButton>
+              <div
+                v-else-if="next !== null"
+                class="flex justify-center py-sm"
+              >
+                <UiButton
+                  tone="plain"
+                  size="md"
+                  :disabled="busy"
+                  data-testid="notesThread.gif.gifMore"
+                  @click="loadMore"
+                >
+                  {{ busy ? words.loading : words.more }}
+                </UiButton>
               </div>
             </div>
 
-            <p class="hint grid min-h-(--spacing-xl) shrink-0 place-items-center text-center font-mono text-eyebrow font-medium tracking-widest text-ink-muted uppercase" data-testid="notesThread.gif.gifHint">{{ hint }}</p>
+            <p
+              class="hint grid min-h-(--spacing-xl) shrink-0 place-items-center text-center font-mono text-eyebrow font-medium tracking-widest text-ink-muted uppercase"
+              data-testid="notesThread.gif.gifHint"
+            >
+              {{ hint }}
+            </p>
             <label class="flex min-h-(--size-touch) shrink-0 items-center gap-sm rounded-pill bg-fill px-inset text-ink-muted focus-within:outline-2 focus-within:outline-accent">
-              <UiIcon name="search" :size="19" />
+              <UiIcon
+                name="search"
+                :size="19"
+              />
               <input
                 v-model="query"
                 type="search"
@@ -155,7 +254,7 @@ watch([error, next], async () => {
                 :placeholder="placeholder"
                 :aria-label="placeholder"
                 data-testid="notesThread.gif.gifSearch"
-              />
+              >
             </label>
           </section>
         </div>

@@ -11,9 +11,24 @@ const titleIsHeading = computed(() => props.heading && !!props.title)
 
 <template>
   <div class="relative flex flex-col items-center gap-xs px-xl py-xl text-center">
-    <component :is="titleIsHeading ? 'h1' : 'p'" v-if="title" class="book-title text-callout">{{ title }}</component>
-    <component :is="heading && !title ? 'h1' : 'p'" v-if="text" class="text-subhead font-normal text-ink-muted">{{ text }}</component>
-    <div v-if="$slots.default" class="mt-ms flex flex-col items-center empty:hidden">
+    <component
+      :is="titleIsHeading ? 'h1' : 'p'"
+      v-if="title"
+      class="book-title text-callout"
+    >
+      {{ title }}
+    </component>
+    <component
+      :is="heading && !title ? 'h1' : 'p'"
+      v-if="text"
+      class="text-subhead font-normal text-ink-muted"
+    >
+      {{ text }}
+    </component>
+    <div
+      v-if="$slots.default"
+      class="mt-ms flex flex-col items-center empty:hidden"
+    >
       <slot />
     </div>
   </div>

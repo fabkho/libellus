@@ -151,7 +151,11 @@ watch(inviting, () => (inviteError.value = null))
 
 <template>
   <div class="relative min-h-dvh pb-xl">
-    <UiTopBar :back-label="t('waitlist.back')" back-testid="waitlist.back" @back="back">
+    <UiTopBar
+      :back-label="t('waitlist.back')"
+      back-testid="waitlist.back"
+      @back="back"
+    >
       <template #trailing>
         <UiRoundButton
           icon="repeat"
@@ -165,28 +169,63 @@ watch(inviting, () => (inviteError.value = null))
     </UiTopBar>
 
     <header class="px-screen pt-bar">
-      <h1 class="text-large-title" data-testid="waitlist.title">{{ t('waitlist.title') }}</h1>
-      <p class="mt-xs text-subhead text-ink-muted">{{ t('waitlist.intro') }}</p>
+      <h1
+        class="text-large-title"
+        data-testid="waitlist.title"
+      >
+        {{ t('waitlist.title') }}
+      </h1>
+      <p class="mt-xs text-subhead text-ink-muted">
+        {{ t('waitlist.intro') }}
+      </p>
     </header>
 
     <div class="flex flex-col gap-lg px-screen pt-lg">
       <template v-if="entries.length">
         <div class="flex flex-wrap items-center justify-between gap-sm">
-          <p class="figures text-subhead text-ink-muted" role="status" data-testid="waitlist.summary">
+          <p
+            class="figures text-subhead text-ink-muted"
+            role="status"
+            data-testid="waitlist.summary"
+          >
             {{ t('waitlist.summary', { waiting: count(waitingEntries.length), invited: count(invitedCount) }) }}
           </p>
-          <UiButton tone="secondary" size="sm" :disabled="!waitingEntries.length" data-testid="waitlist.copy" @click="copy()">
-            <UiIcon name="copy" :size="14" />{{ copied ? t('waitlist.copied') : t('waitlist.copy') }}
+          <UiButton
+            tone="secondary"
+            size="sm"
+            :disabled="!waitingEntries.length"
+            data-testid="waitlist.copy"
+            @click="copy()"
+          >
+            <UiIcon
+              name="copy"
+              :size="14"
+            />{{ copied ? t('waitlist.copied') : t('waitlist.copy') }}
           </UiButton>
         </div>
 
-        <ul class="flex flex-col divide-y divide-hairline" data-testid="waitlist.list">
-          <li v-for="entry in entries" :key="entry.id" class="flex flex-col gap-sm py-md" data-testid="waitlist.entry">
+        <ul
+          class="flex flex-col divide-y divide-hairline"
+          data-testid="waitlist.list"
+        >
+          <li
+            v-for="entry in entries"
+            :key="entry.id"
+            class="flex flex-col gap-sm py-md"
+            data-testid="waitlist.entry"
+          >
             <div class="flex flex-col gap-xs">
               <div class="flex items-center gap-sm">
                 <div class="flex min-w-0 flex-1 flex-col gap-xxs">
-                  <span class="wrap-anywhere text-body" :class="entry.invitedAt ? 'text-ink-muted' : 'text-ink'" data-testid="waitlist.email">{{ entry.email }}</span>
-                  <span class="figures text-meta text-ink-faint" data-testid="waitlist.meta">{{ meta(entry) }}</span>
+                  <span
+                    class="wrap-anywhere text-body"
+                    :class="entry.invitedAt ? 'text-ink-muted' : 'text-ink'"
+                    data-testid="waitlist.email"
+                  >{{ entry.email }}</span>
+                  <span
+                    class="figures text-meta text-ink-faint"
+                    data-testid="waitlist.meta"
+                  >{{ meta(entry) }}</span>
                 </div>
                 <button
                   type="button"
@@ -196,7 +235,10 @@ watch(inviting, () => (inviteError.value = null))
                   data-testid="waitlist.delete"
                   @click="deleting = entry"
                 >
-                  <UiIcon name="trash" :size="20" />
+                  <UiIcon
+                    name="trash"
+                    :size="20"
+                  />
                 </button>
               </div>
               <div class="flex flex-wrap items-center gap-sm">
@@ -219,20 +261,40 @@ watch(inviting, () => (inviteError.value = null))
                   data-testid="waitlist.invited"
                   @click="toggleInvited(entry)"
                 >
-                  <UiIcon v-if="entry.invitedAt" name="check" :size="14" />{{ entry.invitedAt ? t('waitlist.invitedDone') : t('waitlist.markInvited') }}
+                  <UiIcon
+                    v-if="entry.invitedAt"
+                    name="check"
+                    :size="14"
+                  />{{ entry.invitedAt ? t('waitlist.invitedDone') : t('waitlist.markInvited') }}
                 </UiButton>
               </div>
             </div>
-            <div v-if="store.codes[entry.id]" class="flex flex-col gap-xs" data-testid="waitlist.code">
+            <div
+              v-if="store.codes[entry.id]"
+              class="flex flex-col gap-xs"
+              data-testid="waitlist.code"
+            >
               <div class="flex flex-wrap items-center gap-sm">
                 <p class="figures rounded-md bg-fill px-md py-sm text-caption text-ink">
                   <span class="sr-only">{{ t('waitlist.code.label') }}: </span><span data-testid="waitlist.codeValue">{{ store.codes[entry.id]!.code }}</span>
                 </p>
-                <UiButton tone="secondary" size="sm" data-testid="waitlist.copyCode" @click="copyCode(entry)">
-                  <UiIcon name="copy" :size="14" />{{ copiedCode === entry.id ? t('waitlist.code.copied') : t('waitlist.code.copy') }}
+                <UiButton
+                  tone="secondary"
+                  size="sm"
+                  data-testid="waitlist.copyCode"
+                  @click="copyCode(entry)"
+                >
+                  <UiIcon
+                    name="copy"
+                    :size="14"
+                  />{{ copiedCode === entry.id ? t('waitlist.code.copied') : t('waitlist.code.copy') }}
                 </UiButton>
               </div>
-              <p class="text-footnote text-ink-muted" role="status" data-testid="waitlist.codeNote">
+              <p
+                class="text-footnote text-ink-muted"
+                role="status"
+                data-testid="waitlist.codeNote"
+              >
                 {{ t(`waitlist.code.${store.codes[entry.id]!.sent}`, { date: until(store.codes[entry.id]!.expiresAt) }) }}
               </p>
             </div>
@@ -240,15 +302,41 @@ watch(inviting, () => (inviteError.value = null))
         </ul>
       </template>
 
-      <p v-if="store.writeError && !deleting" class="text-footnote text-error" role="alert" data-testid="waitlist.writeError">
+      <p
+        v-if="store.writeError && !deleting"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="waitlist.writeError"
+      >
         {{ store.writeError === 'offline' ? t('waitlist.offline') : t('waitlist.writeError') }}
       </p>
 
-      <UiEmptyState v-else-if="empty" screen="waitlist" :title="t('waitlist.empty.title')" :text="t('waitlist.empty.text')" compact />
+      <UiEmptyState
+        v-else-if="empty"
+        screen="waitlist"
+        :title="t('waitlist.empty.title')"
+        :text="t('waitlist.empty.text')"
+        compact
+      />
 
-      <div v-else-if="failed" class="flex flex-col items-start gap-md" role="alert" data-testid="waitlist.loadFailed">
-        <p class="text-subhead text-ink-muted">{{ store.loadError === 'offline' ? t('waitlist.offline') : t('waitlist.loadError') }}</p>
-        <UiButton tone="secondary" size="md" :offline="!online" data-testid="waitlist.retry" @click="store.load()">{{ t('waitlist.retry') }}</UiButton>
+      <div
+        v-else-if="failed"
+        class="flex flex-col items-start gap-md"
+        role="alert"
+        data-testid="waitlist.loadFailed"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ store.loadError === 'offline' ? t('waitlist.offline') : t('waitlist.loadError') }}
+        </p>
+        <UiButton
+          tone="secondary"
+          size="md"
+          :offline="!online"
+          data-testid="waitlist.retry"
+          @click="store.load()"
+        >
+          {{ t('waitlist.retry') }}
+        </UiButton>
       </div>
     </div>
 

@@ -72,23 +72,39 @@ async function submit() {
     :action-disabled="manual.busy"
     @action="submit"
   >
-    <form novalidate @submit.prevent="submit">
+    <form
+      novalidate
+      @submit.prevent="submit"
+    >
       <div class="flex flex-col items-center gap-ms pt-xs pb-lg">
-        <UiCover :title="previewTitle" :authors="previewAuthors" size="md" data-testid="manual.cover" />
+        <UiCover
+          :title="previewTitle"
+          :authors="previewAuthors"
+          size="md"
+          data-testid="manual.cover"
+        />
         <span class="text-footnote text-ink-faint">{{ t('manual.coverNote') }}</span>
       </div>
 
-      <template v-for="group in [0, 1]" :key="group">
+      <template
+        v-for="group in [0, 1]"
+        :key="group"
+      >
         <UiRowGroup :class="group === 1 && 'mt-ms'">
           <label
             v-for="field in FIELDS.filter((f) => f.group === group)"
             :key="field.key"
             class="field relative flex h-(--size-row) items-center gap-ms px-inset text-body transition-colors duration-(--duration-quick) ease-standard focus-within:bg-accent-soft"
           >
-            <span class="shrink-0" :class="manual.invalid[field.key] ? 'text-error' : 'text-ink-muted'"
-              >{{ t(`manual.field.${field.key}`)
-              }}<span v-if="field.required" class="ml-xxs text-accent-ink" aria-hidden="true">*</span></span
-            >
+            <span
+              class="shrink-0"
+              :class="manual.invalid[field.key] ? 'text-error' : 'text-ink-muted'"
+            >{{ t(`manual.field.${field.key}`)
+            }}<span
+              v-if="field.required"
+              class="ml-xxs text-accent-ink"
+              aria-hidden="true"
+            >*</span></span>
             <input
               v-model="model[field.key].value"
               v-bind="field.attrs"
@@ -99,28 +115,62 @@ async function submit() {
               class="min-w-0 flex-1 bg-transparent text-right text-ink caret-accent outline-none placeholder:text-ink-faint"
               :class="[(field.key === 'isbn' || field.key === 'pageCount') && 'figures text-caption', manual.invalid[field.key] && 'text-error']"
               :data-testid="`manual.${field.key}`"
-            />
+            >
           </label>
         </UiRowGroup>
       </template>
 
-      <p v-if="reason" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="manual.invalid">{{ reason }}</p>
+      <p
+        v-if="reason"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="manual.invalid"
+      >
+        {{ reason }}
+      </p>
 
       <div class="mt-ms">
-        <BookAddStatusFields v-model="manual.draft" testid="manual" :error="manual.error" :busy="manual.busy" />
+        <BookAddStatusFields
+          v-model="manual.draft"
+          testid="manual"
+          :error="manual.error"
+          :busy="manual.busy"
+        />
       </div>
 
-      <p v-if="!reason && manual.error" class="mt-ms px-xs text-caption text-error" role="alert" data-testid="manual.error">
+      <p
+        v-if="!reason && manual.error"
+        class="mt-ms px-xs text-caption text-error"
+        role="alert"
+        data-testid="manual.error"
+      >
         {{ errorText }}
       </p>
 
-      <p class="mx-xs mt-ml mb-lg flex items-start gap-sm text-footnote text-ink-faint" data-testid="manual.private">
-        <UiIcon name="lock" :size="15" class="mt-xxs shrink-0" />{{ t('manual.private') }}
+      <p
+        class="mx-xs mt-ml mb-lg flex items-start gap-sm text-footnote text-ink-faint"
+        data-testid="manual.private"
+      >
+        <UiIcon
+          name="lock"
+          :size="15"
+          class="mt-xxs shrink-0"
+        />{{ t('manual.private') }}
       </p>
 
       <div class="mb-sm">
-        <UiButton block type="submit" :disabled="manual.busy" :offline="!online" data-testid="manual.submit">
-          <UiIcon name="plus" :size="18" bold />{{ manual.busy ? t('manual.busy') : t('manual.submit') }}
+        <UiButton
+          block
+          type="submit"
+          :disabled="manual.busy"
+          :offline="!online"
+          data-testid="manual.submit"
+        >
+          <UiIcon
+            name="plus"
+            :size="18"
+            bold
+          />{{ manual.busy ? t('manual.busy') : t('manual.submit') }}
         </UiButton>
       </div>
     </form>

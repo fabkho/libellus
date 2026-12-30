@@ -47,15 +47,24 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
 </script>
 
 <template>
-  <p class="text-body text-ink-muted wrap-anywhere" :class="frame === 'sheet' && 'sheet-author'" data-testid="book.authors">
-    <template v-for="(part, i) in parts" :key="i">
+  <p
+    class="text-body text-ink-muted wrap-anywhere"
+    :class="frame === 'sheet' && 'sheet-author'"
+    data-testid="book.authors"
+  >
+    <template
+      v-for="(part, i) in parts"
+      :key="i"
+    >
       <NuxtLink
         v-if="part.key"
         :to="`/author/${part.key}`"
         class="author -my-xs inline-block py-xs text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current"
         :class="frame === 'sheet' && 'sheet-author-link'"
         data-testid="book.author"
-      >{{ part.text }}</NuxtLink><template v-else>{{ part.text }}</template>
+      >{{ part.text }}</NuxtLink><template v-else>
+        {{ part.text }}
+      </template>
     </template>
     <NuxtLink
       v-if="frame === 'sheet' && firstLink"
@@ -64,7 +73,10 @@ const firstLink = computed(() => parts.value.find((part) => part.key)?.key ?? nu
       aria-hidden="true"
       tabindex="-1"
     >
-      <UiIcon name="chevron" :size="16" />
+      <UiIcon
+        name="chevron"
+        :size="16"
+      />
     </NuxtLink>
   </p>
 </template>

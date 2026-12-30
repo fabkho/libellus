@@ -94,17 +94,31 @@ function describe(entry: (typeof options.value)[number]): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-md" data-testid="buddyCopy">
+  <div
+    class="flex flex-col gap-md"
+    data-testid="buddyCopy"
+  >
     <fieldset class="flex flex-col gap-xs">
-      <legend class="book-title text-title">{{ t('together.copy.title') }}</legend>
-      <p class="pt-xs pb-sm text-subhead text-ink-muted">{{ options.length ? t('together.copy.text') : t('together.copy.noneInLibrary') }}</p>
+      <legend class="book-title text-title">
+        {{ t('together.copy.title') }}
+      </legend>
+      <p class="pt-xs pb-sm text-subhead text-ink-muted">
+        {{ options.length ? t('together.copy.text') : t('together.copy.noneInLibrary') }}
+      </p>
 
       <label
         v-for="entry in options"
         :key="entry.id"
         class="relative flex min-h-(--size-row) cursor-pointer items-center gap-ms rounded-md px-ms py-xs edge-faint has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink"
       >
-        <input v-model="chosen" type="radio" name="buddy-copy" :value="entry.id" class="peer size-(--size-checkbox) shrink-0 accent-accent" :data-testid="`buddyCopy.option.${entry.id}`" />
+        <input
+          v-model="chosen"
+          type="radio"
+          name="buddy-copy"
+          :value="entry.id"
+          class="peer size-(--size-checkbox) shrink-0 accent-accent"
+          :data-testid="`buddyCopy.option.${entry.id}`"
+        >
         <span class="flex min-w-0 flex-col">
           <span class="book-title title-wrap text-callout">{{ entry.book.title }}</span>
           <span class="text-caption text-ink-muted">{{ describe(entry) }}</span>
@@ -112,7 +126,14 @@ function describe(entry: (typeof options.value)[number]): string {
       </label>
 
       <label class="relative flex min-h-(--size-row) cursor-pointer items-center gap-ms rounded-md px-ms py-xs edge-faint has-checked:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink">
-        <input v-model="chosen" type="radio" name="buddy-copy" value="none" class="peer size-(--size-checkbox) shrink-0 accent-accent" data-testid="buddyCopy.none" />
+        <input
+          v-model="chosen"
+          type="radio"
+          name="buddy-copy"
+          value="none"
+          class="peer size-(--size-checkbox) shrink-0 accent-accent"
+          data-testid="buddyCopy.none"
+        >
         <span class="flex min-w-0 flex-col">
           <span class="text-body">{{ t('together.copy.none') }}</span>
           <span class="text-caption text-ink-muted">{{ t('together.copy.noneText') }}</span>
@@ -120,9 +141,43 @@ function describe(entry: (typeof options.value)[number]): string {
       </label>
     </fieldset>
 
-    <UiButton v-if="!options.length && bookPath" tone="secondary" size="md" :to="bookPath" data-testid="buddyCopy.book" @click="openBookPage($event)">{{ t('together.copy.openBook') }}</UiButton>
-    <p v-if="error" class="text-caption text-error" role="alert" data-testid="buddyCopy.error">{{ t(buddyErrorKey(error)) }}</p>
-    <UiButton block :disabled="busy || !chosen" :offline="!online && chosen !== 'none'" :aria-busy="busy" data-testid="buddyCopy.save" @click="save">{{ t('together.copy.save') }}</UiButton>
-    <UiButton v-if="options.length" tone="plain" block :disabled="busy" data-testid="buddyCopy.skip" @click="emit('done')">{{ t('together.copy.skip') }}</UiButton>
+    <UiButton
+      v-if="!options.length && bookPath"
+      tone="secondary"
+      size="md"
+      :to="bookPath"
+      data-testid="buddyCopy.book"
+      @click="openBookPage($event)"
+    >
+      {{ t('together.copy.openBook') }}
+    </UiButton>
+    <p
+      v-if="error"
+      class="text-caption text-error"
+      role="alert"
+      data-testid="buddyCopy.error"
+    >
+      {{ t(buddyErrorKey(error)) }}
+    </p>
+    <UiButton
+      block
+      :disabled="busy || !chosen"
+      :offline="!online && chosen !== 'none'"
+      :aria-busy="busy"
+      data-testid="buddyCopy.save"
+      @click="save"
+    >
+      {{ t('together.copy.save') }}
+    </UiButton>
+    <UiButton
+      v-if="options.length"
+      tone="plain"
+      block
+      :disabled="busy"
+      data-testid="buddyCopy.skip"
+      @click="emit('done')"
+    >
+      {{ t('together.copy.skip') }}
+    </UiButton>
   </div>
 </template>

@@ -33,15 +33,57 @@ async function showMore() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-sm" :data-testid="testid">
-    <UiCheckList v-if="options.length" v-model="model" :label="label" :options="options" :max="max" :testid="`${testid}.list`">
-      <template #face="{ option }"><FriendsAvatar :card="option.face as MemberCard" /></template>
+  <div
+    class="flex flex-col gap-sm"
+    :data-testid="testid"
+  >
+    <UiCheckList
+      v-if="options.length"
+      v-model="model"
+      :label="label"
+      :options="options"
+      :max="max"
+      :testid="`${testid}.list`"
+    >
+      <template #face="{ option }">
+        <FriendsAvatar :card="option.face as MemberCard" />
+      </template>
     </UiCheckList>
-    <p v-else-if="loaded && social.people?.following.length" class="text-subhead text-ink-muted" :data-testid="`${testid}.allIn`">{{ t('together.picker.allIn') }}</p>
-    <p v-else-if="loaded" class="text-subhead text-ink-muted" :data-testid="`${testid}.empty`">{{ t('together.picker.empty') }}</p>
-    <p v-else-if="!online" class="text-subhead text-ink-muted" role="status">{{ t('together.picker.offline') }}</p>
-    <div v-if="more && options.length" class="flex">
-      <UiButton tone="plain" size="md" :disabled="loadingMore || !online" :offline="!online" :data-testid="`${testid}.more`" @click="showMore">{{ t('together.picker.more') }}</UiButton>
+    <p
+      v-else-if="loaded && social.people?.following.length"
+      class="text-subhead text-ink-muted"
+      :data-testid="`${testid}.allIn`"
+    >
+      {{ t('together.picker.allIn') }}
+    </p>
+    <p
+      v-else-if="loaded"
+      class="text-subhead text-ink-muted"
+      :data-testid="`${testid}.empty`"
+    >
+      {{ t('together.picker.empty') }}
+    </p>
+    <p
+      v-else-if="!online"
+      class="text-subhead text-ink-muted"
+      role="status"
+    >
+      {{ t('together.picker.offline') }}
+    </p>
+    <div
+      v-if="more && options.length"
+      class="flex"
+    >
+      <UiButton
+        tone="plain"
+        size="md"
+        :disabled="loadingMore || !online"
+        :offline="!online"
+        :data-testid="`${testid}.more`"
+        @click="showMore"
+      >
+        {{ t('together.picker.more') }}
+      </UiButton>
     </div>
   </div>
 </template>

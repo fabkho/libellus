@@ -36,13 +36,29 @@ watch(
 </script>
 
 <template>
-  <section class="collections-card relative px-ml pt-xl" data-testid="book.collections">
-    <span class="collections-icon" aria-hidden="true"><UiIcon name="library" :size="22" /></span>
+  <section
+    class="collections-card relative px-ml pt-xl"
+    data-testid="book.collections"
+  >
+    <span
+      class="collections-icon"
+      aria-hidden="true"
+    ><UiIcon
+      name="library"
+      :size="22"
+    /></span>
     <div class="collections-copy">
-      <h2 class="collections-title eyebrow mb-ms">{{ t('collections.title') }}</h2>
-      <p class="collections-summary">{{ summaryLine }}</p>
+      <h2 class="collections-title eyebrow mb-ms">
+        {{ t('collections.title') }}
+      </h2>
+      <p class="collections-summary">
+        {{ summaryLine }}
+      </p>
     </div>
-    <div v-if="chips.length" class="collections-chips flex flex-wrap gap-sm">
+    <div
+      v-if="chips.length"
+      class="collections-chips flex flex-wrap gap-sm"
+    >
       <NuxtLink
         v-for="collection in chips"
         :key="collection.id"
@@ -63,14 +79,29 @@ watch(
       @click="collections.openPicker(book, entry, bookKey)"
     >
       <template v-if="!pickOffline">
-        <UiIcon class="add-icon" name="plus" :size="14" bold />
+        <UiIcon
+          class="add-icon"
+          name="plus"
+          :size="14"
+          bold
+        />
         <span class="add-label">{{ t('collections.addTo') }}</span>
       </template>
       <template v-else>
-        <UiIcon class="add-icon" name="offline" :size="14" />
+        <UiIcon
+          class="add-icon"
+          name="offline"
+          :size="14"
+        />
         <span class="add-label">{{ t('common.offline') }}</span>
       </template>
-      <UiIcon class="add-chevron" name="chevron" :size="15" bold aria-hidden="true" />
+      <UiIcon
+        class="add-chevron"
+        name="chevron"
+        :size="15"
+        bold
+        aria-hidden="true"
+      />
     </button>
     <CollectionsPickerSheet />
   </section>

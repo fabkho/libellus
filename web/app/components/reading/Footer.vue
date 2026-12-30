@@ -8,7 +8,10 @@ defineProps<{ token: string | null }>()
 </script>
 
 <template>
-  <footer class="mt-xxl flex flex-col items-center border-t-(length:--stroke-hairline) border-hairline pt-lg pb-xl text-center" data-testid="readingPage.footer">
+  <footer
+    class="mt-xxl flex flex-col items-center border-t-(length:--stroke-hairline) border-hairline pt-lg pb-xl text-center"
+    data-testid="readingPage.footer"
+  >
     <ReadingWaitlist :token="token" />
   </footer>
 </template>

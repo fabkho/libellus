@@ -116,13 +116,21 @@ onBeforeUnmount(() => {
     @contextmenu.prevent
     @dragstart.prevent
   >
-    <div class="flip-cover" :data-flipped="isFlipped() ? '' : undefined" aria-hidden="true">
+    <div
+      class="flip-cover"
+      :data-flipped="isFlipped() ? '' : undefined"
+      aria-hidden="true"
+    >
       <div class="flip-cover__tilt">
         <div class="flip-cover__turner">
           <div class="flip-cover__face flip-cover__face--front">
             <slot />
           </div>
-          <div v-if="$slots.back" class="flip-cover__face flip-cover__face--back" :aria-hidden="!isFlipped()">
+          <div
+            v-if="$slots.back"
+            class="flip-cover__face flip-cover__face--back"
+            :aria-hidden="!isFlipped()"
+          >
             <slot name="back" />
           </div>
         </div>
@@ -135,8 +143,11 @@ onBeforeUnmount(() => {
       :disabled="!flippable()"
       :aria-label="label"
       :aria-describedby="describedBy"
-    ></button>
-    <slot name="description" :id="descriptionId" />
+    />
+    <slot
+      :id="descriptionId"
+      name="description"
+    />
   </div>
 </template>
 

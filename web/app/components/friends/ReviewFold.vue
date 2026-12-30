@@ -25,11 +25,26 @@ async function show() {
 </script>
 
 <template>
-  <div ref="root" class="contents">
+  <div
+    ref="root"
+    class="contents"
+  >
     <slot v-if="!folded || shown" />
-    <p v-else class="mt-xs text-subhead text-ink-muted" :data-testid="testid">
+    <p
+      v-else
+      class="mt-xs text-subhead text-ink-muted"
+      :data-testid="testid"
+    >
       {{ t('review.folded') }}<span aria-hidden="true"> · </span>
-      <button type="button" class="show text-accent-ink font-medium" :aria-label="t('review.showAnywayLabel', { name: name || t('member.someone') })" data-testid="review.showAnyway" @click="show">{{ t('review.showAnyway') }}</button>
+      <button
+        type="button"
+        class="show text-accent-ink font-medium"
+        :aria-label="t('review.showAnywayLabel', { name: name || t('member.someone') })"
+        data-testid="review.showAnyway"
+        @click="show"
+      >
+        {{ t('review.showAnyway') }}
+      </button>
     </p>
   </div>
 </template>

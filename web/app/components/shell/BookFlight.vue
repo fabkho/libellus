@@ -19,8 +19,22 @@ onUnmounted(() => uninstall?.())
 </script>
 
 <template>
-  <div ref="under" class="flight-layer pointer-events-none fixed inset-0 z-5" data-flight-layer aria-hidden="true" inert data-testid="shell.flightPage" />
-  <div ref="over" class="flight-layer pointer-events-none fixed inset-0 z-45" data-flight-layer aria-hidden="true" inert data-testid="shell.flight" />
+  <div
+    ref="under"
+    class="flight-layer pointer-events-none fixed inset-0 z-5"
+    data-flight-layer
+    aria-hidden="true"
+    inert
+    data-testid="shell.flightPage"
+  />
+  <div
+    ref="over"
+    class="flight-layer pointer-events-none fixed inset-0 z-45"
+    data-flight-layer
+    aria-hidden="true"
+    inert
+    data-testid="shell.flight"
+  />
 </template>
 
 <style>

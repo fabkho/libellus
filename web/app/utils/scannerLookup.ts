@@ -5,12 +5,12 @@
  * layer went away before the Book could open (or the miss could replace a later
  * query). Pure so tests drive the close/unmount/route races deterministically.
  */
-export interface ScannerLookupTicket {
+export type ScannerLookupTicket = {
   readonly controller: AbortController
   readonly generation: number
 }
 
-export interface ScannerLookupRunOptions<T> {
+export type ScannerLookupRunOptions<T> = {
   isbn13: string
   online: boolean
   lookup: (isbn13: string, signal: AbortSignal) => Promise<T | null>
@@ -26,7 +26,7 @@ export interface ScannerLookupRunOptions<T> {
 
 export type ScannerLookupOutcome = 'delivered' | 'stale'
 
-export interface ScannerLookup {
+export type ScannerLookup = {
   /** Starts a fresh lookup, aborting any earlier one; its signal goes to the ISBN search. */
   begin(): ScannerLookupTicket
   /** Detaches a completed lookup unless it was already aborted, superseded, disposed or invalidated. */

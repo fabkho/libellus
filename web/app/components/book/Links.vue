@@ -67,10 +67,26 @@ const links = computed<BookLink[]>(() => {
 </script>
 
 <template>
-  <nav v-if="links.length" :aria-label="t('book.links.label')" data-testid="book.links">
-    <ul class="flex flex-wrap items-center" :class="frame === 'sheet' ? 'text-caption gap-x-lg gap-y-xs' : 'text-meta text-ink-faint gap-x-sm gap-y-xs'">
-      <li v-for="(link, i) in links" :key="`${i}-${link.href}`" class="flex items-center" :class="frame !== 'sheet' && 'gap-x-sm'">
-        <span v-if="frame !== 'sheet' && i > 0" class="dot text-ink-ghost" aria-hidden="true" />
+  <nav
+    v-if="links.length"
+    :aria-label="t('book.links.label')"
+    data-testid="book.links"
+  >
+    <ul
+      class="flex flex-wrap items-center"
+      :class="frame === 'sheet' ? 'text-caption gap-x-lg gap-y-xs' : 'text-meta text-ink-faint gap-x-sm gap-y-xs'"
+    >
+      <li
+        v-for="(link, i) in links"
+        :key="`${i}-${link.href}`"
+        class="flex items-center"
+        :class="frame !== 'sheet' && 'gap-x-sm'"
+      >
+        <span
+          v-if="frame !== 'sheet' && i > 0"
+          class="dot text-ink-ghost"
+          aria-hidden="true"
+        />
         <a
           :href="link.href"
           target="_blank"
@@ -78,7 +94,12 @@ const links = computed<BookLink[]>(() => {
           class="link text-ink-muted"
           :class="frame === 'sheet' && 'sheet-link'"
           data-testid="book.link"
-        >{{ link.label }}<UiIcon v-if="frame === 'sheet'" class="-rotate-45" name="arrow" :size="14" /></a>
+        >{{ link.label }}<UiIcon
+          v-if="frame === 'sheet'"
+          class="-rotate-45"
+          name="arrow"
+          :size="14"
+        /></a>
       </li>
     </ul>
   </nav>

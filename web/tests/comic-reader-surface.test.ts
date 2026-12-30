@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { squash } from './support/source'
 import { computeViewport, intrinsicPageGeometry, type PageGeometry } from '@libellus/reader-engine/geometry'
 import type { DocumentManifest, PageRenderRequest } from '@libellus/reader-engine/types'
 import {
@@ -1204,10 +1205,11 @@ describe('surface source boundaries and UI invariants', () => {
     expect(readerVue).toContain("document.visibilityState === 'hidden'")
     expect(readerVue).toContain('await sentinel.release()')
     expect(readerVue).toContain('controlsButton')
-    const zoomStart = readerVue.indexOf('data-testid="comic.zoomLevelRow"')
-    const zoom = readerVue.slice(zoomStart, readerVue.indexOf('data-testid="comic.rotate"', zoomStart))
+    const flatReader = squash(readerVue)
+    const zoomStart = flatReader.indexOf('data-testid="comic.zoomLevelRow"')
+    const zoom = flatReader.slice(zoomStart, flatReader.indexOf('data-testid="comic.rotate"', zoomStart))
     expect(zoom).toMatch(/data-testid="comic\.zoomLevel"[^>]*aria-hidden="true"/)
-    expect(zoom).toContain('<span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>')
+    expect(zoom).toContain(squash('<span class="sr-only" role="status" aria-live="polite">{{ zoomText }}</span>'))
     expect(zoom).toContain(':aria-label="words.zoomReset"')
     expect(zoom).not.toContain('<UiButton')
     expect(readerVue).not.toContain('directionModel ===')

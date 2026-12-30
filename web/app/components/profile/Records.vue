@@ -25,10 +25,23 @@ const records = computed(() => {
 </script>
 
 <template>
-  <section v-if="!figures || records.length" id="records" class="flex flex-col" data-testid="profile.records">
-    <h2 class="eyebrow mb-xs">{{ t('profile.records.title') }}</h2>
+  <section
+    v-if="!figures || records.length"
+    id="records"
+    class="flex flex-col"
+    data-testid="profile.records"
+  >
+    <h2 class="eyebrow mb-xs">
+      {{ t('profile.records.title') }}
+    </h2>
     <template v-if="!figures">
-      <ProfileRowPlaceholder v-for="i in 4" :key="i" :wave="(i - 1) * 0.15" label figure />
+      <ProfileRowPlaceholder
+        v-for="i in 4"
+        :key="i"
+        :wave="(i - 1) * 0.15"
+        label
+        figure
+      />
     </template>
     <template v-else>
       <ProfileReadRow

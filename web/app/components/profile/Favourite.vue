@@ -38,7 +38,10 @@ const to = (book: { id: string }) => {
     class="relative flex flex-col items-center gap-md overflow-hidden rounded-lg bg-surface-raised px-inset py-lg text-center shadow-raised edge-faint"
     :data-testid="testid"
   >
-    <UiAmbient :colors="read.book.coverColors" shape="card" />
+    <UiAmbient
+      :colors="read.book.coverColors"
+      shape="card"
+    />
     <span class="eyebrow relative">{{ t('profile.year.favourite') }}</span>
     <UiCover
       decorative
@@ -52,22 +55,57 @@ const to = (book: { id: string }) => {
       glow
     />
     <span class="relative flex flex-col items-center gap-xs">
-      <span class="book-title text-book-title" :data-testid="`${testid}Title`">{{ read.book.title }}</span>
+      <span
+        class="book-title text-book-title"
+        :data-testid="`${testid}Title`"
+      >{{ read.book.title }}</span>
       <span class="text-body text-ink-muted">{{ formatAuthors(read.book.authors, t('common.etAl')) }}</span>
-      <UiStars :quarters="read.rating" size="md" />
+      <UiStars
+        :quarters="read.rating"
+        size="md"
+      />
     </span>
   </FriendsMemberBookLink>
-  <section v-else-if="row" v-bind="$attrs" class="flex flex-col gap-md" :aria-labelledby="headingId" :data-testid="`${testid}s`">
-    <h2 :id="headingId" class="eyebrow">{{ rowTitle }}</h2>
-    <ReadingCoverRow :items="row" :testid="`${testid}sRow`" :link-to="to" @press="books.prefetch" />
+  <section
+    v-else-if="row"
+    v-bind="$attrs"
+    class="flex flex-col gap-md"
+    :aria-labelledby="headingId"
+    :data-testid="`${testid}s`"
+  >
+    <h2
+      :id="headingId"
+      class="eyebrow"
+    >
+      {{ rowTitle }}
+    </h2>
+    <ReadingCoverRow
+      :items="row"
+      :testid="`${testid}sRow`"
+      :link-to="to"
+      @press="books.prefetch"
+    />
   </section>
-  <div v-else-if="!reads" class="flex flex-col items-center gap-md rounded-lg bg-surface-raised px-inset py-lg shadow-raised edge-faint" aria-hidden="true">
+  <div
+    v-else-if="!reads"
+    class="flex flex-col items-center gap-md rounded-lg bg-surface-raised px-inset py-lg shadow-raised edge-faint"
+    aria-hidden="true"
+  >
     <span class="eyebrow">{{ t('profile.year.favourite') }}</span>
     <span class="favourite-cover skeleton wave" />
     <span class="flex w-full flex-col items-center gap-xs">
-      <span class="line title-line"><span class="skeleton wave w-1/2" :style="{ '--wave': 0.05 }" /></span>
-      <span class="line body-line"><span class="skeleton wave w-1/3" :style="{ '--wave': 0.1 }" /></span>
-      <span class="line stars-line"><span class="skeleton wave w-1/4" :style="{ '--wave': 0.15 }" /></span>
+      <span class="line title-line"><span
+        class="skeleton wave w-1/2"
+        :style="{ '--wave': 0.05 }"
+      /></span>
+      <span class="line body-line"><span
+        class="skeleton wave w-1/3"
+        :style="{ '--wave': 0.1 }"
+      /></span>
+      <span class="line stars-line"><span
+        class="skeleton wave w-1/4"
+        :style="{ '--wave': 0.15 }"
+      /></span>
     </span>
   </div>
 </template>

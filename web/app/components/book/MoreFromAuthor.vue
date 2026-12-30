@@ -86,19 +86,38 @@ watch(
 </script>
 
 <template>
-  <BookSection v-model:near="near" :show="Boolean(more)" :title="t('book.authorMore')" testid="book.authorMore">
+  <BookSection
+    v-model:near="near"
+    :show="Boolean(more)"
+    :title="t('book.authorMore')"
+    testid="book.authorMore"
+  >
     <template v-if="more">
       <NuxtLink
         :to="`/author/${more.author.key}`"
         class="-ml-sm -mt-xs mb-xs flex min-h-(--size-touch) items-center gap-xxs px-sm text-body-large font-medium text-ink"
         data-testid="book.authorMoreLink"
       >
-        <span class="min-w-0 wrap-anywhere" data-testid="book.authorMoreName">{{ more.author.name }}</span>
-        <UiIcon name="chevron" :size="12" class="shrink-0 text-ink-faint" />
+        <span
+          class="min-w-0 wrap-anywhere"
+          data-testid="book.authorMoreName"
+        >{{ more.author.name }}</span>
+        <UiIcon
+          name="chevron"
+          :size="12"
+          class="shrink-0 text-ink-faint"
+        />
       </NuxtLink>
 
       <ul :aria-label="t('book.authorMoreWorks', { name: more.author.name })">
-        <AuthorWorkRow v-for="(work, index) in more.works" :key="work.workId ?? work.entry?.entryId ?? `${work.title}-${index}`" :work="work" testid="book.authorMoreWork" :author="more.author.name" eager />
+        <AuthorWorkRow
+          v-for="(work, index) in more.works"
+          :key="work.workId ?? work.entry?.entryId ?? `${work.title}-${index}`"
+          :work="work"
+          testid="book.authorMoreWork"
+          :author="more.author.name"
+          eager
+        />
       </ul>
       <NuxtLink
         v-if="more.more"
@@ -107,7 +126,10 @@ watch(
         data-testid="book.authorMoreAll"
       >
         {{ t('author.showAll', { count: more.total }) }}
-        <UiIcon name="chevron" :size="12" />
+        <UiIcon
+          name="chevron"
+          :size="12"
+        />
       </NuxtLink>
     </template>
   </BookSection>

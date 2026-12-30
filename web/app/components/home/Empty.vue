@@ -10,9 +10,18 @@ const importOffer = useImportOffer()
 </script>
 
 <template>
-  <div class="flex flex-col gap-xl" data-page-reveal-item>
+  <div
+    class="flex flex-col gap-xl"
+    data-page-reveal-item
+  >
     <HomeInstallHint />
-    <UiEmptyState screen="home" :title="t('home.emptyTitle')" :text="t('home.empty')" :compact="hint.visible.value || importOffer.offer.value === 'full'" class="pt-md">
+    <UiEmptyState
+      screen="home"
+      :title="t('home.emptyTitle')"
+      :text="t('home.empty')"
+      :compact="hint.visible.value || importOffer.offer.value === 'full'"
+      class="pt-md"
+    >
       <UiSearchPrompt testid="home.search" />
     </UiEmptyState>
     <HomeImportOffer />

@@ -33,7 +33,10 @@ function show(event: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="rows.length" class="flex justify-center">
+  <div
+    v-if="rows.length"
+    class="flex justify-center"
+  >
     <button
       type="button"
       class="chip flex min-h-(--size-touch) items-center"
@@ -42,11 +45,21 @@ function show(event: MouseEvent) {
       :data-testid="testid"
       @click="show"
     >
-      <span class="flex items-center gap-xs rounded-pill bg-fill px-md py-xs text-footnote text-ink-muted edge-faint" aria-hidden="true">
-        {{ t('socialLinks.menu') }}<UiIcon name="down" :size="12" />
+      <span
+        class="flex items-center gap-xs rounded-pill bg-fill px-md py-xs text-footnote text-ink-muted edge-faint"
+        aria-hidden="true"
+      >
+        {{ t('socialLinks.menu') }}<UiIcon
+          name="down"
+          :size="12"
+        />
       </span>
     </button>
-    <UiSheet v-model:open="open" :title="t('socialLinks.menu')" :testid="`${testid}Sheet`">
+    <UiSheet
+      v-model:open="open"
+      :title="t('socialLinks.menu')"
+      :testid="`${testid}Sheet`"
+    >
       <div class="pt-xs pb-lg">
         <UiRowGroup :aria-label="t('socialLinks.listLabel')">
           <!-- A space after the platform's name: the row draws its name and her handle side by side with no text
@@ -64,7 +77,13 @@ function show(event: MouseEvent) {
             :aria-label="row.label"
             :data-testid="`${testid}Sheet.${row.platform}`"
           >
-            <template #trailing><UiIcon name="external" :size="15" class="text-ink-faint" /></template>
+            <template #trailing>
+              <UiIcon
+                name="external"
+                :size="15"
+                class="text-ink-faint"
+              />
+            </template>
           </UiRow>
         </UiRowGroup>
       </div>

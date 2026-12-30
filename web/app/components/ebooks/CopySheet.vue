@@ -49,8 +49,15 @@ watch(
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('ebooks.copySheet.title', { title: asked?.entry.book.title ?? '' })" testid="ebookCopy">
-    <div v-if="asked" class="flex flex-col gap-md px-xs pt-xs pb-lg">
+  <UiSheet
+    v-model:open="open"
+    :title="t('ebooks.copySheet.title', { title: asked?.entry.book.title ?? '' })"
+    testid="ebookCopy"
+  >
+    <div
+      v-if="asked"
+      class="flex flex-col gap-md px-xs pt-xs pb-lg"
+    >
       <UiBookLine
         :title="isComicFile(asked.record) ? comicTitle(asked.record) : fileTitle(asked.record.metadata) ?? asked.record.name"
         :authors="isComicFile(asked.record) ? authorsOf(asked.record) : fileAuthors(asked.record.metadata)"
@@ -59,18 +66,48 @@ watch(
       />
       <dl class="-mt-sm flex flex-col gap-xs text-caption">
         <div class="flex min-w-0 items-baseline gap-sm">
-          <dt class="eyebrow w-(--size-cover-lg) shrink-0">{{ t('ebooks.copySheet.this') }}</dt>
-          <dd class="figures min-w-0 truncate text-meta text-ink-muted" data-testid="ebookCopy.file">{{ nameOf(asked.record) }}</dd>
+          <dt class="eyebrow w-(--size-cover-lg) shrink-0">
+            {{ t('ebooks.copySheet.this') }}
+          </dt>
+          <dd
+            class="figures min-w-0 truncate text-meta text-ink-muted"
+            data-testid="ebookCopy.file"
+          >
+            {{ nameOf(asked.record) }}
+          </dd>
         </div>
         <div class="flex min-w-0 items-baseline gap-sm">
-          <dt class="eyebrow w-(--size-cover-lg) shrink-0">{{ t('ebooks.copySheet.current') }}</dt>
-          <dd class="figures min-w-0 truncate text-meta text-ink-muted" data-testid="ebookCopy.current">{{ nameOf(asked.current) }}</dd>
+          <dt class="eyebrow w-(--size-cover-lg) shrink-0">
+            {{ t('ebooks.copySheet.current') }}
+          </dt>
+          <dd
+            class="figures min-w-0 truncate text-meta text-ink-muted"
+            data-testid="ebookCopy.current"
+          >
+            {{ nameOf(asked.current) }}
+          </dd>
         </div>
       </dl>
       <div class="flex flex-col gap-sm">
-        <UiButton tone="secondary" block data-testid="ebookCopy.replace" @click="ebooks.replaceCopy()">{{ t('ebooks.copySheet.replace') }}</UiButton>
-        <p class="-mt-xs text-center text-caption text-ink-faint">{{ t('ebooks.copySheet.replaceHint') }}</p>
-        <UiButton tone="quiet" block data-testid="ebookCopy.keep" @click="ebooks.keepCurrent()">{{ t('ebooks.copySheet.keep') }}</UiButton>
+        <UiButton
+          tone="secondary"
+          block
+          data-testid="ebookCopy.replace"
+          @click="ebooks.replaceCopy()"
+        >
+          {{ t('ebooks.copySheet.replace') }}
+        </UiButton>
+        <p class="-mt-xs text-center text-caption text-ink-faint">
+          {{ t('ebooks.copySheet.replaceHint') }}
+        </p>
+        <UiButton
+          tone="quiet"
+          block
+          data-testid="ebookCopy.keep"
+          @click="ebooks.keepCurrent()"
+        >
+          {{ t('ebooks.copySheet.keep') }}
+        </UiButton>
       </div>
     </div>
   </UiSheet>

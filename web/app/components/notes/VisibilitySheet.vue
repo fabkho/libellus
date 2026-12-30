@@ -59,10 +59,20 @@ function pick(level: NoteLevel) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('notes.visibilitySheet.title')" :cancel="false" :action="t('notes.done')" testid="notes.visibilitySheet" @action="open = false">
+  <UiSheet
+    v-model:open="open"
+    :title="t('notes.visibilitySheet.title')"
+    :cancel="false"
+    :action="t('notes.done')"
+    testid="notes.visibilitySheet"
+    @action="open = false"
+  >
     <div class="flex flex-col gap-md pt-xs pb-lg">
       <UiRowGroup>
-        <div role="radiogroup" :aria-label="t('notes.visibilitySheet.title')">
+        <div
+          role="radiogroup"
+          :aria-label="t('notes.visibilitySheet.title')"
+        >
           <button
             v-for="level in levels"
             :key="level"
@@ -78,21 +88,64 @@ function pick(level: NoteLevel) {
               <span class="block">{{ t(`notes.level.${level}`) }}</span>
               <span class="block text-footnote text-ink-faint">{{ t(`notes.level.${level}Hint`) }}</span>
             </span>
-            <UiIcon v-if="level === shown" name="check" :size="18" class="text-accent-ink" />
+            <UiIcon
+              v-if="level === shown"
+              name="check"
+              :size="18"
+              class="text-accent-ink"
+            />
           </button>
         </div>
       </UiRowGroup>
 
-      <p v-if="voice" class="text-footnote text-ink-muted" data-testid="notes.visibilitySheet.voiceOnly">{{ t('notes.visibilitySheet.voiceOnly') }}</p>
+      <p
+        v-if="voice"
+        class="text-footnote text-ink-muted"
+        data-testid="notes.visibilitySheet.voiceOnly"
+      >
+        {{ t('notes.visibilitySheet.voiceOnly') }}
+      </p>
 
       <template v-if="choosing === 'public'">
-        <p class="text-footnote text-ink-muted" data-testid="notes.visibilitySheet.notice">{{ t('notes.level.publicNotice') }}</p>
-        <UiButton block :disabled="busy" :offline="!online" data-testid="notes.visibilitySheet.confirm" @click="apply('public')">{{ t('notes.visibilitySheet.makePublic') }}</UiButton>
+        <p
+          class="text-footnote text-ink-muted"
+          data-testid="notes.visibilitySheet.notice"
+        >
+          {{ t('notes.level.publicNotice') }}
+        </p>
+        <UiButton
+          block
+          :disabled="busy"
+          :offline="!online"
+          data-testid="notes.visibilitySheet.confirm"
+          @click="apply('public')"
+        >
+          {{ t('notes.visibilitySheet.makePublic') }}
+        </UiButton>
       </template>
 
-      <p v-if="!online" class="text-footnote text-ink-faint" data-testid="notes.visibilitySheet.offline">{{ t('common.offline') }}</p>
-      <p v-if="error" class="text-footnote text-error" role="alert" data-testid="notes.visibilitySheet.error">{{ t(noteErrorKey(error)) }}</p>
-      <p class="sr-only" role="status" data-testid="notes.visibilitySheet.status">{{ said }}</p>
+      <p
+        v-if="!online"
+        class="text-footnote text-ink-faint"
+        data-testid="notes.visibilitySheet.offline"
+      >
+        {{ t('common.offline') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-footnote text-error"
+        role="alert"
+        data-testid="notes.visibilitySheet.error"
+      >
+        {{ t(noteErrorKey(error)) }}
+      </p>
+      <p
+        class="sr-only"
+        role="status"
+        data-testid="notes.visibilitySheet.status"
+      >
+        {{ said }}
+      </p>
     </div>
   </UiSheet>
 </template>

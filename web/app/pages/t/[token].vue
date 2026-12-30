@@ -86,20 +86,50 @@ onMounted(open)
 </script>
 
 <template>
-  <main class="screen-inset flex min-h-dvh flex-col px-lg" data-testid="buddyLink">
-    <p class="pt-lg text-center font-serif text-callout lowercase italic text-ink-muted">{{ t('app.name') }}</p>
+  <main
+    class="screen-inset flex min-h-dvh flex-col px-lg"
+    data-testid="buddyLink"
+  >
+    <p class="pt-lg text-center font-serif text-callout lowercase italic text-ink-muted">
+      {{ t('app.name') }}
+    </p>
 
-    <div v-if="outcome === 'loading'" class="flex flex-1 items-center justify-center" role="status" data-testid="buddyLink.loading">
-      <p class="text-subhead text-ink-muted">{{ t('together.link.loading') }}</p>
+    <div
+      v-if="outcome === 'loading'"
+      class="flex flex-1 items-center justify-center"
+      role="status"
+      data-testid="buddyLink.loading"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t('together.link.loading') }}
+      </p>
     </div>
 
     <!-- A link that does not work, whatever the reason: one answer. -->
-    <FriendsNote v-else-if="outcome === 'missing'" heading :title="t('together.link.missingTitle')" :text="t('together.link.missing')" class="flex-1 justify-center" data-testid="buddyLink.missing">
-      <UiButton to="/" tone="secondary" size="md" data-testid="buddyLink.home">{{ t('tabs.home') }}</UiButton>
+    <FriendsNote
+      v-else-if="outcome === 'missing'"
+      heading
+      :title="t('together.link.missingTitle')"
+      :text="t('together.link.missing')"
+      class="flex-1 justify-center"
+      data-testid="buddyLink.missing"
+    >
+      <UiButton
+        to="/"
+        tone="secondary"
+        size="md"
+        data-testid="buddyLink.home"
+      >
+        {{ t('tabs.home') }}
+      </UiButton>
     </FriendsNote>
 
     <!-- The join card. -->
-    <div v-else-if="outcome === 'card' && target" class="flex flex-1 flex-col justify-center gap-md py-xl" data-testid="buddyLink.card">
+    <div
+      v-else-if="outcome === 'card' && target"
+      class="flex flex-1 flex-col justify-center gap-md py-xl"
+      data-testid="buddyLink.card"
+    >
       <div class="flex justify-center">
         <UiCover
           decorative
@@ -112,46 +142,136 @@ onMounted(open)
         />
       </div>
       <div class="flex flex-col items-center gap-xs text-center">
-        <p class="eyebrow">{{ t('together.link.eyebrow') }}</p>
-        <h1 ref="heading" tabindex="-1" class="book-title text-title outline-none" data-testid="buddyLink.title">{{ target.book.title }}</h1>
-        <p class="text-subhead text-ink-muted">{{ formatAuthors(target.book.authors, t('common.etAl')) }}</p>
+        <p class="eyebrow">
+          {{ t('together.link.eyebrow') }}
+        </p>
+        <h1
+          ref="heading"
+          tabindex="-1"
+          class="book-title text-title outline-none"
+          data-testid="buddyLink.title"
+        >
+          {{ target.book.title }}
+        </h1>
+        <p class="text-subhead text-ink-muted">
+          {{ formatAuthors(target.book.authors, t('common.etAl')) }}
+        </p>
       </div>
       <p class="text-center text-body text-ink-muted">
         {{ target.state === 'invited' ? t('together.link.invitedBy', { name: host }) : t('together.link.hostedBy', { name: host }) }}
       </p>
       <div class="flex flex-col items-center gap-xs">
-        <UiAvatarStack :faces="faces" :max="5" :label="names.join(t('common.listSeparator'))">
-          <template #face="{ index }"><FriendsAvatar :card="target.members[index]!" /></template>
+        <UiAvatarStack
+          :faces="faces"
+          :max="5"
+          :label="names.join(t('common.listSeparator'))"
+        >
+          <template #face="{ index }">
+            <FriendsAvatar :card="target.members[index]!" />
+          </template>
         </UiAvatarStack>
-        <p class="text-caption text-ink-muted" data-testid="buddyLink.meta">
+        <p
+          class="text-caption text-ink-muted"
+          data-testid="buddyLink.meta"
+        >
           {{ t('together.count.readers', { count: target.memberCount }, target.memberCount) }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ t('together.count.sections', { count: target.sections }, target.sections) }}
         </p>
       </div>
-      <p class="text-center text-footnote text-ink-faint">{{ t('together.hint') }}</p>
-      <p v-if="refusal" class="text-center text-caption text-error" role="alert" data-testid="buddyLink.error">{{ t(buddyErrorKey(refusal)) }}</p>
-      <UiButton block :disabled="joining" :offline="!online" :aria-busy="joining" data-testid="buddyLink.join" @click="join">
+      <p class="text-center text-footnote text-ink-faint">
+        {{ t('together.hint') }}
+      </p>
+      <p
+        v-if="refusal"
+        class="text-center text-caption text-error"
+        role="alert"
+        data-testid="buddyLink.error"
+      >
+        {{ t(buddyErrorKey(refusal)) }}
+      </p>
+      <UiButton
+        block
+        :disabled="joining"
+        :offline="!online"
+        :aria-busy="joining"
+        data-testid="buddyLink.join"
+        @click="join"
+      >
         {{ joining ? t('together.link.joining') : t('together.link.join') }}
       </UiButton>
-      <UiButton block tone="plain" :disabled="joining" data-testid="buddyLink.notNow" @click="goHome">{{ t('together.link.notNow') }}</UiButton>
+      <UiButton
+        block
+        tone="plain"
+        :disabled="joining"
+        data-testid="buddyLink.notNow"
+        @click="goHome"
+      >
+        {{ t('together.link.notNow') }}
+      </UiButton>
     </div>
 
     <!-- Already in. -->
-    <div v-else-if="outcome === 'member' && target" class="flex flex-1 flex-col justify-center gap-md py-xl" data-testid="buddyLink.member">
-      <h1 ref="heading" tabindex="-1" class="book-title text-center text-title outline-none">{{ t('together.link.memberTitle') }}</h1>
-      <p class="text-center text-body text-ink-muted">{{ t('together.link.memberText', { title: target.book.title }) }}</p>
-      <UiButton block data-testid="buddyLink.room" @click="goRoom">{{ t('together.link.openRoom') }}</UiButton>
+    <div
+      v-else-if="outcome === 'member' && target"
+      class="flex flex-1 flex-col justify-center gap-md py-xl"
+      data-testid="buddyLink.member"
+    >
+      <h1
+        ref="heading"
+        tabindex="-1"
+        class="book-title text-center text-title outline-none"
+      >
+        {{ t('together.link.memberTitle') }}
+      </h1>
+      <p class="text-center text-body text-ink-muted">
+        {{ t('together.link.memberText', { title: target.book.title }) }}
+      </p>
+      <UiButton
+        block
+        data-testid="buddyLink.room"
+        @click="goRoom"
+      >
+        {{ t('together.link.openRoom') }}
+      </UiButton>
     </div>
 
     <!-- Joined: which copy. -->
-    <div v-else-if="outcome === 'copy' && target" class="flex flex-1 flex-col justify-center gap-md py-xl" data-testid="buddyLink.copy">
-      <h1 ref="heading" tabindex="-1" class="book-title text-center text-title outline-none">{{ t('together.link.joinedTitle', { title: target.book.title }) }}</h1>
-      <TogetherEntryPicker :read-id="target.id" :book="target.book" @done="goRoom" />
+    <div
+      v-else-if="outcome === 'copy' && target"
+      class="flex flex-1 flex-col justify-center gap-md py-xl"
+      data-testid="buddyLink.copy"
+    >
+      <h1
+        ref="heading"
+        tabindex="-1"
+        class="book-title text-center text-title outline-none"
+      >
+        {{ t('together.link.joinedTitle', { title: target.book.title }) }}
+      </h1>
+      <TogetherEntryPicker
+        :read-id="target.id"
+        :book="target.book"
+        @done="goRoom"
+      />
     </div>
 
     <template v-else>
-      <h1 class="sr-only">{{ t('app.name') }}</h1>
-      <FriendsNote :text="outcome === 'offline' ? t('readingPage.offline') : t('readingPage.error')" role="status" class="flex-1 justify-center" data-testid="buddyLink.error">
-        <UiButton tone="secondary" size="md" data-testid="buddyLink.retry" @click="open">{{ t('readingPage.retry') }}</UiButton>
+      <h1 class="sr-only">
+        {{ t('app.name') }}
+      </h1>
+      <FriendsNote
+        :text="outcome === 'offline' ? t('readingPage.offline') : t('readingPage.error')"
+        role="status"
+        class="flex-1 justify-center"
+        data-testid="buddyLink.error"
+      >
+        <UiButton
+          tone="secondary"
+          size="md"
+          data-testid="buddyLink.retry"
+          @click="open"
+        >
+          {{ t('readingPage.retry') }}
+        </UiButton>
       </FriendsNote>
     </template>
   </main>

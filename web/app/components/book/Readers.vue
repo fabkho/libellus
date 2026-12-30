@@ -60,10 +60,23 @@ onMounted(() => {
 </script>
 
 <template>
-  <UiReveal :show="show" data-testid="book.readers">
-    <section class="flex flex-col px-ml pt-xl" :aria-labelledby="headingId" :aria-busy="pending || undefined">
+  <UiReveal
+    :show="show"
+    data-testid="book.readers"
+  >
+    <section
+      class="flex flex-col px-ml pt-xl"
+      :aria-labelledby="headingId"
+      :aria-busy="pending || undefined"
+    >
       <div class="mb-xs flex h-(--size-button-sm) items-center justify-between gap-md">
-        <h2 :id="headingId" class="eyebrow" data-testid="book.readersTitle">{{ t('book.readers.title') }}</h2>
+        <h2
+          :id="headingId"
+          class="eyebrow"
+          data-testid="book.readersTitle"
+        >
+          {{ t('book.readers.title') }}
+        </h2>
         <UiSeeAll
           v-if="total > rows.length && rows.length > 0"
           dialog
@@ -74,17 +87,44 @@ onMounted(() => {
           {{ t('book.readers.all', { count: count(total) }) }}
         </UiSeeAll>
       </div>
-      <div v-if="pending && rows.length === 0" class="flex flex-col" role="status" :aria-label="t('book.readers.loading')" data-testid="book.readers.loading">
-        <FriendsRowPlaceholder kind="person" :wave="0" />
-        <FriendsRowPlaceholder kind="person" :wave="0.1" />
+      <div
+        v-if="pending && rows.length === 0"
+        class="flex flex-col"
+        role="status"
+        :aria-label="t('book.readers.loading')"
+        data-testid="book.readers.loading"
+      >
+        <FriendsRowPlaceholder
+          kind="person"
+          :wave="0"
+        />
+        <FriendsRowPlaceholder
+          kind="person"
+          :wave="0.1"
+        />
       </div>
-      <ul v-else class="flex flex-col">
-        <li v-for="reader in rows" :key="reader.member.id" class="row">
-          <BookReaderRow :reader="reader" :title="book.title" />
+      <ul
+        v-else
+        class="flex flex-col"
+      >
+        <li
+          v-for="reader in rows"
+          :key="reader.member.id"
+          class="row"
+        >
+          <BookReaderRow
+            :reader="reader"
+            :title="book.title"
+          />
         </li>
       </ul>
     </section>
-    <BookReadersSheet v-if="bookId" v-model:open="sheet" :book-id="bookId" :title="book.title" />
+    <BookReadersSheet
+      v-if="bookId"
+      v-model:open="sheet"
+      :book-id="bookId"
+      :title="book.title"
+    />
   </UiReveal>
 </template>
 

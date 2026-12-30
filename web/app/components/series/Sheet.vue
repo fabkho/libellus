@@ -88,14 +88,31 @@ function correct() {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="info?.name ?? ''" testid="series">
-    <div v-if="info" class="pt-xs pb-sm">
+  <UiSheet
+    v-model:open="open"
+    :title="info?.name ?? ''"
+    testid="series"
+  >
+    <div
+      v-if="info"
+      class="pt-xs pb-sm"
+    >
       <p class="figures mb-xs flex items-center justify-center gap-sm text-meta text-ink-faint">
-        <span v-if="info.parentName" data-testid="series.parent">{{ t('series.partOf', { name: info.parentName }) }}</span>
-        <span v-if="info.parentName" class="dot" aria-hidden="true" />
+        <span
+          v-if="info.parentName"
+          data-testid="series.parent"
+        >{{ t('series.partOf', { name: info.parentName }) }}</span>
+        <span
+          v-if="info.parentName"
+          class="dot"
+          aria-hidden="true"
+        />
         <span data-testid="series.count">{{ t('series.count', { count: info.works.length }, info.works.length) }}</span>
       </p>
-      <ol ref="list" :aria-label="info.name">
+      <ol
+        ref="list"
+        :aria-label="info.name"
+      >
         <AuthorWorkRow
           v-for="(work, index) in info.works"
           :key="work.workId ?? work.entry?.entryId ?? `${work.title}-${index}`"
@@ -106,9 +123,21 @@ function correct() {
         />
       </ol>
       <template v-if="entry">
-        <p v-if="mine" class="mt-md px-xs text-caption text-ink-muted" data-testid="series.mine">{{ t('series.mine') }}</p>
+        <p
+          v-if="mine"
+          class="mt-md px-xs text-caption text-ink-muted"
+          data-testid="series.mine"
+        >
+          {{ t('series.mine') }}
+        </p>
         <UiRowGroup class="mt-md">
-          <UiRow as="button" icon="pencil" :label="t('series.correct')" data-testid="series.correct" @click="correct" />
+          <UiRow
+            as="button"
+            icon="pencil"
+            :label="t('series.correct')"
+            data-testid="series.correct"
+            @click="correct"
+          />
         </UiRowGroup>
       </template>
     </div>

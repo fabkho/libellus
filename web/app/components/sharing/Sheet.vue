@@ -52,13 +52,33 @@ function toggle(section: ReadingPageSection) {
 </script>
 
 <template>
-  <UiSheet v-model:open="open" :title="t('sharing.row')" testid="sharing">
+  <UiSheet
+    v-model:open="open"
+    :title="t('sharing.row')"
+    testid="sharing"
+  >
     <div class="flex flex-col gap-lg pt-xs pb-lg">
-      <p class="text-footnote text-ink-faint">{{ t('sharing.about') }}</p>
+      <p class="text-footnote text-ink-faint">
+        {{ t('sharing.about') }}
+      </p>
 
-      <div v-if="!sharing.settings && sharing.loadError" class="flex flex-col items-center gap-md py-md text-center" data-testid="sharing.loadError">
-        <p class="text-subhead text-ink-muted">{{ sharing.loadError === 'offline' ? t('sharing.error.offline') : t('sharing.loadError') }}</p>
-        <UiButton v-if="sharing.loadError !== 'offline'" tone="secondary" size="md" data-testid="sharing.retry" @click="sharing.load(true)">{{ t('sharing.retry') }}</UiButton>
+      <div
+        v-if="!sharing.settings && sharing.loadError"
+        class="flex flex-col items-center gap-md py-md text-center"
+        data-testid="sharing.loadError"
+      >
+        <p class="text-subhead text-ink-muted">
+          {{ sharing.loadError === 'offline' ? t('sharing.error.offline') : t('sharing.loadError') }}
+        </p>
+        <UiButton
+          v-if="sharing.loadError !== 'offline'"
+          tone="secondary"
+          size="md"
+          data-testid="sharing.retry"
+          @click="sharing.load(true)"
+        >
+          {{ t('sharing.retry') }}
+        </UiButton>
       </div>
 
       <template v-else>
@@ -74,21 +94,64 @@ function toggle(section: ReadingPageSection) {
             data-testid="sharing.on"
             @click="!disabled && sharing.setOn(!on)"
           >
-            <span v-if="!online" class="text-ink-muted">{{ t('common.offline') }}</span>
-            <UiSwitch v-else :on="on" />
+            <span
+              v-if="!online"
+              class="text-ink-muted"
+            >{{ t('common.offline') }}</span>
+            <UiSwitch
+              v-else
+              :on="on"
+            />
           </UiRow>
         </UiRowGroup>
 
         <template v-if="on && sharing.pageUrl">
           <div class="flex flex-col gap-sm">
             <span class="eyebrow">{{ t('sharing.link') }}</span>
-            <p class="figures truncate rounded-md bg-fill px-md py-sm text-caption text-ink-muted" data-testid="sharing.link">{{ sharing.pageUrl }}</p>
+            <p
+              class="figures truncate rounded-md bg-fill px-md py-sm text-caption text-ink-muted"
+              data-testid="sharing.link"
+            >
+              {{ sharing.pageUrl }}
+            </p>
             <div class="flex flex-wrap gap-sm">
-              <UiButton tone="primary" size="md" data-testid="sharing.share" @click="share"><UiIcon name="share" :size="16" />{{ t('sharing.share') }}</UiButton>
-              <UiButton tone="secondary" size="md" data-testid="sharing.copy" @click="copy"><UiIcon name="copy" :size="16" />{{ t('sharing.copy') }}</UiButton>
-              <UiButton tone="plain" size="md" :to="sharing.pagePath ?? undefined" data-testid="sharing.open" @click="open = false">{{ t('sharing.open') }}</UiButton>
+              <UiButton
+                tone="primary"
+                size="md"
+                data-testid="sharing.share"
+                @click="share"
+              >
+                <UiIcon
+                  name="share"
+                  :size="16"
+                />{{ t('sharing.share') }}
+              </UiButton>
+              <UiButton
+                tone="secondary"
+                size="md"
+                data-testid="sharing.copy"
+                @click="copy"
+              >
+                <UiIcon
+                  name="copy"
+                  :size="16"
+                />{{ t('sharing.copy') }}
+              </UiButton>
+              <UiButton
+                tone="plain"
+                size="md"
+                :to="sharing.pagePath ?? undefined"
+                data-testid="sharing.open"
+                @click="open = false"
+              >
+                {{ t('sharing.open') }}
+              </UiButton>
             </div>
-            <p class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted" role="status" data-testid="sharing.outcome">
+            <p
+              class="min-h-(--text-footnote--line-height) text-footnote text-ink-muted"
+              role="status"
+              data-testid="sharing.outcome"
+            >
               {{ outcome === 'copied' ? t('sharing.copied') : '' }}
             </p>
           </div>
@@ -111,19 +174,37 @@ function toggle(section: ReadingPageSection) {
                 <UiSwitch :on="sharing.settings?.sections[section] ?? false" />
               </UiRow>
             </UiRowGroup>
-            <p class="text-footnote text-ink-faint">{{ t('sharing.reviews') }}</p>
+            <p class="text-footnote text-ink-faint">
+              {{ t('sharing.reviews') }}
+            </p>
           </div>
 
           <UiRowGroup>
-            <UiRow as="button" icon="repeat" :label="t('sharing.renew')" :disabled="disabled" class="disabled:opacity-50" data-testid="sharing.renew" @click="renewing = true" />
+            <UiRow
+              as="button"
+              icon="repeat"
+              :label="t('sharing.renew')"
+              :disabled="disabled"
+              class="disabled:opacity-50"
+              data-testid="sharing.renew"
+              @click="renewing = true"
+            />
           </UiRowGroup>
         </template>
 
-        <p v-if="sharing.error && !renewing" class="text-footnote text-error" role="alert" data-testid="sharing.error">{{ t(`sharing.error.${sharing.error}`) }}</p>
-        <p class="text-footnote text-ink-faint">{{ t('sharing.never') }}</p>
+        <p
+          v-if="sharing.error && !renewing"
+          class="text-footnote text-error"
+          role="alert"
+          data-testid="sharing.error"
+        >
+          {{ t(`sharing.error.${sharing.error}`) }}
+        </p>
+        <p class="text-footnote text-ink-faint">
+          {{ t('sharing.never') }}
+        </p>
       </template>
     </div>
-
   </UiSheet>
 
   <UiConfirm

@@ -15,12 +15,32 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="loading relative flex flex-col items-center gap-ms px-lg pt-lg pb-xl" aria-busy="true" data-testid="search.loading">
-    <span class="book" aria-hidden="true">
-      <span v-for="page in 5" :key="page" class="page" :style="{ '--n': page - 1 }" />
+  <div
+    class="loading relative flex flex-col items-center gap-ms px-lg pt-lg pb-xl"
+    aria-busy="true"
+    data-testid="search.loading"
+  >
+    <span
+      class="book"
+      aria-hidden="true"
+    >
+      <span
+        v-for="page in 5"
+        :key="page"
+        class="page"
+        :style="{ '--n': page - 1 }"
+      />
     </span>
-    <p class="text-caption text-ink-faint" aria-hidden="true">{{ t('search.loadingShelves') }}</p>
-    <span class="sweep" aria-hidden="true" />
+    <p
+      class="text-caption text-ink-faint"
+      aria-hidden="true"
+    >
+      {{ t('search.loadingShelves') }}
+    </p>
+    <span
+      class="sweep"
+      aria-hidden="true"
+    />
     <span class="sr-only">{{ t('search.loadingShelves') }}</span>
   </div>
 </template>

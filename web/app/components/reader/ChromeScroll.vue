@@ -19,24 +19,54 @@ const place = computed(() =>
 </script>
 
 <template>
-  <div class="edge-veil pointer-events-none fixed inset-x-0 top-0 z-10" aria-hidden="true" />
-  <div class="line pointer-events-none fixed inset-x-0 z-20" :style="{ '--f': info.chapterFraction }" data-testid="reader.line" aria-hidden="true">
+  <div
+    class="edge-veil pointer-events-none fixed inset-x-0 top-0 z-10"
+    aria-hidden="true"
+  />
+  <div
+    class="line pointer-events-none fixed inset-x-0 z-20"
+    :style="{ '--f': info.chapterFraction }"
+    data-testid="reader.line"
+    aria-hidden="true"
+  >
     <span class="fill block h-full bg-accent" />
   </div>
   <Transition name="fade">
-    <p v-if="ready && !shown" class="floating eyebrow pointer-events-none fixed inset-x-0 z-20 truncate px-xxl text-center" data-testid="reader.floatingChapter">
+    <p
+      v-if="ready && !shown"
+      class="floating eyebrow pointer-events-none fixed inset-x-0 z-20 truncate px-xxl text-center"
+      data-testid="reader.floatingChapter"
+    >
       {{ runningHead(info.title, info.chapter) }}
     </p>
   </Transition>
 
   <Transition name="top">
-    <header v-if="shown" class="pointer-events-none fixed inset-x-0 top-0 z-30" data-testid="reader.top">
-      <div class="top-fade absolute inset-x-0 top-0" aria-hidden="true" />
+    <header
+      v-if="shown"
+      class="pointer-events-none fixed inset-x-0 top-0 z-30"
+      data-testid="reader.top"
+    >
+      <div
+        class="top-fade absolute inset-x-0 top-0"
+        aria-hidden="true"
+      />
       <div class="bar-top safe-x relative mx-auto max-w-(--size-max-content)">
         <div class="flex h-(--size-touch) items-center gap-xs px-inset">
-          <UiRoundButton class="pointer-events-auto" icon="back" :label="t('reader.back')" data-testid="reader.back" @click="$emit('back')" />
-          <span class="w-(--size-touch) shrink-0" aria-hidden="true" />
-          <p class="book-title min-w-0 flex-1 truncate text-center text-callout">{{ runningHead(info.title, info.chapter) }}</p>
+          <UiRoundButton
+            class="pointer-events-auto"
+            icon="back"
+            :label="t('reader.back')"
+            data-testid="reader.back"
+            @click="$emit('back')"
+          />
+          <span
+            class="w-(--size-touch) shrink-0"
+            aria-hidden="true"
+          />
+          <p class="book-title min-w-0 flex-1 truncate text-center text-callout">
+            {{ runningHead(info.title, info.chapter) }}
+          </p>
           <UiRoundButton
             class="pointer-events-auto"
             :class="search === 'morph' && 'flying'"
@@ -46,7 +76,13 @@ const place = computed(() =>
             data-testid="reader.search"
             @click="$emit('search')"
           />
-          <UiRoundButton class="pointer-events-auto" icon="contents" :label="t('reader.contents')" data-testid="reader.contents" @click="$emit('contents')" />
+          <UiRoundButton
+            class="pointer-events-auto"
+            icon="contents"
+            :label="t('reader.contents')"
+            data-testid="reader.contents"
+            @click="$emit('contents')"
+          />
         </div>
       </div>
     </header>
@@ -60,19 +96,38 @@ const place = computed(() =>
       data-reader-morph="capsule"
       data-testid="reader.bottom"
     >
-      <div class="mx-auto max-w-(--size-max-content) px-ml pb-xs" data-reader-morph="item">
-        <p v-if="info.behind" class="flex items-center justify-between gap-sm pt-sm text-caption text-ink-muted">
+      <div
+        class="mx-auto max-w-(--size-max-content) px-ml pb-xs"
+        data-reader-morph="item"
+      >
+        <p
+          v-if="info.behind"
+          class="flex items-center justify-between gap-sm pt-sm text-caption text-ink-muted"
+        >
           <span>{{ t('reader.behind', { page: info.behind }) }}</span>
-          <button type="button" class="min-h-(--size-touch) font-medium text-accent-ink" data-testid="reader.setHere" @click="$emit('setHere')">
+          <button
+            type="button"
+            class="min-h-(--size-touch) font-medium text-accent-ink"
+            data-testid="reader.setHere"
+            @click="$emit('setHere')"
+          >
             {{ t('reader.setHere', { page: info.page !== null ? t('reader.pageOnly', { page: info.page }) : t('reader.percent', { percent: Math.round(info.fraction * 100) }) }) }}
           </button>
         </p>
         <div class="flex items-center gap-sm pt-xs">
           <div class="min-w-0 flex-1">
-            <p class="figures truncate text-caption text-ink">{{ place }}</p>
-            <p class="figures truncate text-meta text-ink-faint">{{ timeLeft(t, info.minutesBook, 'book') }}</p>
+            <p class="figures truncate text-caption text-ink">
+              {{ place }}
+            </p>
+            <p class="figures truncate text-meta text-ink-faint">
+              {{ timeLeft(t, info.minutesBook, 'book') }}
+            </p>
           </div>
-          <UiRoundButton :label="t('reader.text')" data-testid="reader.type" @click="$emit('type')">
+          <UiRoundButton
+            :label="t('reader.text')"
+            data-testid="reader.type"
+            @click="$emit('type')"
+          >
             <span class="book-title text-body-large">A<span class="text-caption">a</span></span>
           </UiRoundButton>
         </div>
@@ -81,9 +136,21 @@ const place = computed(() =>
   </Transition>
 
   <Transition name="fade">
-    <div v-if="atChapterEnd && !shown" class="next fixed inset-x-0 z-20 flex justify-center">
-      <UiButton tone="secondary" size="sm" class="glass" data-testid="reader.next" @click="$emit('next')">
-        {{ nextLabel }}<UiIcon name="down" :size="14" />
+    <div
+      v-if="atChapterEnd && !shown"
+      class="next fixed inset-x-0 z-20 flex justify-center"
+    >
+      <UiButton
+        tone="secondary"
+        size="sm"
+        class="glass"
+        data-testid="reader.next"
+        @click="$emit('next')"
+      >
+        {{ nextLabel }}<UiIcon
+          name="down"
+          :size="14"
+        />
       </UiButton>
     </div>
   </Transition>

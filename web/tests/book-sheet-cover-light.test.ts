@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import { useBookSheetCompact } from '../app/composables/useBookSheetCompact'
 import { compactAtGeometry, headerInsetOf, sheetLightOf } from '../app/utils/bookSheetCompact'
 
@@ -200,7 +201,7 @@ describe('Cover light sheet source contracts', () => {
 
   it('keeps the compact title as one header node, hidden at rest and shown only once compact', () => {
     expect(sheet).toContain(':show-title="true"')
-    expect(sheet).toContain('<template #title>{{ title || t(\'common.sheet\') }}</template>')
+    expect(squash(sheet)).toContain(squash('<template #title>{{ title || t(\'common.sheet\') }}</template>'))
     expect(sheet).toContain('useBookSheetCompact(')
     expect(sheet).toContain('[data-sheet-title-sentinel]')
     expect(sheet).toContain(':not([data-compact]) h2')
@@ -238,7 +239,7 @@ describe('Cover light sheet source contracts', () => {
   })
 
   it('keeps the hero slot contract with the body-owned measurement box and sentinel', () => {
-    expect(body).toContain('<slot name="cover" v-bind="coverSlotProps">')
+    expect(squash(body)).toContain(squash('<slot name="cover" v-bind="coverSlotProps">'))
     expect(body).toContain('data-testid="book.cover"')
     expect(body).toContain('data-testid="book.sheet.heroAnchor"')
     expect(body).toContain('data-sheet-title-sentinel')
@@ -250,13 +251,13 @@ describe('Cover light sheet source contracts', () => {
     expect(body).toContain('function flipCover()')
     expect(body).toContain('coverDescriptionId')
     // The sentinel sits right after the hero title and only in the sheet frame.
-    const titleAt = body.indexOf('data-testid="book.title"')
-    const closeAt = body.indexOf('</component>', titleAt)
-    const sentinelAt = body.indexOf('data-sheet-title-sentinel')
+    const titleAt = squash(body).indexOf('data-testid="book.title"')
+    const closeAt = squash(body).indexOf('</component>', titleAt)
+    const sentinelAt = squash(body).indexOf('data-sheet-title-sentinel')
     expect(titleAt).toBeGreaterThan(-1)
     expect(closeAt).toBeGreaterThan(titleAt)
     expect(sentinelAt).toBeGreaterThan(closeAt)
-    expect(body).toContain('<span v-if="frame === \'sheet\'" class="sheet-title-sentinel" aria-hidden="true" data-sheet-title-sentinel />')
+    expect(squash(body)).toContain(squash('<span v-if="frame === \'sheet\'" class="sheet-title-sentinel" aria-hidden="true" data-sheet-title-sentinel />'))
     // Long title tokens and wrapping stay; the sheet hero is different only by the sheet class.
     expect(body).toContain('frame === \'sheet\' && \'sheet-hero-title\'')
     expect(body).toContain('text-balance wrap-anywhere')
@@ -269,9 +270,9 @@ describe('Cover light sheet source contracts', () => {
 
   it('passes the frame to the owned sections and keeps page/fallback behaviour legacy', () => {
     for (const component of ['<BookDetailActions', '<BookDetailAbout', '<BookHeroMetadata']) {
-      const at = body.indexOf(component)
+      const at = squash(body).indexOf(component)
       expect(at, component).toBeGreaterThan(-1)
-      expect(body.slice(at, at + 500), component).toContain(':frame="frame"')
+      expect(squash(body).slice(at, at + 500), component).toContain(':frame="frame"')
     }
     expect(actions).toContain("frame?: 'sheet' | 'page'")
     expect(about).toContain("frame?: 'sheet' | 'page'")

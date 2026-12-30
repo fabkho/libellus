@@ -158,24 +158,63 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="host" class="back-cover relative h-full w-full overflow-hidden rounded-cover-lg" :style="hostStyle">
+  <div
+    ref="host"
+    class="back-cover relative h-full w-full overflow-hidden rounded-cover-lg"
+    :style="hostStyle"
+  >
     <div
       v-if="fields && !painted"
       class="back-cover__fallback"
       data-testid="book.backFallback"
       aria-hidden="true"
     >
-      <p class="back-cover__title">{{ fields.title }}</p>
-      <p v-if="fields.author" class="back-cover__author">{{ fields.author }}</p>
-      <p v-for="quote in fields.quotes" :key="`${quote.source}:${quote.text}`" class="back-cover__quote">
+      <p class="back-cover__title">
+        {{ fields.title }}
+      </p>
+      <p
+        v-if="fields.author"
+        class="back-cover__author"
+      >
+        {{ fields.author }}
+      </p>
+      <p
+        v-for="quote in fields.quotes"
+        :key="`${quote.source}:${quote.text}`"
+        class="back-cover__quote"
+      >
         {{ t('book.backQuote', { text: quote.text, source: quote.source }) }}
       </p>
-      <p v-if="fields.description" class="back-cover__blurb">{{ fields.description }}</p>
-      <p v-if="fields.genre" class="back-cover__genre">{{ fields.genre }}</p>
-      <p v-if="fields.publisher" class="back-cover__publisher">{{ fields.publisher }}</p>
-      <p v-if="fields.isbn13" class="back-cover__isbn">{{ t('book.backSummaryIsbn', { isbn: fields.isbn13 }) }}</p>
+      <p
+        v-if="fields.description"
+        class="back-cover__blurb"
+      >
+        {{ fields.description }}
+      </p>
+      <p
+        v-if="fields.genre"
+        class="back-cover__genre"
+      >
+        {{ fields.genre }}
+      </p>
+      <p
+        v-if="fields.publisher"
+        class="back-cover__publisher"
+      >
+        {{ fields.publisher }}
+      </p>
+      <p
+        v-if="fields.isbn13"
+        class="back-cover__isbn"
+      >
+        {{ t('book.backSummaryIsbn', { isbn: fields.isbn13 }) }}
+      </p>
     </div>
-    <div ref="canvasHost" class="absolute inset-0" :class="painted ? '' : 'hidden'" />
+    <div
+      ref="canvasHost"
+      class="absolute inset-0"
+      :class="painted ? '' : 'hidden'"
+    />
   </div>
 </template>
 

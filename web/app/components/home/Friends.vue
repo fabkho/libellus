@@ -112,12 +112,23 @@ async function openLikers(item: RecentLike) {
 
 <template>
   <UiReveal :show="friends.length > 0 || !!card || !!request || !!likes.recent?.length">
-    <section data-testid="home.friends" data-page-reveal-item>
+    <section
+      data-testid="home.friends"
+      data-page-reveal-item
+    >
       <div class="flex h-(--size-touch) items-center">
         <h2>
-          <NuxtLink to="/friends" class="eyebrow flex h-(--size-touch) items-center gap-xs" data-testid="home.friendsTitle">
+          <NuxtLink
+            to="/friends"
+            class="eyebrow flex h-(--size-touch) items-center gap-xs"
+            data-testid="home.friendsTitle"
+          >
             {{ t('friends.title') }}
-            <UiIcon name="chevron" :size="12" class="shrink-0" />
+            <UiIcon
+              name="chevron"
+              :size="12"
+              class="shrink-0"
+            />
           </NuxtLink>
         </h2>
       </div>
@@ -131,14 +142,33 @@ async function openLikers(item: RecentLike) {
         @accept="answer(true)"
         @decline="answer(false)"
       />
-      <p v-if="request && answerFailed" class="mb-xs px-xs text-footnote text-error" role="alert" data-testid="home.friendsError">{{ t('people.error') }}</p>
-      <HomeFriendsLikes v-if="likes.recent?.length" :items="likes.recent" @open="openLikers" />
+      <p
+        v-if="request && answerFailed"
+        class="mb-xs px-xs text-footnote text-error"
+        role="alert"
+        data-testid="home.friendsError"
+      >
+        {{ t('people.error') }}
+      </p>
+      <HomeFriendsLikes
+        v-if="likes.recent?.length"
+        :items="likes.recent"
+        @open="openLikers"
+      />
       <UiListMotion tag="div">
-        <div v-if="card" :key="cardKey" class="py-xs">
+        <div
+          v-if="card"
+          :key="cardKey"
+          class="py-xs"
+        >
           <HomeFriendsFeature :card="card" />
         </div>
       </UiListMotion>
-      <UiListMotion tag="ul" class="flex flex-col divide-y divide-hairline" :aria-label="t('friends.title')">
+      <UiListMotion
+        tag="ul"
+        class="flex flex-col divide-y divide-hairline"
+        :aria-label="t('friends.title')"
+      >
         <HomeFriendsRow
           v-for="friend in friends"
           :key="friend.member.id"
@@ -147,9 +177,30 @@ async function openLikers(item: RecentLike) {
           @open="openRow(friend)"
         />
       </UiListMotion>
-      <UiButton v-if="friends.length > 0 || card" tone="quiet" size="md" block to="/friends" class="mt-sm" data-testid="home.friendsMore">{{ t('friends.more') }}</UiButton>
-      <FriendsBatchSheet v-if="sheet" v-model:open="sheetOpen" :batch="sheet.view" :day-label="sheet.day" :restore="restore" />
-      <FriendsLikersSheet v-model:open="likersOpen" :members="likers" :error="likersFailed" :offline="!online" />
+      <UiButton
+        v-if="friends.length > 0 || card"
+        tone="quiet"
+        size="md"
+        block
+        to="/friends"
+        class="mt-sm"
+        data-testid="home.friendsMore"
+      >
+        {{ t('friends.more') }}
+      </UiButton>
+      <FriendsBatchSheet
+        v-if="sheet"
+        v-model:open="sheetOpen"
+        :batch="sheet.view"
+        :day-label="sheet.day"
+        :restore="restore"
+      />
+      <FriendsLikersSheet
+        v-model:open="likersOpen"
+        :members="likers"
+        :error="likersFailed"
+        :offline="!online"
+      />
     </section>
   </UiReveal>
 </template>

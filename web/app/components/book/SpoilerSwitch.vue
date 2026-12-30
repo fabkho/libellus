@@ -26,5 +26,10 @@ const hint = useId()
     {{ t('review.spoilers') }}
     <UiSwitch :on="spoilers" />
   </button>
-  <p :id="hint" class="-mt-xs pb-xs text-caption text-ink-faint">{{ t('review.spoilersHint') }}</p>
+  <p
+    :id="hint"
+    class="-mt-xs pb-xs text-caption text-ink-faint"
+  >
+    {{ t('review.spoilersHint') }}
+  </p>
 </template>

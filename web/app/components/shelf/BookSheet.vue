@@ -51,33 +51,68 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <div class="relative" data-testid="shelfRow.sheet">
+  <div
+    class="relative"
+    data-testid="shelfRow.sheet"
+  >
     <!-- UiSheet's title row: 44 pt, Done and the action as wide as each other's copy needs. -->
     <div
       class="relative box-content grid h-(--size-touch) grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-sm px-ml"
       :class="sheet ? 'pt-0' : 'pt-md'"
     >
       <div class="grid justify-items-start">
-        <button type="button" class="-ml-sm min-h-(--size-touch) px-sm text-body text-ink-muted hover:text-ink" data-testid="shelfRow.putBack" @click="emit('close')">
+        <button
+          type="button"
+          class="-ml-sm min-h-(--size-touch) px-sm text-body text-ink-muted hover:text-ink"
+          data-testid="shelfRow.putBack"
+          @click="emit('close')"
+        >
           {{ t('shelf.detail.done') }}
         </button>
       </div>
       <span />
       <div class="grid justify-items-end">
-        <button type="button" class="-mr-sm min-h-(--size-touch) px-sm text-body font-semibold text-accent-ink" data-testid="shelfRow.flip" @click="emit('flip')">
+        <button
+          type="button"
+          class="-mr-sm min-h-(--size-touch) px-sm text-body font-semibold text-accent-ink"
+          data-testid="shelfRow.flip"
+          @click="emit('flip')"
+        >
           {{ face === 'front' ? t('shelf.detail.backCover') : t('shelf.detail.frontCover') }}
         </button>
       </div>
     </div>
     <div class="flex flex-col gap-ms px-ml pt-md pb-md">
-      <h2 class="book-title text-headline text-balance" data-testid="shelfRow.title">{{ book.title }}</h2>
-      <p v-if="facts.length" class="figures flex flex-wrap items-center gap-x-xs text-meta text-ink-faint" data-testid="shelfRow.detailMeta">
-        <template v-for="(fact, i) in facts" :key="i">
-          <span v-if="i" class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current" aria-hidden="true" />
+      <h2
+        class="book-title text-headline text-balance"
+        data-testid="shelfRow.title"
+      >
+        {{ book.title }}
+      </h2>
+      <p
+        v-if="facts.length"
+        class="figures flex flex-wrap items-center gap-x-xs text-meta text-ink-faint"
+        data-testid="shelfRow.detailMeta"
+      >
+        <template
+          v-for="(fact, i) in facts"
+          :key="i"
+        >
+          <span
+            v-if="i"
+            class="size-(--spacing-xxs) shrink-0 rounded-pill bg-current"
+            aria-hidden="true"
+          />
           <span>{{ fact }}</span>
         </template>
       </p>
-      <p v-if="book.description" class="line-clamp-4 text-callout text-ink-muted" data-testid="shelfRow.about">{{ book.description }}</p>
+      <p
+        v-if="book.description"
+        class="line-clamp-4 text-callout text-ink-muted"
+        data-testid="shelfRow.about"
+      >
+        {{ book.description }}
+      </p>
       <a
         :href="goodreadsUrl(book)"
         target="_blank"

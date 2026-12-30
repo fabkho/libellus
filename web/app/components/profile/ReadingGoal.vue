@@ -101,8 +101,15 @@ function submit() {
     data-testid="profile.readingGoal"
     @click="edit"
   >
-    <span v-if="hasGoal" class="text-ink-muted" data-testid="readingGoal.value">{{ t('readingGoal.on') }}</span>
-    <span v-else-if="store.goal === null" class="text-ink-faint">{{ t('readingGoal.off') }}</span>
+    <span
+      v-if="hasGoal"
+      class="text-ink-muted"
+      data-testid="readingGoal.value"
+    >{{ t('readingGoal.on') }}</span>
+    <span
+      v-else-if="store.goal === null"
+      class="text-ink-faint"
+    >{{ t('readingGoal.off') }}</span>
   </UiRow>
   <UiSheet
     v-model:open="open"
@@ -112,14 +119,43 @@ function submit() {
     :action-disabled="!canSave || !validChange"
     @action="submit"
   >
-    <form class="flex flex-col gap-md pt-xs pb-lg" novalidate @submit.prevent="submit">
-      <p class="text-subhead text-ink-muted">{{ t('readingGoal.hint') }}</p>
-      <p v-if="store.loadingGoal" class="text-footnote text-ink-muted" role="status">{{ t('readingGoal.loading') }}</p>
+    <form
+      class="flex flex-col gap-md pt-xs pb-lg"
+      novalidate
+      @submit.prevent="submit"
+    >
+      <p class="text-subhead text-ink-muted">
+        {{ t('readingGoal.hint') }}
+      </p>
+      <p
+        v-if="store.loadingGoal"
+        class="text-footnote text-ink-muted"
+        role="status"
+      >
+        {{ t('readingGoal.loading') }}
+      </p>
       <template v-else-if="store.goal === undefined || store.goalLoadFailed">
-        <p v-if="!online" class="text-footnote text-ink-muted" role="status">{{ t('common.offline') }}</p>
+        <p
+          v-if="!online"
+          class="text-footnote text-ink-muted"
+          role="status"
+        >
+          {{ t('common.offline') }}
+        </p>
         <template v-else-if="store.goalLoadFailed">
-          <p class="text-footnote text-error" role="alert">{{ t('readingGoal.loadError') }}</p>
-          <UiButton tone="secondary" size="md" class="self-start" data-testid="readingGoal.retry" @click="retry++">
+          <p
+            class="text-footnote text-error"
+            role="alert"
+          >
+            {{ t('readingGoal.loadError') }}
+          </p>
+          <UiButton
+            tone="secondary"
+            size="md"
+            class="self-start"
+            data-testid="readingGoal.retry"
+            @click="retry++"
+          >
             {{ t('home.retry') }}
           </UiButton>
         </template>
@@ -161,7 +197,13 @@ function submit() {
           data-testid="readingGoal.yearlyInput"
           error-testid="readingGoal.yearlyError"
         />
-        <p v-if="saveFailed" class="text-footnote text-error" role="alert">{{ t('readingGoal.saveError') }}</p>
+        <p
+          v-if="saveFailed"
+          class="text-footnote text-error"
+          role="alert"
+        >
+          {{ t('readingGoal.saveError') }}
+        </p>
         <UiButton
           v-if="store.goal !== null"
           tone="secondary"

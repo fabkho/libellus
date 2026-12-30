@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createPinia, setActivePinia } from 'pinia'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { squash } from './support/source'
 import type { LibraryEntry, ReadingSession } from '~/data/library'
 
 /**
@@ -76,8 +77,8 @@ describe('a sheet and its "Contains spoilers" flag', () => {
   it('binds the switch to the flag its store keeps', () => {
     const edit = sheet('components/book/EditSessionSheet.vue')
     const finish = sheet('components/book/FinishSheet.vue')
-    expect(edit).toContain('<BookSpoilerSwitch v-model="history.draft.reviewSpoilers"')
-    expect(finish).toContain('<BookSpoilerSwitch v-model="reading.reviewSpoilers"')
+    expect(squash(edit)).toContain(squash('<BookSpoilerSwitch v-model="history.draft.reviewSpoilers"'))
+    expect(squash(finish)).toContain(squash('<BookSpoilerSwitch v-model="reading.reviewSpoilers"'))
     // The switch itself is the one place that still names the model it is given.
     expect(sheet('components/book/SpoilerSwitch.vue')).toContain("const spoilers = defineModel<boolean>({ required: true })")
     expect(sheets.length).toBeGreaterThan(0)

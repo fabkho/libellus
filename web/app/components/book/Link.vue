@@ -72,7 +72,14 @@ function onNavigate(link: HTMLElement) {
 </script>
 
 <template>
-  <UiPressLink v-bind="$attrs" :to="to" :take="take" :preload="preload" @press="onPress" @navigate="onNavigate">
+  <UiPressLink
+    v-bind="$attrs"
+    :to="to"
+    :take="take"
+    :preload="preload"
+    @press="onPress"
+    @navigate="onNavigate"
+  >
     <slot />
   </UiPressLink>
 </template>
