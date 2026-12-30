@@ -244,7 +244,9 @@ describe('Cover light sheet source contracts', () => {
     expect(sheet).toContain('timeline-scope: --book-sheet-scroll')
     expect(sheet).toContain('@media (width < 48rem) and (prefers-reduced-motion: no-preference)')
     expect(sheet).not.toMatch(/scroll-behavior:\s*smooth/)
-    expect(sheet).not.toMatch(/animation-duration|animation-delay|transition:.*(?:transform|translate|top|max-width|border-radius)/)
+    expect(sheet).not.toMatch(/animation-duration:\s*\d|animation-delay/)
+    expect(sheet).toContain('animation-duration: auto, var(--book-sheet-settle-duration);')
+    expect(sheet).not.toMatch(/transition:.*(?:transform|translate|top|max-width|border-radius)/)
     for (const source of [sheet, body, compact]) expect(source).not.toMatch(/touchstart|touchmove|pointermove|wheel|scrollLeft/)
     expect(sheet).not.toMatch(/router\.(push|replace)|pushState|replaceState|useBackDismiss/)
     for (const source of [sheet, body, actions, about, heroMetadata, compact]) {

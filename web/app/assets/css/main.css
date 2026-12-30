@@ -577,6 +577,16 @@ html:is([data-profile-transition='back'], [data-push-transition='back'])::view-t
   animation-duration: var(--duration-exit);
 }
 
+/* iOS 26/27 continuous corners: every bottom sheet (the shared UiSheet panel,
+   including the Book sheet when the scroll morph is not active) uses the
+   superellipse "squircle" instead of the circular arc. Browsers without
+   `corner-shape` keep the rounded arc from the sheet's radius token. */
+@supports (corner-shape: squircle) {
+  section.sheet {
+    corner-shape: squircle;
+  }
+}
+
 /* Reduce Motion: nothing travels. Transitions and animations finish at once, so
    state still changes (docs/MOTION.md, Reduce Motion). */
 @media (prefers-reduced-motion: reduce) {
