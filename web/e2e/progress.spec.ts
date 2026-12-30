@@ -57,7 +57,7 @@ async function typeOn(page: Page, wheel: string, value: number, shows = value) {
 /** Drags a wheel by `rows` (up is more), holding still before letting go so it does not fling. */
 async function drag(page: Page, wheel: string, rows: number) {
   await untilStill(page)
-  const box = (await page.getByTestId(wheel).boundingBox())!
+  const box = need((await page.getByTestId(wheel).boundingBox()))
   const row = await page.getByTestId(wheel).evaluate((el) => Number.parseFloat(getComputedStyle(el).getPropertyValue('--size-touch')))
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
@@ -155,7 +155,7 @@ test('a member starts a book, sets page 120 on the wheel, turns it from Home, un
   await expect(page.getByTestId('home.progressValue')).toHaveText('120')
   await expect(page.getByTestId('home.progressGain')).toBeHidden()
   await expect(page.getByTestId('home.update')).toBeVisible()
-  expect((await sessionOf(member.email))[0]!.progress_page).toBe(120)
+  expect(need((await sessionOf(member.email))[0]).progress_page).toBe(120)
 
   // Left alone, Undo goes after five seconds.
   await page.getByTestId('home.update').click()
@@ -178,3 +178,8 @@ test('a member starts a book, sets page 120 on the wheel, turns it from Home, un
   await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
   expect(await sessionOf(member.email)).toEqual([{ outcome: 'finished', progress_page: 410, progress_percent: null, page_count_override: null }])
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

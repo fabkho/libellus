@@ -17,9 +17,14 @@ const { t } = useI18n()
 const track = useTemplateRef<HTMLElement>('track')
 const hintId = useId()
 
+function requireTrack(): HTMLElement {
+  if (!track.value) throw new Error('RatingInput track missing')
+  return track.value
+}
+
 /** The control's geometry in px, from the tokens it is drawn with. */
 function geometry() {
-  const style = getComputedStyle(track.value!)
+  const style = getComputedStyle(requireTrack())
   return {
     size: Number.parseFloat(style.getPropertyValue('--size-star-input')) || 44,
     gap: Number.parseFloat(style.getPropertyValue('--spacing-ms')) || 12,
@@ -55,7 +60,7 @@ let press: { id: number; x: number; dragging: boolean } | null = null
 const dragging = ref(false)
 
 function xIn(event: PointerEvent): number {
-  return event.clientX - track.value!.getBoundingClientRect().left
+  return event.clientX - requireTrack().getBoundingClientRect().left
 }
 
 function onPointerdown(event: PointerEvent) {

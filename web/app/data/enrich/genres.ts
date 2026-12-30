@@ -71,7 +71,7 @@ export function isGenreId(value: unknown): value is GenreId {
 
 /** Canonical order: what the list says first comes first. */
 export function compareGenres(a: GenreId, b: GenreId): number {
-  return POSITION.get(a)! - POSITION.get(b)!
+  return (POSITION.get(a) ?? Number.NaN) - (POSITION.get(b) ?? Number.NaN)
 }
 
 // ------------------------------------------------------------------ signals

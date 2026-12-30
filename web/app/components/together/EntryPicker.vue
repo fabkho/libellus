@@ -60,7 +60,8 @@ watch(
     // Nothing to choose from is only known once the Library has been read.
     if (!list.length && !library.loaded) return
     const exact = choices.value.exact
-    chosen.value = exact.length === 1 ? exact[0]!.id : list.length === 0 ? 'none' : ''
+    const only = exact.length === 1 ? exact[0] : null
+    chosen.value = only ? only.id : list.length === 0 ? 'none' : ''
   },
   { immediate: true },
 )

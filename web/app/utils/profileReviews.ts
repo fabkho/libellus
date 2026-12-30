@@ -39,10 +39,15 @@ export function profileReviews(entries: readonly LibraryEntry[]): ProfileReview[
     // A text that is only a number ("4.6", "5/5", a Goodreads import) is her rating, not a review.
     if (!read || read.outcome !== 'finished' || !text || isRatingOnlyReview(text)) continue
     made.set(read.id, read.createdAt)
-    reviews.push({ id: read.id, entry, endedOn: read.endedOn, rating: read.rating, review: read.review!, spoilers: Boolean(read.reviewSpoilers) })
+    reviews.push({ id: read.id, entry, endedOn: read.endedOn, rating: read.rating, review: read.review ?? '', spoilers: Boolean(read.reviewSpoilers) })
+  }
+  const madeAt = (id: string): string => {
+    const at = made.get(id)
+    if (at === undefined) throw new Error('profile review date missing')
+    return at
   }
   return reviews.sort((a, b) => {
-    const byDay = dayOf(b, made.get(b.id)!).localeCompare(dayOf(a, made.get(a.id)!))
-    return byDay || made.get(b.id)!.localeCompare(made.get(a.id)!)
+    const byDay = dayOf(b, madeAt(b.id)).localeCompare(dayOf(a, madeAt(a.id)))
+    return byDay || madeAt(b.id).localeCompare(madeAt(a.id))
   })
 }

@@ -32,6 +32,11 @@ function fixture(dir: string, name: string): Uint8Array {
   return new Uint8Array(fs.readFileSync(path.join(dir, name)))
 }
 
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}
+
 function memoryBytes(bytes: Uint8Array, calls: [number, number][] = []): LocalBytes {
   return {
     size: bytes.length,
@@ -603,7 +608,10 @@ describe('image-set ordered framing for local copy digest hooks', () => {
     const reversed = await createImageSetAdapter({ ordering: 'reverse' }).inspect(set, context)
     expect(imageSetOrderFrame(reversed)).not.toEqual(frame)
     expect(() => imageSetOrderFrame({ ...manifest, pages: undefined } as typeof manifest)).toThrow()
-    expect(() => imageSetOrderFrame({ ...manifest, pages: [manifest.pages![1]!, manifest.pages![0]!] })).toThrow()
+    expect(() => {
+      const pages = need(manifest.pages)
+      imageSetOrderFrame({ ...manifest, pages: [need(pages[1]), need(pages[0])] })
+    }).toThrow()
   })
 })
 
@@ -631,7 +639,7 @@ describe('image-set adapter package boundary', () => {
     for (const name of sources) {
       const text = fs.readFileSync(path.join(sourceDir, name), 'utf8')
       for (const match of text.matchAll(/from ['"]([^'"]+)['"]/g)) {
-        expect(match[1]!.startsWith('.')).toBe(true)
+        expect(need(match[1]).startsWith('.')).toBe(true)
         expect(match[1]).not.toMatch(/formats\/(pdf|zip|raster\/index)/)
       }
     }

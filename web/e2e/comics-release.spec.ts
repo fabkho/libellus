@@ -17,5 +17,10 @@ test('an EPUB still links and opens in the prose reader without any comic or PDF
 })
 
 test('PDF: picker, link, read, offline exact resume, one progress sync, explicit Finish and unlink', async ({ page, baseURL }) => {
-  await releaseJourney(page, baseURL!, 'pdf')
+  await releaseJourney(page, need(baseURL), 'pdf')
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

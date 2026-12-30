@@ -72,10 +72,10 @@ describe('heroCoverAnchor', () => {
     const { host, cover, img, cleanup } = makeHero()
     const anchor = heroCoverAnchor(host, VIEWPORT)
     expect(anchor).not.toBeNull()
-    expect(anchor!.el).toBe(cover)
-    expect(anchor!.img).toBe(img)
-    expect(anchor!.src).toContain('hero.jpg')
-    expect(anchor!.box).toEqual({ left: 100, top: 80, width: 180, height: 270 })
+    expect(need(anchor).el).toBe(cover)
+    expect(need(anchor).img).toBe(img)
+    expect(need(anchor).src).toContain('hero.jpg')
+    expect(need(anchor).box).toEqual({ left: 100, top: 80, width: 180, height: 270 })
     cleanup()
   })
 
@@ -104,7 +104,7 @@ describe('heroCoverAnchor', () => {
 
   it('falls back to the fade for the back face, clones, hidden or 3D-only covers', () => {
     const flipped = makeHero()
-    flipped.cover.parentElement!.setAttribute('data-flipped', '')
+    need(flipped.cover.parentElement).setAttribute('data-flipped', '')
     expect(heroCoverAnchor(flipped.host, VIEWPORT)).toBeNull()
     flipped.cleanup()
 
@@ -168,3 +168,8 @@ describe('heroCoverAnchor', () => {
     expect(host).not.toContain('cloneNode')
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

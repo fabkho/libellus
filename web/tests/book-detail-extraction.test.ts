@@ -106,7 +106,7 @@ describe('shared book detail body', () => {
     ]
     const at = (needle: string) => squash(body).indexOf(squash(needle))
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1)
-    for (let i = 1; i < order.length; i++) expect(at(order[i]!), order[i]).toBeGreaterThan(at(order[i - 1]!))
+    for (let i = 1; i < order.length; i++) expect(at(need(order[i])), order[i]).toBeGreaterThan(at(need(order[i - 1])))
     expect(body).toContain('<UiAmbient')
     expect(body).toContain('data-testid="book.backSummary"')
     expect(body).toContain('<UiFlipCover')
@@ -204,3 +204,8 @@ describe('together row preselection', () => {
     expect(squash(row)).toContain(squash('<LazyTogetherSetupSheet v-if="asked"'))
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

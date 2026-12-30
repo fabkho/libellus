@@ -32,7 +32,7 @@ async function bookWith(parts: number, noteIn: number | null = null) {
   const snapshot = sharedBook('Corrected Count')
   const [idaBook] = await Promise.all([shelveBook(ida, snapshot), shelveBook(anna, snapshot)])
   const made = await makeChapters(ida, idaBook, parts)
-  if (noteIn !== null) await writeNote(anna, made, made.chapters.find((c) => c.position === noteIn)!.id, 'Anna, in that chapter', 'private')
+  if (noteIn !== null) await writeNote(anna, made, need(made.chapters.find((c) => c.position === noteIn)).id, 'Anna, in that chapter', 'private')
   return idaBook
 }
 
@@ -76,24 +76,24 @@ describe('correcting the chapter count', () => {
     // both directions: 7 takes that chapter, 25 takes none, and 25 is refused just the same.
     const down = await notes.setChapterCount(bookId, 7)
     expect(down).toBe('chapter_has_notes')
-    expect(isRetryableNoteError(down!)).toBe(false)
+    expect(isRetryableNoteError(need(down))).toBe(false)
     expect(await notes.setChapterCount(bookId, 25)).toBe('chapter_has_notes')
-    expect(notes.pageOf(bookId)!.room!.chapterCount).toBe(12)
-    expect(notes.pageOf(bookId)!.room!.chapters).toHaveLength(13)
+    expect(need(need(notes.pageOf(bookId)).room).chapterCount).toBe(12)
+    expect(need(need(notes.pageOf(bookId)).room).chapters).toHaveLength(13)
   })
 
   it('reads the page again on success, so the list redraws; the same count again is no error', async () => {
     const bookId = await bookWith(20)
     const notes = await store()
     expect(await notes.loadPage(bookId)).toBeNull()
-    const before = notes.pageOf(bookId)!.room!.chapters
+    const before = need(need(notes.pageOf(bookId)).room).chapters
 
     expect(await notes.setChapterCount(bookId, 7)).toBeNull()
-    const page = notes.pageOf(bookId)!
-    expect(page.room!.chapterCount).toBe(7)
+    const page = need(notes.pageOf(bookId))
+    expect(need(page.room).chapterCount).toBe(7)
     // The redraw comes from the page read again, not from the answer ({chapterCount, was}): the chapters keep their ids.
-    expect(page.room!.chapters.map((c) => c.kind)).toEqual(['part', 'part', 'part', 'part', 'part', 'part', 'part', 'end'])
-    expect(page.room!.chapters.filter((c) => c.kind === 'part').map((c) => c.id)).toEqual(
+    expect(need(page.room).chapters.map((c) => c.kind)).toEqual(['part', 'part', 'part', 'part', 'part', 'part', 'part', 'end'])
+    expect(need(page.room).chapters.filter((c) => c.kind === 'part').map((c) => c.id)).toEqual(
       before.filter((c) => c.kind === 'part').map((c) => c.id).slice(0, 7),
     )
 
@@ -101,7 +101,7 @@ describe('correcting the chapter count', () => {
     const again = await notesOf(ida).setChapterCount(bookId, 7)
     expect(again.error).toBeNull()
     expect(again.data).toEqual({ chapterCount: 7, was: 7 })
-    expect(notes.pageOf(bookId)!.room!.chapters).toHaveLength(8)
+    expect(need(need(notes.pageOf(bookId)).room).chapters).toHaveLength(8)
   })
 
   it('a room the store has no page for is a refusal that cannot change, not a retry', async () => {
@@ -113,6 +113,11 @@ describe('correcting the chapter count', () => {
     // never `offline`, which RETRYABLE_NOTE_ERRORS would try again for ever on a condition that will not change.
     const answer = await notes.ownerSetChapterCount('00000000-0000-0000-0000-000000000000', 5)
     expect(answer).toBe('not_found')
-    expect(isRetryableNoteError(answer!)).toBe(false)
+    expect(isRetryableNoteError(need(answer))).toBe(false)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

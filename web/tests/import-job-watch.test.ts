@@ -15,7 +15,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   cover_edition: 0, cover_lent: 0, cover_hardcover: 0, cover_openlibrary: 0, cover_goodreads: 0, cover_none: 0, error: null, finished_at: null,
   ...over,
 })
-const job = (over: Record<string, unknown> = {}): ImportJob => jobOf(row(over))!
+const job = (over: Record<string, unknown> = {}): ImportJob => need(jobOf(row(over)))
 const ok = <T>(data: T): JobResult<T> => ({ data, error: null })
 
 /** A feed port that records what the watch does to it; `emit` plays the server. */
@@ -33,8 +33,8 @@ function stubPort() {
   return {
     port,
     log,
-    subscribed: () => handlers!.onSubscribed(),
-    change: (over: Record<string, unknown>) => handlers!.onChange(row(over)),
+    subscribed: () => need(handlers).onSubscribed(),
+    change: (over: Record<string, unknown>) => need(handlers).onChange(row(over)),
   }
 }
 
@@ -415,3 +415,8 @@ describe('the Realtime adapter', () => {
     expect(client.isConnected()).toBe(false)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

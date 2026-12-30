@@ -301,12 +301,14 @@ export function mergeResults(
 
   // 4: ranked.
   const ranked = [...groups.entries()].map(([work, group]) => {
+    const first = group[0]
+    if (!first) throw new Error('empty editions group')
     const pick =
       group.find((candidate) => entryFor(candidate.book, library)) ??
       group.find((candidate) => candidate.source === 'catalogue') ??
       group.find((candidate) => coverRank(candidate.book.coverUrl) === 2) ??
       group.find((candidate) => coverRank(candidate.book.coverUrl) === 1) ??
-      group[0]!
+      first
     const quality = Math.max(...group.map((candidate) => matchQuality(query, candidate.book)))
     return {
       work,
@@ -315,7 +317,7 @@ export function mergeResults(
       catalogue: group.some((candidate) => candidate.source === 'catalogue'),
       covered: Boolean(pick.book.coverUrl),
       popularity: Math.max(...group.map((candidate) => candidate.popularity)),
-      order: group[0]!.order,
+      order: first.order,
     }
   })
   ranked.sort(

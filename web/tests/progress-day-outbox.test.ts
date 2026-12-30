@@ -45,9 +45,9 @@ async function reader(rows: [number, number | null, number][] = [[6, null, 40], 
   const phone = device(member)
   const added = phone.keep(await phone.library.addToLibrary(dayBook('Piranesi', 300), { status: 'reading', startedOn: addDays(today, -20) }))
   const entry = added.data as LibraryEntry
-  await bookDays(entry.latestSession!.id, rows, current)
+  await bookDays(need(entry.latestSession).id, rows, current)
   const refreshed = phone.keep((await phone.library.entry(entry.id)) as { data: LibraryEntry | null; error: unknown })
-  return { member, phone, entry: refreshed.data as LibraryEntry, session: entry.latestSession!.id }
+  return { member, phone, entry: refreshed.data as LibraryEntry, session: need(entry.latestSession).id }
 }
 
 describe('earlier days written offline', () => {
@@ -68,7 +68,7 @@ describe('earlier days written offline', () => {
       const result = offline.phone.keep(await step(offline.phone.library, offline.entry))
       expect(result.error).toBeNull()
       // The device's copy is the entry as it was: only the days (the overlay) and the value (R5) can change.
-      expect(result.data!.id).toBe(offline.entry.id)
+      expect(need(result.data).id).toBe(offline.entry.id)
     }
     expect(offline.phone.outbox.items().map((item) => item.action)).toEqual([
       'set_progress_day',
@@ -107,17 +107,17 @@ describe('earlier days written offline', () => {
   it('follows a read that was begun offline: its start goes first, then the days', async () => {
     const member = await signUpMember()
     const phone = device(member)
-    const entry = phone.keep(await phone.library.addToLibrary(dayBook('Jonathan Strange', 300), { status: 'want_to_read' })).data!
+    const entry = need(phone.keep(await phone.library.addToLibrary(dayBook('Jonathan Strange', 300), { status: 'want_to_read' })).data)
     phone.state.offline = true
     const started = phone.keep(await phone.library.startReading(entry.id, addDays(today, -6)))
-    expect(started.data!.latestSession!.id).not.toMatch(/^[0-9a-f]{8}-/)
+    expect(need(need(started.data).latestSession).id).not.toMatch(/^[0-9a-f]{8}-/)
     phone.keep(await phone.library.setProgressDay(entry.id, addDays(today, -4), page(50)))
     phone.keep(await phone.library.setProgressDay(entry.id, addDays(today, -2), page(80)))
     // Before the read began: refused at the database, not in the device's copy (it does not know the days).
     phone.state.offline = false
     const report = await phone.outbox.flush()
     expect(report.refused).toEqual([])
-    const session = (await createLibrary(member.client).entry(entry.id)).data!.latestSession!
+    const session = need(need((await createLibrary(member.client).entry(entry.id)).data).latestSession)
     expect(await daysOf(phone.library, session.id)).toEqual([
       { day: addDays(today, -4), start: null, end: page(50) },
       { day: addDays(today, -2), start: page(50), end: page(80) },
@@ -190,8 +190,8 @@ describe('earlier days written offline', () => {
 describe('what the outbox does with a refusal', () => {
   it('makes a failure of a day the database refuses (not_reading, entry_not_found, date_invalid), and still sends the ones behind it', async () => {
     const { member, phone, entry, session } = await reader()
-    const other = phone.keep(await phone.library.addToLibrary(dayBook('Gone', 300), { status: 'reading', startedOn: addDays(today, -10) })).data!
-    const finishing = phone.keep(await phone.library.addToLibrary(dayBook('Done', 300), { status: 'reading', startedOn: addDays(today, -10) })).data!
+    const other = need(phone.keep(await phone.library.addToLibrary(dayBook('Gone', 300), { status: 'reading', startedOn: addDays(today, -10) })).data)
+    const finishing = need(phone.keep(await phone.library.addToLibrary(dayBook('Done', 300), { status: 'reading', startedOn: addDays(today, -10) })).data)
 
     phone.state.offline = true
     // Before the read began: only the database knows the day of a new row is too early.
@@ -287,8 +287,8 @@ describe('applyWrite for the two actions', () => {
 
   it('refuses what the database would refuse at once, with its code', () => {
     expect(applyWrite(null, write('set_progress_day', { p_page: 50 }))).toBe('entry_not_found')
-    expect(applyWrite(entry({ latestSession: { ...entry().latestSession!, outcome: 'finished', endedOn: '2026-11-02' } }), write('set_progress_day', { p_page: 50 }))).toBe('not_reading')
-    expect(applyWrite(entry({ latestSession: { ...entry().latestSession!, outcome: 'abandoned', endedOn: '2026-11-02' } }), write('delete_progress_day', {}))).toBe('not_reading')
+    expect(applyWrite(entry({ latestSession: { ...need(entry().latestSession), outcome: 'finished', endedOn: '2026-11-02' } }), write('set_progress_day', { p_page: 50 }))).toBe('not_reading')
+    expect(applyWrite(entry({ latestSession: { ...need(entry().latestSession), outcome: 'abandoned', endedOn: '2026-11-02' } }), write('delete_progress_day', {}))).toBe('not_reading')
     expect(applyWrite(entry(), write('set_progress_day', { p_page: 50, p_percent: 20 }))).toBe('progress_invalid')
     expect(applyWrite(entry(), write('set_progress_day', { p_page: null, p_percent: null }))).toBe('progress_invalid')
     expect(applyWrite(entry(), write('set_progress_day', { p_page: 301 }))).toBe('progress_invalid')
@@ -311,6 +311,11 @@ describe('the fixture', () => {
   it('books days under the member\'s read and nothing else', async () => {
     const { session } = await reader([[2, null, 20]], 20)
     const rows = await sql<{ n: number }>('select count(*)::int as n from public.reading_progress_days where session_id = $1', [session])
-    expect(rows[0]!.n).toBe(1)
+    expect(need(rows[0]).n).toBe(1)
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

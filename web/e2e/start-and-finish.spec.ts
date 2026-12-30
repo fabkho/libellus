@@ -78,8 +78,8 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   // Her cover is centred in the card, the owner's requirement: as much room above it as below. Measured, not read off
   // a class — `self-start` (the prototype's) pinned it to the top and left all 18 px of slack at the bottom once the
   // since line made this column taller than the cover. The Library is where it showed; Home's column happens to fit.
-  const card = (await page.getByTestId('library.readingCard').boundingBox())!
-  const cover = (await page.getByTestId('library.readingCard').getByTestId('library.readingCardCover').boundingBox())!
+  const card = need((await page.getByTestId('library.readingCard').boundingBox()))
+  const cover = need((await page.getByTestId('library.readingCard').getByTestId('library.readingCardCover').boundingBox()))
   const above = cover.y - card.y
   const below = card.y + card.height - (cover.y + cover.height)
   expect(Math.abs(above - below), `cover ${above}px from the top, ${below}px from the bottom`).toBeLessThanOrEqual(1)
@@ -175,3 +175,8 @@ test('a member stops reading from the Update progress sheet and the Book goes ba
   )
   expect(row).toEqual({ count: 0 })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

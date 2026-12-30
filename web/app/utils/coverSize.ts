@@ -47,7 +47,7 @@ export function coverPixels({ width, height, dpr = 1 }: { width?: number; height
 
 /** The smallest of `COVER_WIDTHS` that is at least `pixels` wide; the largest when none is. */
 export function coverWidthFor(pixels: number): number {
-  return COVER_WIDTHS.find((width) => width >= pixels) ?? COVER_WIDTHS[COVER_WIDTHS.length - 1]!
+  return COVER_WIDTHS.find((width) => width >= pixels) ?? COVER_WIDTHS.at(-1) ?? pixels
 }
 
 /** The hosts' kinds of address; null for anything else (a source we do not know sizes of). */
@@ -66,8 +66,9 @@ function known(input: string | null | undefined): Known | null {
   }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
   if (APPLE_HOST.test(url.hostname)) {
-    const match = APPLE_PATH.exec(url.pathname)
-    return match && !url.search && !url.hash ? { host: 'apple', origin: url.origin, base: match[1]! } : null
+    const [, base] = APPLE_PATH.exec(url.pathname) ?? []
+    if (!base || url.search || url.hash) return null
+    return { host: 'apple', origin: url.origin, base }
   }
   if (url.hostname === HARDCOVER_COVER_HOST) {
     // One image, no size variants: the address as it is (the database's own rule for it, data/hardcoverCover.ts).
@@ -75,9 +76,10 @@ function known(input: string | null | undefined): Known | null {
     return address ? { host: 'hardcover', address } : null
   }
   if (url.hostname === OPEN_LIBRARY_HOST) {
-    const match = OPEN_LIBRARY_PATH.exec(url.pathname)
+    const [, kind, key] = OPEN_LIBRARY_PATH.exec(url.pathname) ?? []
     const query = url.search === '?default=false' ? url.search : ''
-    return match && (!url.search || query) && !url.hash ? { host: 'openlibrary', kind: match[1]!, key: match[2]!, query } : null
+    if (!kind || !key || (url.search && !query) || url.hash) return null
+    return { host: 'openlibrary', kind, key, query }
   }
   return null
 }

@@ -113,7 +113,7 @@ function fakeBuddy(over: Partial<BuddyThreadStore> = {}) {
   return { store, deps, adapter: buddyThreadAdapter(deps), section, releases }
 }
 
-const call = <T>(calls: T[]) => calls.at(-1)!
+const call = <T>(calls: T[]) => need(calls.at(-1))
 
 describe('the Notes adapter', () => {
   it('addresses every call to its own room and chapter, never to a Section it was not given', async () => {
@@ -252,3 +252,8 @@ describe('the buddy read adapter', () => {
     expect(computed(() => adapter.nameOf('nobody')).value).toBeNull()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

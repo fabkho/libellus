@@ -35,7 +35,7 @@ const { values: args } = parseArgs({
     screencast: { type: 'boolean', default: false },
   },
 })
-const out = args.out!
+const out = need(args.out)
 mkdirSync(out, { recursive: true })
 const session = await memberSession()
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
@@ -168,8 +168,8 @@ async function layerSampler(cdp: CDPSession) {
 async function main() {
   const browser: Browser = args.cdp
     ? await chromium.connectOverCDP(args.cdp)
-    : await launch(PROFILES.chromium!)
-  const context: BrowserContext = args.cdp ? browser.contexts()[0]! : await browser.newContext({
+    : await launch(need(PROFILES.chromium))
+  const context: BrowserContext = args.cdp ? need(browser.contexts()[0]) : await browser.newContext({
     viewport: { width: 412, height: 915 },
     deviceScaleFactor: 2.625,
     isMobile: true,
@@ -249,7 +249,7 @@ async function main() {
   const gpu = await page.evaluate(() => {
     const c = document.createElement('canvas').getContext('webgl')
     const d = c?.getExtension('WEBGL_debug_renderer_info')
-    return { renderer: d ? c!.getParameter(d.UNMASKED_RENDERER_WEBGL) : null, ua: navigator.userAgent }
+    return { renderer: d ? need(c).getParameter(d.UNMASKED_RENDERER_WEBGL) : null, ua: navigator.userAgent }
   })
   writeFileSync(join(out, 'env.json'), JSON.stringify({ gpu, cpu: args.cpu, base: args.base }, null, 2))
   console.log('warm: library')
@@ -288,7 +288,7 @@ async function main() {
     const rec = await stopRecorder(page)
     const after = await metrics(cdp)
     if (args.screencast) await cdp.send('Page.stopScreencast')
-    const shotGaps = shots.slice(1).map((t, i) => t - shots[i]!)
+    const shotGaps = shots.slice(1).map((t, i) => t - need(shots[i]))
     if (args.profile) {
       const { profile } = await cdp.send('Profiler.stop')
       writeFileSync(join(out, `${name}.cpuprofile`), JSON.stringify(profile))
@@ -401,7 +401,7 @@ async function main() {
   // (`stillCovers` in `leaving`) before the flight measures the hero.
   const finger = async (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] })
-  const heroBox = async () => (await page.getByTestId('book.hero').locator('[data-cover]').first().boundingBox())!
+  const heroBox = async () => need((await page.getByTestId('book.hero').locator('[data-cover]').first().boundingBox()))
   const drag = async (box: { x: number; y: number; width: number; height: number }, steps: number) => {
     const y = box.y + box.height * 0.3
     for (let i = 0; i <= steps; i++) {
@@ -414,7 +414,7 @@ async function main() {
     await tapCover(homeLink, 0)
     // Where the hero cover will land (top centre of the page), pressed while it flies.
     await sleep(60)
-    const vw = page.viewportSize()!.width
+    const vw = need(page.viewportSize()).width
     await finger('touchStart', vw / 2 + 30, 160)
     for (let i = 0; i < 20; i++) {
       await finger('touchMove', vw / 2 + 30 + i * 2, 160)
@@ -458,3 +458,8 @@ main().catch((e) => {
   console.error(e)
   process.exit(1)
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

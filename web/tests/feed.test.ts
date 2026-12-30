@@ -73,11 +73,11 @@ describe('feedDays', () => {
     const c = entry('2026-10-09', 900)
     const days = feedDays(newestFirst([c, b, a]), utcDay)
     expect(days.map((d) => d.day)).toEqual(['2026-10-10', '2026-10-09'])
-    expect(days[0]!.rows).toEqual([
+    expect(need(days[0]).rows).toEqual([
       { type: 'entry', entry: a },
       { type: 'entry', entry: b },
     ])
-    expect(days[1]!.rows).toEqual([{ type: 'entry', entry: c }])
+    expect(need(days[1]).rows).toEqual([{ type: 'entry', entry: c }])
   })
 
   it("uses the day the caller's function gives, not the UTC one", () => {
@@ -93,8 +93,8 @@ describe('feedDays', () => {
     const second = entry('2026-10-10', 200)
     const third = entry('2026-10-10', 300)
     const [day] = feedDays(newestFirst([first, second, third]), utcDay)
-    expect(day!.rows).toHaveLength(1)
-    expect(day!.rows[0]).toEqual({
+    expect(need(day).rows).toHaveLength(1)
+    expect(need(day).rows[0]).toEqual({
       type: 'batch',
       member: ADA,
       kind: 'finished',
@@ -105,7 +105,7 @@ describe('feedDays', () => {
   })
 
   it('does not fold two', () => {
-    const rows = feedDays(newestFirst([entry('2026-10-10', 100), entry('2026-10-10', 200)]), utcDay)[0]!.rows
+    const rows = need(feedDays(newestFirst([entry('2026-10-10', 100), entry('2026-10-10', 200)]), utcDay)[0]).rows
     expect(rows.map((r) => r.type)).toEqual(['entry', 'entry'])
   })
 
@@ -115,7 +115,7 @@ describe('feedDays', () => {
     const f2 = entry('2026-10-10', 300)
     const started = entry('2026-10-10', 400, ADA, 'started')
     const f3 = entry('2026-10-10', 500)
-    const rows = feedDays(newestFirst([f1, bens, f2, started, f3]), utcDay)[0]!.rows
+    const rows = need(feedDays(newestFirst([f1, bens, f2, started, f3]), utcDay)[0]).rows
     expect(rows.map((r) => r.type)).toEqual(['batch', 'entry', 'entry'])
     const [batch, between, bensRow] = rows
     expect(batch).toMatchObject({ type: 'batch', kind: 'finished', member: ADA })
@@ -130,7 +130,7 @@ describe('feedDays', () => {
     const a2 = entry('2026-10-10', 200)
     const a3 = entry('2026-10-10', 300)
     const older = entry('2026-10-10', 50, BEN, 'want')
-    const rows = feedDays(newestFirst([a1, a2, a3, newer, older]), utcDay)[0]!.rows
+    const rows = need(feedDays(newestFirst([a1, a2, a3, newer, older]), utcDay)[0]).rows
     expect(rows.map((r) => r.type)).toEqual(['entry', 'batch', 'entry'])
     expect(rows[0]).toEqual({ type: 'entry', entry: newer })
     expect(rows[2]).toEqual({ type: 'entry', entry: older })
@@ -272,13 +272,13 @@ describe('the feed against the social stack', () => {
     const library = createLibrary(ada.client)
     const today = isoDay()
     const finish = async (title: string) => {
-      const added = (await library.addToLibrary(book(title), { status: 'finished', startedOn: today, endedOn: today })).data!
+      const added = need((await library.addToLibrary(book(title), { status: 'finished', startedOn: today, endedOn: today })).data)
       return added
     }
 
     const first = await finish('First Finish')
     const feed = createFeed(ben.client, { online: () => true })
-    const page = (await feed.page()).data!
+    const page = need((await feed.page()).data)
     expect(page).toHaveLength(1)
     expect(page[0]).toMatchObject({
       kind: 'finished',
@@ -289,24 +289,24 @@ describe('the feed against the social stack', () => {
       review: null,
       spoilers: false,
       folded: false,
-      sessionId: first.latestSession!.id,
+      sessionId: need(first.latestSession).id,
       likes: 0,
       liked: false,
     })
-    expect(page[0]!.member.name).not.toBeUndefined()
-    expect(typeof page[0]!.id).toBe('string')
-    expect(page[0]!.at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    expect(need(page[0]).member.name).not.toBeUndefined()
+    expect(typeof need(page[0]).id).toBe('string')
+    expect(need(page[0]).at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
     expect(FEED_PAGE).toBe(30)
 
     const second = await finish('Second Finish')
-    const both = (await feed.page()).data!
+    const both = need((await feed.page()).data)
     expect(both.map((e) => e.book.id)).toEqual([second.book.id, first.book.id])
 
-    const last = both[0]!
-    const older = (await feed.page({ at: last.at, id: last.id })).data!
+    const last = need(both[0])
+    const older = need((await feed.page({ at: last.at, id: last.id })).data)
     expect(older.map((e) => e.book.id)).toEqual([first.book.id])
 
-    expect((await feed.page(both[1]!)).data).toEqual([])
+    expect((await feed.page(need(both[1]))).data).toEqual([])
     const offline = createFeed(newClient(), { online: () => false })
     expect(await offline.page()).toEqual({ data: null, error: 'offline' })
 
@@ -315,3 +315,8 @@ describe('the feed against the social stack', () => {
     expect(await createFeed(silent as never, { online: () => true }).page()).toEqual({ data: null, error: 'offline' })
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

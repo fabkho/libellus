@@ -17,26 +17,26 @@ describe('the thread’s reveal', () => {
     const thread = fakeThread()
     revealThread(thread, { duration: 250, reduced: false })
     expect(thread.played).toHaveLength(1)
-    expect(thread.played[0]!.keyframes).toEqual([
+    expect(need(thread.played[0]).keyframes).toEqual([
       { opacity: 0, transform: `translateY(${THREAD_REVEAL.rise}px)` },
       { opacity: 1, transform: 'translateY(0)' },
     ])
-    expect(thread.played[0]!.options).toMatchObject({ duration: 250, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' })
+    expect(need(thread.played[0]).options).toMatchObject({ duration: 250, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' })
   })
 
   it('never travels with Reduce Motion: the state still arrives, the messages do not move', () => {
     const thread = fakeThread()
     revealThread(thread, { duration: 150, reduced: true })
     // Opacity alone: no `transform` in either frame, so nothing slides and the scroll cannot move.
-    expect(thread.played[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }])
-    expect(thread.played[0]!.options).toMatchObject({ duration: 150, fill: 'both' })
+    expect(need(thread.played[0]).keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }])
+    expect(need(thread.played[0]).options).toMatchObject({ duration: 150, fill: 'both' })
   })
 
   it('moves nothing in the layout: `transform` and `opacity` only, as the laws require', () => {
     for (const reduced of [true, false]) {
       const thread = fakeThread()
       revealThread(thread, { duration: 250, reduced })
-      for (const frame of thread.played[0]!.keyframes) expect(Object.keys(frame).sort()).toEqual(reduced ? ['opacity'] : ['opacity', 'transform'])
+      for (const frame of need(thread.played[0]).keyframes) expect(Object.keys(frame).sort()).toEqual(reduced ? ['opacity'] : ['opacity', 'transform'])
     }
   })
 
@@ -44,3 +44,8 @@ describe('the thread’s reveal', () => {
     expect(() => revealThread(null, { duration: 250, reduced: false })).not.toThrow()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

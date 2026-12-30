@@ -34,14 +34,14 @@ const { values: args } = parseArgs({
     menu: { type: 'boolean', default: false },
   },
 })
-const OUT = args.out!
+const OUT = need(args.out)
 const ADB = process.env.ANDROID_HOME ? join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb'
 const adb = (...command: string[]) => execFileSync(ADB, command, { maxBuffer: 64 * 1024 * 1024 })
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function screenSize() {
-  const [width, height] = adb('shell', 'wm size').toString().match(/(\d+)x(\d+)\s*$/)!.slice(1).map(Number)
-  return { width: width!, height: height! }
+  const [width, height] = need(adb('shell', 'wm size').toString().match(/(\d+)x(\d+)\s*$/)).slice(1).map(Number)
+  return { width: need(width), height: need(height) }
 }
 
 async function screenshot(name: string) {
@@ -58,7 +58,7 @@ function back() {
 
 /** A real finger on an element (adb input), placed by a calibration tap the page measures and swallows. */
 async function tapReal(page: Page, testid: string) {
-  const box = (await page.getByTestId(testid).first().boundingBox())!
+  const box = need((await page.getByTestId(testid).first().boundingBox()))
   const { width, height } = screenSize()
   const at = { x: Math.round(width / 2), y: Math.round(height / 2) }
   const seen = page.evaluate(
@@ -68,7 +68,7 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: event.touches[0]!.clientX, y: event.touches[0]!.clientY, dpr: devicePixelRatio })
+          resolve({ x: need(event.touches[0]).clientX, y: need(event.touches[0]).clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -101,7 +101,7 @@ async function main() {
   const page = browser
     .contexts()
     .flatMap((context) => context.pages())
-    .find((candidate) => candidate.url().startsWith(args.base!))
+    .find((candidate) => candidate.url().startsWith(need(args.base)))
   if (!page) throw new Error('No tab of the app open')
   // tsx (esbuild, keepNames) wraps the functions inside page.evaluate in a `__name` helper the page lacks.
   await page.context().addInitScript('window.__name = (fn) => fn')
@@ -166,3 +166,8 @@ main().catch((error) => {
   console.error(error)
   process.exit(1)
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

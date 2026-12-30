@@ -68,9 +68,9 @@ const STEPS: Step[] = [
 ]
 
 async function main() {
-  const profile = PROFILES[args.profile!]!
+  const profile = need(PROFILES[need(args.profile)])
   const runs = Number(args.runs)
-  const only = new Set(args.only!.split(',').filter(Boolean))
+  const only = new Set(need(args.only).split(',').filter(Boolean))
   const load = loadavg().map((l) => Math.round(l * 100) / 100)
   console.log(`\n== list, ${profile.name}, ${runs} runs, load average at start ${load.join(' ')}`)
   const browser = await launch(profile)
@@ -161,8 +161,13 @@ async function main() {
     const r = rows[step.id]
     if (r) console.log(`| ${step.label} | ${cell(r.ready)} | ${cell(r.nodes)} | ${cell(r.rows)} | ${cell(r.imgs)} | ${cell(r.covers)} | ${cell(r.style)} | ${cell(r.layout)} | ${cell(r.script)} | ${cell(r.over50)} | ${cell(r.worst)} | ${cell(r.loafN)} | ${cell(r.loafMax)} |`)
   }
-  const out = join(repoRoot, '.data/perf', args.label!)
+  const out = join(repoRoot, '.data/perf', need(args.label))
   mkdirSync(out, { recursive: true })
   writeFileSync(join(out, 'list.json'), JSON.stringify({ profile: profile.name, runs, load, rows }))
 }
 await main()
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

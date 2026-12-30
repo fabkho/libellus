@@ -59,13 +59,13 @@ describe('through the function', () => {
     const answer = await wrapped(SEARCH, { signal: undefined })
     expect(answer.status).toBe(200)
     expect(asked).toHaveLength(1)
-    const to = new URL(asked[0]!.url)
+    const to = new URL(need(asked[0]).url)
     expect(to.origin + to.pathname).toBe(FUNCTION)
     expect(to.searchParams.get('path')).toBe('/search.json')
     expect(to.searchParams.get('q')).toBe('der roman')
     expect(to.searchParams.get('limit')).toBe('20')
-    expect(asked[0]!.headers.authorization).toBe('Bearer token-1')
-    expect(asked[0]!.headers.apikey).toBe('anon-key')
+    expect(need(asked[0]).headers.authorization).toBe('Bearer token-1')
+    expect(need(asked[0]).headers.apikey).toBe('anon-key')
   })
 
   it('takes the token at call time, so a refreshed session is what is sent', async () => {
@@ -84,8 +84,8 @@ describe('through the function', () => {
     await wrapped(apple)
     await wrapped(cover)
     expect(asked.map((call) => call.url)).toEqual([apple, cover])
-    expect(asked[0]!.headers.authorization).toBeUndefined()
-    expect(asked[1]!.headers.authorization).toBeUndefined()
+    expect(need(asked[0]).headers.authorization).toBeUndefined()
+    expect(need(asked[1]).headers.authorization).toBeUndefined()
   })
 })
 
@@ -290,7 +290,7 @@ describe('the fallback to direct Open Library', () => {
     expect(wrapped.fallbackActive()).toBe(false)
     expect(wrapped.stats().functionFailures).toBe(0)
     expect(asked).toHaveLength(1)
-    expect(new URL(asked[0]!.url).hostname).toBe('acme.supabase.co')
+    expect(new URL(need(asked[0]).url).hostname).toBe('acme.supabase.co')
   })
 
   it('a cover image probe after the fallback still goes direct and untouched', async () => {
@@ -298,7 +298,7 @@ describe('the fallback to direct Open Library', () => {
     await wrapped(SEARCH)
     const cover = 'https://covers.openlibrary.org/b/isbn/9780142437247-L.jpg?default=false'
     await wrapped(cover)
-    expect(asked.at(-1)!.url).toBe(cover)
+    expect(need(asked.at(-1)).url).toBe(cover)
   })
 })
 
@@ -314,3 +314,8 @@ describe('accessTokenOf', () => {
     expect(await signedOut()).toBeNull()
   })
 })
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}

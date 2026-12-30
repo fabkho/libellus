@@ -30,7 +30,7 @@ function starsOf(text: string): number | null {
   if (text.length > MAX_LENGTH) return null
   const match = RATING_ONLY.exec(text)
   if (!match) return null
-  const written = Number(match[1]!.replace(',', '.'))
+  const written = Number((match[1] ?? '').replace(',', '.'))
   if (!Number.isFinite(written)) return null
   const stars = match[2] === '10' && written > 5 ? written / 2 : written
   return stars <= 5 ? stars : null

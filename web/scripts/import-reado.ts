@@ -173,7 +173,10 @@ async function main() {
   })
   if (noEdition.length) console.log(`  ! ${noEdition.length} ISBN books have no title and are not written: ${noEdition.slice(0, 5).map((book) => book.isbn13).join(', ')}${noEdition.length > 5 ? ', …' : ''}`)
 
-  let entries = plan.books.flatMap((book) => (editions.found.has(book.isbn13) ? [toImportEntry(book, editions.found.get(book.isbn13)!)] : []))
+  let entries = plan.books.flatMap((book) => {
+    const found = editions.found.get(book.isbn13)
+    return found ? [toImportEntry(book, found)] : []
+  })
   if (!args['no-covers']) {
     const looked = await lookUpEntries(entries, {
       cachePath: join(dataDir, 'lookups.json'),

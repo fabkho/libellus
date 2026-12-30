@@ -109,7 +109,7 @@ export const SOCIAL_PLATFORMS: readonly SocialPlatformSpec[] = [
     },
     // /en/profile/<name>, /de/profile/<name>, or /profile/<name>.
     fromPath: (segments) => {
-      const rest = segments.length >= 3 && /^[a-z]{2}$/i.test(segments[0]!) ? segments.slice(1) : segments
+      const rest = segments.length >= 3 && /^[a-z]{2}$/i.test(segments[0] ?? '') ? segments.slice(1) : segments
       const [first, second] = rest
       if (first !== 'profile' || !second) return null
       return READO.test(second) ? second : null
@@ -195,7 +195,9 @@ export function isLinkVisibility(value: unknown): value is LinkVisibility {
 }
 
 export function socialPlatform(id: SocialPlatform): SocialPlatformSpec {
-  return SPEC.get(id)!
+  const spec = SPEC.get(id)
+  if (!spec) throw new Error(`Unknown social platform: ${id}`)
+  return spec
 }
 
 /** Whitespace the field trims, as the database does (space, tab, CR, LF). */

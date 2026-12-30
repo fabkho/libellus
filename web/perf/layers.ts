@@ -6,7 +6,7 @@ import { appUrl } from './env'
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const session = await memberSession()
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const browser = await launch(PROFILES.chromium!)
+const browser = await launch(need(PROFILES.chromium))
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, colorScheme: 'dark', serviceWorkers: 'block', ignoreHTTPSErrors: true })
 await context.addInitScript('window.__name = (fn) => fn')
 await context.addInitScript((s: Record<string, string>) => { for (const [k, v] of Object.entries(s)) if (!localStorage.getItem(k)) localStorage.setItem(k, v) }, session)
@@ -59,3 +59,8 @@ const dir = new URL('../../.data/perf', import.meta.url).pathname
 mkdirSync(dir, { recursive: true })
 writeFileSync(`${dir}/layers.json`, JSON.stringify(out, null, 2))
 await browser.close()
+
+function need<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error('expected value')
+  return value
+}
