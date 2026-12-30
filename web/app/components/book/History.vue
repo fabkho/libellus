@@ -63,7 +63,7 @@ function outcome(read: ReadingSession): string {
 
 <template>
   <section v-if="reads?.length" class="relative px-ml pt-xl" data-testid="history">
-    <div class="mb-ms flex items-center justify-between">
+    <div class="mb-md flex items-center justify-between">
       <h2 class="eyebrow" data-testid="history.title">{{ t('history.title') }}</h2>
       <span class="eyebrow text-ink-faint" data-testid="history.count">{{ t('history.count', { count: reads.length }, reads.length) }}</span>
     </div>

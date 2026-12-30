@@ -103,7 +103,7 @@ async function seeAll() {
 <template>
   <UiReveal :show="logShow" data-testid="book.readingLog">
     <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
-      <div class="mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
+      <div class="mb-ms flex flex-wrap items-start justify-between gap-x-sm gap-y-xs">
         <h2 class="eyebrow">{{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}</h2>
         <button
           v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
