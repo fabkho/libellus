@@ -66,7 +66,10 @@ for (let n = 0; n < Number(args.rows); n++) {
     all.forEach((e, i) => {
       const r = e.getBoundingClientRect()
       const g = Math.abs(r.top + r.height / 2 - mid)
-      if (g < gap) (gap = g), (best = i)
+      if (g < gap) {
+        gap = g
+        best = i
+      }
     })
     return best
   })

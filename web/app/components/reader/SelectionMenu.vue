@@ -8,7 +8,7 @@
 import { HIGHLIGHT_COLORS, type HighlightColor } from '~/data/reader/device'
 import type { Box } from '~/reader/engine'
 
-export interface MenuTarget {
+export type MenuTarget = {
   text: string
   rect: Box
   first: Box

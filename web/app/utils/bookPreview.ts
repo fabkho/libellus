@@ -14,7 +14,7 @@ import type { SeriesLine } from './enrich'
  * it is left out; a page count is shown only where the opener carried one. Framework-free, so a native port keeps the
  * same rule and `tests/book-preview.test.ts` pins it.
  */
-export interface BookPreview {
+export type BookPreview = {
   title: string
   authors: readonly string[]
   /** The cover as the opener showed it (the page shows this very picture, never another of the same edition). */
@@ -71,7 +71,7 @@ export function previewFromWork(work: WorkCard, series: SeriesLine | null = null
 }
 
 /** What a card that carries a Book (a Library entry, a friend's tile, a search result) has of it: a Book, a snapshot or a social card's. */
-export interface PreviewSource {
+export type PreviewSource = {
   id?: string
   title: string
   authors: readonly string[]

@@ -11,8 +11,8 @@ addMover(() => running !== null)
 /** Marks a transition as running until `finished` settles (skipped counts as settled). */
 export function holdWhileTransitioning(finished: Promise<unknown>): void {
   const settled: Promise<void> = finished.then(
-    () => {},
-    () => {},
+    () => { /* noop */ },
+    () => { /* noop */ },
   )
   running = settled
   void settled.then(() => {
@@ -37,7 +37,7 @@ export function afterTransition(): Promise<void> {
  */
 export function imagesDecoded(scopes: Iterable<ParentNode>, limitMs: number): Promise<void> {
   const decoding: Promise<unknown>[] = []
-  for (const scope of scopes) for (const image of scope.querySelectorAll('img')) decoding.push(image.decode().catch(() => {}))
+  for (const scope of scopes) for (const image of scope.querySelectorAll('img')) decoding.push(image.decode().catch(() => { /* noop */ }))
   if (decoding.length === 0) return Promise.resolve()
   return new Promise((resolve) => {
     const limit = setTimeout(resolve, limitMs)

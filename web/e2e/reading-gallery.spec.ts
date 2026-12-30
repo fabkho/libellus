@@ -1,7 +1,6 @@
 import { createLibrary } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import { catalogueEdition } from '../tests/support/buddy'
-import en from '../i18n/locales/en.json' with { type: 'json' }
 import { expect, test } from './fixtures'
 import { recordedShelf } from './shelfOwner'
 import { signedIn, signedInAsOwner } from './support'

@@ -5,7 +5,7 @@
  */
 import type { ReaderErrorCode } from '@libellus/reader-engine/types'
 
-export interface ComicReaderWords {
+export type ComicReaderWords = {
   readerLabel: string
   controls: string
   controlsButton: string

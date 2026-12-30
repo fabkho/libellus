@@ -86,7 +86,7 @@ describe('Cover light compact observer against the body sentinel', () => {
       observe(target: Element) {
         this.entry.observed.push(target)
       }
-      unobserve() {}
+      unobserve() { /* noop */ }
       disconnect() {
         this.entry.disconnected = true
       }

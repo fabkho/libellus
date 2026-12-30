@@ -28,7 +28,7 @@ import { IMPORT_KEY_PREFIX, type ImportEntry, type ImportSession } from '../../a
  * the local stack or (#18) the hosted project, a test's client in the suite.
  */
 
-export interface WriteOptions {
+export type WriteOptions = {
   /** Read everything, write nothing: the counts say what a real run would do. */
   dryRun?: boolean
   /** Delete this member's imported entries whose record is no longer in the plan. */
@@ -39,7 +39,7 @@ export interface WriteOptions {
   log?: (line: string) => void
 }
 
-export interface WriteResult {
+export type WriteResult = {
   books: { created: number; reused: number; coverFilled: number; manual: number }
   entries: {
     created: number
@@ -115,7 +115,7 @@ export async function writeImport(
   entries: readonly ImportEntry[],
   options: WriteOptions = {},
 ): Promise<WriteResult> {
-  const { dryRun = false, log = () => {}, keyPrefix = IMPORT_KEY_PREFIX } = options
+  const { dryRun = false, log = () => { /* no-op */ }, keyPrefix = IMPORT_KEY_PREFIX } = options
   const result: WriteResult = {
     books: { created: 0, reused: 0, coverFilled: 0, manual: 0 },
     entries: { created: 0, adopted: 0, moved: 0, unchanged: 0, memberEdition: 0, stale: [], pruned: 0 },

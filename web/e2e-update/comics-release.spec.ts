@@ -93,7 +93,7 @@ async function carryOldAssets(from: string, to: string): Promise<void> {
 }
 
 const test = flows.extend<{ deploy: { ids: [string, string]; updateFrom: (page: Page) => Promise<void> } }>({
-  deploy: async ({ baseURL, context }, use) => {
+  deploy: async ({ baseURL }, use) => {
     const ids = await Promise.all([buildId(buildA), buildId(buildB)])
     expect(ids[0]).not.toBe(ids[1])
     const dir = await mkdtemp(join(tmpdir(), 'libellus-pwa-update-comics-'))

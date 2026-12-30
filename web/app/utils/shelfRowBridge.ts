@@ -33,7 +33,7 @@ export type ShelfRowInvalidation = 'context-lost' | 'removed' | 'source-changed'
 export type ShelfRowUnavailableReason = 'no-webgl' | 'error' | 'context-lost'
 
 /** A box in viewport CSS px (getBoundingClientRect origin, page scroll included). */
-export interface ShelfRowRect {
+export type ShelfRowRect = {
   left: number
   top: number
   width: number
@@ -49,7 +49,7 @@ export type ShelfRowFace = 'front' | 'back' | 'spine' | 'fore' | 'head' | 'tail'
 export type ShelfRowCorners = Record<ShelfRowFace, [ShelfRowPoint, ShelfRowPoint, ShelfRowPoint, ShelfRowPoint]>
 
 /** The camera's view offset when broken out (null in the card). */
-export interface ShelfRowViewOffset {
+export type ShelfRowViewOffset = {
   fullWidth: number
   fullHeight: number
   x: number
@@ -59,7 +59,7 @@ export interface ShelfRowViewOffset {
 }
 
 /** Plain-data projection of the actual row mesh at measure time; stale after any invalidation. */
-export interface ShelfRowSelectionMeasure {
+export type ShelfRowSelectionMeasure = {
   bookId: string
   face: 'front' | 'back'
   rect: ShelfRowRect
@@ -90,7 +90,7 @@ export interface ShelfRowSelectionMeasure {
 }
 
 /** The activation Regal hands its delegate (R1 `RowSelection`, structurally). */
-export interface ShelfRowSelection {
+export type ShelfRowSelection = {
   id: string
   /** The row Book's own visible fields (Regal hands its Library Book through unchanged); never private data. */
   book: {
@@ -127,7 +127,7 @@ export type ShelfRowSelectionDelegate = (selection: ShelfRowSelection) => boolea
  * plain-data contract (M1/M2), never a Three object or a Regal selection leak.
  * `initial` is the snapshot taken before hold; `measure()` is the live reading.
  */
-export interface ShelfRowBookHandle {
+export type ShelfRowBookHandle = {
   readonly kind: 'shelf-row'
   readonly bookId: string
   readonly origin: MemberShelfBookSheet['origin']
@@ -141,26 +141,26 @@ export interface ShelfRowBookHandle {
   readonly onInvalidate: (listener: (reason: ShelfRowInvalidation) => void) => () => void
 }
 
-export interface ShelfRowBookHostContext {
+export type ShelfRowBookHostContext = {
   origin: MemberShelfBookSheet['origin']
   trigger: HTMLElement | null
   shelf?: ShelfRowBookHandle
 }
 
 /** The subset of the N1 Book detail controller the row bridge calls. */
-export interface ShelfRowBookHost {
+export type ShelfRowBookHost = {
   canOpen: (to: string) => boolean
   openBook: (to: string, context: ShelfRowBookHostContext) => Promise<unknown>
 }
 
-export interface ShelfRowBridgeOptions {
+export type ShelfRowBridgeOptions = {
   /** The row's explicit opt-in configuration; null/undefined leaves Regal's default activation untouched. */
   sheet: () => MemberShelfBookSheet | null | undefined
   /** The shell's Book detail controller (`useBookDetail()`), or null outside the signed-in shell. */
   controller: () => ShelfRowBookHost | null
 }
 
-export interface ShelfRowBridge {
+export type ShelfRowBridge = {
   selection: ShelfRowSelectionDelegate
   /** The currently held handle, or null. */
   held: () => ShelfRowBookHandle | null

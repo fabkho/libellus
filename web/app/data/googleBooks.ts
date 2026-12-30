@@ -87,7 +87,7 @@ export function createGoogleBooks(client: FunctionsClient, { online = () => true
       if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold))
       nextAt = Date.now() + gapMs
     })
-    queue = turn.catch(() => {})
+    queue = turn.catch(() => { /* no-op */ })
     return turn.then(task)
   }
 

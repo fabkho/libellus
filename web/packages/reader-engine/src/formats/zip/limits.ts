@@ -29,7 +29,7 @@ export const ZIP_MAX_TOTAL_READ_BYTES = MAX_FILE_BYTES + 128 * MiB
 /** EPUB `mimetype` byte cap used by classification. */
 export const ZIP_EPUB_MIMETYPE_MAX_BYTES = 64
 
-export interface ZipLimits {
+export type ZipLimits = {
   maxFileBytes: number
   maxEntries: number
   maxCentralDirectoryBytes: number

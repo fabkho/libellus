@@ -290,7 +290,7 @@ export class Account {
     entries[`${prefix}activities.json`] = strToU8('this is not json {')
     entries[`${prefix}profile.json`] = strToU8('{"name":"Test Person"}')
     entries[`${prefix}README.md`] = strToU8('# Test export')
-    for (const name of options.omit ?? []) delete entries[`${prefix}${name}.json`]
+    for (const name of options.omit ?? []) Reflect.deleteProperty(entries, `${prefix}${name}.json`)
     for (const [name, text] of Object.entries(options.raw ?? {})) entries[`${prefix}${name}.json`] = strToU8(text)
     for (const [name, bytes] of Object.entries(options.extra ?? {})) entries[name] = bytes
     return zipSync(entries, { level: options.level ?? 6 })

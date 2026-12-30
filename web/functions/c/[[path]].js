@@ -72,7 +72,7 @@ export async function onRequest({ request, waitUntil, env }) {
   const headers = { ...BASE, 'Content-Type': type, 'Cache-Control': OWN_COVER_CACHE_CONTROL }
   if (typeof object.size === 'number') headers['Content-Length'] = String(object.size)
   const response = new Response(object.body, { status: 200, headers })
-  if (cache) waitUntil(cache.put(key, response.clone()).catch(() => {}))
+  if (cache) waitUntil(cache.put(key, response.clone()).catch(() => undefined))
   response.headers.set('X-Cover-Cache', 'miss')
   return forSender(response, origin)
 }

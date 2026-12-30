@@ -201,7 +201,7 @@ export default defineNuxtPlugin(() => {
             if (effect instanceof KeyframeEffect && effect.pseudoElement === `::view-transition-group(${NAME})`) scaleInsteadOfResize(effect)
           }
         },
-        () => {},
+        () => { /* no-op */ },
       )
       void transition.finished.then(done, done)
       return oldCaptured

@@ -255,7 +255,7 @@ describe('a host that does not give a cover', () => {
     })
 
     it('gives up after three hops, and on a redirect without a Location', async () => {
-      fetchMock.mockImplementation(async (url: string) => redirect(`${ARCHIVE}?n=${fetchMock.mock.calls.length}`))
+      fetchMock.mockImplementation(async (_url: string) => redirect(`${ARCHIVE}?n=${fetchMock.mock.calls.length}`))
       expect((await call(ask(OL, 240)).settled()).status).toBe(502)
       expect(fetchMock).toHaveBeenCalledTimes(4)
       fetchMock.mockReset()

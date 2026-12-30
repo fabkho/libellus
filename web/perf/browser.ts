@@ -19,7 +19,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { getCACertificates, setDefaultCACertificates } from 'node:tls'
 import { createClient } from '@supabase/supabase-js'
 import { chromium, devices, webkit, type Browser, type BrowserContext, type CDPSession, type Page, type Request } from '@playwright/test'
-import { APP_SUPABASE_URL, appUrl, env, MEMBER_EMAIL } from './env'
+import { APP_SUPABASE_URL, env, MEMBER_EMAIL } from './env'
 
 export type Profile = {
   name: string
@@ -157,7 +157,7 @@ export async function memberSession(email: string = MEMBER_EMAIL): Promise<Recor
   const storage = {
     getItem: (k: string) => store[k] ?? null,
     setItem: (k: string, v: string) => void (store[k] = v),
-    removeItem: (k: string) => void delete store[k],
+    removeItem: (k: string) => void Reflect.deleteProperty(store, k),
   }
   const anon = createClient(env.supabaseUrl, env.anonKey, { auth: { storage, persistSession: true, autoRefreshToken: false } })
   const verified = await anon.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: 'magiclink' })

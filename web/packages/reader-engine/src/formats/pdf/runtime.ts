@@ -16,18 +16,18 @@ import type { PdfRangeBaseCtor } from './range'
 /** Bounded open/metadata timeout (provisional P1 value; S0 asked for an explicit one). */
 export const PDF_OPEN_TIMEOUT_MS = 15_000
 
-export interface PdfRenderTaskLike {
+export type PdfRenderTaskLike = {
   promise: Promise<void>
   cancel(): void
 }
 
-export interface PdfViewportLike {
+export type PdfViewportLike = {
   readonly width: number
   readonly height: number
   readonly transform: readonly number[]
 }
 
-export interface PdfPageLike {
+export type PdfPageLike = {
   readonly view: readonly number[]
   readonly rotate: number
   readonly userUnit: number
@@ -45,7 +45,7 @@ export interface PdfPageLike {
   cleanup(resetStats?: boolean): unknown
 }
 
-export interface PdfDocumentLike {
+export type PdfDocumentLike = {
   readonly numPages: number
   getPage(pageNumber: number): Promise<PdfPageLike>
   getMetadata(): Promise<{ readonly info: Record<string, unknown> }>
@@ -55,41 +55,41 @@ export interface PdfDocumentLike {
   getPageIndex?(ref: unknown): Promise<number> | number
 }
 
-export interface PdfLoadingTaskLike {
+export type PdfLoadingTaskLike = {
   readonly promise: Promise<PdfDocumentLike>
   onPassword?: (updatePassword: (password: string | Error) => void, reason: number) => void
   destroy(): Promise<void>
   readonly destroyed?: boolean
 }
 
-export interface PdfWorkerLike {
+export type PdfWorkerLike = {
   destroy(): void
 }
 
-export interface PdfJsModule {
+export type PdfJsModule = {
   readonly PDFDataRangeTransport: PdfRangeBaseCtor
   readonly PDFWorker: new (params: { port: unknown; verbosity?: number }) => PdfWorkerLike
   getDocument(params: Record<string, unknown>): PdfLoadingTaskLike
 }
 
-export interface PdfWorkerPort {
+export type PdfWorkerPort = {
   /** Value passed to `new PDFWorker({ port })` (the real `Worker` in the browser runtime). */
   readonly raw: unknown
   onFailure(listener: (error: ReaderError) => void): () => void
   terminate(): void
 }
 
-export interface PdfWorkerBinding {
+export type PdfWorkerBinding = {
   readonly worker?: unknown
   destroy(): void
 }
 
-export interface PdfCanvasHandle {
+export type PdfCanvasHandle = {
   readonly canvas: unknown
   readonly context: unknown
 }
 
-export interface PdfRuntime {
+export type PdfRuntime = {
   loadPdfJs(): Promise<PdfJsModule>
   createWorkerPort(): PdfWorkerPort
   createPdfWorker(pdfjs: PdfJsModule, port: PdfWorkerPort): PdfWorkerBinding
@@ -131,9 +131,9 @@ export function createBrowserPdfRuntime(): PdfRuntime {
         onFailure(listener) {
           if (failed) {
             listener(readerError('unavailable', 'worker-error'))
-            return () => {}
+            return () => { /* no-op */ }
           }
-          if (terminated) return () => {}
+          if (terminated) return () => { /* no-op */ }
           listeners.add(listener)
           return () => listeners.delete(listener)
         },

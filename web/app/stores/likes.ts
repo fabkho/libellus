@@ -66,7 +66,7 @@ export const useLikesStore = defineStore('likes', () => {
     if (member !== session.member?.id || (owner && owners[read] !== owner)) return false
     if (result.error) {
       // Taken back: the row says what it said before the tap.
-      delete overrides[read]
+      Reflect.deleteProperty(overrides, read)
       failed[read] = result.error !== 'offline'
       return false
     }
@@ -138,10 +138,10 @@ export const useLikesStore = defineStore('likes', () => {
   function dropMember(id: string) {
     for (const [read, owner] of Object.entries(owners)) {
       if (owner !== id) continue
-      delete overrides[read]
-      delete busy[read]
-      delete failed[read]
-      delete owners[read]
+      Reflect.deleteProperty(overrides, read)
+      Reflect.deleteProperty(busy, read)
+      Reflect.deleteProperty(failed, read)
+      Reflect.deleteProperty(owners, read)
     }
     if (!recent.value?.some((item) => item.likers.some((liker) => liker.id === id))) return
     recent.value = recent.value
@@ -156,7 +156,7 @@ export const useLikesStore = defineStore('likes', () => {
   }
 
   function reset() {
-    for (const map of [overrides, busy, failed, owners] as Record<string, unknown>[]) for (const key of Object.keys(map)) delete map[key]
+    for (const map of [overrides, busy, failed, owners] as Record<string, unknown>[]) for (const key of Object.keys(map)) Reflect.deleteProperty(map, key)
     recent.value = null
     loading = null
     freshness.invalidate()

@@ -26,7 +26,7 @@ export const RASTER_MAX_COVER_SIDE = 1024
 export const RASTER_MAX_COVER_PIXELS = 1_048_576
 export const RASTER_MAX_COVER_BYTES = 2 * MiB
 
-export interface RasterLimits {
+export type RasterLimits = {
   maxImageBytes: number
   maxHeaderBytes: number
   maxSourceSide: number

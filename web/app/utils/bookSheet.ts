@@ -27,7 +27,7 @@ import type { Router } from 'vue-router'
 export type BookOpenOrigin = 'standard' | 'profile-row' | 'member-row'
 
 /** One request to show a Book in the shell's detail sheet. `id` is session-local, never the Book id. */
-export interface BookOpen {
+export type BookOpen = {
   id: string
   key: string
   withMember?: string
@@ -40,7 +40,7 @@ export interface BookOpen {
   shelf?: ShelfRowBookHandle
 }
 
-export interface BookOpenContext {
+export type BookOpenContext = {
   origin?: BookOpenOrigin
   trigger?: HTMLElement | null
   shelf?: ShelfRowBookHandle

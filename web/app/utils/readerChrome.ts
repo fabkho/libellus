@@ -4,7 +4,7 @@
  * scroll's bars. Framework-free; the words themselves come from the message
  * file in the components.
  */
-export interface ChromeInfo {
+export type ChromeInfo = {
   title: string
   chapter: string | null
   /** 0–1 of the book's body. */

@@ -201,7 +201,7 @@ test('Get me there lands on Settings, scrolls the daily goal row to the centre a
       }),
     )
     .toBe(true)
-  const box = await row.evaluate((el) => ({ scrollY: window.scrollY }))
+  const box = await row.evaluate((_el) => ({ scrollY: window.scrollY }))
   expect(box.scrollY).toBeGreaterThan(0)
 
   // The flash has a visible end, and the row's own action is still the only way into the goal sheet.

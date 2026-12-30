@@ -92,7 +92,7 @@ export function mainTitle(title: string): string {
   // A series in brackets before the title ("[Sun Eater 06] Disquiet Gods") is not the title.
   const text = title.replace(/^\s*[[(][^\])]*[\])]\s*/, '') || title
   // Not at ". ": a title may begin with one ("Dr. Jekyll and Mr. Hyde", "Dr. No").
-  return text.split(/\s*[:;(\[]|\s+[-–—]\s+|,\s+or\b/i)[0] ?? text
+  return text.split(/\s*[:;([]|\s+[-–—]\s+|,\s+or\b/i)[0] ?? text
 }
 
 /** The same title as matching reads it: whole, or one's main title the other's (main) title. */

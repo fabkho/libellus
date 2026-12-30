@@ -21,7 +21,7 @@ function templateOf(source: string): string {
 
 function volumeComponent() {
   const src = read('components/book/DetailVolume.vue')
-  return defineComponent({
+  const options = {
     setup() {
       return {
         rootEl: null,
@@ -46,13 +46,14 @@ function volumeComponent() {
       }
     },
     render: compile(templateOf(src)),
-  })
+  }
+  return defineComponent(options)
 }
 
 function bodyComponent() {
   const src = read('components/book/DetailBody.vue')
   const volume = volumeComponent()
-  return defineComponent({
+  const options = {
     components: { BookDetailVolume: volume },
     setup() {
       const state: Record<string, unknown> = {
@@ -100,7 +101,8 @@ function bodyComponent() {
       return state
     },
     render: compile(templateOf(src)),
-  })
+  }
+  return defineComponent(options)
 }
 
 afterEach(() => {

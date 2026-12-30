@@ -40,7 +40,7 @@ export const MIN_HEIGHT = 800
 /** An image as read: its own size and its pixels scaled to at most 100 × 100 (same shape as #12's ProbedImage). */
 export type ProbedImage = { width: number; height: number; pixels: Pixels }
 
-export interface CoverLookupDeps {
+export type CoverLookupDeps = {
   /** JSON from a URL; null when there is none there (404, not JSON). Rejects when the source cannot be asked. */
   getJson: (url: string) => Promise<unknown>
   /** The image at a URL; null when there is none or it is no image. Rejects when the source cannot be asked. */
@@ -49,7 +49,7 @@ export interface CoverLookupDeps {
 
 export type CoverSource = 'pinned' | 'apple' | 'openlibrary'
 
-export interface FoundCover {
+export type FoundCover = {
   url: string
   source: CoverSource
   width: number
@@ -59,7 +59,7 @@ export interface FoundCover {
 }
 
 /** What the lookups found for one edition; cached by the script, keyed by `lookupKey`. */
-export interface EditionLookup {
+export type EditionLookup = {
   /** Apple's edition and how it was found: by its ISBN (the exact edition) or by title. */
   apple: { id: string; via: 'isbn' | 'search'; isbn13: string | null; description: string | null } | null
   openLibrary: { editionKey: string; workKey: string | null } | null
@@ -68,7 +68,7 @@ export interface EditionLookup {
   dnb: { url: string; width: number; height: number } | null
 }
 
-interface AppleItem {
+type AppleItem = {
   kind?: string
   trackId?: number
   trackName?: string
@@ -209,7 +209,7 @@ async function openLibrarySearch(book: BookSnapshot, deps: CoverLookupDeps) {
   return { editionKey: bareKey(doc.cover_edition_key), workKey: bareKey(doc.key), coverId: doc.cover_i ?? null }
 }
 
-interface Candidate {
+type Candidate = {
   source: CoverSource
   url: string
   minHeight?: number

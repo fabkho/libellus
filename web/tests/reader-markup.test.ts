@@ -26,11 +26,14 @@ function scriptsIn(markup: string, type: DOMParserSupportedType = 'application/x
       if (/^on/i.test(attr.localName)) found.push(`${el.localName}@${attr.name}`)
       if (/^(srcdoc|action|formaction|http-equiv)$/i.test(attr.localName) && !(el.localName === 'meta' && attr.value === 'Content-Security-Policy'))
         found.push(`${el.localName}@${attr.name}`)
-      if (/^\s*(javascript|vbscript|data:text\/html)/i.test(attr.value.replace(/[\s\u0000-\u001f]/g, ''))) found.push(`${el.localName}@${attr.name}=${attr.value}`)
+      if (/^\s*(javascript|vbscript|data:text\/html)/i.test(stripWhitespaceAndControls(attr.value))) found.push(`${el.localName}@${attr.name}=${attr.value}`)
     }
   }
   return found
 }
+
+const stripWhitespaceAndControls = (value: string) =>
+  [...value].filter((char) => !(/\s/.test(char) || char.charCodeAt(0) <= 0x1f)).join('')
 
 describe('a book page, cleaned', () => {
   it('loses its script elements, also in SVG', () => {

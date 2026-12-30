@@ -69,7 +69,7 @@ const repository = {
 }
 vi.mock('~/data/library', async (original) => ({ ...(await original<typeof import('~/data/library')>()), createLibrary: () => repository }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada', email: 'ada@x.test' } }) }))
-vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => {}, markRemoved: () => {}, reset: () => {}, repository: () => ({}) }) }))
+vi.mock('~/stores/search', () => ({ useSearchStore: () => ({ markAdded: () => { /* no-op */ }, markRemoved: () => { /* no-op */ }, reset: () => { /* no-op */ }, repository: () => ({}) }) }))
 vi.mock('~/stores/sync', () => ({ useSyncStore: () => ({ items: [], queue: { open: () => false } }) }))
 
 function memoryLocalStorage() {
@@ -96,8 +96,8 @@ async function store() {
   vi.stubGlobal('useBackend', () => ({}))
   vi.stubGlobal('useOnline', () => online)
   vi.stubGlobal('isOnline', () => online.value)
-  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} })
-  vi.stubGlobal('document', { addEventListener: () => {}, visibilityState: 'visible' })
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => { /* no-op */ } })
+  vi.stubGlobal('document', { addEventListener: () => { /* no-op */ }, visibilityState: 'visible' })
   const pinia = createPinia()
   pinias.push(pinia)
   setActivePinia(pinia)

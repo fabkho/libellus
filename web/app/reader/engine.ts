@@ -37,7 +37,7 @@ import { Overlayer } from './foliate-js/overlayer.js'
 // tested there); this file is the DOM adapter over foliate-js that hands them what only the page can say.
 export type { Box, Flow, PageColors, Relocation, TocItem }
 
-export interface Timings {
+export type Timings = {
   /** From the call to the engine being imported (the lazy chunk). */
   importMs: number
   /** Zip index + OPF + nav parsed. */
@@ -47,7 +47,7 @@ export interface Timings {
   bytes: number
 }
 
-export interface EngineHandlers {
+export type EngineHandlers = {
   relocate: (location: Relocation) => void
   /** A tap inside the book's page, in viewport coordinates. */
   tap: (x: number, y: number) => void
@@ -64,7 +64,7 @@ export interface EngineHandlers {
 }
 
 /** What the member selected: its words, its place (a CFI) and where it is on screen. */
-export interface Selection {
+export type Selection = {
   text: string
   cfi: string
   index: number
@@ -78,7 +78,7 @@ export interface Selection {
   custom: boolean
 }
 
-export interface SearchHit {
+export type SearchHit = {
   cfi: string
   pre: string
   match: string
@@ -86,7 +86,7 @@ export interface SearchHit {
   chapter: string
 }
 
-export interface Layout {
+export type Layout = {
   flow: Flow
   animated: boolean
   /** Side margins as a share of the width (paginator `gap`). */
@@ -618,7 +618,7 @@ export async function openReader(
   view.addEventListener('external-link', (event) => {
     event.preventDefault()
     const href = (event as CustomEvent<{ href_: string }>).detail.href_
-    let url: URL | null = null
+    let url: URL | null
     try {
       url = new URL(href)
     } catch {

@@ -12,7 +12,7 @@ export type FitMode = 'page' | 'width' | 'none' | 'zoom'
 export type Matrix = [number, number, number, number, number, number]
 
 /** Page bounds after intrinsic rotation, in CSS px at scale 1 (1 PDF pt = 1 CSS px, userUnit applied). */
-export interface PageGeometry {
+export type PageGeometry = {
   /** Zero-based logical page ordinal in source order. */
   ordinal: number
   /** Source view box as reported by the page: [xMin, yMin, xMax, yMax] in source user space. */
@@ -26,7 +26,7 @@ export interface PageGeometry {
   aspect: number
 }
 
-export interface ViewportRequest {
+export type ViewportRequest = {
   viewportWidth: number
   viewportHeight: number
   fit: FitMode
@@ -42,7 +42,7 @@ export interface ViewportRequest {
   maxCanvasPixels?: number
 }
 
-export interface ViewportGeometry {
+export type ViewportGeometry = {
   /** CSS box of the displayed page. */
   cssWidth: number
   cssHeight: number
@@ -207,7 +207,7 @@ export function computeViewport(geometry: PageGeometry, request: ViewportRequest
   }
 }
 
-export interface SpreadOptions {
+export type SpreadOptions = {
   pageCount: number
   direction: ReadingDirection
   /** 'cover' leaves page 0 alone (default); 'offset' pairs from the offset parity. */
@@ -218,7 +218,7 @@ export interface SpreadOptions {
   wide?: readonly number[]
 }
 
-export interface Spread {
+export type Spread = {
   index: number
   /** Logical reading order within the spread (first page read first). */
   pages: number[]
@@ -226,7 +226,7 @@ export interface Spread {
   placement: { left: number | null; right: number | null }
 }
 
-export interface SpreadLayout {
+export type SpreadLayout = {
   spreads: Spread[]
   /** Logical ordinal -> spread index. */
   spreadOfPage: number[]
@@ -271,7 +271,7 @@ export function buildSpreads(options: SpreadOptions): SpreadLayout {
   return { spreads, spreadOfPage, direction }
 }
 
-export interface SpreadHalf {
+export type SpreadHalf = {
   page: number
   x: number
   width: number

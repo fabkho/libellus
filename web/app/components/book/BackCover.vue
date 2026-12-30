@@ -107,7 +107,7 @@ async function paint() {
   }
   if (mine !== ticket || !host.value || !canvasHost.value || props.book?.id !== book.id || !renderer) return
   const ink = rgb(currentColour.ink)
-  let canvas: HTMLCanvasElement | null = null
+  let canvas: HTMLCanvasElement | null
   try {
     canvas = renderer({
       book: {

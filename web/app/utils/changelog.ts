@@ -21,12 +21,12 @@
 
 export type ReleaseSectionKind = 'breaking' | 'features' | 'fixes' | 'performance'
 
-export interface ReleaseSection {
+export type ReleaseSection = {
   kind: ReleaseSectionKind
   items: string[]
 }
 
-export interface ReleaseNotes {
+export type ReleaseNotes = {
   /** The release, `1.9.0`; empty when the build had no version.txt. */
   version: string
   /** Its date as the changelog has it (`2026-11-02`), or empty. */

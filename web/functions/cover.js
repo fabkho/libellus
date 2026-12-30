@@ -64,7 +64,7 @@ async function fetchFollowing(source) {
       signal: AbortSignal.timeout(ORIGIN_TIMEOUT),
     })
     if (response.status < 300 || response.status >= 400) return response
-    await response.body?.cancel().catch(() => {})
+    await response.body?.cancel().catch(() => { /* no-op */ })
     const location = response.headers.get('Location')
     if (!location) return null
     let next
@@ -148,7 +148,7 @@ export async function onRequest({ request, waitUntil, env }) {
   if (stored) {
     const age = Date.now() - Number(stored.headers.get(STORED_AT) ?? 0)
     if (age > REFRESH_AFTER) {
-      waitUntil(refresh(cache, key, wanted.source, stored.clone()).catch(() => {}))
+      waitUntil(refresh(cache, key, wanted.source, stored.clone()).catch(() => { /* no-op */ }))
       return sent(stored, 'stale', origin)
     }
     return sent(stored, 'hit', origin)
@@ -156,6 +156,6 @@ export async function onRequest({ request, waitUntil, env }) {
 
   const fresh = await fromHost(wanted.source)
   if (fresh.status !== 200) return failure(fresh.status, fresh.status === 404 ? 'No such cover' : 'The cover host did not answer')
-  if (cache) waitUntil(cache.put(key, answer(fresh.bytes, fresh.type, { [STORED_AT]: String(Date.now()) })).catch(() => {}))
+  if (cache) waitUntil(cache.put(key, answer(fresh.bytes, fresh.type, { [STORED_AT]: String(Date.now()) })).catch(() => { /* no-op */ }))
   return forSender(answer(fresh.bytes, fresh.type, { 'X-Cover-Cache': 'miss' }), origin)
 }

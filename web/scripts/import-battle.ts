@@ -102,9 +102,9 @@ const rows: ImportRow[] = parsed.books.map((book, index) => ({
   coverFrom: editions[index]!.coverFrom ?? null,
 }))
 const writeStart = performance.now()
-const written = await repository.write(rows, { onWritten: () => {} })
+const written = await repository.write(rows, { onWritten: () => { /* noop */ } })
 const writeSeconds = seconds(writeStart)
-const again = await repository.write(rows, { onWritten: () => {} })
+const again = await repository.write(rows, { onWritten: () => { /* noop */ } })
 
 const tally = (outcomes: RowOutcome[] | null) => {
   const counts: Record<string, number> = {}

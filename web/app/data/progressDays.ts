@@ -212,8 +212,6 @@ const pairOf = (value: ProgressValue | null): Pair => ({
   page: value && 'page' in value ? value.page : null,
   percent: value && 'percent' in value ? value.percent : null,
 })
-const valueOfPair = (pair: Pair): ProgressValue | null =>
-  pair.page !== null ? { page: pair.page } : pair.percent !== null ? { percent: pair.percent } : null
 const samePair = (a: ProgressValue | null, b: ProgressValue | null) => {
   const [x, y] = [pairOf(a), pairOf(b)]
   return x.page === y.page && x.percent === y.percent

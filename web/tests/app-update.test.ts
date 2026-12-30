@@ -580,7 +580,7 @@ function fakeContainer(opts: { found?: RegistrationLike | null; ready?: Promise<
       return controller
     },
     getRegistration: vi.fn(async () => opts.found ?? undefined),
-    ready: opts.ready ?? new Promise<RegistrationLike>(() => {}),
+    ready: opts.ready ?? new Promise<RegistrationLike>(() => undefined),
     addEventListener: (_type: 'controllerchange', fn: () => void) => void listeners.add(fn),
     removeEventListener: (_type: 'controllerchange', fn: () => void) => void listeners.delete(fn),
     fire() {
@@ -650,7 +650,7 @@ describe('the registration adapter (the removed $pwa.getSWRegistration)', () => 
   it('gives up on navigator.serviceWorker.ready after the short timeout', async () => {
     vi.useFakeTimers()
     try {
-      const container = fakeContainer({ ready: new Promise<RegistrationLike>(() => {}) })
+      const container = fakeContainer({ ready: new Promise<RegistrationLike>(() => undefined) })
       const resolving = resolveServiceWorkerRegistration(container, 2_500)
       let settled = false
       void resolving.then(() => void (settled = true))
@@ -681,7 +681,7 @@ describe('the app update store uses the live registration', () => {
   ) {
     const reload = vi.fn()
     const fakeWindow = { location: { reload }, localStorage: browserStorage() }
-    const pwa = opts.pwa ?? { updateServiceWorker: vi.fn(async () => {}) }
+    const pwa = opts.pwa ?? { updateServiceWorker: vi.fn(async () => undefined) }
     vi.stubGlobal('ref', ref)
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useNuxtApp', () => ({ $pwa: pwa }))
@@ -801,7 +801,7 @@ describe('the app update store uses the live registration', () => {
     vi.useFakeTimers()
     const reg = fakeRegistration({ waiting: worker('installed') })
     const container = fakeContainer({ found: reg })
-    const updateServiceWorker = vi.fn(async () => {})
+    const updateServiceWorker = vi.fn(async () => undefined)
     const { store, reload } = await setupStore({ container, pwa: { updateServiceWorker } })
     const applied = store.apply()
     await vi.advanceTimersByTimeAsync(4_000)
@@ -813,7 +813,7 @@ describe('the app update store uses the live registration', () => {
   it('reloads nothing when no worker waits, and reports an update on its way instead of ready', async () => {
     const reg = fakeRegistration()
     const container = fakeContainer({ found: reg })
-    const updateServiceWorker = vi.fn(async () => {})
+    const updateServiceWorker = vi.fn(async () => undefined)
     const { store, reload } = await setupStore({
       container,
       pwa: { updateServiceWorker },

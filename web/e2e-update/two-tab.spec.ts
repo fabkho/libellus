@@ -117,7 +117,7 @@ async function failLazyRoute(page: Page, name: string) {
       window.dispatchEvent(Object.assign(new Event('vite:preloadError', { cancelable: true }), { payload: error }))
       throw error
     }) })
-    await router.push(path).catch(() => {})
+    await router.push(path).catch(() => { /* no-op */ })
   }, { url, name })
   expect((await response).status()).toBe(404)
 }

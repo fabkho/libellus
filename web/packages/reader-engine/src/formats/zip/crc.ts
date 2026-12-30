@@ -20,8 +20,8 @@ const TABLE = (() => {
 /** Streaming state: start at 0xffffffff, finalize with `crc32Finish`. */
 export function crc32Update(state: number, chunk: Uint8Array): number {
   let c = state >>> 0
-  for (let i = 0; i < chunk.length; i++) {
-    c = TABLE[(c ^ chunk[i]!) & 0xff]! ^ (c >>> 8)
+  for (const byte of chunk) {
+    c = TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8)
   }
   return c >>> 0
 }

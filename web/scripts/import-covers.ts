@@ -185,7 +185,7 @@ const rows: ImportRow[] = books.map((book, index) => ({
 }))
 const writeStart = performance.now()
 const written = await repository.write(rows, {
-  onWritten: () => {},
+  onWritten: () => { /* no-op */ },
   refresh: (row) => {
     const edition = editions[books.findIndex((book) => book.key === row.key)]
     return edition ? { ...row, book: edition.book, coverFrom: edition.coverFrom ?? null } : row

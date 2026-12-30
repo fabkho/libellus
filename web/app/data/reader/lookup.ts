@@ -25,7 +25,7 @@ export type Fetch = typeof fetch
  */
 export type LookupError = 'offline' | 'quota' | 'failed' | 'empty' | 'same'
 
-export interface Translation {
+export type Translation = {
   text: string
   /** Who translated: the browser itself, or the service. */
   provider: 'device' | 'service'
@@ -33,15 +33,15 @@ export interface Translation {
   detected?: string
 }
 
-export interface Sense {
+export type Sense = {
   definition: string
   examples: string[]
 }
-export interface Entry {
+export type Entry = {
   partOfSpeech: string
   senses: Sense[]
 }
-export interface Definition {
+export type Definition = {
   word: string
   language: string
   entries: Entry[]

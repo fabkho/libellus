@@ -78,7 +78,7 @@ function codeOf(fn: () => unknown): string {
   throw new Error('expected a ReaderError')
 }
 
-interface FakeBitmap {
+type FakeBitmap = {
   width: number
   height: number
   close: ReturnType<typeof vi.fn>

@@ -191,7 +191,7 @@ describe('Open Library in batches', () => {
   it('gives the lane up after a run of failed calls and asks no more', async () => {
     let calls = 0
     const failing: FetchLike = async (url) => (url.includes('/api/books') && calls++, { ok: false, status: 503, json: async () => ({}) })
-    const fill = createCoverFill({ fetch: failing, search: noSearch, probe: goodProbe, onFound: () => {}, batchWaitMs: 0, batch: 1, wait: clock().wait })
+    const fill = createCoverFill({ fetch: failing, search: noSearch, probe: goodProbe, onFound: () => { /* no-op */ }, batchWaitMs: 0, batch: 1, wait: clock().wait })
     for (let n = 1; n <= LANE_FAILURES + 4; n++) fill.add(wanted(n))
     fill.holdSearch(false)
     await fill.settled(1000)
@@ -205,7 +205,7 @@ describe('Open Library in batches', () => {
       url.includes('/api/books') && calls++,
       { ok: false, status: 429, json: async () => ({}), headers: { get: (name: string) => (name.toLowerCase() === 'retry-after' ? '30' : null) } }
     )
-    const fill = createCoverFill({ fetch: refusing, search: noSearch, probe: goodProbe, onFound: () => {}, batchWaitMs: 0, batch: 1, now: () => time, wait: clock().wait })
+    const fill = createCoverFill({ fetch: refusing, search: noSearch, probe: goodProbe, onFound: () => { /* no-op */ }, batchWaitMs: 0, batch: 1, now: () => time, wait: clock().wait })
     fill.add(wanted(1))
     fill.add(wanted(2))
     fill.add(wanted(3))
@@ -226,7 +226,7 @@ describe('the paced search', () => {
       fetch: openLibrary({}),
       search: { searchCovers: async () => (searched++, { results: [], pending: false, failed: false }) as never },
       probe: goodProbe,
-      onFound: () => {},
+      onFound: () => { /* no-op */ },
       batchWaitMs: 0,
     })
     fill.add(wanted(1))
@@ -265,7 +265,7 @@ describe('the paced search', () => {
       fetch: openLibrary({}),
       search: { searchCovers: async () => ({ results: [found(4)], pending: false, failed: false }) as never },
       probe: goodProbe,
-      onFound: () => {},
+      onFound: () => { /* no-op */ },
       batchWaitMs: 0,
       hostBlockedFor: () => blocked,
       ...again,
@@ -342,7 +342,7 @@ describe('the paced search', () => {
       fetch: openLibrary({}),
       search: { searchCovers: async () => (searched++, { results: [], pending: false, failed: true }) as never },
       probe: goodProbe,
-      onFound: () => {},
+      onFound: () => { /* no-op */ },
       batchWaitMs: 0,
       ...time,
     })
@@ -422,7 +422,7 @@ describe('the paced search', () => {
       fetch: openLibrary({}),
       search: { searchCovers: async () => (searched++, { results: [], pending: false, failed: false }) as never },
       probe: goodProbe,
-      onFound: () => {},
+      onFound: () => { /* no-op */ },
       batchWaitMs: 0,
       ...clock(),
     })

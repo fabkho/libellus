@@ -17,7 +17,7 @@
  */
 
 /** One row of the reader's contents. */
-export interface TocItem {
+export type TocItem = {
   label: string
   href: string
   depth: number
@@ -29,26 +29,26 @@ export interface TocItem {
 export const BACK_MATTER = /footer|licen[cs]e|colophon|imprint|uncopyright/i
 
 /** A contents entry as the book gives it (foliate's `toc`, subitems and all). */
-export interface TocEntry {
+export type TocEntry = {
   label: string
   href: string
   subitems?: unknown[]
 }
 
 /** What the contents flattening reads of the book. */
-export interface TocSource {
+export type TocSource = {
   toc?: readonly TocEntry[] | null
   /** An href as a section index, or null when it points nowhere in the book. */
   resolveHref: (href: string) => { index: number } | null
 }
 
 /** What the body's end reads of the book. */
-export interface SectionSource {
+export type SectionSource = {
   sections: readonly { id: string; linear?: string; size: number }[]
 }
 
 /** Where the body ends, as the reader's two numbers: the last body section, and the fraction the body is of the file. */
-export interface BodyEnd {
+export type BodyEnd = {
   /** The last section that is the book's own. */
   index: number
   /** The body's share of the file, 0–1: where back matter begins (1 when there is none). */

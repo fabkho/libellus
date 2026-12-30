@@ -12,13 +12,13 @@ import { sortRasterPaths, validateRasterPath } from '../raster/sort'
 
 export type ImageSetOrderMode = 'natural' | 'incoming' | 'reverse'
 
-export interface ImageSetOrderHandles {
+export type ImageSetOrderHandles = {
   readonly handles: readonly SourcePageHandle[]
 }
 
 export type ImageSetOrderSpec = ImageSetOrderMode | ImageSetOrderHandles
 
-export interface ValidatedImageSetEntry {
+export type ValidatedImageSetEntry = {
   readonly handle: SourcePageHandle
   readonly image: LocalSourceImage
   readonly name: string

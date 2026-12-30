@@ -9,10 +9,8 @@ import {
   comicJobPartPath,
   comicLocalBytes,
   comicMemberId,
-  comicObjectsRoot,
   comicReadiness,
   comicRecordId,
-  comicRoot,
   isComicError,
   type ComicRecord,
 } from '@/data/ebooks/comic'

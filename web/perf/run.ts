@@ -87,7 +87,7 @@ class Session {
     return Object.fromEntries(metrics.map((m) => [m.name, m.value]))
   }
   async gcMetrics(): Promise<Metrics> {
-    await this.cdp?.send('HeapProfiler.collectGarbage').catch(() => {})
+    await this.cdp?.send('HeapProfiler.collectGarbage').catch(() => { /* noop */ })
     return this.metrics()
   }
   async quiet(ms = 1000, cap = 30000) {
@@ -139,7 +139,7 @@ const visible = (testid: string, nth = 0) => (s: Session) => s.page.getByTestId(
 
 const STEPS: StepDef[] = [
   { id: 'b1-home-to-library', journey: 'tabs', label: 'Home → Library (tab)', act: (s) => s.tap('shell.tab.library'), ready: visible('library.entry') },
-  { id: 'b2-library-scroll', journey: 'tabs', label: 'Library: scroll to the bottom', act: (s) => s.scrollToBottom(), ready: async () => {}, settle: 600 },
+  { id: 'b2-library-scroll', journey: 'tabs', label: 'Library: scroll to the bottom', act: (s) => s.scrollToBottom(), ready: async () => { /* noop */ }, settle: 600 },
   { id: 'b3-library-to-profile', journey: 'tabs', label: 'Library → Profile (avatar)', act: (s) => s.tap('shell.avatar'), ready: visible('profile.figures'), settle: 1500 },
   {
     id: 'b4-profile-to-home',
@@ -177,7 +177,7 @@ const STEPS: StepDef[] = [
     ready: visible('search.result'),
     settle: 1500,
   },
-  { id: 'd3-search-close', journey: 'search', label: 'Search: close', act: (s) => s.tap('search.cancel'), ready: async () => {}, settle: 800 },
+  { id: 'd3-search-close', journey: 'search', label: 'Search: close', act: (s) => s.tap('search.cancel'), ready: async () => { /* noop */ }, settle: 800 },
   {
     id: 'e1-profile-open',
     journey: 'profile',
@@ -191,11 +191,11 @@ const STEPS: StepDef[] = [
     ready: visible('profile.figures'),
     settle: 2500,
   },
-  { id: 'e2-profile-back', journey: 'profile', label: 'Profile → back', act: (s) => s.page.goBack().then(() => {}), ready: visible('home.title'), settle: 800 },
+  { id: 'e2-profile-back', journey: 'profile', label: 'Profile → back', act: (s) => s.page.goBack().then(() => { /* noop */ }), ready: visible('home.title'), settle: 800 },
 ]
 
 /** Library ⇄ Profile by the tab bar and the avatar, the way a member goes back and forth. */
-const toLibrary = (s: Session) => s.page.getByTestId('shell.tab.library').count().then((n) => (n ? s.tap('shell.tab.library') : s.page.goBack().then(() => {})))
+const toLibrary = (s: Session) => s.page.getByTestId('shell.tab.library').count().then((n) => (n ? s.tap('shell.tab.library') : s.page.goBack().then(() => { /* noop */ })))
 /** What a quick revisit costs (journey `revisit`: all inside the freshness window, FRESH_MS) and what a visit after it costs (`window`: asked after 61 s of waiting). */
 const REVISIT: StepDef[] = [
   { id: 'f1-home-to-library', journey: 'revisit', label: 'Home → Library (first visit)', act: (s) => s.tap('shell.tab.library'), ready: visible('library.entry'), settle: 1500 },
@@ -246,7 +246,7 @@ async function runStep(s: Session, def: StepDef, dir: string): Promise<StepResul
     readyMs = Date.now() - wallFrom
   } catch (e) {
     error = String((e as Error).message ?? e).split('\n')[0]
-    await s.page.screenshot({ path: join(dir, `${def.id}.error.png`) }).catch(() => {})
+    await s.page.screenshot({ path: join(dir, `${def.id}.error.png`) }).catch(() => { /* noop */ })
   }
   await sleep(def.settle ?? 1000)
   await s.quiet(400, 8000)
@@ -409,7 +409,7 @@ async function main() {
           steps.push(await runStep(warm, def, dir))
         } catch (e) {
           console.log(`    ${def.id} failed: ${(e as Error).message.split('\n')[0]}`)
-          await warm.page.goto(`${warm.base}/`).catch(() => {})
+          await warm.page.goto(`${warm.base}/`).catch(() => { /* noop */ })
           await sleep(1500)
         }
       }

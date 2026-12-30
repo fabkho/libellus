@@ -104,7 +104,7 @@ export default {
     holding?.()
     holding = null
     return new Promise<ScrollPlace | false>((resolve) => {
-      let stopWaiting = () => {}
+      let stopWaiting = () => { /* noop */ }
       const self = {
         cancel() {
           stopWaiting()

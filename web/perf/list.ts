@@ -96,7 +96,7 @@ async function main() {
       return { ...p, frames: [...p.frames], now: performance.now() } as Snapshot
     })
     const metrics = async () => {
-      await cdp.send('HeapProfiler.collectGarbage').catch(() => {})
+      await cdp.send('HeapProfiler.collectGarbage').catch(() => { /* noop */ })
       const { metrics } = await cdp.send('Performance.getMetrics')
       return Object.fromEntries(metrics.map((m) => [m.name, m.value])) as Record<string, number>
     }
@@ -146,7 +146,7 @@ async function main() {
         console.log(`  run ${run} ${step.id.padEnd(20)} ready ${ready} ms  nodes ${dom.nodes}  rows ${dom.rows}  own ${dom.own}  covers ${net.entries.filter((e) => e.at >= t0 && e.host === 'covers').length}  style ${d.styleMs} layout ${d.layoutMs} script ${d.scriptMs} ms  frames>50 ${stats.frames?.over50 ?? 0} worst ${stats.frames?.worstMs ?? 0}  loaf ${stats.loaf.n}/${stats.loaf.maxMs} ms (style+layout ${stats.loaf.styleLayoutMs}, blocking ${stats.loaf.blockingMs}; ${stats.loaf.top.slice(0, 2).join(' | ')})`)
       } catch (e) {
         console.log(`  run ${run} ${step.id} failed: ${(e as Error).message.split('\n')[0]}`)
-        await page.goto(appUrl(profile.engine) + '/').catch(() => {})
+        await page.goto(appUrl(profile.engine) + '/').catch(() => { /* noop */ })
         await sleep(2000)
       }
     }

@@ -242,11 +242,11 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     await untilStill(page)
 
     // The page's own read is held until the scans are done: the page is what it is while it waits.
-    let release = () => {}
+    let release = () => undefined
     const held = new Promise<void>((resolve) => (release = resolve))
     await page.route(/\/rest\/v1\//, async (route) => {
       await held
-      await route.continue().catch(() => {})
+      await route.continue().catch(() => undefined)
     })
     // From Home: the card's title, cover and series are the hero; authors, the action and the description wait.
     await page.getByTestId('home.nextLink').first().click()

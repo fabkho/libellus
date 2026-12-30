@@ -26,7 +26,7 @@ const PLACE_TOLERANCE = 2
 async function slowStack(page: Page, ms = SLOW_MS) {
   const slow = async (route: import('@playwright/test').Route) => {
     await new Promise((resolve) => setTimeout(resolve, ms))
-    await route.continue().catch(() => {})
+    await route.continue().catch(() => { /* no-op */ })
   }
   await page.route(/\/rest\/v1\//, slow)
   // The sources a Book the Catalogue has not got is asked of (the recordings, tests/fixtures).

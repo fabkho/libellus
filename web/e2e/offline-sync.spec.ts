@@ -3,7 +3,7 @@ import { test } from './fixtures'
 import en from '../i18n/locales/en.json' with { type: 'json' }
 import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
-import { addDays, isoDay } from '../app/utils/dates'
+import { isoDay } from '../app/utils/dates'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { keepShell } from './offlineShell'
 import { goto, openSettings, recordedApple, signedIn } from './support'

@@ -36,7 +36,7 @@ const props = withDefaults(
   },
 )
 
-interface Point {
+type Point = {
   x: number
   y: number
 }

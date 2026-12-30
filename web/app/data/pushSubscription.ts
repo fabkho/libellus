@@ -121,7 +121,7 @@ export async function enablePush(
 
 /** Turns it off: this browser's subscription ends, and the server forgets it. A server that cannot be reached forgets it on the next 410. */
 export async function disablePush(client: SupabaseClient, port: PushPort): Promise<void> {
-  let endpoint: string | null = null
+  let endpoint: string | null
   try {
     endpoint = await port.unsubscribe()
   } catch {

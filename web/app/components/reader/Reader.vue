@@ -22,7 +22,7 @@ import type { LibraryEntry } from '~/data/library'
 import { pageCountOf, progressFraction } from '~/data/progress'
 import { isDefinable } from '~/data/reader/lookup'
 import { progressAt } from '~/data/reader/progress'
-import { MARGINS, type ReaderTheme } from '~/data/reader/settings'
+import { MARGINS, type ReaderSettings, type ReaderTheme } from '~/data/reader/settings'
 import type { Highlight, HighlightColor } from '~/data/reader/device'
 import { REST, fitBox, poseOf, ratioOf, readerCoverCopy } from '~/utils/readerFlight'
 import { stillCovers } from '#layers/ui/app/utils/coverTilt'
@@ -46,6 +46,9 @@ const reading = useReadingStore()
 const ebooks = useEbooksStore()
 const online = useOnline()
 const settings = reader.settings
+function applySettings(next: ReaderSettings) {
+  Object.assign(settings, next)
+}
 
 /** The entry as the Library holds it now: progress and status move while the book is open. */
 const entryNow = computed(() => reader.current(props.entry.id) ?? props.entry)
@@ -786,7 +789,7 @@ async function applyWake() {
   }
 }
 function releaseWake() {
-  void wakeSentinel?.release().catch(() => {})
+  void wakeSentinel?.release().catch(() => { /* no-op */ })
   wakeSentinel = null
 }
 watch(() => settings.keepAwake, applyWake)
@@ -1106,6 +1109,7 @@ function nextChapter() {
       <ReaderTypeSheet
         v-model:open="typeOpen"
         :settings="settings"
+        @update:settings="applySettings"
       />
       <ReaderContentsSheet
         v-model:open="contentsOpen"

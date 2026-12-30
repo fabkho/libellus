@@ -140,8 +140,6 @@ function positionsOf(random: Random, count: number, whole: number): number[] {
   return [base, ...out]
 }
 
-type Scenario = { session: string; description: string }
-
 /**
  * One read's starting state, written as the database owner does (the members cannot write days): a chain of rows,
  * pages or percent, a value that follows them, lags them (an import, a clamp, a late first value) or is none.
@@ -224,7 +222,7 @@ describe('the pure rules against the database\'s own functions', () => {
         const state = await stateOf(session)
         const op = opFor(random, useCounted, days, state.current, state.pageCount, readStart)
         trace.push(`op: ${JSON.stringify(op)}`)
-        let expected = { days, current: state.current }
+        let expected
         let result: { error: string | null }
         if (op.kind === 'total') {
           result = await library.updateProgress(entry.id, null, { pageCount: op.pageCount })

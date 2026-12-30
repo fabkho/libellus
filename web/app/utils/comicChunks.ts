@@ -45,7 +45,7 @@ export type ComicAssetCacheStorage = {
   delete(name: string): Promise<boolean>
 }
 
-export interface ComicRuntimeEnv {
+export type ComicRuntimeEnv = {
   /** Test/dev seams; the browser uses `fetch`, `caches`, `location.origin` and `navigator`. */
   fetcher?: typeof fetch
   cacheStorage?: ComicAssetCacheStorage | null
@@ -57,16 +57,16 @@ export interface ComicRuntimeEnv {
   buildId?: string
 }
 
-export interface ComicWarmOptions extends ComicRuntimeEnv {
+export type ComicWarmOptions = {
   signal?: AbortSignal
   concurrency?: number
-}
+} & ComicRuntimeEnv
 
-export interface ComicLoadOptions<T = unknown> extends ComicWarmOptions {
+export type ComicLoadOptions<T = unknown> = {
   importer?: () => Promise<T>
   /** Skip appending the `<link>` for `/pdfjs/comic-pdf-text.css` (tests/server). */
   injectCss?: boolean
-}
+} & ComicWarmOptions
 
 export { ComicAssetsError } from '../data/reader/offlineReadiness'
 
@@ -282,12 +282,12 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
       if (response.status === 404 || response.status === 410) {
         stale = true
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       if (response.status !== 200) {
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       let copy: Response
@@ -302,7 +302,7 @@ export async function warmComicAssets(format: ComicFormat, options: ComicWarmOpt
         // An app-shell HTML 200 or a mismatched helper from another build: do not cache, force update/recovery.
         stale = true
         failed.push(file.path)
-        void response.body?.cancel().catch(() => {})
+        void response.body?.cancel().catch(() => { /* noop */ })
         continue
       }
       try {

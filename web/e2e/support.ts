@@ -455,7 +455,7 @@ async function scan(page: Page, where: string) {
   await page.evaluate(async () => {
     const running = () => document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
     for (let round = 0; round < 100 && running().length; round++) {
-      await Promise.all(running().map((a) => a.finished.catch(() => {})))
+      await Promise.all(running().map((a) => a.finished.catch(() => { /* no-op */ })))
       await new Promise(requestAnimationFrame)
     }
   })

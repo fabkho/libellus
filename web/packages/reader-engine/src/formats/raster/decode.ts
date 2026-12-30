@@ -17,7 +17,7 @@ import {
   type RasterSource,
 } from './probe'
 
-export interface RasterDecodeRuntime {
+export type RasterDecodeRuntime = {
   createImageBitmap(blob: Blob, options: ImageBitmapOptions): Promise<ImageBitmap>
 }
 
@@ -37,7 +37,7 @@ export function createBrowserRasterDecodeRuntime(): RasterDecodeRuntime {
   }
 }
 
-export interface RasterDecodeLease {
+export type RasterDecodeLease = {
   readonly id: number
   readonly probe: RasterProbe
   /** Upright display dimensions after applying `orientation` to `bitmap`. */
@@ -61,26 +61,26 @@ export interface RasterDecodeLease {
   cancel(): void
 }
 
-export interface RasterDecodeOptions {
+export type RasterDecodeOptions = {
   readonly signal?: AbortSignal
   /** Optional already-validated probe for the same source bytes. */
   readonly probe?: RasterProbe
   readonly runtime?: RasterDecodeRuntime
 }
 
-export interface RasterDecodeManagerOptions {
+export type RasterDecodeManagerOptions = {
   readonly limits?: Partial<RasterLimits>
   readonly runtime?: RasterDecodeRuntime
 }
 
-export interface RasterDecodeManagerStats {
+export type RasterDecodeManagerStats = {
   readonly activeCount: number
   readonly activeBytes: number
   readonly maxActiveDecodes: number
   readonly maxDecodedBytes: number
 }
 
-export interface RasterDecodeManager {
+export type RasterDecodeManager = {
   readonly limits: RasterLimits
   readonly activeCount: number
   readonly activeBytes: number
@@ -92,7 +92,7 @@ export interface RasterDecodeManager {
 
 type SlotState = 'decoding' | 'active' | 'released'
 
-interface DecodeSlot {
+type DecodeSlot = {
   readonly id: number
   readonly probe: RasterProbe
   readonly byteSize: number

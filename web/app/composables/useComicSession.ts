@@ -50,7 +50,7 @@ export type ComicSettledReason =
   | 'close'
 
 /** The subset of U1's settled event this session consumes (kept structural so no comic module is statically imported). */
-export interface ComicSettledLike {
+export type ComicSettledLike = {
   readonly reason: ComicSettledReason
   readonly ordinal: number
   readonly pageCount: number
@@ -66,13 +66,13 @@ export interface ComicSettledLike {
   readonly atEnd?: boolean
 }
 
-export interface ComicSessionRecord extends ComicPlaceIdentity {
+export type ComicSessionRecord = {
   readonly id: string
   readonly pageCount: number
   readonly format?: string
-}
+} & ComicPlaceIdentity
 
-export interface ComicSessionResume {
+export type ComicSessionResume = {
   readonly page: number
   readonly offsetFraction: number
   readonly layout?: ComicPlaceLayout
@@ -82,7 +82,7 @@ export interface ComicSessionResume {
   readonly approximate: { readonly page: number; readonly fraction: number } | null
 }
 
-export interface ComicSessionProgress {
+export type ComicSessionProgress = {
   current: () => ProgressValue | null
   /** The Library's page count (edition/override), or null for percent. */
   pageCount: () => number | null
@@ -91,7 +91,7 @@ export interface ComicSessionProgress {
   save: (value: ProgressValue) => void | Promise<void>
 }
 
-export interface ComicSessionOptions {
+export type ComicSessionOptions = {
   readonly memberId: string
   readonly entryId: string
   readonly record: ComicSessionRecord
@@ -105,7 +105,7 @@ export interface ComicSessionOptions {
   readonly onPlace?: (place: ComicPlaceRecord) => void
 }
 
-export interface ComicSession {
+export type ComicSession = {
   readonly record: ComicSessionRecord
   readonly resume: ComicSessionResume
   /** The 0-based page furthest counted (or restored) in this open. */

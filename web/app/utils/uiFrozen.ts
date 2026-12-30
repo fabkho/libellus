@@ -43,7 +43,7 @@ export function frozenMessage(blockedMs: number): string {
  * Every value here is the one in the Sentry history (fingerprint `ui-frozen`): it must not change, or the issues stop
  * grouping and the old ones are lost.
  */
-export interface FrozenEvent {
+export type FrozenEvent = {
   level: 'warning'
   fingerprint: ['ui-frozen']
   tags: { 'ui.frozen': 'true'; route: string }
@@ -62,7 +62,7 @@ export function frozenEvent(blockedMs: number, route: string): FrozenEvent {
   }
 }
 
-export interface FrozenWatchEnv {
+export type FrozenWatchEnv = {
   now: () => number
   /** Calls `fn` about every `ms`; returns the stop. */
   every: (fn: () => void, ms: number) => () => void

@@ -393,7 +393,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   function dropPreview(clientId: string) {
     const url = previews.value[clientId]
     if (url) URL.revokeObjectURL(url)
-    delete previews.value[clientId]
+    Reflect.deleteProperty(previews.value, clientId)
   }
 
   /**
@@ -539,7 +539,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       return answer.error
     }
     reads.value[readId] = answer.data
-    delete forgotten.value[readId]
+    Reflect.deleteProperty(forgotten.value, readId)
     return null
   }
 
@@ -556,9 +556,9 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
       uploads.delete(clientId)
       dropPreview(clientId)
     }
-    delete reads.value[readId]
+    Reflect.deleteProperty(reads.value, readId)
     forgotten.value[readId] = true
-    for (const key of Object.keys(threads.value)) if (key === readId || key.startsWith(`${readId}#`)) delete threads.value[key]
+    for (const key of Object.keys(threads.value)) if (key === readId || key.startsWith(`${readId}#`)) Reflect.deleteProperty(threads.value, key)
     if (mine.value) mine.value = { ...mine.value, reads: mine.value.reads.filter((x) => x.id !== readId) }
   }
 
@@ -815,7 +815,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
   async function readAgain() {
     const since = epoch
     const used = readsInUse()
-    for (const id of Object.keys(reads.value)) if (!used.has(id)) delete reads.value[id]
+    for (const id of Object.keys(reads.value)) if (!used.has(id)) Reflect.deleteProperty(reads.value, id)
     await Promise.all([...used].map((id) => load(id)))
     if (stale(since)) return
     for (const [key, t] of Object.entries(threads.value)) {
@@ -876,7 +876,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
    * signed-in member, and nothing loads before this is called. It also starts the line of unsent messages, if she has one.
    */
   async function retain(readId?: string): Promise<() => void> {
-    if (!me.value) return () => {}
+    if (!me.value) return () => { /* no-op */ }
     const hold: Hold = { release: null, released: false, read: readId ?? null }
     holds.push(hold)
     void ensureQueue()
@@ -911,7 +911,7 @@ export const useBuddyReadStore = defineStore('buddyRead', () => {
     for (const clientId of Object.keys(previews.value)) dropPreview(clientId)
     signed.clear()
     peekMemo = null
-    for (const key of Object.keys(viewing)) delete viewing[key]
+    for (const key of Object.keys(viewing)) Reflect.deleteProperty(viewing, key)
     for (const hold of holds.splice(0)) hold.released = true
     liveStuck.value = false
     updatePoll()

@@ -21,7 +21,7 @@ const waitFor = async <T>(read: () => T | undefined | null | false, what: string
   }
 }
 
-const quietPage = { isOnline: () => true, listen: () => {} }
+const quietPage = { isOnline: () => true, listen: () => { /* noop */ } }
 
 /** A member's live connection on the stack, and everything it heard. */
 function liveOf(member: TestMember, load: () => Promise<LiveRealtimeModule> = () => import('#realtime-client') as unknown as Promise<LiveRealtimeModule>) {
@@ -176,7 +176,7 @@ function fakeRealtime() {
     constructor() {
       log.clients++
     }
-    async setAuth() {}
+    async setAuth() { /* noop */ }
     channel() {
       log.channels++
       const channel = {

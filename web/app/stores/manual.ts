@@ -55,12 +55,12 @@ export const useManualStore = defineStore('manual', () => {
   }
 
   function clearInvalid() {
-    for (const field of Object.keys(invalid) as ManualBookField[]) delete invalid[field]
+    for (const field of Object.keys(invalid) as ManualBookField[]) Reflect.deleteProperty(invalid, field)
   }
 
   for (const [field, source] of [['title', title], ['author', author], ['isbn', isbn], ['pageCount', pageCount]] as const) {
     watch(source, () => {
-      delete invalid[field]
+      Reflect.deleteProperty(invalid, field)
       error.value = null
     })
   }

@@ -30,7 +30,6 @@ import type {
   PdfJsModule,
   PdfLoadingTaskLike,
   PdfPageLike,
-  PdfRenderTaskLike,
   PdfRuntime,
   PdfWorkerPort,
 } from '../src/formats/pdf/runtime'
@@ -79,14 +78,14 @@ async function expectReaderError(promise: Promise<unknown>, code: ReaderErrorCod
   throw new Error(`expected ReaderError(${code}) but promise resolved`)
 }
 
-interface NodeRuntimeOptions {
+type NodeRuntimeOptions = {
   onGetDocumentParams?: (params: Record<string, unknown>) => void
   openTimeoutMs?: number
   createWorkerPort?: () => PdfWorkerPort
   legacyGetDocument?: (params: Record<string, unknown>) => PdfLoadingTaskLike
 }
 
-interface NodeRuntime {
+type NodeRuntime = {
   runtime: PdfRuntime
   portStats: { created: number; terminated: number }
 }
@@ -129,7 +128,7 @@ async function createNodeRuntime(options: NodeRuntimeOptions = {}): Promise<Node
       let terminated = false
       return {
         raw: undefined,
-        onFailure: () => () => {},
+        onFailure: () => () => undefined,
         terminate: () => {
           if (terminated) return
           terminated = true
@@ -139,7 +138,7 @@ async function createNodeRuntime(options: NodeRuntimeOptions = {}): Promise<Node
     },
     createPdfWorker() {
       // Deliberately no worker binding for the Node legacy build.
-      return { worker: undefined, destroy() {} }
+      return { worker: undefined, destroy() { return undefined } }
     },
     createCanvas(width, height) {
       const canvas = canvasModule.createCanvas(width, height)
@@ -736,7 +735,7 @@ class FakeWorker {
   removeEventListener(type: string, listener: (event: unknown) => void): void {
     this.listeners.get(type)?.delete(listener)
   }
-  postMessage(): void {}
+  postMessage(): void { return undefined }
   terminate(): void {
     this.terminated += 1
   }
@@ -792,7 +791,7 @@ describe('worker failure handling and open timeout', () => {
     return {
       PDFDataRangeTransport: FakeRangeBase,
       PDFWorker: class {
-        destroy(): void {}
+        destroy(): void { return undefined }
       },
       getDocument: handlers.getDocument,
     }
@@ -816,8 +815,8 @@ describe('worker failure handling and open timeout', () => {
       getDocument: (params) => {
         calls.getDocument += 1
         if (overrides.getDocument) return overrides.getDocument(params)
-        const promise = new Promise<PdfDocumentLike>(() => {})
-        return { promise, destroy: async () => {} }
+        const promise = new Promise<PdfDocumentLike>(() => undefined)
+        return { promise, destroy: async () => undefined }
       },
     })
     const runtime: PdfRuntime = {
@@ -863,7 +862,7 @@ describe('worker failure handling and open timeout', () => {
       timeoutMs: 30,
       getDocument: () => {
         let onPassword: PdfLoadingTaskLike['onPassword']
-        const promise = new Promise<PdfDocumentLike>(() => {})
+        const promise = new Promise<PdfDocumentLike>(() => undefined)
         return {
           promise,
           get onPassword() {
@@ -875,7 +874,7 @@ describe('worker failure handling and open timeout', () => {
           destroy: () => {
             taskDestroyed = true
             // A dead worker never answers Terminate.
-            return new Promise<void>(() => {})
+            return new Promise<void>(() => undefined)
           },
         }
       },
@@ -899,8 +898,8 @@ describe('worker failure handling and open timeout', () => {
       getDocument: () => {
         queueMicrotask(() => emit(readerError('unavailable', 'worker-messageerror')))
         return {
-          promise: new Promise<PdfDocumentLike>(() => {}),
-          destroy: async () => {},
+          promise: new Promise<PdfDocumentLike>(() => undefined),
+          destroy: async () => undefined,
         }
       },
     })
@@ -935,7 +934,7 @@ describe('worker failure handling and open timeout', () => {
         range.requestDataRange(0, 100)
         range.requestDataRange(100, 200)
         return {
-          promise: new Promise<PdfDocumentLike>(() => {}),
+          promise: new Promise<PdfDocumentLike>(() => undefined),
           destroy: async () => {
             taskDestroyed = true
           },
@@ -984,7 +983,7 @@ describe('worker failure handling and open timeout', () => {
               }, 1)
             }, 0)
           }),
-          destroy: async () => {},
+          destroy: async () => undefined,
         }
         Object.defineProperty(task, 'onPassword', {
           get: () => onPassword,
@@ -1006,7 +1005,7 @@ describe('worker failure handling and open timeout', () => {
 })
 
 describe('in-flight cancellation, close and lease disposal', () => {
-  interface ControlledRender {
+  type ControlledRender = {
     canvas: { width: number; height: number }
     task: { promise: Promise<void>; cancel: () => void }
     cancelled: boolean
@@ -1072,7 +1071,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
     const pdfjs: PdfJsModule = {
       PDFDataRangeTransport: FakeRangeBase,
       PDFWorker: class {
-        destroy(): void {}
+        destroy(): void { return undefined }
       },
       getDocument() {
         return {
@@ -1093,7 +1092,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
         let terminated = false
         return {
           raw: {},
-          onFailure: () => () => {},
+          onFailure: () => () => undefined,
           terminate: () => {
             if (terminated) return
             terminated = true
@@ -1188,7 +1187,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
     await flush()
     await flush()
     expect(state.renders).toHaveLength(1)
-    state.renders[0]!.task.promise // still pending
+    expect(state.renders[0]!.task.promise).toBeInstanceOf(Promise)
 
     // Simulate a completed render by creating a second doc whose render resolves immediately
     await doc.close()
@@ -1214,12 +1213,12 @@ describe('in-flight cancellation, close and lease disposal', () => {
         return { width: 600 * scale, height: 900 * scale, transform: [scale, 0, 0, -scale, 0, 900 * scale] }
       },
       render() {
-        return { promise: Promise.resolve(), cancel() {} }
+        return { promise: Promise.resolve(), cancel() { return undefined } }
       },
       async getTextContent() {
         return { items: [] }
       },
-      cleanup() {},
+      cleanup() { return undefined },
     }
     const fakeDoc: PdfDocumentLike = {
       numPages: 1,
@@ -1236,10 +1235,10 @@ describe('in-flight cancellation, close and lease disposal', () => {
         return {
           PDFDataRangeTransport: FakeRangeBase,
           PDFWorker: class {
-            destroy(): void {}
+            destroy(): void { return undefined }
           },
           getDocument() {
-            return { promise: Promise.resolve(fakeDoc), destroy: async () => {} }
+            return { promise: Promise.resolve(fakeDoc), destroy: async () => undefined }
           },
         }
       },
@@ -1247,7 +1246,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
         let terminated = false
         return {
           raw: {},
-          onFailure: () => () => {},
+          onFailure: () => () => undefined,
           terminate: () => {
             if (terminated) return
             terminated = true
@@ -1255,7 +1254,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
           },
         }
       },
-      createPdfWorker: () => ({ worker: {}, destroy() {} }),
+      createPdfWorker: () => ({ worker: {}, destroy() { return undefined } }),
       createCanvas(width, height) {
         const canvas = { width, height }
         state.canvases.push(canvas)
@@ -1287,7 +1286,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
   it('keeps a bounded LRU of page proxies: reuse within the limit, cleanup only on eviction and close', async () => {
     const getPageCalls: number[] = []
     const cleanupCount = { value: 0 }
-    const makePage = (pageNumber: number): PdfPageLike => ({
+    const makePage = (_pageNumber: number): PdfPageLike => ({
       view: [0, 0, 600, 900],
       rotate: 0,
       userUnit: 1,
@@ -1295,7 +1294,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
         return { width: 600 * scale, height: 900 * scale, transform: [scale, 0, 0, -scale, 0, 900 * scale] }
       },
       render() {
-        return { promise: Promise.resolve(), cancel() {} }
+        return { promise: Promise.resolve(), cancel() { return undefined } }
       },
       cleanup() {
         cleanupCount.value += 1
@@ -1317,10 +1316,10 @@ describe('in-flight cancellation, close and lease disposal', () => {
         return {
           PDFDataRangeTransport: FakeRangeBase,
           PDFWorker: class {
-            destroy(): void {}
+            destroy(): void { return undefined }
           },
           getDocument() {
-            return { promise: Promise.resolve(fakeDoc), destroy: async () => {} }
+            return { promise: Promise.resolve(fakeDoc), destroy: async () => undefined }
           },
         }
       },
@@ -1328,14 +1327,14 @@ describe('in-flight cancellation, close and lease disposal', () => {
         let terminated = false
         return {
           raw: {},
-          onFailure: () => () => {},
+          onFailure: () => () => undefined,
           terminate: () => {
             if (terminated) return
             terminated = true
           },
         }
       },
-      createPdfWorker: () => ({ worker: {}, destroy() {} }),
+      createPdfWorker: () => ({ worker: {}, destroy() { return undefined } }),
       createCanvas(width, height) {
         return { canvas: { width, height }, context: {} }
       },
@@ -1368,10 +1367,10 @@ describe('bounded PDF outline resolver', () => {
       return { width: 600 * scale, height: 900 * scale, transform: [scale, 0, 0, -scale, 0, 900 * scale] }
     },
     render() {
-      return { promise: Promise.resolve(), cancel() {} }
+      return { promise: Promise.resolve(), cancel() { return undefined } }
     },
     getTextContent: async () => ({ items: [] }),
-    cleanup() {},
+    cleanup() { return undefined },
   })
 
   const openWith = async (doc: PdfDocumentLike) => {
@@ -1381,18 +1380,18 @@ describe('bounded PDF outline resolver', () => {
         const pdfjs: PdfJsModule = {
           PDFDataRangeTransport: FakeRangeBase,
           PDFWorker: class {
-            destroy(): void {}
+            destroy(): void { return undefined }
           },
           getDocument() {
-            return { promise: Promise.resolve(doc), destroy: async () => {} }
+            return { promise: Promise.resolve(doc), destroy: async () => undefined }
           },
         }
         return pdfjs
       },
       createWorkerPort() {
-        return { raw: {}, onFailure: () => () => {}, terminate: () => {} }
+        return { raw: {}, onFailure: () => () => undefined, terminate: () => undefined }
       },
-      createPdfWorker: () => ({ worker: {}, destroy() {} }),
+      createPdfWorker: () => ({ worker: {}, destroy() { return undefined } }),
       createCanvas(width, height) {
         return { canvas: { width, height }, context: {} }
       },

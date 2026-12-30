@@ -103,13 +103,13 @@ async function applyWakeLock() {
       document.visibilityState === 'hidden' ||
       epoch !== wakeEpoch
     ) {
-      await sentinel.release().catch(() => {})
+      await sentinel.release().catch(() => { /* no-op */ })
       return
     }
     if (wakeSentinel) {
       const stale = wakeSentinel
       wakeSentinel = sentinel
-      await stale.release().catch(() => {})
+      await stale.release().catch(() => { /* no-op */ })
       return
     }
     wakeSentinel = sentinel
@@ -124,7 +124,7 @@ function releaseWake() {
   wakePending = false
   const sentinel = wakeSentinel
   wakeSentinel = null
-  if (sentinel) void sentinel.release().catch(() => {})
+  if (sentinel) void sentinel.release().catch(() => { /* no-op */ })
 }
 function onWakeVisibility() {
   // Hidden releases the lock and invalidates an in-flight request; visible resets and asks again.
@@ -163,11 +163,10 @@ const options: ComicReaderOptions = {
 
 const reader = createComicReader(options)
 const {
-  mode,
+  mode: readerMode,
   zoom,
   rotation,
-  pan,
-  direction,
+  direction: readerDirection,
   settings,
   spreads,
   zoomed,
@@ -177,7 +176,7 @@ const {
   visibleRange,
   visiblePages,
   currentOrdinal,
-  controlsOpen,
+  controlsOpen: readerControlsOpen,
   jumpOpen,
   jumpInvalid,
   error,
@@ -240,7 +239,7 @@ function giveBackTheme() {
 }
 
 const controlsSheetOpen = computed({
-  get: () => controlsOpen.value,
+  get: () => readerControlsOpen.value,
   set: (open: boolean) => {
     reader.toggleControls(open)
   },
@@ -268,14 +267,14 @@ function openControlsSheet() {
 function openSearch() {
   if (contentsOpen.value) contentsOpen.value = false
   if (jumpOpen.value) reader.closeJump()
-  if (controlsOpen.value) reader.toggleControls(false)
+  if (readerControlsOpen.value) reader.toggleControls(false)
   searchOpen.value = true
 }
 
 function openContents() {
   if (searchOpen.value) searchOpen.value = false
   if (jumpOpen.value) reader.closeJump()
-  if (controlsOpen.value) reader.toggleControls(false)
+  if (readerControlsOpen.value) reader.toggleControls(false)
   contentsOpen.value = true
 }
 
@@ -360,7 +359,7 @@ function onPageReady(ordinal: number) {
   if (!paintedOrdinals.value.includes(ordinal)) paintedOrdinals.value = [...paintedOrdinals.value, ordinal]
 }
 const visibleSurfaceOrdinals = computed<readonly number[]>(() =>
-  mode.value === 'paged' ? pagedViews.value.map((view) => view.ordinal) : visiblePages.value,
+  readerMode.value === 'paged' ? pagedViews.value.map((view) => view.ordinal) : visiblePages.value,
 )
 const firstReady = ref(false)
 watch(
@@ -435,7 +434,7 @@ function onVerticalScroll() {
 
 // ------------------------------------------------------------------ pointer gestures (tap/swipe/pinch/pan)
 
-interface TrackedPointer {
+type TrackedPointer = {
   x: number
   y: number
 }
@@ -459,7 +458,7 @@ function pointerCenterRelative(): { x: number; y: number } {
   const list = [...pointers.values()]
   const clientX = list.length >= 2 ? (list[0]!.x + list[1]!.x) / 2 : (list[0]?.x ?? 0)
   const clientY = list.length >= 2 ? (list[0]!.y + list[1]!.y) / 2 : (list[0]?.y ?? 0)
-  const el = mode.value === 'paged' ? stage.value : scroller.value
+  const el = readerMode.value === 'paged' ? stage.value : scroller.value
   const rect = el?.getBoundingClientRect()
   const width = rect?.width || initialWidth
   const height = rect?.height || initialHeight
@@ -468,7 +467,7 @@ function pointerCenterRelative(): { x: number; y: number } {
   return { x: clientX - left - width / 2, y: clientY - top - height / 2 }
 }
 function localPoint(clientX: number, clientY: number): { x: number; y: number; width: number; height: number } {
-  const el = mode.value === 'paged' ? stage.value : scroller.value
+  const el = readerMode.value === 'paged' ? stage.value : scroller.value
   const rect = el?.getBoundingClientRect()
   const width = rect?.width || initialWidth
   const height = rect?.height || initialHeight
@@ -478,7 +477,7 @@ function localPoint(clientX: number, clientY: number): { x: number; y: number; w
 function onPointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  if (mode.value === 'paged') (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId)
+  if (readerMode.value === 'paged') (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId)
   if (pointers.size === 1) {
     gesture = {
       startX: event.clientX,
@@ -509,7 +508,7 @@ function onPointerMove(event: PointerEvent) {
   const dx = event.clientX - gesture.startX
   const dy = event.clientY - gesture.startY
   if (Math.hypot(dx, dy) > TAP_SLOP_PX) gesture.moved = true
-  if (gesture.zoomedAtStart && mode.value === 'paged' && pointers.size === 1) {
+  if (gesture.zoomedAtStart && readerMode.value === 'paged' && pointers.size === 1) {
     reader.handlePanDrag(event.clientX - previous.x, event.clientY - previous.y)
   }
 }
@@ -537,8 +536,8 @@ function endPointer(event: PointerEvent, cancelled: boolean) {
       y: point.y,
       width: point.width,
       height: point.height,
-      direction: direction.value,
-      mode: mode.value,
+      direction: readerDirection.value,
+      mode: readerMode.value,
       zoomed: zoomed.value,
     })
     if (result.action === 'toggleControls') toggleChrome()
@@ -574,7 +573,7 @@ function onKeydown(event: KeyboardEvent) {
     if (!isTop()) return
     // The top reader consumes Escape so a Search palette or sheet under it does not close too.
     event.stopPropagation()
-    if (!controlsOpen.value && !jumpOpen.value) {
+    if (!readerControlsOpen.value && !jumpOpen.value) {
       if (scrubbing.value) {
         event.preventDefault()
         closeScrubber()
@@ -593,12 +592,6 @@ function onKeydown(event: KeyboardEvent) {
 
 function togglePairing() {
   void reader.setCoverOffset(settings.value.coverOffset === 0 ? 1 : 0)
-}
-function setMode(next: ComicMode) {
-  void reader.setMode(next)
-}
-function setDirection(next: ReadingDirection) {
-  void reader.setDirection(next)
 }
 function zoomIn() {
   void reader.zoomIn()
@@ -619,7 +612,7 @@ function submitJump() {
 async function openJumpForm() {
   if (searchOpen.value) searchOpen.value = false
   if (contentsOpen.value) contentsOpen.value = false
-  if (controlsOpen.value) {
+  if (readerControlsOpen.value) {
     reader.toggleControls(false)
     await nextTick()
   }
@@ -649,7 +642,7 @@ function closeReader() {
   void reader.close()
 }
 
-watch(controlsOpen, (open) => {
+watch(readerControlsOpen, (open) => {
   if (open) void nextTick(() => measureViewport())
 })
 watch(
@@ -751,7 +744,7 @@ const { level, isTop } = useModalLayer(modalOpen, {
     if (searchOpen.value) searchOpen.value = false
     else if (contentsOpen.value) contentsOpen.value = false
     else if (jumpOpen.value) reader.closeJump()
-    else if (controlsOpen.value) reader.toggleControls(false)
+    else if (readerControlsOpen.value) reader.toggleControls(false)
     else if (chrome.value) {
       chrome.value = false
       scrubbing.value = false
@@ -760,11 +753,11 @@ const { level, isTop } = useModalLayer(modalOpen, {
 })
 
 const modeModel = computed({
-  get: () => mode.value,
+  get: () => readerMode.value,
   set: (value: ComicMode) => void reader.setMode(value),
 })
 const directionModel = computed({
-  get: () => direction.value,
+  get: () => readerDirection.value,
   set: (value: ReadingDirection) => void reader.setDirection(value),
 })
 const modeOptions = computed(() => [
@@ -796,8 +789,8 @@ const roomOptions = computed(() => [
       :aria-label="dialogLabel"
       tabindex="-1"
       data-testid="comic.reader"
-      :data-mode="mode"
-      :data-direction="direction"
+      :data-mode="readerMode"
+      :data-direction="readerDirection"
       :data-page="currentOrdinal"
       :data-zoom="zoom.toFixed(2)"
       :data-rotation="rotation"
@@ -861,7 +854,7 @@ const roomOptions = computed(() => [
         class="comic-viewport"
       >
         <div
-          v-if="mode === 'paged'"
+          v-if="readerMode === 'paged'"
           ref="stage"
           class="comic-stage"
           data-testid="comic.stage"
@@ -1096,7 +1089,7 @@ const roomOptions = computed(() => [
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             :aria-label="words.zoomOut"
             data-testid="comic.zoomOut"
             @click="zoomOut()"
@@ -1119,7 +1112,7 @@ const roomOptions = computed(() => [
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             :aria-label="words.zoomIn"
             data-testid="comic.zoomIn"
             @click="zoomIn()"
@@ -1132,7 +1125,7 @@ const roomOptions = computed(() => [
           <button
             type="button"
             class="flex h-full w-(--size-touch) shrink-0 items-center justify-center border-l-(length:--stroke-hairline) border-hairline text-ink disabled:text-ink-ghost"
-            :disabled="mode === 'vertical' || zoom <= 1"
+            :disabled="readerMode === 'vertical' || zoom <= 1"
             :aria-label="words.zoomReset"
             data-testid="comic.zoomReset"
             @click="resetZoom()"
@@ -1149,7 +1142,7 @@ const roomOptions = computed(() => [
             as="button"
             icon="repeat"
             :label="words.rotate"
-            :disabled="mode === 'vertical'"
+            :disabled="readerMode === 'vertical'"
             class="disabled:text-ink-ghost disabled:[&_svg]:text-ink-ghost disabled:hover:bg-transparent disabled:active:bg-transparent"
             data-testid="comic.rotate"
             @click="rotate()"

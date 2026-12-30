@@ -46,7 +46,7 @@ import {
   type ValidatedImageSetEntry,
 } from './order'
 
-export interface ImageSetAdapterOptions {
+export type ImageSetAdapterOptions = {
   /** Default natural order; `'incoming'` preserves caller order; handles explicit corrections. */
   readonly ordering?: ImageSetOrderSpec
   /** Per-image R1 raster limit overrides. */
@@ -59,7 +59,7 @@ export interface ImageSetAdapterOptions {
   readonly createCanvas?: ImageSetCanvasFactory
 }
 
-export interface ImageSetCanvas {
+export type ImageSetCanvas = {
   readonly canvas: OffscreenCanvas | HTMLCanvasElement
   readonly context: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 }
@@ -159,7 +159,7 @@ function toNumberSize(image: LocalSourceImage, entries: string): number {
   return size
 }
 
-interface ResolvedImageSet {
+type ResolvedImageSet = {
   readonly entries: ValidatedImageSetEntry[]
   readonly ordered: ValidatedImageSetEntry[]
 }
@@ -205,7 +205,7 @@ function releaseCanvasSurface(canvas: OffscreenCanvas | HTMLCanvasElement): void
   }
 }
 
-interface DecodedPageContext {
+type DecodedPageContext = {
   readonly ordinal: number
   readonly viewport: ViewportGeometry
   readonly generation?: number
@@ -384,7 +384,6 @@ function makeDocument(
       throw isRasterError(error) ? error : imageSetError('render_failed', 'surface')
     }
     let released = false
-    let leaseRef: PageRenderLease
     const release = () => {
       if (released) return
       released = true
@@ -396,7 +395,7 @@ function makeDocument(
       }
     }
     const cancel = () => release()
-    leaseRef = {
+    const leaseRef: PageRenderLease = {
       page: ordinal,
       width: pageContext.viewport.cssWidth,
       height: pageContext.viewport.cssHeight,
@@ -509,7 +508,7 @@ export function createImageSetAdapter(options: ImageSetAdapterOptions = {}): For
 /** Default adapter: natural ordering by validated local name hints. */
 export const imageSetAdapter: FormatAdapter<LocalImageSet> = createImageSetAdapter()
 
-export interface ImageSetCoverOptions {
+export type ImageSetCoverOptions = {
   /** Ordering used to pick the first logical page when no explicit handle is supplied. */
   readonly ordering?: ImageSetOrderSpec
   /** Generate a cover from this opaque handle instead of the first ordered page. */

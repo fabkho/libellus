@@ -15,7 +15,7 @@
  *   cover's precomputed dominant/secondary colours, else the Placeholder
  *   cloth colour, else none (the sheet stays the plain surface).
  */
-export interface BookSheetLight {
+export type BookSheetLight = {
   /** Deep cover-derived tint behind the top of the sheet (dark room). */
   jacket: string
   /** Lighter reflected pool behind the cover (dark room). */
@@ -25,7 +25,7 @@ export interface BookSheetLight {
   lightQuiet: string
 }
 
-export interface CompactGeometry {
+export type CompactGeometry = {
   /** Body viewport top (getBoundingClientRect().top). */
   bodyTop: number
   /** Sentinel top at the end of the hero title. */

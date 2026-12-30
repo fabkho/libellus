@@ -12,7 +12,7 @@
  */
 
 /** How far through the book, in words a member reads (the engine's `Relocation`, re-exported there). */
-export interface Relocation {
+export type Relocation = {
   /** How far through the body (the PG licence and other back matter after it do not count), 0–1. */
   fraction: number
   /** How far through the current section, 0–1. */
@@ -32,7 +32,7 @@ export interface Relocation {
 }
 
 /** foliate's `relocate` detail: its own fraction of the file, and what it knows about the place. */
-export interface RelocateDetail {
+export type RelocateDetail = {
   fraction: number
   cfi: string
   tocItem?: { label?: string; href?: string } | null
@@ -46,7 +46,7 @@ export interface RelocateDetail {
  * flow it is in. The engine reads them off the renderer element (`flow` is the
  * attribute, the rest are its properties) and passes them in.
  */
-export interface RelocationRenderer {
+export type RelocationRenderer = {
   /** The `flow` attribute: `'scrolled'` scrolls a chapter, anything else (or null) turns pages. */
   flow: string | null
   /** The page showing, 1-based, and how many there are (pages only). */

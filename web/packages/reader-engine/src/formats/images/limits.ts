@@ -15,7 +15,7 @@ export const IMAGE_SET_MAX_IMAGES = 4096
 /** Provisional aggregate encoded-byte cap for one image set (bounded by C1 `MAX_FILE_BYTES` too). */
 export const IMAGE_SET_MAX_TOTAL_BYTES = MAX_FILE_BYTES
 
-export interface ImageSetLimits {
+export type ImageSetLimits = {
   maxImages: number
   maxTotalBytes: number
 }

@@ -52,7 +52,7 @@ import {
 import type { BookOpen } from '~/utils/bookSheet'
 import { layerFlightZ } from '~/utils/readerLayer'
 
-export interface SheetMotionElements {
+export type SheetMotionElements = {
   panel: HTMLElement
   scrim: HTMLElement | null
   header: HTMLElement | null
@@ -60,7 +60,7 @@ export interface SheetMotionElements {
 }
 
 /** Structural copy of UiSheet's coordinated motion hook context (components/ui/Sheet.vue). */
-export interface SheetMotionContext {
+export type SheetMotionContext = {
   phase: 'enter' | 'leave'
   elements: SheetMotionElements
   signal: AbortSignal
@@ -69,13 +69,13 @@ export interface SheetMotionContext {
 }
 
 /** The live hero's 3D volume switch (DetailBody `volume` prop); null means the default 2D flip cover. */
-export interface ShelfVolumeHero {
+export type ShelfVolumeHero = {
   face: ShelfVolumeFace
   reduced?: boolean
 }
 
 /** Everything the live `DetailVolume` and the flight clone need from the Book body. */
-export interface ShelfVolumeData {
+export type ShelfVolumeData = {
   title: string
   author?: string | null
   authors?: readonly string[] | null
@@ -87,20 +87,20 @@ export interface ShelfVolumeData {
   cloth?: string | null
 }
 
-export interface ShelfFlightUiState {
+export type ShelfFlightUiState = {
   mode: ShelfFlightMode
   volume: ShelfVolumeHero | null
 }
 
 export type ShelfFlightMode = 'standard' | '2d' | '3d'
 
-export interface ShelfFlightAnimation {
+export type ShelfFlightAnimation = {
   cancel: () => void
   finished: Promise<unknown>
 }
 
 /** Injectable browser surface; defaults use the real window/document, tests replace the clock/animations/timers. */
-export interface ShelfFlightEnv {
+export type ShelfFlightEnv = {
   window: Window | null
   document: Document | null
   now: () => number
@@ -117,7 +117,7 @@ export interface ShelfFlightEnv {
   viewport: () => { width: number; height: number }
 }
 
-export interface ShelfBookFlightOptions {
+export type ShelfBookFlightOptions = {
   /** The active Book request (current.value in DetailSheet). */
   request: () => BookOpen | null
   /** Whether the sheet is logically open right now. */
@@ -139,7 +139,7 @@ export interface ShelfBookFlightOptions {
   env?: Partial<ShelfFlightEnv>
 }
 
-export interface ShelfBookFlightController {
+export type ShelfBookFlightController = {
   enter: (context: SheetMotionContext) => Promise<void>
   leave: (context: SheetMotionContext) => Promise<void>
   abort: (reason: ShelfFlightAbortReason) => void
@@ -202,7 +202,7 @@ function defaultEnv(): ShelfFlightEnv {
   }
 }
 
-interface CloneHandle {
+type CloneHandle = {
   layer: HTMLElement
   cloneEl: HTMLElement
   volumeEl: HTMLElement
@@ -210,7 +210,7 @@ interface CloneHandle {
   removeImageListener: () => void
 }
 
-interface FlightRun {
+type FlightRun = {
   token: number
   request: BookOpen
   mode: '2d' | '3d'
@@ -863,15 +863,6 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     return null
   }
 
-  function measureReleasedRow(run: FlightRun): ShelfRowSelectionMeasure | null {
-    const trigger = run.request.trigger
-    if (trigger && typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement && !trigger.isConnected) return null
-    const live = safeMeasure(run.handle)
-    if (!live) return null
-    if (run.bookId && live.bookId !== run.bookId) return null
-    return validRowMeasure(run, live)
-  }
-
   /** The held row is still the same Book generation as the one the open flight measured (not a rebuilt or changed row). */
   function measureReturnRow(run: FlightRun): ShelfRowSelectionMeasure | null {
     const live = validRowMeasure(run, safeMeasure(run.handle))
@@ -890,7 +881,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
   function acquireReturnHold(run: FlightRun): ShelfRowSelectionMeasure | null {
     const handle = run.handle
     if (!handle || !run.source) return null
-    let held = false
+    let held: boolean
     try {
       held = handle.hold()
     } catch {
@@ -1112,7 +1103,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     }
     run.volumeData = data
     run.target = target
-    let clone: CloneHandle | null = null
+    let clone: CloneHandle | null
     try {
       clone = createClone(run, target, data, run.source.face, shelfFaceTurn(run.source.face), 0)
     } catch {
@@ -1197,7 +1188,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     }
     // A short 2D fade from the current rendered pose to rest, at most 6 px travel.
     const motion = shelfFallbackMotion()
-    let completed = true
+    let completed: boolean
     if (run.panelTouched && elements.panel) {
       const currentTransform = elements.panel.style.transform || 'none'
       const currentOpacity = elements.panel.style.opacity || '1'
@@ -1419,7 +1410,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
         await downgradeLeave(run, ctx)
         return
       }
-      let clone: CloneHandle | null = null
+      let clone: CloneHandle | null
       try {
         clone = createClone(run, target, data, run.face, turnStart, tiltStart)
       } catch {

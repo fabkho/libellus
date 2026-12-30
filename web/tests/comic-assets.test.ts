@@ -10,7 +10,6 @@ import {
   COMIC_PDF_TEXT_CSS_PATH,
 } from '../comic.assets'
 import {
-  comicAssetFileMap,
   comicAssetLocations,
   comicAssetMimeAllowed,
   comicAssetPathGroup,
@@ -25,8 +24,6 @@ import {
   staleComicCacheNames,
   verifyComicAssetResponse,
   type ComicAssetFile,
-  type ComicAssetsManifest,
-  type ComicFormat,
 } from '../comic.assets'
 import { buildComicManifest, chunkCarriesComicManifest, collectComicManifest, comicManifestChunkHash, readComicHelpers, validateComicOutput, type ComicHelperSet } from '../comic.build'
 import {
@@ -589,7 +586,7 @@ describe('comic warming, offline readiness and eviction', () => {
     let online = false
     const { fetcher, asked } = mockFetch()
     const connection = () => ({ online, saveData: false })
-    const ahead = createComicPrefetcher('pdf', { manifest, cacheStorage: cacheStorage as never, fetcher, origin, connection, delays: [10], later: () => {} })
+    const ahead = createComicPrefetcher('pdf', { manifest, cacheStorage: cacheStorage as never, fetcher, origin, connection, delays: [10], later: () => { /* no-op */ } })
     ahead.prefetch()
     expect(asked).toEqual([])
     online = true
@@ -597,7 +594,7 @@ describe('comic warming, offline readiness and eviction', () => {
     await new Promise((resolve) => setTimeout(resolve))
     expect(asked.length).toBe(manifest.groups.shared.files.length + manifest.groups.pdf.files.length)
     expect(ahead.started).toBe(true)
-    const failing = createComicPrefetcher('pdf', { manifest, cacheStorage: new FakeCaches() as never, fetcher: (async () => { throw new TypeError('offline') }) as unknown as typeof fetch, origin, connection: () => ({ online: true, saveData: true }), delays: [], later: () => {} })
+    const failing = createComicPrefetcher('pdf', { manifest, cacheStorage: new FakeCaches() as never, fetcher: (async () => { throw new TypeError('offline') }) as unknown as typeof fetch, origin, connection: () => ({ online: true, saveData: true }), delays: [], later: () => { /* no-op */ } })
     failing.prefetch()
     expect(failing.started).toBe(false)
   })

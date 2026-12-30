@@ -153,7 +153,7 @@ const UPSTREAM = process.env.PERF_UPSTREAM ?? 'http://127.0.0.1:55671'
 async function apiResponse(req, res, clean, served) {
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(await Array.fromAsync(req))
   const headers = { ...clean }
-  for (const h of ['host', 'connection', 'accept-encoding', 'content-length', 'transfer-encoding']) delete headers[h]
+  for (const h of ['host', 'connection', 'accept-encoding', 'content-length', 'transfer-encoding']) Reflect.deleteProperty(headers, h)
   const upstream = await fetch(UPSTREAM + req.url, { method: req.method, headers, body })
   const raw = Buffer.from(await upstream.arrayBuffer())
   const out = {}

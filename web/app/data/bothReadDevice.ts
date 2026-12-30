@@ -31,6 +31,8 @@ export const BOTH_READ_BOOKS = 100
 const DAY_MS = 86_400_000
 
 type Saved = { memberId: string; friends: Record<string, { savedAt: string; items: BothRead[] }> }
+const withoutFriend = (friends: Saved['friends'], friendId: string): Saved['friends'] =>
+  Object.fromEntries(Object.entries(friends).filter(([id]) => id !== friendId))
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
 const whole = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
@@ -105,14 +107,14 @@ const RENEW_AFTER_MS = DAY_MS
 export function saveBothRead(storage: DeviceStorage, memberId: string, friendId: string, items: readonly BothRead[], now: Date): boolean {
   const held = readAll(storage)
   const data: Saved = held && held.memberId === memberId ? held : { memberId, friends: {} }
-  if (!items.length) delete data.friends[friendId]
+  if (!items.length) data.friends = withoutFriend(data.friends, friendId)
   else {
     const kept = items.slice(0, BOTH_READ_BOOKS).flatMap((item) => bothReadOf(item) ?? [])
     const before = data.friends[friendId]
     if (before && Array.isArray(before.items) && sameBothRead(before.items, kept) && now.getTime() - new Date(before.savedAt).getTime() < RENEW_AFTER_MS) return true
     data.friends[friendId] = { savedAt: now.toISOString(), items: kept }
     const newest = Object.entries(data.friends).sort(([, a], [, b]) => b.savedAt.localeCompare(a.savedAt))
-    for (const [id] of newest.slice(BOTH_READ_FRIENDS)) delete data.friends[id]
+    data.friends = Object.fromEntries(newest.slice(0, BOTH_READ_FRIENDS))
   }
   return writeAll(storage, data)
 }
@@ -133,8 +135,7 @@ export function readBothRead(storage: DeviceStorage, memberId: string, friendId:
 export function forgetBothRead(storage: DeviceStorage, memberId: string, friendId: string): void {
   const held = readAll(storage)
   if (!held || held.memberId !== memberId || !(friendId in held.friends)) return
-  delete held.friends[friendId]
-  writeAll(storage, held)
+  writeAll(storage, { ...held, friends: withoutFriend(held.friends, friendId) })
 }
 
 /** Whether two answers are the same Books with the same ratings and days (a fresh answer equal to the copy changes nothing). */

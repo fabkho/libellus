@@ -28,7 +28,7 @@ export type SwipeDirection = 'next' | 'prev'
 export type SwipeAxis = 'horizontal' | 'vertical' | null
 
 /** A pointer of a gesture: its id (a second pointer cancels the first), where and when. */
-export interface SwipeSample {
+export type SwipeSample = {
   pointerId: number
   x: number
   y: number
@@ -36,7 +36,7 @@ export interface SwipeSample {
 }
 
 /** A gesture in progress: the pointer that owns it, where it began, and the axis it locked. */
-export interface SwipeGesture {
+export type SwipeGesture = {
   pointerId: number
   start: SwipeSample
   axis: SwipeAxis

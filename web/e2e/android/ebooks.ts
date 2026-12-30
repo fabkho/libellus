@@ -192,8 +192,10 @@ async function main() {
       await page.evaluate(async () => {
         const out: string[] = []
         const walk = async (dir: FileSystemDirectoryHandle, prefix: string) => {
-          for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries())
-            handle.kind === 'directory' ? await walk(handle as FileSystemDirectoryHandle, `${prefix}${name}/`) : out.push(`${prefix}${name}`)
+          for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+            if (handle.kind === 'directory') await walk(handle as FileSystemDirectoryHandle, `${prefix}${name}/`)
+            else out.push(`${prefix}${name}`)
+          }
         }
         await walk(await navigator.storage.getDirectory(), '')
         return out

@@ -90,7 +90,7 @@ export const useOwnEditionStore = defineStore('ownEdition', () => {
   }
 
   function clearInvalid() {
-    for (const field of Object.keys(invalid) as OwnEditionField[]) delete invalid[field]
+    for (const field of Object.keys(invalid) as OwnEditionField[]) Reflect.deleteProperty(invalid, field)
   }
 
   function open(next: OwnEditionTarget) {
@@ -123,7 +123,7 @@ export const useOwnEditionStore = defineStore('ownEdition', () => {
   watch(
     () => ({ ...draft }),
     (now, before) => {
-      for (const field of Object.keys(invalid) as OwnEditionField[]) if (now[field] !== before[field]) delete invalid[field]
+      for (const field of Object.keys(invalid) as OwnEditionField[]) if (now[field] !== before[field]) Reflect.deleteProperty(invalid, field)
       error.value = null
     },
   )

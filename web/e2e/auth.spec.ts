@@ -156,7 +156,7 @@ test('a signed-out visitor is sent to sign-in before the page behind the address
   // docs/perf/bundle.md F1): Home's and the Book page's chunks (which carry their test ids) never arrive.
   const scripts: string[] = []
   page.on('response', (response) => {
-    if (/\/_nuxt\/[^/]+\.js$/.test(new URL(response.url()).pathname)) void response.text().then((text) => scripts.push(text), () => {})
+    if (/\/_nuxt\/[^/]+\.js$/.test(new URL(response.url()).pathname)) void response.text().then((text) => scripts.push(text), () => undefined)
   })
   for (const path of ['/', '/book/not-a-book', '/friends']) {
     await page.goto(path)

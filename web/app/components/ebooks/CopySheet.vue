@@ -12,11 +12,6 @@ import { comicFormatKeys, isComicLocalFormat } from '~/data/reader/comicFormat'
 const { t } = useI18n()
 const ebooks = useEbooksStore()
 
-const titleOf = (record: { metadata: unknown } | null | undefined) => {
-  if (!record) return ''
-  const item = record as { metadata: { title?: string | null; writers?: readonly string[]; creators?: readonly string[] } }
-  return item.metadata?.title || ''
-}
 const nameOf = (record: { name?: string; format?: string; metadata?: { title?: string } } | null | undefined) => {
   if (!record) return ''
   if (isComicFile(record as Parameters<typeof isComicFile>[0])) {

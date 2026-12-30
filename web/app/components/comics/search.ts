@@ -15,7 +15,7 @@ export const COMIC_SEARCH_MAX_HITS = 100
 export const COMIC_SEARCH_EXCERPT_BEFORE = 60
 export const COMIC_SEARCH_EXCERPT_AFTER = 80
 
-export interface ComicSearchHit {
+export type ComicSearchHit = {
   /** Zero-based page ordinal. */
   readonly page: number
   /** Outline chapter label for the page when the document has one. */
@@ -25,14 +25,14 @@ export interface ComicSearchHit {
   readonly post: string
 }
 
-export interface ComicSearchProgress {
+export type ComicSearchProgress = {
   readonly hits: readonly ComicSearchHit[]
   readonly hasText: boolean
   readonly page: number
   readonly done: boolean
 }
 
-export interface ComicSearchOptions {
+export type ComicSearchOptions = {
   readonly signal?: AbortSignal
   readonly outline?: readonly DocumentOutlineItem[]
   readonly currentPage?: number
@@ -40,7 +40,7 @@ export interface ComicSearchOptions {
   readonly onProgress?: (progress: ComicSearchProgress) => void
 }
 
-export interface ComicSearchResult {
+export type ComicSearchResult = {
   readonly hits: readonly ComicSearchHit[]
   readonly hasText: boolean
   /** False only when the query was too short to search. */

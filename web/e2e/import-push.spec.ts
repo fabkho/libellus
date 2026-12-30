@@ -44,18 +44,18 @@ async function pushBrowser(page: Page, { permission = 'default', answer = 'grant
       const counts = ((window as unknown as { __push: { asked: number; subscribed: number } }).__push = { asked: 0, subscribed: 0 })
       if (installed) Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
       const permissionNow = () => store.getItem('fake-push.permission') ?? permission
-      class FakeNotification {
-        static get permission() {
+      const FakeNotification = {
+        get permission() {
           return permissionNow()
-        }
-        static async requestPermission() {
+        },
+        async requestPermission() {
           counts.asked++
           if (permissionNow() === 'default') store.setItem('fake-push.permission', answer)
           return permissionNow()
-        }
+        },
       }
       Object.defineProperty(window, 'Notification', { value: FakeNotification, configurable: true, writable: true })
-      Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true, writable: true })
+      Object.defineProperty(window, 'PushManager', { value: function PushManager() { /* noop */ }, configurable: true, writable: true })
       const subscription = () => {
         const endpoint = store.getItem('fake-push.subscription')
         if (!endpoint) return null

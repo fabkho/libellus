@@ -178,7 +178,7 @@ describe('what the worker keeps', () => {
 describe('what the page offers and takes (data/ebooks/shared.ts)', () => {
   /** A share as the worker stores it. */
   async function kept(cache: SharedCache & { put: (request: string, response: Response) => Promise<void> }, id: string, names: string[], at = Date.now()) {
-    for (const [index, name] of names.entries()) void name, await cache.put(`/__shared/${id}/${index}`, new Response(new Uint8Array(ZIP)))
+    for (const index of names.keys()) await cache.put(`/__shared/${id}/${index}`, new Response(new Uint8Array(ZIP)))
     const files = names.map((name, index) => ({ index, name, type: 'application/epub+zip', size: ZIP.length, lastModified: 1 }))
     await cache.put(`/__shared/${id}/meta`, new Response(JSON.stringify({ id, at, skipped: 0, files })))
   }

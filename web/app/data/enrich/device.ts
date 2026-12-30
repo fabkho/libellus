@@ -44,7 +44,7 @@ export function emptyCopy(memberId: string): EnrichCopy {
 
 /** The saved copy, if there is one and it is this member's; else an empty one. */
 export function readEnrichCopy(storage: DeviceStorage, memberId: string): EnrichCopy {
-  let raw: string | null = null
+  let raw: string | null
   try {
     raw = storage.getItem(DEVICE_ENRICH_KEY)
   } catch {

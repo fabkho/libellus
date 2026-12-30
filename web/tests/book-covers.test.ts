@@ -77,7 +77,7 @@ function probes(table: Record<string, ProbedImage | 'hang' | 'error'>) {
   const probe = async (url: string) => {
     read.push(url)
     const answer = table[url]
-    if (answer === 'hang') return new Promise<never>(() => {})
+    if (answer === 'hang') return new Promise<never>(() => { /* no-op */ })
     if (answer === 'error') throw new Error('offline')
     return answer ?? null
   }

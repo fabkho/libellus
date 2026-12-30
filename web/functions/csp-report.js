@@ -103,7 +103,7 @@ async function readBody(request, limit) {
       if (done) break
       total += value.byteLength
       if (total > limit) {
-        await reader.cancel().catch(() => {})
+        await reader.cancel().catch(() => { /* no-op */ })
         return null
       }
       chunks.push(value)

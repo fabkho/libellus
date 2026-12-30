@@ -26,5 +26,5 @@ const seed = ([storageKeys]: string[]) => {
 export async function seedFeatureIntroSeen(page: Page, memberId: string): Promise<void> {
   const keys = homeFeatureIntroOrder.map((introId) => featureIntroSeenKey(introId, memberId))
   await page.addInitScript(seed, [keys])
-  await page.evaluate(seed, [keys]).catch(() => {})
+  await page.evaluate(seed, [keys]).catch(() => { /* noop */ })
 }

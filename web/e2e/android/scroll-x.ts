@@ -152,7 +152,7 @@ async function main() {
   )
 
   await page.goto(`${args.base}/`)
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForLoadState('networkidle').catch(() => { /* no-op */ })
   if (/\/(sign-in|verify)$/.test(page.url())) {
     await page.goto(`${args.base}/sign-in`)
     await emailCooldown()
@@ -180,7 +180,7 @@ async function main() {
   await measure('home')
   await page.goto(`${args.base}/library`)
   await measure('library')
-  await page.getByTestId('shell.tab.search').first().click().catch(() => {})
+  await page.getByTestId('shell.tab.search').first().click().catch(() => { /* no-op */ })
   await measure('search')
   await page.keyboard.press('Escape')
   await page.goto(`${args.base}/profile`)

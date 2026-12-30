@@ -69,10 +69,10 @@ onMounted(async () => {
   if (!everOpened) emit('afterLeave')
 })
 
-interface SheetBodyHost extends BookDetailHost {
+type SheetBodyHost = {
   bookId?: string | null
   volumeData?: ShelfVolumeData | null
-}
+} & BookDetailHost
 
 const body = useTemplateRef<SheetBodyHost>('body')
 const bodyEl = ref<HTMLElement | null>(null)

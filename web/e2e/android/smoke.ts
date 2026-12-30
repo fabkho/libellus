@@ -241,9 +241,9 @@ async function signIn(page: Page, member: Member) {
 
 // ------------------------------------------------------------------ the run
 
-const STEPS = ['home', 'library', 'book', 'search', 'finish', 'name'] as const
+type Step = 'home' | 'library' | 'book' | 'search' | 'finish' | 'name'
 const only = args.only ? new Set(args.only.split(',')) : null
-const wanted = (step: (typeof STEPS)[number]) => !only || only.has(step)
+const wanted = (step: Step) => !only || only.has(step)
 
 async function main() {
   connectPorts()

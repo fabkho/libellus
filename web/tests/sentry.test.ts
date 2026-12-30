@@ -75,7 +75,12 @@ describe('scrubEvent failure', () => {
       breadcrumbs: [{ message: 'tap' }], extra: { a: 1 },
       get contexts(): unknown { throw new Error('boom') },
     }
-    const out = scrubEvent(event) as Record<string, any>
+    const out = scrubEvent(event) as {
+      tags: unknown
+      release: unknown
+      exception: { values: unknown[] }
+      [key: string]: unknown
+    }
     expect(out).not.toBeNull()
     expect(out.tags).toEqual({ 'scrub.failed': 'true', route: '/members/:id' })
     expect(out.release).toBe('1.30.2')
@@ -133,7 +138,12 @@ describe('scrubEvent', () => {
     expect(out.breadcrumbs[2]).toEqual({ category: 'navigation', data: { from: '/chat/:id', to: '/feed' } })
   })
   it('keeps what says what broke: stack, release, environment, status', () => {
-    const out = scrubEvent(event()) as Record<string, any>
+    const out = scrubEvent(event()) as {
+      release: unknown
+      environment: unknown
+      exception: { values: { value: unknown; stacktrace: { frames: unknown[] } }[] }
+      breadcrumbs: { data: { status_code: number } }[]
+    }
     expect(out.release).toBe('1.29.0')
     expect(out.environment).toBe('production')
     expect(out.exception.values[0].stacktrace.frames[0]).toEqual({ filename: 'app:///_nuxt/a.js', lineno: 3 })
@@ -148,14 +158,22 @@ describe('scrubEvent', () => {
       request: { url: `https://betterreads.de/t/${token}?utm=x` },
       breadcrumbs: [{ category: 'navigation', data: { from: `/f/${token}`, to: `/t/${token}` } }, { category: 'fetch', data: { url: `https://betterreads.de/f/${token}` } }],
       tags: { route: '/t/[token]' },
-    }) as Record<string, any>
+    }) as {
+      transaction: unknown
+      request: unknown
+      breadcrumbs: { data: unknown }[]
+    }
     expect(JSON.stringify(out)).not.toContain(token)
     expect(out.transaction).toBe('/t/:token')
     expect(out.request).toEqual({ url: 'https://betterreads.de/t/:token' })
-    expect(out.breadcrumbs.map((b: any) => b.data)).toEqual([{ from: '/f/:token', to: '/t/:token' }, { url: 'https://betterreads.de/f/:token' }])
+    expect(out.breadcrumbs.map((b) => b.data)).toEqual([{ from: '/f/:token', to: '/t/:token' }, { url: 'https://betterreads.de/f/:token' }])
   })
   it('cleans a transaction: route, spans, no component props', () => {
-    const out = scrubEvent(event()) as Record<string, any>
+    const out = scrubEvent(event()) as {
+      transaction: unknown
+      spans: unknown[]
+      contexts: { vue: unknown }
+    }
     expect(out.transaction).toBe('/members/:id')
     expect(out.spans[0]).toEqual({ description: 'GET https://x.supabase.co/rest/v1/rpc/feed', data: { 'http.response.status_code': 200 } })
     expect(out.contexts.vue).toEqual({ componentName: 'ChatBubble' })
@@ -238,8 +256,8 @@ describe('what an event says about the device and the tap (for finding a fault, 
 describe('watchFrozen', () => {
   function rig(longWork?: (from: number, to: number) => number | undefined) {
     let t = 0
-    let tick = () => {}
-    let visibility = () => {}
+    let tick = () => { /* noop */ }
+    let visibility = () => { /* noop */ }
     let visible = true
     const stops = { timer: 0, visibility: 0 }
     const reports: number[] = []
@@ -352,10 +370,10 @@ describe('the UIFrozen event', () => {
     // The whole chain the app runs: the watch reports, the reporter builds the event. One block, one event.
     const events: FrozenEvent[] = []
     let t = 0
-    let tick = () => {}
+    let tick = () => { /* noop */ }
     const stop = watchFrozen(
       (ms) => events.push(frozenEvent(ms, '/book/:id')),
-      { now: () => t, every: (fn) => { tick = fn; return () => {} }, onVisibility: () => () => {}, isVisible: () => true, longWork: (from, to) => to - from },
+      { now: () => t, every: (fn) => { tick = fn; return () => { /* noop */ } }, onVisibility: () => () => { /* noop */ }, isVisible: () => true, longWork: (from, to) => to - from },
     )
     t += WATCH_TICK_MS + FROZEN_MS
     tick()
@@ -370,15 +388,15 @@ describe('the UIFrozen event', () => {
     // long the gap, when a sleep signal came first.
     const events: FrozenEvent[] = []
     let t = 0
-    let tick = () => {}
-    let sleeping = () => {}
+    let tick = () => { /* noop */ }
+    let sleeping = () => { /* noop */ }
     let visible = true
     const stop = watchFrozen(
       (ms) => events.push(frozenEvent(ms, '/book/:id')),
       {
         now: () => t,
-        every: (fn) => { tick = fn; return () => {} },
-        onVisibility: (fn) => { sleeping = fn; return () => {} },
+        every: (fn) => { tick = fn; return () => { /* noop */ } },
+        onVisibility: (fn) => { sleeping = fn; return () => { /* noop */ } },
         isVisible: () => visible,
         longWork: (from, to) => to - from,
       },

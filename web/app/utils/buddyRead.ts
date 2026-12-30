@@ -1,6 +1,6 @@
 import type { SendJob } from '#layers/chat/app/types/adapter'
 import { byCreated, insertMessage, sameMessage } from '#layers/chat/app/utils/thread'
-import type { BuddyErrorCode, BuddyMessage, BuddyRead, BuddyReaction } from '~/data/buddyReads'
+import type { BuddyErrorCode, BuddyMessage, BuddyRead } from '~/data/buddyReads'
 import { voicePath, type VoiceJobMedia, type VoiceMime } from '~/data/buddyVoice'
 
 /**

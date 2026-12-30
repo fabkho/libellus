@@ -8,7 +8,7 @@
  * caps, canonicalizes paths and rejects duplicate canonical names. Local headers and payloads
  * are read lazily by the resource adapter.
  */
-import { readerError, isReaderError } from './errors'
+import { readerError } from './errors'
 import type { ZipLimits } from './limits'
 import { canonicalizeZipPath, decodeZipName } from './paths'
 
@@ -23,7 +23,7 @@ const RATIO_MIN_BYTES = 4096
 
 export type ZipCompressionMethod = 0 | 8
 
-export interface ZipEntry {
+export type ZipEntry = {
   readonly path: string
   readonly directory: boolean
   readonly method: ZipCompressionMethod
@@ -33,13 +33,13 @@ export interface ZipEntry {
   readonly localHeaderOffset: number
 }
 
-export interface ZipArchive {
+export type ZipArchive = {
   readonly entries: readonly ZipEntry[]
   readonly centralDirectoryOffset: number
   readonly centralDirectorySize: number
 }
 
-export interface ParseZipOptions {
+export type ParseZipOptions = {
   readonly fileSize: number
   readonly limits: ZipLimits
   readonly readRange: (start: number, end: number) => Promise<Uint8Array>

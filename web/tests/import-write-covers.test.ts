@@ -96,7 +96,7 @@ describe('writing rows', () => {
         throw new Error('decode failed')
       },
     })
-    const result = await importer.write([rowOf(1), rowOf(2)], { onWritten: () => {} })
+    const result = await importer.write([rowOf(1), rowOf(2)], { onWritten: () => { /* noop */ } })
     expect(result.error).toBeNull()
     expect(result.data?.map((outcome) => outcome.outcome)).toEqual(['added', 'added'])
   })
@@ -123,7 +123,7 @@ describe('writing with covers found meanwhile', () => {
     const refreshed: string[] = []
     const found = 'https://covers.openlibrary.org/b/id/42-L.jpg'
     const result = await importer(async () => null).write(rows, {
-      onWritten: () => {},
+      onWritten: () => { /* noop */ },
       refresh: (row) => {
         refreshed.push(row.key)
         // The cover arrives while the first chunk is written: only the last row, in the second chunk, gets it.
@@ -140,7 +140,7 @@ describe('writing with covers found meanwhile', () => {
     written.length = 0
     const probed: string[] = []
     const row: ImportRow = { ...rowOf(1), book: { ...snapshot(1), coverUrl: 'https://covers.openlibrary.org/b/id/7-L.jpg', coverThumbhash: 'hash' } }
-    await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => {} })
+    await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => { /* noop */ } })
     expect(probed).toEqual([])
     expect(written[0]!.p_rows[0]!.book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/7-L.jpg', cover_thumbhash: 'hash' })
   })
@@ -153,7 +153,7 @@ describe('writing with covers found meanwhile', () => {
       book: { ...snapshot(1), coverUrl: null, source: 'import' },
       coverFrom: { ...snapshot(2), coverUrl: 'https://covers.openlibrary.org/b/id/9-L.jpg', coverThumbhash: 'lent' },
     }
-    await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => {} })
+    await importer(async (url) => (probed.push(url), null)).write([row], { onWritten: () => { /* noop */ } })
     expect(written[0]!.p_rows[0]!.book).toMatchObject({ cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg', cover_thumbhash: 'lent' })
     // Its own ISBN was tried for a cover (the Open Library by-ISBN step); the lent image was not read again.
     expect(probed.every((url) => !url.includes('/b/id/9-'))).toBe(true)
@@ -191,7 +191,7 @@ describe('handing found covers to the Catalogue', () => {
       withCoverUrl(4, { source: 'manual', isbn13: null }),
       { ...rowOf(5), book: { ...catalogueBook, id: 'b5' } },
     ]
-    const result = await importer(client()).write(rows, { onWritten: () => {} })
+    const result = await importer(client()).write(rows, { onWritten: () => { /* noop */ } })
     expect(result.error).toBeNull()
     const fills = calls.filter((call) => call.name === 'fill_book_covers')
     expect(fills).toHaveLength(1)
@@ -210,7 +210,7 @@ describe('handing found covers to the Catalogue', () => {
       { ...rowOf(2), book: catalogueBook, coverFilled: true },
       withCoverUrl(4, { source: 'manual', isbn13: null, coverUrl: GR(4) }),
     ]
-    await importer(client()).write(rows, { onWritten: () => {} })
+    await importer(client()).write(rows, { onWritten: () => { /* noop */ } })
     const fills = calls.filter((call) => call.name === 'fill_book_covers')
     expect(fills).toHaveLength(1)
     expect(fills[0]!.args.p_covers?.map((cover) => cover.cover_url)).toEqual([GR(1), GR(2)])
@@ -218,14 +218,14 @@ describe('handing found covers to the Catalogue', () => {
 
   it('writes the import whatever that call says', async () => {
     calls.length = 0
-    const result = await importer(client(true)).write([withCoverUrl(1)], { onWritten: () => {} })
+    const result = await importer(client(true)).write([withCoverUrl(1)], { onWritten: () => { /* noop */ } })
     expect(result.error).toBeNull()
     expect(result.data?.[0]?.outcome).toBe('added')
   })
 
   it('asks for nothing when no written row has a cover', async () => {
     calls.length = 0
-    await importer(client()).write([{ ...rowOf(1), book: { ...snapshot(1), coverUrl: null } }], { onWritten: () => {} })
+    await importer(client()).write([{ ...rowOf(1), book: { ...snapshot(1), coverUrl: null } }], { onWritten: () => { /* noop */ } })
     expect(calls.filter((call) => call.name === 'fill_book_covers')).toHaveLength(0)
   })
 })
@@ -327,7 +327,7 @@ describe('the second pass of a lookup', () => {
   it('asks nothing again about a row every source answered: "nothing found" is final', async () => {
     const importer = importerWith(async () => ({ results: [], pending: false, failed: false }))
     const counts: string[] = []
-    await importer.match([book(1), book(2)], { onEdition: () => {}, onSecondPass: (done, total) => counts.push(`${done}/${total}`) })
+    await importer.match([book(1), book(2)], { onEdition: () => { /* noop */ }, onSecondPass: (done, total) => counts.push(`${done}/${total}`) })
     expect(counts).toEqual([])
   })
 
@@ -352,7 +352,7 @@ describe('the second pass of a lookup', () => {
     const { state, search } = refusingFirst((signal) => new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(new Error('stopped')))))
     const importer = importerWith(search)
     const started = performance.now()
-    await importer.match([book(1)], { onEdition: () => {}, onSecondPass: () => void (state.answering = true), secondPassBudgetMs: 30 })
+    await importer.match([book(1)], { onEdition: () => { /* noop */ }, onSecondPass: () => void (state.answering = true), secondPassBudgetMs: 30 })
     expect(performance.now() - started).toBeLessThan(2000)
   })
 
@@ -365,7 +365,7 @@ describe('the second pass of a lookup', () => {
     })
     const started = performance.now()
     await importer.match([book(1)], {
-      onEdition: () => {},
+      onEdition: () => { /* noop */ },
       onSecondPass: (done) => {
         state.answering = true
         if (done === 1) busy = 0
@@ -378,7 +378,7 @@ describe('the second pass of a lookup', () => {
     const { search } = refusingFirst(async () => ({ results: [], pending: false, failed: false }))
     const importer = importerWith(search)
     const all = new AbortController()
-    const run = importer.match([book(1)], { signal: all.signal, onEdition: () => {}, onSecondPass: () => all.abort() })
+    const run = importer.match([book(1)], { signal: all.signal, onEdition: () => { /* noop */ }, onSecondPass: () => all.abort() })
     await expect(run).rejects.toMatchObject({ name: 'AbortError' })
   })
 })

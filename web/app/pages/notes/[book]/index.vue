@@ -56,7 +56,6 @@ const bookId = computed(() => String(route.params.book))
 const book = computed(() => books.page(bookId.value)?.book ?? null)
 const page = computed(() => store.pageOf(bookId.value))
 const room = computed(() => page.value?.room ?? null)
-const state = computed(() => store.pages[bookId.value] ?? null)
 const hidden = computed(() => library.entryForBook(bookId.value)?.hidden === true)
 
 useHead({ title: () => `${t('notes.title')} · ${book.value?.title ?? ''} · ${t('app.name')}` })

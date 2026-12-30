@@ -66,7 +66,7 @@ export function clickPath(target: unknown): string | undefined {
 }
 
 /** Browser, system and kind of device as Sentry's contexts: names and versions only, never the User-Agent itself. */
-export interface DeviceContexts {
+export type DeviceContexts = {
   browser?: { name: string; version?: string }
   os?: { name: string; version?: string }
   device?: { family: string }
@@ -203,9 +203,9 @@ function minimalEvent<T extends object>(event: T): T {
   }
   const plain = (v: unknown) => (typeof v === 'string' ? v.slice(0, 200) : undefined)
   try {
-    const source = event as Record<string, any>
-    const exception = source.exception?.values?.[0]
-    const route = source.tags?.route
+    const source = event as Record<string, unknown>
+    const exception = (source.exception as { values?: { type?: unknown; value?: unknown }[] } | null | undefined)?.values?.[0]
+    const route = (source.tags as { route?: unknown } | null | undefined)?.route
     const out: Record<string, unknown> = {
       event_id: plain(source.event_id),
       timestamp: typeof source.timestamp === 'number' ? source.timestamp : undefined,

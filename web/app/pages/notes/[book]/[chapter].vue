@@ -23,7 +23,6 @@ import type { BarAction } from '#layers/ui/app/components/ui/ReactionBar.vue'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import { revealThread } from '~/utils/threadReveal'
 import { isRetryableNoteError, NOTE_EMOJI, type NoteQuote } from '~/data/notes'
-import type { ReportReason } from '~/data/buddyReads'
 import { isBookId, isChapterSegment, notesPath } from '~/utils/notesRoute'
 import { chapterOfSegment, noteErrorKey, type NoteItem } from '~/utils/notes'
 import { pageRefSegments, type Segment } from '~/utils/pageRefs'
@@ -140,7 +139,7 @@ const screen = useThreadScreen(
   },
 )
 
-const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, quoteFor, replyChip, retry, discard, react, answer, actionsOf, action, deleteOpen, deleteBusy, deleteError, deleteText, confirmDelete, reportId, reportOpen, report, onPress: voicePress, status, error, showOpen, showAnyway, back, refresh } = screen
+const { items, text, replyTo, notice, fresh, hasMore, olderStatus, loadOlder, quoteFor, replyChip, retry, discard, react, answer, actionsOf, action, deleteOpen, deleteBusy, deleteError, deleteText, confirmDelete, reportId, reportOpen, onPress: voicePress, status, error, showOpen, showAnyway, back, refresh } = screen
 
 const byKey = computed(() => new Map(items.value.map((i) => [i.key, i])))
 const noteOf = (item: { key: string }): NoteItem => byKey.value.get(item.key)!

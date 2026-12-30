@@ -596,7 +596,7 @@ export const useNotesStore = defineStore('notes', () => {
   function dropPreview(clientId: string) {
     const url = previews.value[clientId]
     if (url) URL.revokeObjectURL(url)
-    delete previews.value[clientId]
+    Reflect.deleteProperty(previews.value, clientId)
   }
 
   /**
@@ -955,7 +955,7 @@ export const useNotesStore = defineStore('notes', () => {
     signing.clear()
     peekMemo = null
     remembered.value = rememberedLevel(deviceStorage())
-    for (const key of Object.keys(viewing)) delete viewing[key]
+    for (const key of Object.keys(viewing)) Reflect.deleteProperty(viewing, key)
   }
 
   watch(

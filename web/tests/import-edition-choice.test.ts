@@ -173,7 +173,7 @@ describe('writing the edition she chose', () => {
         book: chosen.book,
         coverFrom: null,
       }],
-      { onWritten: () => {} },
+      { onWritten: () => undefined },
     )
     expect(written.data!.map((outcome) => outcome.outcome)).toEqual(['added'])
     const stored = await sql<{ title: string; language: string | null; page_count: number | null; apple_id: string | null }>(

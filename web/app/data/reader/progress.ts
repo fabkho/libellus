@@ -16,7 +16,7 @@
  */
 import type { ProgressValue } from '../progress'
 
-export interface ProgressPolicy {
+export type ProgressPolicy = {
   idleMs: number
   minIntervalMs: number
 }

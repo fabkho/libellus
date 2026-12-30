@@ -36,7 +36,7 @@ const WALL_COVER_COUNT = 15
 // The covers are mounted after the form is painted.
 const covers = ref(wallWarm)
 const failed = ref(new Set<number>())
-let cancel = () => {}
+let cancel = () => { /* noop */ }
 onMounted(() => {
   if (covers.value) return
   cancel = afterPaint(() => {

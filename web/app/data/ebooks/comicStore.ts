@@ -1,4 +1,4 @@
-import type { ComicFormat, ComicMetadata, CopyIdentity, DocumentManifest, ReaderErrorCode, ReaderReadiness, StagedManifest, StagingLease } from '@libellus/reader-engine/types'
+import type { ComicFormat, ComicMetadata, CopyIdentity, DocumentManifest, ReaderReadiness, StagedManifest, StagingLease } from '@libellus/reader-engine/types'
 import { resolveReaderLimits, type ReaderLimits } from '@libellus/reader-engine/limits'
 import type { DeviceStorage } from '../localData'
 import {
@@ -578,7 +578,7 @@ export async function linkComicToEntry({
   target,
   policy = 'ask',
   now = () => new Date(),
-  limits = resolveReaderLimits(),
+  limits: _limits = resolveReaderLimits(),
   hooks,
   drain = true,
 }: LinkComicInput): Promise<ComicPublishResult> {
@@ -731,7 +731,7 @@ export async function reconcileComicMember({
     lease && lease.version === 1 && lease.memberId === memberId && nowMs - lease.heartbeatAt < limits.gcStaleTtlMs ? lease : null
   const deletedJobs: string[] = []
   const keptJobs: string[] = []
-  let entries: { name: string; kind: 'file' | 'directory' }[] = []
+  let entries: { name: string; kind: 'file' | 'directory' }[]
   try {
     entries = await files.list(comicObjectsRoot(memberId))
   } catch {
@@ -881,7 +881,7 @@ export async function reconcileComicStartup({
     // Only touch members that actually hold comic data (records/lease/comic dir/snapshot); leave pure EPUB data alone.
     const namespaced = comicMemberId(memberId)
     const holdsRecords = all.some((record) => record.memberId === namespaced)
-    let holdsComicDir = false
+    let holdsComicDir: boolean
     try {
       holdsComicDir = (await files.list(comicRoot(memberId))).length > 0
     } catch {

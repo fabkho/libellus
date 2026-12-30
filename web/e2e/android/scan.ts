@@ -31,6 +31,12 @@ import { openLibraryAnswer } from '../../tests/support/openLibrary'
 import { signUpMember } from '../../tests/support/member'
 import { emailCooldown, readMailedCode, stack } from '../../tests/support/stack'
 
+type BarcodeDetectorLike = {
+  getSupportedFormats(): Promise<string[]>
+  new (options: { formats: string[] }): { detect(source: CanvasImageSource): Promise<{ rawValue: string; format: string }[]> }
+}
+type ScanWindow = Window & { BarcodeDetector: BarcodeDetectorLike; __ticks: number[] }
+
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3102' },
@@ -142,7 +148,7 @@ async function main() {
   await page.waitForLoadState('networkidle')
   const support = await page.evaluate(async () => ({
     hasDetector: 'BarcodeDetector' in window,
-    formats: 'BarcodeDetector' in window ? await (window as any).BarcodeDetector.getSupportedFormats() : [],
+    formats: 'BarcodeDetector' in window ? await (window as ScanWindow).BarcodeDetector.getSupportedFormats() : [],
     hasCamera: Boolean(navigator.mediaDevices?.getUserMedia),
     vibrate: typeof navigator.vibrate,
     ua: navigator.userAgent,
@@ -152,9 +158,9 @@ async function main() {
   // 2. A still image of the barcode, read by Chrome's detector.
   const read = await page.evaluate(async ({ draw, isbn }) => {
     const canvas = (0, eval)(draw)(isbn)
-    const detector = new (window as any).BarcodeDetector({ formats: ['ean_13'] })
+    const detector = new (window as ScanWindow).BarcodeDetector({ formats: ['ean_13'] })
     const found = await detector.detect(canvas)
-    return found.map((code: any) => ({ rawValue: code.rawValue, format: code.format }))
+    return found.map((code) => ({ rawValue: code.rawValue, format: code.format }))
   }, { draw: DRAW_EAN13, isbn: ISBN })
   console.log('still image read by BarcodeDetector', JSON.stringify(read))
 
@@ -216,7 +222,7 @@ async function main() {
     }
     paint(); setInterval(paint, 80)
     const stream = frame.captureStream(15)
-    const ticks: number[] = ((window as any).__ticks = [])
+    const ticks: number[] = ((window as ScanWindow).__ticks = [])
     const vibrate = navigator.vibrate.bind(navigator)
     navigator.vibrate = (p: VibratePattern) => (ticks.push(p as number), vibrate(p))
     navigator.mediaDevices.getUserMedia = async () => stream
@@ -229,7 +235,7 @@ async function main() {
   await page.getByTestId('book.title').waitFor()
   await sleep(800)
   console.log('decoder requests (none: the native reader was used)', JSON.stringify(decoderRequests))
-  console.log('book page', page.url(), await page.getByTestId('book.title').innerText(), 'ticks', JSON.stringify(await page.evaluate(() => (window as any).__ticks)))
+  console.log('book page', page.url(), await page.getByTestId('book.title').innerText(), 'ticks', JSON.stringify(await page.evaluate(() => (window as ScanWindow).__ticks)))
   await screenshot('6-book-page')
   await browser.close()
 }

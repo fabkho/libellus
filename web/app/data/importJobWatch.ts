@@ -185,7 +185,7 @@ export function createJobWatch(deps: JobWatchDeps): JobWatch {
         onChange: (changed) => mine === epoch && onChange(changed),
         onSubscribed: () => mine === epoch && void sync(),
         // Nothing to do: the client rejoins by itself and says it is subscribed again.
-        onDown: () => {},
+        onDown: () => undefined,
       })
       .then((opened) => {
         if (mine !== epoch || !isLive(current)) opened.close()

@@ -150,7 +150,7 @@ function entryFromJson(json: FeedJson): FeedEntry {
   }
 }
 
-export interface Feed {
+export type Feed = {
   /** One page, newest first; `before`: the last entry of the page she has. Fewer than `FEED_PAGE`: the end. */
   page(before?: { at: string; id: string }): Promise<SocialResult<FeedEntry[]>>
 }

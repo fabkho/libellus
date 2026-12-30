@@ -2,7 +2,7 @@
 // Plays once per visit to the way in: sign in → sign up → verify are three mounts of the same wall,
 // and the second one finds the lamp already up (as `wallWarm` in Frame.vue keeps the covers). Set in
 // setup, so the mount that follows a navigation reads it as risen.
-let risen = false
+const risen = { value: false }
 </script>
 
 <script setup lang="ts">
@@ -13,8 +13,8 @@ let risen = false
 // (docs/perf/client-1-startup.md, F-12: the grain that became an inline `<svg>` for exactly that).
 // Decoration: the wordmark is the name, so the whole mark is `aria-hidden`. The screen-reader-only
 // motion, the geometry and the placement are in docs/MOTION.md ("The lamp rising") and docs/DESIGN.md.
-const still = risen
-risen = true
+const still = risen.value
+risen.value = true
 const id = useId()
 </script>
 

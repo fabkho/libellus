@@ -11,18 +11,18 @@ import type { ComicMetadata, ReadingDirection } from '../../types'
 import type { ZipResource } from '../zip/resource'
 import { isReaderError, raceWithSignal, readerError } from './errors'
 
-export interface ComicInfoHintsResult {
+export type ComicInfoHintsResult = {
   readonly direction?: ReadingDirection
   readonly coverPage?: number
   readonly widePages?: readonly number[]
 }
 
-export interface ComicInfoResult {
+export type ComicInfoResult = {
   readonly metadata: ComicMetadata
   readonly hints: ComicInfoHintsResult
 }
 
-export interface ComicInfoOptions {
+export type ComicInfoOptions = {
   readonly pageCount: number
   readonly maxStringLength: number
   readonly maxArrayLength: number
@@ -89,7 +89,7 @@ function decodeXmlText(input: string): string | null {
   return result
 }
 
-interface ParsedTag {
+type ParsedTag = {
   readonly closing: boolean
   readonly selfClosing: boolean
   readonly name: string
@@ -121,7 +121,6 @@ function parseTag(raw: string): ParsedTag | null {
     if (ch === '/') {
       if (position !== len - 1) return null
       selfClosing = true
-      position += 1
       break
     }
     if (closing) return null
@@ -154,7 +153,12 @@ function parseTag(raw: string): ParsedTag | null {
 }
 
 function clampText(input: string, maxLength: number): string {
-  const cleaned = input.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').trim()
+  let replaced = ''
+  for (const ch of input) {
+    const code = ch.charCodeAt(0)
+    replaced += code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127 ? ' ' : ch
+  }
+  const cleaned = replaced.trim()
   if (maxLength <= 0) return ''
   if (cleaned.length <= maxLength) return cleaned
   let out = ''
@@ -188,7 +192,7 @@ function parseBoolean(value: string | undefined): boolean | undefined {
   return undefined
 }
 
-interface RawPage {
+type RawPage = {
   readonly index: number | null
   readonly doublePage: boolean | undefined
   readonly width: number | undefined

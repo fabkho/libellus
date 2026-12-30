@@ -4,7 +4,7 @@
  */
 
 /** One ray of the burst: a unit direction and the distances along it the stroke starts and ends. */
-export interface SparkRay {
+export type SparkRay = {
   cos: number
   sin: number
   from: number

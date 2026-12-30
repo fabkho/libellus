@@ -409,7 +409,7 @@ describe('settled events and safe error mapping', () => {
     const memberId = 'member-1'
     const entryId = 'entry-1'
     const record = { id: 'copy-1', hash: 'a'.repeat(64), size: 2075, orderVersion: 1, pageCount: 8, format: 'pdf' }
-    const progress = { current: () => null, pageCount: () => null, enabled: () => true, save: () => {} }
+    const progress = { current: () => null, pageCount: () => null, enabled: () => true, save: () => undefined }
     const session = createComicSession({ memberId, entryId, record, storage, progress })
 
     await reader.setCoverOffset(1)

@@ -48,14 +48,14 @@ import { resolveCbzLimits, type CbzLimitOverrides, type CbzLimits } from './limi
 import { collectStoryEntries, isStoryCandidatePath, prefixSource, type CollectedStoryEntries } from './paths'
 import { createBrowserCbzRuntime, type CbzCanvasHandle, type CbzRuntime } from './runtime'
 
-export interface CbzAdapterOptions {
+export type CbzAdapterOptions = {
   /** Runtime seam (browser default; Node tests inject fake bitmap/canvas). */
   readonly runtime?: CbzRuntime
   /** Optional per-adapter provisional limit overrides (tests). */
   readonly limits?: CbzLimitOverrides
 }
 
-interface ActiveOperation {
+type ActiveOperation = {
   readonly settled: Promise<void>
   readonly abort: () => void
 }

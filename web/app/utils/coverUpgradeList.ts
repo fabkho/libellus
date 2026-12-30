@@ -66,7 +66,7 @@ export function writeUpgradeLists(storage: Pick<UpgradeStorage, 'getItem' | 'set
       .slice(-UPGRADE_LISTS_MAX)
       .filter((list) => (rows += list.rows.length) <= UPGRADE_ROWS_MAX)
     if (kept.length) all.members[member] = kept
-    else delete all.members[member]
+    else Reflect.deleteProperty(all.members, member)
     if (Object.keys(all.members).length) storage.setItem(UPGRADE_LISTS_KEY, JSON.stringify(all))
     else storage.removeItem(UPGRADE_LISTS_KEY)
   } catch {

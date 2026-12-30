@@ -131,7 +131,7 @@ async function requestBytes(fetchImpl, signal, path, types, maxBytes, label) {
   const mime = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
   const problem = response.status !== 200 ? `status-${response.status}` : !types.includes(mime) ? 'mime' : null
   if (problem) {
-    void response.body?.cancel().catch(() => {})
+    void response.body?.cancel().catch(() => { /* noop */ })
     throw new SourceFailure(`${label}-${problem}`)
   }
   const chunks = []

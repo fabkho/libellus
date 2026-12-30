@@ -51,7 +51,7 @@ export const MAX_PDF_OUTLINE_LABEL_CHARS = 200
 
 function outlineLabel(value: unknown): string {
   if (typeof value !== 'string') return ''
-  const clean = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const clean = Array.from(value, (char) => ((char.charCodeAt(0) <= 0x1f || char.charCodeAt(0) === 0x7f) ? ' ' : char)).join('').replace(/\s+/g, ' ').trim()
   if (!clean) return ''
   return clean.length > MAX_PDF_OUTLINE_LABEL_CHARS ? `${clean.slice(0, MAX_PDF_OUTLINE_LABEL_CHARS - 1)}…` : clean
 }
@@ -168,7 +168,7 @@ function safeCleanup(page: PdfPageLike | null): void {
   try {
     const result = page.cleanup()
     if (result && typeof (result as Promise<unknown>).then === 'function') {
-      void Promise.resolve(result).catch(() => {})
+      void Promise.resolve(result).catch(() => { /* no-op */ })
     }
   } catch {
     /* cleanup is best effort */
@@ -205,7 +205,7 @@ function bounded(promise: Promise<unknown>, ms: number): Promise<void> {
 // Failure channel (worker error/messageerror, range failure, abort)
 // ---------------------------------------------------------------------------
 
-interface FailureChannel {
+type FailureChannel = {
   readonly signal: Promise<never>
   readonly error: ReaderError | null
   fail(error: ReaderError): void
@@ -220,7 +220,7 @@ function createFailureChannel(): FailureChannel {
   const signal = new Promise<never>((_, reject) => {
     rejectSignal = reject
   })
-  signal.catch(() => {})
+  signal.catch(() => { /* no-op */ })
   return {
     signal,
     get error() {
@@ -239,7 +239,7 @@ function createFailureChannel(): FailureChannel {
     onFailure(listener) {
       if (error) {
         listener(error)
-        return () => {}
+        return () => { /* no-op */ }
       }
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -300,7 +300,7 @@ function raceWith<T>(
 // Open: LocalBytes + bounded range + real module worker + parsed refusal checks
 // ---------------------------------------------------------------------------
 
-interface OpenedPdf {
+type OpenedPdf = {
   readonly doc: PdfDocumentLike
   readonly info: Record<string, unknown>
   readonly failure: FailureChannel
@@ -382,7 +382,7 @@ async function openPdf(input: LocalBytes, context: AdapterContext, runtime: PdfR
       if (task && !task.destroyed) {
         if (workerDead) {
           // A blocked/dead worker never answers Terminate; do not await task.destroy().
-          void task.destroy().catch(() => {})
+          void task.destroy().catch(() => { /* no-op */ })
         } else {
           await bounded(task.destroy(), BOUNDED_DESTROY_MS)
         }
@@ -403,7 +403,7 @@ async function openPdf(input: LocalBytes, context: AdapterContext, runtime: PdfR
   const cancelPromise = new Promise<never>((_, reject) => {
     rejectCancel = reject
   })
-  cancelPromise.catch(() => {})
+  cancelPromise.catch(() => { /* no-op */ })
   const onSignalAbort = () => {
     rejectCancel(readerError('canceled', 'aborted'))
   }
@@ -413,12 +413,12 @@ async function openPdf(input: LocalBytes, context: AdapterContext, runtime: PdfR
   const passwordPromise = new Promise<never>((_, reject) => {
     rejectPassword = reject
   })
-  passwordPromise.catch(() => {})
+  passwordPromise.catch(() => { /* no-op */ })
   let rejectTimeout!: (reason: unknown) => void
   const timeoutPromise = new Promise<never>((_, reject) => {
     rejectTimeout = reject
   })
-  timeoutPromise.catch(() => {})
+  timeoutPromise.catch(() => { /* no-op */ })
   timer = setTimeout(() => {
     timedOut = true
     rejectTimeout(readerError('timed_out', 'open-timeout'))
@@ -491,7 +491,7 @@ async function openPdf(input: LocalBytes, context: AdapterContext, runtime: PdfR
     }
 
     const loadedPromise = task.promise
-    loadedPromise.catch(() => {})
+    loadedPromise.catch(() => { /* no-op */ })
     let doc: PdfDocumentLike
     try {
       doc = await Promise.race([loadedPromise, failure.signal, passwordPromise, cancelPromise, timeoutPromise])
@@ -505,7 +505,7 @@ async function openPdf(input: LocalBytes, context: AdapterContext, runtime: PdfR
     }
     try {
       const metaPromise = doc.getMetadata()
-      metaPromise.catch(() => {})
+      metaPromise.catch(() => { /* no-op */ })
       const metadata = await Promise.race([metaPromise, failure.signal, cancelPromise, timeoutPromise])
       info = metadata?.info && typeof metadata.info === 'object' ? metadata.info : {}
     } catch (error) {
@@ -585,12 +585,12 @@ function buildManifest(info: Record<string, unknown>, pageCount: number, limits:
 // Page render lease / text layer
 // ---------------------------------------------------------------------------
 
-interface ActiveOperation {
+type ActiveOperation = {
   readonly settled: Promise<void>
   cancel(error: ReaderError): void
 }
 
-interface ActiveOperationHandle {
+type ActiveOperationHandle = {
   readonly abortPromise: Promise<never>
   end(): void
 }
@@ -735,7 +735,7 @@ function createPageDocument(
   let closed = false
   let closePromise: Promise<void> | null = null
   const geometryCache = new Map<number, PageGeometry>()
-  interface CachedPage {
+  type CachedPage = {
     promise: Promise<PdfPageLike>
     page: PdfPageLike | null
     settled: boolean
@@ -798,7 +798,7 @@ function createPageDocument(
       },
     )
     entry.promise = promise
-    promise.catch(() => {})
+    promise.catch(() => { /* no-op */ })
     if (!closed && !entry.evicted) pageCache.set(pageNumber, entry)
     trimPageCache()
     return promise
@@ -818,7 +818,7 @@ function createPageDocument(
     const abortPromise = new Promise<never>((_, reject) => {
       rejectAbort = reject
     })
-    abortPromise.catch(() => {})
+    abortPromise.catch(() => { /* no-op */ })
     let resolveSettled!: () => void
     const settled = new Promise<void>((resolve) => {
       resolveSettled = resolve
@@ -874,7 +874,7 @@ function createPageDocument(
     const cached = geometryCache.get(ordinal)
     if (cached) return cached
     const op = beginOperation()
-    let page: PdfPageLike | null = null
+    let page: PdfPageLike | null
     try {
       page = await getPage(ordinal + 1, signal, op.abortPromise)
       failure.throwIfFailed()
@@ -897,9 +897,9 @@ function createPageDocument(
     if (activeRenders >= maxConcurrent) throw readerError('busy', 'render-tasks')
     const op = beginOperation()
     activeRenders += 1
-    let page: PdfPageLike | null = null
+    let page: PdfPageLike | null
     let canvas: unknown = null
-    let context: unknown = null
+    let context: unknown
     let renderTask: PdfRenderTaskLike | null = null
     let returned = false
     try {
@@ -1015,7 +1015,7 @@ function createPageDocument(
     validateOrdinal(ordinal, pageCount)
     const requestedVisible = validateSourceRect(visibleSource)
     const op = beginOperation()
-    let page: PdfPageLike | null = null
+    let page: PdfPageLike | null
     try {
       page = await getPage(ordinal + 1, signal, op.abortPromise)
       failure.throwIfFailed()
@@ -1025,7 +1025,7 @@ function createPageDocument(
       const visible = intersectRect(requestedVisible, sourceBounds)
       if (!visible) return null
       const contentPromise = page.getTextContent({ includeMarkedContent: false, disableNormalization: false })
-      contentPromise.catch(() => {})
+      contentPromise.catch(() => { /* no-op */ })
       const content = await raceWith(contentPromise, {
         signal,
         failure: failure.signal,

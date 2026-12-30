@@ -111,11 +111,13 @@ const EXPECTED_PAGE_ERRORS: { match: RegExp; why: string }[] = []
  */
 const ownOrigins = (baseURL: string) => [new URL(baseURL).origin, new URL(stack.url).origin]
 
+type AutoFixtureValue = ReturnType<() => void>
+
 export const test = base.extend<{
-  noLiveApis: void
-  everyControlHasATestId: void
-  stillSheets: void
-  noPageErrors: void
+  noLiveApis: AutoFixtureValue
+  everyControlHasATestId: AutoFixtureValue
+  stillSheets: AutoFixtureValue
+  noPageErrors: AutoFixtureValue
   /**
    * Whether this flow takes chunks of the build away on purpose, so the app's own recovery can be proved
    * (reader-stale-chunk.spec.ts fulfils the reader's files with 404 to pretend a release pruned them).

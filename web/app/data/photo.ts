@@ -1,5 +1,5 @@
 import { PHOTO_MAX_BYTES, PhotoError, preparePhoto } from '#layers/chat/app/utils/photo'
-import type { PhotoPreparation, PreparedPhoto } from './noteMedia'
+import type { PhotoPreparation } from './noteMedia'
 export type { PhotoPreparation, PreparedPhoto } from './noteMedia'
 
 // The shared photo pipeline (@fabkho/chat, app/utils/photo.ts), plus the Notes-only gallery rule and error words' codes.

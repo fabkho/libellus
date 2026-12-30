@@ -120,7 +120,6 @@ export default defineNuxtPlugin(() => {
     root.dataset.profileTransition = direction
     let captured!: () => void
     const oldCaptured = new Promise<void>((resolve) => (captured = resolve))
-    let transition: ViewTransition | undefined
     let release!: () => void
     const drawn = new Promise<void>((resolve) => {
       const limit = setTimeout(() => skip(), LIMIT_MS)
@@ -136,7 +135,7 @@ export default defineNuxtPlugin(() => {
     }
     const entry: Pending = { to, release, skip, ring }
     pending = entry
-    transition = document.startViewTransition(() => {
+    const transition = document.startViewTransition(() => {
       captured()
       return drawn
     })
@@ -158,8 +157,8 @@ export default defineNuxtPlugin(() => {
         if (own && effect.pseudoElement === RING_GROUP) effect.setKeyframes(own)
         else scaleInsteadOfResize(effect)
       }
-    }, () => {})
-    transition.updateCallbackDone.catch(() => {})
+    }, () => { /* no-op */ })
+    transition.updateCallbackDone.catch(() => { /* no-op */ })
     void transition.finished.then(done, done)
     // The page swaps only once the old state is on its picture.
     return oldCaptured
