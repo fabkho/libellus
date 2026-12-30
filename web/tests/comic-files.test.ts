@@ -892,7 +892,7 @@ describe('reconcile, old/new compatibility, old-client wipe and restore', () => 
 
   it('cross-tab old wipe aborts the session fence, and offline restore vs confirmed sign-out stay distinct', async () => {
     const storage = memoryStorage()
-    const listeners: Array<(event: { key: string | null }) => void> = []
+    const listeners: ((event: { key: string | null }) => void)[] = []
     const target = {
       addEventListener: (_type: 'storage', listener: (event: { key: string | null }) => void) => void listeners.push(listener),
       removeEventListener: () => undefined,

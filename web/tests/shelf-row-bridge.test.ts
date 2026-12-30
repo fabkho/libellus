@@ -80,7 +80,7 @@ function makeSelection(
 }
 
 function makeHost(over: { canOpen?: boolean; result?: string; reject?: boolean; throws?: boolean } = {}) {
-  const opens: Array<{ to: string; context: ShelfRowBookHostContext }> = []
+  const opens: { to: string; context: ShelfRowBookHostContext }[] = []
   const canOpen = vi.fn((_to: string) => over.canOpen ?? true)
   const openBook = vi.fn((to: string, context: ShelfRowBookHostContext): Promise<unknown> => {
     opens.push({ to, context })
@@ -149,7 +149,7 @@ describe('R2 selection delegate: verified activation, hold and release', () => {
       [sheetOf(BOOK_A), 'unknown-id'],
       [{ origin: 'profile-row', provenance: 'own', targets: { [BOOK_A]: '/book/not-a-valid-key' } } as MemberShelfBookSheet, BOOK_A],
       [{ origin: 'profile-row', provenance: 'own', targets: { [BOOK_A]: '/author/nope' } } as MemberShelfBookSheet, BOOK_A],
-    ] as Array<[MemberShelfBookSheet | null | undefined, string]>) {
+    ] as [MemberShelfBookSheet | null | undefined, string][]) {
       const bridge = createShelfRowBridge({ sheet: () => sheet, controller })
       const mock = makeSelection(id)
       expect(bridge.selection(mock.selection), `${id} in ${sheet?.provenance ?? 'no sheet'}`).toBe(false)

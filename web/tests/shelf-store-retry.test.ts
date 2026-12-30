@@ -66,7 +66,7 @@ const entry = (id: string): Entry => ({ id: `e-${id}`, book: { id } })
 const flush = () => vi.advanceTimersByTimeAsync(0)
 /** What the browser does with a file whose CORS answer failed once: the same failure again, until the cache is gone. */
 function flaky(failures: number) {
-  const asked: Array<[string, RequestInit | undefined]> = []
+  const asked: [string, RequestInit | undefined][] = []
   let failed = 0
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     asked.push([String(input), init])

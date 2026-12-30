@@ -43,7 +43,7 @@ function fixture(name: string): Uint8Array {
 
 function memoryLocalBytes(
   bytes: Uint8Array,
-  options: { failOn?: (start: number, end: number) => unknown; shortOn?: (start: number, end: number) => boolean; calls?: Array<[number, number]> } = {},
+  options: { failOn?: (start: number, end: number) => unknown; shortOn?: (start: number, end: number) => boolean; calls?: [number, number][] } = {},
 ): LocalBytes {
   return {
     size: bytes.length,
@@ -156,7 +156,7 @@ function rgbaAt(canvas: unknown, x: number, y: number): number[] {
 }
 
 class FakeRangeBase implements PdfRangeBase {
-  chunks: Array<{ begin: number; chunk: Uint8Array | null }> = []
+  chunks: { begin: number; chunk: Uint8Array | null }[] = []
   aborted = false
   constructor(
     public length: number,
@@ -204,7 +204,7 @@ describe('PDF adapter contract and detection', () => {
     expect(await adapter.detect(memoryLocalBytes(new Uint8Array(0)), ctx)).toBe(false)
     const imageSet: LocalImageSet = { kind: 'image-set', images: [] }
     expect(await adapter.detect(imageSet as unknown as LocalBytes, ctx)).toBe(false)
-    const calls: Array<[number, number]> = []
+    const calls: [number, number][] = []
     await adapter.detect(memoryLocalBytes(linearized, { calls }), ctx)
     expect(calls).toHaveLength(1)
     expect(calls[0]![1]).toBeLessThanOrEqual(1024)
@@ -271,7 +271,7 @@ describe('bounded range transport', () => {
     const bytes = new Uint8Array(10_000).map((_, index) => index % 251)
     let active = 0
     let peak = 0
-    const pending: Array<() => void> = []
+    const pending: (() => void)[] = []
     const controlled: LocalBytes = {
       size: bytes.length,
       slice(start, end, signal) {
@@ -336,7 +336,7 @@ describe('bounded range transport', () => {
     expect(snapshots.length).toBeGreaterThan(0)
 
     // abort clears the queue and late reads do not call onDataRange
-    const latePending: Array<() => void> = []
+    const latePending: (() => void)[] = []
     let lateActive = 0
     const lateInput: LocalBytes = {
       size: bytes.length,
@@ -1204,7 +1204,7 @@ describe('in-flight cancellation, close and lease disposal', () => {
   it('returns a lease whose cancel()/release() are idempotent and zero the canvas', async () => {
     const state = {
       portTerminated: 0,
-      canvases: [] as Array<{ width: number; height: number }>,
+      canvases: [] as { width: number; height: number }[],
     }
     const page: PdfPageLike = {
       view: [0, 0, 600, 900],

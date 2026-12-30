@@ -206,7 +206,7 @@ describe('viewport fit, zoom, rotation, DPR and canvas caps', () => {
       })
       const width = rotatedPage.sourceWidth
       const height = rotatedPage.sourceHeight
-      const corners: Array<[number, number]> = [
+      const corners: [number, number][] = [
         [0, 0],
         [width, 0],
         [width, height],

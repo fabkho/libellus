@@ -90,7 +90,7 @@ describe('a POST to /share from another site (F4)', () => {
     expect(location(await post({ title: 'x', url: 'https://a.example' }, { 'Sec-Fetch-Site': 'cross-site' }))).toBe(`${ORIGIN}/`)
   })
 
-  for (const headers of <Record<string, string>[]>[{ 'Sec-Fetch-Site': 'none' }, { 'Sec-Fetch-Site': 'same-origin' }, { Origin: ORIGIN }, {}, { Origin: 'null' }]) {
+  for (const headers of [{ 'Sec-Fetch-Site': 'none' }, { 'Sec-Fetch-Site': 'same-origin' }, { Origin: ORIGIN }, {}, { Origin: 'null' }] as Record<string, string>[]) {
     it(`keeps an OS share (${JSON.stringify(headers)}) for the member’s tap`, async () => {
       const { cache, post } = worker()
       const response = await post({ ebooks: epub('mine.epub') }, headers)

@@ -194,7 +194,9 @@ async function main() {
     try {
       new PerformanceObserver((l) => (w.__loaf as PerformanceEntry[]).push(...l.getEntries())).observe({ type: 'long-animation-frame', buffered: true })
       new PerformanceObserver((l) => (w.__lt as PerformanceEntry[]).push(...l.getEntries())).observe({ type: 'longtask', buffered: true })
-    } catch {}
+    } catch {
+      // The observer type is not supported in this browser.
+    }
   }, session)
   const page = await context.newPage()
   const cdp = await context.newCDPSession(page)

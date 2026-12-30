@@ -189,7 +189,7 @@ function swallowSwipe(event: MouseEvent) {
     <!-- The figures under the chart follow the window. -->
     <UiReveal :show="!byYear && mode === 'weeks'">
     <dl class="grid border-t-(length:--stroke-hairline) border-hairline-strong" :style="{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }" :aria-busy="loading || undefined" data-testid="profile.chart.figures">
-      <div v-for="(cell, i) in cells" :key="cell.key" class="cell flex min-w-0 flex-col gap-xxs py-md" :class="i < cells.length - 1 ? 'border-r-(length:--stroke-hairline) border-hairline pr-md' : '', i > 0 ? 'pl-md' : ''">
+      <div v-for="(cell, i) in cells" :key="cell.key" class="cell flex min-w-0 flex-col gap-xxs py-md" :class="[i < cells.length - 1 ? 'border-r-(length:--stroke-hairline) border-hairline pr-md' : '', i > 0 ? 'pl-md' : '']">
         <dt class="eyebrow">{{ cell.label }}</dt>
         <dd v-if="loading" class="value flex items-center" aria-hidden="true">
           <span class="bar skeleton wave" :style="{ '--wave': i * 0.12 }" />

@@ -59,7 +59,7 @@ export function resolveZipLimits(overrides: Partial<ZipLimits> = {}, readerLimit
     ...DEFAULT_ZIP_LIMITS,
     maxFileBytes: readerLimits?.maxFileBytes ?? DEFAULT_ZIP_LIMITS.maxFileBytes,
   }
-  for (const key of Object.keys(resolved) as Array<keyof ZipLimits>) {
+  for (const key of Object.keys(resolved) as (keyof ZipLimits)[]) {
     const value = overrides[key]
     if (value === undefined) continue
     if (!Number.isFinite(value) || value <= 0) throw new RangeError(`invalid zip limit: ${key}`)

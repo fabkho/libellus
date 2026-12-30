@@ -95,6 +95,7 @@ async function paint() {
   if (!loaded && appConfig.regal !== true) return
   if (!loaded) {
     try {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- @ts-expect-error would fail when Regal resolves
       // @ts-ignore -- optional Regal layer module; without Regal `appConfig.regal` is false (regal.config.ts)
       const module = await import('#layers/regal/app/utils/covers/bookFaces')
       renderer = module.drawBack as unknown as DrawBack

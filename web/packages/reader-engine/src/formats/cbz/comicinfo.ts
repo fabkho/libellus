@@ -248,7 +248,7 @@ export function parseComicInfoText(text: string, options: ComicInfoOptions): Com
   const directionRaw: string[] = []
   let declaredPageCount: number | undefined
   const rawPages: RawPage[] = []
-  const stack: Array<{ name: string; text: string }> = []
+  const stack: { name: string; text: string }[] = []
   let rootSeen = false
   let rootClosed = false
   let nodeCount = 0

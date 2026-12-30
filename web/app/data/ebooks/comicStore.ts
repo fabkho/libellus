@@ -159,7 +159,7 @@ export async function checkComicLease({
 
 async function referencedPathsInTx(tx: ComicTx, memberId: string): Promise<Set<string>> {
   const namespaced = comicMemberId(memberId)
-  const records = (await tx.allRecords()) as Array<{
+  const records = (await tx.allRecords()) as {
     memberId?: string
     state?: string
     path?: string
@@ -167,7 +167,7 @@ async function referencedPathsInTx(tx: ComicTx, memberId: string): Promise<Set<s
     indexPath?: string | null
     kind?: string
     schema?: number
-  }>
+  }[]
   const referenced = new Set<string>()
   for (const record of records) {
     if (record.memberId !== memberId && record.memberId !== namespaced) continue
@@ -484,7 +484,7 @@ export async function publishComicCopy({
 
     const queued: string[] = []
     if (target) {
-      const conflicts: Array<{ partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }> = []
+      const conflicts: { partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }[] = []
       for (const record of epubs) if (record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'epub', record })
       for (const record of comics) if (record.id !== id && record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'comic', record })
       if (conflicts.length) {
@@ -598,7 +598,7 @@ export async function linkComicToEntry({
     const current = comics.find((record) => record.id === recordId)
     if (!current) throw comicError('unavailable')
     const epubs = await tx.listEbooks(memberId)
-    const conflicts: Array<{ partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }> = []
+    const conflicts: { partition: 'epub' | 'comic'; record: EbookRecord | ComicRecord }[] = []
     for (const record of epubs) if (record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'epub', record })
     for (const record of comics) if (record.id !== recordId && record.state === 'linked' && (record.bookId === target.bookId || record.entryId === target.entryId)) conflicts.push({ partition: 'comic', record })
     const stamp = now().toISOString()
@@ -731,7 +731,7 @@ export async function reconcileComicMember({
     lease && lease.version === 1 && lease.memberId === memberId && nowMs - lease.heartbeatAt < limits.gcStaleTtlMs ? lease : null
   const deletedJobs: string[] = []
   const keptJobs: string[] = []
-  let entries: Array<{ name: string; kind: 'file' | 'directory' }> = []
+  let entries: { name: string; kind: 'file' | 'directory' }[] = []
   try {
     entries = await files.list(comicObjectsRoot(memberId))
   } catch {
@@ -791,7 +791,7 @@ export async function cleanupComicMember({
   await hooks?.disposeAll()
   const namespaced = comicMemberId(memberId)
   const recordsDeleted = await db.write(async (tx) => {
-    const all = (await tx.allRecords()) as Array<{ memberId?: string; id?: string }>
+    const all = (await tx.allRecords()) as { memberId?: string; id?: string }[]
     let count = 0
     for (const record of all) {
       // Only the comic namespace is removed; EPUB records (plain memberId) and unknown others stay.
@@ -853,7 +853,7 @@ export async function reconcileComicStartup({
   } catch {
     // no OPFS yet
   }
-  const all = (await db.read((tx) => tx.allRecords())) as Array<{ memberId?: string }>
+  const all = (await db.read((tx) => tx.allRecords())) as { memberId?: string }[]
   for (const record of all) {
     if (typeof record.memberId !== 'string') continue
     const plain = plainComicMemberId(record.memberId)

@@ -1,0 +1,15 @@
+{
+  "name": "@libellus/eslint-tooling",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "typescript-eslint for the app's ESLint flat config, on its own TypeScript 6 API: typescript-eslint 8.79 throws under TypeScript 7, and the app keeps TypeScript 7.1.2.",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "dependencies": {
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
+  }
+}

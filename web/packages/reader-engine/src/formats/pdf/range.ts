@@ -66,7 +66,7 @@ export function createPdfRangeTransport(
     errors: 0,
   }
 
-  const queue: Array<() => void> = []
+  const queue: (() => void)[] = []
   const abortController = new AbortController()
   let active = 0
   let aborted = false

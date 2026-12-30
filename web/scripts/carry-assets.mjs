@@ -249,7 +249,7 @@ async function linkAsset(staged, dest) {
     return true
   } catch (error) {
     if (error.code !== 'EEXIST') throw error
-    if (!(await lstat(dest)).isFile()) throw new Error('asset carry: destination is not a regular file')
+    if (!(await lstat(dest)).isFile()) throw new Error('asset carry: destination is not a regular file', { cause: error })
     return false
   }
 }

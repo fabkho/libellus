@@ -557,7 +557,7 @@ describe('render coordinator lifecycle: generation cancellation, eviction, error
       prepareDelayMs: 8,
       failPages: { 1: { code: 'corrupt', message: 'raw parser text', detail: 'raw detail' } },
     })
-    const errors: Array<{ code: string; page: number; key: string }> = []
+    const errors: { code: string; page: number; key: string }[] = []
     const coordinator = createComicRenderCoordinator({ document: source.document, maxConcurrent: 2, onError: (error) => errors.push(error) })
     const targets = [0, 1, 2, 3, 4].map((ordinal) => ({
       ordinal,
@@ -958,7 +958,7 @@ describe('reader surface with a fake source on phone and wide viewports', () => 
 
 describe('demo measurements with synthetic pages (phone, wide, vertical)', () => {
   it('records visible windows and decoded leases/bytes per viewport mode', async () => {
-    const measurements: Array<Record<string, number | string | number[]>> = []
+    const measurements: Record<string, number | string | number[]>[] = []
     for (const scenario of [
       { name: 'phone-paged', width: 390, height: 844, mode: 'paged' as const },
       { name: 'wide-spread', width: 1024, height: 768, mode: 'paged' as const },

@@ -124,7 +124,7 @@ describe('Book entry activation through the N1 controller', () => {
   })
 
   it('non-owner, rollout off, wide viewport, direct standalone page and unsupported query keep legacy page navigation', async () => {
-    const scenarios: Array<{ name: string; to: string; overrides?: Partial<BookDetailControllerOptions>; initialPath?: string }> = [
+    const scenarios: { name: string; to: string; overrides?: Partial<BookDetailControllerOptions>; initialPath?: string }[] = [
       { name: 'non-owner', to: `/book/${BOOK_A}`, overrides: { memberId: ref('someone-else') } },
       { name: 'rollout off', to: `/book/${BOOK_A}`, overrides: { rollout: () => 'off' } },
       { name: 'wide viewport', to: `/book/${BOOK_A}`, overrides: { wide: () => true } },

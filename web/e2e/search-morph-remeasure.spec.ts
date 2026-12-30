@@ -61,7 +61,6 @@ test('a mid-open viewport resize re-measures the search morph', async ({ page })
       clipPath: el ? getComputedStyle(el).clipPath : null,
     }
   })
-  // eslint-disable-next-line no-console
   console.log(`MORPH before=${JSON.stringify(before)} after=${JSON.stringify(after)}`)
 
   // 1. The palette morphs: its body's clip-path is an inset growing from the capsule's rect, never `none`.

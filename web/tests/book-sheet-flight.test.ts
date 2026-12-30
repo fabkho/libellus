@@ -217,7 +217,7 @@ function makeEnv(win: MockWindow, body: HTMLElement) {
   const timerQueue = new Map<number, { callback: () => void; ms: number }>()
   let nextTimer = 1
   const timerDurations: number[] = []
-  const animations: Array<{ element: HTMLElement; frames: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean }> = []
+  const animations: { element: HTMLElement; frames: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean }[] = []
   const movers = new Set<() => boolean>()
   let moversDisposed = 0
   const env: Partial<ShelfFlightEnv> = {
@@ -733,7 +733,7 @@ describe('return, Back mid-open and downgrades', () => {
   })
 
   it('downgrades to the 2D fade when the source is missing or changed at close, cancelling with no flight', async () => {
-    const causes: Array<[string, (h: ReturnType<typeof makeHarness>) => void]> = [
+    const causes: [string, (h: ReturnType<typeof makeHarness>) => void][] = [
       ['missing', (h) => (h.measureRef.value = null)],
       ['changed book', (h) => (h.measureRef.value = measureOf({ bookId: OTHER }))],
       ['clipped', (h) => (h.measureRef.value = measureOf({ clip: { left: 0, top: 0, width: 8, height: 8 } }))],
@@ -762,7 +762,7 @@ describe('return, Back mid-open and downgrades', () => {
   })
 
   it('aborts mid-open on an edition swap, image error, invalidation, viewport or motion change and reveals the 2D hero', async () => {
-    const causes: Array<{ name: string; start: (h: ReturnType<typeof makeHarness>) => void; reason: string }> = [
+    const causes: { name: string; start: (h: ReturnType<typeof makeHarness>) => void; reason: string }[] = [
       { name: 'edition', reason: 'edition-changed', start: (h) => h.controller.abort('edition-changed') },
       {
         name: 'image',

@@ -454,7 +454,7 @@ describe('a host that keeps refusing', () => {
   })
 
   it('keeps the flat cool-down when the host names no time', async () => {
-    let clock = 0
+    const clock = 0
     const fetch: FetchLike = async () => ({ ok: false, status: 403, json: async () => ({}) })
     const paced = pacedFetch(fetch, { gapMs: { 'itunes.apple.com': 1 }, retryMs: 1, cooldownMs: 60_000, now: () => clock })
     await paced('https://itunes.apple.com/search?term=a')

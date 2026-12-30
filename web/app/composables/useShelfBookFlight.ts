@@ -228,8 +228,8 @@ interface FlightRun {
   leaveResolve: (() => void) | null
   enterFinished: boolean
   leaveFinished: boolean
-  cleanups: Array<() => void>
-  openCleanups: Array<() => void>
+  cleanups: (() => void)[]
+  openCleanups: (() => void)[]
   invalidationUnsub: (() => void) | null
   liveArtCleanup: (() => void) | null
   animations: ShelfFlightAnimation[]

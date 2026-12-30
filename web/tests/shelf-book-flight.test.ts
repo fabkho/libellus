@@ -418,7 +418,7 @@ describe('flight readiness gate', () => {
     expect(reduced).toMatchObject({ ok: false, reason: 'reduced-motion', source: null, visible: null, ratio: 0 })
     expect(shelfFlightMode(reduced)).toBe('2d')
 
-    const cases: Array<[unknown, string, ShelfFlightFallbackReason]> = [
+    const cases: [unknown, string, ShelfFlightFallbackReason][] = [
       [null, BOOK, 'no-handle'],
       [{ kind: 'shelf-row' }, BOOK, 'invalid-handle'],
       [handle, OTHER_BOOK, 'identity-mismatch'],

@@ -14,6 +14,8 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
   (script setup, template, scoped styles). Fast syntax gate; no full typecheck.
 - Throwaway Supabase stack for database/e2e work: `../docs/DEVELOPMENT.md`, "A throwaway stack"
   (`source ../scripts/stack-env.sh <stack-dir>` exports its env). Never the shared stack.
+- `pnpm lint` — ESLint over TS, Vue and JS (see **Lint** below). `pnpm lint:fix` autofixes safe rule violations;
+  `pnpm lint:prune` drops baseline suppressions a fix made unnecessary.
 - `pnpm schema:snapshot` — regenerates `../supabase/schema-snapshot/`, the current definition of every
   database object, from the local stack (up and migrated; one catalog query, about 1 s). Run it after a
   migration and commit the result with it: CI fails on a stale snapshot. The files there are generated,
@@ -119,6 +121,30 @@ so keep its behaviour explicit and its layers clean. Domain words: `../CONTEXT.m
 - **Mobile first: VoiceOver, touch and gestures before desktop/keyboard** (every swipe, drag and long press has a single-tap alternative; text at 200 % reflows).
 - No full typechecks (`nuxi typecheck`, `tsc --noEmit`) unless asked. Before commit run `pnpm check:sfc` and `pnpm test:unit` (targeted), then the stack test if data changed.
 - Never read `.env` or `.npmrc` (the safety hook blocks the whole command on either). Pass `NUXT_PUBLIC_*` as exported env vars when a command needs them; pnpm settings live in `pnpm-workspace.yaml` (`pnpm config list`).
+
+## Lint
+- `eslint.config.mjs` (flat, ESLint 10; run in CI's `statics` job on web changes): `@eslint/js` recommended,
+  `typescript-eslint` `strict` + `stylistic`, `eslint-plugin-vue` `flat/recommended-error`, and only
+  `no-comment-slop/max-comment-lines` from eslint-plugin-no-comment-slop, with its defaults: 3 lines per comment,
+  5 for a file header or JSDoc section, 10 for an export description, 7 for export tags. The plugin's recommended
+  preset is NOT enabled: it also bans em dashes and trailing comments, which this repo uses throughout.
+- No type-aware linting yet (and no full typecheck in required CI): `typescript-eslint@8.79.0` refuses TypeScript 7
+  (throws on import), so the app keeps `typescript@^7.1.2` and the linter gets TypeScript 6.0.3 from the private
+  workspace package `packages/eslint-tooling/` (`@libellus/eslint-tooling` re-exports `typescript-eslint`). Never
+  downgrade the app's TypeScript; a later pilot can turn on typed lint when typescript-eslint supports TS 7.
+- Deliberate rule adjustments (each says why in `eslint.config.mjs`): `no-undef` off for TS/Vue (Nuxt auto-imports,
+  TS globals); `vue/multi-word-component-names` off for Vue SFCs (Nuxt file-routed pages/layouts and single-word
+  components); `vue/require-default-prop` off for Vue SFCs (Vue 3 TS optional props `?` default to `undefined`);
+  `@typescript-eslint/consistent-type-definitions` = `type`; `@typescript-eslint/no-unused-vars` ignores `^_` names.
+  Unused disable directives are errors. Generated output (`.nuxt/`, `.output*/`, `dist/`, test/e2e reports, `sentry-maps/`),
+  `node_modules/`, `perf/.data/` and the vendored `app/reader/foliate-js/` are ignored.
+- **Baseline:** legacy violations that predate the strict config are tracked in `web/eslint-suppressions.json`
+  (ESLint bulk suppressions: per-file, per-rule counts; 12,808 at adoption, of which 5,742
+  `vue/max-attributes-per-line`, 3,825 `@typescript-eslint/no-non-null-assertion`, 1,274
+  `vue/singleline-html-element-content-newline`, 694 `no-comment-slop/max-comment-lines` and 355
+  `@typescript-eslint/consistent-type-definitions`). `pnpm lint` passes with them; a new violation fails, even in a
+  file already listed (the counts are exact). Fix code and run `pnpm lint:prune` to drop stale suppressions; never
+  run `eslint --suppress-all` to hide new code — new code follows the rules.
 
 ## Architecture
 - **Page → Pinia store → repository in `app/data/` → client.** Pages and components render state and

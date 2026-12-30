@@ -131,7 +131,7 @@ export function useBookSheetCompact(options: BookSheetCompactOptions) {
       return
     }
     boundBody = body
-    const cleanups: Array<() => void> = []
+    const cleanups: (() => void)[] = []
 
     const onScroll = () => schedule()
     const onResize = () => schedule()
