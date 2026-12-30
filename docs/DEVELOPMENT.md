@@ -20,6 +20,33 @@ The libellus stack has its own project id and ports (55320–55329), so it runs 
 Supabase stacks (Trappist's on 5432x) without touching them. Stop only this one with `supabase stop`
 from the repo root — never `supabase stop --all`.
 
+### A throwaway stack (database work in a worktree)
+
+Never test against the shared stack (ports 553xx) or another worker's. A private stack is a copy of
+`supabase/` with its own unique `project_id` and its own port block (pick a block per worker: 5581x,
+5582x, …; two workers must never share one). `config.toml` currently references files inside
+`supabase/` only; if your branch's config points at `web/...`, also link `web/` into the stack dir:
+
+```sh
+STACK=/tmp/libellus-<task>
+PORT_BLOCK=5581                  # unique per worker: 5581, 5582, ...
+mkdir -p "$STACK" && cp -R supabase "$STACK/supabase"
+ln -s "$PWD/web" "$STACK/web"    # only if config.toml references web/...
+cd "$STACK"
+perl -pi -e "s/5532(\d)/${PORT_BLOCK}\$1/; s/^project_id = \"libellus\"/project_id = \"libellus-<task>\"/" supabase/config.toml
+supabase start -x studio,edge-runtime,realtime,logflare,vector,imgproxy
+cd -                                # back to the repo root for scripts/stack-env.sh
+```
+
+Export the stack env into the shell without `eval` (the safety hook blocks `eval "$(…)"`). It reads
+`supabase status -o json`, exports all five values or none, and fails closed:
+
+```sh
+source scripts/stack-env.sh "$STACK"    # SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL, MAILPIT_URL
+```
+
+Stop only that stack: `cd "$STACK" && supabase stop` — never `supabase stop --all`.
+
 Dependency build scripts pnpm 11+ may run (esbuild) are approved in the committed
 `web/pnpm-workspace.yaml`; local and CI both use pnpm 12.
 
@@ -27,6 +54,8 @@ Tests, from `web/` (with the stack running):
 
 ```sh
 pnpm test                          # Vitest: data layer against the local stack, no mocks
+pnpm test:unit tests/book-status.test.ts # Vitest without the stack (pure/source-contract/jsdom tests)
+pnpm check:sfc [files]             # Vue SFC compile gate (script setup, template, scoped styles)
 pnpm exec playwright install webkit # once
 pnpm e2e                           # Playwright: iPhone viewport in WebKit, own server on :4327 (LIBELLUS_E2E_PORT moves it)
 supabase test db                   # pgTAP, from the repo root

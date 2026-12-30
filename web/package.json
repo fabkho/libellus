@@ -43,7 +43,9 @@
     "perf:list": "tsx perf/list.ts",
     "perf:layers": "tsx perf/layers.ts",
     "perf:shelf-seed": "tsx perf/shelf-seed.ts",
-    "perf:shelf": "tsx --tsconfig .nuxt/tsconfig.json perf/shelf.ts"
+    "perf:shelf": "tsx --tsconfig .nuxt/tsconfig.json perf/shelf.ts",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "check:sfc": "tsx scripts/check-sfc.ts"
   },
   "dependencies": {
     "@fabkho/chat": "github:fabkho/chat#v0.1.0",
