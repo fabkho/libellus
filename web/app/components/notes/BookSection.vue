@@ -3,7 +3,7 @@
 // **in the pair under the About text**: the rows of components/book/ActionPair.vue, the one box they share with Read together (which owns the fill, the
 // radius, the hairline edge and the line between the two halves; the Notes eyebrow went with the coupling — the mock's `.secrows` has no heading, and one
 // heading over a box that also holds Read together would name the wrong thing — so the section keeps its name for a screen reader (`notes.title`)):
-// **From friends** (up to three faces, "Ben and Jo · 14 notes · chapters 1–9") and **Public** (a globe, "6 notes from 3 members"), each a link to the Notes
+// **From friends** (up to three faces, "Ben and Jo · 14 notes · chapters 1–9") and **Public** (a pen, "6 notes from 3 members"), each a link to the Notes
 // page. A row is absent when its count is 0, and with both absent the section gives way to the plain **Notes** row (components/notes/BookButton.vue,
 // `book.notes`), so the way in is always here; a Manual book's row is off, with the one line why. A search result that is not in the Catalogue yet has no
 // Notes page: nothing at all.
@@ -54,7 +54,7 @@ const faceCard = (a: { id: string; name: string | null; photo: string | null }) 
     <NuxtLink
       v-if="rows.friends"
       :to="notesPath(bookId)"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.notes.friends"
     >
       <span
@@ -67,37 +67,37 @@ const faceCard = (a: { id: string; name: string | null; photo: string | null }) 
       /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('notes.section.friends') }}</span>
-        <span class="block text-subhead text-ink-muted wrap-anywhere">{{ friendsLine }}</span>
+        <span class="row-detail block text-subhead text-ink-muted wrap-anywhere">{{ friendsLine }}</span>
       </span>
       <UiIcon
         name="chevron"
         :size="15"
         bold
-        class="text-ink-ghost"
+        class="row-chevron text-ink-ghost"
       />
     </NuxtLink>
     <NuxtLink
       v-if="rows.public"
       :to="notesPath(bookId)"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.notes.public"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="globe"
+        name="pencil"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('notes.section.public') }}</span>
-        <span class="block text-subhead text-ink-muted wrap-anywhere">{{ publicLine }}</span>
+        <span class="row-detail block text-subhead text-ink-muted wrap-anywhere">{{ publicLine }}</span>
       </span>
       <UiIcon
         name="chevron"
         :size="15"
         bold
-        class="text-ink-ghost"
+        class="row-chevron text-ink-ghost"
       />
     </NuxtLink>
   </section>

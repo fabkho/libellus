@@ -7,6 +7,12 @@
 // history starts with #68, so a read without any day of progress shows no log.
 // It opens in with the figures once the first save has booked a day (issue #79).
 //
+// Cover light (sheet frame): the lower card also carries what the page's reading
+// card had of the read — the four figures with the editable total, the 21-day
+// chart and last time/end — above the log, from the same useReadingDays view.
+// A value with no day yet still shows those figures and the chart, while the log
+// rows and Add day wait for their first day as before.
+//
 // Progress on an earlier day (docs/plans/backdated-progress.md §3.3): a row is a
 // button that opens the Update progress sheet on that day (edit it, or remove it),
 // and *Add day* in the head opens it on the newest day without an entry. Both leave
@@ -18,12 +24,17 @@ import { addDayOf, logRowsOf, type LogRow } from '~/data/progressDayView'
 import { useReadingStore } from '~/stores/reading'
 import { isoDay } from '~/utils/dates'
 
-const props = defineProps<{
-  /** Her Library entry being read. */
-  entry: LibraryEntry
-  /** The body's one reading-days view of this active read (composables/useBookDetailContent.ts). */
-  view: ReadingDays
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Her Library entry being read. */
+    entry: LibraryEntry
+    /** The body's one reading-days view of this active read (composables/useBookDetailContent.ts). */
+    view: ReadingDays
+    /** Page keeps the log alone under the actions; sheet draws the figures and chart with it in the lower card. */
+    frame?: 'sheet' | 'page'
+  }>(),
+  { frame: 'page' },
+)
 
 const { t, n } = useI18n()
 const reading = useReadingStore()
@@ -31,6 +42,8 @@ const { days, log, unit, shown, dayWords } = props.view
 
 const all = ref(false)
 const logView = computed(() => logRowsOf(log.value, all.value))
+/** Page only opens the log for its days; the sheet's lower card also carries the figures and chart while a value has no day yet. */
+const logShow = computed(() => (props.frame === 'sheet' ? shown.value !== 'none' : shown.value === 'days' && logView.value.rows.length > 0))
 /** The day Add day opens on; null where the read has no earlier day (it began today). */
 const addDay = computed(() => (days.value ? addDayOf(days.value, props.entry.latestSession?.startedOn, isoDay()) : null))
 
@@ -89,16 +102,16 @@ async function seeAll() {
 
 <template>
   <UiReveal
-    :show="shown === 'days' && logView.rows.length > 0"
+    :show="logShow"
     data-testid="book.readingLog"
   >
-    <section class="relative px-ml pt-xl">
+    <section :class="frame === 'sheet' ? 'sheet-log relative' : 'relative px-ml pt-xl'">
       <div class="mb-ms flex flex-wrap items-center justify-between gap-x-sm gap-y-xs">
         <h2 class="eyebrow">
-          {{ t('book.progress.logTitle') }}
+          {{ frame === 'sheet' ? t('book.progress.label') : t('book.progress.logTitle') }}
         </h2>
         <button
-          v-if="addDay"
+          v-if="addDay && (frame === 'page' || logView.rows.length > 0)"
           ref="add"
           type="button"
           class="add-day relative inline-flex min-h-(--size-button-sm) shrink-0 items-center gap-xs rounded-pill py-xs pr-md pl-sm text-footnote whitespace-nowrap text-ink-muted edge hover:bg-fill"
@@ -114,45 +127,61 @@ async function seeAll() {
           />{{ t('book.progress.logAdd') }}
         </button>
       </div>
-      <UiRowGroup>
-        <UiRow
-          v-for="row in logView.rows"
-          :key="row.day"
-          ref="rows"
-          as="button"
-          :label="dayWords(row.day)"
-          mono
-          chevron
-          :aria-label="rowLabel(row)"
-          :data-day="row.day"
-          data-testid="book.logDay"
-          @click="openOn($event, row.day, true)"
+      <template v-if="frame === 'sheet'">
+        <div class="sheet-log-stats">
+          <BookProgressSummary
+            :entry="entry"
+            :view="view"
+            frame="sheet"
+            :show-meter="false"
+          />
+          <BookProgressDetail
+            :entry="entry"
+            :view="view"
+          />
+        </div>
+      </template>
+      <template v-if="logView.rows.length > 0">
+        <UiRowGroup :class="frame === 'sheet' && 'sheet-log-rows'">
+          <UiRow
+            v-for="row in logView.rows"
+            :key="row.day"
+            ref="rows"
+            as="button"
+            :label="dayWords(row.day)"
+            mono
+            chevron
+            :aria-label="rowLabel(row)"
+            :data-day="row.day"
+            data-testid="book.logDay"
+            @click="openOn($event, row.day, true)"
+          >
+            <span
+              :class="row.back ? 'text-ink-faint' : 'text-accent-ink'"
+              data-testid="book.logAmount"
+            >{{ amountText(row) }}</span>
+            <!-- A space between the two, not drawn in a flex row, but in the row's text: the name says what the row shows ("Sat +18 p. 188"). -->
+            {{ ' ' }}
+            <span
+              v-if="row.end !== null"
+              class="text-ink-faint"
+              data-testid="book.logEnd"
+            >{{ endText(row.end) }}</span>
+          </UiRow>
+        </UiRowGroup>
+        <div
+          v-if="logView.more > 0"
+          class="mt-sm flex justify-end"
         >
-          <span
-            :class="row.back ? 'text-ink-faint' : 'text-accent-ink'"
-            data-testid="book.logAmount"
-          >{{ amountText(row) }}</span>
-          <!-- A space between the two, not drawn in a flex row, but in the row's text: the name says what the row shows ("Sat +18 p. 188"). -->
-          {{ ' ' }}
-          <span
-            v-if="row.end !== null"
-            class="text-ink-faint"
-            data-testid="book.logEnd"
-          >{{ endText(row.end) }}</span>
-        </UiRow>
-      </UiRowGroup>
-      <div
-        v-if="logView.more > 0"
-        class="mt-sm flex justify-end"
-      >
-        <UiSeeAll
-          :aria-label="t('book.progress.logSeeAllLabel', { count: logView.rows.length + logView.more })"
-          data-testid="book.logAll"
-          @click="seeAll"
-        >
-          {{ t('book.progress.logSeeAll', { count: logView.rows.length + logView.more }) }}
-        </UiSeeAll>
-      </div>
+          <UiSeeAll
+            :aria-label="t('book.progress.logSeeAllLabel', { count: logView.rows.length + logView.more })"
+            data-testid="book.logAll"
+            @click="seeAll"
+          >
+            {{ t('book.progress.logSeeAll', { count: logView.rows.length + logView.more }) }}
+          </UiSeeAll>
+        </div>
+      </template>
     </section>
   </UiReveal>
 </template>
@@ -167,5 +196,18 @@ async function seeAll() {
   height: var(--size-touch);
   content: '';
   transform: translate(-50%, -50%);
+}
+/* Cover light's lower card (DetailSheet owns its shell): the figures and chart sit above
+   the log rows; the row group is flat inside that card, only its hairlines between rows. */
+.sheet-log-stats {
+  margin-bottom: var(--spacing-md);
+}
+.sheet-log-stats:last-child {
+  margin-bottom: 0;
+}
+.sheet-log .sheet-log-rows {
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 </style>

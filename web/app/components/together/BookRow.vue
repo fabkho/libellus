@@ -8,8 +8,8 @@
 // - she is not: **Read together**, which opens the setup sheet (Sections, invitations, the link). The Book not in her Library is added as Currently
 //   reading when she creates the read (the sheet says so), and nothing is added if she cancels. The row has no summary line until there is a read;
 // - a Manual book (her own record: it has no work to read together): the row **disabled**, with the one line why under it.
-// The setup sheet (and with it the big store and the chat layer) is built when she first presses the row, not with the page; the row has no caption
-// (`together.entry.hint` and `together.entry.adds` are not drawn here).
+// The setup sheet (and with it the big store and the chat layer) is built when she first presses the row, not with the page; the page row has no
+// caption, while the Book detail sheet frame draws `together.entry.hint` under Read together (`together.entry.adds` stays in the setup sheet).
 //
 // Props: `book` (the page's Book), `entry` (her Library entry of it, or null), `withMember` (the friend a
 // "Potential buddy reads" cover named, `?with=`, passed explicitly by the page/body; nothing read from the route). Test ids: `book.together` (the section), `book.together.start`,
@@ -57,20 +57,20 @@ onMounted(() => void invites.load({ force: true }))
     <NuxtLink
       v-if="row?.kind === 'open' && read"
       :to="roomPath(read.id)"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.together.open"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="chat"
+        name="people"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.openRoom') }}</span>
         <span
-          class="block text-subhead text-ink-muted wrap-anywhere"
+          class="row-detail block text-subhead text-ink-muted wrap-anywhere"
           data-testid="book.together.summary"
         >
           {{ readers }}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{{ whereText }}
@@ -84,47 +84,48 @@ onMounted(() => void invites.load({ force: true }))
         name="chevron"
         :size="15"
         bold
-        class="text-ink-ghost"
+        class="row-chevron text-ink-ghost"
       />
     </NuxtLink>
     <button
       v-else-if="row?.kind === 'start'"
       type="button"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       aria-haspopup="dialog"
       data-testid="book.together.start"
       @click="start"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="chat"
+        name="people"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1">
         <span class="block text-body">{{ t('together.entry.start') }}</span>
+        <span class="sheet-only-detail row-detail hidden text-ink-muted wrap-anywhere">{{ t('together.entry.hint') }}</span>
       </span>
       <UiIcon
         name="chevron"
         :size="15"
         bold
-        class="text-ink-ghost"
+        class="row-chevron text-ink-ghost"
       />
     </button>
     <button
       v-else-if="row?.kind === 'unavailable'"
       type="button"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left"
       disabled
       aria-describedby="book-together-why"
       data-testid="book.together.start"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="chat"
+        name="people"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1">
@@ -134,7 +135,7 @@ onMounted(() => void invites.load({ force: true }))
     <p
       v-if="row?.kind === 'unavailable'"
       id="book-together-why"
-      class="px-inset pb-sm text-caption text-ink-muted"
+      class="row-why px-inset pb-sm text-caption text-ink-muted"
       data-testid="book.together.unavailable"
     >
       {{ t('together.entry.unavailable') }}

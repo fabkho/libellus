@@ -39,12 +39,30 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   await expect(result).toBeVisible()
   const title = (await result.getByTestId('search.resultTitle').textContent()) ?? ''
   expect(title).toBeTruthy()
-  // Mark the Search overlay and its results list to prove Search stays mounted at its place under the Book.
-  await page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')
-    ;(window as unknown as { __searchOverlay?: Element | null; __searchList?: Element | null }).__searchOverlay = document.querySelector('[data-testid="search.overlay"]')
-    ;(window as unknown as { __searchOverlay?: Element | null; __searchList?: Element | null }).__searchList = list
+  // Mark the Search overlay and its results list, and give the list a real nonzero scroll
+  // position (the result row stays fully visible) to prove Search keeps both its DOM and
+  // its place under the Book.
+  const searchScroll = await page.evaluate(() => {
+    const list = document.querySelector<HTMLElement>('[data-testid="search.results"]')!
+    const state = window as unknown as { __searchOverlay?: Element | null; __searchList?: Element | null; __searchScroll?: number }
+    state.__searchOverlay = document.querySelector('[data-testid="search.overlay"]')
+    state.__searchList = list
+    list.style.flexDirection = 'column'
+    list.style.maxHeight = '120px'
+    for (const where of ['before', 'after'] as const) {
+      const spacer = document.createElement('div')
+      spacer.style.height = '100px'
+      spacer.style.flex = 'none'
+      spacer.setAttribute('aria-hidden', 'true')
+      if (where === 'before') list.prepend(spacer)
+      else list.append(spacer)
+    }
+    list.scrollTop = 60
+    state.__searchScroll = list.scrollTop
+    return list.scrollTop
   })
+  expect(searchScroll).toBeGreaterThan(0)
+  await result.focus()
   await result.click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
@@ -101,6 +119,17 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
       )
     }),
   ).toBe(true)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const state = window as unknown as { __searchScroll?: number }
+        return document.querySelector<HTMLElement>('[data-testid="search.results"]')!.scrollTop === state.__searchScroll
+      }),
+    )
+    .toBe(true)
+  // The tapped result moved from the sources list into her Library during Add, so its row is gone;
+  // focus returns to the page's stable heading instead of staying on the body.
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null)).toBe('home.title')
   await atLayer(page, 1)
 
   await page.goBack()
@@ -128,7 +157,9 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   await expect(page.getByTestId('search.query')).toBeVisible()
   await page.getByTestId('search.query').fill('piranesi')
   await expect(page.getByTestId('search.resultTitle').first()).toHaveText(title)
-  await page.getByTestId('search.result').first().click()
+  const offlineResult = page.getByTestId('search.result').first()
+  await offlineResult.focus()
+  await offlineResult.click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page.getByTestId('book.title')).toHaveText(title)
   await untilStill(page)
@@ -140,6 +171,18 @@ test('the owner runs Search -> Book -> Add -> Start -> Progress -> Finish over S
   await expect(page.getByTestId('search.overlay')).toBeVisible()
   await expect(page.getByTestId('search.query')).toHaveValue('piranesi')
   await atLayer(page, 1)
+  // This own result row stays mounted: focus returns to the tapped row itself.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        return {
+          testid: el?.getAttribute('data-testid') ?? null,
+          title: el?.querySelector('[data-testid="search.resultTitle"]')?.textContent ?? null,
+        }
+      }),
+    )
+    .toEqual({ testid: 'search.result', title })
 
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('search.overlay')).toBeHidden()

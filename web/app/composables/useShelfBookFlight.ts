@@ -50,6 +50,7 @@ import {
   type ShelfVolumeFace,
 } from '~/utils/shelfBookFlight'
 import type { BookOpen } from '~/utils/bookSheet'
+import { layerFlightZ } from '~/utils/readerLayer'
 
 export interface SheetMotionElements {
   panel: HTMLElement
@@ -131,6 +132,8 @@ export interface ShelfBookFlightOptions {
   heroCover: () => HTMLElement | null
   /** The live DetailVolume root, whose face/turn/tilt start the return pose. */
   liveVolume: () => HTMLElement | null
+  /** The clone layer's host-relative z index (above the Book panel, below the next layer's scrim). Default: level 0. */
+  flightZ?: () => number
   /** Called when the hero volume mode changes (null = default 2D flip cover). */
   onChange?: (state: ShelfFlightUiState) => void
   env?: Partial<ShelfFlightEnv>
@@ -716,6 +719,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     layer.setAttribute('aria-hidden', 'true')
     layer.setAttribute('inert', '')
     layer.style.pointerEvents = 'none'
+    layer.style.zIndex = String(options.flightZ?.() ?? layerFlightZ(0))
 
     const cloneEl = doc.createElement('div')
     cloneEl.className = 'shelf-flight-clone'
@@ -1014,6 +1018,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
     if (clone && run.source && run.target) {
       const frame = shelfFlightFrame(run.source.measure, run.source.face, run.target, q)
       if (frame) clone.cloneEl.style.transform = q >= 1 || frame.identity ? '' : frame.css
+      clone.volumeEl.style.setProperty('--volume-arrival', `${q}`)
     }
   }
 
@@ -1442,6 +1447,7 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       if (clone) {
         const frame = shelfFlightFrame(rowMeasure, rowMeasure.face, target, q)
         if (frame) clone.cloneEl.style.transform = q >= 1 || frame.identity ? '' : frame.css
+        clone.volumeEl.style.setProperty('--volume-arrival', `${q}`)
         setClonePose(clone, turnStart + (targetTurn - turnStart) * p, tiltStart * (1 - p))
       }
       if (elements.panel) {
@@ -1607,7 +1613,10 @@ export function createShelfBookFlight(options: ShelfBookFlightOptions): ShelfBoo
       return
     }
     if (run.mode !== '3d') return
-    if (run.phase === 'interrupted') return
+    if (run.phase === 'interrupted') {
+      if (reason === 'navigation' || reason === 'logout') void downgradeRun(run, reason)
+      return
+    }
     void downgradeRun(run, reason)
   }
 

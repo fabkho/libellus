@@ -22,16 +22,16 @@ const id = computed(() => ('id' in props.book ? props.book.id : null))
     <button
       v-if="manual"
       type="button"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left"
       disabled
       aria-describedby="book-notes-why"
       data-testid="book.notes"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="doc"
+        name="pencil"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1 text-body text-ink-faint">{{ t('notes.title') }}</span>
@@ -39,14 +39,14 @@ const id = computed(() => ('id' in props.book ? props.book.id : null))
     <NuxtLink
       v-else-if="id"
       :to="notesPath(id)"
-      class="flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
+      class="sheet-row flex min-h-(--size-row) w-full items-center gap-ms px-inset py-xs text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-fill-strong"
       data-testid="book.notes"
     >
       <span
-        class="flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
+        class="row-icon flex w-(--size-avatar) shrink-0 justify-center text-ink-faint"
         aria-hidden="true"
       ><UiIcon
-        name="doc"
+        name="pencil"
         :size="22"
       /></span>
       <span class="min-w-0 flex-1 text-body">{{ t('notes.title') }}</span>
@@ -54,13 +54,13 @@ const id = computed(() => ('id' in props.book ? props.book.id : null))
         name="chevron"
         :size="15"
         bold
-        class="text-ink-ghost"
+        class="row-chevron text-ink-ghost"
       />
     </NuxtLink>
     <p
       v-if="manual"
       id="book-notes-why"
-      class="px-inset pb-sm text-caption text-ink-muted"
+      class="row-why px-inset pb-sm text-caption text-ink-muted"
       data-testid="book.notes.unavailable"
     >
       {{ t('notes.unavailable') }}
