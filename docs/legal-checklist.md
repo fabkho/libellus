@@ -95,9 +95,14 @@ The notice says these; confirm each, or change the text (and the version date) w
   Production environment, whether `NUXT_PUBLIC_ERROR_LOG` is off (default: production builds send to the instance's
   error log), that the `google-books` function and its cache purge are deployed, and that the Play listing screenshots
   are regenerated with cleared/own art (no Apple cover art).
-- **Social (V1 and V2a)**: the notice covers following, blocking, the follow link and its visitors, the activity followers
-  see and the reading page. When V2a adds data (anything new that is stored or shown to others), add it to "What data I
-  process" and bump the version date.
+- **Social (V1, V2a and V3/F5a progress and follow graph, 31 December 2026)**: the notice covers following, blocking, the
+  follow link and its visitors, the activity followers see, the reading page, reading progress with the last 7 days'
+  reading log and accepted follow counts and lists. Both new switches (`show_progress`, `show_follows`) default on, are
+  independently switchable off in Settings → Friends → Privacy, and share only to viewers allowed by profile visibility
+  (public: any signed-in non-blocked member; private: accepted followers); pending and declined requests never appear,
+  blocks are excluded both ways, the existing read-state switches and hidden Books apply, and no notes, reasons, reviews,
+  update timestamps or times are revealed. Check against `member_profile`, `member_follows`, `member_reading_log` and the
+  privacy sheet; add anything new that is stored or shown to others to "What data I process" and bump the version date.
 - **Buddy reads**: the notice has a *Buddy reads* paragraph (and lines in the legal basis, "what you show to others", *Other members* and
   retention) saying the one thing about her reading a co-member sees is her Section, never a page, a percent or a date, only
   while she is a member of that read. Its date is the release that carries the feature; check it against the plan
