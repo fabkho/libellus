@@ -10,7 +10,6 @@ import { runTitle, sql } from '../tests/support/stack'
 import { test } from './fixtures'
 import { expectAccessible, expectNoSideScroll, handSession, sessionStorageInMemory, untilStill } from './support'
 
-const must = <T>(value: T | null | undefined): T => { if (value == null) throw new Error('expected a value'); return value }
 
 /**
  * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts, composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library) whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second, one at a time and never chaining two in one visit; a reload shows the next unseen intro once.
@@ -68,13 +67,13 @@ async function freshMember(
   await page.addInitScript((key) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()))
   }, INSTALL_HINT_KEY)
-  if (whatsNewSeen) await page.addInitScript(([key, version]) => localStorage.setItem(must(key), must(version)), [LEGACY_WHATS_NEW_KEY, whatsNewSeen])
+  if (whatsNewSeen) await page.addInitScript(([key, version]: [string, string]) => localStorage.setItem(key, version), [LEGACY_WHATS_NEW_KEY, whatsNewSeen])
   const { kept, storage } = sessionStorageInMemory()
   const member = await signUpMember(storage)
   if (oldAccount) await backdateAccount(member, kept)
   if (withBook) await addBook(member)
   await page.addInitScript(
-    ([key, id]) => localStorage.setItem(must(key), JSON.stringify({ ...JSON.parse(localStorage.getItem(must(key)) ?? '{}'), [must(id)]: 'imported' })),
+    ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
     [IMPORT_HINT_KEY, member.id],
   )
   if (seenIntros.length) {

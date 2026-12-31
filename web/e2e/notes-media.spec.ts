@@ -188,8 +188,9 @@ test('a prepared photo and a KLIPY GIF reach her friend; spoilers wait, quotes s
     // inert and pickGif ignores a palette already closed.
     await ida.emulateMedia({ reducedMotion: 'no-preference' })
     await ida.evaluate(() => {
-      const tile = need(document.querySelector('[data-testid="notesThread.gif.gif"]'))
-      const panel = need(document.querySelector('[data-testid="notesThread.gif.gifPicker"]'))
+      const tile = document.querySelector('[data-testid="notesThread.gif.gif"]')
+      const panel = document.querySelector('[data-testid="notesThread.gif.gifPicker"]')
+      if (!tile || !panel) throw new Error('expected the GIF tile and picker')
       tile.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       requestAnimationFrame(() => {
         if (!panel.isConnected) throw new Error('the palette left before the second tap')

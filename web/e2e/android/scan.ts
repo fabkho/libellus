@@ -70,7 +70,9 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: need(event.touches[0]).clientX, y: need(event.touches[0]).clientY, dpr: devicePixelRatio })
+          const touch = event.touches[0]
+          if (!touch) throw new Error('expected a touch point')
+          resolve({ x: touch.clientX, y: touch.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),
@@ -213,7 +215,8 @@ async function main() {
     const canvas = (0, eval)(draw)(isbn)
     const frame = document.createElement('canvas')
     frame.width = 720; frame.height = 540
-    const c = need(frame.getContext('2d'))
+    const c = frame.getContext('2d')
+    if (!c) throw new Error('expected a 2D context')
     const paint = () => {
       c.fillStyle = '#222'; c.fillRect(0, 0, 720, 540)
       const scale = 0.9 * 720 / canvas.width

@@ -6,10 +6,6 @@ import { test } from './fixtures'
 import { goto, handSession, recordedApple, sessionStorageInMemory, signedIn, untilStill } from './support'
 import { seedFeatureIntroSeen } from './support/feature-intro'
 
-const defined = <T>(value: T | null | undefined, what = 'expected a value'): T => {
-  if (value == null) throw new Error(what)
-  return value
-}
 
 /**
  * What survives a sign-out and a dead session (security round F10, F11): a session whose refresh
@@ -101,7 +97,9 @@ test('a session that died is forgotten, and the next member on the device sees n
   await page.evaluate(() => {
     for (const key of Object.keys(localStorage)) {
       if (!/^sb-.*-auth-token$/.test(key)) continue
-      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(defined(localStorage.getItem(key))), expires_at: 1 }))
+      const stored = localStorage.getItem(key)
+      if (!stored) throw new Error('expected the stored session')
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(stored), expires_at: 1 }))
     }
   })
   await page.goto('/library')

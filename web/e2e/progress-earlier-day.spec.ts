@@ -344,7 +344,12 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
 async function expectFits(page: Page, where: string) {
   await expectNoSideScroll(page, where)
   await untilStill(page)
-  const centres = await page.evaluate((ids) => ids.map((id) => { const box = need(document.querySelector(`[data-testid="${id}"]`)).getBoundingClientRect(); return box.y + box.height / 2 }), [
+  const centres = await page.evaluate((ids) => ids.map((id) => {
+    const marker = document.querySelector(`[data-testid="${id}"]`)
+    if (!marker) throw new Error(`expected the marker for ${id}`)
+    const box = marker.getBoundingClientRect()
+    return box.y + box.height / 2
+  }), [
     'progress.day.today',
     'progress.day.yesterday',
     'progress.day.pick',

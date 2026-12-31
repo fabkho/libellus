@@ -87,11 +87,10 @@ test.describe('You both read', () => {
     // Her row came into view: the browser's idle time asks for her answer, before anyone has tapped.
     await expect.poll(() => asked.length, { message: 'both_read asked for as her row came into view' }).toBe(1)
     // Then the tap (pointer down, then up) and her page: no second request, and the page has her section.
-    expect(navigatedAt, 'asked before her page opened').toBeGreaterThan(asked[0] ?? Number.POSITIVE_INFINITY)
+    await link.click()
     await expect(page.getByTestId('member.bothRead')).toBeVisible()
     await page.waitForTimeout(800)
     expect(asked, 'one request for her answer however it was asked for').toHaveLength(1)
-  expect(navigatedAt, 'asked before her page opened').toBeGreaterThan(asked[0] ?? Number.POSITIVE_INFINITY)
   })
 
   test('a return visit draws her section from the device at once, and the fresh answer, equal, changes nothing on screen', async ({ page }) => {

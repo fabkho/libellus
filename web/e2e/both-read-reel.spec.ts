@@ -77,12 +77,16 @@ test.describe('You both read, in 3D', () => {
         __reel: { first?: Sample; ready?: Sample; own: boolean; poster: boolean; section: number[]; chart: number[]; caption: number[]; fronts: string[]; statuses: number; ringNames: string[]; ours: boolean }
       }
       w.__reel = { own: false, poster: false, section: [], chart: [], caption: [], fronts: [], statuses: 0, ringNames: [], ours: false }
-      const sample = (): Sample => ({
-        height: need(document.querySelector('.regal-books-reel')).getBoundingClientRect().height,
-        front: document.querySelector('.reel-card')?.getAttribute('data-front') ?? null,
-        title: document.querySelector('.reel-card [data-testid="member.bothRead.title"]')?.textContent ?? '',
-        resting: document.querySelector('.reel-card')?.getAttribute('data-resting') ?? null,
-      })
+      const sample = (): Sample => {
+        const reel = document.querySelector('.regal-books-reel')
+        if (!reel) throw new Error('expected the reel stage')
+        return {
+          height: reel.getBoundingClientRect().height,
+          front: document.querySelector('.reel-card')?.getAttribute('data-front') ?? null,
+          title: document.querySelector('.reel-card [data-testid="member.bothRead.title"]')?.textContent ?? '',
+          resting: document.querySelector('.reel-card')?.getAttribute('data-resting') ?? null,
+        }
+      }
       const tick = () => {
         // A poster of the section's own, or any first frame other than Regal's: never.
         if (document.querySelector('[data-testid="member.bothRead.poster"]')) w.__reel.own = true

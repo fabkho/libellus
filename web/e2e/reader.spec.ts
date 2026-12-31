@@ -72,11 +72,13 @@ for (const frames of ['scriptless', 'scripted'] as const) {
       // As on WebKit, where a frame without scripts gets no events: the probe for it cannot tell, so
       // the frames keep `allow-scripts`, and only the sanitizer and each page's own policy stand guard.
       await page.addInitScript(() => {
-        const own = need(Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument'))
+        const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument')
+        const read = own?.get
+        if (!read) throw new Error('expected the contentDocument accessor')
         Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', {
           configurable: true,
           get(this: HTMLIFrameElement) {
-            return this.getAttribute('srcdoc')?.includes('<title>probe</title>') ? null : need(own.get).call(this)
+            return this.getAttribute('srcdoc')?.includes('<title>probe</title>') ? null : read.call(this)
           },
         })
       })
@@ -112,11 +114,14 @@ for (const frames of ['scriptless', 'scripted'] as const) {
     expect(await element.getAttribute('sandbox')).toBe(frames === 'scriptless' ? 'allow-same-origin' : 'allow-same-origin allow-scripts')
     const inside = () =>
       element.evaluate((iframe) => {
-        const doc = need(iframe.contentDocument)
+        const doc = iframe.contentDocument
+        if (!doc) throw new Error('expected the frame document')
+        const style = doc.getElementById('trap-style')
+        if (!style) throw new Error('expected the trap stylesheet')
         const img = doc.getElementById('trap-img') as HTMLImageElement | null
         return {
           text: doc.body.textContent ?? '',
-          transform: getComputedStyle(need(doc.getElementById('trap-style'))).textTransform,
+          transform: getComputedStyle(style).textTransform,
           image: img?.complete ? img.naturalWidth : -1,
           scripts: doc.querySelectorAll('script, iframe, object, embed, form, base').length,
           handlers: [...doc.querySelectorAll('*')].flatMap((el) => [...el.attributes].filter((a) => /^on/i.test(a.name)).map((a) => a.name)),

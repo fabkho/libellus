@@ -152,6 +152,8 @@ async function showChrome(page: Page) {
   if (await page.getByTestId('comic.controls').isVisible().catch(() => false)) return
   const stage = page.locator('[data-testid="comic.stage"], [data-testid="comic.scroller"]').first()
   await expect(stage).toBeVisible()
+  await expect(page.locator('[data-testid="comic.pageCanvas"], [data-testid="comic.pageImage"]').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.preparing')).toHaveCount(0, { timeout: 20_000 })
   const box = await stage.boundingBox()
   if (!box) throw new Error('comic stage has no box')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
@@ -348,7 +350,10 @@ test('restore, jump, zoom, rotation and backwards turns write no Library progres
   const linked = defined((await comicRecords(page)).find((record) => record.state === 'linked'))
   // A saved exact local place makes opening a restore; it must not write Library progress.
   await page.evaluate(
-    ([key, place]) => localStorage.setItem(defined(key), JSON.stringify(place)),
+    ([key, place]) => {
+      if (!key) throw new Error('expected a storage key')
+      localStorage.setItem(key, JSON.stringify(place))
+    },
     [
       placeKey(member.id, entry.id),
       {

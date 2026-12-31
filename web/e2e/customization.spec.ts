@@ -319,7 +319,8 @@ test.describe('Customization at 200% text', () => {
         const text = input.locator('xpath=following-sibling::span[not(@aria-hidden)][1]')
         await expect(text).toHaveText(caption)
         expect(await text.evaluate((el) => {
-          const tile = defined(el.parentElement)
+          const tile = el.parentElement
+          if (!tile) throw new Error('expected the tile')
           const tileBox = tile.getBoundingClientRect()
           const range = document.createRange()
           range.selectNodeContents(el)

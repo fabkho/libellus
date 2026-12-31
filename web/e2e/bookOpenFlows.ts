@@ -163,7 +163,9 @@ export function bookOpenFlows() {
         title: await boxOf(page, 'book.title'),
         series: await boxOf(page, 'book.seriesPreview'),
         button: await page.getByTestId('book.actionsLoading').evaluate((el) => {
-          const box = need(el.lastElementChild).getBoundingClientRect()
+          const last = el.lastElementChild
+          if (!last) throw new Error('expected the action skeleton')
+          const box = last.getBoundingClientRect()
           return { top: Math.round(box.top + scrollY), height: Math.round(box.height) }
         }),
       }

@@ -1,4 +1,7 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { ratingX } from '../app/utils/rating'
@@ -6,9 +9,8 @@ import { appleAnswer, appleCover } from '../tests/support/apple'
 import { openLibraryAnswer } from '../tests/support/openLibrary'
 import { INSTALL_HINT_KEY } from '../app/utils/installHint'
 import { IMPORT_HINT_KEY } from '../app/utils/importHint'
-import { createAuth } from '../app/data/auth'
 import { signUpMember } from '../tests/support/member'
-import { emailCooldown, mailCount, newClient, readMailedCode, sql } from '../tests/support/stack'
+import { emailCooldown, newClient, readMailedCode, serviceRoleKey, sql, stack } from '../tests/support/stack'
 import { shelfOwner } from './shelfOwner'
 import { seedFeatureIntroSeen } from './support/feature-intro'
 
@@ -141,37 +143,81 @@ export async function signedIn(
 }
 
 /**
- * Asks for a code to `email` and signs in with it, in a way that survives the sign-in cooldown.
- *
- * GoTrue refuses a second mail to one address inside `auth.email.max_frequency` (20 s: CODE_COOLDOWN_MS in the app,
- * `supabase/config.toml`). A `@full` flow that signs several members in — Mo, the owner, and somebody else — can have
- * one of them open the window just before the owner asks, and the owner's request is then answered `code_just_sent`
- * (`data/auth.ts`). Waiting before asking is not enough alone, because the number of mails in the box was read before
- * the wait: `readMailedCode(email, n)` then waits for a mail a later request never sent, or reads the previous one.
- *
- * So each attempt waits the window out, reads the count *after* that wait, asks, and on `code_just_sent` tries again.
- * Three attempts is well past a 20 s window, so a third refusal is a real fault and the error says what came back.
+ * The owner's sign-in token: minted by the auth admin, not mailed, so parallel flows do not race the mail window.
  */
-async function signInOwner(auth: ReturnType<typeof createAuth>, email: string) {
-  let refusal = ''
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    await emailCooldown()
-    const mailed = await mailCount(email)
-    const requested = await auth.requestCode(email)
-    if (requested.kind === 'sent') return auth.verifyCode(email, await readMailedCode(email, mailed + 1))
-    if (requested.kind !== 'error' || requested.code !== 'code_just_sent') {
-      throw new Error(`The owner could not be sent a code: ${JSON.stringify(requested)}`)
+async function ownerSignInToken(email: string): Promise<string> {
+  const key = serviceRoleKey()
+  const response = await fetch(`${stack.url}/auth/v1/admin/generate_link`, {
+    method: 'POST',
+    headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'magiclink', email }),
+  })
+  if (!response.ok) throw new Error(`The owner's sign-in token could not be made: ${response.status} ${await response.text()}`)
+  const made = await response.json() as { hashed_token?: string }
+  if (!made.hashed_token) throw new Error('The owner sign-in token was missing from the auth admin answer')
+  return made.hashed_token
+}
+
+const ownerLocks = new WeakMap<Page, string>()
+
+function ownerLockPath(): string {
+  const id = createHash('sha256').update(stack.url).digest('hex').slice(0, 12)
+  return join(tmpdir(), `libellus-owner-${id}.lock`)
+}
+
+async function ownerLockStale(lock: string): Promise<boolean> {
+  const pid = Number(await readFile(join(lock, 'pid'), 'utf8').catch(() => ''))
+  if (Number.isInteger(pid) && pid > 0) {
+    try {
+      process.kill(pid, 0)
+      return false
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'ESRCH'
     }
-    refusal = `attempt ${attempt}: ${JSON.stringify(requested)}`
   }
-  throw new Error(`The owner could not be sent a code after three attempts, the window out each time: ${refusal}`)
+  const age = await stat(lock).then((info) => Date.now() - info.mtimeMs).catch(() => 0)
+  return age > 120_000
+}
+
+/**
+ * The auth admin rotates the magic link on every call, and every owner flow seeds and sweeps the owner's one
+ * Library; hold the lock for the whole flow (until its page closes) so owner flows run one at a time.
+ */
+async function acquireOwnerLock(page: Page): Promise<string | null> {
+  if (ownerLocks.has(page)) return null
+  const lock = ownerLockPath()
+  const deadline = Date.now() + 5 * 60_000
+  for (;;) {
+    try {
+      await mkdir(lock)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      if (await ownerLockStale(lock)) {
+        await rm(lock, { recursive: true, force: true })
+        continue
+      }
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for the owner sign-in lock at ${lock}`, { cause: error })
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      continue
+    }
+    await writeFile(join(lock, 'pid'), String(process.pid))
+    ownerLocks.set(page, lock)
+    page.once('close', () => void releaseOwnerLock(page, lock))
+    return lock
+  }
+}
+
+async function releaseOwnerLock(page: Page, lock: string | null) {
+  if (!lock) return
+  if (ownerLocks.get(page) === lock) ownerLocks.delete(page)
+  await rm(lock, { recursive: true, force: true })
 }
 
 /**
  * The instance's owner, signed in: the member the flows' build names as the owner (`shelfOwner`, the
  * app's NUXT_PUBLIC_SHELF_OWNER_ID) and the one the database names (`private.instance_owner`, which
  * the owner's screens ask: Waitlist, Errors, Feedback). She is not made by a sign-up, so she signs in
- * with the code mailed to her, and the page is handed that session (`handSession`).
+ * through a one-time sign-in token the local auth admin mints without sending a mail, and the page is handed that session (`handSession`).
  */
 export async function signedInAsOwner(page: Page) {
   const owner = await shelfOwner()
@@ -183,11 +229,18 @@ export async function signedInAsOwner(page: Page) {
     ([key, id]: [string, string]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), [id]: 'imported' })),
     [IMPORT_HINT_KEY, owner.id],
   )
+  const lock = await acquireOwnerLock(page)
   const { kept, storage } = sessionStorageInMemory()
-  const client = newClient(storage)
-  const auth = createAuth(client)
-  const verified = await signInOwner(auth, owner.email)
-  if (verified.error) throw new Error(`The owner could not sign in: ${verified.error}`)
+  let client: ReturnType<typeof newClient>
+  try {
+    client = newClient(storage)
+    const token = await ownerSignInToken(owner.email)
+    const verified = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+    if (verified.error || !verified.data.session) throw new Error(`The owner could not sign in: ${verified.error?.message ?? 'no session'}`)
+  } catch (error) {
+    await releaseOwnerLock(page, lock)
+    throw error
+  }
   await seedFeatureIntroSeen(page, owner.id)
   await handSession(page, kept)
   await page.goto('/')
