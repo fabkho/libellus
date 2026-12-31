@@ -57,7 +57,7 @@ watch(bookId, () => (sheetOpen.value = false))
           class="chip skeleton wave w-(--size-cover-xl) rounded-pill"
           aria-hidden="true"
         />
-        <li v-if="entry && list !== undefined && !peeking">
+        <li v-if="entry && list !== undefined">
           <button
             type="button"
             :class="frame === 'sheet' ? 'sheet-genres-edit' : 'link text-meta text-ink-faint'"

@@ -2,6 +2,7 @@
 // Home (D's home / home-empty): what matters now. The Books being read as large cards lit by their covers, each with a Finish shortcut; the year's tally ("Read in 2026: 3", opening that year's Books in a sheet); Want to read, a short row of covers; and, when there is one, the next Book in a series she has been reading (#167).
 // A new member with no Books sees the empty state and the way to Search. Kept alive: coming back shows what was there and refreshes quietly behind it.
 import { useLibraryStore } from '~/stores/library'
+import HomeReadingPagerSource from '~/components/home/ReadingPagerSource.vue'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { useSessionStore } from '~/stores/session'
 import { useHomeReadingStatsStore } from '~/stores/homeReadingStats'
@@ -35,6 +36,7 @@ function togetherFor(entry: LibraryEntry) {
 // (a Finish's card stays while the sheet falls away, then collapses) and while
 // Home is in the background (a Start on the book page arrives when she is back).
 const reading = useSettled(() => library.reading)
+const readingKeys = computed(() => reading.value.map((entry) => entry.book.id))
 const cards = useReadingLayoutStore()
 // The gallery only draws Accordion and Depth; `list` keeps the ordinary ReadingCard rows below.
 const galleryLayout = computed<ReadingGalleryLayout>(() => (cards.layout === 'list' ? 'accordion' : cards.layout))
@@ -114,28 +116,30 @@ watch(
           data-testid="home.readingCount"
         >{{ reading.length }}</span>
       </div>
-      <LazyHomeReadingGallery
-        v-if="cards.layout !== 'list' && reading.length > 1"
-        :entries="reading"
-        :layout="galleryLayout"
-        :friends="friendsReading"
-        @together="togetherFor"
-      />
-      <UiListMotion
-        v-else
-        class="flex flex-col gap-ms"
-      >
-        <ReadingCard
-          v-for="(entry, index) in reading"
-          :key="entry.id"
-          :entry="entry"
-          :eager="index < 3"
-          :friends="friendsReading[entry.book.id]"
-          read-together
-          data-page-reveal-item
+      <HomeReadingPagerSource :keys="readingKeys">
+        <LazyHomeReadingGallery
+          v-if="cards.layout !== 'list' && reading.length > 1"
+          :entries="reading"
+          :layout="galleryLayout"
+          :friends="friendsReading"
           @together="togetherFor"
         />
-      </UiListMotion>
+        <UiListMotion
+          v-else
+          class="flex flex-col gap-ms"
+        >
+          <ReadingCard
+            v-for="(entry, index) in reading"
+            :key="entry.id"
+            :entry="entry"
+            :eager="index < 3"
+            :friends="friendsReading[entry.book.id]"
+            read-together
+            data-page-reveal-item
+            @together="togetherFor"
+          />
+        </UiListMotion>
+      </HomeReadingPagerSource>
       <Transition name="after-leave">
         <p
           v-if="!reading.length"

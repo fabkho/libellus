@@ -328,13 +328,14 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).toContain(".book-sheet-peek[data-side='next-beyond']")
   })
 
-  it('keeps inert peeks free of reading-day lookups, genre skeletons and edit controls', () => {
+  it('keeps inert peeks free of reading-day lookups and genre skeletons, while showing the known genre pills', () => {
     const sheetPeek = read('components/book/SheetPeek.vue')
     const genres = read('components/book/Genres.vue')
     expect(sheetPeek).toContain('useReadingDays(() => (props.revealed && entry.value?.status === \'reading\' ? entry.value : null))')
     expect(genres).toContain('v-if="entry && !peeking && list === undefined && online"')
-    expect(genres).toContain('v-if="entry && list !== undefined && !peeking"')
+    expect(genres).toContain('v-if="entry && list !== undefined"')
     expect(genres).toContain('useArrival(() => !peeking && !!props.entry && list.value === undefined && online.value)')
+    expect(genres).toContain('<BookGenreSheet\n    v-if="entry && !peeking"')
   })
 })
 
