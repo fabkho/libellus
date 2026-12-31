@@ -187,6 +187,7 @@
   "private.reading_page_shown_books": "social",
   "private.reading_page_token": "social",
   "private.reading_page_year": "social",
+  "private.repair_book_work_identity": "catalogue",
   "private.review_folded": "social",
   "private.room_messages_check": "social",
   "private.room_messages_replies_check": "social",

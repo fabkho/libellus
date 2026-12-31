@@ -56,6 +56,7 @@ with
     ('private.enrich_series', 'catalogue'),
     ('private.enrich_work', 'catalogue'),
     ('private.link_templates_valid', 'catalogue'),
+    ('private.repair_book_work_identity', 'catalogue'),
     ('private.set_edition_page_count', 'catalogue'),
     ('private.work_books', 'catalogue'),
     ('public.author_by_key', 'catalogue'),

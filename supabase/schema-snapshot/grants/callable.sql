@@ -195,6 +195,7 @@ private.reading_page_review(uuid,uuid,text)  anon=no  authenticated=no  security
 private.reading_page_shown_books(reading_pages)  anon=no  authenticated=no  security_definer=no
 private.reading_page_token()  anon=no  authenticated=no  security_definer=no
 private.reading_page_year(uuid)  anon=no  authenticated=no  security_definer=no
+private.repair_book_work_identity(uuid,book_source,book_format,text,text,text,uuid,uuid)  anon=no  authenticated=no  security_definer=yes
 private.review_folded(uuid,uuid,uuid,boolean)  anon=no  authenticated=no  security_definer=no
 private.room_messages_check()  anon=no  authenticated=no  security_definer=yes
 private.room_messages_replies_check()  anon=no  authenticated=no  security_definer=yes
