@@ -13,6 +13,7 @@ begin
   if v_caller is null then
     raise exception 'not_signed_in' using errcode = '42501';
   end if;
+  perform 1 from public.books b where b.id = p_book for share;
   select b.owner_id into v_owner from public.books b where b.id = p_book;
   if not found or (v_owner is not null and v_owner <> v_caller) then
     raise exception 'not_found' using errcode = 'PT404';

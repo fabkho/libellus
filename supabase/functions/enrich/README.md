@@ -130,3 +130,17 @@ cd supabase/functions/enrich && deno run --allow-net --allow-read --allow-write=
 5. Backfill: `curl -X POST https://<ref>.supabase.co/functions/v1/enrich -H "Authorization: Bearer <ENRICH_TOKEN>"
    -d '{"action":"backfill"}'`; pg_cron drains it (about 50 Books an hour), or run `backfill.ts` against the
    hosted URL and service-role key to do it at once.
+
+### Deploy order and rollback
+
+- Forward: apply the SQL migration before deploying the `enrich` function. The migration adds claim
+  tokens and pin guards while keeping the legacy `enrich_claim`/`enrich_failed` paths for old workers
+  (their claims carry no token and tokenless save/failure still acknowledges them). New workers use
+  `enrich_claim_with_token` and send `claimToken` on both `enrich_save` and
+  `enrich_failed_with_token`; drain or pause in-flight enrichment around the cutover when possible.
+- Rollback: deploy the old `enrich` function first (or pause/drain new workers), then apply the
+  compensating SQL migration. An old function cannot call the new `*_with_token` RPCs, and a stale
+  tokenized save or failure cannot overwrite a newer result or clear/delete its claim.
+- Pin rollback: the write-boundary pin blocks changes to the pinned Book's work key/mapping; drain
+  in-flight claims, then delete the pin in the compensating migration before restoring the old
+  `books.openlibrary_work_key` and `book_works` mapping.

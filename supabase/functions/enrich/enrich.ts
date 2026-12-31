@@ -98,6 +98,8 @@ export type Payload = {
   series: SeriesPayload[]
   works: WorkPayload[]
   book?: BookPayload
+  /** The queue claim token returned by enrich_claim_with_token, echoed for ack ownership. */
+  claimToken?: string
 }
 
 /** The columns of a Catalogue Book the enrichment reads. */
@@ -111,6 +113,8 @@ export type BookRow = {
   apple_id: string | null
   openlibrary_edition_key: string | null
   openlibrary_work_key: string | null
+  /** Present on rows returned by enrich_claim_with_token. */
+  claimToken?: string
 }
 
 export type EnrichContext = {
