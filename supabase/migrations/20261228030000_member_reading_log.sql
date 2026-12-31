@@ -55,7 +55,8 @@ begin
           join public.library_entries e on e.id = s.entry_id
           join public.books b on b.id = e.book_id
          where e.member_id = p_member and not e.hidden
-           and d.day >= current_date - v_days
+           and d.day >= current_date - (v_days - 1)
+           and d.day <= current_date
            and ((s.outcome is null and v_s.show_reading)
                 or (s.outcome = 'finished' and v_s.show_finished)
                 or (s.outcome = 'abandoned' and v_s.show_abandoned))

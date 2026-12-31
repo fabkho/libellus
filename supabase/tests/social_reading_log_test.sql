@@ -9,7 +9,7 @@
 -- ask about rows this test made.
 
 begin;
-select plan(58);
+select plan(63);
 
 create schema if not exists tests;
 
@@ -131,6 +131,8 @@ insert into public.reading_progress_days (session_id, day, start_page, end_page,
   (:'dune_s',    current_date,      100, 126, null, null),
   (:'dune_s',    current_date - 1,  60,  100, null, null),
   (:'dune_s',    current_date - 7,  30,  60,  null, null),
+  (:'dune_s',    current_date - 6,  40,  45,  null, null),
+  (:'dune_s',    current_date + 1,  126, 130, null, null),
   (:'dune_s',    current_date - 10, 0,   30,  null, null),
   (:'dune_s',    current_date - 40, 0,   10,  null, null),
   (:'emma_s',    current_date - 1,  null, null, 40, 52),
@@ -207,18 +209,22 @@ select ok(position('sessionId' in (select body::text from base)) = 0
 select ok(position('Bored' in (select body::text from base)) = 0,
   'an abandon reason never leaks');
 
-select is(tests.log_row((select body from base), 'Dune', current_date - 7) -> 'endPage', '60'::jsonb,
-  'the boundary day current_date - 7 is inside the default window');
+select is(tests.log_row((select body from base), 'Dune', current_date - 6) -> 'endPage', '45'::jsonb,
+  'the first included day current_date - (v_days - 1) is inside the default window');
+select is(tests.log_row((select body from base), 'Dune', current_date - 7), null::jsonb,
+  'the day below the window current_date - v_days is excluded');
+select is(tests.log_row((select body from base), 'Dune', current_date + 1), null::jsonb,
+  'a future day after current_date is excluded');
 select ok(not exists (
   select 1 from jsonb_array_elements((select body from base)) e
-   where (e ->> 'day')::date < current_date - 7), 'nothing older than the window is returned');
+   where (e ->> 'day')::date < current_date - 6), 'nothing older than the window is returned');
 select ok(not exists (
   select 1 from jsonb_array_elements((select body from base)) e
    where (e ->> 'day')::date = current_date - 10), 'a day 10 days back is outside the default window');
 select is((select (e -> 'day')::text from jsonb_array_elements((select body from base)) e limit 1),
   to_jsonb(current_date)::text, 'the newest day comes first');
 select is((select (e -> 'day')::text from jsonb_array_elements((select body from base)) e offset 6 limit 1),
-  to_jsonb(current_date - 7)::text, 'and the oldest day last');
+  to_jsonb(current_date - 6)::text, 'and the oldest day last');
 select ok((
   with rows as (select (e ->> 'day')::date as day, row_number() over () as rn
                   from jsonb_array_elements((select body from base)) e)
@@ -227,16 +233,24 @@ select ok((
 
 -- --------------------------------------------------------------- window clamps
 
-select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 1)), 4,
-  'p_days 1 keeps today and yesterday only');
+select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 1)), 2,
+  'p_days 1 keeps only today');
+select ok(not exists (
+  select 1 from jsonb_array_elements(public.member_reading_log((select id from ids where name = 'ida'), 1)) e
+   where (e ->> 'day')::date < current_date), 'p_days 1 excludes yesterday (current_date - 1)');
 select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 0)),
   jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 1)),
   'p_days below 1 clamps to 1');
-select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 30)), 8,
+select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 30)), 9,
   'p_days 30 reaches the day 10 days back, not the day 40 back');
 select is(jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 500)),
   jsonb_array_length(public.member_reading_log((select id from ids where name = 'ida'), 30)),
   'p_days above 30 clamps to 30');
+select ok(not exists (
+  select 1 from jsonb_array_elements(public.member_reading_log((select id from ids where name = 'ida'), 30)) e
+   where (e ->> 'day')::date > current_date), 'a wider window never returns a day after current_date');
+select is((public.member_reading_log((select id from ids where name = 'ida'), 7, 1) -> 0 ->> 'day'), current_date::text,
+  'a page limit of one starts at current_date, never at a future day');
 select ok(not tests.log_has(public.member_reading_log((select id from ids where name = 'ida'), 30), 'Secret'),
   'the hidden Book stays out in a wider window');
 

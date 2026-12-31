@@ -10,7 +10,7 @@
 -- is []). Assertions ask about rows this test made, never counts of a table.
 
 begin;
-select plan(64);
+select plan(70);
 
 create schema if not exists tests;
 
@@ -78,7 +78,13 @@ insert into ids values
   ('pend',  tests.member('pend@graph.pgtap.test', 'Pend')),
   ('decl',  tests.member('decl@graph.pgtap.test', 'Decl')),
   ('zack',  tests.member('zack@graph.pgtap.test', 'Zack')),
-  ('empty', tests.member('empty@graph.pgtap.test', 'Empty'));
+  ('empty', tests.member('empty@graph.pgtap.test', 'Empty')),
+  ('tie',   tests.member('tie@graph.pgtap.test', 'Tie')),
+  ('t1',    tests.member('t1@graph.pgtap.test', 'T1')),
+  ('t2',    tests.member('t2@graph.pgtap.test', 'T2')),
+  ('t3',    tests.member('t3@graph.pgtap.test', 'T3')),
+  ('t4',    tests.member('t4@graph.pgtap.test', 'T4')),
+  ('t5',    tests.member('t5@graph.pgtap.test', 'T5'));
 insert into ids select 'f' || i, tests.member(format('f%s@graph.pgtap.test', i), 'F' || i) from generate_series(1, 55) i;
 
 -- Private accounts.
@@ -143,6 +149,16 @@ insert into public.follows (follower_id, followee_id, requested_at, accepted_at)
   ((select id from ids where name = 'ben'),  (select id from ids where name = 'priv'), timestamptz '2026-05-01 10:00+00', timestamptz '2026-05-01 10:00+00'),
   ((select id from ids where name = 'cal'),  (select id from ids where name = 'priv'), timestamptz '2026-05-02 10:00+00', timestamptz '2026-05-02 10:00+00'),
   ((select id from ids where name = 'priv'), (select id from ids where name = 'ben'),  timestamptz '2026-05-03 10:00+00', timestamptz '2026-05-03 10:00+00');
+
+-- Tie fixtures: Tie's Followers and Following each have five accepted rows at one instant.
+insert into public.follows (follower_id, followee_id, requested_at, accepted_at)
+select (select id from ids where name = 't' || i), (select id from ids where name = 'tie'),
+       timestamptz '2026-06-01 10:00+00', timestamptz '2026-06-01 10:00+00'
+  from generate_series(1, 5) i;
+insert into public.follows (follower_id, followee_id, requested_at, accepted_at)
+select (select id from ids where name = 'tie'), (select id from ids where name = 't' || i),
+       timestamptz '2026-06-01 11:00+00', timestamptz '2026-06-01 11:00+00'
+  from generate_series(1, 5) i;
 
 -- --------------------------------------------------------------- contract & grants
 
@@ -258,6 +274,53 @@ select is((select jsonb_array_length(body) from pages where list = 'following' a
   'the third Following page has the last row');
 select is((select count(distinct e ->> 'id')::int from pages, jsonb_array_elements(body) e where list = 'following'), 5,
   'the three Following pages hold all five visible follows once');
+
+-- Tie cut: Tie's Followers and Following each have five accepted rows at one instant.
+create temporary table tie_pages (list text, page int, body jsonb);
+grant all on tie_pages to authenticated;
+insert into tie_pages values ('followers', 1, public.member_follows((select id from ids where name = 'tie'), 'followers', null, null, 2));
+insert into tie_pages values ('followers', 2, public.member_follows((select id from ids where name = 'tie'), 'followers',
+  ((select body -> 1 ->> 'at' from tie_pages where list = 'followers' and page = 1)::timestamptz),
+  (select (body -> 1 ->> 'id')::uuid from tie_pages where list = 'followers' and page = 1), 2));
+insert into tie_pages values ('followers', 3, public.member_follows((select id from ids where name = 'tie'), 'followers',
+  ((select body -> 1 ->> 'at' from tie_pages where list = 'followers' and page = 2)::timestamptz),
+  (select (body -> 1 ->> 'id')::uuid from tie_pages where list = 'followers' and page = 2), 2));
+insert into tie_pages values ('following', 1, public.member_follows((select id from ids where name = 'tie'), 'following', null, null, 2));
+insert into tie_pages values ('following', 2, public.member_follows((select id from ids where name = 'tie'), 'following',
+  ((select body -> 1 ->> 'at' from tie_pages where list = 'following' and page = 1)::timestamptz),
+  (select (body -> 1 ->> 'id')::uuid from tie_pages where list = 'following' and page = 1), 2));
+insert into tie_pages values ('following', 3, public.member_follows((select id from ids where name = 'tie'), 'following',
+  ((select body -> 1 ->> 'at' from tie_pages where list = 'following' and page = 2)::timestamptz),
+  (select (body -> 1 ->> 'id')::uuid from tie_pages where list = 'following' and page = 2), 2));
+
+select is(
+  (select array_agg(jsonb_array_length(body) order by page) from tie_pages where list = 'followers'),
+  array[2,2,1], 'Followers tie pages split 2/2/1 at one accepted_at');
+select ok(
+  (select (body -> 1 ->> 'at') = (select body -> 0 ->> 'at' from tie_pages where list = 'followers' and page = 2)
+      and (body -> 1 ->> 'id') > (select body -> 0 ->> 'id' from tie_pages where list = 'followers' and page = 2)
+     from tie_pages where list = 'followers' and page = 1),
+  'the Followers accepted_at tie spans the page boundary in descending id order');
+select is(
+  (select array_agg(e ->> 'id' order by p.page, x.ord)
+     from tie_pages p, jsonb_array_elements(p.body) with ordinality as x(e, ord)
+    where p.list = 'followers'),
+  (select array_agg(id::text order by id desc) from ids where name in ('t1','t2','t3','t4','t5')),
+  'Followers pages have no gaps or duplicates and tie rows descend by id');
+select is(
+  (select array_agg(jsonb_array_length(body) order by page) from tie_pages where list = 'following'),
+  array[2,2,1], 'Following tie pages split 2/2/1 at one accepted_at');
+select ok(
+  (select (body -> 1 ->> 'at') = (select body -> 0 ->> 'at' from tie_pages where list = 'following' and page = 2)
+      and (body -> 1 ->> 'id') > (select body -> 0 ->> 'id' from tie_pages where list = 'following' and page = 2)
+     from tie_pages where list = 'following' and page = 1),
+  'the Following accepted_at tie spans the page boundary in descending id order');
+select is(
+  (select array_agg(e ->> 'id' order by p.page, x.ord)
+     from tie_pages p, jsonb_array_elements(p.body) with ordinality as x(e, ord)
+    where p.list = 'following'),
+  (select array_agg(id::text order by id desc) from ids where name in ('t1','t2','t3','t4','t5')),
+  'Following pages have no gaps or duplicates and tie rows descend by id');
 
 -- --------------------------------------------------------------- counts agree with lists
 

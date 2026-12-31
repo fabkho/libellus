@@ -46,7 +46,7 @@ async function twoMembers() {
   }
 }
 
-const ALL_ON = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true }
+const ALL_ON = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true, progress: true, follows: true }
 
 describe('her social settings', () => {
   it('start public with every section on and a 22-character link, which followLink turns into an address', async () => {
@@ -75,6 +75,19 @@ describe('her social settings', () => {
     expect((await benSocial.target(renewed.link)).data).not.toBeNull()
 
     expect((await adaSocial.setSections({ nope: true } as never)).error).toBe('social_sections_invalid')
+  })
+
+  it('a partial old-style section update leaves progress and follows as they were', async () => {
+    const { ada, adaSocial } = await twoMembers()
+    const muted = must((await adaSocial.setSections({ progress: false, follows: false } as never)).data)
+    expect(muted.sections).toEqual({ ...ALL_ON, progress: false, follows: false })
+
+    const partial = must((await adaSocial.setSections({ reviews: false })).data)
+    expect(partial.sections).toEqual({ ...ALL_ON, reviews: false, progress: false, follows: false })
+
+    expect((await ada.client.rpc('set_social_sections', { p_sections: { want: false } })).error).toBeNull()
+    const mine = must((await adaSocial.mine()).data)
+    expect(mine.sections).toEqual({ ...ALL_ON, reviews: false, want: false, progress: false, follows: false })
   })
 })
 
