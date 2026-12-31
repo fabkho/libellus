@@ -642,7 +642,11 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
    reverses the fade from its current value. */
 [data-testid='book.sheet.header']::before {
   position: absolute;
-  inset: 0 0 calc(-1 * var(--spacing-lg));
+  /* The expanded header sits `page-top - md` below the viewport top; the veil
+     starts at the viewport top so the safe-area band above the controls is
+     covered too (Android edge to edge). Without the scroll timeline the
+     fallback cancels the offset (top 0, as before). */
+  inset: calc(var(--spacing-md) - var(--book-sheet-page-top, var(--spacing-md))) 0 calc(-1 * var(--spacing-lg));
   z-index: -1;
   background:
     linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%),
