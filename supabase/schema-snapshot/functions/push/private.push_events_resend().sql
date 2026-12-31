@@ -39,7 +39,11 @@ begin
      order by e.created_at
      limit 100
   loop
-    if private.push_kick(v_event) = 'sent' then v_count := v_count + 1; end if;
+    begin
+      if private.push_kick(v_event) = 'sent' then v_count := v_count + 1; end if;
+    exception when others then
+      raise warning 'push resend: % skipped: %', v_event, sqlerrm;
+    end;
   end loop;
   return v_count;
 end

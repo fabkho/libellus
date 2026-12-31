@@ -1183,8 +1183,8 @@ The design and event semantics are in [plans/push-notifications.md](plans/push-n
   the general opt-in (`enable_push_general`, set when enabling a device in Settings); an import-page subscription alone
   stays `general = false`. Rules are checked at
   enqueue and again at delivery (blocks, visibility/hidden entries, pending request, like/note still present, buddy
-  membership, quiet hours/goal still unmet). Payloads carry only the actor's first name and event kind — no note, review
-  or book title.
+  membership, quiet hours/goal still unmet). Payloads carry only the actor's first name, event kind and in-app link/thread
+  tag (the local goal date) — no note, review or book title.
 
 **Enabling (once, after the migration is applied):**
 

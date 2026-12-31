@@ -265,12 +265,12 @@ export async function devicePushState(
 export async function enableDevicePush(
   client: SupabaseClient,
   port: PushPort,
-  options: { publicKey: string; locale: string },
+  options: { publicKey: string; locale: string; permission?: NotificationPermission | Promise<NotificationPermission> },
 ): Promise<{ result: EnableResult; endpoint: string | null }> {
   const key = applicationServerKey(options.publicKey)
   if (!key) return { result: 'unavailable', endpoint: null }
   try {
-    const permission = await port.requestPermission()
+    const permission = await (options.permission ?? port.requestPermission())
     if (permission === 'denied') return { result: 'blocked', endpoint: null }
     if (permission !== 'granted') return { result: 'dismissed', endpoint: null }
     const keys = (await port.subscription()) ?? (await port.subscribe(key))

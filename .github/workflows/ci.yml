@@ -260,7 +260,7 @@ jobs:
           shards=$(seq -s, 1 "$INPUT_SHARDS" | sed 's/^/[/; s/$/]/')
 
           statics=false
-          for v in "$web" "$tokens" "$goodreads" "$dnb" "$google" "$regal" "$og" "$enrich" "$invite" "$importjob" "$coverstore" "$voicesweep" "$klipy"; do [ "$v" = true ] && statics=true; done
+          for v in "$web" "$tokens" "$goodreads" "$dnb" "$google" "$regal" "$og" "$enrich" "$invite" "$importjob" "$push" "$coverstore" "$voicesweep" "$klipy"; do [ "$v" = true ] && statics=true; done
 
           {
             echo "backend=$backend"; echo "e2e=$e2e"; echo "shards=$shards"

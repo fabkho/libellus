@@ -126,17 +126,19 @@ type StoredNotification = {
 }
 
 /** A worker whose registration keeps shown notifications (getNotifications/close), as iOS 18.3+ and Android Chrome do. */
-function threadWorker(windows: (FakeWindow & { postMessage?: (message: unknown) => void })[] = []) {
+function threadWorker(windows: (FakeWindow & { postMessage?: (message: unknown) => void })[] = [], rejectFullOnce = false) {
   const listeners: Record<string, Listener> = {}
   const shown: StoredNotification[] = []
   const opened: string[] = []
   const subscribed: Uint8Array[] = []
+  let showCalls = 0
   const scope = {
     self: {
       location: { origin: ORIGIN },
       addEventListener: (type: string, listener: Listener) => void (listeners[type] = listener),
       registration: {
         async showNotification(title: string, options: Record<string, unknown>) {
+          if (rejectFullOnce && ++showCalls === 1) throw new TypeError('options refused')
           const data = (options.data ?? {}) as Record<string, unknown>
           const stored: StoredNotification = {
             title,
@@ -228,6 +230,21 @@ describe('notifications v2: threads, kinds and deep links', () => {
     await w.push(LIKE('like:s2'))
     expect(w.shown).toHaveLength(2)
     expect(w.shown.map((one) => one.tag).sort()).toEqual(['like:s1', 'like:s2'])
+  })
+
+  it('retries with minimal iOS-safe options when WebKit refuses the full notification options', async () => {
+    const w = threadWorker([], true)
+    await w.push(LIKE())
+    expect(w.shown).toHaveLength(1)
+    expect(w.shown[0]?.title).toBe('New like')
+    expect(w.shown[0]?.options).toMatchObject({
+      body: 'Bea liked your finished book.',
+      tag: 'like:s1',
+      lang: 'en',
+      data: { url: '/friends', thread: 'like:s1', kind: 'like', count: 1 },
+    })
+    expect(w.shown[0]?.options.icon).toBeUndefined()
+    expect(w.shown[0]?.options.badge).toBeUndefined()
   })
 
   it('counts German likes and follow requests in the payload language, and keeps single events uncounted', async () => {

@@ -26,12 +26,12 @@ const EVENT = (over: Partial<Delivery> = {}): Delivery => ({
   ...over,
 })
 
-function world(delivery: Delivery | null = EVENT(), claim = true) {
+function world(delivery: Delivery | null = EVENT(), claim: string | null = 'tok-1') {
   const calls = {
     claims: [] as string[],
     deliveries: [] as string[],
-    releases: [] as { id: string; gone: string[] }[],
-    delivered: [] as { id: string; error: string | null; gone: string[] }[],
+    releases: [] as { id: string; token: string; gone: string[] }[],
+    delivered: [] as { id: string; token: string; error: string | null; gone: string[] }[],
   }
   const store: PushStore = {
     claim: (id) => {
@@ -42,12 +42,12 @@ function world(delivery: Delivery | null = EVENT(), claim = true) {
       calls.deliveries.push(id)
       return Promise.resolve(delivery)
     },
-    release: (id, gone) => {
-      calls.releases.push({ id, gone })
+    release: (id, token, gone) => {
+      calls.releases.push({ id, token, gone })
       return Promise.resolve()
     },
-    delivered: (id, error, gone) => {
-      calls.delivered.push({ id, error, gone })
+    delivered: (id, token, error, gone) => {
+      calls.delivered.push({ id, token, error, gone })
       return Promise.resolve()
     },
   }
@@ -122,7 +122,7 @@ Deno.test('one event: fan-out in each subscription language with the right TTL a
   assertEquals(sent[1]!.message.title, 'Neues Like')
   assertEquals(sent[0]!.ttl, 86400)
   assertEquals(sent[0]!.urgency, 'high')
-  assertEquals(calls.delivered, [{ id: 'e1', error: null, gone: [] }])
+  assertEquals(calls.delivered, [{ id: 'e1', token: 'tok-1', error: null, gone: [] }])
   assertEquals(calls.releases, [])
 })
 
@@ -155,7 +155,7 @@ Deno.test('404/410 devices are pruned and reported; only gone devices mark the e
   })
   const result = await push.deliver('e1')
   assertEquals(result, { event_id: 'e1', state: 'gone', sent: 0, gone: 2, refused: 0, later: 0, skipped: 0 })
-  assertEquals(calls.delivered, [{ id: 'e1', error: 'gone', gone: ['gone', 'gone2'] }])
+  assertEquals(calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'gone', gone: ['gone', 'gone2'] }])
 })
 
 Deno.test('one reached device is sent; gone devices are still pruned, transient ones do not undo the send', async () => {
@@ -168,7 +168,7 @@ Deno.test('one reached device is sent; gone devices are still pruned, transient 
   })
   const result = await push.deliver('e1')
   assertEquals(result, { event_id: 'e1', state: 'sent', sent: 1, gone: 1, refused: 0, later: 1, skipped: 0 })
-  assertEquals(calls.delivered, [{ id: 'e1', error: null, gone: ['gone'] }])
+  assertEquals(calls.delivered, [{ id: 'e1', token: 'tok-1', error: null, gone: ['gone'] }])
 })
 
 Deno.test('transient failures release the event for the minute sweep; a refusal records and stops', async () => {
@@ -179,7 +179,7 @@ Deno.test('transient failures release the event for the minute sweep; a refusal 
     log: () => {},
   })
   assertEquals(await transient.deliver('e1'), { event_id: 'e1', state: 'retry', sent: 0, gone: 0, refused: 0, later: 1, skipped: 0 })
-  assertEquals(transientWorld.calls.releases, [{ id: 'e1', gone: [] }])
+  assertEquals(transientWorld.calls.releases, [{ id: 'e1', token: 'tok-1', gone: [] }])
   assertEquals(transientWorld.calls.delivered, [])
 
   const refusedWorld = world(EVENT({ subscriptions: [SUB('bad', 'en')] }))
@@ -189,11 +189,31 @@ Deno.test('transient failures release the event for the minute sweep; a refusal 
     log: () => {},
   })
   assertEquals(await refused.deliver('e1'), { event_id: 'e1', state: 'refused', sent: 0, gone: 0, refused: 1, later: 0, skipped: 0 })
-  assertEquals(refusedWorld.calls.delivered, [{ id: 'e1', error: 'refused', gone: [] }])
+  assertEquals(refusedWorld.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'refused', gone: [] }])
+})
+
+Deno.test('malformed subscriptions are pruned; push-service 401/403 refusals stay refused', async () => {
+  const malformed = world(EVENT({ subscriptions: [SUB('broken', 'en')] }))
+  const invalid = createPush({
+    store: malformed.store,
+    send: () => Promise.resolve({ status: 400, error: 'subscription_invalid' }),
+    log: () => {},
+  })
+  assertEquals(await invalid.deliver('e1'), { event_id: 'e1', state: 'gone', sent: 0, gone: 1, refused: 0, later: 0, skipped: 0 })
+  assertEquals(malformed.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'gone', gone: ['broken'] }])
+
+  const forbidden = world(EVENT({ subscriptions: [SUB('denied', 'en')] }))
+  const refused = createPush({
+    store: forbidden.store,
+    send: () => Promise.resolve({ status: 401 }),
+    log: () => {},
+  })
+  assertEquals(await refused.deliver('e1'), { event_id: 'e1', state: 'refused', sent: 0, gone: 0, refused: 1, later: 0, skipped: 0 })
+  assertEquals(forbidden.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'refused', gone: [] }])
 })
 
 Deno.test('unwanted, empty or already claimed events are skipped and stopped; a bad host is never sent to', async () => {
-  const claimed = world(EVENT(), false)
+  const claimed = world(EVENT(), null)
   const notClaimed = createPush({ store: claimed.store, send: () => Promise.resolve({ status: 201 }), log: () => {} })
   assertEquals((await notClaimed.deliver('e1')).state, 'skipped')
   assertEquals(claimed.calls.delivered, [])
@@ -201,12 +221,12 @@ Deno.test('unwanted, empty or already claimed events are skipped and stopped; a 
   const unwanted = world(EVENT({ wanted: false }))
   const noWanted = createPush({ store: unwanted.store, send: () => Promise.resolve({ status: 201 }), log: () => {} })
   assertEquals(await noWanted.deliver('e1'), { event_id: 'e1', state: 'skipped', sent: 0, gone: 0, refused: 0, later: 0, skipped: 1 })
-  assertEquals(unwanted.calls.delivered, [{ id: 'e1', error: 'not_wanted', gone: [] }])
+  assertEquals(unwanted.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'not_wanted', gone: [] }])
 
   const empty = world(EVENT({ subscriptions: [] }))
   const noSubs = createPush({ store: empty.store, send: () => Promise.resolve({ status: 201 }), log: () => {} })
   assertEquals((await noSubs.deliver('e1')).skipped, 1)
-  assertEquals(empty.calls.delivered, [{ id: 'e1', error: 'no_subscriptions', gone: [] }])
+  assertEquals(empty.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'no_subscriptions', gone: [] }])
 
   const badHost = world(EVENT({ subscriptions: [{ ...SUB('x', 'en'), endpoint: 'https://evil.example/push' }] }))
   let asked = false
@@ -218,7 +238,8 @@ Deno.test('unwanted, empty or already claimed events are skipped and stopped; a 
     },
     log: () => {},
   })
-  assertEquals((await noEvil.deliver('e1')).state, 'refused')
+  assertEquals(await noEvil.deliver('e1'), { event_id: 'e1', state: 'gone', sent: 0, gone: 1, refused: 0, later: 0, skipped: 0 })
+  assertEquals(badHost.calls.delivered, [{ id: 'e1', token: 'tok-1', error: 'gone', gone: ['x'] }])
   assertEquals(asked, false)
 })
 

@@ -424,9 +424,9 @@ public.purge_abandoned_signups()  anon=no  authenticated=no  security_definer=ye
 public.purge_push_events()  anon=no  authenticated=no  security_definer=yes
 public.purge_synced_writes()  anon=no  authenticated=no  security_definer=no
 public.push_event_claim(uuid)  anon=no  authenticated=no  security_definer=yes
-public.push_event_delivered(uuid,text,uuid[])  anon=no  authenticated=no  security_definer=yes
+public.push_event_delivered(uuid,uuid,text,uuid[])  anon=no  authenticated=no  security_definer=yes
 public.push_event_delivery(uuid)  anon=no  authenticated=no  security_definer=yes
-public.push_event_release(uuid,uuid[])  anon=no  authenticated=no  security_definer=yes
+public.push_event_release(uuid,uuid,uuid[])  anon=no  authenticated=no  security_definer=yes
 public.react_to_buddy_message(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.react_to_note(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.read_again(uuid,date)  anon=no  authenticated=yes  security_definer=yes

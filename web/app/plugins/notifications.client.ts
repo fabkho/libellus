@@ -1,5 +1,6 @@
 import type { PushKeys } from '~/data/pushSubscription'
 import { notificationsAllowed } from '~/utils/notificationsFlag'
+import { pushKindsForPath } from '~/utils/notificationsRoute'
 
 /**
  * Push notifications in the app shell (docs/plans/push-notifications.md §6.2): renews or confirms this device's
@@ -22,12 +23,7 @@ export default defineNuxtPlugin(() => {
 
   function clearFromRoute(path: string) {
     if (typeof navigator === 'undefined' || !navigator.serviceWorker?.controller) return
-    let kinds: string[] = []
-    if (path === '/friends/people' || path.startsWith('/friends/people')) kinds = ['follow_request', 'follow_accepted']
-    else if (path === '/friends' || path.startsWith('/friends/?')) kinds = ['like']
-    else if (path === '/' || path.startsWith('/?')) kinds = ['reading_goal']
-    else if (path.startsWith('/together/')) kinds = ['buddy_invite', 'buddy_reply']
-    else if (path.startsWith('/notes/')) kinds = ['note_reply']
+    const kinds = pushKindsForPath(path)
     if (kinds.length) navigator.serviceWorker.controller.postMessage({ type: 'libellus:push-clear', kinds })
   }
 

@@ -154,6 +154,7 @@ create table private.push_events (
   created_at timestamptz not null default now(),
   attempts integer not null default 0 check (attempts >= 0),
   claimed_at timestamptz,
+  claim_token uuid,
   sent_at timestamptz,
   error text check (error is null or char_length(error) <= 500),
   unique (member_id, kind, dedupe_key)
@@ -166,7 +167,7 @@ create index push_events_unsent on private.push_events (created_at) where sent_a
 comment on table private.push_events is
   'Private push outbox: one row per allowed notification, written by producer triggers via private.push_enqueue '
   'and read by the push Edge Function through public.push_event_* service-role RPCs. sent_at/error set by the '
-  'function, attempts/claimed_at form a 5-minute claim lease, unique (member_id, kind, dedupe_key) keeps one '
+  'function, attempts/claimed_at/claim_token form a fenced 5-minute claim lease, unique (member_id, kind, dedupe_key) keeps one '
   'notification per event. Purged after 7 days; rows go with the account by cascade.';
 
 revoke all on table private.push_events from public, anon, authenticated, service_role;
@@ -758,7 +759,11 @@ begin
      order by e.created_at
      limit 100
   loop
-    if private.push_kick(v_event) = 'sent' then v_count := v_count + 1; end if;
+    begin
+      if private.push_kick(v_event) = 'sent' then v_count := v_count + 1; end if;
+    exception when others then
+      raise warning 'push resend: % skipped: %', v_event, sqlerrm;
+    end;
   end loop;
   return v_count;
 end
@@ -814,6 +819,11 @@ begin
   loop
     continue when v_member.local_ts::time < v_member.goal_reminder_time;
     continue when private.push_quiet_at(v_member.local_ts::time, v_member.quiet_start, v_member.quiet_end);
+    continue when exists (
+      select 1 from private.push_events e
+       where e.member_id = v_member.member_id and e.kind = 'reading_goal'
+         and e.dedupe_key = v_member.local_ts::date::text
+    );
     select g.daily_pages into v_goal from public.reading_goals g where g.member_id = v_member.member_id;
     if v_goal is null or private.reading_pages_on(v_member.member_id, v_member.local_ts::date) >= v_goal then
       continue;
@@ -842,29 +852,30 @@ revoke all on function private.push_goal_reminder_tick(timestamptz) from public,
 -- ------------------------------------------------------------------ service-role RPCs for the function
 
 create or replace function public.push_event_claim(p_event uuid)
-returns boolean
+returns uuid
 language plpgsql
 volatile
 security definer
 set search_path = 'pg_catalog, private'
 as $$
 declare
-  v_updated integer := 0;
+  v_token uuid;
 begin
   update private.push_events
-     set claimed_at = now(), attempts = attempts + 1
+     set claimed_at = now(), attempts = attempts + 1, claim_token = gen_random_uuid()
    where id = p_event and sent_at is null and error is null
      and attempts < 5
      and (claimed_at is null or claimed_at < now() - interval '5 minutes')
-     and created_at > now() - interval '15 minutes';
-  get diagnostics v_updated = row_count;
-  return v_updated > 0;
+     and created_at > now() - interval '15 minutes'
+  returning claim_token into v_token;
+  return v_token;
 end
 $$;
 
 comment on function public.push_event_claim(uuid) is
-  'For the push Edge Function (service role only): leases one unsent event for five minutes and counts the attempt; '
-  'false when already handled, claimed by another sender, or at five attempts.';
+  'For the push Edge Function (service role only): leases one unsent event for five minutes, counts the attempt and '
+  'returns a fresh claim token (null when already handled, claimed by another sender, or at five attempts). The token '
+  'fences release/delivered so a slow or duplicate sender cannot clear or overwrite a newer lease.';
 
 revoke all on function public.push_event_claim(uuid) from public, anon, authenticated;
 grant execute on function public.push_event_claim(uuid) to service_role;
@@ -940,46 +951,58 @@ comment on function public.push_event_delivery(uuid) is
 revoke all on function public.push_event_delivery(uuid) from public, anon, authenticated;
 grant execute on function public.push_event_delivery(uuid) to service_role;
 
-create or replace function public.push_event_release(p_event uuid, p_gone uuid[] default '{}')
+create or replace function public.push_event_release(p_event uuid, p_token uuid, p_gone uuid[] default '{}')
 returns void
 language plpgsql
 volatile
 security definer
 set search_path = pg_catalog, private
 as $$
+declare
+  v_updated integer := 0;
 begin
-  update private.push_events set claimed_at = null
-   where id = p_event and sent_at is null and error is null;
-  delete from public.push_subscriptions where id = any(coalesce(p_gone, '{}'));
+  update private.push_events
+     set claimed_at = null, claim_token = null
+   where id = p_event and claim_token = p_token and sent_at is null and error is null;
+  get diagnostics v_updated = row_count;
+  if v_updated > 0 then
+    delete from public.push_subscriptions where id = any(coalesce(p_gone, '{}'));
+  end if;
 end
 $$;
 
-revoke all on function public.push_event_release(uuid, uuid[]) from public, anon, authenticated;
-grant execute on function public.push_event_release(uuid, uuid[]) to service_role;
+revoke all on function public.push_event_release(uuid, uuid, uuid[]) from public, anon, authenticated;
+grant execute on function public.push_event_release(uuid, uuid, uuid[]) to service_role;
 
-create or replace function public.push_event_delivered(p_event uuid, p_error text default null, p_gone uuid[] default '{}')
+create or replace function public.push_event_delivered(p_event uuid, p_token uuid, p_error text default null, p_gone uuid[] default '{}')
 returns void
 language plpgsql
 volatile
 security definer
 set search_path = pg_catalog, private
 as $$
+declare
+  v_updated integer := 0;
 begin
-  delete from public.push_subscriptions where id = any(coalesce(p_gone, '{}'));
   update private.push_events
      set sent_at = case when p_error is null then now() else sent_at end,
          error = case when p_error is null then error else left(p_error, 500) end,
-         claimed_at = null
-   where id = p_event and sent_at is null and error is null;
+         claimed_at = null,
+         claim_token = null
+   where id = p_event and claim_token = p_token and sent_at is null and error is null;
+  get diagnostics v_updated = row_count;
+  if v_updated > 0 then
+    delete from public.push_subscriptions where id = any(coalesce(p_gone, '{}'));
+  end if;
 end
 $$;
 
-comment on function public.push_event_delivered(uuid, text, uuid[]) is
-  'For the push Edge Function (service role only): marks the event sent (or failed with a reason) and forgets the '
-  'subscriptions the push service answered 404/410 for.';
+comment on function public.push_event_delivered(uuid, uuid, text, uuid[]) is
+  'For the push Edge Function (service role only): marks the event sent (or failed with a reason) when the claim token '
+  'is still current, and forgets the subscriptions the push service answered 404/410 for. A stale token is a no-op.';
 
-revoke all on function public.push_event_delivered(uuid, text, uuid[]) from public, anon, authenticated;
-grant execute on function public.push_event_delivered(uuid, text, uuid[]) to service_role;
+revoke all on function public.push_event_delivered(uuid, uuid, text, uuid[]) from public, anon, authenticated;
+grant execute on function public.push_event_delivered(uuid, uuid, text, uuid[]) to service_role;
 
 -- ------------------------------------------------------------------ producer triggers
 

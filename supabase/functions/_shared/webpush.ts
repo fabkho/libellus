@@ -144,11 +144,15 @@ export type SendOptions = {
   urgency?: 'very-low' | 'low' | 'normal' | 'high'
   fetch?: typeof fetch
   now?: () => number
+  /** How long one POST to the push service may take before it counts as unreachable (status 0). */
+  timeoutMs?: number
 }
+
+const FETCH_TIMEOUT_MS = 10_000
 
 /** Sends one message to one browser. Never throws for the push service's answer; a network failure is status 0. */
 export async function sendPush(target: PushTarget, payload: Uint8Array, options: SendOptions): Promise<PushAnswer> {
-  const { vapid, ttl = 24 * 60 * 60, urgency = 'normal' } = options
+  const { vapid, ttl = 24 * 60 * 60, urgency = 'normal', timeoutMs = FETCH_TIMEOUT_MS } = options
   const doFetch = options.fetch ?? fetch
   let request: { headers: Record<string, string>; body: Bytes }
   try {
@@ -167,7 +171,12 @@ export async function sendPush(target: PushTarget, payload: Uint8Array, options:
     return { status: 400, error: error instanceof Error ? error.message : String(error) }
   }
   try {
-    const answer = await doFetch(target.endpoint, { method: 'POST', headers: request.headers, body: request.body })
+    const answer = await doFetch(target.endpoint, {
+      method: 'POST',
+      headers: request.headers,
+      body: request.body,
+      signal: AbortSignal.timeout(timeoutMs),
+    })
     // The answer's body is read and dropped so the connection is freed.
     await answer.body?.cancel()
     return { status: answer.status }

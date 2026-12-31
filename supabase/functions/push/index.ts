@@ -43,16 +43,17 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<unknown
 
 const store: PushStore = {
   async claim(eventId) {
-    return (await rpc('push_event_claim', { p_event: eventId })) === true
+    const token = await rpc('push_event_claim', { p_event: eventId })
+    return typeof token === 'string' && token ? token : null
   },
   async delivery(eventId) {
     return (await rpc('push_event_delivery', { p_event: eventId })) as Awaited<ReturnType<PushStore['delivery']>>
   },
-  async release(eventId, gone) {
-    await rpc('push_event_release', { p_event: eventId, p_gone: gone })
+  async release(eventId, token, gone) {
+    await rpc('push_event_release', { p_event: eventId, p_token: token, p_gone: gone })
   },
-  async delivered(eventId, error, gone) {
-    await rpc('push_event_delivered', { p_event: eventId, p_error: error, p_gone: gone })
+  async delivered(eventId, token, error, gone) {
+    await rpc('push_event_delivered', { p_event: eventId, p_token: token, p_error: error, p_gone: gone })
   },
 }
 

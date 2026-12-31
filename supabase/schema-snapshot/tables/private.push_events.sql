@@ -1,6 +1,7 @@
 create table private.push_events (
   actor_id uuid,
   attempts integer default 0 not null,
+  claim_token uuid,
   claimed_at timestamp with time zone,
   created_at timestamp with time zone default now() not null,
   dedupe_key text not null,

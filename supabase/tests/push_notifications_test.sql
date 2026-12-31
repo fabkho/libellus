@@ -7,7 +7,7 @@
 -- Assertions ask about rows this test made; nothing here sends a real push.
 
 begin;
-select plan(125);
+select plan(136);
 
 create schema if not exists tests;
 
@@ -147,11 +147,11 @@ select ok(not has_table_privilege('authenticated', 'public.notification_prefs', 
 select ok(not has_table_privilege('authenticated', 'private.push_events', 'select'), 'nor push_events');
 select ok(not has_function_privilege('authenticated', 'public.push_event_delivery(uuid)', 'execute')
        and not has_function_privilege('authenticated', 'public.push_event_claim(uuid)', 'execute')
-       and not has_function_privilege('authenticated', 'public.push_event_delivered(uuid, text, uuid[])', 'execute'),
+       and not has_function_privilege('authenticated', 'public.push_event_delivered(uuid, uuid, text, uuid[])', 'execute'),
   'nor the sender RPCs');
 select ok(has_function_privilege('service_role', 'public.push_event_delivery(uuid)', 'execute')
        and has_function_privilege('service_role', 'public.push_event_claim(uuid)', 'execute')
-       and has_function_privilege('service_role', 'public.push_event_delivered(uuid, text, uuid[])', 'execute'),
+       and has_function_privilege('service_role', 'public.push_event_delivered(uuid, uuid, text, uuid[])', 'execute'),
   'the function (service role) can call them');
 
 -- ---------------------------------------------------------------- preferences
@@ -376,6 +376,17 @@ insert into public.reading_goals (member_id, daily_pages) values (:'dora', 5) on
 select is(private.push_goal_reminder_tick(timestamptz '2026-08-01 13:29:00+00'), 0, 'half-hour zone: 18:59 local does not fire yet');
 select is(private.push_goal_reminder_tick(timestamptz '2026-08-01 13:30:00+00'), 1, 'half-hour zone: 19:00 local fires');
 
+-- The skip is keyed by the member's local date, not the UTC date or a re-run of the rules.
+select tests.member('hugo@push-notify.pgtap.test', 'Hugo') as hugo \gset
+select tests.subscribe(:'hugo', 'hugo-goal');
+select tests.prefs(:'hugo');
+update public.notification_prefs set timezone = 'America/Los_Angeles', goal_reminder_time = '19:00', quiet_start = '22:00', quiet_end = '07:00' where member_id = :'hugo';
+insert into public.reading_goals (member_id, daily_pages) values (:'hugo', 5);
+select is(private.push_goal_reminder_tick(timestamptz '2026-09-02 02:00:00+00'), 1, 'an evening reminder uses the local date even when UTC is already the next day');
+select is((tests.last_event(:'hugo', 'reading_goal')).subject_date, date '2026-09-01', 'the reading_goal event carries the local date');
+select is(private.push_goal_reminder_tick(timestamptz '2026-09-02 03:00:00+00'), 0, 'a later tick the same local date skips the existing event');
+select is(tests.events(:'hugo', 'reading_goal'), 1, 'no duplicate event for the local date');
+
 -- ---------------------------------------------------------------- kick, resend, delivery, purge
 
 delete from net.http_request_queue;
@@ -415,36 +426,60 @@ select tests.act_as(:'ana');
 select throws_ok(format($$ select public.push_event_delivery(%L) $$, :'sweep_event'), '42501', null, 'a member cannot read an event');
 select tests.reset_role();
 set local role service_role;
-select ok(public.push_event_claim(:'sweep_event'), 'the function claims an unsent event');
-select ok(not public.push_event_claim(:'sweep_event'), 'a second claim while leased is refused');
+select public.push_event_claim(:'sweep_event') as sweep_token \gset
+select ok(:'sweep_token'::uuid is not null, 'the function claims an unsent event with a lease token');
+select ok(public.push_event_claim(:'sweep_event') is null, 'a second claim while leased is refused');
 select is((public.push_event_delivery(:'sweep_event') ->> 'actor_first_name'), 'Bea', 'delivery hands over the actor''s first name only');
 select is(jsonb_array_length(public.push_event_delivery(:'sweep_event') -> 'subscriptions'), 1, 'and the recipient''s devices');
 select ok(position('Bea' in public.push_event_delivery(:'sweep_event')::text) > 0 and position('@push-notify' in public.push_event_delivery(:'sweep_event')::text) = 0, 'never her email address');
-select ok(public.push_event_claim((tests.last_event(:'ana', 'note_reply')).id), 'claim the note reply event');
-select ok(position('secret' in coalesce(public.push_event_delivery((tests.last_event(:'ana', 'note_reply')).id)::text, '')) = 0, 'the event payload never carries note text');
+-- An expired lease can be reclaimed; the old token's release and delivered are no-ops.
+select tests.reset_role();
+update private.push_events set claimed_at = now() - interval '6 minutes' where id = :'sweep_event';
+set local role service_role;
+select public.push_event_claim(:'sweep_event') as new_token \gset
+select ok(:'new_token'::uuid <> :'sweep_token'::uuid, 'an expired lease is reclaimed with a fresh token');
+select public.push_event_release(:'sweep_event', :'sweep_token', '{}');
+reset role;
+select is((select claimed_at is not null and claim_token = :'new_token'::uuid from private.push_events where id = :'sweep_event'), true, 'a stale release does not clear the new lease');
+set local role service_role;
+select public.push_event_delivered(:'sweep_event', :'sweep_token', 'refused', '{}');
+reset role;
+select is((select sent_at is null and error is null and claim_token = :'new_token'::uuid from private.push_events where id = :'sweep_event'), true, 'a stale delivered does not mark the event');
+set local role service_role;
+select public.push_event_delivered(:'sweep_event', :'new_token', 'not_wanted', '{}');
+reset role;
+select is((select sent_at is null and error = 'not_wanted' and claim_token is null from private.push_events where id = :'sweep_event'), true, 'the current token marks the event');
+-- The note reply event carries no note text; stale delivered prunes nothing.
+select id as note_event from private.push_events where member_id = :'ana' and kind = 'note_reply' order by created_at desc limit 1 \gset
+set local role service_role;
+select public.push_event_claim(:'note_event') as note_token \gset
+select ok(position('secret' in coalesce(public.push_event_delivery(:'note_event')::text, '')) = 0, 'the event payload never carries note text');
 reset role;
 select tests.subscribe(:'cleo', 'cleo-gone');
 select id as gone_sub from public.push_subscriptions where member_id = :'cleo' order by created_at desc limit 1 \gset
-select id as note_event from private.push_events where member_id = :'ana' and kind = 'note_reply' order by created_at desc limit 1 \gset
 set local role service_role;
-select public.push_event_delivered(:'note_event', null, array[:'gone_sub']::uuid[]);
+select public.push_event_delivered(:'note_event', :'sweep_token', null, array[:'gone_sub']::uuid[]);
+reset role;
+select is((select sent_at is null from private.push_events where id = :'note_event'), true, 'a stale delivered does not mark the note event sent');
+select is((select count(*)::int from public.push_subscriptions where id = :'gone_sub'), 1, 'a stale delivered prunes no subscription');
+set local role service_role;
+select public.push_event_delivered(:'note_event', :'note_token', null, array[:'gone_sub']::uuid[]);
 reset role;
 select isnt((select sent_at from private.push_events where id = :'note_event'), null, 'delivered marks the event sent');
 select is((select count(*)::int from public.push_subscriptions where id = :'gone_sub'), 0, 'and deletes the gone subscription');
 select is(public.push_event_delivery(:'note_event'), null, 'a handled event is not handed out again');
--- Release clears the lease; an unwanted event is marked and stops.
-select tests.act_as(:'fay');
-select tests.reset_role();
+-- Release with the current token clears the lease; an unwanted event is marked and stops.
 set local role service_role;
-select ok(public.push_event_claim(:'fresh_event'), 'claim for release');
-select public.push_event_release(:'fresh_event', '{}');
+select public.push_event_claim(:'fresh_event') as fresh_token \gset
+select public.push_event_release(:'fresh_event', :'fresh_token', '{}');
 reset role;
-select is((select claimed_at from private.push_events where id = :'fresh_event'), null, 'release clears the lease for the next retry');
+select is((select claimed_at is null and claim_token is null from private.push_events where id = :'fresh_event'), true, 'release with the current token clears the lease for the next retry');
 select tests.act_as(:'eva');
 select tests.reset_role();
 select tests.follows(:'fay', :'eva', false); -- no prefs row? eva has prefs; pending request event may be enqueued
 set local role service_role;
-select public.push_event_delivered((tests.last_event(:'eva', 'follow_request')).id, 'not_wanted', '{}');
+select public.push_event_claim((tests.last_event(:'eva', 'follow_request')).id) as eva_token \gset
+select public.push_event_delivered((tests.last_event(:'eva', 'follow_request')).id, :'eva_token', 'not_wanted', '{}');
 reset role;
 select is((select error from private.push_events where id = (tests.last_event(:'eva', 'follow_request')).id), 'not_wanted', 'a skipped event records its reason');
 -- Purge.
@@ -477,6 +512,29 @@ select lives_ok(format($$ insert into public.likes (member_id, session_id) value
 alter table private.push_events drop constraint push_events_test_broken;
 reset client_min_messages;
 select is((select count(*)::int from public.likes where member_id = :'ana' and session_id = :'broken_session'), 1, 'the like row is there');
+
+-- The minute sweep isolates a failing kick: later events are still attempted.
+update private.push_events set claimed_at = now() where sent_at is null and error is null;
+insert into private.push_events (member_id, kind, dedupe_key, created_at)
+values (:'ana', 'like', 'iso-fail-1', now() - interval '3 minutes');
+insert into private.push_events (member_id, kind, dedupe_key, created_at)
+values (:'bea', 'like', 'iso-ok-1', now() - interval '2 minutes');
+create temp table push_sweep_test_log (event uuid);
+create or replace function private.push_kick(p_event uuid)
+returns text
+language plpgsql
+as $$
+begin
+  if (select dedupe_key from private.push_events where id = p_event) = 'iso-fail-1' then
+    raise exception 'simulated kick failure';
+  end if;
+  insert into push_sweep_test_log values (p_event);
+  return 'sent';
+end
+$$;
+select is(private.push_events_resend(), 1, 'the minute sweep isolates a failing kick and continues with later events');
+select is((select dedupe_key from private.push_events where id = (select event from push_sweep_test_log limit 1)), 'iso-ok-1', 'the later event was attempted');
+select is((select error from private.push_events where dedupe_key = 'iso-fail-1'), null, 'the failing event stays queued for the next attempt');
 
 select * from finish();
 rollback;

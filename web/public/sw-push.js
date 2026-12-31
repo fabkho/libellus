@@ -192,6 +192,20 @@
     return next
   }
 
+  /** Shows one notification; if the full options are refused (WebKit), retries with the minimal iOS-safe options. */
+  async function showPush(registration, title, options) {
+    try {
+      await registration.showNotification(title, options)
+    } catch {
+      await registration.showNotification(title, {
+        body: text(options.body, 200),
+        tag: text(options.tag, 40),
+        lang: options.lang === 'de' ? 'de' : 'en',
+        data: options.data && typeof options.data === 'object' ? options.data : {},
+      })
+    }
+  }
+
   scope.addEventListener('push', (event) => {
     let raw = null
     if (event.data) {
@@ -217,7 +231,7 @@
             shown.forEach(closeQuietly)
             n.options.data.count = before + 1
             const title = countedTitle(kind, before + 1, n.options.lang) || n.title
-            return scope.registration.showNotification(title, n.options)
+            return showPush(scope.registration, title, n.options)
           })
           .then(() => tellWindows({ type: SHOWN_MESSAGE, thread })),
       ),

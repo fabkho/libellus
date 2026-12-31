@@ -22,6 +22,11 @@ begin
   loop
     continue when v_member.local_ts::time < v_member.goal_reminder_time;
     continue when private.push_quiet_at(v_member.local_ts::time, v_member.quiet_start, v_member.quiet_end);
+    continue when exists (
+      select 1 from private.push_events e
+       where e.member_id = v_member.member_id and e.kind = 'reading_goal'
+         and e.dedupe_key = v_member.local_ts::date::text
+    );
     select g.daily_pages into v_goal from public.reading_goals g where g.member_id = v_member.member_id;
     if v_goal is null or private.reading_pages_on(v_member.member_id, v_member.local_ts::date) >= v_goal then
       continue;

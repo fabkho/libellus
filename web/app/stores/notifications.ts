@@ -138,7 +138,20 @@ export const useNotificationsStore = defineStore('notifications', () => {
     await Promise.all([load(true), checkDevice()])
   }
 
-  async function enableDeviceWork() {
+  /** Starts the browser's permission prompt synchronously inside the tap handler (iOS needs the user gesture). */
+  function gesturePermission(): NotificationPermission | Promise<NotificationPermission> | null {
+    if (typeof window === 'undefined' || deviceBusy.value || !backend || !repository || !online.value) return null
+    if (!session.member?.id) return null
+    if (!port) {
+      if (!publicKey || pushSupport(browserEnvironment()) !== 'ready') return null
+      port = browserPort()
+      if (!port) return null
+    }
+    if (port.permission() !== 'default') return port.permission()
+    return port.requestPermission()
+  }
+
+  async function enableDeviceWork(permission?: NotificationPermission | Promise<NotificationPermission> | null) {
     if (deviceBusy.value || !backend || !repository) return
     if (!online.value) {
       deviceProblem.value = 'offline'
@@ -151,7 +164,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     deviceBusy.value = true
     deviceProblem.value = null
     try {
-      const { result, endpoint } = await enableDevicePush(backend, port, { publicKey, locale: language.current })
+      const { result, endpoint } = await enableDevicePush(backend, port, { publicKey, locale: language.current, permission: permission ?? undefined })
       if (result === 'on' && endpoint) {
         writeDeviceEndpoint(storage(), member, endpoint)
         device.value = 'on'
@@ -178,7 +191,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
   }
 
   function enableDevice() {
-    return serialize(() => enableDeviceWork())
+    const permission = gesturePermission()
+    return serialize(() => enableDeviceWork(permission))
   }
 
   async function disableDeviceWork() {

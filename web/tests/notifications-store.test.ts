@@ -209,6 +209,17 @@ describe('this device', () => {
     expect(world.prefs.likes).toBe(true)
   })
 
+  it('asks permission synchronously inside the tap before serializing or awaiting port setup', async () => {
+    rpcWorld(basePrefs({ configured: true, timezone: 'Europe/Berlin' }))
+    const browser = stand('granted', 'default', null)
+    const s = await store()
+    const pending = s.enableDevice()
+    expect(browser.log.asked).toBe(1)
+    await pending
+    expect(browser.log.asked).toBe(1)
+    expect(browser.log.subscribed).toBe(1)
+  })
+
   it('a blocked browser is shown blocked and saves nothing', async () => {
     rpcWorld()
     stand('denied', 'denied', null)

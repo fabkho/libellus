@@ -17,10 +17,10 @@ export type PushSender = (
 ) => Promise<PushAnswer>
 
 export type PushStore = {
-  claim: (eventId: string) => Promise<boolean>
+  claim: (eventId: string) => Promise<string | null>
   delivery: (eventId: string) => Promise<Delivery | null>
-  release: (eventId: string, gone: string[]) => Promise<void>
-  delivered: (eventId: string, error: string | null, gone: string[]) => Promise<void>
+  release: (eventId: string, token: string, gone: string[]) => Promise<void>
+  delivered: (eventId: string, token: string, error: string | null, gone: string[]) => Promise<void>
 }
 
 export type EventState = 'sent' | 'skipped' | 'retry' | 'gone' | 'refused'
@@ -56,6 +56,12 @@ function transient(status: number): boolean {
   return status === 0 || status === 429 || status >= 500
 }
 
+/** 404/410 and malformed/unallowed targets are permanent; push-service 401/403 refusals stay refused, not pruned. */
+function permanentFailure(answer: PushAnswer): boolean {
+  if (answer.status === 404 || answer.status === 410) return true
+  return answer.status === 400 && (answer.error === 'subscription_invalid' || answer.error === 'endpoint_not_allowed')
+}
+
 async function mapLimit<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length)
   let next = 0
@@ -83,7 +89,8 @@ export function createPush(options: {
 
   async function deliver(eventId: string): Promise<EventResult> {
     const result: EventResult = { event_id: eventId, state: 'skipped', sent: 0, gone: 0, refused: 0, later: 0, skipped: 0 }
-    if (!(await options.store.claim(eventId))) {
+    const token = await options.store.claim(eventId)
+    if (!token) {
       result.skipped = 1
       log(`push: ${eventId} skipped (not claimable)`)
       return result
@@ -92,25 +99,25 @@ export function createPush(options: {
     try {
       delivery = await options.store.delivery(eventId)
     } catch (error) {
-      await options.store.release(eventId, []).catch(() => undefined)
+      await options.store.release(eventId, token, []).catch(() => undefined)
       throw error
     }
     if (!delivery) {
-      await options.store.release(eventId, []).catch(() => undefined)
+      await options.store.release(eventId, token, []).catch(() => undefined)
       result.skipped = 1
       log(`push: ${eventId} skipped (no delivery)`)
       return result
     }
     const kind = isPushKind(delivery.kind) ? delivery.kind : 'like'
     if (!delivery.wanted) {
-      await options.store.delivered(eventId, 'not_wanted', [])
+      await options.store.delivered(eventId, token, 'not_wanted', [])
       result.skipped = 1
       log(`push: ${eventId} ${kind} skipped (not wanted)`)
       return result
     }
     const subscriptions = Array.isArray(delivery.subscriptions) ? delivery.subscriptions : []
     if (!subscriptions.length) {
-      await options.store.delivered(eventId, 'no_subscriptions', [])
+      await options.store.delivered(eventId, token, 'no_subscriptions', [])
       result.skipped = 1
       log(`push: ${eventId} ${kind} skipped (no subscriptions)`)
       return result
@@ -127,7 +134,7 @@ export function createPush(options: {
     })
     for (const { id, answer } of answers) {
       if (answer.status >= 200 && answer.status < 300) result.sent++
-      else if (answer.status === 404 || answer.status === 410) {
+      else if (permanentFailure(answer)) {
         result.gone++
         goneIds.push(id)
       } else if (transient(answer.status)) result.later++
@@ -135,16 +142,16 @@ export function createPush(options: {
     }
 
     if (result.sent > 0) {
-      await options.store.delivered(eventId, null, goneIds)
+      await options.store.delivered(eventId, token, null, goneIds)
       result.state = 'sent'
     } else if (result.later > 0) {
-      await options.store.release(eventId, goneIds)
+      await options.store.release(eventId, token, goneIds)
       result.state = 'retry'
     } else if (result.refused > 0) {
-      await options.store.delivered(eventId, 'refused', goneIds)
+      await options.store.delivered(eventId, token, 'refused', goneIds)
       result.state = 'refused'
     } else {
-      await options.store.delivered(eventId, 'gone', goneIds)
+      await options.store.delivered(eventId, token, 'gone', goneIds)
       result.state = 'gone'
     }
     log(`push: ${eventId} ${kind} sent=${result.sent} gone=${result.gone} refused=${result.refused} later=${result.later} skipped=${result.skipped}`)

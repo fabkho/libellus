@@ -37,37 +37,43 @@ secret; members never call it.
 
 For each event:
 
-1. `push_event_claim(event)` leases the row for five minutes and increments `attempts` (max 5);
-   an already handled, leased or exhausted event is `skipped`.
-2. `push_event_delivery(event)` returns the payload or null (then the event is released and
-   `skipped`): kind, deep-link path, `ttl_seconds`, still-wanted flag, actor's first name only, and the recipient's
+1. `push_event_claim(event)` leases the row for five minutes, increments `attempts` (max 5) and
+   returns a fresh claim token; an already handled, leased or exhausted event answers null and is `skipped`.
+   Release and delivered require that token, so a slow or duplicate sender cannot clobber a newer lease.
+2. `push_event_delivery(event)` returns the payload or null (then the event is released with its
+   token and `skipped`): kind, deep-link path, `ttl_seconds`, still-wanted flag, actor's first name only, and the recipient's
    general-opt-in subscriptions.
 3. `wanted: false` is marked delivered with `not_wanted`; no subscriptions with
    `no_subscriptions`; both are `skipped`.
 4. Each subscription's endpoint must be a known Web Push host
    (`web.push.apple.com`, `*.push.apple.com`, `fcm.googleapis.com`, `android.googleapis.com`,
    `*.push.services.mozilla.com`; `PUSH_EXTRA_ENDPOINT_HOSTS` adds hosts for tests only). Anything
-   else is refused with `endpoint_not_allowed` and never sent to. At most ten sends run at once.
+   else answers `endpoint_not_allowed`, is never sent to and is pruned as gone, like a malformed
+   subscription (`subscription_invalid`). At most ten sends run at once.
 5. Each device gets a message in its saved locale (`en`, else `de`), encrypted for its keys with
-   the shared RFC 8291 `aes128gcm` sender and VAPID authorization. TTL is 24 h and urgency `high`, except
+   the shared RFC 8291 `aes128gcm` sender and VAPID authorization. Each POST has a 10 s timeout
+   (`AbortSignal.timeout`, a timeout counts as reachability status 0). TTL is 24 h and urgency `high`, except
    `reading_goal`: the delivery's `ttl_seconds` (time to quiet hours or local midnight, 60 s to 2 h) and `normal`.
 
-Outcome per device: `2xx` = sent · `404`/`410` = gone (that subscription is deleted) ·
-`0`/`429`/`5xx` = transient, `later` · anything else (e.g. `400`, `403`) = refused. The event's
-final state: any sent → `sent` + `push_event_delivered(null, gone)`; none sent and any later →
-`retry` + `push_event_release(gone)` for the minute resend sweep (at most 5 attempts); else any
-refused → `refused` + `push_event_delivered('refused', gone)`; else → `gone` +
-`push_event_delivered('gone', gone)`. 404/410 subscriptions are pruned in every case. Refused and
+Outcome per device: `2xx` = sent · `404`/`410`/`400 subscription_invalid`/`400 endpoint_not_allowed` = gone
+(that subscription is deleted) · `0`/`429`/`5xx` = transient, `later` · anything else (e.g. `401`, `403`) =
+refused (the subscription stays). The event's final state: any sent → `sent` +
+`push_event_delivered(token, null, gone)`; none sent and any later → `retry` +
+`push_event_release(token, gone)` for the minute resend sweep (at most 5 attempts); else any
+refused → `refused` + `push_event_delivered(token, 'refused', gone)`; else → `gone` +
+`push_event_delivered(token, 'gone', gone)`. A stale token makes release/delivered a no-op
+(event and subscriptions untouched). Gone subscriptions are pruned in every current-token case. Refused and
 failed rows are not retried automatically (docs/OPERATIONS.md, "Push notifications").
 
 ## Payload and copy
 
 The encrypted JSON the service worker shows is `{kind, title, body, url, tag, lang}`:
 
-- **Privacy:** the body carries only the actor's first name (trimmed, first token, at most 40
-  chars; `Someone` / `Jemand` when missing) and the event kind. Never a note, review, book title
-  or other content. The URL is a same-origin app path (`/`-prefixed, no `//`, no `\`, at most 200
-  chars) with a per-kind fallback. `lang` is `en` or `de`.
+- **Privacy:** the message carries the actor's first name (trimmed, first token, at most 40
+  chars; `Someone` / `Jemand` when missing), the event kind and the same-origin path / thread tag
+  needed to open and group the notification. Never a note, review, book title or other content.
+  The URL is a same-origin app path (`/`-prefixed, no `//`, no `\`, at most 200 chars) with a per-kind
+  fallback. `lang` is `en` or `de`.
 - **tag** (thread): `follow-request`, `follow-accepted`, `like:<session>` (else `like`),
   `reading-goal:<local date>` (else `reading-goal`), `note:<url>`, `buddy:<read>` from
   `/together/<uuid>` (else `buddy`). Older notifications in the same thread are replaced by the

@@ -10,6 +10,7 @@ import {
   validatePrefsPatch,
 } from '@/data/notifications'
 import { notificationsAllowed, notificationsRolloutOf } from '@/utils/notificationsFlag'
+import { pushKindsForPath } from '@/utils/notificationsRoute'
 
 /** Pure notification-preference rules and the repository's RPC arg building (client stubbed). */
 
@@ -128,5 +129,18 @@ describe('the rollout flag', () => {
     expect(notificationsAllowed('all', 'member', 'owner')).toBe(true)
     expect(notificationsAllowed('all', null, 'owner')).toBe(false)
     expect(notificationsAllowed('owner', 'owner', '')).toBe(false)
+  })
+})
+
+
+describe('notification clearing by route', () => {
+  it('clears likes and buddy invites on /friends, keeps people and together routes separate', () => {
+    expect(pushKindsForPath('/friends')).toEqual(['like', 'buddy_invite'])
+    expect(pushKindsForPath('/friends?tab=requests')).toEqual(['like', 'buddy_invite'])
+    expect(pushKindsForPath('/friends/people')).toEqual(['follow_request', 'follow_accepted'])
+    expect(pushKindsForPath('/together/read-1')).toEqual(['buddy_invite', 'buddy_reply'])
+    expect(pushKindsForPath('/notes/book/2')).toEqual(['note_reply'])
+    expect(pushKindsForPath('/')).toEqual(['reading_goal'])
+    expect(pushKindsForPath('/library')).toEqual([])
   })
 })

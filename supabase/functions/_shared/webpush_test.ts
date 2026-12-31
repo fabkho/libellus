@@ -142,3 +142,22 @@ Deno.test('the push service\'s answers come back as they are; a network failure 
   const bad = await sendPush({ ...subscription.target, auth: 'x' }, payload, { vapid, fetch: () => Promise.reject(new Error('never asked')) })
   assertEquals(bad, { status: 400, error: 'subscription_invalid' })
 })
+
+Deno.test('a send aborts a hung push service with its timeout signal and answers status 0', async () => {
+  const subscription = await browser()
+  const vapid = { ...(await generateVapidKeys()), subject: 'mailto:owner@example.test' }
+  let signal: AbortSignal | null | undefined
+  const answer = await sendPush(subscription.target, encoder.encode('{}'), {
+    vapid,
+    timeoutMs: 5,
+    fetch: (_input, init) => {
+      signal = init?.signal
+      assert(signal, 'a timeout signal is passed to fetch')
+      return new Promise((_resolve, reject) => {
+        signal!.addEventListener('abort', () => reject(signal!.reason))
+      })
+    },
+  })
+  assertEquals(answer.status, 0)
+  assertEquals(signal?.aborted, true)
+})
