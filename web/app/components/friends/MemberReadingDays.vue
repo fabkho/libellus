@@ -118,7 +118,7 @@ function focusDay(index: number) {
           :style="{ '--gaps': day.entries.length - 1 }"
           aria-hidden="true"
         >
-          <UiCover
+          <UiBookCover
             v-for="({ book }, at) in day.entries"
             :key="`${book.id}-${at}`"
             class="mini-cover"
@@ -156,7 +156,7 @@ function focusDay(index: number) {
         class="entry flex items-center gap-ms"
         data-testid="member.logBook"
       >
-        <UiCover
+        <UiBookCover
           class="leaf-cover"
           decorative
           :title="entry.book.title"
@@ -225,7 +225,9 @@ function focusDay(index: number) {
 }
 
 .mini-cover {
-  width: var(--mini-width);
+  /* UiBookCover sizes its frame from these slot vars; the shelf's cover is narrower than xs. */
+  --book-cover-w: var(--mini-width) !important;
+  --book-cover-h: calc(var(--mini-width) * 1.5) !important;
 }
 
 .mini-cover :deep([data-cover]) {
@@ -271,7 +273,9 @@ function focusDay(index: number) {
 }
 
 .leaf-cover {
-  width: calc(var(--size-cover-sm) - var(--spacing-xs));
+  --leaf-width: calc(var(--size-cover-sm) - var(--spacing-xs));
+  --book-cover-w: var(--leaf-width) !important;
+  --book-cover-h: calc(var(--leaf-width) * 1.5) !important;
 }
 
 .name {
