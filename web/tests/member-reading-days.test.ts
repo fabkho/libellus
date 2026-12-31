@@ -178,7 +178,7 @@ describe('MemberReadingDays source contract', () => {
   })
 
   it('draws the week shelf, leaf, rows, amounts and ends under the member.log test ids', () => {
-    for (const id of ['member.log', 'member.logDay', 'member.logLeaf', 'member.logBook', 'member.logAmount', 'member.logEnd']) {
+    for (const id of ['member.log', 'member.logDay', 'member.logLeaf', 'member.logHeading', 'member.logBook', 'member.logAmount', 'member.logEnd']) {
       expect(source, id).toContain(`data-testid="${id}"`)
     }
     expect(templateCode).toMatch(/aria-controls="leafId"|:aria-controls="leafId"/)
@@ -213,6 +213,41 @@ describe('MemberReadingDays source contract', () => {
     expect(code).toMatch(/ArrowLeft|ArrowRight|keydown\.left|keydown\.right/)
     expect(code).toContain('useId()')
     if (/\b(?:animation|transition)\s*:/.test(source)) expect(source).toContain('prefers-reduced-motion')
+  })
+
+  it('animates selection, the date leaf and changed rows with reduced-motion fallbacks', () => {
+    // Selected day: accent wash/ring ease in over quick, outgoing clears over instant, press scales.
+    expect(source).toContain('.day[aria-pressed=\'true\']')
+    expect(source).toContain('background-color var(--duration-quick) var(--ease-standard)')
+    expect(source).toContain('box-shadow var(--duration-quick) var(--ease-standard)')
+    expect(source).toContain('background-color var(--duration-instant) var(--ease-standard)')
+    expect(source).toContain('transform: scale(0.97)')
+    // Date heading: split-flap Transition keyed by the selected day, decorative under a static sr-only heading.
+    expect(templateCode).toContain('<Transition')
+    expect(templateCode).toContain('name="date-flip"')
+    expect(templateCode).toContain(':key="view.selected"')
+    expect(templateCode).toContain('class="flip-date"')
+    expect(templateCode).toContain('class="flip-face"')
+    expect(templateCode).toContain('aria-hidden="true"')
+    expect(templateCode).toContain('<span class="sr-only">{{ heading }}</span>')
+    expect(source).toContain('.date-flip-enter-active')
+    expect(source).toContain('.date-flip-leave-active')
+    expect(source).toContain('rotateX(90deg)')
+    expect(source).toContain('rotateX(-90deg)')
+    // Detail rows: TransitionGroup keyed by Book id so a Book kept across days keeps its element.
+    expect(templateCode).toContain('<TransitionGroup name="log-row">')
+    expect(templateCode).toContain(':key="entry.book.id"')
+    expect(source).not.toContain('`${entry.book.id}-${index}`')
+    expect(source).toContain('.log-row-enter-active')
+    expect(source).toContain('.log-row-leave-active')
+    expect(source).toContain('.log-row-enter-from,')
+    expect(source).toContain('scale(0.96)')
+    expect(source).toContain('.log-row-move')
+    // Motion only under no-preference; Reduce Motion has no transitions or press transform.
+    expect(source).toContain('@media (prefers-reduced-motion: no-preference)')
+    expect(source).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(source).toMatch(/\.day,\s*\n\s*\.flip-face,\s*\n\s*\.entry\s*\{\s*\n\s*transition: none !important/)
+    expect(source).toMatch(/\.day:active\s*\{\s*\n\s*transform: none/)
   })
 
   it('gates on activity and keeps the leaf anchored to the day buttons', () => {
