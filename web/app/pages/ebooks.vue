@@ -333,7 +333,7 @@ const empty = computed(
               class="flex items-center gap-inset py-sm"
               data-testid="ebooks.linkedRow"
             >
-              <UiCover
+              <UiBookCover
                 decorative
                 :title="entry?.book.title ?? linkedTitle(record)"
                 :authors="entry?.book.authors ?? linkedAuthors(record)"

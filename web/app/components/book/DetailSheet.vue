@@ -107,7 +107,10 @@ const pagerVisible = computed(() => Boolean(prevKey.value || nextKey.value))
 const pagerRootStyle = computed(() => ({
   zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) - 1}`,
 }))
-
+/** The sheet's bottom fade, lifted out of the scrolling body to stay still over the pager and its peeks. */
+const bottomFadeStyle = computed(() => ({
+  zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) + 1}`,
+}))
 function applyPanelPager(panel: HTMLElement | null): void {
   panel?.toggleAttribute('data-book-pager', hasPager.value)
 }
@@ -199,6 +202,26 @@ const layersAbove = computed(() => depth.value > ownDepth.value)
 watch([panelEl, layersAbove], ([panel, covered]) => emit('tabHost', covered ? null : panel), { flush: 'post' })
 onBeforeUnmount(() => emit('tabHost', null))
 
+/** The fade paints with the settled open surface only: not over an entering clip, a cover-flight leave or the scrim/origin. */
+const panelMoving = ref(true)
+let panelMovingObserver: MutationObserver | null = null
+watch(panelEl, (panel) => {
+  panelMovingObserver?.disconnect()
+  panelMovingObserver = null
+  panelMoving.value = true
+  if (!panel) return
+  if (typeof MutationObserver === 'function') {
+    panelMovingObserver = new MutationObserver(() => {
+      panelMoving.value = panel.hasAttribute('data-moving')
+    })
+    panelMovingObserver.observe(panel, { attributes: true, attributeFilter: ['data-moving'] })
+  }
+  void nextTick(() => {
+    panelMoving.value = panel.hasAttribute('data-moving')
+  })
+}, { flush: 'post' })
+const bottomFadeVisible = computed(() => Boolean(sheetOpen.value && panelEl.value && !layersAbove.value && !panelMoving.value))
+
 /**
  * The 2D cover-origin morph and growth for ordinary list taps (the owner’s 3D
  * shelf keeps its measured flight above; Notes restore skips both).
@@ -261,23 +284,43 @@ function warmPagerAround(keys: readonly string[], index: number): void {
   ])
   for (const key of targets) warmPagerKey(key)
 }
-/** The body that replaces a paged neighbour skips its cover fade: the revealed peek already showed that cover. */
+/** Bodies reached by paging hold the incoming peek artwork until their own cover is accepted and decoded. */
 const pagedIn = ref(false)
-let pagedTimer: ReturnType<typeof setTimeout> | undefined
+const coverHandoff = shallowRef<HTMLElement | null>(null)
 function markPagedIn(): void {
   pagedIn.value = true
-  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
-  pagedTimer = setTimeout(() => {
-    pagedTimer = undefined
-    pagedIn.value = false
-  }, 600)
 }
 function clearPagedIn(): void {
-  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
-  pagedTimer = undefined
+  pagedIn.value = false
+  coverHandoff.value = null
+}
+/** Keeps the incoming peek's painted cover and glow over the committed hero until it is ready. */
+function captureCoverHandoff(key: string): HTMLElement | null {
+  const peek = prevKey.value === key ? prevPeekEl.value : nextKey.value === key ? nextPeekEl.value : null
+  const art = peek?.querySelector<HTMLElement>('.sheet-cover-box > .book-sheet-cover-art')
+  if (!art) return null
+  const clone = art.cloneNode(true) as HTMLElement
+  clone.classList.remove('book-sheet-cover-art')
+  clone.classList.add('cover-handoff-art')
+  clone.setAttribute('data-cover-handoff-art', '')
+  clone.setAttribute('aria-hidden', 'true')
+  clone.removeAttribute('id')
+  clone.removeAttribute('data-testid')
+  for (const element of clone.querySelectorAll<HTMLElement>('[data-cover], [id], [data-testid]')) {
+    element.removeAttribute('data-cover')
+    element.removeAttribute('id')
+    element.removeAttribute('data-testid')
+  }
+  for (const image of clone.querySelectorAll('img')) {
+    image.setAttribute('aria-hidden', 'true')
+    image.setAttribute('draggable', 'false')
+  }
+  return clone
+}
+function onCoverReady(): void {
+  coverHandoff.value = null
   pagedIn.value = false
 }
-
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
   nextKey: () => nextKey.value,
@@ -291,6 +334,7 @@ const pager = useBookSheetPager({
   panel: () => panelEl.value,
   cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value],
   onCommit: (key) => {
+    coverHandoff.value = captureCoverHandoff(key)
     markPagedIn()
     emit('paginate', key, [...pagerKeys.value])
   },
@@ -401,6 +445,9 @@ function onAfterLeave() {
   settleFlight()
   clearPagedIn()
   settleCoverMotion()
+  panelMovingObserver?.disconnect()
+  panelMovingObserver = null
+  panelMoving.value = true
   panelEl.value = null
   prevBeyondPeekEl.value = null
   prevPeekEl.value = null
@@ -419,6 +466,7 @@ onBeforeUnmount(() => stopNavigationAbort())
 onBeforeUnmount(() => disposeFlight())
 onBeforeUnmount(() => stopCoverNavigationAbort())
 onBeforeUnmount(() => disposeCoverMotion())
+onBeforeUnmount(() => panelMovingObserver?.disconnect())
 onBeforeUnmount(clearPagedIn)
 
 </script>
@@ -479,12 +527,14 @@ onBeforeUnmount(clearPagedIn)
           :volume="volumeHero"
           :restore-about-expanded="current.restore?.aboutExpanded ?? false"
           :cover-instant="pagedIn"
+          :cover-handoff="coverHandoff"
           @volume-face="onVolumeFace"
           @replace-key="onReplaceKey"
           @removed="close"
           @title-change="title = $event"
           @anchors="onAnchorsChanged"
           @cover-light="coverLight = $event"
+          @cover-ready="onCoverReady"
         />
       </div>
     </div>
@@ -600,6 +650,17 @@ onBeforeUnmount(clearPagedIn)
       </div>
     </div>
   </Teleport>
+  <Teleport to="body">
+    <div
+      v-if="bottomFadeVisible"
+      class="book-sheet-bottom-fade screen-bottom"
+      :class="hasPager && 'book-sheet-bottom-fade--pager'"
+      :style="bottomFadeStyle"
+      data-testid="book.sheet.bottomFade"
+      aria-hidden="true"
+      inert
+    />
+  </Teleport>
 </template>
 
 <style>
@@ -642,9 +703,22 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   overflow-x: hidden;
   overscroll-behavior: contain;
   scroll-padding-bottom: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md));
-  /* Let the page recede under the floating tabs rather than cutting through their glass. */
-  mask-image: linear-gradient(to top, transparent var(--float-bottom), var(--color-ink) calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md)));
   scroll-padding-top: calc(var(--book-controls) + var(--spacing-ms));
+}
+/* The page recedes under the floating tabs; this layer is above the pager and
+   its peeks, so the fade stays at the screen's bottom edge through every swipe.
+   `screen-bottom` follows iOS's stranded-viewport pan like the sheet itself. */
+.book-sheet-bottom-fade {
+  position: fixed;
+  right: 0;
+  left: 0;
+  height: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md));
+  pointer-events: none;
+  background: linear-gradient(to top, var(--color-surface) var(--float-bottom), transparent 100%);
+}
+.book-sheet-bottom-fade--pager {
+  right: max(var(--spacing-md), (100vw - var(--size-max-content)) / 2);
+  left: max(var(--spacing-md), (100vw - var(--size-max-content)) / 2);
 }
 /* Keep the standard fixed controls in their sibling, but float them above
    the scrolling artwork. No new hit plane over the hero. */

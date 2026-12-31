@@ -145,7 +145,7 @@ const shown = computed(() => rows.value.length > 0)
             data-testid="member.buddy.book"
             @press="books.prefetch(row.book.id, row.book)"
           >
-            <UiCover
+            <UiBookCover
               decorative
               :title="row.book.title"
               :authors="[...row.book.authors]"

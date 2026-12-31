@@ -74,7 +74,7 @@ async function unfold() {
       data-testid="home.friendsFeature.cover"
       @press="books.prefetch(book.id, book)"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"
@@ -91,7 +91,7 @@ async function unfold() {
       v-else
       class="relative shrink-0"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"

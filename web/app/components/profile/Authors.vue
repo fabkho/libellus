@@ -60,7 +60,7 @@ const authorsTitle = computed(() => {
             class="fan relative flex shrink-0"
             aria-hidden="true"
           >
-            <UiCover
+            <UiBookCover
               v-for="(book, i) in author.books.slice(0, 3)"
               :key="book.id"
               :style="{ '--i': i }"

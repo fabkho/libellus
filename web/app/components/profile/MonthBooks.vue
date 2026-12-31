@@ -127,7 +127,7 @@ onBeforeUnmount(() => observer?.disconnect())
             :aria-label="read.book.title"
             data-testid="yearInReview.read"
           >
-            <UiCover
+            <UiBookCover
               :title="read.book.title"
               :authors="read.book.authors"
               v-bind="coverImage(read.book, 'sm', coverHosts)"

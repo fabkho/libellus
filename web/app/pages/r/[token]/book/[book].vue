@@ -127,7 +127,7 @@ const status = computed(() => {
           data-flight="hero"
           data-testid="bookCard.hero"
         >
-          <UiCover
+          <UiBookCover
             decorative
             eager
             priority

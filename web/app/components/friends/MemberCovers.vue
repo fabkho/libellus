@@ -31,7 +31,7 @@ provideBookPagerSource(() => props.books.filter((book) => !book.manual && !book.
         :aria-label="book.title"
         :data-testid="`${testid}.book`"
       >
-        <UiCover
+        <UiBookCover
           :title="book.title"
           :authors="book.authors"
           v-bind="coverImage(book, props.size, coverHosts)"

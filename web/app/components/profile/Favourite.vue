@@ -37,7 +37,7 @@ const to = (book: { id: string }) => {
       shape="card"
     />
     <span class="eyebrow relative">{{ t('profile.year.favourite') }}</span>
-    <UiCover
+    <UiBookCover
       decorative
       class="relative"
       :title="read.book.title"
