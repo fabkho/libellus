@@ -326,6 +326,11 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     const idas = createLibrary(ida.client)
     await idas.addToLibrary(book('Piranesi', 'Susanna Clarke', 272), { status: 'finished', startedOn: addDays(today, -5), endedOn: today, rating: 18, review: 'A house of tides and statues.' })
     await idas.addToLibrary(book('Dune', 'Frank Herbert', 896), { status: 'finished', startedOn: addDays(today, -30), endedOn: addDays(today, -5), rating: 16 })
+    // An open read with progress and a reading-log day, so her profile's read-only Accordion and Days strip are scanned.
+    const idaReading = must((await idas.addToLibrary(book('Kindred', 'Octavia E. Butler', 264), { status: 'reading', startedOn: addDays(today, -2) })).data)
+    const [idaSession] = await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1 and outcome is null', [idaReading.id])
+    await sql('update public.reading_sessions set progress_page = 126, progress_updated_at = now() where id = $1', [must(idaSession).id])
+    await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 100, 126)', [must(idaSession).id, today])
     await createLibrary(cleo.client).addToLibrary(book('Ruin', 'John Gwynne', 800))
     // Her own finish, liked by Ida (Home's likes row, and the likers sheet).
     await createLibrary(anna.client).addToLibrary(book('The Dispossessed', 'Ursula K. Le Guin', 387), { status: 'finished', startedOn: addDays(today, -6), endedOn: addDays(today, -1), rating: 20, review: 'Walls, and what is behind them.' })
@@ -367,7 +372,14 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
     // A member and her year.
     await goto(page, `/friends/${ida.id}`)
     await expect(page.getByTestId('member.finishedTitle').first()).toBeVisible()
+    await expect(page.getByTestId('member.readingAccordion')).toBeVisible()
+    await expect(page.getByTestId('member.logSection')).toBeVisible()
+    await expect(page.getByTestId('member.followsCounts')).toBeVisible()
     await expectAccessible(page, 'a member')
+    await openSheet(page, 'member.followersCount', 'member.followSheet')
+    await expect(page.getByTestId('member.followRow')).toHaveCount(1)
+    await expectAccessible(page, 'a member, her follow list')
+    await closeSheet(page, 'member.followSheet')
     await goto(page, `/friends/${ida.id}/${today.slice(0, 4)}`)
     await expect(page.getByTestId('memberYear.title')).toBeVisible()
     await expectAccessible(page, "a member's year")

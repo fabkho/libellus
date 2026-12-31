@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Her privacy (social v1, U1; Settings → Friends → Privacy): private account first (on by default, she approves each follower; turning it off asks first and accepts every waiting request, turning it on writes at once), then what followers see (seven switches written one by one as she turns them), what never shows, and Blocked opening the list of members she blocked.
+// Her privacy (social v1, U1; Settings → Friends → Privacy): private account first (on by default, she approves each follower; turning it off asks first and accepts every waiting request, turning it on writes at once), then what followers see (every switch in SOCIAL_SECTIONS written one by one as she turns them), what never shows, and Blocked opening the list of members she blocked.
 // Every change is what the database answered (stores/social.ts); offline the switches say so and wait.
 import { SOCIAL_SECTIONS } from '~/data/social'
 import { useSocialStore } from '~/stores/social'
