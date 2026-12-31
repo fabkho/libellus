@@ -54,6 +54,19 @@ type CoverGeometry = {
   natural: [number, number] | null
 }
 
+type CoverFrame = {
+  title: string | null
+  translate: string
+  settling: boolean
+  instant: boolean
+  box: number[] | null
+  imgOpacity: string | null
+  haloOpacity: string | null
+  poolOpacity: string | null
+  fade: number[] | null
+  mask: string
+}
+
 async function coverGeometry(frame: ReturnType<Page['locator']>): Promise<CoverGeometry> {
   return frame.evaluate((element) => {
     const cover = element.querySelector<HTMLElement>('[data-cover]')
@@ -91,6 +104,19 @@ async function waitForCovers(page: Page) {
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('[data-cover] img:not(.halo):not(.backing)')]
     .filter((img) => img.getBoundingClientRect().width > 0)
     .every((img) => img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1'))
+}
+
+/**
+ * Waits until the sheet hero's own cover transitions (opacity, halo, pool)
+ * have finished. `untilStill` follows the app's `data-moving` markers; a cover
+ * transition runs without one, and CI can be slow enough that a fixed sleep is
+ * either wasted or too short. Scoped to the cover so the sheet's decorative
+ * entry animations are not waited on.
+ */
+async function waitForCoverAnimations(page: Page) {
+  const cover = page.getByTestId('book.sheet').locator('[data-testid="book.cover"]')
+  await expect.poll(() => cover.evaluate((element) => element.getAnimations({ subtree: true })
+    .every((animation) => animation.playState === 'finished' || animation.playState === 'idle'))).toBe(true)
 }
 
 test('tall covers fit, the paged cover hands over without a flash, and the bottom fade stays put', async ({ page, browserName }) => {
@@ -160,17 +186,24 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
 
   // Open the active Currently reading Book from Home: the sheet pages its reading list.
   await page.evaluate(() => {
-    const w = window as unknown as { __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[] }
+    const w = window as unknown as {
+      __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[]
+      __sampleOpenFrame?: () => void
+      __stopOpenFrames?: () => void
+    }
     w.__openFrames = []
-    let count = 0
     const sample = () => {
       const sheet = document.querySelector<HTMLElement>('[data-testid="book.sheet"]')
       const fade = document.querySelector('[data-testid="book.sheet.bottomFade"]')
-      w.__openFrames = w.__openFrames ?? []
-      w.__openFrames.push({ sheet: Boolean(sheet), fade: Boolean(fade), moving: sheet?.hasAttribute('data-moving') ?? false })
-      if (++count < 160) requestAnimationFrame(sample)
+      const frames = (w.__openFrames = w.__openFrames ?? [])
+      frames.push({ sheet: Boolean(sheet), fade: Boolean(fade), moving: sheet?.hasAttribute('data-moving') ?? false })
     }
-    requestAnimationFrame(sample)
+    w.__sampleOpenFrame = sample
+    // A fixed timer, not requestAnimationFrame alone: under CI load painted frames can be
+    // hundreds of ms apart and miss the opening handover, while a timer still ticks.
+    sample()
+    const timer = window.setInterval(sample, 16)
+    w.__stopOpenFrames = () => window.clearInterval(timer)
   })
   await activeCard.getByTestId('home.entry').click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
@@ -179,7 +212,7 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
   await expect(page.getByTestId('book.title')).toHaveText(need(activeBook).title)
   await expect(page.getByTestId('book.sheet.pagerNext')).toBeVisible()
   await waitForCovers(page)
-  await page.waitForTimeout(350)
+  await waitForCoverAnimations(page)
   const haloBase = await page.getByTestId('book.sheet').locator('[data-testid="book.cover"] .halo').evaluate((element) => Number(getComputedStyle(element).opacity))
   expect(haloBase).toBeGreaterThan(0.3)
 
@@ -193,8 +226,17 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
 
   const fade = page.getByTestId('book.sheet.bottomFade')
   await expect(fade).toBeVisible()
-  await page.waitForTimeout(80)
-  const openFrames = await page.evaluate(() => (window as unknown as { __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[] }).__openFrames ?? [])
+  const openFrames = await page.evaluate(() => {
+    const w = window as unknown as {
+      __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[]
+      __sampleOpenFrame?: () => void
+      __stopOpenFrames?: () => void
+    }
+    w.__sampleOpenFrame?.()
+    const frames = w.__openFrames ?? []
+    w.__stopOpenFrames?.()
+    return frames
+  })
   expect(openFrames.some((frame) => frame.sheet && !frame.fade)).toBe(true)
   expect(openFrames.every((frame) => !frame.fade || (frame.sheet && !frame.moving))).toBe(true)
   expect(openFrames[openFrames.length - 1]).toMatchObject({ sheet: true, fade: true, moving: false })
@@ -235,17 +277,21 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
   expect(reduced.opacity).toBe('1')
   expect(reduced.background).toContain('linear-gradient')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.waitForTimeout(50)
-  expect(await page.getByTestId('book.sheet').locator('[data-sheet-body]').evaluate((element) => getComputedStyle(element).maskImage)).toBe('none')
+  await expect.poll(() => page.getByTestId('book.sheet').locator('[data-sheet-body]').evaluate((element) => getComputedStyle(element).maskImage)).toBe('none')
   await page.screenshot({ path: join(dir, 'book-sheet-idle.png') })
 
-  // Sample every frame across a button page (standard cover) and a drag page (tall cover).
+  // Sample every 16 ms on a fixed timer rather than on requestAnimationFrame: under CI load a
+  // painted frame can be hundreds of ms away, so a rAF sampler misses whole handovers and
+  // collected only 8 frames where the threshold asks for 30. The settling attribute is also
+  // sampled directly so a fast commit cannot pass between timer ticks.
   await page.evaluate(() => {
-    const w = window as unknown as { __frames?: unknown[] }
+    const w = window as unknown as {
+      __frames?: CoverFrame[]
+      __sampleFrame?: () => void
+      __stopFrames?: () => void
+    }
     w.__frames = []
-    let count = 0
     const sample = () => {
-      count++
       const sheet = document.querySelector<HTMLElement>('[data-testid="book.sheet"]')
       const cover = sheet?.querySelector<HTMLElement>('[data-testid="book.cover"]')
       const img = cover?.querySelector<HTMLElement>('[data-cover] img:not(.halo):not(.backing)')
@@ -269,31 +315,59 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
         fade: fadeBox ? [fadeBox.left, fadeBox.right, fadeBox.top, fadeBox.bottom, fadeBox.height] : null,
         mask: body ? getComputedStyle(body).maskImage : null,
       })
-      if (count < 220) requestAnimationFrame(sample)
     }
-    requestAnimationFrame(sample)
+    w.__sampleFrame = sample
+    const timer = window.setInterval(sample, 16)
+    const settlingObserver = new MutationObserver((records) => {
+      if (records.some((record) => record.attributeName === 'data-book-pager-settling')) sample()
+    })
+    settlingObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-book-pager-settling'] })
+    sample()
+    w.__stopFrames = () => {
+      window.clearInterval(timer)
+      settlingObserver.disconnect()
+    }
   })
 
   await page.getByTestId('book.sheet.pagerNext').click()
+  await expect.poll(() => page.evaluate(() => {
+    const w = window as unknown as { __frames?: CoverFrame[], __sampleFrame?: () => void }
+    w.__sampleFrame?.()
+    return (w.__frames ?? []).some((frame) => frame.settling)
+  }), { timeout: 10_000 }).toBe(true)
   await expect(page.getByTestId('book.title')).toHaveText(secondTitle)
-  await untilStill(page)
-  await page.waitForTimeout(350)
+  await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling')
+  await expect(page.locator('[data-testid="book.sheet"] [data-cover-instant]')).toHaveCount(0, { timeout: 15_000 })
+  await waitForCoverAnimations(page)
+  await page.evaluate(() => { (window as unknown as { __sampleFrame?: () => void }).__sampleFrame?.() })
 
   // Drag to the next tall Book while the pager is settled; sample the handover.
   await page.mouse.move(310, 420)
   await page.mouse.down()
   await page.mouse.move(170, 420, { steps: 6 })
-  await page.waitForTimeout(60)
+  await expect.poll(() => page.evaluate(() => {
+    const w = window as unknown as { __frames?: CoverFrame[], __sampleFrame?: () => void }
+    w.__sampleFrame?.()
+    return (w.__frames ?? []).some((frame) => frame.translate !== '')
+  }), { timeout: 10_000 }).toBe(true)
   await expect(page.getByTestId('book.sheet.bottomFade')).toBeVisible()
   await page.screenshot({ path: join(dir, 'book-sheet-mid-swipe.png') })
   await page.mouse.move(60, 420, { steps: 4 })
   await page.mouse.up()
   await expect(page.getByTestId('book.title')).toHaveText(thirdTitle)
   await untilStill(page)
-  await page.waitForTimeout(500)
+  await expect(page.getByTestId('book.sheet')).not.toHaveAttribute('data-book-pager-settling')
+  await expect(page.locator('[data-testid="book.sheet"] [data-cover-instant]')).toHaveCount(0, { timeout: 15_000 })
+  await waitForCoverAnimations(page)
+  await page.evaluate(() => { (window as unknown as { __sampleFrame?: () => void }).__sampleFrame?.() })
   await page.screenshot({ path: join(dir, 'book-sheet-paged.png') })
 
-  const frames = await page.evaluate(() => (window as unknown as { __frames: { title: string | null, translate: string, settling: boolean, instant: boolean, box: number[] | null, imgOpacity: string | null, haloOpacity: string | null, poolOpacity: string | null, fade: number[] | null, mask: string }[] }).__frames ?? [])
+  const frames = await page.evaluate(() => {
+    const w = window as unknown as { __frames?: CoverFrame[], __stopFrames?: () => void }
+    const collected = w.__frames ?? []
+    w.__stopFrames?.()
+    return collected
+  })
   expect(frames.length).toBeGreaterThan(30)
   expect(frames.some((frame) => frame.settling || frame.translate !== '')).toBe(true)
   expect(new Set(frames.map((frame) => frame.title)).size).toBeGreaterThanOrEqual(3)
@@ -328,11 +402,19 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
       const sample = () => {
         const sheet = document.querySelector('[data-testid="book.sheet"]')
         const fade = document.querySelector('[data-testid="book.sheet.bottomFade"]')
-        w.__closeFrames = w.__closeFrames ?? []
-        w.__closeFrames.push({ sheet: Boolean(sheet), fade: Boolean(fade) })
-        if (sheet) requestAnimationFrame(sample)
+        const frames = (w.__closeFrames = w.__closeFrames ?? [])
+        frames.push({ sheet: Boolean(sheet), fade: Boolean(fade) })
       }
-      requestAnimationFrame(sample)
+      // A timer starts after the click's microtasks (Vue has removed the fade with the
+      // closing sheet) and keeps sampling until the sheet is gone, instead of depending
+      // on how many paint frames the browser manages under load.
+      window.setTimeout(() => {
+        sample()
+        const timer = window.setInterval(() => {
+          sample()
+          if (!document.querySelector('[data-testid="book.sheet"]')) window.clearInterval(timer)
+        }, 16)
+      }, 0)
     }, { capture: true })
   })
   await page.getByTestId('book.sheet.close').click()
@@ -396,19 +478,19 @@ test('blank primary followed by a delayed fallback keeps the peek artwork painte
     return Boolean(img && img.complete && img.naturalWidth >= 16 && img.naturalHeight >= 16 && getComputedStyle(img).opacity === '1')
   }, side)
 
-  // The fallback image is already in the page's cache after the peek; slow its decode for the committed body's own hero so the
-  // blank 1 x 1 primary cannot release the handoff and the real image is not ready yet.
+  // The fallback image is already in the page's cache after the peek; hold its decode for the committed
+  // body's own hero behind a gate so the blank 1 x 1 primary cannot release the handoff and the real
+  // image stays not ready until the test releases it (no timing race with a fixed delay).
   await page.evaluate(() => {
+    const w = window as unknown as { __releaseHeroDecode?: () => void }
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    w.__releaseHeroDecode = () => release()
     const original = HTMLImageElement.prototype.decode
     HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
       const activeHero = this.closest('[data-testid="book.sheet"] [data-testid="book.cover"]')
       if (activeHero && !this.closest('[data-cover-handoff]') && this.currentSrc.includes('120x180bb.jpg')) {
-        return new Promise((resolve, reject) => {
-          window.setTimeout(() => {
-            if (typeof original === 'function') original.call(this).then(resolve, reject)
-            else resolve()
-          }, 1500)
-        })
+        return gate.then(() => (typeof original === 'function' ? original.call(this) : undefined))
       }
       return typeof original === 'function' ? original.call(this) : Promise.resolve()
     }
@@ -436,11 +518,10 @@ test('blank primary followed by a delayed fallback keeps the peek artwork painte
   expect(first.blue).toBeGreaterThan(first.red + 80)
   expect(first.blue).toBeGreaterThan(140)
   await page.screenshot({ path: join(dir, 'blank-fallback-handoff.png') })
-  await page.waitForTimeout(300)
   const second = await heroPixel()
   expect(second.blue).toBeGreaterThan(second.red + 80)
   expect(await handoff.count()).toBe(1)
-
+  await page.evaluate(() => (window as unknown as { __releaseHeroDecode?: () => void }).__releaseHeroDecode?.())
   await expect(handoff).toHaveCount(0, { timeout: 8000 })
   await untilStill(page)
   await waitForCovers(page)

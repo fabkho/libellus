@@ -324,7 +324,9 @@ test('a member shows the immutable Accordion preview and the Reading this week D
   expect(vertical).toBe(true)
   await expect(accordion.getByTestId('member.readingAccordion.progressValue')).toHaveText('45 %')
   // A tap on the open title opens the Book (and a swipe's swallowed click does not stick).
-  await page.waitForTimeout(400)
+  // Wait on the page clock for the swipe's 340 ms click-suppression window to pass.
+  const swipedAt = await page.evaluate(() => performance.now())
+  await page.waitForFunction((until) => performance.now() >= until, swipedAt + 400, { polling: 50 })
   await accordion.getByTestId('member.readingAccordion.book').tap()
   await expect(page.getByTestId('book.title')).toContainText(runTitle('Salt Hours'))
 })
@@ -708,10 +710,12 @@ test.describe('Friends Days log motion', () => {
     const box = need(await yesterdayButton.boundingBox())
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
-    await page.waitForTimeout(140)
-    const pressed = await yesterdayButton.evaluate((el) => getComputedStyle(el).transform)
-    await page.mouse.up()
-    expect(pressed).toMatch(/matrix\(0\.97/)
+    try {
+      await expect.poll(() => yesterdayButton.evaluate((el) => getComputedStyle(el).transform), { timeout: 5_000 })
+        .toMatch(/matrix\(0\.97/)
+    } finally {
+      await page.mouse.up()
+    }
 
     // The entering row's Book link still opens its Book.
     await page.getByTestId('member.logBook').filter({ hasText: runTitle('The Long Finish') }).click()
