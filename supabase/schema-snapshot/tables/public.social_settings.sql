@@ -4,6 +4,8 @@ create table public.social_settings (
   private boolean default false not null,
   show_abandoned boolean default true not null,
   show_finished boolean default true not null,
+  show_follows boolean default true not null,
+  show_progress boolean default true not null,
   show_ratings boolean default true not null,
   show_reading boolean default true not null,
   show_reviews boolean default true not null,

@@ -137,6 +137,7 @@ private.likes_on_block()  anon=no  authenticated=no  security_definer=yes
 private.likes_on_follow_end()  anon=no  authenticated=no  security_definer=yes
 private.link_templates_valid(jsonb)  anon=no  authenticated=no  security_definer=no
 private.member_card(uuid,uuid)  anon=no  authenticated=no  security_definer=no
+private.member_follow_counts(uuid,uuid)  anon=no  authenticated=no  security_definer=no
 private.member_name(uuid)  anon=no  authenticated=no  security_definer=no
 private.member_topic(uuid)  anon=no  authenticated=yes  security_definer=no
 private.mutual_friends(uuid,uuid)  anon=no  authenticated=no  security_definer=no
@@ -357,7 +358,9 @@ public.mark_buddy_read(uuid,uuid,timestampwithtimezone)  anon=no  authenticated=
 public.mark_notes_read(uuid,uuid,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
 public.match_text(text)  anon=no  authenticated=no  security_definer=no
 public.member_finished(uuid,jsonb,integer)  anon=no  authenticated=yes  security_definer=yes
+public.member_follows(uuid,text,timestampwithtimezone,uuid,integer)  anon=no  authenticated=yes  security_definer=yes
 public.member_profile(uuid)  anon=no  authenticated=yes  security_definer=yes
+public.member_reading_log(uuid,integer,integer)  anon=no  authenticated=yes  security_definer=yes
 public.member_reading_record(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.member_want(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.move_entry_to(library_entries,uuid,book_format)  anon=no  authenticated=no  security_definer=yes

@@ -16,6 +16,7 @@ alter table public.follows add constraint follows_pkey PRIMARY KEY (follower_id,
 -- indexes
 CREATE INDEX follows_followee ON public.follows USING btree (followee_id);
 CREATE INDEX follows_followee_accepted ON public.follows USING btree (followee_id, accepted_at DESC, follower_id DESC) WHERE (accepted_at IS NOT NULL);
+CREATE INDEX follows_follower_accepted ON public.follows USING btree (follower_id, accepted_at DESC, followee_id DESC) WHERE (accepted_at IS NOT NULL);
 
 -- row level security
 alter table public.follows enable row level security;
