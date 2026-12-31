@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   followBackFace,
+  followCountSides,
   followListRowActions,
   memberActions,
   peopleSegments,
@@ -126,5 +127,24 @@ describe('a row of a member\'s follow-list sheet', () => {
 
   it('never treats a row as herself without a signed-in viewer id', () => {
     expect(followListRowActions(row({ id: 'ada' }), null)).toMatchObject({ self: false, face: 'offer', more: true })
+  })
+})
+
+describe('the hero follows counts row', () => {
+  it('is absent when the profile is closed, the Follows switch is off, or an old server sent no counts', () => {
+    expect(followCountSides({ following: 2, followers: 3 }, false, true)).toBeNull()
+    expect(followCountSides({ following: 2, followers: 3 }, true, false)).toBeNull()
+    expect(followCountSides(null, true, true)).toBeNull()
+  })
+
+  it('makes a positive count a button for its list and leaves zero a quiet side', () => {
+    expect(followCountSides({ following: 0, followers: 4 }, true, true)).toEqual({
+      following: { list: 'following', count: 0, interactive: false },
+      followers: { list: 'followers', count: 4, interactive: true },
+    })
+    expect(followCountSides({ following: 0, followers: 0 }, true, true)).toEqual({
+      following: { list: 'following', count: 0, interactive: false },
+      followers: { list: 'followers', count: 0, interactive: false },
+    })
   })
 })

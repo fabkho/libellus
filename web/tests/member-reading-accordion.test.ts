@@ -120,7 +120,7 @@ describe('the immutable Accordion preview component', () => {
   })
 
   it('draws on the shared presentational pieces and the F1 progress mapper', () => {
-    expect(code).toContain('<UiCover')
+    expect(code).toContain('<UiBookCover')
     expect(code).toContain('<UiAmbient')
     expect(code).toContain('<UiProgress')
     expect(code).toContain('useProgressText()')

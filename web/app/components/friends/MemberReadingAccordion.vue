@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
                 :data-testid="book.index === active ? 'member.readingAccordion.cover' : undefined"
               >
-                <UiCover
+                <UiBookCover
                   :title="book.shown.title"
                   :authors="book.shown.authors"
                   v-bind="book.cover"

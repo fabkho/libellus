@@ -1,5 +1,5 @@
 import type { People } from '~/data/social'
-import type { MemberCard, MemberFollow } from '~/data/socialShapes'
+import type { FollowsList, MemberCard, MemberFollow, MemberFollowCounts } from '~/data/socialShapes'
 
 /**
  * What People and the member sheet decide (social v1, U3), apart from the screens so a test pins it and
@@ -99,5 +99,25 @@ export function followListRowActions(
     face: row.following ? 'following' : row.requested ? 'requested' : 'offer',
     more: true,
     relation: { following: row.following, follower: row.followsYou },
+  }
+}
+
+/** One side of her follows counts row: the list it opens and whether it is a button (count > 0). */
+export type FollowCountSide = { list: FollowsList; count: number; interactive: boolean }
+
+/**
+ * The hero's follows counts row, or null when it must not stand: only a visible profile whose *Follows*
+ * switch is on and whose counts are present (an older server sends none). A zero count is a quiet span,
+ * never a dead button.
+ */
+export function followCountSides(
+  counts: MemberFollowCounts | null,
+  visible: boolean,
+  follows: boolean,
+): { following: FollowCountSide; followers: FollowCountSide } | null {
+  if (!visible || !follows || !counts) return null
+  return {
+    following: { list: 'following', count: counts.following, interactive: counts.following > 0 },
+    followers: { list: 'followers', count: counts.followers, interactive: counts.followers > 0 },
   }
 }
