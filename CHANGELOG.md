@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.83.1](https://github.com/fabkho/libellus/compare/v1.83.0...v1.83.1) (2026-12-31)
+
+
+### Fixes
+
+* **e2e:** stabilize release flow timing tests ([#896](https://github.com/fabkho/libellus/issues/896)) ([9de3c83](https://github.com/fabkho/libellus/commit/9de3c83c271b6a6d23208fdc2dcaaddd347c7e3a))
+
 ## [1.83.0](https://github.com/fabkho/libellus/compare/v1.82.3...v1.83.0) (2026-12-31)
 
 
