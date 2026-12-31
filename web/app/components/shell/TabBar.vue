@@ -14,6 +14,16 @@ const search = useSearchStore()
 const chrome = useSearchChrome()
 const modal = useModalShown()
 
+const props = defineProps<{ overBook?: boolean; searchPending?: boolean }>()
+const emit = defineEmits<{ leaveBook: [target: string] }>()
+const nav = useTemplateRef<HTMLElement>('nav')
+
+// The nav stays inside the modal for focus and inert, but outside its moving clip for paint.
+watchPostEffect(() => {
+  const el = nav.value
+  if (props.overBook && el?.isConnected && el.showPopover && !el.matches(':popover-open')) el.showPopover()
+})
+
 const { hidden: scrolledAway, reveal } = useHideOnScroll(() => !search.isOpen && chrome.value === 'tabs' && !modal.value)
 /**
  * Whether the bar is out of the way, and whether it belongs where it is at once (`utils/tabBar.ts`).
@@ -21,8 +31,9 @@ const { hidden: scrolledAway, reveal } = useHideOnScroll(() => !search.isOpen &&
  * the first frame instead of sliding it across the thread's composer (a flash of old chrome) when
  * entered from a tab; reloaded screens showed none of it (docs/MOTION.md, "Tab bar away").
  */
-const bar = computed(() =>
-  barOnScreen({ immersive: Boolean(route.meta.immersive), scrolledAway: scrolledAway.value, searchOpen: search.isOpen, morphing: chrome.value !== 'tabs' }),
+const bar = computed(() => props.overBook
+  ? { away: false, still: true }
+  : barOnScreen({ immersive: Boolean(route.meta.immersive), scrolledAway: scrolledAway.value, searchOpen: search.isOpen, morphing: chrome.value !== 'tabs' }),
 )
 
 // Home, Library and, while its setting is on (Profile → Account), Friends: the feed as a tab of its own.
@@ -70,6 +81,12 @@ onUnmounted(stopRemembering)
 
 /** The tab already showing, tapped again: back to its top, as iOS does. */
 function tapped(event: MouseEvent, to: string) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (props.overBook) {
+    event.preventDefault()
+    emit('leaveBook', to)
+    return
+  }
   if (!current(to)) return
   event.preventDefault()
   window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
@@ -78,9 +95,11 @@ function tapped(event: MouseEvent, to: string) {
 
 <template>
   <nav
+    ref="nav"
+    :popover="overBook ? 'manual' : undefined"
     :aria-label="t('shell.tabsLabel')"
     class="bar float-bottom fixed left-1/2 z-20 flex -translate-x-1/2 px-xs"
-    :class="[chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still', !friendsTab.enabled && 'no-friends']"
+    :class="[!overBook && chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still', !friendsTab.enabled && 'no-friends']"
     :data-away="bar.away || undefined"
     data-testid="shell.tabs"
     @focusin="reveal"
@@ -110,7 +129,7 @@ function tapped(event: MouseEvent, to: string) {
             :class="current(tab.to) ? 'text-ink' : 'text-ink-faint'"
             :aria-current="current(tab.to) ? 'page' : undefined"
             :data-testid="`shell.tab.${tab.key}`"
-            @click="tapped($event, tab.to)"
+            @click.capture="tapped($event, tab.to)"
           >
             <UiIcon
               :name="tab.icon"
@@ -131,13 +150,14 @@ function tapped(event: MouseEvent, to: string) {
       class="tab text-ink-faint"
       data-tab="search"
       :aria-expanded="search.isOpen"
+      :disabled="searchPending"
       aria-haspopup="dialog"
       data-testid="shell.tab.search"
-      @click="search.open()"
+      @click="overBook ? emit('leaveBook', 'search') : search.open()"
     >
       <UiIcon
         name="search"
-        :class="chrome !== 'tabs' && 'invisible'"
+        :class="!overBook && chrome !== 'tabs' && 'invisible'"
         data-morph="search"
       />
       <span class="sr-only">{{ t('tabs.search') }}</span>
@@ -146,6 +166,23 @@ function tapped(event: MouseEvent, to: string) {
 </template>
 
 <style scoped>
+.bar[popover] {
+  top: auto;
+  right: auto;
+  margin: 0;
+  padding-block: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+}
+.bar[popover] .surface {
+  background: color-mix(in srgb, var(--color-surface-raised) 85%, var(--color-glass));
+}
+.bar::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
 /* iOS 26's tab bar, from tokens only (design/tokens.json `tabBar`, `tab`,
    `tabIcon`): a 62 pt capsule of 72 pt tabs with 26 px icons. */
 .bar {

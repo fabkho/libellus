@@ -282,6 +282,10 @@ describe('Cover light sheet source contracts', () => {
     expect(body).toContain('color: var(--color-ink)')
     expect(body).toContain('var(--book-sheet-cover')
     expect(body).toContain('sheet-cover-box')
+    expect(body).toContain('useSheetCoverFit(')
+    expect(body).toContain('ref="heroCoverEl"')
+    expect(body).toContain('@load.capture="onCoverLoad"')
+    expect(body).toContain(':style="frame === \'sheet\' ? coverFitStyle : undefined"')
   })
 
   it('passes the frame to the owned sections and keeps page/fallback behaviour legacy', () => {
@@ -305,25 +309,40 @@ describe('Cover light sheet source contracts', () => {
     expect(about).toMatch(/:class="\[\{ arrive: aboutArriving \}, frame === 'sheet' && 'sheet-card sheet-about-card'\]"/)
   })
 
-  it('styles reusable tokenized cards: the reading meter is high, activity quiet, actions have all states', () => {
-    // Reading card: raised, rounded-xl, cover-accent gradient/shadow.
+  it('lays the sheet page flat below the retained reading action card', () => {
+    const template = squash(body)
+    expect(body).toContain(':class="frame === \'sheet\' ? \'book-sheet-page\' : \'contents\'"')
+    const pageAt = template.indexOf('<div :class="frame === \'sheet\' ? \'book-sheet-page\' : \'contents\'">')
+    expect(pageAt).toBeGreaterThan(template.indexOf('<BookDetailActions'))
+    for (const component of ['<BookDetailAbout', '<BookActionPair', '<BookDetailActivity']) {
+      expect(template.indexOf(component), component).toBeGreaterThan(pageAt)
+    }
+    // The reading action card is the one raised card left on the sheet.
     expect(actions).toMatch(/\.sheet-card\.sheet-reading-card \{[^}]*border-radius: var\(--radius-xl\)/)
     expect(actions).toMatch(/\.sheet-reading-card[\s\S]*--shadow-raised/)
     expect(actions).toContain('color-mix(in srgb, var(--color-accent)')
-    // About card: raised card with the Meta grid inside it.
-    expect(about).toMatch(/\.sheet-card\.sheet-about-card \{[^}]*border-radius: var\(--radius-lg\)/)
-    expect(about).toContain('--shadow-raised')
     expect(about).toContain("[data-testid='book.thisEdition']")
-    // Activity is lower in the hierarchy: flat fill and hairline, no raised shadow.
-    const activity = sheet.slice(sheet.indexOf("[data-testid='book.readingLog'] section"))
-    expect(activity).toContain("[data-testid='history']")
-    expect(activity).toContain('background: var(--color-fill)')
-    expect(activity.slice(0, activity.indexOf("[data-testid='book.readers']"))).not.toContain('--shadow-raised')
-    // The pair and Collections are raised cards; Readers/More are cards too.
-    expect(sheet).toContain("[data-testid='book.actionPair'] > div")
-    expect(sheet).toContain("[data-testid='book.collections']")
-    expect(sheet).toContain("[data-testid='book.readers'] section")
-    expect(sheet).toContain("[data-testid='book.authorMore']")
+    expect(about).not.toContain('--shadow-raised')
+    expect(sheet).not.toContain('.book-sheet-page .sheet-reading-card')
+    const flatPage = sheet.slice(sheet.indexOf('.book-sheet-page {'), sheet.indexOf('/* Apple Books-like scroll expansion'))
+    expect(flatPage).toContain('background: var(--color-surface)')
+    expect(flatPage).toContain('box-shadow: 0 0 0 100vmax var(--color-surface)')
+    expect(flatPage).toMatch(/\.book-sheet-page \[data-testid='book\.actionPair'\] > div \{[^}]*border-radius: 0;[^}]*background: none;[^}]*box-shadow: none;/)
+    expect(flatPage).toMatch(/\.book-sheet-page \[data-testid='book\.collections'\]\.collections-card \{[^}]*border-top: var\(--stroke-hairline\) solid var\(--color-hairline\);/)
+    const flatSections = flatPage.slice(flatPage.indexOf(".book-sheet-page [data-testid='book.readers'] section,"))
+    for (const selector of ["[data-testid='book.readers'] section", "[data-testid='book.authorMore']", "[data-testid='book.readingLog'] section", "[data-testid='history']"]) {
+      expect(flatSections, selector).toContain(selector)
+    }
+    expect(flatSections).toContain('border-top: var(--stroke-hairline) solid var(--color-hairline)')
+    expect(flatSections).toContain('background: none')
+    expect(flatSections).toContain('border-radius: 0')
+    expect(flatSections).toContain('box-shadow: none')
+    expect(flatPage).not.toContain('--shadow-raised')
+    expect(flatPage).not.toContain('background: var(--color-fill)')
+    expect(flatPage).not.toContain('--book-card-fill')
+  })
+
+  it('keeps all Book states in the owned sections', () => {
     // All Book states stay in the owned sections: no entry, loading, error/missing, reading, finished, DNF, manual/offline.
     for (const id of ['book.actions', 'book.add', 'book.start', 'book.updateProgress', 'book.read', 'book.actionsLoading', 'book.notInLibrary', 'book.state', 'book.readFailed', 'book.readFailedUpdate']) {
       expect(actions, id).toContain(`data-testid="${id}"`)

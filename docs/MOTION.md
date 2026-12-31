@@ -293,11 +293,20 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   scroll-driven animation support) the sheet body's 0–64 px scroll drives paint/composite properties only:
   a constant full-viewport panel is clipped from the inset rounded sheet to full-bleed via `clip-path`,
   the header settles to the page bar by `transform`, the grabber fades, and constant surface padding keeps
-  the scroller geometry fixed so content scrolls 1:1. Scrolling back reverses it; no JS scroll listener.
-  Reduce Motion or unsupported clients keep the fixed rounded sheet. The scrim's translucent wash and
-  `--blur-chrome` backdrop blur are static (no blur radius recomputation while dragging); reduced
-  transparency and glass-off keep the opaque wash. The compact header's blurred veil and title (no bottom border) fade out together over the instant token; a fast upward scroll back to the sheet drops both at once. A Book → Notes → Back return puts the same sheet back at
-  its remembered scroll (expanded when scrolled past the range) with no rise or flight.
+  the scroller geometry fixed so content scrolls 1:1. The reading card stays a raised card over the
+  cover-light hero; below the hero action the rest of the Book is one flat reading page on the sheet
+  surface (hairline-divided sections, serif section headings, no separate card boxes), drawn the same on
+  inert neighbours. Horizontal line breaks and the measure width do not change while the mask and
+  controls travel. Expansion reverses on scroll back using CSS alone. Reduce Motion or unsupported clients
+  keep the fixed rounded sheet. The scrim's translucent wash and `--blur-chrome` backdrop blur are static
+  (no blur radius recomputation while dragging); reduced transparency and glass-off keep the opaque wash.
+  The compact header's blurred veil and title (no bottom border) fade out together over the instant token;
+  a fast upward scroll back to the sheet drops both at once. A fast upward scroll (or touch momentum)
+  reaching the top of the sheet, when it is open, topmost and the pager idle, springs the panel down
+  16–42 px and back over `unfold` (Web Animations on `translate`); pointer input, a horizontal gesture,
+  downward wheel, Reduce Motion or a moving/pager/keyboard state cancels it. A Book → Notes → Back return
+  puts the same sheet back at its remembered scroll (expanded when scrolled past the range) with no rise
+  or flight.
 - **Book sheet pager and cover origin.** From an ordered list (Library's active
   segment with filters/sort, Search results, Collections, Home's Up next, profile/member lists) the Book
   sheet carries the list's ordered keys (a tap-time snapshot extended by keys the still-mounted list loads
@@ -307,8 +316,11 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   top and cover-light surface, 16 px lower, dimmed above the scrim, `aria-hidden`/`inert`; no peek beyond
   an end. A 390 px phone shows 12 px of each neighbour at the viewport edge; on 513–767 px the visible side
   margin grows with the centred sheet inset (about 106 px at 700 px, up to ~140 px at 767 px) while the
-  cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The scroll clip opens the sides
-  in step with the top, covering both peeks at 64 px without reflow. On horizontal intent the incoming
+  cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The larger cover frame
+  narrows to fit tall artwork without cropping, both on the active Book and on its peeks. Wider art keeps
+  the standard frame width. The scroll clip opens the sides in step
+  with the top, covering both peeks at 64 px without reflow; the flat reading page and its horizontal
+  measure stay put through the expansion and on the peeks. On horizontal intent the incoming
   card draws its header, metadata, reading actions, About and Notes pair from the same components and
   caches as the live sheet, its revealed content fading/sliding in from the edge it enters from. Both
   sides ahead (up to two Books each way) are warmed (page, description and cover) when the sheet opens or
@@ -476,6 +488,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   of page (Back included) brings it back on the way. A screen that fills the room (`immersive`:
   Your shelf, a Book's chapter of Notes, a buddy read's thread) has it away for as long as it shows,
   and **draws it away from its first frame** — no slide over that screen's own content (`utils/tabBar.ts`).
+  On the Book sheet the same bar stays visible and interactive. Choosing a tab or Search closes the
+  Book and opens the destination; the page
+  fades and pads out under it.
   The bar belongs to the page being left and leaves with it: entered from a tab it used to stay where the
   old page rested and animate out over the thread's composer for `exit`, so the same screen entered from a
   reload (nothing had to change for it to be away, so nothing was drawn) and from a tab looked like two
@@ -839,7 +854,7 @@ cross-fades in and out in place), the printed page turns at once, and its search
 cross-fades like the app's. The sign-in wall's covers do not fade (they are there at once). A chapter's
 notes: the thread does not rise and nothing travels, the notes stand where the base put them and only the
 opacity arrives, over `quick`. The hero cover does not lean: it is a picture like any other, and the
-page scrolls from it.
+page scrolls from it. The Book sheet's fast top return does not play.
 
 ## Non-motions
 

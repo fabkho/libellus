@@ -15,6 +15,8 @@ const search = useSearchStore()
 const friendsTab = useFriendsTabStore()
 const chrome = useSearchChrome()
 
+const props = defineProps<{ readyForBook?: boolean; deferBack?: boolean }>()
+
 const veil = useTemplateRef<HTMLElement>('veil')
 const palette = useTemplateRef<HTMLElement>('palette')
 const shade = useTemplateRef<HTMLElement>('shade')
@@ -130,7 +132,7 @@ watch(modalDepth, (depth) => {
 })
 // Back closes it instead of leaving the page. A change of page closes it by
 // its own rule (below), so it is not closed by every one.
-useBackDismiss(() => search.isOpen, close, { keepOnRouteChange: true })
+useBackDismiss(() => search.isOpen && !props.deferBack, close, { keepOnRouteChange: true })
 
 // ------------------------------------------------------------ the morph
 
@@ -408,6 +410,18 @@ function listen(on: boolean) {
   window[method]('keydown', onKeydown)
 }
 
+function focusFromBook() {
+  const section = palette.value
+  if (!section) return
+  // Use the real field in the tap. Book still owns inert during its leave;
+  // expose only the palette, not the page behind it.
+  rendered.value = true
+  section.style.display = ''
+  section.inert = false
+  input.value?.focus({ preventScroll: true })
+}
+
+defineExpose({ focusFromBook })
 async function sync(open: boolean) {
   if (!import.meta.client) return
   listen(open)
@@ -431,9 +445,7 @@ async function sync(open: boolean) {
 }
 
 watch(() => search.isOpen, sync)
-// Mounted lazily on its first open (components/shell/SearchSurface.vue): the store
-// was already open when it mounted, so its opening runs as a fresh open from the
-// mounted closed state (rendered false → true) once the DOM is there.
+// On a first open outside Book, the store can already be open when the overlay mounts.
 onMounted(() => {
   if (search.isOpen) void sync(true)
 })
@@ -481,8 +493,9 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <template v-if="rendered">
+    <template v-if="rendered || readyForBook">
       <button
+        v-show="rendered"
         ref="veil"
         type="button"
         :aria-label="t('search.close')"
@@ -493,6 +506,7 @@ onUnmounted(() => {
       />
 
       <section
+        v-show="rendered"
         ref="palette"
         role="dialog"
         aria-modal="true"
@@ -668,7 +682,7 @@ onUnmounted(() => {
       </section>
 
       <ShellBarcodeScanner
-        v-if="scanSupported"
+        v-if="rendered && scanSupported"
         v-model:open="scanning"
         :trigger="scanButton"
       />
