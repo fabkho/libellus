@@ -321,11 +321,14 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   cards keep their 4 px gap (≥48rem wide uses the standalone page, no sheet/peeks). The larger cover frame
   narrows to fit tall artwork without cropping, both on the active Book and on its peeks. Wider art keeps
   the standard frame width. The incoming peek's measured cover ratio carries into the committed body; its
-  instant hero state lasts until its own image has decoded and holds the settled glow, so neither the cover
-  nor its halo flashes after the settle. A fixed bottom fade in the sheet surface sits above the pager and
-  its peeks (below the top-layer tab bar) and stays at the screen's bottom edge through drags, settles and
-  commits instead of travelling with the sheet; it is the same opaque surface gradient as before, unchanged
-  by glass-off, reduced transparency and Reduce Motion. The scroll clip opens the sides in step
+  painted peek artwork and glow are retained over the new hero until UiCover accepts and decodes its own
+  foreground candidate (a blank 1 × 1 stand-in never counts, a fallback still waits, and a stale decode is
+  ignored), so neither the cover nor its glow flashes or empties after the settle. A fixed bottom fade in the
+  sheet surface sits above the pager and its peeks (below the top-layer tab bar) and stays at the screen's
+  bottom edge through drags, settles and commits instead of travelling with the sheet. It is shown only
+  while the open sheet surface covers the bottom (hidden while entering and throughout a cover-flight leave
+  over the scrim/origin) and follows iOS's stranded-viewport pan with `screen-bottom`; it is the same opaque
+  surface gradient as before, unchanged by glass-off, reduced transparency and Reduce Motion. The scroll clip opens the sides in step
   with the top, covering both peeks at 64 px without reflow; the flat reading page and its horizontal
   measure stay put through the expansion and on the peeks. On horizontal intent the incoming
   card draws its header, metadata, reading actions, About and Notes pair from the same components and

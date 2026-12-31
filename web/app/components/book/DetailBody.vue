@@ -10,6 +10,7 @@ import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useB
 import type { ShelfVolumeData, ShelfVolumeHero } from '~/composables/useShelfBookFlight'
 import BookDetailVolume from '~/components/book/DetailVolume.vue'
 import { useSheetCoverFit } from './bookSheetCoverFit'
+import { useCoverHandoff } from './bookSheetCoverHandoff'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -28,10 +29,12 @@ const props = withDefaults(
     volume?: ShelfVolumeHero | null
     /** A returned Book sheet restores the expanded About before its scroll is applied. */
     restoreAboutExpanded?: boolean
-    /** The Book replaced a paged neighbour whose cover was already on screen: show the cover without its own fade. */
+    /** The Book replaced a paged neighbour whose cover was already on screen: hold its copy until this hero's cover is ready. */
     coverInstant?: boolean
+    /** The peek artwork and glow moved over this body until its own cover is accepted and decoded. */
+    coverHandoff?: HTMLElement | null
   }>(),
-  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false, coverInstant: false },
+  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false, coverInstant: false, coverHandoff: null },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -42,6 +45,8 @@ const emit = defineEmits<{
   coverLight: [light: BookSheetLight | null]
   /** A controlled 3D hero changed its face (tap, arrow key, drag settle). */
   volumeFace: [face: 'front' | 'back']
+  /** The hero's own cover (or cloth) is painted and can take over from a held handoff copy. */
+  coverReady: []
 }>()
 
 /** Page title is the page h1; in the sheet the dialog heading leads and this is subordinate. */
@@ -133,45 +138,39 @@ const {
 const preview = computed(() => content.preview)
 
 const heroCoverEl = useTemplateRef<HTMLElement>('heroCoverEl')
-const { coverFitStyle, onCoverLoad: applyCoverLoad } = useSheetCoverFit(
-  () => (coverFallback.value || !heroBook.value ? null : `${heroIdentity.value}\0${heroBook.value.coverUrl ?? ''}`),
-  heroCoverEl,
-)
-/** A paged-in body keeps the hero instant until its own cover has decoded, never on a fixed timer. */
-const coverInstantSettled = ref(false)
-const coverInstantActive = computed(() => props.coverInstant && !coverInstantSettled.value && !coverFallback.value)
+const sourceKey = computed(() => (coverFallback.value || !heroBook.value ? null : `${heroIdentity.value}\0${heroBook.value.coverUrl ?? ''}`))
+const { coverFitStyle, onCoverLoad: applyCoverLoad } = useSheetCoverFit(() => sourceKey.value, heroCoverEl)
+const coverHandoffHost = useTemplateRef<HTMLElement>('coverHandoffHost')
+/** A paged-in body holds the peek artwork and glow until UiCover's own foreground candidate is accepted and decoded. */
+const { settled: coverHandoffSettled, notify: notifyCoverHandoff } = useCoverHandoff({
+  root: heroCoverEl,
+  source: () => sourceKey.value,
+  fallback: () => coverFallback.value,
+  active: () => Boolean(props.coverInstant && props.coverHandoff),
+  onReady: () => emit('coverReady'),
+})
+const handoffActive = computed(() => Boolean(props.coverInstant && props.coverHandoff) && !coverHandoffSettled.value)
+watch([coverHandoffHost, () => props.coverHandoff, handoffActive], ([host, node, active]) => {
+  if (!host) return
+  host.replaceChildren()
+  if (active && node) host.append(node)
+}, { flush: 'post', immediate: true })
 function onCoverLoad(event: Event) {
   applyCoverLoad(event)
-  if (!props.coverInstant || coverInstantSettled.value) return
-  const target = event.target
-  if (!(target instanceof HTMLImageElement)) return
-  if (target.classList.contains('halo') || target.classList.contains('backing')) return
-  const reveal = () => {
-    const settle = () => {
-      coverInstantSettled.value = true
-    }
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(settle)
-    else settle()
-  }
-  if (typeof target.decode === 'function') target.decode().then(reveal, reveal)
-  else reveal()
+  notifyCoverHandoff()
 }
-watch(() => props.coverInstant, (value) => {
-  if (value) coverInstantSettled.value = false
-})
 const slots = useSlots()
 // Hero cover slot (Shared Book): a custom hero gets the Book/preview, identity, flip state and
 // command, labels, width and description id; default stays the flip cover. Its wrapper is the
 // untransformed measurement box (`book.cover`) even when the slot is filled.
 const coverDescriptionId = useId()
 const coverLabel = computed(() => (coverFlipped.value ? t('book.coverFront') : t('book.coverBack')))
-const coverWidth = computed(() => (props.frame === 'sheet' ? 'var(--book-sheet-cover, var(--size-cover-xl))' : 'var(--size-cover-xl)'))
+const coverWidth = computed(() => (props.frame === 'sheet' ? 'var(--book-sheet-cover, var(--size-cover-xl))' : 'var(--book-page-cover, var(--size-cover-xl))'))
 function flipCover() {
   if (book.value) coverFlipped.value = !coverFlipped.value
 }
 function setCoverFallback(value: boolean) {
   coverFallback.value = value
-  if (value) coverInstantSettled.value = true
 }
 const coverSlotProps = computed(() => ({
   hero: heroBook.value,
@@ -279,13 +278,13 @@ onBeforeUnmount(() => {
     :class="frame === 'sheet' && 'sheet-hero'"
     data-flight="hero"
     data-testid="book.hero"
-    :data-cover-instant="coverInstantActive ? '' : undefined"
+    :data-cover-instant="handoffActive ? '' : undefined"
   >
     <div
       ref="heroCoverEl"
       class="hero-cover relative"
       :class="frame === 'sheet' && 'sheet-cover-box'"
-      :style="frame === 'sheet' ? coverFitStyle : undefined"
+      :style="coverFitStyle"
       data-testid="book.cover"
       @load.capture="onCoverLoad"
     >
@@ -364,6 +363,13 @@ onBeforeUnmount(() => {
           </template>
         </UiFlipCover>
       </slot>
+      <div
+        v-if="handoffActive"
+        ref="coverHandoffHost"
+        class="cover-handoff absolute inset-0"
+        aria-hidden="true"
+        data-cover-handoff
+      />
       <!-- A custom hero still gets the accessible back summary and its id from the body; the default FlipCover draws its own. -->
       <p
         v-if="customCover && book && coverFlipped"
@@ -675,7 +681,32 @@ onBeforeUnmount(() => {
 
 <style>
 /* Shared by the live sheet and its inert neighbours. */
-/* Cover light hero, in the sheet frame only: the page keeps its current hero. */
+/* Cover light hero: the sheet narrows its larger frame, the page uses the same rule at the token width. */
+/* The standalone Book page's flip cover uses the same fit rule as the sheet: keep the token slot height, take the
+   artwork's width so tall covers are whole and wider ones keep the standard width and crop. */
+.hero-cover {
+  --book-page-cover-height: calc(var(--size-cover-xl) * 1.5);
+  --book-page-cover: min(var(--size-cover-xl), calc(var(--book-page-cover-height) * var(--book-sheet-cover-ratio, 0.6666667)));
+  width: var(--book-page-cover);
+  height: var(--book-page-cover-height);
+}
+.hero-cover .book-sheet-cover-art,
+.hero-cover .cover-handoff-art {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.hero-cover .flip-cover-host,
+.hero-cover .flip-cover {
+  height: 100%;
+}
+.hero-cover .flip-cover {
+  aspect-ratio: auto;
+}
+.cover-handoff {
+  z-index: 1;
+  pointer-events: none;
+}
 .sheet-hero {
   --book-sheet-cover-max: min(53vw, calc(36.5svh * 2 / 3), calc(var(--size-sheet-cover) * 1.3));
   --book-sheet-cover-height: calc(var(--book-sheet-cover-max) * 1.5);
@@ -738,11 +769,11 @@ onBeforeUnmount(() => {
 <style scoped>
 /* WebKit can paint the reversed back through the front when the moving sheet
    becomes stationary. Retire that face after the return turn, not mid-flip. */
-.sheet-cover-box :deep(.flip-cover__face--back[aria-hidden='true']) {
+.hero-cover :deep(.flip-cover__face--back[aria-hidden='true']) {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet-cover-box :deep(.flip-cover__face--back[aria-hidden='true']) {
+  .hero-cover :deep(.flip-cover__face--back[aria-hidden='true']) {
     transition: visibility 0s var(--duration-standard);
   }
 }

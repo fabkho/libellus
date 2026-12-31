@@ -80,6 +80,13 @@ function expectFitted(geometry: CoverGeometry, kind: 'tall' | 'std') {
   else expect(Math.abs(coverWidth - frameWidth)).toBeLessThan(1.5)
 }
 
+async function coverPixel(page: Page, selector: string) {
+  const box = await page.locator(selector).boundingBox()
+  if (!box) throw new Error('expected a hero cover box')
+  const png = await page.screenshot({ clip: { x: Math.floor(box.x + box.width / 2), y: Math.floor(box.y + box.height * 0.15), width: 2, height: 2 } })
+  const { data } = await sharp(png).raw().toBuffer({ resolveWithObject: true })
+  return { red: data[0] ?? 0, green: data[1] ?? 0, blue: data[2] ?? 0 }
+}
 async function waitForCovers(page: Page) {
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('[data-cover] img:not(.halo):not(.backing)')]
     .filter((img) => img.getBoundingClientRect().width > 0)
@@ -152,6 +159,19 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
   await page.screenshot({ path: join(dir, 'home-accordion-tall-covers.png') })
 
   // Open the active Currently reading Book from Home: the sheet pages its reading list.
+  await page.evaluate(() => {
+    const w = window as unknown as { __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[] }
+    w.__openFrames = []
+    let count = 0
+    const sample = () => {
+      const sheet = document.querySelector<HTMLElement>('[data-testid="book.sheet"]')
+      const fade = document.querySelector('[data-testid="book.sheet.bottomFade"]')
+      w.__openFrames = w.__openFrames ?? []
+      w.__openFrames.push({ sheet: Boolean(sheet), fade: Boolean(fade), moving: sheet?.hasAttribute('data-moving') ?? false })
+      if (++count < 160) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
   await activeCard.getByTestId('home.entry').click()
   await expect(page.getByTestId('book.sheet')).toBeVisible()
   await expect(page).toHaveURL(/\/book\/[0-9a-f-]{36}$/)
@@ -173,18 +193,49 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
 
   const fade = page.getByTestId('book.sheet.bottomFade')
   await expect(fade).toBeVisible()
+  await page.waitForTimeout(80)
+  const openFrames = await page.evaluate(() => (window as unknown as { __openFrames?: { sheet: boolean, fade: boolean, moving: boolean }[] }).__openFrames ?? [])
+  expect(openFrames.some((frame) => frame.sheet && !frame.fade)).toBe(true)
+  expect(openFrames.every((frame) => !frame.fade || (frame.sheet && !frame.moving))).toBe(true)
+  expect(openFrames[openFrames.length - 1]).toMatchObject({ sheet: true, fade: true, moving: false })
   const fadeBase = await fade.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const style = getComputedStyle(element)
-    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, height: rect.height, background: style.backgroundImage, position: style.position, zIndex: Number(style.zIndex), pointerEvents: style.pointerEvents }
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, height: rect.height, background: style.backgroundImage, position: style.position, zIndex: Number(style.zIndex), pointerEvents: style.pointerEvents, className: element.className }
   })
   expect(fadeBase.position).toBe('fixed')
+  expect(fadeBase.className).toContain('screen-bottom')
   expect(fadeBase.bottom).toBeCloseTo(844, 0)
   expect(fadeBase.left).toBeCloseTo(16, 0)
   expect(fadeBase.right).toBeCloseTo(374, 0)
   expect(fadeBase.height).toBeGreaterThan(60)
   expect(fadeBase.background).toContain('linear-gradient')
   expect(fadeBase.pointerEvents).toBe('none')
+  const fadeA11y = await fade.evaluate((element) => ({
+    ariaHidden: element.getAttribute('aria-hidden'),
+    inert: element.hasAttribute('inert'),
+    pointerEvents: getComputedStyle(element).pointerEvents,
+  }))
+  expect(fadeA11y).toEqual({ ariaHidden: 'true', inert: true, pointerEvents: 'none' })
+  const glassOff = await page.evaluate(() => {
+    const root = document.documentElement
+    const previous = root.dataset.glass
+    root.dataset.glass = 'off'
+    const element = document.querySelector<HTMLElement>('[data-testid="book.sheet.bottomFade"]')
+    const result = element ? { opacity: getComputedStyle(element).opacity, background: getComputedStyle(element).backgroundImage } : null
+    if (previous === undefined) delete root.dataset.glass
+    else root.dataset.glass = previous
+    return result
+  })
+  expect(glassOff?.opacity).toBe('1')
+  expect(glassOff?.background).toContain('linear-gradient')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(fade).toBeVisible()
+  const reduced = await fade.evaluate((element) => ({ opacity: getComputedStyle(element).opacity, background: getComputedStyle(element).backgroundImage }))
+  expect(reduced.opacity).toBe('1')
+  expect(reduced.background).toContain('linear-gradient')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForTimeout(50)
   expect(await page.getByTestId('book.sheet').locator('[data-sheet-body]').evaluate((element) => getComputedStyle(element).maskImage)).toBe('none')
   await page.screenshot({ path: join(dir, 'book-sheet-idle.png') })
 
@@ -269,6 +320,170 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
   expect(firstKey).not.toBe('')
   expect(secondKey).not.toBe(firstKey)
   expect(thirdKey).not.toBe(secondKey)
+  await page.evaluate(() => {
+    const w = window as unknown as { __closeFrames?: { sheet: boolean, fade: boolean }[] }
+    w.__closeFrames = []
+    const button = document.querySelector<HTMLElement>('[data-testid="book.sheet.close"]')
+    button?.addEventListener('click', () => {
+      const sample = () => {
+        const sheet = document.querySelector('[data-testid="book.sheet"]')
+        const fade = document.querySelector('[data-testid="book.sheet.bottomFade"]')
+        w.__closeFrames = w.__closeFrames ?? []
+        w.__closeFrames.push({ sheet: Boolean(sheet), fade: Boolean(fade) })
+        if (sheet) requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    }, { capture: true })
+  })
   await page.getByTestId('book.sheet.close').click()
   await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  const closeFrames = await page.evaluate(() => (window as unknown as { __closeFrames?: { sheet: boolean, fade: boolean }[] }).__closeFrames ?? [])
+  expect(closeFrames.some((frame) => frame.sheet)).toBe(true)
+  expect(closeFrames.some((frame) => frame.fade)).toBe(false)
+})
+
+test('blank primary followed by a delayed fallback keeps the peek artwork painted until the hero is ready', async ({ page, browserName }) => {
+  test.setTimeout(120_000)
+  const dir = join(SHOT_DIR, browserName)
+  mkdirSync(dir, { recursive: true })
+  const standard = await sharp(Buffer.from(svg(300, 450, 'STD', '#aa5522'))).png().toBuffer()
+  const tallB = await sharp(Buffer.from(svg(300, 600, 'BLANK', '#1458c8'))).png().toBuffer()
+  const blank = await sharp({ create: { width: 1, height: 1, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } } }).png().toBuffer()
+  await recordedShelf(page)
+  await recordedApple(page)
+  await page.route(/^https:\/\/is\d-ssl\.mzstatic\.com\//, (route) => {
+    const url = route.request().url()
+    const headers = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }
+    if (!url.includes('blankfallback')) return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: standard })
+    if (url.includes('120x180bb.jpg')) return route.fulfill({ status: 200, contentType: 'image/png', headers, body: tallB })
+    return route.fulfill({ status: 200, contentType: 'image/png', headers, body: blank })
+  })
+
+  const owner = await isolatedOwner(page)
+  const library = createLibrary(owner.client)
+  const add = async (title: string, marker: string) => {
+    const base = catalogueEdition(title)
+    const added = await library.addToLibrary({ ...base, coverUrl: `https://is1-ssl.mzstatic.com/image/thumb/${marker}/600x900bb.jpg` }, { status: 'reading', startedOn: '2026-01-01' })
+    if (added.error || !added.data) throw new Error(String(added.error))
+    return { key: added.data.book.id, title: added.data.book.title }
+  }
+  const bookA = await add('Fallback Plain', 'plain-fallback-a')
+  const bookB = await add('Fallback Blank', 'blankfallback')
+
+  await page.getByTestId('shell.tab.library').click()
+  await expect(page).toHaveURL(/\/library\/?$/)
+  await untilStill(page)
+  await page.getByTestId('library.segment.reading').click()
+  await expect(page.getByTestId('library.entry')).toHaveCount(2)
+  await waitForCovers(page)
+  await page.getByTestId('library.entry').filter({ hasText: bookA.title }).click()
+  await expect(page.getByTestId('book.sheet')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/book/${bookA.key}$`))
+  await untilStill(page)
+  await expect(page.getByTestId('book.title')).toHaveText(bookA.title)
+
+  const nextPeek = page.getByTestId('book.sheet.peekNext')
+  const prevPeek = page.getByTestId('book.sheet.peekPrev')
+  let side: 'next' | 'prev'
+  if ((await nextPeek.count()) && (await nextPeek.getAttribute('data-key')) === bookB.key) side = 'next'
+  else if ((await prevPeek.count()) && (await prevPeek.getAttribute('data-key')) === bookB.key) side = 'prev'
+  else throw new Error('Book B is not the active pager neighbour')
+  const peek = page.getByTestId(side === 'next' ? 'book.sheet.peekNext' : 'book.sheet.peekPrev')
+  await expect(peek).toBeVisible()
+  await page.waitForFunction((which) => {
+    const card = document.querySelector(`[data-testid="book.sheet.peek${which === 'next' ? 'Next' : 'Prev'}"]`)
+    const img = card?.querySelector<HTMLImageElement>('[data-cover] img:not(.halo):not(.backing)')
+    return Boolean(img && img.complete && img.naturalWidth >= 16 && img.naturalHeight >= 16 && getComputedStyle(img).opacity === '1')
+  }, side)
+
+  // The fallback image is already in the page's cache after the peek; slow its decode for the committed body's own hero so the
+  // blank 1 x 1 primary cannot release the handoff and the real image is not ready yet.
+  await page.evaluate(() => {
+    const original = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+      const activeHero = this.closest('[data-testid="book.sheet"] [data-testid="book.cover"]')
+      if (activeHero && !this.closest('[data-cover-handoff]') && this.currentSrc.includes('120x180bb.jpg')) {
+        return new Promise((resolve, reject) => {
+          window.setTimeout(() => {
+            if (typeof original === 'function') original.call(this).then(resolve, reject)
+            else resolve()
+          }, 1500)
+        })
+      }
+      return typeof original === 'function' ? original.call(this) : Promise.resolve()
+    }
+  })
+
+  await page.getByTestId(side === 'next' ? 'book.sheet.pagerNext' : 'book.sheet.pagerPrev').click()
+  await expect(page.getByTestId('book.title')).toHaveText(bookB.title)
+  const handoff = page.locator('[data-cover-handoff]')
+  await expect(handoff).toHaveCount(1)
+  const heroState = await page.evaluate(() => {
+    const sheet = document.querySelector('[data-testid="book.sheet"]')
+    const hero = sheet?.querySelector('[data-testid="book.cover"]')
+    const img = hero?.querySelector('[data-cover] img:not(.halo):not(.backing)')
+    return {
+      loadedClass: img instanceof HTMLElement ? img.classList.contains('opacity-100') : false,
+      computedOpacity: img instanceof HTMLElement ? getComputedStyle(img).opacity : null,
+      instant: Boolean(sheet?.querySelector('[data-cover-instant]')),
+    }
+  })
+  expect(heroState.instant).toBe(true)
+  expect(heroState.loadedClass).toBe(false)
+  expect(heroState.computedOpacity).toBe('1')
+  const heroPixel = () => coverPixel(page, '[data-testid="book.sheet"] [data-testid="book.cover"]')
+  const first = await heroPixel()
+  expect(first.blue).toBeGreaterThan(first.red + 80)
+  expect(first.blue).toBeGreaterThan(140)
+  await page.screenshot({ path: join(dir, 'blank-fallback-handoff.png') })
+  await page.waitForTimeout(300)
+  const second = await heroPixel()
+  expect(second.blue).toBeGreaterThan(second.red + 80)
+  expect(await handoff.count()).toBe(1)
+
+  await expect(handoff).toHaveCount(0, { timeout: 8000 })
+  await untilStill(page)
+  await waitForCovers(page)
+  expect(await page.getByTestId('book.sheet').locator('[data-testid="book.cover"] [data-cover] img:not(.halo):not(.backing)').evaluate((img) => img.classList.contains('opacity-100'))).toBe(true)
+  const final = await heroPixel()
+  expect(final.blue).toBeGreaterThan(final.red + 80)
+  await page.screenshot({ path: join(dir, 'blank-fallback-final.png') })
+})
+
+test('standalone /book/:key fits a tall cover like the sheet', async ({ page, browserName }) => {
+  test.setTimeout(120_000)
+  const dir = join(SHOT_DIR, browserName)
+  mkdirSync(dir, { recursive: true })
+  const tall = await sharp(Buffer.from(svg(300, 600, 'TALL', '#2255aa'))).png().toBuffer()
+  await recordedShelf(page)
+  await recordedApple(page)
+  await page.route(/^https:\/\/is\d-ssl\.mzstatic\.com\//, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+      body: tall,
+    }),
+  )
+  const owner = await isolatedOwner(page)
+  const library = createLibrary(owner.client)
+  const base = catalogueEdition('Standalone Tall Cover')
+  const added = await library.addToLibrary({ ...base, coverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/standalone-tall/600x900bb.jpg' }, { status: 'reading', startedOn: '2026-01-01' })
+  if (added.error || !added.data) throw new Error(String(added.error))
+  await page.goto(`/book/${added.data.book.id}`)
+  await expect(page.getByTestId('book.hero')).toBeVisible()
+  await expect(page.getByTestId('book.sheet')).toHaveCount(0)
+  await waitForCovers(page)
+  const geometry = await coverGeometry(page.getByTestId('book.cover'))
+  expect(geometry.natural).not.toBeNull()
+  const naturalRatio = (geometry.natural?.[0] ?? 0) / (geometry.natural?.[1] ?? 1)
+  expect(naturalRatio).toBeCloseTo(0.5, 2)
+  const [, , width, height] = geometry.frame
+  expect(height).toBeCloseTo(210, 0)
+  expect(width).toBeLessThan(140)
+  expect(width / height).toBeCloseTo(0.5, 1)
+  expect(geometry.cover[2] / geometry.cover[3]).toBeCloseTo(0.5, 1)
+  const pixel = await coverPixel(page, '[data-testid="book.cover"]')
+  expect(pixel.blue).toBeGreaterThan(pixel.red + 60)
+  await page.screenshot({ path: join(dir, 'standalone-book-tall.png') })
 })

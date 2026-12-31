@@ -23,6 +23,10 @@ describe('tall covers use the shared ratio-aware frame', () => {
     expect(cover).toContain('aspect-ratio: auto;')
     expect(cover).toContain('transform: translateX(-50%);')
     expect(cover).toContain(':whole="whole"')
+    expect(cover).toContain('const fallback = ref(false)')
+    expect(cover).toContain('!fallback.value && props.src')
+    expect(cover).toContain('@fallback="onFallback"')
+    expect(cover).toContain('fallback.value = value')
   })
 
   it('routes every app cover through the shared frame except the Book sheet hero and its peeks', () => {

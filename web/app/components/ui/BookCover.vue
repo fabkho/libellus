@@ -2,6 +2,7 @@
 // Shared Book cover frame (docs/covers.md, Tall covers): keeps UiCover's token
 // slot size for layouts and rows, narrowing tall artwork inside it at the full
 // slot height; standard 2:3 fills the slot exactly, wider art still crops.
+import { ref } from 'vue'
 import type { CoverColors } from '~/data/books'
 import { useCoverFit } from '~/components/book/bookSheetCoverFit'
 
@@ -47,8 +48,13 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ fallback: [value: boolean] }>()
 
 const frameEl = useTemplateRef<HTMLElement>('frameEl')
-const source = () => (props.src ? `${props.identity ?? `${props.title}\n${(props.authors ?? []).join('\n')}`}\0${props.src}` : null)
+const fallback = ref(false)
+const source = () => (!fallback.value && props.src ? `${props.identity ?? `${props.title}\n${(props.authors ?? []).join('\n')}`}\0${props.src}` : null)
 const { coverFitStyle, onCoverLoad } = useCoverFit(source, frameEl, '--book-cover-ratio')
+function onFallback(value: boolean) {
+  fallback.value = value
+  emit('fallback', value)
+}
 const sizeVar = computed(() => `--size-cover-${props.size}`)
 const frameStyle = computed(() => [
   { '--book-cover-w': `var(${sizeVar.value})`, '--book-cover-h': `calc(var(${sizeVar.value}) * 1.5)` },
@@ -85,7 +91,7 @@ const artStyle = computed(() => (props.whole ? { width: '100%' } : undefined))
       :kind="kind"
       :tilt="tilt"
       :style="artStyle"
-      @fallback="emit('fallback', $event)"
+      @fallback="onFallback"
     />
   </div>
 </template>
