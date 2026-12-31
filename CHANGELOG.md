@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.0](https://github.com/fabkho/libellus/compare/v1.81.1...v1.82.0) (2026-12-31)
+
+
+### Features
+
+* **book-sheet:** show larger covers and keep tabs within reach ([#870](https://github.com/fabkho/libellus/issues/870)) ([c14f38f](https://github.com/fabkho/libellus/commit/c14f38f2957153002d63a9e9fab60cd589c4b3c5))
+
 ## [1.81.1](https://github.com/fabkho/libellus/compare/v1.81.0...v1.81.1) (2026-12-31)
 
 
