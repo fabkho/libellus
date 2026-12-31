@@ -954,6 +954,8 @@ html[data-glass='off'] .book-sheet-veil__fallback {
       border-radius: 0;
       background: var(--color-surface);
       box-shadow: none;
+      /* Rest clip stays when the scroll timeline is not attached yet (a new paged body). */
+      clip-path: inset(var(--book-sheet-rest-top) var(--book-sheet-rest-side) 0 round var(--radius-book-sheet) var(--radius-book-sheet) 0 0);
       animation: book-sheet-expand linear both;
       animation-timeline: --book-sheet-scroll;
       animation-range: 0px var(--spacing-xxxl);
