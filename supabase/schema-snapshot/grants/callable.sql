@@ -166,6 +166,7 @@ private.notes_lock(text,text)  anon=no  authenticated=no  security_definer=no
 private.notes_page(uuid,text,uuid)  anon=no  authenticated=no  security_definer=no
 private.notes_public_enabled()  anon=no  authenticated=no  security_definer=yes
 private.notes_room_for(uuid)  anon=no  authenticated=no  security_definer=no
+private.notification_prefs_json(uuid)  anon=no  authenticated=no  security_definer=yes
 private.people_page(uuid,text,timestampwithtimezone,uuid,integer)  anon=no  authenticated=no  security_definer=no
 private.profile_link_clean(link_platform,text)  anon=no  authenticated=no  security_definer=no
 private.profile_link_ok(link_platform,text)  anon=no  authenticated=no  security_definer=no
@@ -176,6 +177,21 @@ private.purge_client_errors()  anon=no  authenticated=no  security_definer=no
 private.purge_cron_log()  anon=no  authenticated=no  security_definer=no
 private.purge_google_books()  anon=no  authenticated=no  security_definer=no
 private.purge_note_moderation_log()  anon=no  authenticated=no  security_definer=no
+private.push_buddy_invites()  anon=no  authenticated=no  security_definer=yes
+private.push_buddy_replies()  anon=no  authenticated=no  security_definer=yes
+private.push_enqueue(uuid,text,uuid,uuid,date,text,timestampwithtimezone)  anon=no  authenticated=no  security_definer=yes
+private.push_event_url(text,uuid,date,uuid)  anon=no  authenticated=no  security_definer=yes
+private.push_events_dispatch()  anon=no  authenticated=no  security_definer=yes
+private.push_events_resend()  anon=no  authenticated=no  security_definer=yes
+private.push_follows()  anon=no  authenticated=no  security_definer=yes
+private.push_goal_reminder_tick(timestampwithtimezone)  anon=no  authenticated=no  security_definer=yes
+private.push_goal_ttl_seconds(uuid)  anon=no  authenticated=no  security_definer=yes
+private.push_kick(uuid)  anon=no  authenticated=no  security_definer=yes
+private.push_kind_enabled(text)  anon=no  authenticated=no  security_definer=yes
+private.push_likes()  anon=no  authenticated=no  security_definer=yes
+private.push_note_replies()  anon=no  authenticated=no  security_definer=yes
+private.push_quiet_at(timewithouttimezone,timewithouttimezone,timewithouttimezone)  anon=no  authenticated=no  security_definer=no
+private.push_wanted(uuid,uuid,text,uuid,date,timestampwithtimezone)  anon=no  authenticated=no  security_definer=yes
 private.rating_from_review_text(text)  anon=no  authenticated=no  security_definer=no
 private.rating_only_reviews_fix()  anon=no  authenticated=no  security_definer=no
 private.rating_text_stars(text)  anon=no  authenticated=no  security_definer=no
@@ -195,6 +211,7 @@ private.reading_page_review(uuid,uuid,text)  anon=no  authenticated=no  security
 private.reading_page_shown_books(reading_pages)  anon=no  authenticated=no  security_definer=no
 private.reading_page_token()  anon=no  authenticated=no  security_definer=no
 private.reading_page_year(uuid)  anon=no  authenticated=no  security_definer=no
+private.reading_pages_on(uuid,date)  anon=no  authenticated=no  security_definer=yes
 private.review_folded(uuid,uuid,uuid,boolean)  anon=no  authenticated=no  security_definer=no
 private.room_messages_check()  anon=no  authenticated=no  security_definer=yes
 private.room_messages_replies_check()  anon=no  authenticated=no  security_definer=yes
@@ -293,6 +310,7 @@ public.edge_pace_hold(text,integer)  anon=no  authenticated=no  security_definer
 public.edge_pace_take(text,integer,integer)  anon=no  authenticated=no  security_definer=no
 public.edge_rate_hit(uuid,text,integer,integer)  anon=no  authenticated=no  security_definer=no
 public.edit_note(uuid,text)  anon=no  authenticated=yes  security_definer=yes
+public.enable_push_general(text)  anon=no  authenticated=yes  security_definer=yes
 public.enrich_backfill(integer)  anon=no  authenticated=no  security_definer=yes
 public.enrich_claim(integer,interval,uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_failed(uuid,text)  anon=no  authenticated=no  security_definer=yes
@@ -317,6 +335,7 @@ public.finish_buddy_read(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.finish_reading(uuid,date,integer,text,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.follow(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.follow_target(text)  anon=no  authenticated=yes  security_definer=yes
+public.get_notification_prefs()  anon=no  authenticated=yes  security_definer=yes
 public.goodreads_rating(books)  anon=no  authenticated=yes  security_definer=no
 public.google_books_budget_take(integer,text,integer)  anon=no  authenticated=no  security_definer=no
 public.handle_new_user()  anon=no  authenticated=no  security_definer=yes
@@ -399,7 +418,12 @@ public.progress_page_fits(integer,integer)  anon=no  authenticated=yes  security
 public.public_book_card(text,uuid)  anon=yes  authenticated=yes  security_definer=yes
 public.public_reading_page(text)  anon=yes  authenticated=yes  security_definer=yes
 public.purge_abandoned_signups()  anon=no  authenticated=no  security_definer=yes
+public.purge_push_events()  anon=no  authenticated=no  security_definer=yes
 public.purge_synced_writes()  anon=no  authenticated=no  security_definer=no
+public.push_event_claim(uuid)  anon=no  authenticated=no  security_definer=yes
+public.push_event_delivered(uuid,text,uuid[])  anon=no  authenticated=no  security_definer=yes
+public.push_event_delivery(uuid)  anon=no  authenticated=no  security_definer=yes
+public.push_event_release(uuid,uuid[])  anon=no  authenticated=no  security_definer=yes
 public.react_to_buddy_message(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.react_to_note(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.read_again(uuid,date)  anon=no  authenticated=yes  security_definer=yes
@@ -420,6 +444,7 @@ public.reset_entry_genres(uuid)  anon=no  authenticated=yes  security_definer=ye
 public.reset_entry_series(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.retry_import_job(uuid)  anon=no  authenticated=yes  security_definer=yes
 public.save_push_subscription(text,text,text,text)  anon=no  authenticated=yes  security_definer=yes
+public.save_push_timezone(text)  anon=no  authenticated=yes  security_definer=yes
 public.save_reader_highlight(uuid,uuid,text,text,integer,text,text,text,boolean,timestampwithtimezone,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=yes
 public.save_reader_place(uuid,text,real,text,timestampwithtimezone)  anon=no  authenticated=yes  security_definer=no
 public.search_books(text,integer)  anon=no  authenticated=yes  security_definer=yes
@@ -438,6 +463,7 @@ public.set_entry_series(uuid,uuid,text,numeric)  anon=no  authenticated=yes  sec
 public.set_link_templates(jsonb)  anon=no  authenticated=yes  security_definer=yes
 public.set_note_chapter(uuid,integer,boolean)  anon=no  authenticated=yes  security_definer=yes
 public.set_note_visibility(uuid,text)  anon=no  authenticated=yes  security_definer=yes
+public.set_notification_prefs(boolean,boolean,boolean,boolean,boolean,boolean,boolean,timewithouttimezone,timewithouttimezone,timewithouttimezone,text)  anon=no  authenticated=yes  security_definer=yes
 public.set_private(boolean)  anon=no  authenticated=yes  security_definer=yes
 public.set_profile_links(jsonb,text)  anon=no  authenticated=yes  security_definer=yes
 public.set_progress_day(uuid,date,integer,integer)  anon=no  authenticated=yes  security_definer=yes

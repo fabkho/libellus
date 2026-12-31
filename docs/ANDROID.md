@@ -221,8 +221,8 @@ The APK is `~/Downloads/BetterReads-<version>.apk` after `build-release.sh` (als
 ### What works inside the app (microphone, vibration, push)
 
 The app is Chrome with its address bar off, so it gets Chrome's web platform and Chrome's permission
-prompts for `https://betterreads.de`; there is nothing to declare in the Android manifest for them (the
-APK asks Android for no permission at all).
+prompts for `https://betterreads.de`; the only manifest permission it declares is `POST_NOTIFICATIONS`
+(Android 13+) for the notification delegation below.
 
 - **Microphone** (voice messages, hold to record): the page asks with `getUserMedia`; Chrome shows its own
   prompt for the site (and Android's microphone prompt for Chrome the first time), once; the choice is
@@ -230,11 +230,13 @@ APK asks Android for no permission at all).
   (and `camera=(self)` for the barcode scanner; the camera goes the same way). Not tried on the emulator:
   it needs a signed-in member.
 - **Vibration** (the haptics while recording): `navigator.vibrate` needs no permission.
-- **Push** (the import job's "Notify me when it's done"): it is Web Push through the same service worker and
-  Chrome's notification permission for the site; Chrome shows the notification (the app's notification
-  delegation is off: `enableNotifications: false`, the shell sends none itself), and Android 13+ asks
-  once for Chrome's notifications. Expected to work as in Chrome; not tried here (needs a signed-in member and
-  the VAPID keys).
+- **Push** (the import notification and the general notifications): standard Web Push through the same service
+  worker and Chrome's connection. The TWA manifest sets `enableNotifications: true`, so the shell enables
+  `DelegationService` and declares `POST_NOTIFICATIONS`: notifications use BetterReads' app name and icon, and
+  Android 13+ asks once for the BetterReads app's notification permission (Chrome handles the delivery; there is
+  no FCM SDK or second channel). An installed APK built before this flag still receives Web Push through Chrome's
+  own identity and permission. Verify both on a phone with a signed-in member and the VAPID keys (not tried here);
+  the delegation change needs an owner-signed APK release and reinstall (docs/ANDROID.md, "Owner's steps").
 
 ## Digital Asset Links
 
@@ -565,9 +567,12 @@ Remaining:
    opted in continuously for 14 days.
 3. **Check on a phone**: no address bar, the splash, the themed icon, the shortcuts, the share sheet, a
    `https://betterreads.de/book/<id>` link opening in the app, signing in (invite code + mailed code),
-   a voice note (microphone prompt), the import's push notification. The physical phone splash reports
+   a voice note (microphone prompt), the import's push notification and the general Notifications settings
+   (Settings → Notifications: enable, receive a follow request/like/goal, tap opens the right screen, Android 13
+   asks for BetterReads' notification permission on the delegation build). The physical phone splash reports
    and the separate emulator comparison are in “The splash” above; the other checks are emulator-only.
-4. **Production, later**: once the closed test has at least 12 testers opted in continuously for the
+4. **Notification delegation APK (owner-signed)**: `enableNotifications: true` is set in `android/scripts/twa-manifest.mjs`/`twa-manifest.json` and the committed manifest declares `POST_NOTIFICATIONS`; the next `regenerate.sh` + owner-signed `build-release.sh` APK/AAB carries Chrome's delegation (BetterReads name/icon and its own notification permission). Reinstall on the test phone after the owner signs it; the already-installed shell continues to receive Web Push through Chrome's identity. No agents sign or publish it.
+5. **Production, later**: once the closed test has at least 12 testers opted in continuously for the
    previous 14 days, *Apply for production* on the Dashboard and answer the form (how hard testers were
    to find, what they used, a summary of their feedback). Then *Production* → create the release.
    *App access* for the reviewers: the dedicated reviewer sign-in described under App content below

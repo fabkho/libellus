@@ -120,18 +120,48 @@ export async function enablePush(
 }
 
 /** Turns it off: this browser's subscription ends, and the server forgets it. A server that cannot be reached forgets it on the next 410. */
-export async function disablePush(client: SupabaseClient, port: PushPort): Promise<void> {
-  let endpoint: string | null
-  try {
-    endpoint = await port.unsubscribe()
-  } catch {
-    return
+export async function disablePush(client: SupabaseClient, port: PushPort, rememberedEndpoint?: string | null): Promise<boolean> {
+  let endpoint = rememberedEndpoint ?? null
+  if (!endpoint) {
+    try {
+      endpoint = (await port.subscription())?.endpoint ?? null
+    } catch {
+      // no subscription to read: unsubscribe below may still answer its endpoint
+    }
   }
-  if (!endpoint) return
+  let unsubscribed = true
   try {
-    await client.rpc('delete_push_subscription', { p_endpoint: endpoint })
+    const gone = await port.unsubscribe()
+    if (!endpoint && gone) endpoint = gone
   } catch {
-    // offline: the push service answers 410 for it next time and the sender deletes the row
+    unsubscribed = false
+  }
+  if (!endpoint) return unsubscribed
+  try {
+    const { error } = await client.rpc('delete_push_subscription', { p_endpoint: endpoint })
+    return !error && unsubscribed
+  } catch {
+    return false
+  }
+}
+
+/** Closes notifications still on screen (turning this device off, signing out). */
+export function clearShownNotifications(): void {
+  if (typeof navigator === 'undefined') return
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: 'libellus:push-clear', all: true })
+  } catch {
+    // no worker controlling this page yet
+  }
+}
+
+async function markGeneralPush(client: SupabaseClient, endpoint: string): Promise<'ok' | 'offline' | 'failed'> {
+  try {
+    const { data, error, status } = await client.rpc('enable_push_general', { p_endpoint: endpoint })
+    if (error) return status === 0 ? 'offline' : 'failed'
+    return data === true ? 'ok' : 'failed'
+  } catch {
+    return 'failed'
   }
 }
 
@@ -178,4 +208,161 @@ export function browserEnvironment(): PushEnvironment {
     pushManager: 'PushManager' in window,
     notification: 'Notification' in window,
   }
+}
+
+// -------------------------------------------------------------- shared device push (notifications settings)
+
+/** Where the device remembers this member turned general notifications on, and the endpoint it last saved. */
+export const PUSH_DEVICE_KEY_PREFIX = 'libellus.push-device.'
+export const pushDeviceKey = (memberId: string) => `${PUSH_DEVICE_KEY_PREFIX}${memberId}`
+
+export function readDeviceEndpoint(storage: Pick<Storage, 'getItem'> | null, memberId: string | null | undefined): string | null {
+  if (!storage || !memberId) return null
+  try {
+    const value = storage.getItem(pushDeviceKey(memberId))
+    return value && value.trim() ? value : null
+  } catch {
+    return null
+  }
+}
+
+export function writeDeviceEndpoint(storage: Pick<Storage, 'setItem' | 'removeItem'> | null, memberId: string, endpoint: string | null): void {
+  try {
+    if (endpoint) storage?.setItem(pushDeviceKey(memberId), endpoint)
+    else storage?.removeItem(pushDeviceKey(memberId))
+  } catch {
+    // storage refuses: the subscription still exists in the browser, the next start asks again
+  }
+}
+
+/** The state of push notifications on this device, including the account opt-in and iOS install requirement. */
+export type DevicePushState = 'unconfigured' | 'unsupported' | 'install' | 'blocked' | 'off' | 'on'
+
+export async function devicePushState(
+  port: PushPort | null,
+  options: {
+    publicKey: string
+    support: PushSupport
+    memberId: string | null
+    storage: Pick<Storage, 'getItem'> | null
+  },
+): Promise<DevicePushState> {
+  if (!options.publicKey.trim()) return 'unconfigured'
+  if (options.support === 'install') return 'install'
+  if (options.support === 'unsupported' || !port) return 'unsupported'
+  const permission = port.permission()
+  if (permission === 'denied') return 'blocked'
+  if (permission !== 'granted') return 'off'
+  if (!options.memberId || !readDeviceEndpoint(options.storage, options.memberId)) return 'off'
+  try {
+    return (await port.subscription()) ? 'on' : 'off'
+  } catch {
+    return 'off'
+  }
+}
+
+/** Enable from the Notifications settings screen: asks on this tap, subscribes, saves, answers the endpoint. */
+export async function enableDevicePush(
+  client: SupabaseClient,
+  port: PushPort,
+  options: { publicKey: string; locale: string },
+): Promise<{ result: EnableResult; endpoint: string | null }> {
+  const key = applicationServerKey(options.publicKey)
+  if (!key) return { result: 'unavailable', endpoint: null }
+  try {
+    const permission = await port.requestPermission()
+    if (permission === 'denied') return { result: 'blocked', endpoint: null }
+    if (permission !== 'granted') return { result: 'dismissed', endpoint: null }
+    const keys = (await port.subscription()) ?? (await port.subscribe(key))
+    const { error, status } = await client.rpc('save_push_subscription', {
+      p_endpoint: keys.endpoint,
+      p_p256dh: keys.p256dh,
+      p_auth: keys.auth,
+      p_locale: options.locale === 'de' ? 'de' : 'en',
+    })
+    if (error) return { result: status === 0 ? 'offline' : 'failed', endpoint: null }
+    const marked = await markGeneralPush(client, keys.endpoint)
+    if (marked === 'offline') return { result: 'offline', endpoint: null }
+    if (marked !== 'ok') return { result: 'failed', endpoint: null }
+    return { result: 'on', endpoint: keys.endpoint }
+  } catch {
+    return { result: 'failed', endpoint: null }
+  }
+}
+
+/** Save the subscription handed over by the worker after `pushsubscriptionchange`; keeps the remembered endpoint current. */
+export async function saveDeviceSubscription(
+  client: SupabaseClient,
+  keys: PushKeys,
+  options: { locale: string; memberId: string; storage: Pick<Storage, 'setItem' | 'removeItem'> | null },
+): Promise<boolean> {
+  const remembered = readDeviceEndpoint(options.storage, options.memberId)
+  try {
+    const { error } = await client.rpc('save_push_subscription', {
+      p_endpoint: keys.endpoint,
+      p_p256dh: keys.p256dh,
+      p_auth: keys.auth,
+      p_locale: options.locale === 'de' ? 'de' : 'en',
+    })
+    if (error) return false
+    if ((await markGeneralPush(client, keys.endpoint)) !== 'ok') return false
+    if (remembered && remembered !== keys.endpoint) {
+      try {
+        await client.rpc('delete_push_subscription', { p_endpoint: remembered })
+      } catch {
+        // old endpoint is pruned by the next 410
+      }
+    }
+    writeDeviceEndpoint(options.storage, options.memberId, keys.endpoint)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export type DeviceSyncResult = 'on' | 'off' | 'blocked' | 'failed'
+
+/** On start/foreground: renew or confirm the subscription if this member enabled notifications on this device. */
+export async function resyncDevicePush(
+  client: SupabaseClient,
+  port: PushPort,
+  options: { publicKey: string; locale: string; memberId: string; storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null },
+): Promise<DeviceSyncResult> {
+  const key = applicationServerKey(options.publicKey)
+  if (!key) return 'off'
+  const remembered = readDeviceEndpoint(options.storage, options.memberId)
+  if (!remembered) return 'off'
+  if (port.permission() === 'denied') {
+    writeDeviceEndpoint(options.storage, options.memberId, null)
+    try {
+      await client.rpc('delete_push_subscription', { p_endpoint: remembered })
+    } catch {
+      // next 410 prunes it
+    }
+    return 'blocked'
+  }
+  if (port.permission() !== 'granted') return 'off'
+  let keys: PushKeys
+  try {
+    keys = (await port.subscription()) ?? (await port.subscribe(key))
+  } catch {
+    return 'failed'
+  }
+  const { error } = await client.rpc('save_push_subscription', {
+    p_endpoint: keys.endpoint,
+    p_p256dh: keys.p256dh,
+    p_auth: keys.auth,
+    p_locale: options.locale === 'de' ? 'de' : 'en',
+  })
+  if (error) return 'failed'
+  if ((await markGeneralPush(client, keys.endpoint)) !== 'ok') return 'failed'
+  if (remembered !== keys.endpoint) {
+    try {
+      await client.rpc('delete_push_subscription', { p_endpoint: remembered })
+    } catch {
+      // old endpoint is pruned by the next 410
+    }
+  }
+  writeDeviceEndpoint(options.storage, options.memberId, keys.endpoint)
+  return 'on'
 }

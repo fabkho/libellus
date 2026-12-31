@@ -354,7 +354,8 @@ are off until set.
 | Web build env | `NODE_VERSION` (Pages) | Pages' default | `24`. |
 | Web build env | `NUXT_PUBLIC_LINK_TEMPLATES` | empty | Book links for every member, JSON (above). Public. |
 | Web build env | `NUXT_PUBLIC_SENTRY_DSN` | empty (Sentry off) | Errors and performance to Sentry, EU region only (`*.ingest.de.sentry.io`; another host is ignored). Public. docs/OPERATIONS.md, "Sentry". |
-| Web build env | `NUXT_PUBLIC_VAPID_PUBLIC_KEY` | empty (no button) | The VAPID public key of the import's Web Push ("Notify me when it's done"). Public; its private half is the `import-job` function's secret `VAPID_PRIVATE_KEY`, with `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT` (`supabase/functions/import-job/README.md`, Web Push). |
+| Web build env | `NUXT_PUBLIC_VAPID_PUBLIC_KEY` | empty (no push offered) | The VAPID public key of Web Push (import done and the general notifications). Public; its private half is the functions' secret `VAPID_PRIVATE_KEY`, with `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT` (`supabase/functions/push/README.md`). |
+| Web build env | `NUXT_PUBLIC_NOTIFICATIONS` | `off` | Rollout of the Notifications settings screen (`utils/notificationsFlag.ts`): `off` hides Settings → Notifications, `owner` shows it only to `NUXT_PUBLIC_SHELF_OWNER_ID`, `all` to every signed-in member. The import page's own button is not gated; server sending also needs `private.push_settings.enabled`. |
 | Web build env | `LIBELLUS_REGAL` | unset (off) | `1` builds with the Regal layer: Your shelf for every member. |
 | Web build env | `GIGET_AUTH` or `REGAL_LAYER` | unset | Where Regal comes from: a GitHub token that can read fabkho/regal (CI: the run's own `github.token`), or a local checkout. With `LIBELLUS_REGAL=1`. |
 | Web build env | `NUXT_PUBLIC_REGAL_LIBRARY_SRC` | empty | The owner's published library file: his shelf is that file (the portfolio's); unset, his shelf is built on the device like everyone's. Owner only. |
@@ -382,6 +383,8 @@ are off until set.
 | Function secrets | `LINEAR_API_KEY` | unset (function answers 503, messages wait) | `feedback-linear`: Linear personal API key with **Create and update issues** (and optional Read) on team **ENG** only, no Admin/Write; server-side only, never a web build variable. |
 | Function secrets | `LINEAR_TEAM_ID`, `LINEAR_TRIAGE_STATE_ID`, `LINEAR_LABEL_IDS` | ENG team id, the team's `Triage` state, labels looked up by name | `feedback-linear`: optional overrides for the Linear team id, the Triage state id and a JSON map of label names to ids (`{ "source:contact": "...", "kind:bug": "..." }`). |
 | Database | `private.feedback_linear_settings.function_url`, `enabled`, `include_reports`, Vault `feedback_linear_token` | null (off), `true`, `false` (off), unset | `feedback-linear`: where the function is (**set after the release has applied the migration**), whether it runs, whether moderation `report` rows also go to Linear, and the token the kick and the job `feedback-linear-tick` (every minute while a row is due) send ([OPERATIONS.md, Member feedback → Linear](OPERATIONS.md#member-feedback--linear)). |
+| Function secrets | `PUSH_WEBHOOK_SECRET` | unset (every call refused) | `push`: the shared secret the database sends in `x-push-secret`; its Vault twin is `push_webhook_secret` (`openssl rand -hex 32`). Same value in the function's secrets and Vault (docs/OPERATIONS.md, "Push notifications"). |
+| Database | `private.push_settings.enabled`, per-kind switches, optional `function_url`; Vault `push_function_url`, `push_webhook_secret` | `enabled = false` (off), all kinds on, no URL, unset | `push`: the owner kill switch (off until set), per-kind rollout switches, where the function is (Vault `push_function_url` when the column is null), and the shared secret the kick sends. Without the URL and secret events are written and retried by the minute sweep but nothing is posted; see docs/OPERATIONS.md, "Push notifications". |
 | Pages project | Custom domain, Web Analytics | none, off | Step 4; Optional pieces. |
 | Pages project | R2 binding `COVERS`, `NUXT_PUBLIC_OWN_COVERS` | none, unset (off) | The binding `COVERS` → `libellus-covers` that `/c/…` reads ([HOSTING.md, Own covers](HOSTING.md#own-covers)); the build variable turns the app's own covers on. Optional. |
 | Pages project | `NUXT_PUBLIC_IMPORT_ZIP` | unset (off) | `on`: the Import page also takes Hardcover's "everything" zip (the build variable; [parity.md, Import books](parity.md)). Optional. |
@@ -400,7 +403,8 @@ in this order:
 1. `supabase db push --remote --yes`: new migrations first. They only ever add (new tables, columns, functions)
    or change functions, so the running app keeps working with the new schema.
 2. `supabase functions deploy goodreads-rating`, when `supabase/functions/goodreads-rating/` changed;
-   `supabase functions deploy reading-page-og` for `supabase/functions/reading-page-og/`;
+   `supabase functions deploy push` for `supabase/functions/push/` (with the shared `webpush.ts` used by
+   `import-job` too); `supabase functions deploy reading-page-og` for `supabase/functions/reading-page-og/`;
    `supabase functions deploy cover-store` for `supabase/functions/cover-store/` (with the feature on: without it
    the queue keeps its rows until the next deploy).
 3. Push to the production branch: Pages builds and deploys the app. Installed apps pick up the new

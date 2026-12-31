@@ -424,6 +424,12 @@ verify_jwt = false
 [functions.import-job]
 verify_jwt = false
 
+# Push notifications (docs/plans/push-notifications.md): called by the database (pg_net, the Vault
+# secret push_webhook_secret in x-push-secret) or the owner. The function checks the secret itself:
+# supabase/functions/push/README.md.
+[functions.push]
+verify_jwt = false
+
 # cover-store is called by pg_cron/pg_net with its own token (COVER_STORE_TOKEN), not a user JWT (docs/plans/owned-covers.md).
 [functions.cover-store]
 verify_jwt = false

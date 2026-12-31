@@ -176,7 +176,80 @@
     "back": "Zurück",
     "intro": "Deine Freunde, was du teilst, und dein Konto.",
     "owner": "Inhaber",
-    "customizationHeading": "Anpassung"
+    "customizationHeading": "Anpassung",
+    "notificationsHeading": "Benachrichtigungen"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "back": "Zurück",
+    "intro": "Was dieses Gerät dir meldet und welche Updates du bekommst.",
+    "privacy": "Benachrichtigungen laufen verschlüsselt über den Push-Dienst deines Browsers (Apple, Google oder Mozilla), der sie nicht lesen kann. Sie nennen nur einen Vornamen – nie Notiz, Rezension oder Buchtitel. ",
+    "privacyLink": "Datenschutzerklärung",
+    "error": {
+      "offline": "Du bist offline. Änderungen werden erst gespeichert, wenn du wieder online bist.",
+      "timezone": "Diese Zeitzone wird nicht unterstützt.",
+      "quiet_overlap": "Die Erinnerungszeit liegt in deinen Ruhezeiten. Wähle eine Zeit außerhalb.",
+      "time_invalid": "Gib eine Uhrzeit als HH:MM ein.",
+      "not_signed_in": "Du bist abgemeldet. Melde dich an und versuch es noch einmal.",
+      "failed": "Deine Einstellungen konnten nicht gespeichert werden. Versuch es noch einmal."
+    },
+    "device": {
+      "title": "Dieses Gerät",
+      "label": "Benachrichtigungen auf diesem Gerät",
+      "state": {
+        "on": "An",
+        "off": "Aus",
+        "blocked": "Blockiert",
+        "install": "Erst installieren",
+        "unsupported": "Nicht unterstützt",
+        "unconfigured": "Nicht verfügbar"
+      },
+      "note": {
+        "on": "Dieses Gerät bekommt Push-Benachrichtigungen für die Kategorien unten.",
+        "off": "Dieses Gerät ist noch nicht für Push-Benachrichtigungen angemeldet.",
+        "blocked": "Benachrichtigungen sind für BetterReads in den Browser- oder Systemeinstellungen blockiert. Erlaube sie dort und komm dann hierher zurück.",
+        "install": "Auf einem iPhone oder iPad gehen Benachrichtigungen nur in der installierten App: Öffne Teilen → Zum Home-Bildschirm, öffne BetterReads von dort und schalte Benachrichtigungen dann hier ein.",
+        "unsupported": "Dieser Browser kann keine Push-Benachrichtigungen empfangen.",
+        "unconfigured": "Push-Benachrichtigungen sind auf diesem Server noch nicht eingerichtet."
+      },
+      "enable": "Benachrichtigungen auf diesem Gerät einschalten",
+      "disable": "Auf diesem Gerät ausschalten",
+      "said": {
+        "on": "Benachrichtigungen für dieses Gerät eingeschaltet.",
+        "off": "Benachrichtigungen für dieses Gerät ausgeschaltet."
+      },
+      "problem": {
+        "failed": "Benachrichtigungen konnten nicht eingeschaltet werden. Versuch es noch einmal.",
+        "offline": "Du bist offline. Nichts wurde geändert."
+      }
+    },
+    "categories": {
+      "title": "Was ich bekomme",
+      "all": "Alle Benachrichtigungen",
+      "intro": "Das gilt für alle Geräte, auf denen du Benachrichtigungen eingeschaltet hast. Schalte einzelne Arten aus, ohne den Rest auszuschalten.",
+      "offHint": "Benachrichtigungen sind für dieses Konto aus. Schalte Alle Benachrichtigungen ein, um auszuwählen, was du bekommst.",
+      "goalNeedsGoal": "Lege unter Leseziel ein Tagesziel fest, um die tägliche Erinnerung zu nutzen.",
+      "labels": {
+        "follow_requests": "Folgeanfragen",
+        "follow_accepted": "Angenommene Folgeanfragen",
+        "likes": "Likes auf meine beendeten Bücher",
+        "note_replies": "Antworten auf meine Notizen",
+        "buddy_invites": "Einladungen zu Buddy-Reads",
+        "buddy_replies": "Antworten in meinen Buddy-Reads",
+        "reading_goal": "Tägliche Leseziel-Erinnerung"
+      }
+    },
+    "reminder": {
+      "title": "Leseziel-Erinnerung",
+      "intro": "Einmal am Tag zur Erinnerungszeit melden wir uns, wenn dein heutiges Leseziel noch offen ist. Prüft dein tägliches Seitenziel, deine Zeitzone und Ruhezeiten.",
+      "time": "Erinnerungszeit",
+      "quietStart": "Ruhezeiten beginnen",
+      "quietEnd": "Ruhezeiten enden",
+      "timezone": "Ortszeit in {timezone}.",
+      "timezoneUnknown": "der Zeitzone deines Geräts",
+      "noGoal": "Kein tägliches Leseziel festgelegt. Lege unter Leseziel in Einstellungen, Konto eines fest, um die Erinnerung einzuschalten.",
+      "save": "Erinnerung speichern"
+    }
   },
   "customization": {
     "title": "Anpassung",

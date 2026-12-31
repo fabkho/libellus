@@ -21,7 +21,7 @@ import { jobFetch, jobSources } from './sources.ts'
 import { createStore, memberCalls } from './store.ts'
 import { createWork } from './work.ts'
 import { createWriteWork } from './write.ts'
-import { sendPush, type Vapid } from './webpush.ts'
+import { sendPush, type Vapid } from '../_shared/webpush.ts'
 
 /** The longest a job's Open Library request waits for its turn (the app's own wait is 4 s: the job is in no hurry). */
 export const JOB_PACE_MAX_WAIT_MS = 10_000

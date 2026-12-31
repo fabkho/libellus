@@ -248,6 +248,9 @@ export default defineNuxtConfig({
       shelfOwnerId: '',
       // The Book detail sheet rollout (NUXT_PUBLIC_BOOK_SHEET; app/utils/bookSheet.ts): 'owner' (default) shows the new sheet only to the member named by shelfOwnerId above (first production release's owner gate; everyone else stays on the normal Book page), 'all' enables it for every signed-in member at the later cutover, 'off' is a kill switch. One flag; no in-app/local toggle.
       bookSheet: process.env.NUXT_PUBLIC_BOOK_SHEET ?? 'owner',
+      // The Notifications settings screen (utils/notificationsFlag.ts, NUXT_PUBLIC_NOTIFICATIONS): 'off' (default:
+      // hidden), 'owner' (only NUXT_PUBLIC_SHELF_OWNER_ID), or 'all'. The import page's own push button is not gated.
+      notifications: process.env.NUXT_PUBLIC_NOTIFICATIONS ?? 'off',
       // The client error log (composables/useErrorLog.ts, NUXT_PUBLIC_ERROR_LOG): a build sends
       // its errors unless 'off'; the dev server prints them and sends only with 'send'.
       errorLog: '',
@@ -261,8 +264,8 @@ export default defineNuxtConfig({
       // (NUXT_PUBLIC_LINK_TEMPLATES, JSON: [{ "label": …, "url": … }]; utils/linkTemplates.ts).
       // Public like everything here; a member's own links are hers alone (data/linkTemplates.ts).
       linkTemplates: '',
-      // The VAPID public key of the import's Web Push ("Notify me when it's done", NUXT_PUBLIC_VAPID_PUBLIC_KEY; the private half is
-      // the `import-job` function's secret, supabase/functions/import-job/README.md). Empty: the import page does not offer it.
+      // The VAPID public key of Web Push (import done and the general notifications, NUXT_PUBLIC_VAPID_PUBLIC_KEY; the private half
+      // is the functions' secret, supabase/functions/push/README.md). Empty: no push is offered.
       vapidPublicKey: '',
       // Covers through our own cache (`/cover`, functions/cover.js; composables/useCoverProxy.ts): 'on' / 'off'
       // (NUXT_PUBLIC_COVER_PROXY). Unset: on in a Cloudflare Pages build (CF_PAGES, where the Function is), else off.

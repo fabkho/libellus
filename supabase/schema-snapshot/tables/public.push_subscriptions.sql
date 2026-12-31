@@ -2,6 +2,7 @@ create table public.push_subscriptions (
   auth text not null,
   created_at timestamp with time zone default now() not null,
   endpoint text not null,
+  general boolean default false not null,
   id uuid default gen_random_uuid() not null,
   last_ok_at timestamp with time zone,
   locale text default 'en'::text not null,

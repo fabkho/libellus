@@ -120,6 +120,16 @@ The notice says these; confirm each, or change the text (and the version date) w
   hour; not part of the backups). A voice note is only ever Only me and only its author can hear it. It is true only while the sweep runs (the same Edge Function
   `buddy-voice-sweep`, docs/OPERATIONS.md, "Voice messages"): **check the queue empties after the release that carries it.**
 
+- **Push notifications** (28 December 2026): the notice has a *Push notifications (only if you turn them on)* section in
+  EN and DE covering the `push_subscriptions` row (endpoint, keys, locale, last confirmation), general notification
+  preferences (category switches, reminder time, quiet hours, device timezone) and the private event queue (7 days),
+  the three browser push services (Apple APNs, Google FCM/Chrome, Mozilla autopush; encrypted payload, no name/email/
+  account id from us), what is sent and when (first name + event kind only, no note/review/book title/message text),
+  and deletion with the account or on turning off this device. It is the legal copy for `private.push_settings`
+  (default off until the owner enables it) and `NUXT_PUBLIC_NOTIFICATIONS`; re-check it whenever a new event kind,
+  payload field or push service is added. The import notification ("Notify me when it's done") keeps its own explicit
+  consent and is not merged into the general opt-in.
+
 ## Whenever the app changes what it does with data
 
 A new third-party service, a new kind of stored data, a new log, a new place where something is shown to other people:

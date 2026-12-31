@@ -22,5 +22,6 @@ export function appEnv(): Record<string, string> {
     NUXT_PUBLIC_REGAL_LIBRARY_SRC: SHELF_LIBRARY_SRC,
     // The import's Web Push button (e2e/import-push.spec.ts).
     NUXT_PUBLIC_VAPID_PUBLIC_KEY: E2E_VAPID_PUBLIC_KEY,
+    NUXT_PUBLIC_NOTIFICATIONS: 'all',
   }
 }

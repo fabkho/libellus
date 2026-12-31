@@ -1,6 +1,6 @@
 import { assertEquals } from '@std/assert'
 import { createNotify, createPushStore, messageOf, type PushDb, type PushJob, type PushStore, type Subscription } from './push.ts'
-import type { PushAnswer, PushTarget } from './webpush.ts'
+import type { PushAnswer, PushTarget } from '../_shared/webpush.ts'
 
 /**
  * The job's push (push.ts) on an in-memory database and a stubbed Push service: one push a job however often it is kicked, the

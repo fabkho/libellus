@@ -176,7 +176,9 @@ The job writes for a member who is not in the app, through the very functions th
 claims for their own call only, and only for the runner holding the job's lease (the member comes from the job row,
 never from the caller).
 
-## Web Push: "Import done" (`push.ts`, `webpush.ts`)
+## Web Push: "Import done" (`push.ts`, `../_shared/webpush.ts`)
+
+The Web Push sender (`../_shared/webpush.ts`), its test (`../_shared/webpush_test.ts`) and the VAPID key generator (`../_shared/vapid_keys.ts`) live in `supabase/functions/_shared/` now, shared with the general `push` function (same sender, same VAPID key pair). The import notification keeps its own path and is not affected by the general notification preferences.
 
 The member is told she can close BetterReads, so she is told when it is over. On the import page, while her job is live, a button
 "Notify me when it's done" asks the browser's permission (on her tap, never on load), subscribes that browser with the VAPID public
@@ -193,7 +195,7 @@ same address and the same Vault secret as the import's own kick (`private.import
    job**, however often it is kicked, whatever runs twice) and reads her subscriptions;
 2. sends one message to each browser, in the language she agreed in (`messageOf`: "Import done" / "12 books added to your
    Library · 4 kept · 2 failed", "Import stopped" / "Your import stopped — tap to try again"; the German is `Import fertig` …),
-   encrypted for it (`webpush.ts`: RFC 8291 `aes128gcm`, VAPID RFC 8292, WebCrypto only; the test decrypts what it sends and checks the
+   encrypted for it (`../_shared/webpush.ts`: RFC 8291 `aes128gcm`, VAPID RFC 8292, WebCrypto only; the test decrypts what it sends and checks the
    RFC's own example byte for byte);
 3. **a 404 or 410 from the Push service deletes the subscription** (the browser is gone); a 201 sets `last_ok_at`; a refusal (403 for a
    bad key, 400) is logged and changes nothing; when **nobody** could be reached for a reason that passes (a timeout, a 429, a 5xx)
@@ -213,14 +215,14 @@ without the Home Screen app; an installed app also gets none while the device is
 **Secrets and deploy** (the private key goes in the project's secrets and nowhere else: not in git, not in a PR, not in the app):
 
 ```
-cd supabase/functions/import-job && deno run vapid_keys.ts            # prints VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (a new pair is a new start:
+cd supabase/functions/_shared && deno run vapid_keys.ts            # prints VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (a new pair is a new start:
                                                                       # subscriptions made with another public key stop working)
 supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> VAPID_SUBJECT=mailto:<owner address>
 supabase db push --remote --yes                                      # 20261106010000_push_subscriptions.sql (the release workflow does it)
 supabase functions deploy import-job                                  # the same function, `verify_jwt` stays off (supabase/config.toml)
 ```
 
-and the app's build gets the **public** key (`NUXT_PUBLIC_VAPID_PUBLIC_KEY=<public>`, Cloudflare Pages' build variables, docs/SETUP.md): without
+and the app's build gets the **public** key (`NUXT_PUBLIC_VAPID_PUBLIC_KEY=<public>`, Cloudflare Pages' build variables, docs/SETUP.md; the same pair serves the general `push` function): without
 it the import page does not offer the button. The import's `function_url` and `import_job_token` (Deploy, below) are what the push
 kick uses too: nothing else to set. The sender's check by hand, for a job that ended: `curl -X POST <function_url> -H "Authorization:
 Bearer <service-role key>" -d '{"action":"notify","job":"<uuid>"}'` (it claims the job's push, so it sends once).
@@ -276,7 +278,7 @@ the script adds them up from the edge runtime container's log.
 deno lint && deno check *.ts && deno task test
 ```
 
-The runner on an in-memory store and an injected clock; the push (`push_test.ts`: a stubbed Push service, 410 deletes, one push a job; `webpush_test.ts`: the
+The runner on an in-memory store and an injected clock; the push (`push_test.ts`: a stubbed Push service, 410 deletes, one push a job; `../_shared/webpush_test.ts` (run from `supabase/functions/_shared`): the
 encryption against the RFC's example and a receiver written out on its own, the VAPID token verified with the public key); the batch (`work_test.ts`), the cover stage (`covers_test.ts`) and the write phase (`write_test.ts`: stubbed member calls) on
 Open Library's recorded answers (`fixtures/openlibrary.json`, `record_fixtures.ts`) and the `goodreads-rating` function's
 recorded answers (found / unsure / blocked / none / not answering). The database side is pgTAP

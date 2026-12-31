@@ -1161,6 +1161,102 @@ trigger the moment a Library entry is added). The whole sequence, both races wit
 stored images) and **not the bucket's objects** ([Backups](#backups) above: what a restore leaves behind, and how to
 store everything again if the bucket is lost).
 
+## Push notifications
+
+Standard Web Push (VAPID, encrypted RFC 8291) through our own `push` Edge Function and Supabase — no FCM SDK, no OneSignal.
+The design and event semantics are in [plans/push-notifications.md](plans/push-notifications.md); the function's contract in
+[supabase/functions/push/README.md](../supabase/functions/push/README.md).
+
+- **`private.push_events`** — the outbox: one row per allowed notification (kind, recipient, actor, a dedupe key, 5-minute
+  claim lease, `sent_at`, `error`). Producer triggers swallow every error as a warning; the source write never fails. Rows
+  older than 7 days are deleted by `purge-push-events` (daily 03:23 UTC) and go with the account by cascade.
+- **`private.push_settings`** — the owner's kill switch and per-kind rollout switches, plus an optional `function_url`
+  (when null, Vault's `push_function_url` is used). `enabled` is **false** until the owner turns it on.
+- **`private.push_kick(event)`** — pg_net POST to the function with `{"event_id": …}` and the Vault secret in
+  `x-push-secret`. Nothing is posted without the URL and `push_webhook_secret`. A missed kick is repeated by
+  `push-events-resend` (every minute; unsent, unclaimed events 1–15 minutes old with fewer than 5 attempts) and attempts
+  stop after 5. `push-goal-reminder` runs every minute and enqueues at most one `reading_goal` event per member and local
+  date when the daily goal is unmet, the local clock is past the reminder time and outside quiet hours.
+- **Event kinds:** `follow_request`, `follow_accepted`, `like`, `note_reply`, `buddy_invite`, `buddy_reply`,
+  `reading_goal`. Every category is on by default for a new explicit opt-in, all can be turned off individually and with
+  the master switch; import-only subscribers (no `notification_prefs` row) never receive them, and each endpoint needs
+  the general opt-in (`enable_push_general`, set when enabling a device in Settings); an import-page subscription alone
+  stays `general = false`. Rules are checked at
+  enqueue and again at delivery (blocks, visibility/hidden entries, pending request, like/note still present, buddy
+  membership, quiet hours/goal still unmet). Payloads carry only the actor's first name and event kind — no note, review
+  or book title.
+
+**Enabling (once, after the migration is applied):**
+
+1. Function secrets (the VAPID pair is shared with `import-job`, same origin):
+
+   ```sh
+   cd supabase/functions/_shared && deno run vapid_keys.ts   # if you have no pair yet: prints VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+   supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> VAPID_SUBJECT=mailto:<owner address>
+   supabase secrets set PUSH_WEBHOOK_SECRET=$(openssl rand -hex 32)
+   supabase functions deploy push
+   supabase functions deploy import-job     # when the shared webpush.ts changed too
+   ```
+
+2. Vault (same webhook secret as the function; the URL of the deployed function):
+
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/push', 'push_function_url');
+   select vault.create_secret('<same PUSH_WEBHOOK_SECRET>', 'push_webhook_secret');
+   ```
+
+3. Roll out on the server when ready: `update private.push_settings set enabled = true;` (a per-kind switch can stay off,
+   e.g. `set likes = false`). Then build the app with `NUXT_PUBLIC_NOTIFICATIONS=owner` (only
+   `NUXT_PUBLIC_SHELF_OWNER_ID`) or `all`, and `NUXT_PUBLIC_VAPID_PUBLIC_KEY` set; Settings → Notifications appears for
+   those members. `off` hides it; import push is unaffected.
+
+**Kill switch and inspection:**
+
+```sql
+update private.push_settings set enabled = false;            -- stops enqueues, kicks and deliveries (import push untouched)
+update private.push_settings set likes = false;              -- one kind only
+select kind, count(*) filter (where sent_at is null and error is null) as open,
+       count(*) filter (where sent_at is not null) as sent,
+       count(*) filter (where error is not null) as failed, max(created_at)
+  from private.push_events group by kind order by kind;
+select id, kind, member_id, created_at, attempts, claimed_at, sent_at, error
+  from private.push_events where sent_at is null and error is null order by created_at limit 20;
+```
+
+Logs: the function logs one line per event (`push: <event id> <kind> sent=… gone=… refused=… later=… skipped=…`) with no
+member id, endpoint, key, name, title, body or secret; database warnings are `push: …` / `push goal tick: …`. Push-service
+answers 404/410 delete that subscription; 400/403 record `refused` and keep it; timeouts/429/5xx release the event for the
+minute sweep. A refused or failed row is not retried further until you clear `error` and `claimed_at` by hand (or let
+purge delete it after 7 days).
+
+**Manual end-to-end check without real members:** make two test accounts; on one set a `notification_prefs` row and
+subscribe a test browser; on the other trigger a real event (a follow request to a private account, or a like on a
+finished read). Inspect `private.push_events` and `net._http_response`, and the function's logs; delete the test rows.
+On the local stack there are no secrets, so `private.push_kick` answers `unavailable` and nothing leaves the machine;
+the Deno/Vitest pgTAP suites stub the sender.
+
+**Rotating the webhook secret:** generate a new value, `supabase secrets set PUSH_WEBHOOK_SECRET=<new>` and update the Vault
+entry (`select vault.update_secret(id, '<new>') from vault.secrets where name = 'push_webhook_secret';`). A mismatched
+window returns 401; the minute resend retries until both sides match.
+
+**VAPID key rotation** is a last resort: a new pair invalidates every browser subscription (each browser's subscription is
+bound to the old application key). Delete the old rows (`delete from public.push_subscriptions;`), update the secret and
+`NUXT_PUBLIC_VAPID_PUBLIC_KEY`, and have members enable notifications again on each device. A short VAPID `sub` must stay
+`mailto:` or `https:` (Apple answers 403 otherwise).
+
+**Android TWA:** `android/twa-manifest.json` now sets `enableNotifications: true` (Bubblewrap enables `DelegationService`
+and declares `POST_NOTIFICATIONS`), so notifications use BetterReads' name/icon and Android 13+ asks for the app's own
+permission. That needs an owner-signed APK release and reinstall (`android/scripts/regenerate.sh`, then the owner's
+signing; [ANDROID.md](ANDROID.md), "Owner's steps"). Already-installed APKs keep receiving Web Push through Chrome's
+identity with `enableNotifications: false`; verify both on a phone with a signed-in member and the VAPID keys before
+relying on delegation.
+
+**iOS PWA:** only an installed Home Screen web app on iOS 16.4+ receives Web Push (Safari tabs cannot subscribe); the
+Settings → Notifications screen shows the install instruction there. Every push must show a visible notification (the
+worker always shows one, even for an unreadable payload), and the worker closes older notifications in a thread itself
+because WebKit ignores `tag`. Check on a physical iPhone: permission from the tap on Enable, a follow request/like/goal
+while backgrounded and after the app was killed, tap deep links, thread replacement, quiet hours/timezone.
+
 ## Supabase advisors: what we accept and why
 
 The dashboard's Security Advisor (also `get_advisors` over MCP, or `supabase db advisors`) lists a

@@ -40,8 +40,17 @@ select cron.schedule('purge-google-books', '25 * * * *', $job$select private.pur
 -- purge-note-moderation-log
 select cron.schedule('purge-note-moderation-log', '40 3 1 * *', $job$select private.purge_note_moderation_log()$job$);
 
+-- purge-push-events
+select cron.schedule('purge-push-events', '23 3 * * *', $job$select public.purge_push_events()$job$);
+
 -- purge-synced-writes
 select cron.schedule('purge-synced-writes', '30 3 * * *', $job$select public.purge_synced_writes()$job$);
+
+-- push-events-resend
+select cron.schedule('push-events-resend', '* * * * *', $job$select private.push_events_resend()$job$);
+
+-- push-goal-reminder
+select cron.schedule('push-goal-reminder', '* * * * *', $job$select private.push_goal_reminder_tick()$job$);
 
 -- shelf-publish
 select cron.schedule('shelf-publish', '*/5 * * * *', $job$select private.shelf_publish_dispatch()$job$);

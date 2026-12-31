@@ -1,0 +1,1 @@
+CREATE TRIGGER likes_push AFTER INSERT ON likes FOR EACH ROW EXECUTE FUNCTION private.push_likes();
