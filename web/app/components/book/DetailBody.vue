@@ -9,6 +9,7 @@ import { parseBookKey } from '~/data/books'
 import { useBookDetailContent, type BookDetailAnchors } from '~/composables/useBookDetailContent'
 import type { ShelfVolumeData, ShelfVolumeHero } from '~/composables/useShelfBookFlight'
 import BookDetailVolume from '~/components/book/DetailVolume.vue'
+import { useSheetCoverFit } from './bookSheetCoverFit'
 // Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
@@ -128,6 +129,12 @@ const {
 // for the first frame); the body wraps it in a computed ref so the hero cover
 // slot binding (`preview: preview.value`) and the template both read it.
 const preview = computed(() => content.preview)
+
+const heroCoverEl = useTemplateRef<HTMLElement>('heroCoverEl')
+const { coverFitStyle, onCoverLoad } = useSheetCoverFit(
+  () => (coverFallback.value || !heroBook.value ? null : `${heroIdentity.value}\0${heroBook.value.coverUrl ?? ''}`),
+  heroCoverEl,
+)
 
 const slots = useSlots()
 // Hero cover slot (Shared Book): a custom hero gets the Book/preview, identity, flip state and
@@ -250,9 +257,12 @@ onBeforeUnmount(() => {
     data-testid="book.hero"
   >
     <div
+      ref="heroCoverEl"
       class="hero-cover relative"
       :class="frame === 'sheet' && 'sheet-cover-box'"
+      :style="frame === 'sheet' ? coverFitStyle : undefined"
       data-testid="book.cover"
+      @load.capture="onCoverLoad"
     >
       <span
         v-if="frame === 'sheet'"
@@ -288,6 +298,7 @@ onBeforeUnmount(() => {
           @update:flipped="coverFlipped = $event"
         >
           <UiCover
+            class="book-sheet-cover-art"
             decorative
             tilt
             :title="heroBook.title"
@@ -475,103 +486,105 @@ onBeforeUnmount(() => {
     @update-and-retry="updateAndRetry"
   />
 
-  <BookDetailAbout
-    ref="detailAbout"
-    :book="book"
-    :entry="entry"
-    :description="description"
-    :about-loading="aboutLoading"
-    :about-arriving="aboutArriving"
-    :book-key="key"
-    :frame="frame"
-    :restore-expanded="restoreAboutExpanded"
-    @expanded="aboutExpanded = $event"
-  />
-  <!-- V4 (docs/plans/book-actions.md; docs/parity.md, the Book page's layout): *Notes* and *Read together* are the pair directly under the About text and
-         above the reading log — one box with two ways in (components/book/ActionPair.vue owns the fill, the radius, the hairline edge and the hairline
-         between its rows), in the order the mock draws them: what she and her friends wrote on the Book first (components/notes/BookSection.vue, or the
-         plain row of components/notes/BookButton.vue), then with whom to read it (components/together/BookRow.vue). Each is one link (or, without a read,
-         one press that opens the setup sheet) in the same language: the icon, the label, one line of what it says, the chevron. Both carry the same
-         `v-if="book"` the group does, so a Book that is not known yet draws no box and no row. -->
-  <BookActionPair v-if="book">
-    <NotesBookSection
-      v-if="book"
-      :book="book"
-    />
-    <TogetherBookRow
-      v-if="book"
+  <div :class="frame === 'sheet' ? 'book-sheet-page' : 'contents'">
+    <BookDetailAbout
+      ref="detailAbout"
       :book="book"
       :entry="entry"
-      :with-member="withMember"
+      :description="description"
+      :about-loading="aboutLoading"
+      :about-arriving="aboutArriving"
+      :book-key="key"
+      :frame="frame"
+      :restore-expanded="restoreAboutExpanded"
+      @expanded="aboutExpanded = $event"
     />
-  </BookActionPair>
-
-  <BookDetailActivity :frame="frame">
-    <template #log>
-      <BookProgressLog
-        v-if="entry?.status === 'reading'"
-        :entry="entry"
-        :view="readingDays"
-        :frame="frame"
+    <!-- V4 (docs/plans/book-actions.md; docs/parity.md, the Book page's layout): *Notes* and *Read together* are the pair directly under the About text and
+           above the reading log — one box with two ways in (components/book/ActionPair.vue owns the fill, the radius, the hairline edge and the hairline
+           between its rows), in the order the mock draws them: what she and her friends wrote on the Book first (components/notes/BookSection.vue, or the
+           plain row of components/notes/BookButton.vue), then with whom to read it (components/together/BookRow.vue). Each is one link (or, without a read,
+           one press that opens the setup sheet) in the same language: the icon, the label, one line of what it says, the chevron. Both carry the same
+           `v-if="book"` the group does, so a Book that is not known yet draws no box and no row. -->
+    <BookActionPair v-if="book">
+      <NotesBookSection
+        v-if="book"
+        :book="book"
       />
-    </template>
-    <template #collections>
-      <CollectionsBookRow
+      <TogetherBookRow
         v-if="book"
         :book="book"
         :entry="entry"
-        :book-key="key"
+        :with-member="withMember"
       />
-    </template>
-  </BookDetailActivity>
+    </BookActionPair>
 
-  <BookHistory
-    v-if="entry"
-    :entry="entry"
-  />
-  <BookEditSessionSheet />
-  <BookOptionsSheet
-    v-if="book"
-    v-model:open="optionsOpen"
-    :entry="entry"
-    :shown="book"
-    :page="routeKey"
-    @removed="emit('removed')"
-  />
-  <component
-    :is="CopySheet"
-    v-if="ebooks.copyQuestion"
-  />
-  <BookEditionSheet @changed="editionChanged" />
-  <!-- The reader host stays mounted (its approximate-resume sheet needs a closed→open transition); it loads the reader/comic chunks on first opening. -->
-  <BookDetailReader
-    v-model:approximate-open="approximateOpen"
-    :entry="entry"
-    :ebook="ebook"
-    :reader-open="readerOpen"
-    :hero="heroEl"
-    :comic-opening="comicOpening"
-    :comic-read-failed="comicReadFailed"
-    :open-comic-state="openComicState"
-    :approximate-offer="approximateOffer"
-    @closed="reader.close()"
-    @settled="onComicSettled"
-    @close-comic="closeComic"
-    @approximate-jump="approximateJump"
-    @approximate-start="approximateStart"
-  />
+    <BookDetailActivity :frame="frame">
+      <template #log>
+        <BookProgressLog
+          v-if="entry?.status === 'reading'"
+          :entry="entry"
+          :view="readingDays"
+          :frame="frame"
+        />
+      </template>
+      <template #collections>
+        <CollectionsBookRow
+          v-if="book"
+          :book="book"
+          :entry="entry"
+          :book-key="key"
+        />
+      </template>
+    </BookDetailActivity>
 
-  <!-- In your friends (social v2a, §1.5): the people she follows who have this Book, under its description and right above More from the author. -->
-  <BookReaders
-    v-if="book"
-    :book="book"
-  />
+    <BookHistory
+      v-if="entry"
+      :entry="entry"
+    />
+    <BookEditSessionSheet />
+    <BookOptionsSheet
+      v-if="book"
+      v-model:open="optionsOpen"
+      :entry="entry"
+      :shown="book"
+      :page="routeKey"
+      @removed="emit('removed')"
+    />
+    <component
+      :is="CopySheet"
+      v-if="ebooks.copyQuestion"
+    />
+    <BookEditionSheet @changed="editionChanged" />
+    <!-- The reader host stays mounted (its approximate-resume sheet needs a closed→open transition); it loads the reader/comic chunks on first opening. -->
+    <BookDetailReader
+      v-model:approximate-open="approximateOpen"
+      :entry="entry"
+      :ebook="ebook"
+      :reader-open="readerOpen"
+      :hero="heroEl"
+      :comic-opening="comicOpening"
+      :comic-read-failed="comicReadFailed"
+      :open-comic-state="openComicState"
+      :approximate-offer="approximateOffer"
+      @closed="reader.close()"
+      @settled="onComicSettled"
+      @close-comic="closeComic"
+      @approximate-jump="approximateJump"
+      @approximate-start="approximateStart"
+    />
 
-  <BookMoreFromAuthor
-    v-if="book"
-    :book="book"
-    :book-key="key"
-  />
+    <!-- In your friends (social v2a, §1.5): the people she follows who have this Book, under its description and right above More from the author. -->
+    <BookReaders
+      v-if="book"
+      :book="book"
+    />
+
+    <BookMoreFromAuthor
+      v-if="book"
+      :book="book"
+      :book-key="key"
+    />
+  </div>
 
   <div
     v-if="!book && !loading"
@@ -639,16 +652,38 @@ onBeforeUnmount(() => {
 /* Shared by the live sheet and its inert neighbours. */
 /* Cover light hero, in the sheet frame only: the page keeps its current hero. */
 .sheet-hero {
-  --book-sheet-cover: min(var(--size-sheet-cover), 60vw);
+  --book-sheet-cover-max: min(53vw, calc(36.5svh * 2 / 3), calc(var(--size-sheet-cover) * 1.3));
+  --book-sheet-cover-height: calc(var(--book-sheet-cover-max) * 1.5);
+  --book-sheet-cover: var(--book-sheet-cover-max);
   /* UiCover uses its xl token, the flip surface and live volume use width.
      Scope both to the same reserved box so the art never lands off-centre. */
   --size-cover-xl: var(--book-sheet-cover);
   padding: var(--spacing-ms) var(--spacing-ml) calc(var(--spacing-xs) + var(--spacing-xxs));
 }
 .sheet-cover-box {
+  --book-sheet-cover: min(
+    var(--book-sheet-cover-max),
+    calc(var(--book-sheet-cover-height) * var(--book-sheet-cover-ratio, 0.6666667))
+  );
+  --size-cover-xl: var(--book-sheet-cover);
   width: var(--book-sheet-cover);
+  height: var(--book-sheet-cover-height);
   max-width: 100%;
-  aspect-ratio: 2 / 3;
+}
+.sheet-hero .sheet-cover-box .book-sheet-cover-art {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.sheet-hero .sheet-cover-box .flip-cover-host,
+.sheet-hero .sheet-cover-box .flip-cover,
+.sheet-hero .sheet-cover-box .detail-volume,
+.sheet-hero .sheet-cover-box .detail-volume__stage {
+  height: 100%;
+}
+.sheet-hero .sheet-cover-box .flip-cover,
+.sheet-hero .sheet-cover-box .detail-volume__stage {
+  aspect-ratio: auto;
 }
 .sheet-hero .sheet-hero-title {
   --text-large-title: var(--text-sheet-title);

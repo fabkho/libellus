@@ -9,6 +9,7 @@ import { previewOf } from '~/utils/bookPreview'
 import { sheetLightOf, sheetPoolOf } from '~/utils/bookSheetCompact'
 import { clothOf } from '#layers/ui/app/utils/cloth'
 import { coverImage } from '~/utils/coverRef'
+import { useSheetCoverFit } from './bookSheetCoverFit'
 
 const props = defineProps<{ bookKey: string; revealed: boolean }>()
 provideBookPeek()
@@ -27,6 +28,11 @@ const hero = computed(() => book.value ?? preview.value)
 const catalogueId = computed(() => book.value && 'id' in book.value ? book.value.id : null)
 const identity = computed(() => book.value?.isbn13 ?? catalogueId.value ?? preview.value?.identity ?? hero.value?.title)
 const fallback = ref(false)
+const heroCoverEl = useTemplateRef<HTMLElement>('heroCoverEl')
+const { coverFitStyle, onCoverLoad } = useSheetCoverFit(
+  () => (fallback.value || !hero.value ? null : `${identity.value}\0${hero.value.coverUrl ?? ''}`),
+  heroCoverEl,
+)
 const lightStyle = computed(() => {
   const info = hero.value
   if (!info) return undefined
@@ -85,8 +91,14 @@ watch(() => props.revealed, (revealed) => {
       class="book-sheet-measure relative"
     >
       <div class="sheet-hero relative flex flex-col items-center text-center">
-        <div class="sheet-cover-box relative">
+        <div
+          ref="heroCoverEl"
+          class="sheet-cover-box relative"
+          :style="coverFitStyle"
+          @load.capture="onCoverLoad"
+        >
           <UiCover
+            class="book-sheet-cover-art"
             decorative
             :title="hero.title"
             :authors="hero.authors"
@@ -138,22 +150,24 @@ watch(() => props.revealed, (revealed) => {
           :view="readingDays"
           frame="sheet"
         />
-        <BookDetailAbout
-          :book="book"
-          :entry="entry"
-          :description="description"
-          :about-loading="!book || Boolean(!description && online && entry && !library.descriptionKnown(entry.book.id))"
-          :about-arriving="false"
-          :book-key="bookKey"
-          frame="sheet"
-        />
-        <BookActionPair v-if="book">
-          <NotesBookSection :book="book" />
-          <TogetherBookRow
+        <div class="book-sheet-page">
+          <BookDetailAbout
             :book="book"
             :entry="entry"
+            :description="description"
+            :about-loading="!book || Boolean(!description && online && entry && !library.descriptionKnown(entry.book.id))"
+            :about-arriving="false"
+            :book-key="bookKey"
+            frame="sheet"
           />
-        </BookActionPair>
+          <BookActionPair v-if="book">
+            <NotesBookSection :book="book" />
+            <TogetherBookRow
+              :book="book"
+              :entry="entry"
+            />
+          </BookActionPair>
+        </div>
       </div>
     </div>
   </div>

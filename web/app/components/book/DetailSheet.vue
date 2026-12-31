@@ -9,6 +9,7 @@ import { useBookStore } from '~/stores/book'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
+import { useBookSheetReturnSpring } from '~/composables/useBookSheetReturnSpring'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
 import { useShelfBookFlight, usesShelfFlightMotion, type ShelfVolumeData } from '~/composables/useShelfBookFlight'
 import { useBookSheetCoverMotion } from '~/composables/useBookSheetCoverMotion'
@@ -32,6 +33,7 @@ const emit = defineEmits<{
   afterLeave: []
   replaceKey: [key: string]
   paginate: [key: string, keys: string[]]
+  tabHost: [panel: HTMLElement | null]
 }>()
 
 const { t } = useI18n()
@@ -193,6 +195,8 @@ function rememberNotesLink(event: MouseEvent) {
 }
 /** A layer above this Book host (a child sheet, confirm or reader) still shown: edition change waits only for these. */
 const layersAbove = computed(() => depth.value > ownDepth.value)
+watch([panelEl, layersAbove], ([panel, covered]) => emit('tabHost', covered ? null : panel), { flush: 'post' })
+onBeforeUnmount(() => emit('tabHost', null))
 
 /**
  * The 2D cover-origin morph and growth for ordinary list taps (the owner’s 3D
@@ -270,6 +274,10 @@ const pager = useBookSheetPager({
   onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
 })
 const pagerDragging = pager.dragging
+useBookSheetReturnSpring(bodyEl, panelEl, {
+  enabled: () => sheetOpen.value && !layersAbove.value && !pager.dragging.value && !pager.settling.value,
+  resetKey: () => current.value,
+})
 watch([sheetOpen, pagerKeys, pagerIndexNow], ([open, keys, index]) => {
   if (!open || index < 0) return
   warmPagerAround(keys, index)
@@ -593,6 +601,9 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   padding: 0;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scroll-padding-bottom: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md));
+  /* Let the page recede under the floating tabs rather than cutting through their glass. */
+  mask-image: linear-gradient(to top, transparent var(--float-bottom), var(--color-ink) calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md)));
   scroll-padding-top: calc(var(--book-controls) + var(--spacing-ms));
 }
 /* Keep the standard fixed controls in their sibling, but float them above
@@ -731,7 +742,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   --book-card-fill: var(--color-surface-raised);
   --book-card-edge: var(--color-hairline);
   min-height: 100%;
-  padding: var(--book-controls) var(--safe-area-right, 0px) calc(var(--spacing-xxl) + var(--safe-area-bottom, 0px) + var(--viewport-pan, 0px)) var(--safe-area-left, 0px);
+  padding: var(--book-controls) var(--safe-area-right, 0px) calc(var(--spacing-xxl) + var(--size-tab-bar) + max(var(--float-bottom), var(--safe-area-bottom, 0px)) + var(--viewport-pan, 0px)) var(--safe-area-left, 0px);
 }
 .book-sheet-measure {
   max-width: var(--size-max-content);
@@ -765,33 +776,94 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   --wash: var(--color-surface);
 }
 
-/* The sheet supplies a common card frame; each section owns its contents. */
-.book-sheet-measure [data-testid='book.actionPair'] {
-  padding: var(--spacing-md) var(--spacing-ml) 0;
+/* Keep the action clear of the floating tabs on a busy hero. */
+.book-sheet-measure .sheet-hero {
+  --spacing-sheet-title-gap: var(--spacing-lg);
 }
-.book-sheet-measure [data-testid='book.actionPair'] > div,
-.book-sheet-measure [data-testid='book.collections'],
-.book-sheet-measure [data-testid='book.readers'] section,
-.book-sheet-measure [data-testid='book.authorMore'] {
-  border-radius: var(--radius-lg);
-  background: var(--book-card-fill);
-  box-shadow: var(--shadow-raised), inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
+.book-sheet-measure .sheet-chips:has(.sheet-goodreads):has(.sheet-genres) {
+  margin-inline: calc(-1 * var(--spacing-ms));
 }
-.book-sheet-measure [data-testid='book.collections'] {
-  margin: var(--spacing-md) var(--spacing-ml) 0;
+.book-sheet-measure .sheet-chips:has(.sheet-goodreads) :is(.sheet-chip, .sheet-genres-edit, .sheet-goodreads-chip) {
+  padding-inline: var(--spacing-sm);
 }
-.book-sheet-measure [data-testid='book.readers'] section,
-.book-sheet-measure [data-testid='book.authorMore'],
-.book-sheet-measure [data-testid='book.readingLog'] section,
-.book-sheet-measure [data-testid='history'] {
-  margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: var(--spacing-ml) var(--spacing-sheet-card);
+@media (width < 24rem) {
+  .book-sheet-measure .sheet-chips:has(.sheet-genres .sheet-chip) .sheet-goodreads-name {
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
-.book-sheet-measure [data-testid='book.readingLog'] section,
-.book-sheet-measure [data-testid='history'] {
-  border-radius: var(--radius-lg);
-  background: var(--color-fill);
-  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--book-card-edge);
+/* Below the hero action, the book becomes a single page. Keep the same break
+   on the inert neighbours so the incoming sheet lands without a surface swap. */
+.book-sheet-page {
+  position: relative;
+  margin-top: clamp(var(--spacing-xl), 6svh, var(--spacing-xxxl));
+  padding: var(--spacing-lg) var(--spacing-ml) 0;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 100vmax var(--color-surface);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+.book-sheet-page .sheet-log h2.eyebrow,
+.book-sheet-page [data-testid='history.title'],
+.book-sheet-page [data-testid='book.readers'] h2.eyebrow,
+.book-sheet-page [data-testid='book.authorMore'] h2.eyebrow {
+  font: var(--text-title--font-weight) var(--text-title)/var(--text-title--line-height) var(--font-serif);
+  color: var(--color-ink);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.book-sheet-page .sheet-log h2.eyebrow {
+  padding-inline-end: var(--size-touch);
+}
+.book-sheet-page .sheet-log > div:first-child {
+  margin-bottom: var(--spacing-md);
+}
+.book-sheet-page [data-testid='history'] > div:first-child {
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+.book-sheet-page [data-testid='book.collections'] .collections-add {
+  margin-inline-end: calc(-1 * var(--spacing-inset));
+}
+.book-sheet-page .sheet-meta {
+  row-gap: var(--spacing-md);
+}
+.book-sheet-page .sheet-meta .meta-value,
+.book-sheet-page .sheet-links {
+  font-size: var(--text-subhead);
+  line-height: var(--text-subhead--line-height);
+}
+.book-sheet-page .sheet-links {
+  column-gap: var(--spacing-md);
+}
+.book-sheet-page [data-testid='book.actionPair'] {
+  padding: 0;
+  margin-top: var(--spacing-ms);
+  border-top: var(--stroke-hairline) solid var(--color-hairline);
+}
+.book-sheet-page [data-testid='book.actionPair'] > div {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.book-sheet-page .action-pair .sheet-row,
+.book-sheet-page [data-testid='book.collections'].collections-card {
+  padding-inline: 0;
+}
+.book-sheet-page [data-testid='book.collections'].collections-card {
+  border-top: var(--stroke-hairline) solid var(--color-hairline);
+  margin: 0;
+}
+.book-sheet-page [data-testid='book.readers'] section,
+.book-sheet-page [data-testid='book.authorMore'],
+.book-sheet-page [data-testid='book.readingLog'] section,
+.book-sheet-page [data-testid='history'] {
+  margin: 0;
+  padding: var(--spacing-lg) 0;
+  border-top: var(--stroke-hairline) solid var(--color-hairline);
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Apple Books-like scroll expansion, on the sheet's own body scroller. The
@@ -830,6 +902,11 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
     }
     section.sheet[data-testid='book.sheet'][data-book-pager] .book-sheet-measure {
       width: calc(100% - 2 * var(--book-pager-inset));
+    }
+    /* The page already has its reading width behind the expanding mask. */
+    section.sheet[data-testid='book.sheet'][data-book-pager] .book-sheet-page,
+    .book-sheet-peek .book-sheet-page {
+      margin-inline: calc(-1 * var(--spacing-ms));
     }
     section.sheet[data-testid='book.sheet'] .book-sheet-pager-step {
       --book-sheet-header-shift: var(--book-sheet-rest-side);

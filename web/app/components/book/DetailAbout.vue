@@ -19,7 +19,7 @@ const props = withDefaults(
   aboutArriving: boolean
   /** The body's active detail key: a true change resets the expansion. */
   bookKey: string
-  /** Page keeps its current framing; sheet draws the Cover light About card. */
+  /** Page keeps its current framing; sheet draws the flat About block. */
   frame?: 'sheet' | 'page'
   /** A returned Book sheet restores the expanded About before its scroll is applied. */
   restoreExpanded?: boolean
@@ -135,8 +135,8 @@ defineExpose({ about: aboutEl })
   </section>
   <!-- A Book with no description (a Catalogue row the check has not written yet) has no About to head, and still has an
        edition to name: the block stands alone, 12 under the action, where the quiet "This edition:" line used to (the
-       mock's panel C, `.cardmeta.alone`). In the sheet frame it is its own card, with no empty card when it has nothing
-       to say (BookMeta renders nothing then). -->
+       mock's panel C, `.cardmeta.alone`). In the sheet frame it is its own flat block, with no empty block when it has
+       nothing to say (BookMeta renders nothing then). -->
   <template v-else-if="frame === 'sheet' && book">
     <BookMeta
       class="sheet-card sheet-about-card sheet-meta-card"
@@ -179,20 +179,20 @@ defineExpose({ about: aboutEl })
   height: var(--text-eyebrow--line-height);
 }
 
-/* Cover light (sheet frame only): About and its facts make one raised card. The sheet
-   supplies --book-card-fill (its translucent fill) and --book-card-edge (its inset
-   border colour); the fallbacks keep the card lit if it is ever shown without them. */
+/* Flat page (sheet frame only): below the action, About and its facts join the
+   sheet surface with no card frame; the page supplies the shared padding. */
 .sheet-card.sheet-about-card {
-  margin: var(--spacing-md) var(--spacing-ml) 0;
-  padding: var(--spacing-sheet-card) var(--spacing-sheet-card) var(--spacing-ms);
-  border-radius: var(--radius-lg);
-  background: var(--book-card-fill, linear-gradient(color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-raised)), var(--color-surface-raised) 75%));
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 0 0 var(--stroke-hairline) var(--book-card-edge, var(--color-hairline));
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 .sheet-about-card h2.eyebrow {
-  color: var(--color-ink-muted);
+  font: var(--text-title--font-weight) var(--text-title)/var(--text-title--line-height) var(--font-serif);
+  color: var(--color-ink);
+  letter-spacing: normal;
+  text-transform: none;
 }
 .sheet-about-card .clamped {
   -webkit-line-clamp: 4;
@@ -200,11 +200,15 @@ defineExpose({ about: aboutEl })
 .sheet-about-card [data-testid='book.more'] {
   color: var(--color-accent-ink);
 }
+.sheet-about-card [data-testid='book.description'] {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
 /* The facts sit under the blurb behind the hairline the mock draws (no :deep: the Meta root
-   carries the parent scope, and the standalone Meta card is its own .sheet-about-card root). */
+   carries the parent scope, and the standalone Meta block is its own .sheet-about-card root). */
 .sheet-about-card [data-testid='book.thisEdition'] {
-  margin-top: var(--spacing-xs);
-  padding-top: var(--spacing-md);
-  border-top: var(--stroke-hairline) solid var(--color-hairline-strong);
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-ml);
+  border-top: var(--stroke-hairline) solid var(--color-hairline);
 }
 </style>
