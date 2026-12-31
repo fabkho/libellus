@@ -457,29 +457,40 @@ Additive migration only; existing `push_subscriptions` rows and `import-job` pat
      present (`Authorization: Bearer`/`x-push-secret` header), returns `off`/`unavailable`/`sent`
      like `import_push_kick`. Trigger on `push_events` AFTER INSERT kicks (after commit).
    - `private.push_events_resend()` every minute re-kicks unsent/unclaimed events 1–15 min old
-     (limit e.g. 100; attempts cap 5), mirroring `import-job-push`. `private.push_events_claim` /
-     `push_event_delivery` lease prevents double sends when kick and sweep overlap.
-   - On 404/410 from the Push service, delete that subscription; on 2xx update `last_ok_at`; on
-     transient (0/429/5xx) keep event unsent for retry; on 400/403 refusal log and mark error (do not
-     delete subscription); if no subscriptions or rules no longer wanted, mark handled with reason so
-     the resend loop stops. Return counts `{sent, gone, refused, later, skipped}`.
+     (limit e.g. 100; attempts cap 5), mirroring `import-job-push`; each kick is wrapped so one
+     failure only logs a warning. `public.push_event_claim(p_event)` leases one unsent event for
+     five minutes, increments `attempts` and returns a fresh `claim_token` (null when handled,
+     leased, exhausted or older than 15 min); `push_event_release` / `push_event_delivered` are
+     token-fenced, so a slow or duplicate sender cannot clobber a newer lease.
+   - Push-service outcomes: 2xx counts sent; 404/410 and 400 `subscription_invalid` /
+     `endpoint_not_allowed` (malformed keys or disallowed host) prune that subscription as gone;
+     transient (0/429/5xx, including the 10 s timeout) keeps the event unsent for the minute
+     sweep; other answers (e.g. 401/403) record `refused` without pruning the subscription. If no
+     subscriptions or rules no longer wanted, mark handled with `no_subscriptions` /
+     `not_wanted` so the resend loop stops. Return counts `{sent, gone, refused, later, skipped}`.
 8. **Sender RPCs (public, security definer, `grant execute to service_role` only):**
    - `push_event_delivery(p_event uuid)` → event kind, recipient, actor first name (first token of
      `private.member_name`, never email, max 40), subject id/date, `wanted` boolean (recheck rules),
-     subscriptions `[{id, endpoint, p256dh, auth, locale}]`. Returns null for unknown/already sent.
-   - `push_event_delivered(p_event uuid, p_error text default null, p_gone uuid[] default '{}')`
-     updates `sent_at`/`error`/attempts and deletes gone subscription ids. Optional claim RPC
-     (`push_event_claim`) for concurrency.
+     same-origin `url` path, `ttl_seconds`, subscriptions `[{id, endpoint, p256dh, auth, locale}]`.
+     Returns null for unknown or already handled events.
+   - `push_event_release(p_event uuid, p_token uuid, p_gone uuid[] default '{}')` clears the lease
+     and deletes gone subscription ids only while `p_token` is the current claim token.
+   - `push_event_delivered(p_event uuid, p_token uuid, p_error text default null, p_gone uuid[]
+     default '{}')` marks `sent_at` (or `error`) and deletes gone subscription ids only while
+     `p_token` is current; a stale token is a no-op.
 9. **New Edge Function `push`** (`supabase/functions/push/`, `verify_jwt = false` in
    `supabase/config.toml`, shared `webpush.ts`; README):
    - Checks `x-push-secret`/Bearer against `PUSH_WEBHOOK_SECRET` in constant time; rejects 401.
    - Accepts `{ "event_id": "<uuid>" }` (and optionally `{ "event_ids": [...] }` batch for future
-     goal ticks); per event calls `push_event_delivery`, rechecks `wanted`, builds EN/DE payload from
-     a copy map (never DB content), encrypts and sends to every subscription (concurrency limited,
-     e.g. 5–10); calls `push_event_delivered`. Payload JSON: `{ kind, title, body, url, tag, lang }`
-     (plus optional `thread`/`count` metadata for SW; keep `url` only own-origin path). Missing
-     VAPID secrets → answer `{ "state": "off" }` without claiming, like import-job. Log one line per
-     event with kind, counts and error codes only—no endpoint, keys, token, name, title or member id.
+     goal ticks); per event it claims with `push_event_claim`, calls `push_event_delivery`,
+     rechecks `wanted`, builds EN/DE payload from a copy map (never DB content), encrypts and
+     sends to every subscription (concurrency limited, e.g. 5–10), then calls
+     `push_event_release`/`push_event_delivered` with the claim token and gone ids. Payload JSON:
+     `{ kind, title, body, url, tag, lang }`: first name only in the body, `url` an own-origin
+     path, `tag` a thread tag (may include the related item id or local goal date); never a note,
+     review, book title or message text. Missing VAPID secrets → answer `{ "state": "off" }`
+     without claiming, like import-job. Log one line per event with kind, counts and error codes
+     only—no endpoint, keys, token, name, title or member id.
    - Secrets: existing `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (one pair for all
      Web Push on the origin, shared with import-job), new `PUSH_WEBHOOK_SECRET`; Vault URL/secret for
      kick. No secret in git/app bundle; only VAPID public key is in the build
@@ -522,16 +533,18 @@ Additive migration only; existing `push_subscriptions` rows and `import-job` pat
 
 - **Consent:** existing import-only subscribers keep import notifications; social/goal categories
   require an explicit prefs row created by the member via the new screen/action. Defaults for new
-  opt-ins: follow requests on, likes on, goal reminder on only when daily goal set; all copy names
-  only the actor's first name; no book title/review/note text in payload.
+  opt-ins: follow requests on, likes on, goal reminder on only when daily goal set; payload copy
+  carries only the actor's first name, event kind and same-origin link/thread tag (related id or
+  goal date), never note/review/book title/message text.
 - **Blocks/privacy:** `private.blocked_either` on enqueue and delivery; respect `social_settings`
   (`show_finished`, private accounts, hidden entries); pending follow still pending; like still
   exists and is visible; goal reminder never sends for members without timezone/goal; declining or
   accepting before send suppresses pending request push; unlike/unfollow/block before send suppresses.
 - **No secret leakage:** VAPID private key, webhook secret, endpoint/keys never in git, build bundle,
   logs, prompts or docs. `.env`/auth files never read by agents.
-- **Retry/idempotence:** unique dedupe, claim lease, `sent_at` set once, 404/410 prune, transient
-  retry via minute sweep, no duplicate goal event per local day; sender rechecks rules at send time;
+- **Retry/idempotence:** unique dedupe, token-fenced claim lease, `sent_at` set once, 404/410 and
+  400 malformed/disallowed targets prune, transient retry via minute sweep, no duplicate goal
+  event per local day; sender rechecks rules at send time;
   source writes never fail because push failed (triggers catch warnings).
 - **Noise:** per-event dedupe; optional hourly per-member cap; goal only when daily goal unmet; no
   general friend-activity notifications V1; quiet hours honored; short TTL for goal pushes.

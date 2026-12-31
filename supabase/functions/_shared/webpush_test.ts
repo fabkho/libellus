@@ -90,6 +90,17 @@ Deno.test('a message that does not fit one record, and keys that are not a brows
   await assertRejects(() => encryptPayload({ ...subscription.target, p256dh: base64url(new Uint8Array(65).fill(7)) }, encoder.encode('x')))
 })
 
+Deno.test('a 65-byte point off the P-256 curve is subscription_invalid, not a generic refusal', async () => {
+  const subscription = await browser()
+  const offCurve = new Uint8Array(65)
+  offCurve[0] = 4
+  const target = { ...subscription.target, p256dh: base64url(offCurve) }
+  await assertRejects(() => encryptPayload(target, encoder.encode('x')), Error, 'subscription_invalid')
+  const vapid = { ...(await generateVapidKeys()), subject: 'mailto:owner@example.test' }
+  const answer = await sendPush(target, encoder.encode('{}'), { vapid, fetch: () => Promise.reject(new Error('never asked')) })
+  assertEquals(answer, { status: 400, error: 'subscription_invalid' })
+})
+
 Deno.test('the VAPID token: ES256 over the push service\'s origin, signed with the private key, checkable with the public one', async () => {
   const vapid = { ...(await generateVapidKeys()), subject: 'mailto:owner@example.test' }
   const now = Date.UTC(2026, 10, 6, 12, 0, 0)

@@ -220,6 +220,37 @@ describe('this device', () => {
     expect(browser.log.subscribed).toBe(1)
   })
 
+  it('a tap while a device operation is busy returns without queueing a later permission request', async () => {
+    rpcWorld(basePrefs({ configured: true, timezone: 'Europe/Berlin' }))
+    stand('granted', 'default', null)
+    const s = await store()
+    let asked = 0
+    let release!: (value: NotificationPermission) => void
+    port = {
+      permission: () => 'default',
+      requestPermission: () => {
+        asked++
+        if (asked === 1) return new Promise<NotificationPermission>((resolve) => { release = resolve })
+        return Promise.resolve('denied')
+      },
+      subscription: async () => null,
+      subscribe: async () => KEYS,
+      unsubscribe: async () => null,
+    }
+    const first = s.enableDevice()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(s.deviceBusy).toBe(true)
+    expect(asked).toBe(1)
+    let secondDone = false
+    const second = s.enableDevice().then(() => { secondDone = true })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(secondDone).toBe(true)
+    release('denied')
+    await Promise.all([first, second])
+    expect(asked).toBe(1)
+    expect(s.device).toBe('blocked')
+  })
+
   it('a blocked browser is shown blocked and saves nothing', async () => {
     rpcWorld()
     stand('denied', 'denied', null)

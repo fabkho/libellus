@@ -183,7 +183,7 @@
     "title": "Notifications",
     "back": "Back",
     "intro": "What this device tells you, and which updates you get.",
-    "privacy": "Notifications travel through your browser's push service (Apple, Google or Mozilla) encrypted, so it cannot read them. They carry only a first name — never a note, review or book title. ",
+    "privacy": "Notifications travel through your browser's push service (Apple, Google or Mozilla) encrypted, so it cannot read them. They carry a first name, the event type and an internal app link/identifier — never a note, review, book title or message text. ",
     "privacyLink": "Privacy notice",
     "error": {
       "offline": "You're offline. Changes are not saved until you're back online.",

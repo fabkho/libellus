@@ -117,8 +117,14 @@ export async function encryptPayload(
   const ephemeral = fresh.ephemeral ?? (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']))
   const salt = fresh.salt ?? crypto.getRandomValues(new Uint8Array(16))
   const sender = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey))
-  const receiverKey = await crypto.subtle.importKey('raw', receiver, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
-  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, ephemeral.privateKey, 256))
+  let receiverKey: CryptoKey
+  let shared: Bytes
+  try {
+    receiverKey = await crypto.subtle.importKey('raw', receiver, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+    shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: receiverKey }, ephemeral.privateKey, 256))
+  } catch {
+    throw new Error('subscription_invalid')
+  }
   // RFC 8291 §3.4: the input keying material mixes the browser's auth secret with both public keys.
   const keyMaterial = await hkdf(authSecret, shared, concat(encoder.encode('WebPush: info\0'), receiver, sender), 256)
   const contentKey = await hkdf(salt, keyMaterial, encoder.encode('Content-Encoding: aes128gcm\0'), 128)

@@ -183,7 +183,7 @@
     "title": "Benachrichtigungen",
     "back": "Zurück",
     "intro": "Was dieses Gerät dir meldet und welche Updates du bekommst.",
-    "privacy": "Benachrichtigungen laufen verschlüsselt über den Push-Dienst deines Browsers (Apple, Google oder Mozilla), der sie nicht lesen kann. Sie nennen nur einen Vornamen – nie Notiz, Rezension oder Buchtitel. ",
+    "privacy": "Benachrichtigungen laufen verschlüsselt über den Push-Dienst deines Browsers (Apple, Google oder Mozilla), der sie nicht lesen kann. Sie nennen einen Vornamen, die Ereignisart und einen app-internen Link bzw. eine Kennung – nie Notiz, Rezension, Buchtitel oder Nachrichtentext. ",
     "privacyLink": "Datenschutzerklärung",
     "error": {
       "offline": "Du bist offline. Änderungen werden erst gespeichert, wenn du wieder online bist.",

@@ -1183,8 +1183,9 @@ The design and event semantics are in [plans/push-notifications.md](plans/push-n
   the general opt-in (`enable_push_general`, set when enabling a device in Settings); an import-page subscription alone
   stays `general = false`. Rules are checked at
   enqueue and again at delivery (blocks, visibility/hidden entries, pending request, like/note still present, buddy
-  membership, quiet hours/goal still unmet). Payloads carry only the actor's first name, event kind and in-app link/thread
-  tag (the local goal date) — no note, review or book title.
+  membership, quiet hours/goal still unmet). Payloads carry only the actor's first name, event kind and app-internal
+  link/thread tag (which may include a related item id or the local goal date) — no note, review, book title or message
+  text.
 
 **Enabling (once, after the migration is applied):**
 
@@ -1225,7 +1226,8 @@ select id, kind, member_id, created_at, attempts, claimed_at, sent_at, error
 
 Logs: the function logs one line per event (`push: <event id> <kind> sent=… gone=… refused=… later=… skipped=…`) with no
 member id, endpoint, key, name, title, body or secret; database warnings are `push: …` / `push goal tick: …`. Push-service
-answers 404/410 delete that subscription; 400/403 record `refused` and keep it; timeouts/429/5xx release the event for the
+answers 404/410 and our own 400 `subscription_invalid`/`endpoint_not_allowed` delete that subscription; other 400 and
+401/403 record `refused` and keep it; timeouts/429/5xx release the event for the
 minute sweep. A refused or failed row is not retried further until you clear `error` and `claimed_at` by hand (or let
 purge delete it after 7 days).
 

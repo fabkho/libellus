@@ -191,6 +191,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
   }
 
   function enableDevice() {
+    if (deviceBusy.value) return Promise.resolve()
     const permission = gesturePermission()
     return serialize(() => enableDeviceWork(permission))
   }
