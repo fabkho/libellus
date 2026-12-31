@@ -7,10 +7,21 @@ import { squash } from './support/source'
 // test ids, store/action wiring and the close-before-route order.
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const stripHtmlComments = (text: string) => {
+  let out = ''
+  let rest = text
+  for (;;) {
+    const start = rest.indexOf('<!--')
+    if (start < 0) return out + rest
+    const end = rest.indexOf('-->', start + 4)
+    if (end < 0) return out + rest
+    out += rest.slice(0, start)
+    rest = rest.slice(end + 3)
+  }
+}
 const code = (source: string) =>
   squash(
-    source
-      .replace(/<!--[\s\S]*?-->/g, '')
+    stripHtmlComments(source)
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, ''),
   )
