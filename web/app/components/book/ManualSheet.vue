@@ -69,7 +69,7 @@ async function submit() {
       @submit.prevent="submit"
     >
       <div class="flex flex-col items-center gap-ms pt-xs pb-lg">
-        <UiCover
+        <UiBookCover
           :title="previewTitle"
           :authors="previewAuthors"
           size="md"

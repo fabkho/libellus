@@ -25,7 +25,7 @@ defineProps<{ covers: readonly Book[]; eager?: boolean }>()
       v-for="i in MOSAIC_SIZE"
       :key="i"
     >
-      <UiCover
+      <UiBookCover
         v-if="covers[i - 1]"
         :title="covers[i - 1]!.title"
         :authors="covers[i - 1]!.authors"

@@ -128,7 +128,7 @@ onMounted(open)
       data-testid="buddyLink.card"
     >
       <div class="flex justify-center">
-        <UiCover
+        <UiBookCover
           decorative
           :title="target.book.title"
           :authors="target.book.authors"

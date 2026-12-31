@@ -225,7 +225,7 @@ function back() {
         class="relative flex items-center gap-ml px-screen pt-sm"
         data-testid="notes.hero"
       >
-        <UiCover
+        <UiBookCover
           v-if="book"
           decorative
           :title="book.title"

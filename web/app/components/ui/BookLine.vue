@@ -28,7 +28,7 @@ const authorLine = computed(() => formatAuthors(props.authors, t('common.etAl'))
 
 <template>
   <div class="flex items-center gap-ms pb-inset">
-    <UiCover
+    <UiBookCover
       decorative
       :title="title"
       :authors="authors"

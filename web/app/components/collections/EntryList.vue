@@ -152,7 +152,7 @@ async function onKeydown(event: KeyboardEvent, index: number) {
             class="index figures w-(--size-star-lg) shrink-0 text-meta text-ink-faint"
             aria-hidden="true"
           >{{ place(index) }}</span>
-          <UiCover
+          <UiBookCover
             decorative
             :title="entry.book.title"
             :authors="entry.book.authors"

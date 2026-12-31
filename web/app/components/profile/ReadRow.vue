@@ -29,7 +29,7 @@ const nthRead = (n: number) => (ORDINALS[n - 1] ? t(`history.ordinal.${ORDINALS[
     :book="link"
     class="row flex items-center gap-inset py-sm"
   >
-    <UiCover
+    <UiBookCover
       decorative
       :title="read.book.title"
       :authors="read.book.authors"

@@ -262,7 +262,7 @@ const isbnText = computed(() => book.value?.isbn13 ?? book.value?.isbn10 ?? '')
           aria-labelledby="owner-book-title"
           data-testid="ownerBook.book"
         >
-          <UiCover
+          <UiBookCover
             decorative
             :title="draft.title || book.title"
             :authors="book.authors"

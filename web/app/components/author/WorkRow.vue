@@ -136,7 +136,7 @@ async function want(event?: MouseEvent) {
       :aria-current="current ? 'page' : undefined"
       @press="press"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="work.title"
         v-bind="coverImage(work, 'sm', coverHosts)"

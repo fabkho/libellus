@@ -285,7 +285,10 @@ describe('Cover light sheet source contracts', () => {
     expect(body).toContain('useSheetCoverFit(')
     expect(body).toContain('ref="heroCoverEl"')
     expect(body).toContain('@load.capture="onCoverLoad"')
-    expect(body).toContain(':style="frame === \'sheet\' ? coverFitStyle : undefined"')
+    expect(body).toContain(':style="coverFitStyle"')
+    expect(body).toContain('--book-sheet-cover-ratio')
+    expect(body).toContain('--book-page-cover-height: calc(var(--size-cover-xl) * 1.5)')
+    expect(body).toContain('width: var(--book-page-cover);')
   })
 
   it('passes the frame to the owned sections and keeps page/fallback behaviour legacy', () => {

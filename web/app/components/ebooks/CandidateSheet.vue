@@ -67,7 +67,7 @@ function pick(entry: LibraryEntry) {
             data-testid="ebookCandidates.candidate"
             @click="pick(entry)"
           >
-            <UiCover
+            <UiBookCover
               decorative
               :title="entry.book.title"
               :authors="entry.book.authors"

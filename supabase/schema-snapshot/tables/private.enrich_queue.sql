@@ -1,6 +1,7 @@
 create table private.enrich_queue (
   attempts integer default 0 not null,
   book_id uuid not null,
+  claim_token uuid,
   claimed_until timestamp with time zone,
   enqueued_at timestamp with time zone default now() not null,
   last_error text,

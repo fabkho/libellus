@@ -121,7 +121,7 @@ function act() {
         :tabindex="preview ? undefined : -1"
         aria-hidden="true"
       >
-        <UiCover
+        <UiBookCover
           :title="entry.book.title"
           :authors="entry.book.authors"
           v-bind="coverImage(entry.book, cover, coverHosts)"

@@ -84,8 +84,8 @@ function sources(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/** The `<UiCover …>` and `<UiBookLine …>` tags of a file, however many lines they take. */
-const coverTags = (text: string) => [...text.matchAll(/<(?:UiCover|UiBookLine)\b[^>]*>/g)].map((match) => match[0])
+/** The `<UiCover …>`, `<UiBookCover …>` and `<UiBookLine …>` tags of a file, however many lines they take. */
+const coverTags = (text: string) => [...text.matchAll(/<(?:UiCover|UiBookCover|UiBookLine)\b[^>]*>/g)].map((match) => match[0])
 
 /** A file, as the test reads it. */
 type File = { path: string; text: string; proxy: boolean | null; hosts: string | null }

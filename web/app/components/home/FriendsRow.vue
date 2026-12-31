@@ -106,7 +106,7 @@ const BookLink = resolveComponent('BookLink')
             class="flex shrink-0"
             aria-hidden="true"
           >
-            <UiCover
+            <UiBookCover
               v-for="book in friend.books"
               :key="book.id"
               decorative
