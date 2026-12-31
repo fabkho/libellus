@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.2](https://github.com/fabkho/libellus/compare/v1.82.1...v1.82.2) (2026-12-31)
+
+
+### Fixes
+
+* **book-sheet:** clear progressive blur falloff for the compact header veil ([#876](https://github.com/fabkho/libellus/issues/876)) ([bc11c7d](https://github.com/fabkho/libellus/commit/bc11c7dc2a09466d3040f2ea83f19da3520d1451))
+
 ## [1.82.1](https://github.com/fabkho/libellus/compare/v1.82.0...v1.82.1) (2026-12-31)
 
 
