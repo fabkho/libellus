@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import type { MemberReadingLogRow } from '~/data/social'
 import {
   memberLogAmountKey,
@@ -25,13 +26,11 @@ const almanac = useTemplateRef<HTMLElement>('almanac')
 const today = computed(() => props.today ?? isoDay())
 const selected = ref<string | null>(null)
 const view = computed<MemberLogView>(() => memberLogView(props.rows, today.value, selected.value))
-/** True while the decorative date leaf flips from the old day to the new one. */
-const flipping = ref(false)
+const leaf = useTemplateRef<HTMLElement>('leaf')
 
 function shownEntry(entry: MemberLogEntry) {
   return { ...entry, book: shownBook(entry.book, t('book.outsideCatalogue')) }
 }
-
 
 // Like useDays().weekdayDay, but the window's last date also decides which year is current.
 function calendarDate(day: string) {
@@ -50,17 +49,15 @@ function stripDay(day: MemberLogDay) {
   const entries = day.entries.map(shownEntry)
   const books = memberLogDayTitles({ ...day, entries }).join(', ') || t('member.logNoReading')
   const { weekday, number, date } = calendarDate(day.day)
-  return { day: day.day, entries, weekday, number, label: t('member.logDay', { day: date, books }) }
+  const role = memberLogRole(day.day, today.value)
+  const heading = role === 'today' ? t('common.today', { date })
+    : role === 'yesterday' ? t('common.yesterday', { date }) : date
+  return { day: day.day, entries, weekday, number, heading, label: t('member.logDay', { day: date, books }) }
 }
 
 const days = computed(() => view.value.days.map(stripDay))
-const heading = computed(() => {
-  const { date } = calendarDate(view.value.selected)
-  const role = memberLogRole(view.value.selected, today.value)
-  if (role === 'today') return t('common.today', { date })
-  if (role === 'yesterday') return t('common.yesterday', { date })
-  return date
-})
+const selectedIndex = computed(() => days.value.findIndex(day => day.day === view.value.selected))
+const heading = computed(() => days.value[selectedIndex.value]?.heading)
 
 const entries = computed(() =>
   view.value.entries.map((entry) => {
@@ -72,6 +69,50 @@ const entries = computed(() =>
     }
   }),
 )
+
+// Fade departures before patching the keyed list: a vacated slot never paints two titles at once.
+const displayed = shallowRef(entries.value)
+const collapsed = { opacity: 0, transform: 'scale(0.96)' }
+let resize: Animation | undefined
+watch(entries, async (next, _, onCleanup) => {
+  const panel = leaf.value
+  if (!panel || prefersReducedMotion()) {
+    resize?.cancel()
+    displayed.value = next
+    return
+  }
+
+  const before = new Set(displayed.value.map(entry => entry.book.id))
+  const after = new Set(next.map(entry => entry.book.id))
+  const changedRows = (other: Set<string>) => [...panel.querySelectorAll<HTMLElement>('.entry, .quiet')]
+    .filter(row => row.dataset.book ? !other.has(row.dataset.book) : other.size > 0)
+  const leaving = changedRows(after)
+  const exit = { id: 'log-row-leave', duration: durationToken('instant'), easing: easingToken('exit'), fill: 'forwards' as const }
+  const exits = leaving.map(row => {
+    row.inert = true
+    return row.animate([collapsed], exit)
+  })
+  let stale = false
+  onCleanup(() => {
+    stale = true
+    exits.forEach(animation => animation.cancel())
+    leaving.forEach(row => { row.inert = false })
+  })
+  if (exits.length) await Promise.allSettled(exits.map(animation => animation.finished))
+  if (stale) return
+
+  resize?.cancel()
+  const height = panel.offsetHeight
+  displayed.value = next
+  await nextTick()
+  if (stale) return
+  const timing = { duration: durationToken('quick'), easing: easingToken('standard') }
+  for (const row of changedRows(before)) {
+    row.animate([collapsed, { opacity: 1, transform: 'none' }], { ...timing, id: 'log-row-enter' })
+  }
+  const target = panel.offsetHeight
+  if (height !== target) resize = panel.animate([{ height: `${height}px` }, { height: `${target}px` }], timing)
+})
 
 function focusDay(index: number) {
   const day = days.value[index]
@@ -138,42 +179,41 @@ function focusDay(index: number) {
     </div>
     <div
       :id="leafId"
+      ref="leaf"
       data-testid="member.logLeaf"
       aria-live="polite"
       aria-atomic="true"
+      :aria-busy="displayed !== entries"
       class="day-leaf rounded-lg px-inset pb-bar"
       :style="{ '--tint': entries[0]?.book.coverColors?.dominant ?? 'transparent' }"
     >
       <div class="leaf-label mb-xs flex items-baseline justify-between gap-sm border-b border-hairline">
-        <h3 class="text-body font-medium text-ink">
+        <h3 class="min-w-0 flex-1 text-body font-medium text-ink">
           <span class="sr-only">{{ heading }}</span>
           <span
-            class="flip-date"
+            class="date-reel grid overflow-clip tabular-nums"
             aria-hidden="true"
             data-testid="member.logHeading"
-            :data-flipping="flipping || undefined"
+            :data-day="view.selected"
           >
-            <Transition
-              name="date-flip"
-              @before-leave="flipping = true"
-              @after-enter="flipping = false"
-            >
-              <span
-                :key="view.selected"
-                class="flip-face"
-                :data-day="view.selected"
-              >{{ heading }}</span>
-            </Transition>
+            <span
+              v-for="(day, index) in days"
+              :key="day.day"
+              class="date-stop"
+              :style="{ '--offset': index - selectedIndex }"
+              :data-label="day.heading"
+            >{{ day.day === view.selected ? heading : '' }}</span>
           </span>
         </h3>
         <span class="count figures shrink-0 text-meta text-ink-faint">
           {{ t('member.logCount', { count: entries.length }, entries.length) }}
         </span>
       </div>
-      <TransitionGroup name="log-row">
+      <div>
         <FriendsMemberBookLink
-          v-for="entry in entries"
+          v-for="entry in displayed"
           :key="entry.book.id"
+          :data-book="entry.book.id"
           :book="entry.book"
           class="entry flex items-center gap-ms"
           data-testid="member.logBook"
@@ -201,13 +241,13 @@ function focusDay(index: number) {
             >{{ entry.endText }}</span>
           </span>
         </FriendsMemberBookLink>
-      </TransitionGroup>
-      <p
-        v-if="!entries.length"
-        class="quiet py-sheet-card text-ink-muted"
-      >
-        {{ t('member.logQuiet') }}
-      </p>
+        <p
+          v-if="!displayed.length"
+          class="quiet py-sheet-card text-ink-muted"
+        >
+          {{ t('member.logQuiet') }}
+        </p>
+      </div>
     </div>
   </div>
 </template>
@@ -230,15 +270,16 @@ function focusDay(index: number) {
   box-shadow: inset 0 0 0 var(--stroke-rule) color-mix(in srgb, var(--color-accent) 49%, transparent);
 }
 
-.flip-date {
-  display: inline-grid;
-  perspective: calc(var(--size-cover-xxs) * 4);
+/* All seven stops size one cell, even when a translated date wraps. Only the selected one is DOM text. */
+.date-stop {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  transform: translateY(calc(var(--offset) * 100%));
 }
 
-.flip-face {
-  grid-area: 1 / 1;
-  transform-origin: center;
-  backface-visibility: hidden;
+.date-stop:empty::before {
+  content: attr(data-label);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -259,44 +300,7 @@ function focusDay(index: number) {
   .day:active {
     transform: scale(0.97);
   }
-  /* The date leaf flips like a split-flap display: the old day falls away over `instant` on `exit`,
-     then the new day settles in over `quick` on `standard`. Both faces share one grid cell, so the
-     leaf keeps its height and width throughout. */
-  .date-flip-leave-active {
-    transition:
-      transform var(--duration-instant) var(--ease-exit),
-      opacity var(--duration-instant) var(--ease-exit);
-  }
-  .date-flip-leave-to {
-    transform: rotateX(-90deg);
-    opacity: 0;
-  }
-  .date-flip-enter-active {
-    transition:
-      transform var(--duration-quick) var(--ease-standard) var(--duration-instant),
-      opacity var(--duration-quick) var(--ease-standard) var(--duration-instant);
-  }
-  .date-flip-enter-from {
-    transform: rotateX(90deg);
-    opacity: 0;
-  }
-  /* Only rows whose Book changed enter or leave; a Book kept on the new day keeps its element. */
-  .log-row-enter-active {
-    transition:
-      opacity var(--duration-standard) var(--ease-standard),
-      transform var(--duration-standard) var(--ease-standard);
-  }
-  .log-row-leave-active {
-    transition:
-      opacity var(--duration-exit) var(--ease-exit),
-      transform var(--duration-exit) var(--ease-exit);
-  }
-  .log-row-enter-from,
-  .log-row-leave-to {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  .log-row-move {
+  .date-stop {
     transition: transform var(--duration-standard) var(--ease-standard);
   }
 }
@@ -344,6 +348,7 @@ function focusDay(index: number) {
 
 .day-leaf {
   min-height: 197px;
+  overflow: clip;
   padding-top: calc(var(--spacing-md) - var(--stroke-rule));
   background:
     radial-gradient(ellipse 180px 160px at 0 100%, color-mix(in srgb, var(--tint) 14%, transparent), transparent),
@@ -356,6 +361,8 @@ function focusDay(index: number) {
 }
 
 .count {
+  min-width: 9ch;
+  text-align: end;
   line-height: var(--text-footnote--line-height);
 }
 
@@ -393,7 +400,7 @@ function focusDay(index: number) {
 
 @media (prefers-reduced-motion: reduce) {
   .day,
-  .flip-face,
+  .date-stop,
   .entry {
     transition: none !important;
   }

@@ -96,13 +96,14 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Friends profile: Days log and Accordion** (owner review after F5a/F5b). The Days log's selected day uses
   Customization's selected-tile motion: its accent wash and inset accent ring ease in over `quick` on `standard`, an
   outgoing day clears over `instant` on the same curve, and a press scales the whole day to 0.97; with Reduce Motion it
-  is a plain state change with no press scale. Switching the selected day flips the date heading like a split-flap: the
-  old date falls away over `instant` on `exit`, then the new date settles in over `quick` on `standard`, both faces
-  sharing one grid cell so the heading keeps its size (the screen reader's heading text changes at once; the flipping
-  faces are `aria-hidden`). The day's Book rows fade and scale (0.96) in over `standard` and out over `exit` only when
-  their Book actually changes; a Book that remains on the new day keeps its row element with no enter/leave, and
-  reordered rows glide over `standard` (`TransitionGroup` keyed by Book). With Reduce Motion the day, date and rows swap
-  at once. A horizontal drag over the Accordion preview's open jacket — cover and title links included — follows the
+  is a plain state change with no press scale. Switching the selected day rolls the date heading like a counter wheel:
+  a clipped vertical reel of the seven week dates shifts one cell so the old date leaves and the new one arrives over
+  `standard` on `standard`, the reel keeping one cell's height and width throughout (the screen reader's heading text
+  changes at once; the reel is `aria-hidden`). The Books that leave fade and scale to 0.96 out over `instant` on
+  `exit`, then the keyed list patches; new Books fade and scale in from 0.96 over `quick` on `standard`, the leaf
+  easing its height when the row count changes; a Book that remains on the new day keeps its row element with no
+  animation, its figures updated in place. With Reduce Motion the day, date and rows swap at once and no animation runs.
+  A horizontal drag over the Accordion preview's open jacket — cover and title links included — follows the
   finger and switches books on release like Home's Accordion; a vertical drag is left to the page's scroll, a tap still
   opens the Book, a pointer cancellation settles back on the open book, and Reduce Motion selects at once on release.
   (`components/friends/MemberReadingDays.vue`, `MemberReadingAccordion.vue`, `utils/memberReadingAccordion.ts`;
