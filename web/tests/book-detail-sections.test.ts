@@ -220,6 +220,10 @@ describe('extracted Book detail sections', () => {
     expect(log).toContain('reading.openProgress(props.entry, day < isoDay() ? { day } : {})')
     expect(log).toContain('rowEls.value?.[first]?.$el.focus({ preventScroll: true })')
     expect(log).toContain('add.value ?? rowEls.value?.[0]?.$el')
+    // A row removed under a closing sheet waits until its modal layers released before focusing Add day.
+    expect(log).toContain('const modalDepth = useModalDepth()')
+    expect(log).toContain('modalDepth.value > fromDepth')
+    expect(log).not.toContain('useModalShown')
     expect(log).toContain('logView')
     expect(log).toContain('v-for="row in logView.rows"')
   })

@@ -53,6 +53,9 @@ function rowLabel(row: LogRow) {
 
 /** The day of the row the sheet was opened from (null: from Add day). A row that is gone by the time it closes takes its button, and focus, with it. */
 let from: string | null = null
+/** Modal layers on screen before the row's sheet opens (the Book sheet in the sheet frame, none on the page). */
+let fromDepth = 0
+const modalDepth = useModalDepth()
 const add = useTemplateRef<HTMLElement>('add')
 const rowEls = useTemplateRef<{ $el: HTMLElement }[]>('rows')
 
@@ -60,22 +63,34 @@ const rowEls = useTemplateRef<{ $el: HTMLElement }[]>('rows')
 function openOn(event: Event, day: string, row = false) {
   ;(event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
   from = row ? day : null
+  fromDepth = modalDepth.value
   // Today's row opens Today's sheet (the free wheel, Undo on the card); only an earlier day is bounded by its neighbours.
   reading.openProgress(props.entry, day < isoDay() ? { day } : {})
 }
 
-/** The sheet gave focus back to a row that a Remove has taken away: Add day has it (or the first row), not the page. */
+/**
+ * The sheet gave focus back to a row that a Remove has taken away: Add day has it (or the first row), not the page.
+ * Wait until the sheet over this screen (and its confirm, if any) has released: while it still holds the page
+ * inert, focusing Add day does nothing, and clearing `from` here would lose the row's fallback for good.
+ */
 function keepFocus() {
   if (!from || reading.progressing || logView.value.rows.some((row) => row.day === from)) return
+  if (modalDepth.value > fromDepth) return
   const active = document.activeElement
-  if (active && active !== document.body) return
-  from = null
-  ;(add.value ?? rowEls.value?.[0]?.$el)?.focus({ preventScroll: true })
+  const neutral =
+    !active ||
+    active === document.body ||
+    !active.isConnected ||
+    active.getAttribute('role') === 'dialog' ||
+    active.getAttribute('role') === 'alertdialog'
+  if (!neutral) return
+  const target = add.value ?? rowEls.value?.[0]?.$el
+  target?.focus({ preventScroll: true })
+  if (target && document.activeElement === target) from = null
 }
 // The sheet has closed, or the row it came from has gone (the days change after the close, too); the modal
-// layers release focus only after their leave, so wait for them as well.
-const modalShown = useModalShown()
-watch([() => reading.progressing, () => logView.value.rows.map((row) => row.day).join(), modalShown], () => nextTick(keepFocus))
+// layers release focus only after their leave, so wait for their count to drop back as well.
+watch([() => reading.progressing, () => logView.value.rows.map((row) => row.day).join(), modalDepth], () => nextTick(keepFocus))
 
 /** *See all*: the older days open in place; focus goes to the first of them (the pill is gone). */
 async function seeAll() {
