@@ -302,6 +302,7 @@ public.enrich_backfill(integer)  anon=no  authenticated=no  security_definer=yes
 public.enrich_claim(integer,interval,uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_claim_with_token(integer,interval,uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_failed(uuid,text)  anon=no  authenticated=no  security_definer=yes
+public.enrich_failed_with_token(uuid,text,uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_refresh(integer)  anon=no  authenticated=no  security_definer=yes
 public.enrich_request(uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_save(jsonb)  anon=no  authenticated=no  security_definer=yes

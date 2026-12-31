@@ -23,9 +23,14 @@
 -- function, write-boundary triggers, dependent claim/queue helpers, one replaced room writer and
 -- public.enrich_save with the pin check.
 --
--- Rollback note: the pin is a write-boundary guard. If rollback ever needs to restore the old key or
--- mapping, drain in-flight enrichment (and any old Edge worker) first, then in the compensating
--- migration delete the pin row before restoring books.book_works values. Never edit this migration.
+-- Deploy order and rollback note: apply this SQL migration before deploying the matching Edge `enrich`
+-- function. Old Edge workers keep working through legacy `enrich_claim`/`enrich_failed` (their claims
+-- carry no token, so a tokenless save/failure still acknowledges them); new workers use
+-- `enrich_claim_with_token`, `enrich_save` and `enrich_failed_with_token` with their claim token.
+-- Drain/pause in-flight enrichment around the cutover when possible. Rollback in reverse: deploy the
+-- old Edge function first (or pause/drain new workers), then the compensating SQL migration. The pin
+-- is a write-boundary guard: drain in-flight claims first, then delete the pin row in the compensating
+-- migration before restoring books/book_works values. Never edit this migration.
 
 set local lock_timeout = '5s';
 
@@ -225,25 +230,28 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_pin private.book_identity_pins;
+  v_old_pin private.book_identity_pins;
+  v_new_pin private.book_identity_pins;
 begin
   if tg_op = 'DELETE' then
-    select * into v_pin from private.book_identity_pins p where p.book_id = old.book_id;
-  else
-    select * into v_pin from private.book_identity_pins p where p.book_id = new.book_id;
-  end if;
-  if not found then
-    if tg_op = 'DELETE' then
-      return old;
+    select * into v_old_pin from private.book_identity_pins p where p.book_id = old.book_id;
+    if found then
+      raise exception 'pinned_book_work_delete' using errcode = '23514';
     end if;
-    return new;
+    return old;
   end if;
-  if tg_op = 'DELETE' then
-    raise exception 'pinned_book_work_delete' using errcode = '23514';
+  if tg_op = 'UPDATE' then
+    select * into v_old_pin from private.book_identity_pins p where p.book_id = old.book_id;
+    if found and new.book_id is distinct from old.book_id then
+      raise exception 'pinned_book_work_rekey' using errcode = '23514';
+    end if;
   end if;
-  if new.work_id is distinct from v_pin.work_id
-     or new.matched_by is distinct from v_pin.matched_by then
-    raise exception 'pinned_book_work_mismatch' using errcode = '23514';
+  select * into v_new_pin from private.book_identity_pins p where p.book_id = new.book_id;
+  if found then
+    if new.work_id is distinct from v_new_pin.work_id
+       or new.matched_by is distinct from v_new_pin.matched_by then
+      raise exception 'pinned_book_work_mismatch' using errcode = '23514';
+    end if;
   end if;
   return new;
 end;
@@ -321,8 +329,9 @@ create trigger rooms_guard_notes_identity
 
 -- --------------------------------------------------- segment claims and acks
 
--- Existing claim RPC keeps its signature for old callers; it now stamps a token on every claim so a
--- stale worker cannot later acknowledge over a newer claim.
+-- Existing claim RPC keeps its signature for old callers. Legacy workers cannot echo a token, so this
+-- path deliberately leaves claim_token null (clearing any expired tokenized claim) and their tokenless
+-- save/failure still acknowledges the claim. New workers use enrich_claim_with_token.
 create or replace function public.enrich_claim(
   p_limit integer default 8,
   p_lease interval default interval '5 minutes',
@@ -350,7 +359,7 @@ begin
     update private.enrich_queue q
        set claimed_until = now() + p_lease,
            attempts = q.attempts + 1,
-           claim_token = gen_random_uuid()
+           claim_token = null
       from due
      where q.book_id = due.book_id
     returning q.book_id
@@ -429,6 +438,74 @@ $$;
 
 revoke all on function private.enrich_ack(uuid, uuid) from public, anon, authenticated, service_role;
 
+
+-- A failed claim goes back into the queue only for its current owner: tokenized failures must match
+-- the locked queue row's token; legacy tokenless failures only touch a tokenless legacy claim. A stale
+-- worker can neither clear a newer lease nor delete a newer claim at attempt six.
+create or replace function public.enrich_failed(p_book uuid, p_error text)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_attempts integer;
+begin
+  update private.enrich_queue
+     set claimed_until = null,
+         last_error = left(p_error, 500),
+         not_before = now() + least(interval '10 minutes' * power(2, greatest(attempts - 1, 0)), interval '1 day')
+   where book_id = p_book
+     and claim_token is null
+  returning attempts into v_attempts;
+  if not found then
+    return;
+  end if;
+  if v_attempts >= 6 then
+    delete from private.enrich_queue where book_id = p_book and claim_token is null;
+    insert into public.book_enrichment (book_id, status, enriched_at)
+    values (p_book, 'failed', now())
+    on conflict (book_id) do update set status = 'failed', enriched_at = now()
+     where public.book_enrichment.status <> 'enriched';
+  end if;
+end;
+$$;
+
+create or replace function public.enrich_failed_with_token(p_book uuid, p_error text, p_claim_token uuid)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_attempts integer;
+begin
+  if p_book is null or p_claim_token is null then
+    return;
+  end if;
+  update private.enrich_queue
+     set claimed_until = null,
+         last_error = left(p_error, 500),
+         not_before = now() + least(interval '10 minutes' * power(2, greatest(attempts - 1, 0)), interval '1 day')
+   where book_id = p_book
+     and claim_token = p_claim_token
+  returning attempts into v_attempts;
+  if not found then
+    return;
+  end if;
+  if v_attempts >= 6 then
+    delete from private.enrich_queue where book_id = p_book and claim_token = p_claim_token;
+    insert into public.book_enrichment (book_id, status, enriched_at)
+    values (p_book, 'failed', now())
+    on conflict (book_id) do update set status = 'failed', enriched_at = now()
+     where public.book_enrichment.status <> 'enriched';
+  end if;
+end;
+$$;
+
+revoke all on function public.enrich_failed_with_token(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.enrich_failed_with_token(uuid, text, uuid) to service_role;
+
 -- --------------------------------------------------- enrich_save with the pin
 
 create or replace function public.enrich_save(p_payload jsonb)
@@ -439,9 +516,12 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_item jsonb;
+  v_ref jsonb;
+  v_series jsonb;
   v_book jsonb := p_payload -> 'book';
   v_book_id uuid := (p_payload -> 'book' ->> 'id')::uuid;
   v_claim_token uuid := nullif(p_payload ->> 'claimToken', '')::uuid;
+  v_claim private.enrich_queue;
   v_work uuid;
   v_author uuid;
   v_authors uuid[] := '{}';
@@ -451,7 +531,32 @@ declare
   v_payload_work jsonb;
   v_payload_ol text;
   v_payload_wd text;
+  v_candidate_ol text;
+  v_candidate_wd text;
+  v_conflict boolean := false;
 begin
+  -- Claim ownership is fenced before ANY write. A tokenized save must still own the locked queue row;
+  -- a legacy tokenless save must not race a newer tokenized claim. Stale saves return the current
+  -- stored state and never acknowledge or clear the newer claim.
+  if v_book_id is not null then
+    select * into v_claim from private.enrich_queue q where q.book_id = v_book_id for update;
+    if v_claim_token is not null then
+      if not found or v_claim.claim_token is distinct from v_claim_token then
+        return jsonb_build_object(
+          'book', v_book_id,
+          'work', (select bw.work_id from public.book_works bw where bw.book_id = v_book_id),
+          'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
+                        from public.book_authors a where a.book_id = v_book_id));
+      end if;
+    elsif found and v_claim.claim_token is not null then
+      return jsonb_build_object(
+        'book', v_book_id,
+        'work', (select bw.work_id from public.book_works bw where bw.book_id = v_book_id),
+        'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
+                      from public.book_authors a where a.book_id = v_book_id));
+    end if;
+  end if;
+
   if v_book_id is not null then
     select * into v_pin from private.book_identity_pins where book_id = v_book_id;
     v_pinned := found;
@@ -460,7 +565,8 @@ begin
   -- Resolve and validate a pinned Book's identity before ANY shared works/authors/series write.
   -- All identifiers in the payload must agree with the pin: canonical OL work key, and Wikidata if
   -- present must be the pinned work's Wikidata item. A legacy OL key, a different OL key or another
-  -- Wikidata item is rejected as a whole payload.
+  -- Wikidata item is rejected as a whole payload. Every work candidate in top-level works[] (author
+  -- bibliographies) and every nested author/series identity is checked before any shared write too.
   if v_pinned then
     if not exists (select 1 from public.books b where b.id = v_book_id and b.owner_id is null) then
       perform private.enrich_ack(v_book_id, v_claim_token);
@@ -478,6 +584,84 @@ begin
          and v_pin_work.wikidata_id = v_pin.wikidata_id
          and (v_payload_wd is null or v_payload_wd = v_pin.wikidata_id)
        ), false) then
+      perform private.enrich_ack(v_book_id, v_claim_token);
+      return jsonb_build_object(
+        'book', v_book_id,
+        'work', v_pin.work_id,
+        'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
+                      from public.book_authors a where a.book_id = v_book_id));
+    end if;
+
+    for v_item in select * from jsonb_array_elements(coalesce(p_payload -> 'works', '[]')) loop
+      if jsonb_typeof(v_item) = 'object' then
+        v_candidate_ol := nullif(v_item ->> 'openlibrary', '');
+        v_candidate_wd := nullif(v_item ->> 'wikidata', '');
+        if (v_candidate_ol = v_pin.openlibrary_work_key
+              and v_candidate_wd is not null and v_candidate_wd <> v_pin.wikidata_id)
+           or (v_candidate_wd = v_pin.wikidata_id
+              and v_candidate_ol is not null and v_candidate_ol <> v_pin.openlibrary_work_key) then
+          v_conflict := true;
+        end if;
+        for v_ref in select * from jsonb_array_elements(coalesce(v_item -> 'authors', '[]')) loop
+          if nullif(v_ref ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+             or nullif(v_ref ->> 'wikidata', '') = v_pin.wikidata_id then
+            v_conflict := true;
+          end if;
+        end loop;
+        for v_ref in select * from jsonb_array_elements(coalesce(v_item -> 'series', '[]')) loop
+          v_series := v_ref -> 'series';
+          if jsonb_typeof(v_series) = 'object' and (
+               nullif(v_series ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+               or nullif(v_series ->> 'wikidata', '') = v_pin.wikidata_id
+               or nullif(v_series -> 'parent' ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+               or nullif(v_series -> 'parent' ->> 'wikidata', '') = v_pin.wikidata_id) then
+            v_conflict := true;
+          end if;
+        end loop;
+      end if;
+    end loop;
+    for v_item in select * from jsonb_array_elements(coalesce(p_payload -> 'authors', '[]')) loop
+      if jsonb_typeof(v_item) = 'object' and (
+           nullif(v_item ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_item ->> 'wikidata', '') = v_pin.wikidata_id) then
+        v_conflict := true;
+      end if;
+    end loop;
+    for v_item in select * from jsonb_array_elements(coalesce(p_payload -> 'series', '[]')) loop
+      if jsonb_typeof(v_item) = 'object' and (
+           nullif(v_item ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_item ->> 'wikidata', '') = v_pin.wikidata_id
+           or nullif(v_item -> 'parent' ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_item -> 'parent' ->> 'wikidata', '') = v_pin.wikidata_id) then
+        v_conflict := true;
+      end if;
+    end loop;
+    for v_item in select * from jsonb_array_elements(coalesce(v_book -> 'authors', '[]')) loop
+      v_ref := v_item -> 'author';
+      if jsonb_typeof(v_ref) = 'object' and (
+           nullif(v_ref ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_ref ->> 'wikidata', '') = v_pin.wikidata_id) then
+        v_conflict := true;
+      end if;
+    end loop;
+    for v_ref in select * from jsonb_array_elements(coalesce(v_payload_work -> 'authors', '[]')) loop
+      if jsonb_typeof(v_ref) = 'object' and (
+           nullif(v_ref ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_ref ->> 'wikidata', '') = v_pin.wikidata_id) then
+        v_conflict := true;
+      end if;
+    end loop;
+    for v_ref in select * from jsonb_array_elements(coalesce(v_payload_work -> 'series', '[]')) loop
+      v_series := v_ref -> 'series';
+      if jsonb_typeof(v_series) = 'object' and (
+           nullif(v_series ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_series ->> 'wikidata', '') = v_pin.wikidata_id
+           or nullif(v_series -> 'parent' ->> 'openlibrary', '') = v_pin.openlibrary_work_key
+           or nullif(v_series -> 'parent' ->> 'wikidata', '') = v_pin.wikidata_id) then
+        v_conflict := true;
+      end if;
+    end loop;
+    if v_conflict then
       perform private.enrich_ack(v_book_id, v_claim_token);
       return jsonb_build_object(
         'book', v_book_id,

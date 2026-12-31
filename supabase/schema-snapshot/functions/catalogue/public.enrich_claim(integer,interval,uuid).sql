@@ -21,7 +21,7 @@ begin
     update private.enrich_queue q
        set claimed_until = now() + p_lease,
            attempts = q.attempts + 1,
-           claim_token = gen_random_uuid()
+           claim_token = null
       from due
      where q.book_id = due.book_id
     returning q.book_id

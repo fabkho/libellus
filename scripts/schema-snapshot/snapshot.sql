@@ -85,6 +85,7 @@ with
     ('public.enrich_claim', 'catalogue'),
     ('public.enrich_claim_with_token', 'catalogue'),
     ('public.enrich_failed', 'catalogue'),
+    ('public.enrich_failed_with_token', 'catalogue'),
     ('public.enrich_request', 'catalogue'),
     ('public.enrich_save', 'catalogue'),
     ('public.enrich_save_genres', 'catalogue'),

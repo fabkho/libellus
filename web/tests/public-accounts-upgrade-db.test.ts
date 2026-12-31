@@ -101,7 +101,7 @@ describe('the public-accounts-by-default migration on existing data', () => {
         await db.query(
           `insert into public.rooms (id, kind, work_key, book_id)
            values ($1, 'notes', $2, $3)`,
-          [room, `w:${randomUUID()}`, book],
+          [room, `b:${book}`, book],
         )
         await db.query(
           `insert into public.room_sections (id, room_id, position, kind)

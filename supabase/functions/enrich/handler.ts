@@ -107,7 +107,7 @@ export function createHandler(deps: HandlerDeps): (request: Request) => Promise<
       } catch (error) {
         failed++
         log(`enrich: ${book.id} failed: ${error}`)
-        await deps.store.failed(book.id, String(error instanceof Error ? error.message : error)).catch(() => {})
+        await deps.store.failed(book.id, String(error instanceof Error ? error.message : error), book.claimToken).catch(() => {})
       }
     }
     return { done, failed }

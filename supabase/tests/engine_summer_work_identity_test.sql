@@ -11,7 +11,7 @@
 -- with synthetic identifiers: absent, already correct, mismatch, drift, conflict, partial.
 
 begin;
-select plan(101);
+select plan(130);
 
 create schema if not exists tests;
 insert into public.invite_codes (code, label, max_uses) values ('T-SUMMER-IDENTITY', 'engine summer identity test', 10);
@@ -190,6 +190,10 @@ select throws_ok(
 select throws_ok(
   format($$update public.book_works set matched_by = 'isbn' where book_id = %L$$, :'target_book'::uuid),
   '23514', 'pinned_book_work_mismatch', 'changing the pinned matched_by is blocked too');
+select throws_ok(
+  format($$update public.book_works set book_id = %L where book_id = %L$$,
+         '30000000-0000-4000-8000-000000000002', :'target_book'::uuid),
+  '23514', 'pinned_book_work_rekey', 'rekeying the pinned mapping to another Book is blocked');
 select throws_ok(
   format($$delete from public.book_works where book_id = %L$$, :'target_book'::uuid),
   '23514', 'pinned_book_work_delete', 'old-body delete of the pinned mapping is blocked');
@@ -471,6 +475,64 @@ select is((select count(*)::int from public.series where openlibrary_key = 'OL99
 select is((select count(*)::int from public.works where title = 'Third Stale Work'), 0,
   'nor work');
 
+-- P1: a valid canonical book.work plus a conflicting top-level works[] item still rejects the whole
+-- payload before any shared write (the author-bibliography path).
+select is(
+  (select public.enrich_save(format($${
+     "authors": [{"openlibrary": "OL990009201A", "name": "Mixed Stale Author"}],
+     "series": [{"openlibrary": "OL990009201L", "name": "Mixed Stale Series"}],
+     "works": [{"openlibrary": "%s", "wikidata": "Q990009999", "title": "Mutated Other Work", "year": 1800,
+                "authors": [{"openlibrary": "OL990009201A", "name": "Mixed Stale Author"}]}],
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary", "wikidata"], "signals": [],
+       "work": {"openlibrary": "%s", "wikidata": "Q5377731", "title": "Engine Summer", "year": 1979,
+         "authors": [{"openlibrary": "OL990009201A", "name": "Mixed Stale Author"}]},
+       "authors": [{"position": 1, "author": {"openlibrary": "OL990009201A", "name": "Mixed Stale Author"}}],
+       "genres": []
+     }}$$, :'new_key', :'target_book'::uuid, :'new_key')::jsonb) ->> 'work'),
+  :'new_work', 'a valid canonical book.work with a conflicting top-level works[] item is rejected');
+select is(
+  (select jsonb_build_object('title', title, 'wikidata', wikidata_id, 'openlibrary', openlibrary_key,
+                             'year', first_year, 'fetched', fetched_at)
+     from public.works where id = '40000000-0000-4000-8000-000000000001'),
+  jsonb_build_object('title', 'Other Work', 'wikidata', 'Q990009999', 'openlibrary', null,
+                     'year', null, 'fetched', null),
+  'the conflicting works[] item does not mutate the other work');
+select is(
+  (select jsonb_build_object('title', title, 'openlibrary', openlibrary_key, 'wikidata', wikidata_id,
+                             'year', first_year, 'fetched', fetched_at)
+     from public.works where id = :'new_work'::uuid),
+  jsonb_build_object('title', 'Engine Summer', 'openlibrary', :'new_key', 'wikidata', 'Q5377731',
+                     'year', 1979, 'fetched', null),
+  'nor the canonical work');
+select is((select count(*)::int from public.authors where openlibrary_key = 'OL990009201A'), 0,
+  'the conflicting payload writes no top-level author');
+select is((select count(*)::int from public.series where openlibrary_key = 'OL990009201L'), 0,
+  'nor series');
+select is((select count(*)::int from public.work_authors wa join public.authors a on a.id = wa.author_id
+            where wa.work_id in (:'old_work'::uuid, :'new_work'::uuid, '40000000-0000-4000-8000-000000000001'::uuid)
+              and a.openlibrary_key = 'OL990009201A'), 0,
+  'nor links the stale author to any work');
+select is(
+  (select public.enrich_save(format($${
+     "works": [{"openlibrary": "OL990009998W", "wikidata": "Q5377731", "title": "Mutated Engine Summer",
+                "year": 1800}],
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary", "wikidata"], "signals": [],
+       "work": {"openlibrary": "%s", "wikidata": "Q5377731", "title": "Engine Summer", "year": 1979},
+       "authors": [], "genres": []
+     }}$$, :'target_book'::uuid, :'new_key')::jsonb) ->> 'work'),
+  :'new_work', 'a top-level item pairing the pinned Wikidata with another OL key is rejected too');
+select is((select count(*)::int from public.works where openlibrary_key = 'OL990009998W'), 0,
+  'and writes no work for the conflicting OL key');
+select is(
+  (select jsonb_build_object('title', title, 'year', first_year, 'fetched', fetched_at)
+     from public.works where id = :'new_work'::uuid),
+  jsonb_build_object('title', 'Engine Summer', 'year', 1979, 'fetched', null),
+  'nor mutates the pinned work');
+
 -- A fresh canonical payload (both verified identifiers) for the pinned Book still saves.
 select is(
   (select public.enrich_save(format($${
@@ -560,6 +622,147 @@ select is(
 reset role;
 select is((select count(*)::int from private.enrich_queue where book_id = :'target_book'::uuid), 0,
   'and its acknowledgement clears its own queue row');
+
+-- P3: stale tokenized saves/failures cannot overwrite a newer result or clear/delete its claim.
+reset role;
+delete from private.enrich_queue where book_id = '30000000-0000-4000-8000-000000000002';
+delete from public.book_enrichment where book_id = '30000000-0000-4000-8000-000000000002';
+insert into private.enrich_queue (book_id, reason)
+values ('30000000-0000-4000-8000-000000000002', 'refresh');
+set local role service_role;
+select (public.enrich_claim_with_token(1, interval '5 minutes',
+  '30000000-0000-4000-8000-000000000002'::uuid) -> 0 ->> 'claim_token') as token_a \gset
+reset role;
+update private.enrich_queue set claimed_until = now() - interval '1 minute'
+ where book_id = '30000000-0000-4000-8000-000000000002';
+set local role service_role;
+select (public.enrich_claim_with_token(1, interval '5 minutes',
+  '30000000-0000-4000-8000-000000000002'::uuid) -> 0 ->> 'claim_token') as token_b \gset
+select is(
+  (select public.enrich_save(format($${
+     "claimToken": "%s",
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary"], "signals": [],
+       "work": {"openlibrary": "OL991005W", "title": "Stale Overwrite", "year": 1999},
+       "authors": [], "genres": []
+     }}$$, :'token_a', '30000000-0000-4000-8000-000000000002')::jsonb) ->> 'work'),
+  '30000000-0000-4000-8000-000000000001',
+  'a stale tokenized save before the newer save returns the current work');
+reset role;
+select is((select title from public.works where id = '30000000-0000-4000-8000-000000000001'),
+  'Another Work', 'and does not write the stale result');
+select is((select count(*)::int from public.book_enrichment
+            where book_id = '30000000-0000-4000-8000-000000000002'), 0,
+  'nor book enrichment');
+select is((select claim_token::text from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), :'token_b',
+  'leaving the newer claim intact');
+set local role service_role;
+select is(
+  (select public.enrich_save(format($${
+     "claimToken": "%s",
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary"], "signals": [],
+       "work": {"openlibrary": "OL991005W", "title": "Fresh Result", "year": 2005},
+       "authors": [], "genres": []
+     }}$$, :'token_b', '30000000-0000-4000-8000-000000000002')::jsonb) ->> 'work'),
+  '30000000-0000-4000-8000-000000000001', 'the current tokenized claim saves its result');
+select is(
+  (select public.enrich_save(format($${
+     "claimToken": "%s",
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary"], "signals": [],
+       "work": {"openlibrary": "OL991005W", "title": "Stale After Ack", "year": 1998},
+       "authors": [], "genres": []
+     }}$$, :'token_a', '30000000-0000-4000-8000-000000000002')::jsonb) ->> 'work'),
+  '30000000-0000-4000-8000-000000000001',
+  'a stale tokenized save after the newer ack returns the current work');
+reset role;
+select is((select title from public.works where id = '30000000-0000-4000-8000-000000000001'),
+  'Fresh Result', 'and leaves the newer saved result untouched');
+select is((select count(*)::int from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), 0,
+  'nor resurrects the acknowledged queue row');
+
+reset role;
+insert into private.enrich_queue (book_id, reason, attempts)
+values ('30000000-0000-4000-8000-000000000002', 'refresh', 5);
+set local role service_role;
+select (public.enrich_claim_with_token(1, interval '5 minutes',
+  '30000000-0000-4000-8000-000000000002'::uuid) -> 0 ->> 'claim_token') as fail_token_a \gset
+reset role;
+update private.enrich_queue set claimed_until = now() - interval '1 minute'
+ where book_id = '30000000-0000-4000-8000-000000000002';
+set local role service_role;
+select (public.enrich_claim_with_token(1, interval '5 minutes',
+  '30000000-0000-4000-8000-000000000002'::uuid) -> 0 ->> 'claim_token') as fail_token_b \gset
+reset role;
+update private.enrich_queue set attempts = 6
+ where book_id = '30000000-0000-4000-8000-000000000002';
+set local role service_role;
+select public.enrich_failed_with_token('30000000-0000-4000-8000-000000000002', 'stale failure', :'fail_token_a'::uuid);
+select is(
+  (select public.enrich_save(format($${
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary"], "signals": [],
+       "work": {"openlibrary": "OL991005W", "title": "Legacy Overwrite", "year": 2004},
+       "authors": [], "genres": []
+     }}$$, '30000000-0000-4000-8000-000000000002')::jsonb) ->> 'work'),
+  '30000000-0000-4000-8000-000000000001',
+  'a tokenless legacy save returns the current work while a tokenized claim exists');
+select public.enrich_failed('30000000-0000-4000-8000-000000000002', 'legacy stale failure');
+reset role;
+select is((select count(*)::int from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), 1,
+  'stale tokenized and tokenless failures leave the newer claim row');
+select is((select claim_token::text from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), :'fail_token_b',
+  'with the newer claim token');
+select ok((select claimed_until is not null from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'),
+  'and its lease');
+select is((select title from public.works where id = '30000000-0000-4000-8000-000000000001'),
+  'Fresh Result', 'and the tokenless legacy save did not overwrite the newer result');
+select is((select status from public.book_enrichment
+            where book_id = '30000000-0000-4000-8000-000000000002'), 'enriched',
+  'nor did the stale failures mark it failed');
+set local role service_role;
+select public.enrich_failed_with_token('30000000-0000-4000-8000-000000000002', 'current failure', :'fail_token_b'::uuid);
+reset role;
+select is((select count(*)::int from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), 0,
+  'the current tokenized failure at attempt six clears only its own row');
+
+-- Legacy workers keep a safe path: enrich_claim leaves claim_token null and tokenless save acks it.
+reset role;
+insert into private.enrich_queue (book_id, reason, claim_token)
+values ('30000000-0000-4000-8000-000000000002', 'refresh', gen_random_uuid());
+set local role service_role;
+select count(*) as legacy_claim_count
+  from public.enrich_claim(1, interval '5 minutes', '30000000-0000-4000-8000-000000000002'::uuid) \gset
+reset role;
+select is(:'legacy_claim_count'::int, 1, 'legacy enrich_claim still returns a due Book');
+select is((select claim_token from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), null,
+  'with a null token for old workers, clearing any previous tokenized claim');
+set local role service_role;
+select is(
+  (select public.enrich_save(format($${
+     "book": {
+       "id": "%s", "matchedBy": "openlibrary", "status": "enriched", "mapVersion": 1,
+       "sources": ["openlibrary"], "signals": [],
+       "work": {"openlibrary": "OL991005W", "title": "Legacy Result", "year": 2001},
+       "authors": [], "genres": []
+     }}$$, '30000000-0000-4000-8000-000000000002')::jsonb) ->> 'work'),
+  '30000000-0000-4000-8000-000000000001', 'a legacy tokenless save stores its result');
+reset role;
+select is((select count(*)::int from private.enrich_queue
+            where book_id = '30000000-0000-4000-8000-000000000002'), 0,
+  'and acknowledges the legacy claim');
 
 -- --------------------------------------------------- edge cases of the repair
 

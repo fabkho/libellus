@@ -139,6 +139,7 @@ grant execute on function public.enrich_backfill(integer) to service_role;
 grant execute on function public.enrich_claim(integer,interval,uuid) to service_role;
 grant execute on function public.enrich_claim_with_token(integer,interval,uuid) to service_role;
 grant execute on function public.enrich_failed(uuid,text) to service_role;
+grant execute on function public.enrich_failed_with_token(uuid,text,uuid) to service_role;
 grant execute on function public.enrich_refresh(integer) to service_role;
 grant execute on function public.enrich_request(uuid) to service_role;
 grant execute on function public.enrich_save(jsonb) to service_role;
