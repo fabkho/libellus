@@ -3,6 +3,7 @@
 // Tab pages name header in page meta (`definePageMeta({ layout:'tabs', screen, titleSize, dated, greeting })`); `screen` is test-ID/copy prefix, `tab:'friends'` is tab only when setting on (friends-tab middleware); pushed screens draw own top bar edge to edge, keep tab bar/search, stay alive going back (search works from every page; bar steps away while page scrolls down).
 // Edge-to-edge top: installed apps with `viewport-fit=cover` (Android's Chrome short-edges cutout opt-in) report the status bar as `env(safe-area-inset-top)`, and scrolled content runs under the system icons (clock, Wi-Fi, battery). The header's controls pad to `--bar-top` so they stay clear of them; no veil sits over the inset. `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
 import PageReveal from '~/components/shell/PageReveal.vue'
+import type SearchSurface from '~/components/shell/SearchSurface.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
 import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
 import { useLibraryStore } from '~/stores/library'
@@ -29,10 +30,47 @@ const {
   request: bookSheetRequest,
   open: bookSheetOpen,
   updateOpen: onBookSheetOpen,
-  afterLeave: onBookSheetAfterLeave,
   replaceKey: onBookSheetReplaceKey,
   paginate: onBookSheetPaginate,
 } = bookDetail
+
+// Keep one real tab bar. Page tabs wait for the Book to leave; Search takes focus in the tap.
+const bookTabHost = shallowRef<HTMLElement | null>(null)
+const searchSurface = useTemplateRef<InstanceType<typeof SearchSurface>>('searchSurface')
+const deferSearchBack = shallowRef(false)
+const router = useRouter()
+let pendingTab: string | null = null
+function leaveBookForTab(tab: string) {
+  if (!bookSheetOpen.value) return
+  if (tab === 'search') {
+    if (!searchSurface.value) return
+    if (!search.isOpen) {
+      deferSearchBack.value = true
+      search.open()
+    }
+    searchSurface.value.focusFromBook()
+  } else {
+    pendingTab = tab
+  }
+  onBookSheetOpen(false)
+  if (deferSearchBack.value) void registerSearchBack()
+}
+async function registerSearchBack() {
+  // First flush closes Book; the base reconciles its address on the next tick.
+  // Register only after that traversal starts, so Search can't reuse Book's marker.
+  await nextTick()
+  await nextTick()
+  deferSearchBack.value = false
+}
+function onBookSheetAfterLeave() {
+  bookTabHost.value = null
+  bookDetail.afterLeave()
+  const target = pendingTab
+  pendingTab = null
+  if (!target) return
+  if (search.isOpen) search.close()
+  if (route.path !== target) void router.push(target)
+}
 // The shortcuts' addresses (`/?search=1`, `/?progress=1`) and a share that found no Book (composables/useLaunch.ts).
 useLaunch()
 // The owner's shell: her Profile is one tap away, so its shelf row is warmed on idle (nobody else's shell does anything).
@@ -40,8 +78,7 @@ useShelfPreload()
 // What's new sheet state (composables/useWhatsNew.ts): manual only from Settings · What's new. Its open state
 // stays a safety guard so the feature intro never shares the screen with it.
 const whatsNew = useWhatsNew()
-// The search palette and the sheets are mounted lazily on their first open (Lazy* below), once and for the session: the
-// first render of Home fetches none of them, and once opened a closed sheet stays mounted for its leave and next open.
+// Warm the lazy Search surface when Book starts opening, without loading it on the initial route.
 const searchMounted = useMountedOnce(() => search.isOpen)
 const addMounted = useMountedOnce(() => library.adding)
 const manualMounted = useMountedOnce(() => manual.isOpen)
@@ -188,9 +225,23 @@ const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now
     </main>
 
     <ShellBookFlight />
-    <ShellTabBar />
+    <Teleport
+      :to="bookTabHost ?? 'body'"
+      :disabled="!bookTabHost"
+    >
+      <ShellTabBar
+        :over-book="!!bookTabHost"
+        :search-pending="!!bookTabHost && !searchSurface"
+        @leave-book="leaveBookForTab"
+      />
+    </Teleport>
     <ShellImportStatus />
-    <LazyShellSearchSurface v-if="searchMounted" />
+    <LazyShellSearchSurface
+      v-if="searchMounted || bookSheetRequest"
+      ref="searchSurface"
+      :ready-for-book="!!bookSheetRequest"
+      :defer-back="deferSearchBack"
+    />
     <LazyBookAddSheet v-if="addMounted" />
     <LazyBookManualSheet v-if="manualMounted" />
     <LazyBookStartSheet v-if="startMounted" />
@@ -211,6 +262,7 @@ const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now
       :request="bookSheetRequest"
       :open="bookSheetOpen"
       @update:open="onBookSheetOpen"
+      @tab-host="bookTabHost = $event"
       @after-leave="onBookSheetAfterLeave"
       @replace-key="onBookSheetReplaceKey"
       @paginate="onBookSheetPaginate"

@@ -98,6 +98,44 @@ async function panelBox(page: Page) {
   })
 }
 
+test('Book hosts one tab bar, yields to Options and leaves for Library or Search', async ({ page }) => {
+  await recordedShelf(page)
+  const owner = await isolatedOwner(page)
+  await seedFinished(owner.client, 1)
+  await openLibrary(page)
+  await page.getByTestId('library.segment.finished').click()
+  const book = activePanel(page)
+  const tabs = page.getByTestId('shell.tabs')
+  const open = async () => {
+    await page.getByTestId('library.entry').click()
+    await atLayer(page, 1)
+    await untilStill(page)
+    await expect(tabs).toHaveCount(1)
+    await expect(book.getByTestId('shell.tabs')).toBeVisible()
+  }
+  await open()
+  await book.getByTestId('book.options').click()
+  await atLayer(page, 2)
+  await expect(book.getByTestId('shell.tabs')).toHaveCount(0)
+  await page.goBack()
+  await atLayer(page, 1)
+  await book.getByTestId('shell.tab.library').click()
+  await atLayer(page, 0)
+  await expect(book).toBeHidden()
+  await expect(page).toHaveURL(/\/library\/?$/)
+
+  await open()
+  await book.getByTestId('shell.tab.search').click()
+  await expect(book).toBeHidden()
+  await expect(page.getByTestId('search.query')).toBeFocused()
+  await atLayer(page, 1)
+  await page.goBack()
+  await atLayer(page, 0)
+  await expect(page.getByTestId('search.query')).toBeHidden()
+  await expect(page).toHaveURL(/\/library\/?$/)
+  await expect(tabs).toHaveCount(1)
+})
+
 test('Library Finished: peeks, horizontal pager with URL/Back/scroll/focus, boundaries, vertical axis, close reverse', async ({ page }) => {
   test.setTimeout(120_000)
   await recordedShelf(page)

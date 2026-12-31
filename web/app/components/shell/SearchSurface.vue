@@ -1,13 +1,23 @@
 <script setup lang="ts">
-// The search palette and its results, one lazily loaded component (layouts/tabs.vue mounts it on first open):
-// loading both together keeps the results in the same frame as the palette's morph instead of arriving after it.
-// Search works closed without either chunk.
+// Keep the palette and its results in one lazy chunk, for the same first frame of the Search morph.
 import SearchOverlay from './SearchOverlay.vue'
 import SearchResults from '~/components/search/Results.vue'
+
+const props = defineProps<{ readyForBook?: boolean; deferBack?: boolean }>()
+const overlay = useTemplateRef<InstanceType<typeof SearchOverlay>>('overlay')
+
+function focusFromBook() {
+  overlay.value?.focusFromBook()
+}
+
+defineExpose({ focusFromBook })
 </script>
 
 <template>
-  <SearchOverlay>
+  <SearchOverlay
+    ref="overlay"
+    v-bind="props"
+  >
     <SearchResults />
   </SearchOverlay>
 </template>
