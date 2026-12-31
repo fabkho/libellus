@@ -13,10 +13,12 @@ import { useDays } from '~/composables/useDays'
 import { coverImage } from '~/utils/coverRef'
 import {
   memberAccordionClamp,
+  memberAccordionDragAxis,
   memberAccordionDragOffset,
   memberAccordionHasPicker,
   memberAccordionKeyTarget,
   memberAccordionNext,
+  memberAccordionOwnsCapture,
   memberAccordionShift,
   memberAccordionSwipeDirection,
   memberAccordionWeights,
@@ -151,6 +153,8 @@ function keydown(event: KeyboardEvent) {
 
 function down(event: PointerEvent) {
   if (!event.isPrimary || event.button !== 0 || props.reading.length <= 1) return
+  // UiPressLink navigates on a mouse press; here it waits for the click, as on touch, so the press can drag.
+  if (event.pointerType === 'mouse' && event.target instanceof Element && event.target.closest('a')) event.stopPropagation()
   drag = {
     id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientX,
     time: event.timeStamp, velocity: 0, offset: 0, panning: false,
@@ -159,11 +163,17 @@ function down(event: PointerEvent) {
 
 function move(event: PointerEvent) {
   if (drag?.id !== event.pointerId) return
+  // A mouse can leave the stage and be released before it has been captured.
+  if (event.pointerType === 'mouse' && !event.buttons) {
+    up(event)
+    return
+  }
   const dx = event.clientX - drag.x
   const dy = event.clientY - drag.y
   if (!drag.panning) {
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return
-    if (Math.abs(dy) >= Math.abs(dx)) {
+    const axis = memberAccordionDragAxis(dx, dy)
+    if (!axis) return
+    if (axis === 'y') {
       drag = null
       return
     }
@@ -188,6 +198,7 @@ function move(event: PointerEvent) {
 }
 
 function up(event: PointerEvent) {
+  if (!memberAccordionOwnsCapture(event.type, event.target === event.currentTarget)) return
   if (!drag || drag.id !== event.pointerId) return
   const gesture = drag
   drag = null

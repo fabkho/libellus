@@ -14,6 +14,23 @@ export function memberAccordionClamp(index: number, count: number): number {
 }
 
 /**
+ * The axis a drag locks to past the 7 px slop: horizontal pans the row, vertical leaves the page's scroll.
+ * Null while the finger is still inside the slop.
+ */
+export function memberAccordionDragAxis(dx: number, dy: number): 'x' | 'y' | null {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return null
+  return Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x'
+}
+
+/**
+ * Whether a pointer event still belongs to the stage's gesture: a `lostpointercapture` of a child (its
+ * implicit touch capture moving to the stage) must not end the drag.
+ */
+export function memberAccordionOwnsCapture(type: string, sameTarget: boolean): boolean {
+  return type !== 'lostpointercapture' || sameTarget
+}
+
+/**
  * The first book in the three-book window. The open book is centred when there is a spine on each side
  * and pinned to an edge at either end, so one open jacket plus up to two spines always shows in one row.
  */

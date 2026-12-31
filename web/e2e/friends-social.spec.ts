@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { createManualBooks } from '../app/data/manualBooks'
@@ -29,6 +29,20 @@ import { goto, openSettings, signedIn, untilStill } from './support'
 const need = <T>(value: T | null | undefined): T => {
   if (value == null) throw new Error('expected a value')
   return value
+}
+
+const TOUCH = { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, bubbles: true, cancelable: true }
+
+/** A finger swipe over `target`: pointer down, a few moves, up, as the touch pointer events one finger gives. */
+async function swipe(target: Locator, dx: number, dy = 0) {
+  const box = need(await target.boundingBox())
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await target.dispatchEvent('pointerdown', { ...TOUCH, clientX: x, clientY: y, buttons: 1 })
+  for (const step of [0.2, 0.5, 0.8, 1]) {
+    await target.dispatchEvent('pointermove', { ...TOUCH, clientX: x + dx * step, clientY: y + dy * step, buttons: 1 })
+  }
+  await target.dispatchEvent('pointerup', { ...TOUCH, clientX: x + dx, clientY: y + dy, buttons: 0 })
 }
 
 const book = (title: string, pages: number | null, source: BookSnapshot['source'] = 'apple'): BookSnapshot => ({
@@ -245,6 +259,19 @@ test('a member shows the immutable Accordion preview and the Reading this week D
   await expect(page.getByTestId('member.logEnd').filter({ hasText: '45 %' })).toHaveCount(1)
   await expect(leaf).toContainText('2 books')
 
+  // Reduce Motion: no transitions on the selected day, date leaf or rows.
+  const reduced = await page.getByTestId('member.logLeaf').evaluate((el) => {
+    const day = document.querySelector('[data-testid="member.logDay"][aria-pressed="true"]') as Element
+    const flip = el.querySelector('.flip-face') as Element
+    const entry = el.querySelector('.entry') as Element
+    return {
+      day: getComputedStyle(day).transitionProperty,
+      flip: getComputedStyle(flip).transitionProperty,
+      entry: getComputedStyle(entry).transitionProperty,
+    }
+  })
+  expect(reduced).toEqual({ day: 'none', flip: 'none', entry: 'none' })
+
   // A quiet day: the date stays selected and the leaf says no reading was logged.
   const quiet = addDays(today, -2)
   await page.locator(`[data-testid="member.logDay"][data-day="${quiet}"]`).click()
@@ -272,6 +299,33 @@ test('a member shows the immutable Accordion preview and the Reading this week D
   await expect(page.getByTestId('member.log').locator('input, textarea')).toHaveCount(0)
   await expect(page.getByTestId('member.logSection')).not.toContainText(/Show all|Add day/i)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+
+  // Accordion swipe over the open card: a horizontal touch drag switches books; a vertical one is the page's;
+  // a tap on the title still opens its Book.
+  await expect(stage).toHaveCSS('touch-action', 'pan-y pinch-zoom')
+  const openCover = accordion.getByTestId('member.readingAccordion.cover')
+  await swipe(openCover, -120)
+  await expect(accordion.getByTestId('member.readingAccordion.progressValue')).toHaveText('45 %')
+  await expect(page).toHaveURL(new RegExp(`/friends/${ida.id}$`))
+  // A vertical drag is not prevented and changes nothing.
+  const vertical = await openCover.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const init = {
+      pointerType: 'touch', pointerId: 2, isPrimary: true, button: 0, buttons: 1,
+      clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, bubbles: true, cancelable: true,
+    }
+    const down = new PointerEvent('pointerdown', init)
+    const move = new PointerEvent('pointermove', { ...init, clientY: init.clientY - 100 })
+    const up = new PointerEvent('pointerup', { ...init, buttons: 0, clientY: init.clientY - 180 })
+    const allowed = el.dispatchEvent(down) && el.dispatchEvent(move) && el.dispatchEvent(up)
+    return allowed && !down.defaultPrevented && !move.defaultPrevented && !up.defaultPrevented
+  })
+  expect(vertical).toBe(true)
+  await expect(accordion.getByTestId('member.readingAccordion.progressValue')).toHaveText('45 %')
+  // A tap on the open title opens the Book (and a swipe's swallowed click does not stick).
+  await page.waitForTimeout(400)
+  await accordion.getByTestId('member.readingAccordion.book').tap()
+  await expect(page.getByTestId('book.title')).toContainText(runTitle('Salt Hours'))
 })
 
 test('the hero follow counts open Following and Followers with row actions, pagination, close-before-route and focus return', async ({ page }) => {
@@ -458,4 +512,132 @@ test('Privacy switches save, progress/follows gating hides the sections, and a p
     [anna.id],
   )
   expect(back).toEqual({ show_progress: true, show_follows: true })
+})
+
+test.describe('Friends Days log motion', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  test('the selected day, date leaf and only changed rows animate, keeping a shared row and its links', async ({ page }) => {
+    test.slow()
+    const anna = await signedIn(page)
+    await name(anna.id, 'Anna')
+    const ida = await signUpMember()
+    await name(ida.id, 'Ida')
+    await follow(anna.id, ida.id, true, 1)
+
+    const today = isoDay()
+    const yesterday = addDays(today, -1)
+    const library = createLibrary(ida.client)
+    const ids: Record<string, string> = {}
+    for (const [title, pages] of [['Tideglass', 300], ['Salt Hours', 260], ['The Long Finish', 220]] as const) {
+      const added = await library.addToLibrary(book(title, pages), { status: 'reading', startedOn: addDays(today, -3) })
+      if (added.error) throw new Error(`Could not add ${title}: ${added.error}`)
+      ids[title] = added.data.id
+    }
+    // Today: Tideglass and Salt Hours. Yesterday: Tideglass again (shared) and The Long Finish (new).
+    await readingProgress(need(ids['Tideglass']), { page: 126 }, [
+      { day: today, startPage: 100, endPage: 126 },
+      { day: yesterday, startPage: 80, endPage: 100 },
+    ])
+    await readingProgress(need(ids['Salt Hours']), { page: 30 }, [
+      { day: today, startPage: 10, endPage: 30 },
+    ])
+    await readingProgress(need(ids['The Long Finish']), { page: 25 }, [
+      { day: yesterday, startPage: 5, endPage: 25 },
+    ])
+
+    await goto(page, `/friends/${ida.id}`)
+    await untilStill(page)
+    const heading = page.getByTestId('member.logHeading')
+    const face = heading.locator('.flip-face')
+    const keptTitle = runTitle('Tideglass')
+    await expect(face).toHaveAttribute('data-day', today)
+    await expect(page.getByTestId('member.logBook')).toHaveCount(2)
+
+    // Remember the Tideglass row and watch for transition classes/flip while the day changes.
+    await page.evaluate((title) => {
+      const w = window as unknown as {
+        __seen: { flip: boolean, enter: string[], leave: string[], keptMotion: boolean }
+        __keptRow?: Element
+      }
+      w.__seen = { flip: false, enter: [], leave: [], keptMotion: false }
+      const leaf = document.querySelector('[data-testid="member.logLeaf"]') as HTMLElement
+      const headingEl = document.querySelector('[data-testid="member.logHeading"]') as HTMLElement
+      const kept = [...leaf.querySelectorAll('[data-testid="member.logBook"]')].find((el) => el.textContent?.includes(title)) as Element
+      w.__keptRow = kept
+      const sample = () => {
+        if (headingEl.getAttribute('data-flipping') === 'true') w.__seen.flip = true
+        for (const el of leaf.querySelectorAll('.log-row-enter-active, .log-row-leave-active, .log-row-move')) {
+          if (el === kept) w.__seen.keptMotion = true
+          else if (el.classList.contains('log-row-enter-active')) w.__seen.enter.push(el.textContent ?? '')
+          else if (el.classList.contains('log-row-leave-active')) w.__seen.leave.push(el.textContent ?? '')
+        }
+      }
+      new MutationObserver(sample).observe(leaf, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+      new MutationObserver(sample).observe(headingEl, { attributes: true, attributeFilter: ['data-flipping'] })
+      sample()
+    }, keptTitle)
+
+    const yesterdayButton = page.locator(`[data-testid="member.logDay"][data-day="${yesterday}"]`)
+    await yesterdayButton.click()
+    const yesterdayFace = heading.locator(`.flip-face[data-day="${yesterday}"]`)
+    await expect(yesterdayFace).toHaveCount(1)
+    await expect(yesterdayFace).toContainText('Yesterday')
+    // The date leaf flips; only Salt Hours leaves and The Long Finish enters; shared Tideglass never animates.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: { flip: boolean } }).__seen.flip)).toBe(true)
+    const seen = await page.evaluate(() => (window as unknown as { __seen: { flip: boolean, enter: string[], leave: string[], keptMotion: boolean } }).__seen)
+    expect(seen.keptMotion).toBe(false)
+    expect(seen.enter.join(' ')).not.toContain(keptTitle)
+    expect(seen.leave.join(' ')).not.toContain(keptTitle)
+    await expect.poll(() => page.evaluate(() => {
+      const entry = (window as unknown as { __seen: { enter: string[], leave: string[] } }).__seen
+      return { enter: entry.enter.join(' '), leave: entry.leave.join(' ') }
+    })).toEqual({ enter: expect.stringContaining(runTitle('The Long Finish')), leave: expect.stringContaining(runTitle('Salt Hours')) })
+    await expect(heading).not.toHaveAttribute('data-flipping')
+    const retained = await page.evaluate((title) => {
+      const leaf = document.querySelector('[data-testid="member.logLeaf"]') as HTMLElement
+      const row = [...leaf.querySelectorAll('[data-testid="member.logBook"]')].find((el) => el.textContent?.includes(title)) as Element | undefined
+      return {
+        same: row === (window as unknown as { __keptRow?: Element }).__keptRow,
+        opacity: row ? getComputedStyle(row).opacity : null,
+      }
+    }, keptTitle)
+    expect(retained).toEqual({ same: true, opacity: '1' })
+
+    // Selected day motion: the wash and ring ease in over quick, while the outgoing day clears faster.
+    const selectedMotion = await yesterdayButton.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        property: style.transitionProperty,
+        max: Math.max(...style.transitionDuration.split(',').map((value) => {
+          const trimmed = value.trim()
+          return Number.parseFloat(trimmed) * (trimmed.endsWith('ms') ? 1 : 1000)
+        })),
+      }
+    })
+    expect(selectedMotion.property).toContain('background-color')
+    expect(selectedMotion.property).toContain('box-shadow')
+    expect(selectedMotion.max).toBe(150)
+    const outgoingMax = await page.locator(`[data-testid="member.logDay"][data-day="${today}"]`).evaluate((el) => {
+      const style = getComputedStyle(el)
+      return Math.max(...style.transitionDuration.split(',').map((value) => {
+        const trimmed = value.trim()
+        return Number.parseFloat(trimmed) * (trimmed.endsWith('ms') ? 1 : 1000)
+      }))
+    })
+    expect(outgoingMax).toBe(100)
+
+    // The press feedback scales the selected day to 0.97 while held.
+    const box = need(await yesterdayButton.boundingBox())
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(140)
+    const pressed = await yesterdayButton.evaluate((el) => getComputedStyle(el).transform)
+    await page.mouse.up()
+    expect(pressed).toMatch(/matrix\(0\.97/)
+
+    // The entering row's Book link still opens its Book.
+    await page.getByTestId('member.logBook').filter({ hasText: runTitle('The Long Finish') }).click()
+    await expect(page.getByTestId('book.title')).toContainText(runTitle('The Long Finish'))
+  })
 })

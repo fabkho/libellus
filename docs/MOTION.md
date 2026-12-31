@@ -93,6 +93,21 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   under a fade over `standard`, so the capsule (centred on the screen) grows or shrinks about its middle
   and the tabs beside it slide to their new places; the page does not move. With Reduce Motion it is a swap.
   (Width is laid out for a 62 px bar, and only while the switch is turned: nothing else of the page is.)
+- **Friends profile: Days log and Accordion** (owner review after F5a/F5b). The Days log's selected day uses
+  Customization's selected-tile motion: its accent wash and inset accent ring ease in over `quick` on `standard`, an
+  outgoing day clears over `instant` on the same curve, and a press scales the whole day to 0.97; with Reduce Motion it
+  is a plain state change with no press scale. Switching the selected day flips the date heading like a split-flap: the
+  old date falls away over `instant` on `exit`, then the new date settles in over `quick` on `standard`, both faces
+  sharing one grid cell so the heading keeps its size (the screen reader's heading text changes at once; the flipping
+  faces are `aria-hidden`). The day's Book rows fade and scale (0.96) in over `standard` and out over `exit` only when
+  their Book actually changes; a Book that remains on the new day keeps its row element with no enter/leave, and
+  reordered rows glide over `standard` (`TransitionGroup` keyed by Book). With Reduce Motion the day, date and rows swap
+  at once. A horizontal drag over the Accordion preview's open jacket — cover and title links included — follows the
+  finger and switches books on release like Home's Accordion; a vertical drag is left to the page's scroll, a tap still
+  opens the Book, a pointer cancellation settles back on the open book, and Reduce Motion selects at once on release.
+  (`components/friends/MemberReadingDays.vue`, `MemberReadingAccordion.vue`, `utils/memberReadingAccordion.ts`;
+  `web/e2e/friends-social.spec.ts`.)
+
 - **Push to the Profile** (#78). Tapping the avatar in a tab's header grows it into the Profile's
   ring over `standard`, as a cover flies into a book's hero: the Profile fades in as the tab fades
   out (one's opacity the other's complement) and rises `md` into place; the tab bar does not move,

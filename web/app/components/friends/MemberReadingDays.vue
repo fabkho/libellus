@@ -25,6 +25,8 @@ const almanac = useTemplateRef<HTMLElement>('almanac')
 const today = computed(() => props.today ?? isoDay())
 const selected = ref<string | null>(null)
 const view = computed<MemberLogView>(() => memberLogView(props.rows, today.value, selected.value))
+/** True while the decorative date leaf flips from the old day to the new one. */
+const flipping = ref(false)
 
 function shownEntry(entry: MemberLogEntry) {
   return { ...entry, book: shownBook(entry.book, t('book.outsideCatalogue')) }
@@ -95,7 +97,7 @@ function focusDay(index: number) {
         v-for="(day, index) in days"
         :key="day.day"
         type="button"
-        class="day figures grid min-h-(--size-touch) min-w-0 cursor-pointer touch-manipulation place-items-center gap-xs py-bar text-meta active:opacity-75"
+        class="day figures grid min-h-(--size-touch) min-w-0 cursor-pointer touch-manipulation place-items-center gap-xs py-bar text-meta"
         :class="day.day === view.selected ? 'bg-accent-soft text-accent-ink' : 'text-ink-faint'"
         data-testid="member.logDay"
         :data-day="day.day"
@@ -144,42 +146,62 @@ function focusDay(index: number) {
     >
       <div class="leaf-label mb-xs flex items-baseline justify-between gap-sm border-b border-hairline">
         <h3 class="text-body font-medium text-ink">
-          {{ heading }}
+          <span class="sr-only">{{ heading }}</span>
+          <span
+            class="flip-date"
+            aria-hidden="true"
+            data-testid="member.logHeading"
+            :data-flipping="flipping || undefined"
+          >
+            <Transition
+              name="date-flip"
+              @before-leave="flipping = true"
+              @after-enter="flipping = false"
+            >
+              <span
+                :key="view.selected"
+                class="flip-face"
+                :data-day="view.selected"
+              >{{ heading }}</span>
+            </Transition>
+          </span>
         </h3>
         <span class="count figures shrink-0 text-meta text-ink-faint">
           {{ t('member.logCount', { count: entries.length }, entries.length) }}
         </span>
       </div>
-      <FriendsMemberBookLink
-        v-for="(entry, index) in entries"
-        :key="`${entry.book.id}-${index}`"
-        :book="entry.book"
-        class="entry flex items-center gap-ms"
-        data-testid="member.logBook"
-      >
-        <UiBookCover
-          class="leaf-cover"
-          decorative
-          :title="entry.book.title"
-          :authors="entry.book.authors"
-          v-bind="coverImage(entry.book, 'sm', coverHosts)"
-          :thumbhash="entry.book.coverThumbhash"
-          :colors="entry.book.coverColors"
-          size="sm"
-        />
-        <span class="name book-title truncate text-ink">{{ entry.book.title }}</span>
-        <span class="delta figures ml-auto shrink-0 text-right text-footnote">
-          <span
-            data-testid="member.logAmount"
-            :class="entry.back ? 'text-ink-faint' : 'text-accent-ink'"
-          >{{ entry.amountText }}</span>
-          <span
-            v-if="entry.endText"
-            data-testid="member.logEnd"
-            class="end mt-xxs block text-meta text-ink-faint"
-          >{{ entry.endText }}</span>
-        </span>
-      </FriendsMemberBookLink>
+      <TransitionGroup name="log-row">
+        <FriendsMemberBookLink
+          v-for="entry in entries"
+          :key="entry.book.id"
+          :book="entry.book"
+          class="entry flex items-center gap-ms"
+          data-testid="member.logBook"
+        >
+          <UiBookCover
+            class="leaf-cover"
+            decorative
+            :title="entry.book.title"
+            :authors="entry.book.authors"
+            v-bind="coverImage(entry.book, 'sm', coverHosts)"
+            :thumbhash="entry.book.coverThumbhash"
+            :colors="entry.book.coverColors"
+            size="sm"
+          />
+          <span class="name book-title truncate text-ink">{{ entry.book.title }}</span>
+          <span class="delta figures ml-auto shrink-0 text-right text-footnote">
+            <span
+              data-testid="member.logAmount"
+              :class="entry.back ? 'text-ink-faint' : 'text-accent-ink'"
+            >{{ entry.amountText }}</span>
+            <span
+              v-if="entry.endText"
+              data-testid="member.logEnd"
+              class="end mt-xxs block text-meta text-ink-faint"
+            >{{ entry.endText }}</span>
+          </span>
+        </FriendsMemberBookLink>
+      </TransitionGroup>
       <p
         v-if="!entries.length"
         class="quiet py-sheet-card text-ink-muted"
@@ -201,10 +223,82 @@ function focusDay(index: number) {
 
 .day {
   border-radius: calc(var(--radius-md) - var(--stroke-rule));
+  box-shadow: inset 0 0 0 var(--stroke-rule) transparent;
 }
 
 .day[aria-pressed='true'] {
   box-shadow: inset 0 0 0 var(--stroke-rule) color-mix(in srgb, var(--color-accent) 49%, transparent);
+}
+
+.flip-date {
+  display: inline-grid;
+  perspective: calc(var(--size-cover-xxs) * 4);
+}
+
+.flip-face {
+  grid-area: 1 / 1;
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Same selected-state motion as Customization's tiles and swatches: the wash and ring ease in over
+     `quick`, an outgoing day clears over `instant`, and a press scales the whole button. */
+  .day {
+    transition:
+      background-color var(--duration-instant) var(--ease-standard),
+      box-shadow var(--duration-instant) var(--ease-standard),
+      transform var(--duration-instant) var(--ease-standard);
+  }
+  .day[aria-pressed='true'] {
+    transition:
+      background-color var(--duration-quick) var(--ease-standard),
+      box-shadow var(--duration-quick) var(--ease-standard),
+      transform var(--duration-instant) var(--ease-standard);
+  }
+  .day:active {
+    transform: scale(0.97);
+  }
+  /* The date leaf flips like a split-flap display: the old day falls away over `instant` on `exit`,
+     then the new day settles in over `quick` on `standard`. Both faces share one grid cell, so the
+     leaf keeps its height and width throughout. */
+  .date-flip-leave-active {
+    transition:
+      transform var(--duration-instant) var(--ease-exit),
+      opacity var(--duration-instant) var(--ease-exit);
+  }
+  .date-flip-leave-to {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+  .date-flip-enter-active {
+    transition:
+      transform var(--duration-quick) var(--ease-standard) var(--duration-instant),
+      opacity var(--duration-quick) var(--ease-standard) var(--duration-instant);
+  }
+  .date-flip-enter-from {
+    transform: rotateX(90deg);
+    opacity: 0;
+  }
+  /* Only rows whose Book changed enter or leave; a Book kept on the new day keeps its element. */
+  .log-row-enter-active {
+    transition:
+      opacity var(--duration-standard) var(--ease-standard),
+      transform var(--duration-standard) var(--ease-standard);
+  }
+  .log-row-leave-active {
+    transition:
+      opacity var(--duration-exit) var(--ease-exit),
+      transform var(--duration-exit) var(--ease-exit);
+  }
+  .log-row-enter-from,
+  .log-row-leave-to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .log-row-move {
+    transition: transform var(--duration-standard) var(--ease-standard);
+  }
 }
 
 .date {
@@ -295,6 +389,17 @@ function focusDay(index: number) {
 
 .quiet {
   font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day,
+  .flip-face,
+  .entry {
+    transition: none !important;
+  }
+  .day:active {
+    transform: none;
+  }
 }
 
 @media (max-width: 365px) {
