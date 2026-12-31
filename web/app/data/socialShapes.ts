@@ -300,6 +300,8 @@ type FollowCountsJson = { following?: number | null; followers?: number | null }
 
 export function memberFollowCountsFromJson(json: FollowCountsJson | null | undefined): MemberFollowCounts | null {
   if (!json) return null
+  // `member_profile` keeps the follows key with both counts null when her Follows switch is off.
+  if (json.following === null && json.followers === null) return null
   return { following: Number(json.following ?? 0), followers: Number(json.followers ?? 0) }
 }
 

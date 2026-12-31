@@ -152,6 +152,7 @@ describe('old-server defaults for the new keys', () => {
     expect(memberFollowCountsFromJson(undefined)).toBeNull()
     expect(memberFollowCountsFromJson({ following: 12, followers: 34 })).toEqual({ following: 12, followers: 34 })
     expect(memberFollowCountsFromJson({})).toEqual({ following: 0, followers: 0 })
+    expect(memberFollowCountsFromJson({ following: null, followers: null })).toBeNull()
 
     const follow = memberFollowFromJson({ id: 'm1', name: 'M', photo: null, at: '2026-12-01T10:00:00Z' })
     expect(follow).toEqual({
