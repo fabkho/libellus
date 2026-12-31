@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.81.1](https://github.com/fabkho/libellus/compare/v1.81.0...v1.81.1) (2026-12-31)
+
+
+### Fixes
+
+* repair release 1.81 user flows and reading-log focus restore ([#868](https://github.com/fabkho/libellus/issues/868)) ([1228e38](https://github.com/fabkho/libellus/commit/1228e380963e3927b1eb177bc7e0c7e661adde03))
+
 ## [1.81.0](https://github.com/fabkho/libellus/compare/v1.80.0...v1.81.0) (2026-12-30)
 
 
