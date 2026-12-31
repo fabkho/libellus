@@ -10,10 +10,27 @@ import { stack } from './support/stack'
  * The migration is applied inside a transaction that rolls back afterwards.
  */
 
-const MIGRATION = readFileSync(
+const RAW_MIGRATION = readFileSync(
   new URL('../../supabase/migrations/20261221010000_public_accounts_by_default.sql', import.meta.url),
   'utf8',
 )
+
+/**
+ * The replay runs on the current schema, where private.social_of already has the later
+ * show_progress/show_follows columns. Re-applying the migration's older 11-column body would
+ * replace it with a row constructor that cannot cast to the 13-column type. Keep the
+ * migration's data/default/backfill/settlement/reachable SQL and drop only that superseded
+ * function (applied migrations are never re-run in production).
+ */
+function replayableMigration(sql: string): string {
+  const start = sql.indexOf('create or replace function private.social_of(')
+  if (start === -1) throw new Error('expected private.social_of in 20261221010000_public_accounts_by_default.sql')
+  const end = sql.indexOf('$$;', start)
+  if (end === -1) throw new Error('expected end of private.social_of in 20261221010000_public_accounts_by_default.sql')
+  return sql.slice(0, start) + '-- private.social_of omitted: current schema keeps the later 13-column version.\n' + sql.slice(end + 3)
+}
+
+const MIGRATION = replayableMigration(RAW_MIGRATION)
 
 describe('the public-accounts-by-default migration on existing data', () => {
   it('makes private and no-row accounts public, settles their follows only, and preserves sharing data', async () => {
@@ -123,13 +140,13 @@ describe('the public-accounts-by-default migration on existing data', () => {
         // Private account becomes public; its switches and token stay.
         expect(await query(
           `select private, show_reading, show_want, show_finished, show_ratings,
-                  show_reviews, show_abandoned, show_year, follow_token
+                  show_reviews, show_abandoned, show_year, follow_token, show_progress, show_follows
              from public.social_settings where member_id = $1`,
           [ids.priv],
         )).toEqual({
           private: false, show_reading: true, show_want: false, show_finished: true,
           show_ratings: false, show_reviews: false, show_abandoned: true, show_year: false,
-          follow_token: 'P'.repeat(22),
+          follow_token: 'P'.repeat(22), show_progress: true, show_follows: true,
         })
 
         // No-row account stays rowless and counts as public with all sections on and no link.
@@ -140,7 +157,7 @@ describe('the public-accounts-by-default migration on existing data', () => {
         expect(noRow.row).toMatchObject({
           private: false,
           show_reading: true, show_want: true, show_finished: true, show_ratings: true,
-          show_reviews: true, show_abandoned: true, show_year: true, follow_token: null,
+          show_reviews: true, show_abandoned: true, show_year: true, show_progress: true, show_follows: true, follow_token: null,
         })
 
         // Already-public account keeps its settings.
@@ -192,12 +209,13 @@ describe('the public-accounts-by-default migration on existing data', () => {
         )
         expect(await query(
           `select private, show_reading, show_want, show_finished, show_ratings,
-                  show_reviews, show_abandoned, show_year
+                  show_reviews, show_abandoned, show_year, show_progress, show_follows
              from public.social_settings where member_id = $1`,
           [ids.fresh],
         )).toEqual({
           private: false, show_reading: true, show_want: true, show_finished: true,
           show_ratings: true, show_reviews: true, show_abandoned: true, show_year: true,
+          show_progress: true, show_follows: true,
         })
 
         // The auth.users existence check keeps unknown UUIDs unreachable.

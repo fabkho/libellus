@@ -99,7 +99,7 @@ select is(
   'a member starts with a public account');
 select is(
   (select public.my_social() -> 'sections'),
-  '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": true, "abandoned": true, "year": true}'::jsonb,
+  '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": true, "abandoned": true, "year": true, "progress": true, "follows": true}'::jsonb,
   'every section is on by default');
 select matches(
   (select public.my_social() ->> 'link'), '^[A-Za-z0-9_-]{22}$',
@@ -120,7 +120,7 @@ select isnt(
 
 select is(
   (select public.set_social_sections('{"reviews": false}') -> 'sections'),
-  '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": false, "abandoned": true, "year": true}'::jsonb,
+  '{"reading": true, "want": true, "finished": true, "ratings": true, "reviews": false, "abandoned": true, "year": true, "progress": true, "follows": true}'::jsonb,
   'a section switched off; the others keep their value');
 select throws_ok(
   $$ select public.set_social_sections('{"diary": true}') $$, '22023', 'social_sections_invalid',
