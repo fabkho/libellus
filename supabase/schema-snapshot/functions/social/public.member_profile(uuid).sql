@@ -92,13 +92,23 @@ begin
                     where s.entry_id = e.id and s.outcome is null);
 
     select coalesce(jsonb_agg(
-             jsonb_build_object('book', private.social_book_json(b), 'startedOn', r.started_on)
+             jsonb_build_object(
+               'book', private.social_book_json(b),
+               'startedOn', r.started_on,
+               'progress', case
+                 when v_s.show_progress then jsonb_build_object(
+                   'page', r.progress_page,
+                   'percent', r.progress_percent,
+                   'total', coalesce(r.page_count_override, r.page_count))
+               end)
              order by r.started_on desc nulls last, r.created_at desc), '[]'::jsonb)
       into v_readings
       from (
-        select e.book_id, s.started_on, s.created_at
+        select e.book_id, s.started_on, s.created_at, s.progress_page, s.progress_percent,
+               e.page_count_override, b.page_count
           from public.library_entries e
           join public.reading_sessions s on s.entry_id = e.id and s.outcome is null
+          join public.books b on b.id = e.book_id
          where e.member_id = p_member and not e.hidden
          order by s.started_on desc nulls last, s.created_at desc
          limit 6
@@ -136,9 +146,13 @@ begin
     'sections', jsonb_build_object(
       'reading', v_s.show_reading, 'want', v_s.show_want, 'finished', v_s.show_finished,
       'ratings', v_s.show_ratings, 'reviews', v_s.show_reviews, 'abandoned', v_s.show_abandoned,
-      'year', v_s.show_year),
+      'year', v_s.show_year, 'progress', v_s.show_progress, 'follows', v_s.show_follows),
     'since', v_since,
     'counts', jsonb_build_object('read', v_read, 'reading', v_reading, 'want', v_want),
+    'follows', case
+      when v_s.show_follows then private.member_follow_counts(v_caller, p_member)
+      else jsonb_build_object('following', null, 'followers', null)
+    end,
     'reading', v_readings,
     'want', v_wants,
     'finished', v_finished
