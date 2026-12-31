@@ -3094,6 +3094,26 @@
           "text": "Wähle für deine aktuellen Bücher Akkordeon oder Galerie und Buchtitel mit oder ohne Serifen."
         }
       }
+    },
+    "friends": {
+      "eyebrow": "Gut zu wissen",
+      "title": "Was deine Freunde lesen",
+      "close": "Tipps schließen",
+      "action": "Freunde ansehen",
+      "tips": {
+        "progress": {
+          "title": "Lesefortschritt",
+          "text": "Sieh in einem ruhigen, schreibgeschützten Akkordeon nach, wie weit deine Freunde in ihren Büchern sind."
+        },
+        "week": {
+          "title": "Diese Woche gelesen",
+          "text": "Eine Sieben-Tage-Leiste zeigt, was sie an jedem Tag gelesen haben."
+        },
+        "discover": {
+          "title": "Neue Leute entdecken",
+          "text": "Tippe auf „Du folgst“ oder „Follower“, um mehr Leser zu entdecken. Lesefortschritt und die Folgen- und Follower-Listen sind standardmäßig an und lassen sich unter Einstellungen → Freunde → Privatsphäre ausschalten."
+        }
+      }
     }
   },
   "comics": {
