@@ -106,12 +106,16 @@ test('the Goodreads pill keeps its 44 px target off the cover and the compact he
     await expect.poll(() => header.evaluate((el) => el.hasAttribute('data-compact'))).toBe(true)
     await expect.poll(() => rule.evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
     const veil = await header.evaluate((el) => {
-      const style = getComputedStyle(el, '::before') as CSSStyleDeclaration & { webkitBackdropFilter?: string }
+      const layers = [...el.querySelectorAll<HTMLElement>('.book-sheet-veil__layer')]
+      const top = layers[layers.length - 1]
+      const style = top ? (getComputedStyle(top) as CSSStyleDeclaration & { webkitBackdropFilter?: string }) : null
       return {
-        opacity: style.opacity,
-        backdrop: style.backdropFilter || style.webkitBackdropFilter || '',
+        layers: layers.length,
+        opacity: top ? getComputedStyle(top).opacity : '',
+        backdrop: style ? (style.backdropFilter || style.webkitBackdropFilter || '') : '',
       }
     })
+    expect(veil.layers).toBe(4)
     expect(veil.opacity).toBe('1')
     expect(veil.backdrop).toContain('blur')
 
