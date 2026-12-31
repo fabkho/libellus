@@ -3,9 +3,16 @@
 ## [1.83.1](https://github.com/fabkho/libellus/compare/v1.83.0...v1.83.1) (2026-12-31)
 
 
+### Features
+
+* **friends:** See how far your friends are in the books they are reading, and browse their last seven days in "Reading this week".
+* **friends:** Tap following or followers on a friend's page to discover more readers.
+* **friends:** New privacy switches for reading progress and follow lists (both on by default — switch either off in Settings → Friends → Privacy), plus a one-time "Good to know" intro on Home introducing the Friends page.
+
 ### Fixes
 
-* **e2e:** stabilize release flow timing tests ([#896](https://github.com/fabkho/libellus/issues/896)) ([9de3c83](https://github.com/fabkho/libellus/commit/9de3c83c271b6a6d23208fdc2dcaaddd347c7e3a))
+* **book-sheet:** Swiping between books no longer flickers the cover, the bottom fade stays steady while paging, and tall covers display correctly on Home, Library and around the app.
+* **catalogue:** Books released as different editions now match in "You both read" — Engine Summer appears for readers who read different editions.
 
 ## [1.83.0](https://github.com/fabkho/libellus/compare/v1.82.3...v1.83.0) (2026-12-31)
 
