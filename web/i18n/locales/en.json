@@ -3103,15 +3103,15 @@
       "tips": {
         "progress": {
           "title": "Reading progress",
-          "text": "See how far friends are in the books they are reading, in a quiet, read-only Accordion."
+          "text": "A read-only Accordion shows how far friends are in their books."
         },
         "week": {
           "title": "Reading this week",
-          "text": "A seven-day calendar strip shows what they read on each day."
+          "text": "A seven-day strip shows what they read each day."
         },
         "discover": {
           "title": "People to discover",
-          "text": "Tap following or followers to find more readers. Progress and follow lists are on by default and switchable off in Settings → Friends → Privacy."
+          "text": "Tap following or followers. Hide progress and lists in Settings → Friends → Privacy."
         }
       }
     }

@@ -3103,15 +3103,15 @@
       "tips": {
         "progress": {
           "title": "Lesefortschritt",
-          "text": "Sieh in einem ruhigen, schreibgeschützten Akkordeon nach, wie weit deine Freunde in ihren Büchern sind."
+          "text": "Ein schreibgeschütztes Akkordeon zeigt, wie weit Freunde in ihren Büchern sind."
         },
         "week": {
           "title": "Diese Woche gelesen",
-          "text": "Eine Sieben-Tage-Leiste zeigt, was sie an jedem Tag gelesen haben."
+          "text": "Eine Sieben-Tage-Leiste zeigt, was sie an jedem Tag lesen."
         },
         "discover": {
           "title": "Neue Leute entdecken",
-          "text": "Tippe auf „Du folgst“ oder „Follower“, um mehr Leser zu entdecken. Lesefortschritt und die Folgen- und Follower-Listen sind standardmäßig an und lassen sich unter Einstellungen → Freunde → Privatsphäre ausschalten."
+          "text": "Tippe auf „Du folgst“ oder „Follower“. Verberge Fortschritt und Listen unter Einstellungen → Freunde → Privatsphäre."
         }
       }
     }
