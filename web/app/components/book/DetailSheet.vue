@@ -490,6 +490,21 @@ onBeforeUnmount(clearPagedIn)
     </div>
   </UiSheet>
   <Teleport
+    v-if="headerEl"
+    :to="headerEl"
+  >
+    <div
+      class="book-sheet-veil"
+      aria-hidden="true"
+    >
+      <div class="book-sheet-veil__layer book-sheet-veil__layer--1" />
+      <div class="book-sheet-veil__layer book-sheet-veil__layer--2" />
+      <div class="book-sheet-veil__layer book-sheet-veil__layer--3" />
+      <div class="book-sheet-veil__layer book-sheet-veil__layer--4" />
+      <div class="book-sheet-veil__fallback" />
+    </div>
+  </Teleport>
+  <Teleport
     v-if="panelEl"
     :to="panelEl"
   >
@@ -635,8 +650,6 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
    the scrolling artwork. No new hit plane over the hero. */
 .book-sheet-peek .sheet-header,
 [data-testid='book.sheet.header'] {
-  --book-compact-veil: color-mix(in srgb, var(--color-surface-sheet) var(--glass-solid, 0%), var(--color-glass));
-  --book-compact-backing: var(--color-surface-sheet);
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -649,49 +662,69 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* Compact: a soft iOS scroll-edge veil whose top backing is opaque in the
-   sheet surface itself, so underlying text never shows through where WebKit
-   does not paint the masked backdrop blur; the glass tint overlays that backing
-   and follows the theme glass/Glass setting (Glass Off and reduced transparency
-   stay solid), then the mask fades both out past the bar into the scrolling
-   content. The header keeps only its own controls' glass faces and the
-   truncated title. It intercepts taps in compact state so hidden controls beneath
-   the bar cannot be activated; at rest it stays pointer-transparent over the hero. */
+/* Compact: a clear progressive scroll-edge blur, no solid backing. Four
+   masked backdrop-filter layers add up to --blur-chrome at the top edge and
+   fall to fully clear content; glass off and reduced transparency use the
+   opaque surface gradient fallback instead. Taps are intercepted in compact. */
 [data-testid='book.sheet.header'][data-compact] {
   pointer-events: auto;
   background: transparent;
   box-shadow: none;
 }
-/* The veil is always there at rest and only fades in once the hero title has
-   left, so compact toggles cleanly in either direction and a quick reversal
-   reverses the fade from its current value. */
-[data-testid='book.sheet.header']::before {
+[data-testid='book.sheet.header'] > .book-sheet-veil {
   position: absolute;
-  /* The expanded header sits `page-top - md` below the viewport top; the veil
-     starts at the viewport top so the safe-area band above the controls is
-     covered too (Android edge to edge). Without the scroll timeline the
-     fallback cancels the offset (top 0, as before). */
   inset: calc(var(--spacing-md) - var(--book-sheet-page-top, var(--spacing-md))) 0 calc(-1 * var(--spacing-lg));
   z-index: -1;
-  background:
-    linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%),
-    linear-gradient(to bottom, var(--book-compact-backing) 0%, var(--book-compact-backing) 48%, transparent 100%);
-  -webkit-backdrop-filter: blur(var(--blur-chrome));
-  backdrop-filter: blur(var(--blur-chrome));
-  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
-  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 56%, transparent 100%);
-  opacity: 0;
-  transition: opacity var(--duration-instant) var(--ease-standard);
-  content: '';
   pointer-events: none;
 }
-[data-testid='book.sheet.header'][data-compact]::before {
+.book-sheet-veil__layer,
+.book-sheet-veil__fallback {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-standard);
+}
+[data-testid='book.sheet.header'][data-compact] .book-sheet-veil > * {
   opacity: 1;
   transition-delay: 0ms;
 }
+.book-sheet-veil__layer--1 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.045));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.045));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
+}
+.book-sheet-veil__layer--2 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.13));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.13));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
+}
+.book-sheet-veil__layer--3 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.34));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.34));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
+}
+.book-sheet-veil__layer--4 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.9));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.9));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
+}
+.book-sheet-veil__fallback {
+  display: none;
+  background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
+}
+html[data-glass='off'] .book-sheet-veil__layer {
+  display: none;
+}
+html[data-glass='off'] .book-sheet-veil__fallback {
+  display: block;
+}
 /* A fast upward scroll back into the sheet drops the veil and title together,
    with no fade to trail behind the already-clear hero title. */
-[data-testid='book.sheet.header'][data-compact-exit-fast]::before,
+[data-testid='book.sheet.header'][data-compact-exit-fast] .book-sheet-veil > *,
 [data-testid='book.sheet.header'][data-compact-exit-fast] h2 {
   transition: none;
 }
@@ -1029,10 +1062,11 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   to { opacity: 0; transform: translateY(calc(var(--spacing-md) - var(--book-sheet-page-top))); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  [data-testid='book.sheet.header']::before {
-    background: linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .book-sheet-veil__layer {
+    display: none;
+  }
+  .book-sheet-veil__fallback {
+    display: block;
   }
   [data-testid='book.sheet.scrim'] {
     background: var(--color-surface-stage);
@@ -1042,8 +1076,7 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-testid='book.sheet.header'],
-  [data-testid='book.sheet.header']::before,
-  [data-testid='book.sheet.header'][data-compact]::before,
+  .book-sheet-veil > *,
   [data-testid='book.sheet.header'] h2,
   [data-testid='book.sheet.header'][data-compact] h2 {
     transition: none;

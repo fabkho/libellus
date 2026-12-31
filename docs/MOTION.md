@@ -300,8 +300,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   controls travel. Expansion reverses on scroll back using CSS alone. Reduce Motion or unsupported clients
   keep the fixed rounded sheet. The scrim's translucent wash and `--blur-chrome` backdrop blur are static
   (no blur radius recomputation while dragging); reduced transparency and glass-off keep the opaque wash.
-  The compact header's blurred veil and title (no bottom border) fade out together over the instant token;
-  a fast upward scroll back to the sheet drops both at once. A fast upward scroll (or touch momentum)
+  The compact header's progressive blur veil (four masked layers adding up to `--blur-chrome` at the
+  top, falling to clear content with no solid backing; opaque gradient fallback for glass off and
+  reduced transparency) and title (no bottom border) fade out together over the instant token; a fast
+  upward scroll back to the sheet drops both at once. A fast upward scroll (or touch momentum)
   reaching the top of the sheet, when it is open, topmost and the pager idle, springs the panel down
   16–42 px and back over `unfold` (Web Animations on `translate`); pointer input, a horizontal gesture,
   downward wheel, Reduce Motion or a moving/pager/keyboard state cancels it. A Book → Notes → Back return

@@ -214,7 +214,7 @@ describe('Cover light sheet source contracts', () => {
     // The veil leaves over the same instant fade as the title, and a fast upward return drops both at once.
     expect(sheet).toContain('transition: opacity var(--duration-instant) var(--ease-standard);')
     expect(sheet).not.toContain('transition: opacity var(--duration-instant) var(--ease-standard) var(--duration-instant);')
-    expect(sheet).toContain("[data-compact-exit-fast]::before")
+    expect(sheet).toContain("[data-compact-exit-fast] .book-sheet-veil > *")
     expect(sheet).toContain("[data-compact-exit-fast] h2")
     expect(compact).toContain('FAST_EXIT_SPEED')
     expect(compact).toContain("setAttribute('data-compact-exit-fast', '')")
