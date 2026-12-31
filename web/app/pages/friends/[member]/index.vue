@@ -3,7 +3,8 @@
 // private not followed lock + Ask to follow/Requested, or visible hero + Profile blocks by her
 // switches. Never her reading days/progress/account row. Read on every show online only; Manual opens nothing.
 import { memberShelfFromFinished } from '~/data/memberShelf'
-import type { MemberFinished } from '~/data/socialShapes'
+import { memberLogView } from '~/data/memberProgress'
+import type { FollowsList, MemberFinished } from '~/data/socialShapes'
 import { figuresOf, yearsOf } from '~/data/stats'
 import { isoDay } from '~/utils/dates'
 import { figuresWithRatings, libraryLine, memberBlocks } from '~/utils/memberProfile'
@@ -42,6 +43,17 @@ const missing = computed(() => view.value.loaded && !view.value.profile)
 
 useHead({ title: () => `${card.value ? name.value : t('member.someone')} · ${t('app.name')}` })
 
+// Her follow graph: one sheet reused for Following and Followers, opened from the hero counts row.
+const followsOpen = ref(false)
+const followsList = ref<FollowsList>('following')
+/** The count that opened the follow sheet: focus goes back there once the sheet has gone. */
+const followsOpener = ref<FollowsList | null>(null)
+function openFollows(list: FollowsList) {
+  followsList.value = list
+  followsOpener.value = list
+  followsOpen.value = true
+}
+
 // Loaded each time the page shows: opened afresh, shown again from the router's cache of pages (then only
 // `onActivated` runs), or opened on another member.
 let showing = false
@@ -55,9 +67,22 @@ onMounted(show)
 onActivated(show)
 onDeactivated(() => (showing = false))
 watch(id, () => {
+  followsOpen.value = false
+  followsOpener.value = null
+  followsList.value = 'following'
   void members.load(id.value)
   void profileLinks.loadFor(id.value)
 })
+watch(
+  () => !!open.value,
+  (shown) => {
+    if (!shown) {
+      followsOpen.value = false
+      followsOpener.value = null
+    }
+  },
+)
+onDeactivated(() => (followsOpen.value = false))
 // Back online while the page is open: a Requested or Follow it shows, or figures it missed, may be old.
 watch(online, (now) => {
   if (!now || !showing) return
@@ -88,6 +113,10 @@ const loading = computed(() => !record.value && view.value.recordLoading)
 /** Her figures are switched on but could not be read: said, so it does not look as if she has none. */
 const recordFailed = computed(() => !!view.value.recordError && !record.value && !!open.value?.sections.year && !!open.value.sections.finished)
 const blocks = computed(() => (open.value ? memberBlocks(open.value, record.value, loading.value) : null))
+// Reading this week: the store asks for her log with her profile while Progress is on; the section shows only
+// once rows moved in the window, never while loading, failed, refused or empty.
+const logView = computed(() => memberLogView(view.value.log.rows, isoDay()))
+const logShown = computed(() => !!blocks.value?.readingLog && !view.value.log.loading && !view.value.log.error && logView.value.hasActivity)
 const years = computed(() => yearsOf(reads.value))
 const year = computed({
   get: () => view.value.year,
@@ -223,6 +252,17 @@ function changed() {
   void profileLinks.loadFor(id.value)
 }
 const modalShown = useModalShown()
+// The count buttons are tapped on phones, where a tap does not always focus them: return focus explicitly once
+// the follow sheet (and any member sheet over it) has left.
+watch(modalShown, async (shown) => {
+  if (shown) return
+  const opened = followsOpener.value
+  if (!opened) return
+  followsOpener.value = null
+  await nextTick()
+  const testid = opened === 'following' ? 'member.followingCount' : 'member.followersCount'
+  document.querySelector<HTMLElement>(`[data-testid="${testid}"]`)?.focus({ preventScroll: true })
+})
 function scrollToHero() {
   window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
 }
@@ -417,6 +457,9 @@ function back() {
         :since="open.since"
         :library="library"
         :links="memberLinks"
+        :follows="open.follows"
+        :follows-on="blocks.follows"
+        @open-follows="openFollows"
       />
 
       <div class="relative flex flex-col px-screen pt-lg">
@@ -452,10 +495,31 @@ function back() {
             <h2 class="eyebrow">
               {{ t('member.reading') }}
             </h2>
+            <FriendsMemberReadingAccordion
+              v-if="blocks.progressCards"
+              :reading="open.reading"
+            />
             <FriendsMemberCovers
+              v-else
               :books="open.reading.map((r) => r.book)"
               size="md"
               testid="member.readingBooks"
+            />
+          </section>
+        </UiReveal>
+
+        <UiReveal :show="logShown">
+          <section
+            class="flex flex-col gap-md pb-xl"
+            data-testid="member.logSection"
+          >
+            <h2 class="eyebrow">
+              {{ t('member.logTitle') }}
+            </h2>
+            <FriendsMemberReadingDays
+              :key="id"
+              :rows="view.log.rows"
+              :today="isoDay()"
             />
           </section>
         </UiReveal>
@@ -669,6 +733,13 @@ function back() {
       :following="open.state === 'following'"
       :follower="open.followsYou"
       @changed="changed"
+    />
+    <FriendsMemberFollowsSheet
+      v-if="open"
+      v-model:open="followsOpen"
+      :member-id="id"
+      :list="followsList"
+      :name="name"
     />
     <FriendsMemberWantSheet
       v-model:open="wantOpen"

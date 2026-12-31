@@ -109,6 +109,7 @@ function focusDay(index: number) {
         @keydown.end.prevent="focusDay(days.length - 1)"
       >
         <span>{{ day.weekday }}</span>
+        {{ ' ' }}
         <span
           class="date font-sans font-medium"
           :class="day.day !== view.selected && 'text-ink'"
