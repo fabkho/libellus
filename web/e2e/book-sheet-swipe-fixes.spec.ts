@@ -280,10 +280,9 @@ test('tall covers fit, the paged cover hands over without a flash, and the botto
   await expect.poll(() => page.getByTestId('book.sheet').locator('[data-sheet-body]').evaluate((element) => getComputedStyle(element).maskImage)).toBe('none')
   await page.screenshot({ path: join(dir, 'book-sheet-idle.png') })
 
-  // Sample every 16 ms on a fixed timer rather than on requestAnimationFrame: under CI load a
-  // painted frame can be hundreds of ms away, so a rAF sampler misses whole handovers and
-  // collected only 8 frames where the threshold asks for 30. The settling attribute is also
-  // sampled directly so a fast commit cannot pass between timer ticks.
+  // Sample every 16 ms on a fixed timer, not rAF: under CI load painted frames can be hundreds
+  // of ms apart, so a rAF sampler misses handovers (only 8 frames vs the 30 threshold). The
+  // settling attribute is also sampled directly so a fast commit cannot pass between timer ticks.
   await page.evaluate(() => {
     const w = window as unknown as {
       __frames?: CoverFrame[]
@@ -483,7 +482,7 @@ test('blank primary followed by a delayed fallback keeps the peek artwork painte
   // image stays not ready until the test releases it (no timing race with a fixed delay).
   await page.evaluate(() => {
     const w = window as unknown as { __releaseHeroDecode?: () => void }
-    let release: () => void = () => {}
+    let release: () => void = () => undefined
     const gate = new Promise<void>((resolve) => { release = resolve })
     w.__releaseHeroDecode = () => release()
     const original = HTMLImageElement.prototype.decode
