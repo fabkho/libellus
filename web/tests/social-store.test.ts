@@ -39,10 +39,22 @@ const backend = {
   },
 }
 
-const told = { dropped: [] as string[], photos: [] as string[], changes: [] as unknown[], likes: [] as string[], friends: [] as string[] }
+const told = {
+  dropped: [] as string[],
+  photos: [] as string[],
+  changes: [] as unknown[],
+  graph: [] as string[],
+  likes: [] as string[],
+  friends: [] as string[],
+}
 vi.mock('~/stores/feed', () => ({ useFeedStore: () => ({ dropMember: (id: string) => told.dropped.push(id) }) }))
 vi.mock('~/stores/memberPhotos', () => ({ useMemberPhotosStore: () => ({ drop: (id: string) => told.photos.push(id) }) }))
-vi.mock('~/stores/memberProfile', () => ({ useMemberProfileStore: () => ({ relationChanged: (id: string, change: unknown) => told.changes.push([id, change]) }) }))
+vi.mock('~/stores/memberProfile', () => ({
+  useMemberProfileStore: () => ({
+    relationChanged: (id: string, change: unknown) => told.changes.push([id, change]),
+    socialChanged: (id?: string) => told.graph.push(id ?? '*'),
+  }),
+}))
 vi.mock('~/stores/likes', () => ({ useLikesStore: () => ({ dropMember: (id: string) => told.likes.push(id) }) }))
 vi.mock('~/stores/friendsBooks', () => ({ useFriendsBooksStore: () => ({ dropMember: (id: string) => told.friends.push(id) }) }))
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada' } }) }))
@@ -77,6 +89,7 @@ beforeEach(() => {
   told.dropped.length = 0
   told.photos.length = 0
   told.changes.length = 0
+  told.graph.length = 0
   told.likes.length = 0
   told.friends.length = 0
   online.value = true
@@ -148,6 +161,13 @@ describe('a change of relation tells the feed and the member\'s profile (M3, M4)
     expect((await social.unfollow('ida')).error).toBe('offline')
     expect(told.dropped).toEqual([])
     expect(told.changes).toEqual([])
+  })
+
+  it('tells member profiles when her privacy changes or she answers a request', async () => {
+    const social = await store()
+    await social.setPrivate(false)
+    await social.answer('ben', true)
+    expect(told.graph).toEqual(['*', 'ben'])
   })
 })
 

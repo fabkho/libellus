@@ -1,5 +1,5 @@
 import type { People } from '~/data/social'
-import type { MemberCard } from '~/data/socialShapes'
+import type { MemberCard, MemberFollow } from '~/data/socialShapes'
 
 /**
  * What People and the member sheet decide (social v1, U3), apart from the screens so a test pins it and
@@ -68,4 +68,36 @@ export function requestRows(
   for (const request of waiting) if (!gone.has(request.id)) rows.set(request.id, { ...request, state: 'asked' })
   for (const item of accepted.values()) rows.set(item.id, item)
   return [...rows.values()].sort((a, b) => Date.parse(b.askedAt) - Date.parse(a.askedAt))
+}
+
+/** What her row in another member's following/followers sheet shows (social follow graph). */
+export type FollowListFace = 'you' | 'offer' | 'requested' | 'following'
+
+export type FollowListRowActions = {
+  self: boolean
+  /** `you`: non-link, no actions; `offer`: Follow; `requested`: Requested; `following`: no Follow button. */
+  face: FollowListFace
+  /** ⋯ opens the MemberSheet actions (never on her own row). */
+  more: boolean
+  /** What the MemberSheet gets: `following` and `follower` from the row payload. */
+  relation: { following: boolean; follower: boolean }
+}
+
+/**
+ * A `member_follows` row as the follow-list sheet draws it: herself is "You" (non-link, nothing to do); someone
+ * she follows has no Follow button but keeps ⋯; anyone else gets Follow, or Requested when she already asked.
+ */
+export function followListRowActions(
+  row: Pick<MemberFollow, 'id' | 'following' | 'requested' | 'followsYou'>,
+  viewerId: string | null,
+): FollowListRowActions {
+  if (viewerId !== null && row.id === viewerId) {
+    return { self: true, face: 'you', more: false, relation: { following: false, follower: false } }
+  }
+  return {
+    self: false,
+    face: row.following ? 'following' : row.requested ? 'requested' : 'offer',
+    more: true,
+    relation: { following: row.following, follower: row.followsYou },
+  }
 }

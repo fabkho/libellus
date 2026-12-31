@@ -5,13 +5,25 @@ import { FINISHED_SHOWN, bookPathOf, figuresWithRatings, libraryLine, linkOf, me
 
 // What another member's profile shows (social v1, U4): pure, no stack needed.
 
-const ON: SocialSections = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true }
+const ON: SocialSections = {
+  reading: true,
+  want: true,
+  finished: true,
+  ratings: true,
+  reviews: true,
+  abandoned: true,
+  year: true,
+  progress: true,
+  follows: true,
+}
 
 function book(id: string, manual = false): SocialBook {
   return { id, title: id, authors: [], year: null, coverUrl: null, coverThumbhash: null, coverColors: null, manual }
 }
 
-function profile(over: { sections?: Partial<SocialSections>; counts?: VisibleProfile['counts']; want?: number } = {}): VisibleProfile {
+function profile(
+  over: { sections?: Partial<SocialSections>; counts?: VisibleProfile['counts']; want?: number; follows?: VisibleProfile['follows'] } = {},
+): VisibleProfile {
   const base: MemberProfile = {
     member: { id: 'm', name: 'Anna', photo: null },
     private: true,
@@ -19,9 +31,10 @@ function profile(over: { sections?: Partial<SocialSections>; counts?: VisiblePro
     visible: true,
     followsYou: false,
     sections: { ...ON, ...over.sections },
+    follows: over.follows === undefined ? { following: 5, followers: 7 } : over.follows,
     since: '2025-03-01',
     counts: over.counts ?? { read: 4, reading: 1, want: 3 },
-    reading: [{ book: book('r1'), startedOn: '2026-10-03' }],
+    reading: [{ book: book('r1'), startedOn: '2026-10-03', progress: null }],
     want: Array.from({ length: over.want ?? 3 }, (_, i) => ({ book: book(`w${i}`), addedOn: '2026-10-01' })),
     finished: [{ book: book('f1'), endedOn: '2026-10-09', rating: 18, review: null }],
   }
@@ -38,6 +51,8 @@ describe('the blocks her switches leave', () => {
   it('shows every block when everything is on and her record is in', () => {
     expect(memberBlocks(profile(), record, false)).toEqual({
       reading: true,
+      progressCards: true,
+      readingLog: true,
       want: true,
       wantAll: false,
       figures: true,
@@ -45,7 +60,25 @@ describe('the blocks her switches leave', () => {
       finished: true,
       finishedAll: false,
       yearCards: true,
+      follows: true,
     })
+  })
+
+  it('opens the progress cards and log gate with Progress, covers without it, and the follows row only when counts are present', () => {
+    expect(memberBlocks(profile({ sections: { progress: false } }), record, false)).toMatchObject({
+      reading: true,
+      progressCards: false,
+      readingLog: false,
+    })
+    expect(memberBlocks(profile({ sections: { reading: false } }), record, false)).toMatchObject({
+      reading: false,
+      progressCards: false,
+      readingLog: true,
+    })
+    expect(memberBlocks(profile({ sections: { follows: false } }), record, false).follows).toBe(false)
+    expect(memberBlocks(profile({ follows: null }), record, false).follows).toBe(false)
+    const empty = { ...profile(), reading: [] } as VisibleProfile
+    expect(memberBlocks(empty, record, false)).toMatchObject({ reading: false, progressCards: false })
   })
 
   it('drops Currently reading and Want to read with their switches, and an empty list', () => {
@@ -156,7 +189,7 @@ describe('her profile after the caller changed the relation', () => {
   it('gives a private account its closed card after Unfollow, and a public one its Follow button', () => {
     expect(profileAfter(profile(), { kind: 'unfollow' })).toEqual(closed('none'))
     const open = { ...profile(), private: false }
-    expect(profileAfter(open, { kind: 'unfollow' })).toEqual({ ...open, state: 'none' })
+    expect(profileAfter(open, { kind: 'unfollow' })).toEqual({ ...open, state: 'none', follows: { following: 5, followers: 6 } })
   })
 
   it('takes the state a follow answered, on a profile she may see or a card that asks', () => {
@@ -171,6 +204,28 @@ describe('her profile after the caller changed the relation', () => {
     expect(profileAfter(closed('requested'), { kind: 'withdraw' })).toEqual(closed('none'))
     expect(profileAfter({ ...profile(), followsYou: true }, { kind: 'removeFollower' })).toMatchObject({ followsYou: false, state: 'following' })
     expect(profileAfter(closed('none'), { kind: 'removeFollower' })).toEqual(closed('none'))
+  })
+
+  it('moves the counts an accepted follow or unfollow changed, and leaves them on a request', () => {
+    const open = { ...profile(), private: false, state: 'none' as const }
+    expect(profileAfter(open, { kind: 'follow', state: 'following' })).toMatchObject({
+      state: 'following',
+      follows: { following: 5, followers: 8 },
+    })
+    expect(profileAfter(open, { kind: 'follow', state: 'requested' })).toMatchObject({
+      state: 'requested',
+      follows: { following: 5, followers: 7 },
+    })
+    const following = { ...profile(), private: false, state: 'following' as const }
+    expect(profileAfter(following, { kind: 'follow', state: 'following' }).follows).toEqual({ following: 5, followers: 7 })
+    expect(profileAfter(following, { kind: 'unfollow' })).toMatchObject({ state: 'none', follows: { following: 5, followers: 6 } })
+    expect(
+      profileAfter(
+        { ...profile(), followsYou: true, follows: { following: 0, followers: 7 } },
+        { kind: 'removeFollower' },
+      ),
+    ).toMatchObject({ followsYou: false, follows: { following: 0, followers: 7 } })
+    expect(profileAfter({ ...profile(), follows: null }, { kind: 'follow', state: 'following' }).follows).toBeNull()
   })
 
   it('has nothing to patch without a profile', () => {

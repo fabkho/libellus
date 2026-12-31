@@ -46,7 +46,17 @@ async function twoMembers() {
   }
 }
 
-const ALL_ON = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true }
+const ALL_ON = {
+  reading: true,
+  want: true,
+  finished: true,
+  ratings: true,
+  reviews: true,
+  abandoned: true,
+  year: true,
+  progress: true,
+  follows: true,
+}
 
 describe('her social settings', () => {
   it('start public with every section on and a 22-character link, which followLink turns into an address', async () => {

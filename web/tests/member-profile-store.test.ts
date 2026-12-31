@@ -15,7 +15,17 @@ type Page = { total: number; items: { book: { id: string } }[]; next: { day: str
 type Pages = { data: Page | null; error: string | null }
 
 const card = { id: 'ida', name: 'Ida', photo: null }
-const OPEN = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true }
+const OPEN = {
+  reading: true,
+  want: true,
+  finished: true,
+  ratings: true,
+  reviews: true,
+  abandoned: true,
+  year: true,
+  progress: true,
+  follows: true,
+}
 const followed: MemberProfile = {
   member: card,
   private: true,
@@ -23,6 +33,7 @@ const followed: MemberProfile = {
   visible: true,
   followsYou: true,
   sections: OPEN,
+  follows: { following: 2, followers: 3 },
   since: null,
   counts: { read: 1, reading: 0, want: 0 },
   reading: [],
@@ -43,6 +54,16 @@ let finishedAnswers: Pages[] = []
 const finishedCalls: (Page['next'])[] = []
 /** While set, a page of her history does not answer until it is released. */
 let finishedGate: Promise<void> | null = null
+
+/** `member_reading_log`: one answer per load, in order, unless a test sets one. */
+let logAnswers: { data: unknown[] | null; error: string | null }[] = []
+const logCalls: string[] = []
+let logGate: Promise<void> | null = null
+type FollowRow = { id: string; name?: string | null; photo?: string | null; at: string; following?: boolean; requested?: boolean; followsYou?: boolean }
+/** `member_follows`: pages in order, and the calls they were asked with. */
+let followAnswers: { data: FollowRow[] | null; error: string | null }[] = []
+const followCalls: { id: string; list: string; before: string | null; beforeId: string | null }[] = []
+let followGate: Promise<void> | null = null
 vi.mock('~/stores/session', () => ({ useSessionStore: () => reactive({ member: { id: 'ada' } }) }))
 vi.mock('~/stores/social', () => ({
   useSocialStore: () => ({
@@ -60,6 +81,16 @@ vi.mock('~/stores/social', () => ({
       finishedCalls.push(after)
       if (finishedGate) await finishedGate
       return finishedAnswers.length > 0 ? must(finishedAnswers.shift()) : { data: null, error: null }
+    },
+    memberReadingLog: async (id: string) => {
+      logCalls.push(id)
+      if (logGate) await logGate
+      return logAnswers.length > 0 ? must(logAnswers.shift()) : { data: [], error: null }
+    },
+    memberFollows: async (id: string, list: string, before: string | null = null, beforeId: string | null = null) => {
+      followCalls.push({ id, list, before: before ?? null, beforeId: beforeId ?? null })
+      if (followGate) await followGate
+      return followAnswers.length > 0 ? must(followAnswers.shift()) : { data: [], error: null }
     },
   }),
 }))
@@ -106,6 +137,12 @@ afterEach(() => {
   finishedAnswers = []
   finishedCalls.length = 0
   finishedGate = null
+  logAnswers = []
+  logCalls.length = 0
+  logGate = null
+  followAnswers = []
+  followCalls.length = 0
+  followGate = null
 })
 
 describe('relationChanged', () => {
@@ -558,5 +595,263 @@ describe('her whole history, read before anything is drawn', () => {
     await members.loadWholeShelf('ida')
     expect(finishedCalls).toEqual([])
     answer = followed
+  })
+})
+
+
+describe('her reading log (member_reading_log)', () => {
+  const logRow = (day: string, id = 'b1') => ({
+    day,
+    book: { id, title: id, authors: [], year: null, coverUrl: null, coverThumbhash: null, coverColors: null, manual: false, unverified: false },
+    startPage: 10,
+    startPercent: null,
+    endPage: 24,
+    endPercent: null,
+    total: 300,
+  })
+  const settle = async () => {
+    for (let i = 0; i < 10; i += 1) await Promise.resolve()
+  }
+
+  it('reads her seven-day log once her profile says Progress is on, and never when the switch is off or the profile closed', async () => {
+    logAnswers = [{ data: [logRow('2026-12-31')], error: null }]
+    const members = await store()
+    expect(logCalls).toEqual([])
+    await members.load('ida')
+    expect(logCalls).toEqual(['ida'])
+    expect(members.viewOf('ida').log).toMatchObject({
+      rows: [expect.objectContaining({ day: '2026-12-31' })],
+      loading: false,
+      loaded: true,
+      error: null,
+    })
+
+    answer = { ...followed, sections: { ...OPEN, progress: false } }
+    await members.load('ida')
+    expect(logCalls).toEqual(['ida'])
+    expect(members.viewOf('ida').log).toEqual({ rows: [], loading: false, loaded: false, error: null })
+
+    answer = { member: card, private: true, state: 'none', visible: false }
+    await members.load('ida')
+    expect(logCalls).toEqual(['ida'])
+    expect(members.viewOf('ida').log.rows).toEqual([])
+    answer = followed
+  })
+
+  it('keeps a null answer and a failure quiet, and retries a failed read on the next call', async () => {
+    logAnswers = [{ data: null, error: null }]
+    const members = await store()
+    await members.load('ida')
+    expect(members.viewOf('ida').log).toEqual({ rows: [], loading: false, loaded: true, error: null })
+
+    logAnswers = [{ data: null, error: 'offline' }]
+    await members.load('ida')
+    expect(members.viewOf('ida').log).toEqual({ rows: [], loading: false, loaded: false, error: 'offline' })
+
+    logAnswers = [{ data: [logRow('2026-12-30')], error: null }]
+    await members.loadLog('ida')
+    expect(members.viewOf('ida').log.rows).toHaveLength(1)
+  })
+
+  it('asks nothing offline, keeps the held answer on a re-entry, and asks again only with again', async () => {
+    logAnswers = [
+      { data: [logRow('2026-12-31')], error: null },
+      { data: [logRow('2026-12-31')], error: null },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.loadLog('ida')
+    expect(logCalls).toEqual(['ida'])
+
+    await members.loadLog('ida', { again: true })
+    expect(logCalls).toEqual(['ida', 'ida'])
+
+    vi.stubGlobal('isOnline', () => false)
+    await members.loadLog('ida', { again: true })
+    await members.load('ida')
+    expect(logCalls).toEqual(['ida', 'ida'])
+    expect(members.viewOf('ida').log.rows).toHaveLength(1)
+  })
+
+  it('drops the log on a relation change and ignores an answer that arrives late', async () => {
+    logAnswers = [{ data: [logRow('2026-12-31')], error: null }]
+    let release!: () => void
+    logGate = new Promise<void>((resolve) => (release = resolve))
+    const members = await store()
+    const loading = members.load('ida')
+    await settle()
+    expect(logCalls).toEqual(['ida'])
+    members.relationChanged('ida', { kind: 'follow', state: 'following' })
+    release()
+    await loading
+    expect(members.viewOf('ida').log).toEqual({ rows: [], loading: false, loaded: false, error: null })
+  })
+
+  it('keys logs per member, drops them on socialChanged and forget, and keeps none on the device', async () => {
+    const data = device()
+    answer = { ...followed, sections: { ...OPEN, finished: false } }
+    logAnswers = [{ data: [logRow('2026-12-31', 'a')], error: null }]
+    const members = await store()
+    await members.load('ida')
+    expect(members.viewOf('ida').log.rows.map((r) => r.book.id)).toEqual(['a'])
+    expect(data.size).toBe(0)
+
+    logAnswers = [{ data: [logRow('2026-12-30', 'b')], error: null }]
+    await members.load('ben')
+    expect(members.viewOf('ben').log.rows.map((r) => r.book.id)).toEqual(['b'])
+
+    members.socialChanged()
+    expect(members.viewOf('ida').log.rows).toEqual([])
+    expect(members.viewOf('ben').log.rows).toEqual([])
+
+    logAnswers = [{ data: [logRow('2026-12-29', 'c')], error: null }]
+    await members.loadLog('ida')
+    expect(members.viewOf('ida').log.rows).toHaveLength(1)
+    members.forget()
+    expect(members.viewOf('ida').log).toEqual({ rows: [], loading: false, loaded: false, error: null })
+    answer = followed
+  })
+})
+
+describe('her follow graph pages (member_follows)', () => {
+  const row = (n: number, over: Partial<FollowRow> = {}): FollowRow => ({
+    id: `m${n}`,
+    name: `M${n}`,
+    photo: null,
+    at: new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString(),
+    following: false,
+    requested: false,
+    followsYou: false,
+    ...over,
+  })
+  const rows = (from: number, count: number, over: Partial<FollowRow> = {}) =>
+    Array.from({ length: count }, (_, index) => row(from + index, over))
+
+  it('asks nothing while her Follows switch is off, counts are absent (old server), or the profile is closed', async () => {
+    const members = await store()
+    await members.load('ida')
+    answer = { ...followed, sections: { ...OPEN, follows: false } }
+    await members.load('ida')
+    await members.loadFollows('ida', 'following')
+    expect(followCalls).toEqual([])
+    expect(members.viewOf('ida').followLists.following).toEqual({
+      items: [],
+      next: null,
+      loading: false,
+      more: false,
+      loaded: false,
+      error: null,
+      denied: false,
+    })
+
+    answer = { ...followed, follows: null }
+    await members.load('ida')
+    await members.loadFollows('ida', 'followers')
+    expect(followCalls).toEqual([])
+
+    answer = { member: card, private: true, state: 'none', visible: false }
+    await members.load('ida')
+    await members.loadFollows('ida', 'following')
+    expect(followCalls).toEqual([])
+    answer = followed
+  })
+
+  it('reads the first page, then the next by the last row keyset, dedupes overlap and ends on a short page', async () => {
+    const first = rows(1, 30)
+    const second = rows(30, 2)
+    followAnswers = [
+      { data: first, error: null },
+      { data: second, error: null },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.loadFollows('ida', 'following')
+    expect(followCalls).toEqual([{ id: 'ida', list: 'following', before: null, beforeId: null }])
+    let list = members.viewOf('ida').followLists.following
+    expect(list.items.map((r) => r.id)).toEqual(first.map((r) => r.id))
+    expect(list.next).toEqual({ at: first[29]?.at, id: 'm30' })
+    expect(list).toMatchObject({ loading: false, loaded: true, error: null, denied: false })
+
+    await members.loadFollows('ida', 'following')
+    expect(followCalls).toHaveLength(1)
+
+    await members.loadMoreFollows('ida', 'following')
+    expect(followCalls.at(-1)).toEqual({ id: 'ida', list: 'following', before: first[29]?.at, beforeId: 'm30' })
+    list = members.viewOf('ida').followLists.following
+    expect(list.items.map((r) => r.id)).toHaveLength(31)
+    expect(list.items.slice(-1).map((r) => r.id)).toEqual(['m31'])
+    expect(list).toMatchObject({ next: null, more: false, error: null, denied: false })
+
+    await members.loadMoreFollows('ida', 'following')
+    expect(followCalls).toHaveLength(2)
+  })
+
+  it('keeps Following and Followers apart, treats a null answer as denied and a failure as retryable', async () => {
+    followAnswers = [{ data: null, error: null }]
+    const members = await store()
+    await members.load('ida')
+    await members.loadFollows('ida', 'following')
+    expect(members.viewOf('ida').followLists.following).toMatchObject({ items: [], denied: true, loaded: true, error: null })
+    expect(members.viewOf('ida').followLists.followers).toMatchObject({ items: [], denied: false, loaded: false })
+
+    followAnswers = [{ data: null, error: 'offline' }]
+    await members.loadFollows('ida', 'followers')
+    expect(members.viewOf('ida').followLists.followers).toMatchObject({ items: [], loaded: false, error: 'offline' })
+
+    followAnswers = [{ data: [row(1, { following: true, followsYou: true })], error: null }]
+    await members.loadFollows('ida', 'followers')
+    expect(members.viewOf('ida').followLists.followers).toMatchObject({
+      items: [expect.objectContaining({ id: 'm1', following: true, followsYou: true })],
+      loaded: true,
+      error: null,
+      denied: false,
+    })
+  })
+
+  it('keeps the rows it holds when a later page fails, and retries from the same keyset', async () => {
+    const first = rows(1, 30)
+    followAnswers = [
+      { data: first, error: null },
+      { data: null, error: 'unknown' },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.loadFollows('ida', 'followers')
+    const before = members.viewOf('ida').followLists.followers
+    await members.loadMoreFollows('ida', 'followers')
+    const after = members.viewOf('ida').followLists.followers
+    expect(after.items).toHaveLength(30)
+    expect(after).toMatchObject({ more: false, error: 'unknown' })
+    expect(after.next).toEqual(before.next)
+
+    followAnswers = [{ data: rows(31, 1), error: null }]
+    await members.loadMoreFollows('ida', 'followers')
+    expect(members.viewOf('ida').followLists.followers.items).toHaveLength(31)
+    expect(members.viewOf('ida').followLists.followers.next).toBeNull()
+  })
+
+  it('drops every cached follow page on a relation change and on socialChanged', async () => {
+    followAnswers = [
+      { data: [row(1)], error: null },
+      { data: [row(2)], error: null },
+      { data: [row(3)], error: null },
+    ]
+    const members = await store()
+    await members.load('ida')
+    await members.load('ben')
+    await members.loadFollows('ida', 'following')
+    await members.loadFollows('ben', 'following')
+    expect(members.viewOf('ida').followLists.following.items).toHaveLength(1)
+    expect(members.viewOf('ben').followLists.following.items).toHaveLength(1)
+
+    members.relationChanged('ida', { kind: 'follow', state: 'following' })
+    expect(members.viewOf('ida').followLists.following.items).toEqual([])
+    expect(members.viewOf('ben').followLists.following.items).toEqual([])
+
+    followAnswers = [{ data: [row(4)], error: null }]
+    await members.loadFollows('ida', 'followers')
+    expect(members.viewOf('ida').followLists.followers.items).toHaveLength(1)
+    members.socialChanged()
+    expect(members.viewOf('ida').followLists.followers.items).toEqual([])
   })
 })

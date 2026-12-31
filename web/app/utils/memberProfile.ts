@@ -20,6 +20,10 @@ export const FINISHED_SHOWN = 3
 export type MemberBlocks = {
   /** Currently reading: covers. */
   reading: boolean
+  /** Currently reading as read-only progress cards (Accordion preview): reading and progress on, with a read to show. */
+  progressCards: boolean
+  /** The reading log's gate (her *Progress* switch); the section is absent when no row moved in the window. */
+  readingLog: boolean
   /** Want to read: the newest covers. */
   want: boolean
   /** *See all* under it: she has more than the profile carries. */
@@ -34,6 +38,8 @@ export type MemberBlocks = {
   finishedAll: boolean
   /** Years in review: the cards to her year pages. */
   yearCards: boolean
+  /** Her follows counts row: her *Follows* switch and connection counts (absent on an older server). */
+  follows: boolean
 }
 
 /**
@@ -50,6 +56,8 @@ export function memberBlocks(profile: VisibleProfile, record: { reads: readonly 
   const figures = figuresOn && (record ? years.length > 0 : loading && profile.counts.read !== 0)
   return {
     reading: s.reading && profile.reading.length > 0,
+    progressCards: s.reading && s.progress && profile.reading.length > 0,
+    readingLog: s.progress,
     want: s.want && profile.want.length > 0,
     wantAll: s.want && (profile.counts.want ?? 0) > profile.want.length,
     figures,
@@ -57,6 +65,7 @@ export function memberBlocks(profile: VisibleProfile, record: { reads: readonly 
     finished: s.finished && profile.finished.length > 0,
     finishedAll: s.finished && profile.finished.length > FINISHED_SHOWN,
     yearCards: figures && years.length > 0,
+    follows: Boolean(s.follows && profile.follows),
   }
 }
 
@@ -130,12 +139,23 @@ export function profileAfter(profile: MemberProfile | null, change: RelationChan
   if (!profile || change.kind === 'block') return null
   switch (change.kind) {
     case 'unfollow':
-      return profile.visible && !profile.private ? { ...profile, state: 'none' } : { member: profile.member, private: true, state: 'none', visible: false }
+      if (!(profile.visible && !profile.private)) return { member: profile.member, private: true, state: 'none', visible: false }
+      return { ...followCountAfter(profile, 'followers', profile.state === 'following' ? -1 : 0), state: 'none' }
     case 'removeFollower':
-      return profile.visible ? { ...profile, followsYou: false } : profile
+      return profile.visible ? { ...followCountAfter(profile, 'following', profile.followsYou ? -1 : 0), followsYou: false } : profile
     case 'withdraw':
       return profile.visible ? profile : { ...profile, state: 'none' }
     case 'follow':
-      return profile.visible || change.state === 'requested' ? { ...profile, state: change.state } : profile
+      if (!profile.visible) return change.state === 'requested' ? { ...profile, state: 'requested' } : profile
+      return {
+        ...followCountAfter(profile, 'followers', change.state === 'following' && profile.state !== 'following' ? 1 : 0),
+        state: change.state,
+      }
   }
+}
+
+/** Her connection counts after an accepted follow or unfollow moved one of them (never below zero). */
+function followCountAfter(profile: VisibleProfile, field: 'following' | 'followers', delta: number): VisibleProfile {
+  if (!profile.follows || delta === 0) return profile
+  return { ...profile, follows: { ...profile.follows, [field]: Math.max(0, profile.follows[field] + delta) } }
 }

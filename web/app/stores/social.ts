@@ -4,8 +4,11 @@ import {
   PEOPLE_PAGE,
   type FinishedCursor,
   type FollowTarget,
+  type FollowsList,
   type MemberCard,
+  type MemberFollow,
   type MemberProfile,
+  type MemberReadingLogRow,
   type MySocial,
   type People,
   type PeopleList,
@@ -189,6 +192,12 @@ export const useSocialStore = defineStore('social', () => {
     return loadingBlocked
   }
 
+  /** Tells the member profile store that settings/relation changed (optional, as tests stand in a smaller store). */
+  function membersGraphChanged(member?: string) {
+    const store = useMemberProfileStore() as { socialChanged?: (id?: string) => void }
+    store.socialChanged?.(member)
+  }
+
   /** One write that answers with her settings. True when it went through. */
   async function writeMine(action: SocialAction, run: (r: Social) => Promise<SocialResult<MySocial>>): Promise<boolean> {
     const r = repo()
@@ -203,8 +212,11 @@ export const useSocialStore = defineStore('social', () => {
       mine.value = data
       loadedFor = member
     })
-    // Going public settles the requests waiting: People is no longer what it was.
-    if (kept && action === 'privacy') dropPeople()
+    // Going public settles the requests waiting: People is no longer what it was, and other profiles' graphs may have moved.
+    if (kept && action === 'privacy') {
+      dropPeople()
+      membersGraphChanged()
+    }
     return kept
   }
 
@@ -285,7 +297,8 @@ export const useSocialStore = defineStore('social', () => {
 
   const follow = (member: string) => change((r) => r.follow(member), ['people'], (state) => relation(member, { kind: 'follow', state }))
   const withdraw = (member: string) => change((r) => r.withdraw(member), ['people'], () => relation(member, { kind: 'withdraw' }))
-  const answer = (member: string, accept: boolean) => change((r) => r.answer(member, accept), ['mine', 'people'])
+  const answer = (member: string, accept: boolean) =>
+    change((r) => r.answer(member, accept), ['mine', 'people'], () => membersGraphChanged(member))
   const unfollow = (member: string) => change((r) => r.unfollow(member), ['people'], () => relation(member, { kind: 'unfollow' }, { left: true, fromFeed: true }))
   // She stops following the caller: what the caller sees of her feed is unchanged.
   const removeFollower = (member: string) => change((r) => r.removeFollower(member), ['people'], () => relation(member, { kind: 'removeFollower' }, { left: true }))
@@ -299,6 +312,18 @@ export const useSocialStore = defineStore('social', () => {
   /** Her whole finished history, one page at a time (her shelf's Stack): her profile stops at twelve. */
   const memberFinished = async (member: string, after: FinishedCursor | null = null, limit?: number) =>
     repo()?.memberFinished(member, after, limit) ?? { data: null, error: 'unknown' as const }
+  /** A member's follow graph, one page at a time (`member_follows`). */
+  const memberFollows = async (
+    member: string,
+    list: FollowsList,
+    before: string | null = null,
+    beforeId: string | null = null,
+    limit?: number,
+  ): Promise<SocialResult<MemberFollow[] | null>> =>
+    repo()?.memberFollows(member, list, before, beforeId, limit) ?? { data: null, error: 'unknown' as const }
+  /** Her recent reading log over the last days (`member_reading_log`). */
+  const memberReadingLog = async (member: string, days?: number, limit?: number): Promise<SocialResult<MemberReadingLogRow[] | null>> =>
+    repo()?.memberReadingLog(member, days, limit) ?? { data: null, error: 'unknown' as const }
 
   function clearError(action?: SocialAction) {
     errors.value = action ? { ...errors.value, [action]: undefined } : {}
@@ -359,6 +384,8 @@ export const useSocialStore = defineStore('social', () => {
     profile,
     want,
     memberFinished,
+    memberFollows,
+    memberReadingLog,
     bothRead,
     clearError,
     reset,

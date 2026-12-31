@@ -19,6 +19,7 @@ export type SocialErrorCode =
   | 'follow_limit'
   | 'rate_limited'
   | 'social_sections_invalid'
+  | 'people_list_invalid'
   | 'entry_not_found'
   | 'unknown'
 
@@ -31,6 +32,7 @@ const RAISED: readonly SocialErrorCode[] = [
   'follow_limit',
   'rate_limited',
   'social_sections_invalid',
+  'people_list_invalid',
   'entry_not_found',
 ]
 
@@ -281,11 +283,105 @@ export function memberFinishedPageFromJson(json: MemberFinishedPageJson): Member
   return { total: Number(json.total), items: json.items.map(memberFinishedFromJson), next: json.next ?? null }
 }
 
+/** Reading progress of a friend's open read, as `member_profile` carries it (null when her progress switch is off). */
+export type MemberProgress = { page: number | null; percent: number | null; total: number | null }
+
+type ProgressJson = { page?: number | null; percent?: number | null; total?: number | null }
+
+export function memberProgressFromJson(json: ProgressJson | null | undefined): MemberProgress | null {
+  if (!json) return null
+  return { page: json.page ?? null, percent: json.percent ?? null, total: json.total ?? null }
+}
+
+/** Her accepted, unblocked connections; null when her follows switch is off or an older server sent none. */
+export type MemberFollowCounts = { following: number; followers: number }
+
+type FollowCountsJson = { following?: number | null; followers?: number | null }
+
+export function memberFollowCountsFromJson(json: FollowCountsJson | null | undefined): MemberFollowCounts | null {
+  if (!json) return null
+  return { following: Number(json.following ?? 0), followers: Number(json.followers ?? 0) }
+}
+
+/** The two connection lists of a member's follow graph (`member_follows`). */
+export type FollowsList = 'following' | 'followers'
+
+/** The keyset the next page of `member_follows` starts after. */
+export type FollowsCursor = { at: string; id: string }
+
+/** One row of `member_follows`: her card and where the caller stands with her. */
+export type MemberFollow = MemberCard & { at: string; following: boolean; requested: boolean; followsYou: boolean }
+
+type MemberFollowJson = CardJson & { at: string; following?: boolean | null; requested?: boolean | null; followsYou?: boolean | null }
+
+export function memberFollowFromJson(json: MemberFollowJson): MemberFollow {
+  return {
+    ...cardFromJson(json),
+    at: json.at,
+    following: Boolean(json.following),
+    requested: Boolean(json.requested),
+    followsYou: Boolean(json.followsYou),
+  }
+}
+
+/** One row of `member_reading_log`: a day a Book moved, in the stored unit and the effective page total. */
+export type MemberReadingLogRow = {
+  day: string
+  book: SocialBook
+  startPage: number | null
+  startPercent: number | null
+  endPage: number | null
+  endPercent: number | null
+  total: number | null
+}
+
+export type MemberReadingLogRowJson = {
+  day: string
+  book: BookJsonOf
+  startPage?: number | null
+  startPercent?: number | null
+  endPage?: number | null
+  endPercent?: number | null
+  total?: number | null
+}
+
+export function memberReadingLogRowFromJson(json: MemberReadingLogRowJson): MemberReadingLogRow {
+  return {
+    day: json.day,
+    book: socialBookFromJson(json.book),
+    startPage: json.startPage ?? null,
+    startPercent: json.startPercent ?? null,
+    endPage: json.endPage ?? null,
+    endPercent: json.endPercent ?? null,
+    total: json.total ?? null,
+  }
+}
+
+/** Rows `member_follows` asks for (the database's limit too); fewer rows back is the end of the list. */
+export const MEMBER_FOLLOWS_PAGE = 30
+/** The database's ceiling for a `member_follows` page. */
+export const MEMBER_FOLLOWS_MAX = 50
+/** Days of a member's reading log the profile asks for (`member_reading_log`). */
+export const MEMBER_LOG_DAYS = 7
+/** The database's ceiling for `member_reading_log`'s day window. */
+export const MEMBER_LOG_MAX_DAYS = 30
+/** Rows a member's reading log asks for (the database's default limit). */
+export const MEMBER_LOG_LIMIT = 60
+/** The database's ceiling for `member_reading_log`'s rows. */
+export const MEMBER_LOG_MAX_LIMIT = 100
+
+/** Her section switches as the app reads them: keys an older server does not send are off. */
+type SectionsJson = Partial<Record<SocialSection, boolean | null>> | null | undefined
+
+export function sectionsFromJson(json: SectionsJson): SocialSections {
+  return Object.fromEntries(SOCIAL_SECTIONS.map((key) => [key, Boolean(json?.[key])])) as SocialSections
+}
+
 /** The most Books `circleReading` / `circleWant` look at in one call (the database's limit too). */
 export const CIRCLE_BOOKS_MAX = 50
 
 /** What her followers see, section by section; all on by default. */
-export const SOCIAL_SECTIONS = ['reading', 'want', 'finished', 'ratings', 'reviews', 'abandoned', 'year'] as const
+export const SOCIAL_SECTIONS = ['reading', 'want', 'finished', 'ratings', 'reviews', 'abandoned', 'year', 'progress', 'follows'] as const
 export type SocialSection = (typeof SOCIAL_SECTIONS)[number]
 export type SocialSections = Record<SocialSection, boolean>
 
@@ -306,11 +402,14 @@ export type MemberProfile =
       visible: true
       followsYou: boolean
       sections: SocialSections
+      /** Accepted, non-blocked connection counts; null when her follows switch is off (or an older server sent none). */
+      follows: MemberFollowCounts | null
       /** The earliest day of a read she shows; null with none. */
       since: string | null
       /** Entries, not reads; a count whose section is off is null. */
       counts: { read: number | null; reading: number | null; want: number | null }
-      reading: { book: SocialBook; startedOn: string | null }[]
+      /** Her open reads, newest started first; `progress` is null when her progress switch is off (or an older server). */
+      reading: { book: SocialBook; startedOn: string | null; progress: MemberProgress | null }[]
       want: { book: SocialBook; addedOn: string }[]
       finished: MemberFinished[]
     }
