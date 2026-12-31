@@ -143,11 +143,15 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(reduced).toMatch(/\[data-testid='book\.sheet\.scrim'\] \{\s*background: var\(--color-surface-stage\);/)
   })
 
-  it('blocks taps in the compact header and keeps an opaque backing under its veil', () => {
+  it('blocks taps in the compact header and keeps the progressive veil with opaque fallbacks', () => {
     expect(sheet).toContain("[data-testid='book.sheet.header'][data-compact] {\n  pointer-events: auto;")
-    expect(sheet).toContain('--book-compact-backing: var(--color-surface-sheet);')
-    expect(sheet).toContain('linear-gradient(to bottom, var(--book-compact-veil) 0%, var(--book-compact-veil) 48%, transparent 100%)')
-    expect(sheet).toContain('linear-gradient(to bottom, var(--book-compact-backing) 0%, var(--book-compact-backing) 48%, transparent 100%)')
+    for (const factor of ['0.045', '0.13', '0.34', '0.9']) {
+      expect(sheet).toContain(`backdrop-filter: blur(calc(var(--blur-chrome) * ${factor}));`)
+    }
+    expect(sheet).toContain("[data-testid='book.sheet.header'][data-compact] .book-sheet-veil > *")
+    expect(sheet).toContain("html[data-glass='off'] .book-sheet-veil__fallback")
+    expect(sheet).toContain('linear-gradient(to bottom, var(--color-surface-sheet) 0%, var(--color-surface-sheet) 48%, transparent 100%)')
+    expect(sheet).not.toContain('--book-compact-backing')
   })
 
   it('restores expanded About from the visit and resets locally on a true key change', () => {
