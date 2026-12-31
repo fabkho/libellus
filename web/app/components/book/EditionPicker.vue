@@ -126,7 +126,7 @@ function says(row: EditionRow): string {
           data-testid="edition.candidate"
           @click="emit('pick', row)"
         >
-          <UiCover
+          <UiBookCover
             decorative
             :title="row.book.title"
             :authors="row.book.authors"

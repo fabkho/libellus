@@ -90,7 +90,7 @@ watch(
             class="absolute bottom-0"
             :class="`fan-${i}`"
           >
-            <UiCover
+            <UiBookCover
               :title="book.title"
               :authors="book.authors"
               v-bind="coverImage(book, 'xs', coverHosts)"

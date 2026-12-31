@@ -99,6 +99,7 @@ export function createHandler(deps: HandlerDeps): (request: Request) => Promise<
     for (const book of books) {
       try {
         const payload = await enrichBook(book, ctx, apple.get(book.id) ?? [])
+        if (book.claimToken) payload.claimToken = book.claimToken
         // Without Apple and without any other genre, try again later rather than store none.
         if (appleFailed && !payload.book?.genres.length) throw new Error('apple_unavailable')
         await deps.store.save(payload)
@@ -106,7 +107,7 @@ export function createHandler(deps: HandlerDeps): (request: Request) => Promise<
       } catch (error) {
         failed++
         log(`enrich: ${book.id} failed: ${error}`)
-        await deps.store.failed(book.id, String(error instanceof Error ? error.message : error)).catch(() => {})
+        await deps.store.failed(book.id, String(error instanceof Error ? error.message : error), book.claimToken).catch(() => {})
       }
     }
     return { done, failed }

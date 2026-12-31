@@ -24,7 +24,7 @@ const { formatDay } = useDays()
       aria-hidden="true"
       data-testid="member.finishedCover"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="shown.title"
         :authors="shown.authors"

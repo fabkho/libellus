@@ -51,7 +51,7 @@ onBeforeUnmount(() => observer?.disconnect())
       :data-testid="`${testid}.cover`"
       @press="books.prefetch(book.id, book)"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"

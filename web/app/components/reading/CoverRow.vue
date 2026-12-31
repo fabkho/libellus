@@ -58,7 +58,7 @@ const rows = computed(() => props.items.map((item) => ({ item, row: shelfRowOf(s
         v-on="linkTo ? {} : flightOf(target(item.book))"
         @press="emit('press', item.book.id)"
       >
-        <UiCover
+        <UiBookCover
           :decorative="!compact"
           :title="row.title"
           :authors="shown(item.book).authors"

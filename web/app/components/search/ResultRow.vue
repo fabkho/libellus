@@ -47,7 +47,7 @@ const addLabel = computed(() => {
       @press="book.prefetch(hit.key)"
       @click="linking && $emit('pick')"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="hit.book.title"
         :authors="hit.book.authors"

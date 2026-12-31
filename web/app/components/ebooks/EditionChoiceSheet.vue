@@ -89,7 +89,7 @@ const action = computed(() => {
           :data-testid="`ebookEdition.${row.answer}`"
           @click="answer = row.answer"
         >
-          <UiCover
+          <UiBookCover
             decorative
             :title="row.book.title"
             :authors="row.book.authors"

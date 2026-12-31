@@ -109,7 +109,7 @@ async function startCreating() {
           data-testid="picker.collection"
           @click="collections.toggle(collection.id)"
         >
-          <UiCover
+          <UiBookCover
             v-if="collection.covers[0]"
             decorative
             :title="collection.covers[0].title"

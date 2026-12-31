@@ -247,7 +247,7 @@ const listOpen = ref(false)
           :aria-label="shown(item.book).title"
           data-testid="member.bothRead.book"
         >
-          <UiCover
+          <UiBookCover
             :title="shown(item.book).title"
             :authors="shown(item.book).authors"
             v-bind="coverImage(shown(item.book), 'md', coverHosts)"

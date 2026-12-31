@@ -646,6 +646,25 @@ Open Library's `-L` through its redirect chain: 0.8–3.0 s; `/cover` first 0.7�
 reel card at 2× needs (480 px wide) an Apple cover is 49–131 KB instead of the stored 600 × 900's 71–195 KB; a list row's
 120 × 180 is 7–12 KB.
 
+## Tall covers (`UiBookCover`)
+
+All app cover surfaces draw a Book through `components/ui/BookCover.vue` (`UiBookCover`) rather than one-off size
+overrides. It keeps `UiCover`'s token slot box (`--size-cover-*` width, 1.5× height) so rows, Home's Accordion spines
+and Library cards keep their layout and row sizes untouched, while measuring the live image ratio with `useCoverFit`
+(`components/book/bookSheetCoverFit.ts`, the same ratio cache as the Book sheet's hero/peeks). The ratio is measured
+only for a complete, non-blank foreground candidate whose artwork matches the current request (never the halo, the
+`whole` backing or a stale image from a reused row); switching source re-measures and cloth/fallback resets the fit to
+the default 2:3 so a tall cache entry cannot narrow a Placeholder. A tall image (ratio below 2:3) narrows the painted
+cover inside the reserved slot, centred, keeping the slot height and the artwork's full frame: it is never stretched,
+cropped or clipped. Standard 2:3 covers fill the slot exactly; wider artwork keeps the standard slot width and crops as
+before. The Book sheet hero and its inert peeks keep their own larger `useSheetCoverFit` frame with the same rule, and
+the standalone `/book/<key>` page's flip cover uses the same fit at the token slot size. Placeholder cloth covers and
+`whole` ebook covers keep their existing behavior, cover URLs/srcsets are unchanged (no new derivative sizes), and
+Regal's 3D shelf/reel textures stay untouched. Contract tests: `web/tests/book-cover-fit.test.ts`,
+`web/tests/book-sheet-cover-fit.test.ts`, `web/tests/book-sheet-cover-handoff.test.ts`; browser coverage:
+`web/e2e/book-sheet-swipe-fixes.spec.ts` (390 × 844, tall and standard fixtures on Home Accordion, Library Reading,
+the Book sheet, blank-primary handoff and the standalone page).
+
 ## Own covers (30 Oct 2026)
 
 `/cover` took Apple's and Open Library's slowness down to our edge, but the image is still theirs and it is fetched on the

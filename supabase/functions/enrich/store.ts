@@ -16,7 +16,7 @@ export type Store = {
   /** Claims up to `limit` due Books from the queue (with `bookId`, that one only). */
   claim: (limit: number, bookId?: string) => Promise<BookRow[]>
   save: (payload: Payload) => Promise<void>
-  failed: (bookId: string, error: string) => Promise<void>
+  failed: (bookId: string, error: string, claimToken?: string) => Promise<void>
   authorFresh: (ref: AuthorRef) => Promise<boolean>
   seriesFresh: (wikidata: string) => Promise<boolean>
   staleAuthors: (limit: number) => Promise<StaleAuthor[]>
@@ -45,14 +45,21 @@ export function createSupabaseStore(supabase: SupabaseClient, now: () => number 
 
   return {
     async claim(limit, bookId) {
-      const rows = await rpc<BookRow[]>('enrich_claim', { p_limit: limit, p_book: bookId ?? null })
+      const rows = await rpc<Record<string, unknown>[]>('enrich_claim_with_token', {
+        p_limit: limit,
+        p_book: bookId ?? null,
+      })
       return (rows ?? []).map((row) => pick(row))
     },
     async save(payload) {
       await rpc('enrich_save', { p_payload: payload })
     },
-    async failed(bookId, error) {
-      await rpc('enrich_failed', { p_book: bookId, p_error: error })
+    async failed(bookId, error, claimToken) {
+      if (claimToken) {
+        await rpc('enrich_failed_with_token', { p_book: bookId, p_error: error, p_claim_token: claimToken })
+      } else {
+        await rpc('enrich_failed', { p_book: bookId, p_error: error })
+      }
     },
     async authorFresh(ref) {
       const filters = [
@@ -111,6 +118,7 @@ function pick(row: Record<string, unknown>): BookRow {
   const out: Record<string, unknown> = {}
   for (const column of BOOK_COLUMNS.split(',')) out[column] = row[column] ?? null
   out.authors = Array.isArray(row.authors) ? row.authors : []
+  if (typeof row.claim_token === 'string') out.claimToken = row.claim_token
   return out as BookRow
 }
 
@@ -118,7 +126,7 @@ function pick(row: Record<string, unknown>): BookRow {
 export function createMemoryStore(books: BookRow[] = []) {
   const queue = [...books]
   const saved: Payload[] = []
-  const failures: { bookId: string; error: string }[] = []
+  const failures: { bookId: string; error: string; claimToken?: string }[] = []
   const freshAuthors = new Set<string>()
   const freshSeries = new Set<string>()
   const store: Store = {
@@ -138,8 +146,8 @@ export function createMemoryStore(books: BookRow[] = []) {
       for (const series of payload.series) if (series.fetched && series.wikidata) freshSeries.add(series.wikidata)
       return Promise.resolve()
     },
-    failed(bookId, error) {
-      failures.push({ bookId, error })
+    failed(bookId, error, claimToken) {
+      failures.push({ bookId, error, claimToken })
       return Promise.resolve()
     },
     authorFresh: (ref) =>

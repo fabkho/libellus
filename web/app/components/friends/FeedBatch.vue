@@ -36,7 +36,7 @@ const what = computed(() => t(`feed.${feedBatchKey(props.batch.kind)}`, { count:
         class="flex shrink-0"
         aria-hidden="true"
       >
-        <UiCover
+        <UiBookCover
           v-for="entry in covers"
           :key="entry.id"
           decorative

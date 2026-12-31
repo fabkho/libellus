@@ -243,7 +243,7 @@ const alone = computed(() => read.value?.status === 'active' && (read.value.memb
         class="relative flex flex-col items-center px-xl pt-sm text-center"
         data-testid="together.hero"
       >
-        <UiCover
+        <UiBookCover
           v-if="book"
           decorative
           :title="book.title"

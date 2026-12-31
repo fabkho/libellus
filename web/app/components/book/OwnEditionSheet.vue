@@ -251,7 +251,7 @@ const errorText = computed(() => {
         class="flex flex-col items-center gap-sm pt-xs pb-ml text-center"
         data-testid="ownEdition.found"
       >
-        <UiCover
+        <UiBookCover
           decorative
           :title="found.title"
           :authors="found.authors"
@@ -335,7 +335,7 @@ const errorText = computed(() => {
       @submit.prevent="act"
     >
       <div class="flex flex-col items-center gap-ms pt-xs pb-lg">
-        <UiCover
+        <UiBookCover
           :title="previewTitle"
           :authors="previewAuthors"
           :src="preview"

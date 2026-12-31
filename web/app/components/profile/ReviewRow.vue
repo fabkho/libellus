@@ -25,7 +25,7 @@ const link = computed(() => ({ id: book.value.id, manual: false }))
       aria-hidden="true"
       :data-testid="`${testid}.cover`"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"

@@ -35,7 +35,7 @@ const authorKey = computed(() => rowAuthorKey(authors.ofBook(props.entry.book.id
       data-testid="library.entry"
       @press="books.prefetch(entry.book.id)"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="entry.book.title"
         :authors="entry.book.authors"
