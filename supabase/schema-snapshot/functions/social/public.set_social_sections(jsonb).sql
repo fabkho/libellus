@@ -15,7 +15,7 @@ begin
     raise exception 'social_sections_invalid' using errcode = '22023';
   end if;
   for v_key in select jsonb_object_keys(p_sections) loop
-    if v_key not in ('reading', 'want', 'finished', 'ratings', 'reviews', 'abandoned', 'year')
+    if v_key not in ('reading', 'want', 'finished', 'ratings', 'reviews', 'abandoned', 'year', 'progress', 'follows')
        or jsonb_typeof(p_sections -> v_key) <> 'boolean' then
       raise exception 'social_sections_invalid' using errcode = '22023';
     end if;
@@ -30,6 +30,8 @@ begin
          show_reviews   = coalesce((p_sections ->> 'reviews')::boolean, show_reviews),
          show_abandoned = coalesce((p_sections ->> 'abandoned')::boolean, show_abandoned),
          show_year      = coalesce((p_sections ->> 'year')::boolean, show_year),
+         show_progress  = coalesce((p_sections ->> 'progress')::boolean, show_progress),
+         show_follows   = coalesce((p_sections ->> 'follows')::boolean, show_follows),
          updated_at     = now()
    where member_id = v_member;
   return private.my_social_json(v_member);
