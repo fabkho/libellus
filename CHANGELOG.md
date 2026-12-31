@@ -5,18 +5,14 @@
 
 ### Features
 
-* **friends:** add Good to know intro for the Friends release ([#895](https://github.com/fabkho/libellus/issues/895)) ([a487951](https://github.com/fabkho/libellus/commit/a487951468af40f5386a9e5e26353aca7d2d6a1f))
-* **friends:** swipe Accordion open book and animate Days log ([#893](https://github.com/fabkho/libellus/issues/893)) ([1eeb907](https://github.com/fabkho/libellus/commit/1eeb9072571df42a116e49a38e3cf64a3c9f7876))
-* **social:** friends progress, reading log and follow graph data layer ([#886](https://github.com/fabkho/libellus/issues/886)) ([5238de3](https://github.com/fabkho/libellus/commit/5238de35e9145156e87fb74ecd11dbe8d49f5a88))
-* **social:** friends reading progress, reading log and follow graph APIs ([#882](https://github.com/fabkho/libellus/issues/882)) ([36e434b](https://github.com/fabkho/libellus/commit/36e434b40d0606af5bee5103507fa7e2bfed1bf1))
-* **social:** wire friends progress Accordion, Days log, follow graph and settings ([#891](https://github.com/fabkho/libellus/issues/891)) ([0b844ca](https://github.com/fabkho/libellus/commit/0b844cad1127de5156659d56c73495ff085a7223))
-
+* **friends:** See how far your friends are in the books they are reading, and browse their last seven days in "Reading this week".
+* **friends:** Tap following or followers on a friend's page to discover more readers.
+* **friends:** New privacy switches for reading progress and follow lists (both on by default — switch either off in Settings → Friends → Privacy), plus a one-time "Good to know" intro on Home introducing the Friends page.
 
 ### Fixes
 
-* **book-sheet:** steady cover handoff, persistent bottom fade and tall covers ([#884](https://github.com/fabkho/libellus/issues/884)) ([881ab0d](https://github.com/fabkho/libellus/commit/881ab0d93bb17c6fd5fbc7f57ee95fb650b0ccd8))
-* **catalogue:** canonical Engine Summer work identity and stale-save pin ([#883](https://github.com/fabkho/libellus/issues/883)) ([e7b0941](https://github.com/fabkho/libellus/commit/e7b09415cbd521c963a17f6492db83d8f85177aa))
-* **friends:** polish Days log motion and match follow sheet mock ([#894](https://github.com/fabkho/libellus/issues/894)) ([fbfda1e](https://github.com/fabkho/libellus/commit/fbfda1ecf6333c9bb74f6852577c5d5dfeb9419c))
+* **book-sheet:** Swiping between books no longer flickers the cover, the bottom fade stays steady while paging, and tall covers display correctly on Home, Library and around the app.
+* **catalogue:** Books released as different editions now match in "You both read" — Engine Summer appears for readers who read different editions.
 
 ## [1.82.3](https://github.com/fabkho/libellus/compare/v1.82.2...v1.82.3) (2026-12-31)
 
