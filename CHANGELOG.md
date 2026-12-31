@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.82.1](https://github.com/fabkho/libellus/compare/v1.82.0...v1.82.1) (2026-12-31)
+
+
+### Fixes
+
+* **book-sheet:** cover the safe area above the compact header veil ([#872](https://github.com/fabkho/libellus/issues/872)) ([82ea1f2](https://github.com/fabkho/libellus/commit/82ea1f2b050eced3518e910c02d632bbf039266f))
+* **book-sheet:** steady paging hand-offs and Home reading pager context ([#875](https://github.com/fabkho/libellus/issues/875)) ([5afbad4](https://github.com/fabkho/libellus/commit/5afbad4f3cf4c4a44571d5169a2dc8edb4eb102e))
+* **reading-log:** restore Add day focus after a removed row's layers leave ([#874](https://github.com/fabkho/libellus/issues/874)) ([df13fb1](https://github.com/fabkho/libellus/commit/df13fb1a3a7eb7e105cbed687f374f95264330ad))
+
 ## [1.82.0](https://github.com/fabkho/libellus/compare/v1.81.1...v1.82.0) (2026-12-31)
 
 
