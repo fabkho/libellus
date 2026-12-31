@@ -259,18 +259,18 @@ test('a member shows the immutable Accordion preview and the Reading this week D
   await expect(page.getByTestId('member.logEnd').filter({ hasText: '45 %' })).toHaveCount(1)
   await expect(leaf).toContainText('2 books')
 
-  // Reduce Motion: no transitions on the selected day, date leaf or rows.
+  // Reduce Motion: no transitions on the selected day, rolling date or rows, and no animation objects.
   const reduced = await page.getByTestId('member.logLeaf').evaluate((el) => {
     const day = document.querySelector('[data-testid="member.logDay"][aria-pressed="true"]') as Element
-    const flip = el.querySelector('.flip-face') as Element
+    const date = el.querySelector('.date-stop') as Element
     const entry = el.querySelector('.entry') as Element
     return {
       day: getComputedStyle(day).transitionProperty,
-      flip: getComputedStyle(flip).transitionProperty,
+      date: getComputedStyle(date).transitionProperty,
       entry: getComputedStyle(entry).transitionProperty,
     }
   })
-  expect(reduced).toEqual({ day: 'none', flip: 'none', entry: 'none' })
+  expect(reduced).toEqual({ day: 'none', date: 'none', entry: 'none' })
 
   // A quiet day: the date stays selected and the leaf says no reading was logged.
   const quiet = addDays(today, -2)
@@ -278,6 +278,7 @@ test('a member shows the immutable Accordion preview and the Reading this week D
   await expect(page.locator(`[data-testid="member.logDay"][data-day="${quiet}"]`)).toHaveAttribute('aria-pressed', 'true')
   await expect(leaf).toContainText(en.member.logQuiet)
   await expect(page.getByTestId('member.logBook')).toHaveCount(0)
+  expect(await page.getByTestId('member.log').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 
   // A correction day: a quiet negative amount and its end position.
   const correction = addDays(today, -3)
@@ -517,7 +518,7 @@ test('Privacy switches save, progress/follows gating hides the sections, and a p
 test.describe('Friends Days log motion', () => {
   test.use({ reducedMotion: 'no-preference' })
 
-  test('the selected day, date leaf and only changed rows animate, keeping a shared row and its links', async ({ page }) => {
+  test('the selected day, rolling date reel and only changed rows animate, keeping a shared row and its links', async ({ page }) => {
     test.slow()
     const anna = await signedIn(page)
     await name(anna.id, 'Anna')
@@ -549,60 +550,136 @@ test.describe('Friends Days log motion', () => {
     await goto(page, `/friends/${ida.id}`)
     await untilStill(page)
     const heading = page.getByTestId('member.logHeading')
-    const face = heading.locator('.flip-face')
     const keptTitle = runTitle('Tideglass')
-    await expect(face).toHaveAttribute('data-day', today)
+    await expect(heading).toHaveAttribute('data-day', today)
+    await expect(heading.locator('.date-stop')).toHaveCount(7)
+    await expect(heading.locator('.date-stop').filter({ hasText: en.common.today.split('{date}')[0] })).toHaveCount(1)
     await expect(page.getByTestId('member.logBook')).toHaveCount(2)
+    const beforeBoxes = await page.getByTestId('member.logLeaf').evaluate((el) => {
+      const headingEl = el.querySelector('[data-testid="member.logHeading"]') as HTMLElement
+      return {
+        leaf: el.getBoundingClientRect().height,
+        heading: headingEl.getBoundingClientRect().height,
+        width: headingEl.getBoundingClientRect().width,
+      }
+    })
 
-    // Remember the Tideglass row and watch for transition classes/flip while the day changes.
+    // The future date reel: the seven date stops ease their transform over `standard`.
+    const dateMotion = await heading.evaluate((el) => {
+      const stop = el.querySelector('.date-stop') as Element
+      const style = getComputedStyle(stop)
+      return {
+        property: style.transitionProperty,
+        durations: style.transitionDuration.split(',').map((value) => {
+          const trimmed = value.trim()
+          return Number.parseFloat(trimmed) * (trimmed.endsWith('ms') ? 1 : 1000)
+        }),
+        easing: style.transitionTimingFunction,
+      }
+    })
+    expect(dateMotion.property).toContain('transform')
+    expect(dateMotion.durations.every((d) => d === 250)).toBe(true)
+    expect(dateMotion.easing).toContain('cubic-bezier')
+
+    // Watch CSS transitions on the date stops and Web Animations for rows while the day changes.
     await page.evaluate((title) => {
       const w = window as unknown as {
-        __seen: { flip: boolean, enter: string[], leave: string[], keptMotion: boolean }
+        __seen: {
+          dateTransitions: string[]
+          animations: { id: string | null; text: string; duration: number; isKept: boolean }[]
+        }
         __keptRow?: Element
       }
-      w.__seen = { flip: false, enter: [], leave: [], keptMotion: false }
+      w.__seen = { dateTransitions: [], animations: [] }
       const leaf = document.querySelector('[data-testid="member.logLeaf"]') as HTMLElement
       const headingEl = document.querySelector('[data-testid="member.logHeading"]') as HTMLElement
+      const reel = headingEl
       const kept = [...leaf.querySelectorAll('[data-testid="member.logBook"]')].find((el) => el.textContent?.includes(title)) as Element
       w.__keptRow = kept
-      const sample = () => {
-        if (headingEl.getAttribute('data-flipping') === 'true') w.__seen.flip = true
-        for (const el of leaf.querySelectorAll('.log-row-enter-active, .log-row-leave-active, .log-row-move')) {
-          if (el === kept) w.__seen.keptMotion = true
-          else if (el.classList.contains('log-row-enter-active')) w.__seen.enter.push(el.textContent ?? '')
-          else if (el.classList.contains('log-row-leave-active')) w.__seen.leave.push(el.textContent ?? '')
-        }
+      reel.addEventListener('transitionrun', (event) => {
+        if ((event as TransitionEvent).propertyName === 'transform') w.__seen.dateTransitions.push((event.target as HTMLElement).textContent ?? '')
+      })
+      const original = Element.prototype.animate
+      Element.prototype.animate = function (frames, options) {
+        const animation = original.call(this, frames, options)
+        const config = typeof options === 'object' && options !== null ? options : {}
+        w.__seen.animations.push({
+          id: config.id ?? null,
+          text: this.textContent ?? '',
+          duration: typeof config.duration === 'number' ? config.duration : Number.parseFloat(String(config.duration ?? '0')) || 0,
+          isKept: this === kept,
+        })
+        return animation
       }
-      new MutationObserver(sample).observe(leaf, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
-      new MutationObserver(sample).observe(headingEl, { attributes: true, attributeFilter: ['data-flipping'] })
-      sample()
     }, keptTitle)
 
     const yesterdayButton = page.locator(`[data-testid="member.logDay"][data-day="${yesterday}"]`)
     await yesterdayButton.click()
-    const yesterdayFace = heading.locator(`.flip-face[data-day="${yesterday}"]`)
-    await expect(yesterdayFace).toHaveCount(1)
-    await expect(yesterdayFace).toContainText('Yesterday')
-    // The date leaf flips; only Salt Hours leaves and The Long Finish enters; shared Tideglass never animates.
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: { flip: boolean } }).__seen.flip)).toBe(true)
-    const seen = await page.evaluate(() => (window as unknown as { __seen: { flip: boolean, enter: string[], leave: string[], keptMotion: boolean } }).__seen)
-    expect(seen.keptMotion).toBe(false)
-    expect(seen.enter.join(' ')).not.toContain(keptTitle)
-    expect(seen.leave.join(' ')).not.toContain(keptTitle)
+    await expect(heading).toHaveAttribute('data-day', yesterday)
+    const yesterdayStop = heading.locator('.date-stop').filter({ hasText: 'Yesterday' })
+    await expect(yesterdayStop).toHaveCount(1)
+    await expect(yesterdayStop).toContainText(en.common.yesterday.split('{date}')[0])
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: { dateTransitions: string[] } }).__seen.dateTransitions.length)).toBeGreaterThan(0)
+    // The date leaf rolls; only Salt Hours leaves and The Long Finish enters; shared Tideglass never animates.
     await expect.poll(() => page.evaluate(() => {
-      const entry = (window as unknown as { __seen: { enter: string[], leave: string[] } }).__seen
-      return { enter: entry.enter.join(' '), leave: entry.leave.join(' ') }
-    })).toEqual({ enter: expect.stringContaining(runTitle('The Long Finish')), leave: expect.stringContaining(runTitle('Salt Hours')) })
-    await expect(heading).not.toHaveAttribute('data-flipping')
+      const seen = (window as unknown as { __seen: { animations: { id: string | null; text: string }[] } }).__seen.animations
+      return {
+        leave: seen.filter((a) => a.id === 'log-row-leave').map((a) => a.text).join(' '),
+        enter: seen.filter((a) => a.id === 'log-row-enter').map((a) => a.text).join(' '),
+      }
+    })).toEqual({ leave: expect.stringContaining(runTitle('Salt Hours')), enter: expect.stringContaining(runTitle('The Long Finish')) })
+    const seen = await page.evaluate(() => (window as unknown as {
+      __seen: { animations: { id: string | null; text: string; duration: number; isKept: boolean }[] }
+    }).__seen)
+    const leaves = seen.animations.filter((a) => a.id === 'log-row-leave')
+    const enters = seen.animations.filter((a) => a.id === 'log-row-enter')
+    expect(leaves).toHaveLength(1)
+    expect(enters).toHaveLength(1)
+    expect(leaves[0]?.duration).toBe(100)
+    expect(enters[0]?.duration).toBe(150)
+    expect(seen.animations.every((a) => !a.isKept)).toBe(true)
+    expect(seen.animations.map((a) => a.text).join(' ')).not.toContain(keptTitle)
     const retained = await page.evaluate((title) => {
       const leaf = document.querySelector('[data-testid="member.logLeaf"]') as HTMLElement
       const row = [...leaf.querySelectorAll('[data-testid="member.logBook"]')].find((el) => el.textContent?.includes(title)) as Element | undefined
+      const end = row?.querySelector('[data-testid="member.logEnd"]')?.textContent ?? ''
       return {
         same: row === (window as unknown as { __keptRow?: Element }).__keptRow,
         opacity: row ? getComputedStyle(row).opacity : null,
+        end,
       }
     }, keptTitle)
-    expect(retained).toEqual({ same: true, opacity: '1' })
+    expect(retained.same).toBe(true)
+    expect(retained.opacity).toBe('1')
+    expect(retained.end).toContain('100')
+    // The heading keeps its box; once the reel settles only one date shows, with no overlap.
+    await expect.poll(() => page.getByTestId('member.logHeading').evaluate((el) => [...el.querySelectorAll('.date-stop')].filter((stop) => {
+      const box = stop.getBoundingClientRect()
+      const clip = el.getBoundingClientRect()
+      return box.bottom > clip.top + 1 && box.top < clip.bottom - 1
+    }).length)).toBe(1)
+    const afterBoxes = await page.getByTestId('member.logLeaf').evaluate((el) => {
+      const headingEl = el.querySelector('[data-testid="member.logHeading"]') as HTMLElement
+      const rows = [...el.querySelectorAll('[data-testid="member.logBook"]')].map((row) => row.getBoundingClientRect())
+      return {
+        leaf: el.getBoundingClientRect().height,
+        heading: headingEl.getBoundingClientRect().height,
+        width: headingEl.getBoundingClientRect().width,
+        rows: rows.length,
+        separated: rows.length < 2 || (rows[0] && rows[1] ? rows[0].bottom <= rows[1].top + 1 : true),
+        visibleStops: [...headingEl.querySelectorAll('.date-stop')].filter((stop) => {
+          const box = stop.getBoundingClientRect()
+          const clip = headingEl.getBoundingClientRect()
+          return box.bottom > clip.top + 1 && box.top < clip.bottom - 1
+        }).length,
+      }
+    })
+    expect(Math.abs(afterBoxes.heading - beforeBoxes.heading)).toBeLessThanOrEqual(1)
+    expect(Math.abs(afterBoxes.width - beforeBoxes.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(afterBoxes.leaf - beforeBoxes.leaf)).toBeLessThanOrEqual(1)
+    expect(afterBoxes.rows).toBe(2)
+    expect(afterBoxes.separated).toBe(true)
+    expect(afterBoxes.visibleStops).toBe(1)
 
     // Selected day motion: the wash and ring ease in over quick, while the outgoing day clears faster.
     const selectedMotion = await yesterdayButton.evaluate((el) => {
