@@ -12,8 +12,8 @@ import { expectAccessible, expectNoSideScroll, handSession, sessionStorageInMemo
 
 
 /**
- * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts, composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library) whose account is at least a day old sees them. Home queues the reading-stats intro first and Customization second, one at a time and never chaining two in one visit; a reload shows the next unseen intro once.
- * Every close path marks that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily reading goal row in view, and the Customization action opens /profile/customization. What's new is manual only: nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks for.
+ * The one-time "Good to know" intros on Home (components/shell/FeatureIntroSheet.vue, copy/featureIntro.ts, composables/useFeatureIntro.ts, layouts/tabs.vue): only a fully set up member (at least one Book in her Library) whose account is at least a day old sees them. Home queues the reading-stats intro first, Customization second and the Friends page release last, one at a time and never chaining two in one visit; a reload shows the next unseen intro once.
+ * Every close path marks that intro seen on the device and keeps it away after a reload; the stats action lands on Settings with the Daily reading goal row in view, the Customization action opens /profile/customization and the Friends action opens /friends. What's new is manual only: nothing opens it on Home, even with the old device marker, and Settings → Version · What's new still opens it any time. Unlike the other flows' `signedIn`, these members are only seeded with the specific intro markers a test asks for.
  */
 
 // The marker earlier builds kept on the device to show What's new once after an update. Kept in the fixture only to
@@ -91,7 +91,7 @@ const seenKey = (introKey: IntroKey, memberId: string) => featureIntroSeenKey(fe
 const seenOnDevice = (page: Page, introKey: IntroKey, memberId: string) =>
   page.evaluate((key) => localStorage.getItem(key), seenKey(introKey, memberId))
 
-test('an eligible member sees the reading-stats intro first; closing it marks it seen, and the next launch shows the Customization intro once', async ({ page }) => {
+test('an eligible member sees the reading-stats intro first; closing it marks it seen, and each next launch shows the next unseen intro once', async ({ page }) => {
   const member = await freshMember(page)
   const sheet = page.getByTestId('featureIntro')
   await expect(sheet).toBeVisible()
@@ -144,6 +144,34 @@ test('an eligible member sees the reading-stats intro first; closing it marks it
   await page.getByTestId('featureIntro.close').click()
   await expect(page.getByTestId('featureIntro')).toHaveCount(0)
   await expect.poll(() => seenOnDevice(page, 'homeCustomization', member.id)).toBe('1')
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBeNull()
+  await untilStill(page)
+  await page.reload()
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  const friendsIntro = page.getByTestId('featureIntro')
+  await expect(friendsIntro).toBeVisible()
+  await expect(page.getByTestId('featureIntro.eyebrow')).toHaveText(en.featureIntro.friends.eyebrow)
+  await expect(page.getByTestId('featureIntro.title')).toHaveText(en.featureIntro.friends.title)
+  await expect(page.getByTestId('featureIntro.close')).toHaveAttribute('aria-label', en.featureIntro.friends.close)
+  await expect(page.getByTestId('featureIntro.tip')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.tipTitle')).toHaveText([
+    en.featureIntro.friends.tips.progress.title,
+    en.featureIntro.friends.tips.week.title,
+    en.featureIntro.friends.tips.discover.title,
+  ])
+  await expect(page.getByTestId('featureIntro.tipText')).toHaveText([
+    en.featureIntro.friends.tips.progress.text,
+    en.featureIntro.friends.tips.week.text,
+    en.featureIntro.friends.tips.discover.text,
+  ])
+  await expect(page.getByTestId('featureIntro.tip').nth(0).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-reading')
+  await expect(page.getByTestId('featureIntro.tip').nth(1).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-week')
+  await expect(page.getByTestId('featureIntro.tip').nth(2).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-follows')
+  await expect(page.getByTestId('featureIntro.artDrawing')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.action')).toHaveText(en.featureIntro.friends.action)
+  await page.getByTestId('featureIntro.close').click()
+  await expect(friendsIntro).toHaveCount(0)
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBe('1')
   await untilStill(page)
   await page.reload()
   await expect(page.getByTestId('home.title')).toBeVisible()
@@ -159,6 +187,7 @@ test('Escape dismisses the intro and marks only that intro seen', async ({ page 
   await expect(page.getByTestId('featureIntro')).toHaveCount(0)
   await expect.poll(() => seenOnDevice(page, 'homeReadingStatsGoal', member.id)).toBe('1')
   await expect.poll(() => seenOnDevice(page, 'homeCustomization', member.id)).toBeNull()
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBeNull()
 })
 
 test('a tap on the dimmed scrim dismisses the intro and marks only that intro seen', async ({ page }) => {
@@ -168,6 +197,7 @@ test('a tap on the dimmed scrim dismisses the intro and marks only that intro se
   await expect(page.getByTestId('featureIntro')).toHaveCount(0)
   await expect.poll(() => seenOnDevice(page, 'homeReadingStatsGoal', member.id)).toBe('1')
   await expect.poll(() => seenOnDevice(page, 'homeCustomization', member.id)).toBeNull()
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBeNull()
 })
 
 test('Get me there lands on Settings, scrolls the daily goal row to the centre and flashes it once, without opening it', async ({ page }) => {
@@ -222,7 +252,7 @@ test('Get me there lands on Settings, scrolls the daily goal row to the centre a
 })
 
 test('the Customization intro appears when the reading-stats intro is already seen, and Get me there opens /profile/customization', async ({ page }) => {
-  const member = await freshMember(page, { seenIntros: ['homeReadingStatsGoal'] })
+  const member = await freshMember(page, { seenIntros: ['homeReadingStatsGoal', 'friendsPage'] })
   const sheet = page.getByTestId('featureIntro')
   await expect(sheet).toBeVisible()
   await expect(page.getByTestId('featureIntro.eyebrow')).toHaveText(en.featureIntro.customization.eyebrow)
@@ -239,6 +269,48 @@ test('the Customization intro appears when the reading-stats intro is already se
 
   await page.reload()
   await expect(page.getByTestId('customization.title')).toBeVisible()
+  await expect(page.getByTestId('featureIntro')).toHaveCount(0)
+  await page.goto('/')
+  await expect(page.getByTestId('home.title')).toBeVisible()
+  await expect(page.getByTestId('featureIntro')).toHaveCount(0)
+})
+
+test('the Friends intro appears automatically on Home after the older intros, and See your friends opens /friends and marks it seen once', async ({ page }) => {
+  const member = await freshMember(page, { seenIntros: ['homeReadingStatsGoal', 'homeCustomization'] })
+  const sheet = page.getByTestId('featureIntro')
+  await expect(sheet).toBeVisible()
+  await expect(page.getByTestId('featureIntro.eyebrow')).toHaveText(en.featureIntro.friends.eyebrow)
+  const title = page.getByTestId('featureIntro.title')
+  await expect(title).toHaveText(en.featureIntro.friends.title)
+  await expect(title).toBeFocused()
+  await expect(page.getByTestId('featureIntro.close')).toHaveAttribute('aria-label', en.featureIntro.friends.close)
+  await expect(page.getByTestId('featureIntro.tips').getByTestId('featureIntro.tip')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.tipTitle')).toHaveText([
+    en.featureIntro.friends.tips.progress.title,
+    en.featureIntro.friends.tips.week.title,
+    en.featureIntro.friends.tips.discover.title,
+  ])
+  await expect(page.getByTestId('featureIntro.tipText')).toHaveText([
+    en.featureIntro.friends.tips.progress.text,
+    en.featureIntro.friends.tips.week.text,
+    en.featureIntro.friends.tips.discover.text,
+  ])
+  await expect(page.getByTestId('featureIntro.tip').nth(0).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-reading')
+  await expect(page.getByTestId('featureIntro.tip').nth(1).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-week')
+  await expect(page.getByTestId('featureIntro.tip').nth(2).getByTestId('featureIntro.art')).toHaveAttribute('data-art', 'friends-follows')
+  await expect(page.getByTestId('featureIntro.artDrawing')).toHaveCount(3)
+  await expect(page.getByTestId('featureIntro.artFallback')).toHaveCount(0)
+  await expect(page.getByTestId('featureIntro.action')).toHaveText(en.featureIntro.friends.action)
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBeNull()
+
+  await page.getByTestId('featureIntro.action').click()
+  await expect(page).toHaveURL(/\/friends\/?$/)
+  await expect(page.getByTestId('friends.title')).toHaveText(en.friends.title)
+  await expect(sheet).toHaveCount(0)
+  await expect.poll(() => seenOnDevice(page, 'friendsPage', member.id)).toBe('1')
+
+  await page.reload()
+  await expect(page.getByTestId('friends.title')).toBeVisible()
   await expect(page.getByTestId('featureIntro')).toHaveCount(0)
   await page.goto('/')
   await expect(page.getByTestId('home.title')).toBeVisible()

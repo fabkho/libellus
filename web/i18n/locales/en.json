@@ -3094,6 +3094,26 @@
           "text": "Choose Accordion or Gallery for your current reads, and set Book titles in serif or sans."
         }
       }
+    },
+    "friends": {
+      "eyebrow": "Good to know",
+      "title": "Your friends' reading",
+      "close": "Close tips",
+      "action": "See your friends",
+      "tips": {
+        "progress": {
+          "title": "Reading progress",
+          "text": "A read-only Accordion shows how far friends are in their books."
+        },
+        "week": {
+          "title": "Reading this week",
+          "text": "A seven-day strip shows what they read each day."
+        },
+        "discover": {
+          "title": "People to discover",
+          "text": "Tap following or followers. Hide progress and lists in Settings → Friends → Privacy."
+        }
+      }
     }
   },
   "comics": {

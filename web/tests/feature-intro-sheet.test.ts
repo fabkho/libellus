@@ -68,12 +68,14 @@ describe('FeatureIntroSheet helpers', () => {
 })
 
 describe('feature intro copy and art', () => {
-  it('names both intro ids and keeps the reading-stats intro first in the Home queue', () => {
+  it('names all intro ids and keeps the reading-stats intro first in the Home queue, Friends last', () => {
     expect(featureIntroIds.homeReadingStatsGoal).toBe('home-reading-stats-goal-2026-12')
     expect(featureIntroIds.homeCustomization).toBe('home-customization-2026-12')
+    expect(featureIntroIds.friendsPage).toBe('friends-page-2026-12')
     expect(homeFeatureIntroOrder).toEqual([
       'home-reading-stats-goal-2026-12',
       'home-customization-2026-12',
+      'friends-page-2026-12',
     ])
   })
 
@@ -117,11 +119,32 @@ describe('feature intro copy and art', () => {
       }
       expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(2)
     })
+
+    it(`builds the ${locale} Friends intro with three tips, art names and action from the message file`, () => {
+      const t = translatorFor(locale)
+      const intro = featureIntroCopy(t, featureIntroIds.friendsPage)
+      expect(intro.id).toBe(featureIntroIds.friendsPage)
+      expect(intro.eyebrow).toBe(locale === 'en' ? 'Good to know' : 'Gut zu wissen')
+      expect(intro.title).toBe(locale === 'en' ? "Your friends' reading" : 'Was deine Freunde lesen')
+      expect(intro.dismissLabel).toBe(locale === 'en' ? 'See your friends' : 'Freunde ansehen')
+      expect(intro.closeLabel).toBe(locale === 'en' ? 'Close tips' : 'Tipps schließen')
+      expect(intro.tips).toHaveLength(3)
+      expect(intro.tips.map((tip) => tip.art)).toEqual(['friends-reading', 'friends-week', 'friends-follows'])
+      expect(intro.tips.map((tip) => tip.id)).toEqual(['progress', 'week', 'discover'])
+      for (const tip of intro.tips) {
+        expect(tip.title).not.toMatch(/^MISSING/)
+        expect(tip.text).not.toMatch(/^MISSING/)
+        expect(tip.title).not.toBe('')
+        expect(tip.text).not.toBe('')
+      }
+      expect(new Set(intro.tips.map((tip) => tip.id)).size).toBe(3)
+    })
   }
 
-  it('sends the reading-stats action to Settings with the daily goal row highlighted and Customization to its page', () => {
+  it('sends the reading-stats action to Settings with the daily goal row highlighted, Customization to its page and Friends to /friends', () => {
     expect(featureIntroActionTarget()).toEqual({ path: '/profile/settings', query: { highlight: 'profile.readingGoal' } })
     expect(featureIntroActionTarget(featureIntroIds.homeCustomization)).toEqual({ path: '/profile/customization' })
+    expect(featureIntroActionTarget(featureIntroIds.friendsPage)).toEqual({ path: '/friends' })
   })
 
   it('registers every drawing and falls back to null for an unknown art name', () => {
@@ -131,6 +154,9 @@ describe('feature intro copy and art', () => {
       ['reading-goal', 'FeatureIntroArtReadingGoal'],
       ['accent-glass', 'FeatureIntroArtAccentGlass'],
       ['reading-cards-titles', 'FeatureIntroArtReadingCards'],
+      ['friends-reading', 'FeatureIntroArtFriendsReading'],
+      ['friends-week', 'FeatureIntroArtFriendsWeek'],
+      ['friends-follows', 'FeatureIntroArtFriendsFollows'],
     ] as const) {
       expect(art).toContain(`'${name}': ${component}`)
     }
@@ -147,6 +173,9 @@ describe('feature intro copy and art', () => {
       'FeatureIntroArtReadingGoal.vue',
       'FeatureIntroArtAccentGlass.vue',
       'FeatureIntroArtReadingCards.vue',
+      'FeatureIntroArtFriendsReading.vue',
+      'FeatureIntroArtFriendsWeek.vue',
+      'FeatureIntroArtFriendsFollows.vue',
     ]) {
       const drawing = read(`components/shell/${name}`)
       expect(drawing).toContain('viewBox="0 0 76 72"')
