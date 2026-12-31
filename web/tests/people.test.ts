@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { followBackFace, memberActions, peopleSegments, requestRows, startSegment, type RequestItem } from '../app/utils/people'
+import {
+  followBackFace,
+  followListRowActions,
+  memberActions,
+  peopleSegments,
+  requestRows,
+  startSegment,
+  type RequestItem,
+} from '../app/utils/people'
 
 // What People and the member sheet decide (social v1, U3): pure, no stack needed.
 describe('the segments', () => {
@@ -71,5 +79,52 @@ describe('the Requests rows', () => {
 
   it('drops one she declined at once', () => {
     expect(requestRows([ida, tom], none, new Set(['ida'])).map((r) => r.id)).toEqual(['tom'])
+  })
+})
+
+
+describe('a row of a member\'s follow-list sheet', () => {
+  const row = (over: { id?: string; following?: boolean; requested?: boolean; followsYou?: boolean } = {}) => ({
+    id: over.id ?? 'm1',
+    following: over.following ?? false,
+    requested: over.requested ?? false,
+    followsYou: over.followsYou ?? false,
+  })
+
+  it('marks herself You: non-link, no Follow and no More', () => {
+    expect(followListRowActions(row({ id: 'ada', following: true, followsYou: true }), 'ada')).toEqual({
+      self: true,
+      face: 'you',
+      more: false,
+      relation: { following: false, follower: false },
+    })
+  })
+
+  it('offers Follow, or Requested when she asked already, and keeps More and the row relation', () => {
+    expect(followListRowActions(row(), 'ada')).toEqual({
+      self: false,
+      face: 'offer',
+      more: true,
+      relation: { following: false, follower: false },
+    })
+    expect(followListRowActions(row({ requested: true, followsYou: true }), 'ada')).toEqual({
+      self: false,
+      face: 'requested',
+      more: true,
+      relation: { following: false, follower: true },
+    })
+  })
+
+  it('shows no Follow button for someone she already follows, and still opens the MemberSheet relation', () => {
+    expect(followListRowActions(row({ following: true, requested: false, followsYou: true }), 'ada')).toEqual({
+      self: false,
+      face: 'following',
+      more: true,
+      relation: { following: true, follower: true },
+    })
+  })
+
+  it('never treats a row as herself without a signed-in viewer id', () => {
+    expect(followListRowActions(row({ id: 'ada' }), null)).toMatchObject({ self: false, face: 'offer', more: true })
   })
 })

@@ -46,7 +46,17 @@ async function twoMembers() {
   }
 }
 
-const ALL_ON = { reading: true, want: true, finished: true, ratings: true, reviews: true, abandoned: true, year: true, progress: true, follows: true }
+const ALL_ON = {
+  reading: true,
+  want: true,
+  finished: true,
+  ratings: true,
+  reviews: true,
+  abandoned: true,
+  year: true,
+  progress: true,
+  follows: true,
+}
 
 describe('her social settings', () => {
   it('start public with every section on and a 22-character link, which followLink turns into an address', async () => {
@@ -180,6 +190,89 @@ describe('following', () => {
     await adaSocial.setPrivate(true)
     expect((await stranger.profile(ada.id)).data).toBeNull()
     expect((await stranger.want(ada.id)).data).toBeNull()
+  })
+})
+
+describe('progress and follow graph reads', () => {
+  it("a public member's profile carries progress and follow counts from real rows, each behind its switch", async () => {
+    const { ada, ben, adaSocial, benSocial } = await twoMembers()
+    const today = isoDay()
+    const library = createLibrary(ada.client)
+    const added = must((await library.addToLibrary(book('Progress Shown'), { status: 'reading', startedOn: today })).data)
+    expect((await library.updateProgress(added.id, { page: 124 }, undefined, today)).error).toBeNull()
+    expect((await benSocial.follow(ada.id)).data).toBe('following')
+    expect((await adaSocial.follow(ben.id)).data).toBe('following')
+
+    const profile = must((await benSocial.profile(ada.id)).data)
+    expect(profile.visible).toBe(true)
+    if (!profile.visible) throw new Error('unreachable')
+    expect(profile.sections).toEqual(ALL_ON)
+    expect(profile.follows).toEqual({ following: 1, followers: 1 })
+    expect(profile.reading).toHaveLength(1)
+    expect(profile.reading[0]?.book.id).toBe(added.book.id)
+    expect(profile.reading[0]?.startedOn).toBe(today)
+    expect(profile.reading[0]?.progress).toEqual({ page: 124, percent: null, total: 250 })
+
+    expect((await adaSocial.setSections({ progress: false })).error).toBeNull()
+    const hidden = must((await benSocial.profile(ada.id)).data)
+    if (!hidden.visible) throw new Error('unreachable')
+    expect(hidden.reading[0]?.progress).toBeNull()
+    expect(hidden.follows).toEqual({ following: 1, followers: 1 })
+
+    expect((await adaSocial.setSections({ follows: false })).error).toBeNull()
+    const closed = must((await benSocial.profile(ada.id)).data)
+    if (!closed.visible) throw new Error('unreachable')
+    expect(closed.follows).toBeNull()
+  })
+
+  it('reads a member reading log through member_reading_log and hides it with the progress switch', async () => {
+    const { ada, adaSocial, benSocial } = await twoMembers()
+    const today = isoDay()
+    const library = createLibrary(ada.client)
+    const added = must((await library.addToLibrary(book('Log Page'), { status: 'reading', startedOn: today })).data)
+    expect((await library.updateProgress(added.id, { page: 124 }, undefined, today)).error).toBeNull()
+
+    const log = must((await benSocial.memberReadingLog(ada.id)).data)
+    expect(log).toHaveLength(1)
+    expect(log[0]).toMatchObject({
+      day: today,
+      startPage: null,
+      endPage: 124,
+      total: 250,
+      book: { id: added.book.id, title: added.book.title, manual: false },
+    })
+
+    expect((await adaSocial.setSections({ progress: false })).error).toBeNull()
+    expect(await benSocial.memberReadingLog(ada.id)).toEqual({ data: null, error: null })
+  })
+
+  it('reads a member follow graph through member_follows with flags and keyset, and hides it with the follows switch', async () => {
+    const ada = await signUpMember()
+    const ben = await signUpMember()
+    const cy = await signUpMember()
+    const adaSocial = createSocial(ada.client, { online: () => true })
+    const benSocial = createSocial(ben.client, { online: () => true })
+    const cySocial = createSocial(cy.client, { online: () => true })
+    expect((await benSocial.follow(ada.id)).data).toBe('following')
+    expect((await adaSocial.follow(ben.id)).data).toBe('following')
+    expect((await cySocial.follow(ben.id)).data).toBe('following')
+    expect((await benSocial.follow(cy.id)).data).toBe('following')
+
+    const following = must((await cySocial.memberFollows(ada.id, 'following')).data)
+    expect(following).toEqual([
+      expect.objectContaining({ id: ben.id, following: true, requested: false, followsYou: true }),
+    ])
+    expect(Number.isNaN(Date.parse(must(following[0]).at))).toBe(false)
+
+    const followers = must((await cySocial.memberFollows(ada.id, 'followers')).data)
+    expect(followers).toEqual([
+      expect.objectContaining({ id: ben.id, following: true, requested: false, followsYou: true }),
+    ])
+
+    expect(await cySocial.memberFollows(ada.id, 'following', must(following[0]).at, ben.id)).toEqual({ data: [], error: null })
+
+    expect((await adaSocial.setSections({ follows: false })).error).toBeNull()
+    expect(await cySocial.memberFollows(ada.id, 'following')).toEqual({ data: null, error: null })
   })
 })
 

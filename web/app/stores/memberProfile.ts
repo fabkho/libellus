@@ -1,7 +1,19 @@
 import { defineStore } from 'pinia'
 import { forgetBothRead, readBothRead, sameBothRead, saveBothRead } from '~/data/bothReadDevice'
 import { createMemberStats, type MemberRecord, type MemberStats } from '~/data/memberStats'
-import type { BothRead, FinishedCursor, MemberFinished, MemberProfile, SocialBook, SocialErrorCode } from '~/data/social'
+import type {
+  BothRead,
+  FinishedCursor,
+  FollowsCursor,
+  FollowsList,
+  MemberFinished,
+  MemberFollow,
+  MemberProfile,
+  MemberReadingLogRow,
+  SocialBook,
+  SocialErrorCode,
+} from '~/data/social'
+import { MEMBER_FOLLOWS_PAGE } from '~/data/social'
 import type { StatsYear } from '~/data/stats'
 import { defaultRange, type ChartRange } from '~/data/statsChart'
 import { useSessionStore } from '~/stores/session'
@@ -41,6 +53,44 @@ export type MemberShelf = {
 
 const emptyShelf = (): MemberShelf => ({ items: [], total: null, next: null, loading: false, more: false, error: null, whole: false })
 
+/** Her recent reading log (`member_reading_log`), one 7-day answer per member; nothing on the device. */
+export type MemberLog = {
+  rows: MemberReadingLogRow[]
+  /** A request is on its way. */
+  loading: boolean
+  /** A successful answer came (even empty or a null refusal); a failed read stays false so a later load retries. */
+  loaded: boolean
+  /** The last refusal; the section stays hidden while it is set. */
+  error: SocialErrorCode | null
+}
+
+const emptyLog = (): MemberLog => ({ rows: [], loading: false, loaded: false, error: null })
+
+/** One of her follow-graph lists (`member_follows`), a page at a time keyed by member and list. */
+export type MemberFollowList = {
+  items: MemberFollow[]
+  /** The keyset of the page after these rows; null at the end or before the first page. */
+  next: FollowsCursor | null
+  loading: boolean
+  more: boolean
+  loaded: boolean
+  error: SocialErrorCode | null
+  /** The server answered null: her graph is not for the caller (switch off, private, blocked, or an old server). */
+  denied: boolean
+}
+
+const emptyFollowList = (): MemberFollowList => ({
+  items: [],
+  next: null,
+  loading: false,
+  more: false,
+  loaded: false,
+  error: null,
+  denied: false,
+})
+
+const emptyFollowLists = (): Record<FollowsList, MemberFollowList> => ({ following: emptyFollowList(), followers: emptyFollowList() })
+
 /** The key of `MemberView.bothRead`: one year, or `all`. */
 export const bothReadKey = (year: number | null): string => (year === null ? 'all' : String(year))
 
@@ -77,6 +127,10 @@ export type MemberView = {
   failed: SocialErrorCode | null
   /** Her finished history, a page at a time: her shelf's Stack, where her profile stops at 12. */
   shelf: MemberShelf
+  /** Her last 7 days of progress (`member_reading_log`), read after her profile when *Progress* is on. */
+  log: MemberLog
+  /** Her follow graph's pages, by list: opened on demand from the hero counts. */
+  followLists: Record<FollowsList, MemberFollowList>
 }
 
 const fresh = (): MemberView => ({
@@ -94,6 +148,8 @@ const fresh = (): MemberView => ({
   busy: false,
   failed: null,
   shelf: emptyShelf(),
+  log: emptyLog(),
+  followLists: emptyFollowLists(),
 })
 
 /**
@@ -165,6 +221,12 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
    * and a scroll or a re-entry must not double it).
    */
   const shelfAsks = new Set<string>()
+  /** Log and follow-list requests in flight, so a re-entry or a double tap does not ask twice. */
+  const logAsks = new Map<string, Promise<void>>()
+  const followAsks = new Set<string>()
+  /** Bumped when a member's log or graph caches are dropped: an answer that began before is ignored. */
+  const logEpochs = new Map<string, number>()
+  const followEpochs = new Map<string, number>()
 
   /**
    * Her whole finished history, one `SHELF_PAGE` page at a time, for her shelf's Stack: her profile's `finished`
@@ -260,6 +322,175 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     views.value = { ...views.value, [id]: { ...viewOf(id), ...change } }
   }
 
+  // ---------------------------------------------- her reading log and follow graph (progress/follows)
+
+  function mayReadLog(id: string): boolean {
+    const profile = viewOf(id).profile
+    return !!profile && profile.visible && profile.sections.progress
+  }
+
+  function mayReadFollows(id: string): boolean {
+    const profile = viewOf(id).profile
+    return !!profile && profile.visible && profile.sections.follows && !!profile.follows
+  }
+
+  function epochOf(epochs: Map<string, number>, id: string): number {
+    return epochs.get(id) ?? 0
+  }
+
+  /** Drops her log (a switch off, a closed profile, a relation change): an in-flight answer of it is ignored. */
+  function dropLog(id: string) {
+    logEpochs.set(id, epochOf(logEpochs, id) + 1)
+    logAsks.delete(id)
+    if (views.value[id]) patch(id, { log: emptyLog() })
+  }
+
+  /** Drops her follow-list pages, and their asks, for both lists. */
+  function dropFollowLists(id: string) {
+    followEpochs.set(id, epochOf(followEpochs, id) + 1)
+    for (const key of [...followAsks]) if (key.startsWith(`${id}:`)) followAsks.delete(key)
+    if (views.value[id]) patch(id, { followLists: emptyFollowLists() })
+  }
+
+  function dropGraph(id: string) {
+    dropLog(id)
+    dropFollowLists(id)
+  }
+
+  /** The next page's keyset from a page's rows: the last row when the page was full, else null (the end). */
+  function nextFollowCursor(rows: readonly MemberFollow[]): FollowsCursor | null {
+    if (rows.length < MEMBER_FOLLOWS_PAGE) return null
+    const last = rows.at(-1)
+    return last ? { at: last.at, id: last.id } : null
+  }
+
+  /**
+   * Her last 7 days of progress (`member_reading_log`), one answer per member: asked only once her profile is
+   * visible and her *Progress* switch is on, never before it, and never for a closed card or a member it is not
+   * hers to show. A null answer (switch off / refused) is quiet and leaves no rows; a failed request keeps none
+   * either and may be asked again by a later `load` or `loadLog`. One request in flight per member; a re-entry
+   * takes the answer held unless `again`.
+   */
+  async function loadLog(id: string, { again = false }: { again?: boolean } = {}): Promise<void> {
+    if (!mayReadLog(id) || !isOnline()) return
+    const had = viewOf(id).log
+    if (!again && (had.loading || had.loaded)) return logAsks.get(id) ?? Promise.resolve()
+    const running = logAsks.get(id)
+    if (running) return running
+    const run = generation
+    const member = session.member?.id
+    const epoch = epochOf(logEpochs, id)
+    const promise = (async () => {
+      patch(id, { log: { ...viewOf(id).log, loading: true, error: null } })
+      const answer = await social.memberReadingLog(id)
+      if (run !== generation || member !== session.member?.id || epoch !== epochOf(logEpochs, id)) return
+      if (!mayReadLog(id)) {
+        dropLog(id)
+        return
+      }
+      if (answer.error) {
+        patch(id, { log: { rows: [], loading: false, loaded: false, error: answer.error } })
+        return
+      }
+      patch(id, { log: { rows: answer.data ?? [], loading: false, loaded: true, error: null } })
+    })()
+    logAsks.set(id, promise)
+    try {
+      await promise
+    } finally {
+      if (logAsks.get(id) === promise) logAsks.delete(id)
+    }
+  }
+
+  /**
+   * The first page (`MEMBER_FOLLOWS_PAGE`) of her accepted Following or Followers (`member_follows`): asked on
+   * demand from the hero counts, only while her profile is visible, her *Follows* switch is on and counts are
+   * present (an older server sends none). A null answer is `denied` (switch off / not for the caller), a refusal
+   * keeps `error` and leaves the first page unread so a retry asks again.
+   */
+  async function loadFollows(id: string, list: FollowsList, { again = false }: { again?: boolean } = {}): Promise<void> {
+    if (!mayReadFollows(id) || !isOnline()) return
+    const had = viewOf(id).followLists[list]
+    if (!again && (had.loading || had.loaded)) return
+    const key = `${id}:${list}:first`
+    if (followAsks.has(key)) return
+    followAsks.add(key)
+    const run = generation
+    const member = session.member?.id
+    const epoch = epochOf(followEpochs, id)
+    patch(id, {
+      followLists: { ...viewOf(id).followLists, [list]: { ...viewOf(id).followLists[list], loading: true, error: null, denied: false } },
+    })
+    const answer = await social.memberFollows(id, list)
+    followAsks.delete(key)
+    if (run !== generation || member !== session.member?.id || epoch !== epochOf(followEpochs, id)) return
+    if (!mayReadFollows(id)) {
+      dropFollowLists(id)
+      return
+    }
+    const now = viewOf(id).followLists[list]
+    if (answer.error) {
+      patch(id, { followLists: { ...viewOf(id).followLists, [list]: { ...now, loading: false, error: answer.error, denied: false } } })
+      return
+    }
+    if (!answer.data) {
+      patch(id, {
+        followLists: { ...viewOf(id).followLists, [list]: { ...emptyFollowList(), loading: false, loaded: true, denied: true } },
+      })
+      return
+    }
+    patch(id, {
+      followLists: {
+        ...viewOf(id).followLists,
+        [list]: { ...now, items: answer.data, next: nextFollowCursor(answer.data), loading: false, loaded: true, error: null, denied: false },
+      },
+    })
+  }
+
+  /**
+   * The next page of her Following or Followers after the last row's keyset. Never past the end, never twice;
+   * rows already held are not repeated if the list shifted. A failed page keeps the rows already held; a null
+   * answer (switch off / refused mid-page) drops the list as not for the caller.
+   */
+  async function loadMoreFollows(id: string, list: FollowsList): Promise<void> {
+    const had = viewOf(id).followLists[list]
+    if (!had.next || had.more || had.loading || !isOnline() || !mayReadFollows(id)) return
+    const cursor: FollowsCursor = had.next
+    const key = `${id}:${list}:more:${cursor.at}:${cursor.id}`
+    if (followAsks.has(key)) return
+    followAsks.add(key)
+    const run = generation
+    const member = session.member?.id
+    const epoch = epochOf(followEpochs, id)
+    patch(id, { followLists: { ...viewOf(id).followLists, [list]: { ...viewOf(id).followLists[list], more: true, error: null } } })
+    const answer = await social.memberFollows(id, list, cursor.at, cursor.id)
+    followAsks.delete(key)
+    if (run !== generation || member !== session.member?.id || epoch !== epochOf(followEpochs, id)) return
+    if (!mayReadFollows(id)) {
+      dropFollowLists(id)
+      return
+    }
+    const now = viewOf(id).followLists[list]
+    if (answer.error) {
+      patch(id, { followLists: { ...viewOf(id).followLists, [list]: { ...now, more: false, error: answer.error } } })
+      return
+    }
+    if (!answer.data) {
+      patch(id, {
+        followLists: { ...viewOf(id).followLists, [list]: { ...emptyFollowList(), loading: false, loaded: true, denied: true } },
+      })
+      return
+    }
+    const seen = new Set(now.items.map((row) => row.id))
+    const items = [...now.items, ...answer.data.filter((row) => !seen.has(row.id))]
+    patch(id, {
+      followLists: {
+        ...viewOf(id).followLists,
+        [list]: { ...now, items, next: nextFollowCursor(answer.data), more: false, error: null, denied: false },
+      },
+    })
+  }
+
   /**
    * Her profile, then what it opens (her record, her whole Want to read and the Books you both read) while it shows.
    * `year`: her year page, which wants the Books you both read in that year rather than in all her years.
@@ -283,12 +514,20 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
       return
     }
     const profile = answer.data
-    if (!profile) return patch(id, { ...fresh(), loaded: true })
+    if (!profile) {
+      dropGraph(id)
+      return patch(id, { ...fresh(), loaded: true })
+    }
     const open = profile.visible
     const mine = session.member?.id
     const wantsRecord = open && profile.sections.year && profile.sections.finished
     const wantsAll = open && profile.sections.want && (profile.counts.want ?? 0) > profile.want.length
     const finished = open && profile.sections.finished
+    const wantsLog = open && profile.sections.progress
+    const asksLog = wantsLog && year === null
+    const wantsFollows = open && profile.sections.follows && !!profile.follows
+    if (!wantsLog) dropLog(id)
+    if (!wantsFollows) dropFollowLists(id)
     // Hers to show only while her finished section is on and the profile open: otherwise her copy on this device goes too.
     if (!finished) asked.delete(id)
     if (!finished && mine && import.meta.client) forgetBothRead(window.localStorage, mine, id)
@@ -309,7 +548,12 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
       // Pending from the same render as the profile (no frame between), when an answer is asked for and none is held.
       bothReadLoading: finished && !viewOf(id).bothRead[bothReadKey(year)] && !copy,
     })
-    await Promise.all([wantsRecord ? loadRecord(id, run) : null, wantsAll ? loadWant(id, run) : null, open && profile.sections.finished ? loadBothRead(id, year, run) : null])
+    await Promise.all([
+      wantsRecord ? loadRecord(id, run) : null,
+      wantsAll ? loadWant(id, run) : null,
+      open && profile.sections.finished ? loadBothRead(id, year, run) : null,
+      asksLog ? loadLog(id, { again: true }) : null,
+    ])
   }
 
   /** "You both read" with her, for all her years or one (the year page): online only, nothing shown on a refusal. */
@@ -392,6 +636,10 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
    * or the connection drops. Nothing to patch where her profile was never read.
    */
   function relationChanged(id: string, change: RelationChange) {
+    // Any change of who follows whom can change a row's face in any open follow list, and the changed member's
+    // log is not kept stale either: both are dropped and read again on demand.
+    for (const other of Object.keys(views.value)) dropFollowLists(other)
+    dropLog(id)
     const had = views.value[id]
     if (!had?.loaded) return
     const profile = profileAfter(had.profile, change)
@@ -404,7 +652,22 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     }
     if (!profile) return patch(id, { ...fresh(), loaded: true })
     // A closed card has no figures or Want to read of hers to keep.
-    patch(id, { profile, ...(profile.visible ? {} : { record: null, want: null, recordLoading: false }) })
+    patch(id, {
+      profile,
+      ...(profile.visible ? {} : { record: null, want: null, recordLoading: false }),
+      log: emptyLog(),
+      followLists: emptyFollowLists(),
+    })
+  }
+
+  /**
+   * Her own settings or a request she answered may have changed what another profile's graph shows (going
+   * public settles requests, accepting one makes the asker a follower): drop the cached log/graph pages, one
+   * member's or every loaded member's. Profiles and the other sections stay.
+   */
+  function socialChanged(member?: string) {
+    const ids = member ? [member] : Object.keys(views.value)
+    for (const id of ids) dropGraph(id)
   }
 
   function forget() {
@@ -413,6 +676,10 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     asked.clear()
     rereads.clear()
     shelfAsks.clear()
+    logAsks.clear()
+    followAsks.clear()
+    logEpochs.clear()
+    followEpochs.clear()
   }
 
   watch(
@@ -442,6 +709,10 @@ export const useMemberProfileStore = defineStore('memberProfile', () => {
     follow,
     withdraw,
     relationChanged,
+    socialChanged,
+    loadLog,
+    loadFollows,
+    loadMoreFollows,
     forget,
   }
 })

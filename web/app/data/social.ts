@@ -2,6 +2,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isNoAnswer } from './network'
 import {
   CIRCLE_BOOKS_MAX,
+  MEMBER_FOLLOWS_MAX,
+  MEMBER_FOLLOWS_PAGE,
+  MEMBER_LOG_DAYS,
+  MEMBER_LOG_LIMIT,
+  MEMBER_LOG_MAX_DAYS,
+  MEMBER_LOG_MAX_LIMIT,
   bookReadersPageFromJson,
   bothReadFromJson,
   cardFromJson,
@@ -9,7 +15,12 @@ import {
   mapSocialError,
   memberFinishedFromJson,
   memberFinishedPageFromJson,
+  memberFollowCountsFromJson,
+  memberFollowFromJson,
+  memberProgressFromJson,
+  memberReadingLogRowFromJson,
   recentLikeFromJson,
+  sectionsFromJson,
   socialBookFromJson,
   type BookReadersPage,
   type BookReadersPageJson,
@@ -19,16 +30,20 @@ import {
   type CircleBookJson,
   type FinishedCursor,
   type FollowState,
+  type FollowsList,
   type LikeResult,
   type MemberCard,
   type MemberFinishedPage,
   type MemberFinishedPageJson,
+  type MemberFollow,
   type MemberProfile,
+  type MemberReadingLogRow,
   type ReadersCursor,
   type RecentLike,
   type RecentLikeJson,
   type SocialBook,
   type SocialResult,
+  type SocialSection,
   type SocialSections,
 } from './socialShapes'
 
@@ -56,13 +71,19 @@ export type {
   BothRead,
   CircleBook,
   FinishedCursor,
+  FollowsCursor,
+  FollowsList,
   FollowState,
   LikeFields,
   LikeResult,
   MemberCard,
   MemberFinished,
   MemberFinishedPage,
+  MemberFollow,
+  MemberFollowCounts,
   MemberProfile,
+  MemberProgress,
+  MemberReadingLogRow,
   RecentLike,
   ReadersCursor,
   ReaderState,
@@ -74,7 +95,16 @@ export type {
   SocialSection,
   SocialSections,
 } from './socialShapes'
-export { CIRCLE_BOOKS_MAX, SOCIAL_SECTIONS } from './socialShapes'
+export {
+  CIRCLE_BOOKS_MAX,
+  MEMBER_FOLLOWS_MAX,
+  MEMBER_FOLLOWS_PAGE,
+  MEMBER_LOG_DAYS,
+  MEMBER_LOG_LIMIT,
+  MEMBER_LOG_MAX_DAYS,
+  MEMBER_LOG_MAX_LIMIT,
+  SOCIAL_SECTIONS,
+} from './socialShapes'
 
 /** Her own settings. `link`: the token of her follow link; `requests`: asks waiting for her answer. */
 export type MySocial = { private: boolean; sections: SocialSections; link: string; requests: number }
@@ -87,7 +117,7 @@ export type Followed = MemberCard & { at: string; followsYou: boolean }
 export type Follower = MemberCard & { at: string; followsBack: boolean }
 
 /** The lists that come in pages, newest follow first. Requests (at most 20 waiting) and Requested never do. */
-export type PeopleList = 'following' | 'followers'
+export type PeopleList = FollowsList
 
 /** How many rows `people()` and `peoplePage()` ask for; fewer rows back than this is the end of the list. */
 export const PEOPLE_PAGE = 30
@@ -160,6 +190,23 @@ export type Social = {
    * `SHELF_PAGE`. Null when she is not visible or her *Finished* switch is off (nothing may be read then).
    */
   memberFinished(member: string, after?: FinishedCursor | null, limit?: number): Promise<SocialResult<MemberFinishedPage | null>>
+  /**
+   * One page (`MEMBER_FOLLOWS_PAGE`, at most `MEMBER_FOLLOWS_MAX`) of her accepted, unblocked Following or
+   * Followers, newest accepted first. `before` / `beforeId`: the last row's `at` and `id`; null when the
+   * caller may not see her graph (private account, her *Follows* switch off, blocked, unknown).
+   */
+  memberFollows(
+    member: string,
+    list: FollowsList,
+    before?: string | null,
+    beforeId?: string | null,
+    limit?: number,
+  ): Promise<SocialResult<MemberFollow[] | null>>
+  /**
+   * Her reading log over the last `days` calendar days (`MEMBER_LOG_DAYS`, at most `MEMBER_LOG_MAX_DAYS`),
+   * newest day first, at most `MEMBER_LOG_LIMIT` rows. Null when the caller may not see her progress.
+   */
+  memberReadingLog(member: string, days?: number, limit?: number): Promise<SocialResult<MemberReadingLogRow[] | null>>
 }
 
 /** The most readers one `bookReaders` call returns (the database's limit too); the See-all sheet pages by it. */
@@ -178,7 +225,12 @@ export function followLink(origin: string, token: string): string {
 type CardJson = Parameters<typeof cardFromJson>[0]
 type BookJson = Parameters<typeof socialBookFromJson>[0]
 
-type MySocialJson = { private: boolean; sections: SocialSections; link: string; requests: number }
+type SectionsJson = Partial<Record<SocialSection, boolean | null>> | null | undefined
+type ProfileProgressJson = { page?: number | null; percent?: number | null; total?: number | null } | null | undefined
+type ProfileFollowsJson = { following?: number | null; followers?: number | null } | null | undefined
+type MemberFollowRowJson = Parameters<typeof memberFollowFromJson>[0]
+type MemberLogRowJson = Parameters<typeof memberReadingLogRowFromJson>[0]
+type MySocialJson = { private: boolean; sections?: SectionsJson; link: string; requests: number }
 type FollowTargetJson = { member: CardJson; private: boolean; state: FollowState }
 type FollowedJson = CardJson & { at: string; followsYou: boolean }
 type FollowerJson = CardJson & { at: string; followsBack: boolean }
@@ -197,16 +249,17 @@ type ProfileJson =
       state: FollowState
       visible: true
       followsYou: boolean
-      sections: SocialSections
+      sections?: SectionsJson
+      follows?: ProfileFollowsJson
       since: string | null
       counts: { read: number | null; reading: number | null; want: number | null }
-      reading: { book: BookJson; startedOn: string | null }[]
+      reading: { book: BookJson; startedOn: string | null; progress?: ProfileProgressJson }[]
       want: { book: BookJson; addedOn: string }[]
       finished: MemberFinishedPageJson['items']
     }
 
 function mySocialFromJson(json: MySocialJson): MySocial {
-  return { private: json.private, sections: { ...json.sections }, link: json.link, requests: Number(json.requests) }
+  return { private: json.private, sections: sectionsFromJson(json.sections), link: json.link, requests: Number(json.requests) }
 }
 
 function targetFromJson(json: FollowTargetJson): FollowTarget {
@@ -235,10 +288,15 @@ function profileFromJson(json: ProfileJson): MemberProfile {
     state: json.state,
     visible: true,
     followsYou: Boolean(json.followsYou),
-    sections: { ...json.sections },
+    sections: sectionsFromJson(json.sections),
+    follows: memberFollowCountsFromJson(json.follows),
     since: json.since ?? null,
     counts: { read: json.counts.read ?? null, reading: json.counts.reading ?? null, want: json.counts.want ?? null },
-    reading: json.reading.map((r) => ({ book: socialBookFromJson(r.book), startedOn: r.startedOn ?? null })),
+    reading: json.reading.map((r) => ({
+      book: socialBookFromJson(r.book),
+      startedOn: r.startedOn ?? null,
+      progress: memberProgressFromJson(r.progress),
+    })),
     want: json.want.map((w) => ({ book: socialBookFromJson(w.book), addedOn: w.addedOn })),
     // The same row `member_finished` hands out, mapped once (socialShapes.ts `memberFinishedFromJson`).
     finished: json.finished.map(memberFinishedFromJson),
@@ -263,6 +321,7 @@ export function createSocial(client: SupabaseClient, { online = () => true }: { 
 
   const nothing = () => undefined
   const likeResultOf = (json: LikeResult): LikeResult => ({ likes: Number(json.likes), liked: Boolean(json.liked) })
+  const clamp = (value: number, lo: number, hi: number) => Math.min(Math.max(Number.isFinite(value) ? Math.trunc(value) : lo, lo), hi)
 
   /** `circle_reading` / `circle_want`: the first `CIRCLE_BOOKS_MAX` Books; none to ask about asks nothing. */
   function circle(fn: 'circle_reading' | 'circle_want', books: readonly string[]): Promise<SocialResult<CircleBook[]>> {
@@ -315,6 +374,28 @@ export function createSocial(client: SupabaseClient, { online = () => true }: { 
         'member_finished',
         { p_member: member, p_after: after, p_limit: Math.min(Math.max(1, limit), SHELF_PAGE) },
         (j) => (j ? memberFinishedPageFromJson(j) : null),
+      ),
+    memberFollows: (member, list, before = null, beforeId = null, limit = MEMBER_FOLLOWS_PAGE) =>
+      call<MemberFollowRowJson[] | null, MemberFollow[] | null>(
+        'member_follows',
+        {
+          p_member: member,
+          p_list: list,
+          p_before: before,
+          p_before_id: beforeId,
+          p_limit: clamp(limit, 1, MEMBER_FOLLOWS_MAX),
+        },
+        (j) => (j ? j.map(memberFollowFromJson) : null),
+      ),
+    memberReadingLog: (member, days = MEMBER_LOG_DAYS, limit = MEMBER_LOG_LIMIT) =>
+      call<MemberLogRowJson[] | null, MemberReadingLogRow[] | null>(
+        'member_reading_log',
+        {
+          p_member: member,
+          p_days: clamp(days, 1, MEMBER_LOG_MAX_DAYS),
+          p_limit: clamp(limit, 1, MEMBER_LOG_MAX_LIMIT),
+        },
+        (j) => (j ? j.map(memberReadingLogRowFromJson) : null),
       ),
     bookReaders: (book, after = null, limit = READERS_PAGE) =>
       call<BookReadersPageJson, BookReadersPage>(
