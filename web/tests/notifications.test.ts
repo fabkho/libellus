@@ -5,7 +5,7 @@ import { sql } from './support/stack'
 
 /**
  * Notification preference RPCs against the local stack (data/notifications.ts, supabase/migrations/
- * 20261228010000_push_notifications.sql): defaults and explicit opt-in, partial patches, timezone and quiet-hour
+ * 20261231000000_push_notifications.sql): defaults and explicit opt-in, partial patches, timezone and quiet-hour
  * validation, and the timezone-only resync that never creates an opt-in row.
  */
 

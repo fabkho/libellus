@@ -326,4 +326,3 @@ Deno.test('handler: a delivery failure is 500 for one event and per-event skippe
   assertEquals(body.results.length, 2)
   assertEquals(body.results[0]!.state, 'skipped')
 })
-
