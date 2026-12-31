@@ -137,6 +137,7 @@ grant execute on function public.edit_note(uuid,text) to authenticated;
 grant execute on function public.edit_note(uuid,text) to service_role;
 grant execute on function public.enrich_backfill(integer) to service_role;
 grant execute on function public.enrich_claim(integer,interval,uuid) to service_role;
+grant execute on function public.enrich_claim_with_token(integer,interval,uuid) to service_role;
 grant execute on function public.enrich_failed(uuid,text) to service_role;
 grant execute on function public.enrich_refresh(integer) to service_role;
 grant execute on function public.enrich_request(uuid) to service_role;

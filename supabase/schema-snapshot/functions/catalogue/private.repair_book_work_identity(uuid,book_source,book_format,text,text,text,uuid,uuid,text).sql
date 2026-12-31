@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION private.repair_book_work_identity(p_book uuid, p_source book_source, p_format book_format, p_isbn13 text, p_old_work_key text, p_new_work_key text, p_old_work_id uuid, p_new_work_id uuid)
+CREATE OR REPLACE FUNCTION private.repair_book_work_identity(p_book uuid, p_source book_source, p_format book_format, p_isbn13 text, p_old_work_key text, p_new_work_key text, p_old_work_id uuid, p_new_work_id uuid, p_new_work_wikidata text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7,13 +7,17 @@ AS $function$
 declare
   v_book public.books;
   v_work public.book_works;
+  v_old_key text;
   v_canonical_key text;
+  v_canonical_wikidata text;
   v_rows integer;
 begin
   if p_book is null or p_old_work_id is null or p_new_work_id is null
      or p_old_work_id = p_new_work_id
      or p_old_work_key is null or p_new_work_key is null
-     or p_old_work_key = p_new_work_key then
+     or p_old_work_key = p_new_work_key
+     or p_new_work_wikidata is null
+     or p_new_work_wikidata !~ '^Q[1-9][0-9]{0,11}$' then
     raise exception 'repair_arguments_invalid' using errcode = '23514';
   end if;
 
@@ -31,11 +35,20 @@ begin
   -- 3. The target mapping.
   select bw.* into v_work from public.book_works bw where bw.book_id = p_book for update;
 
-  if not exists (select 1 from public.works w where w.id = p_old_work_id) then
+  -- Fingerprint both work identities under the locks: the legacy work key, the canonical OL key and
+  -- its expected Wikidata item.
+  select w.openlibrary_key into v_old_key from public.works w where w.id = p_old_work_id;
+  if not found then
     raise exception 'repair_old_work_missing' using errcode = '23514';
   end if;
-  select w.openlibrary_key into v_canonical_key from public.works w where w.id = p_new_work_id;
-  if v_canonical_key is distinct from p_new_work_key then
+  if v_old_key is distinct from p_old_work_key then
+    raise exception 'repair_old_work_mismatch' using errcode = '23514';
+  end if;
+  select w.openlibrary_key, w.wikidata_id into v_canonical_key, v_canonical_wikidata
+    from public.works w where w.id = p_new_work_id;
+  if not found
+     or v_canonical_key is distinct from p_new_work_key
+     or v_canonical_wikidata is distinct from p_new_work_wikidata then
     raise exception 'repair_canonical_work_mismatch' using errcode = '23514';
   end if;
 
@@ -54,11 +67,12 @@ begin
        or v_work.matched_by is distinct from 'openlibrary' then
       raise exception 'repair_partial_state' using errcode = '23514';
     end if;
-    insert into private.book_identity_pins (book_id, work_id, openlibrary_work_key, matched_by)
-    values (p_book, p_new_work_id, p_new_work_key, 'openlibrary')
+    insert into private.book_identity_pins (book_id, work_id, openlibrary_work_key, wikidata_id, matched_by)
+    values (p_book, p_new_work_id, p_new_work_key, p_new_work_wikidata, 'openlibrary')
     on conflict (book_id) do update
       set work_id = excluded.work_id,
           openlibrary_work_key = excluded.openlibrary_work_key,
+          wikidata_id = excluded.wikidata_id,
           matched_by = excluded.matched_by;
     return 'already_correct';
   end if;
@@ -109,15 +123,16 @@ begin
     raise exception 'repair_mapping_update_count' using errcode = '23514';
   end if;
 
-  insert into private.book_identity_pins (book_id, work_id, openlibrary_work_key, matched_by)
-  values (p_book, p_new_work_id, p_new_work_key, 'openlibrary')
+  insert into private.book_identity_pins (book_id, work_id, openlibrary_work_key, wikidata_id, matched_by)
+  values (p_book, p_new_work_id, p_new_work_key, p_new_work_wikidata, 'openlibrary')
   on conflict (book_id) do update
     set work_id = excluded.work_id,
         openlibrary_work_key = excluded.openlibrary_work_key,
+        wikidata_id = excluded.wikidata_id,
         matched_by = excluded.matched_by;
 
   return 'repaired';
 end;
 $function$
 ;
-comment on function private.repair_book_work_identity(p_book uuid, p_source book_source, p_format book_format, p_isbn13 text, p_old_work_key text, p_new_work_key text, p_old_work_id uuid, p_new_work_id uuid) is 'Guarded transactional repair of one Catalogue Book''s work key and book_works mapping, plus its private.book_identity_pins row. Absent/already-correct are no-ops; mismatches and conflicts raise.';
+comment on function private.repair_book_work_identity(p_book uuid, p_source book_source, p_format book_format, p_isbn13 text, p_old_work_key text, p_new_work_key text, p_old_work_id uuid, p_new_work_id uuid, p_new_work_wikidata text) is 'Guarded transactional repair of one Catalogue Book''s work key and book_works mapping, plus its private.book_identity_pins row. Verifies both work keys and the canonical Wikidata item under locks. Absent/already-correct are no-ops; mismatches and conflicts raise.';

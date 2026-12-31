@@ -8,6 +8,7 @@ declare
   v_item jsonb;
   v_book jsonb := p_payload -> 'book';
   v_book_id uuid := (p_payload -> 'book' ->> 'id')::uuid;
+  v_claim_token uuid := nullif(p_payload ->> 'claimToken', '')::uuid;
   v_work uuid;
   v_author uuid;
   v_authors uuid[] := '{}';
@@ -15,7 +16,44 @@ declare
   v_pinned boolean := false;
   v_pin_work public.works;
   v_payload_work jsonb;
+  v_payload_ol text;
+  v_payload_wd text;
 begin
+  if v_book_id is not null then
+    select * into v_pin from private.book_identity_pins where book_id = v_book_id;
+    v_pinned := found;
+  end if;
+
+  -- Resolve and validate a pinned Book's identity before ANY shared works/authors/series write.
+  -- All identifiers in the payload must agree with the pin: canonical OL work key, and Wikidata if
+  -- present must be the pinned work's Wikidata item. A legacy OL key, a different OL key or another
+  -- Wikidata item is rejected as a whole payload.
+  if v_pinned then
+    if not exists (select 1 from public.books b where b.id = v_book_id and b.owner_id is null) then
+      perform private.enrich_ack(v_book_id, v_claim_token);
+      return jsonb_build_object('book', null);
+    end if;
+    select * into v_pin_work from public.works w where w.id = v_pin.work_id;
+    v_payload_work := v_book -> 'work';
+    v_payload_ol := nullif(v_payload_work ->> 'openlibrary', '');
+    v_payload_wd := nullif(v_payload_work ->> 'wikidata', '');
+    if not coalesce((
+         jsonb_typeof(v_payload_work) = 'object'
+         and v_payload_ol is not null
+         and v_payload_ol = v_pin.openlibrary_work_key
+         and v_pin_work.openlibrary_key = v_pin.openlibrary_work_key
+         and v_pin_work.wikidata_id = v_pin.wikidata_id
+         and (v_payload_wd is null or v_payload_wd = v_pin.wikidata_id)
+       ), false) then
+      perform private.enrich_ack(v_book_id, v_claim_token);
+      return jsonb_build_object(
+        'book', v_book_id,
+        'work', v_pin.work_id,
+        'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
+                      from public.book_authors a where a.book_id = v_book_id));
+    end if;
+  end if;
+
   for v_item in select * from jsonb_array_elements(coalesce(p_payload -> 'authors', '[]')) loop
     v_author := private.enrich_author(v_item);
     if v_author is not null then
@@ -33,51 +71,31 @@ begin
     return jsonb_build_object('authors', to_jsonb(v_authors));
   end if;
   if not exists (select 1 from public.books where id = v_book_id and owner_id is null) then
-    delete from private.enrich_queue where book_id = v_book_id;
+    perform private.enrich_ack(v_book_id, v_claim_token);
     return jsonb_build_object('book', null);
   end if;
 
-  select * into v_pin from private.book_identity_pins where book_id = v_book_id;
-  v_pinned := found;
-
   if v_pinned then
-    select * into v_pin_work from public.works where id = v_pin.work_id;
-    v_payload_work := v_book -> 'work';
-    -- A stale/old-key/empty/weak payload must not replace the canonical mapping, authors, genres or
-    -- enrichment row. Accept only a payload that names the pinned work by its verified key.
-    if jsonb_typeof(v_payload_work) <> 'object'
-       or not (
-         (nullif(v_payload_work ->> 'openlibrary', '') is not null
-          and nullif(v_payload_work ->> 'openlibrary', '') = coalesce(v_pin_work.openlibrary_key, v_pin.openlibrary_work_key))
-         or (nullif(v_payload_work ->> 'wikidata', '') is not null
-             and v_pin_work.wikidata_id is not null
-             and nullif(v_payload_work ->> 'wikidata', '') = v_pin_work.wikidata_id)
-       ) then
-      delete from private.enrich_queue where book_id = v_book_id;
-      return jsonb_build_object(
-        'book', v_book_id,
-        'work', v_pin.work_id,
-        'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
-                      from public.book_authors a where a.book_id = v_book_id));
-    end if;
     v_work := private.enrich_work(v_payload_work);
     if v_work is distinct from v_pin.work_id then
-      delete from private.enrich_queue where book_id = v_book_id;
-      return jsonb_build_object(
-        'book', v_book_id,
-        'work', v_pin.work_id,
-        'authors', (select coalesce(jsonb_agg(a.author_id order by a.position), '[]'::jsonb)
-                      from public.book_authors a where a.book_id = v_book_id));
+      raise exception 'pinned_work_resolution_mismatch' using errcode = '23514';
     end if;
   elsif jsonb_typeof(v_book -> 'work') = 'object' then
     v_work := private.enrich_work(v_book -> 'work');
   end if;
 
-  delete from public.book_works where book_id = v_book_id;
-  if v_work is not null then
+  if v_pinned then
     insert into public.book_works (book_id, work_id, matched_by)
-    values (v_book_id, v_work,
-            case when v_pinned then v_pin.matched_by else coalesce(v_book ->> 'matchedBy', 'openlibrary') end);
+    values (v_book_id, v_work, v_pin.matched_by)
+    on conflict (book_id) do update
+      set work_id = excluded.work_id,
+          matched_by = excluded.matched_by;
+  else
+    delete from public.book_works where book_id = v_book_id;
+    if v_work is not null then
+      insert into public.book_works (book_id, work_id, matched_by)
+      values (v_book_id, v_work, coalesce(v_book ->> 'matchedBy', 'openlibrary'));
+    end if;
   end if;
 
   v_authors := '{}';
@@ -116,7 +134,7 @@ begin
     set status = excluded.status, sources = excluded.sources, signals = excluded.signals,
         map_version = excluded.map_version, enriched_at = excluded.enriched_at;
 
-  delete from private.enrich_queue where book_id = v_book_id;
+  perform private.enrich_ack(v_book_id, v_claim_token);
   return jsonb_build_object('book', v_book_id, 'work', v_work, 'authors', to_jsonb(v_authors));
 end;
 $function$

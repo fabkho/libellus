@@ -94,6 +94,7 @@ private.cover_store_tick()  anon=no  authenticated=no  security_definer=yes
 private.default_link_templates()  anon=no  authenticated=no  security_definer=no
 private.description_shown(books)  anon=no  authenticated=no  security_definer=no
 private.drop_split_volumes()  anon=no  authenticated=no  security_definer=yes
+private.enrich_ack(uuid,uuid)  anon=no  authenticated=no  security_definer=yes
 private.enrich_author(jsonb)  anon=no  authenticated=no  security_definer=yes
 private.enrich_kick()  anon=no  authenticated=no  security_definer=yes
 private.enrich_on_book()  anon=no  authenticated=no  security_definer=yes
@@ -110,6 +111,9 @@ private.feedback_linear_retry(uuid,text,integer)  anon=no  authenticated=no  sec
 private.feedback_linear_tick()  anon=no  authenticated=no  security_definer=yes
 private.feedback_rate_limit()  anon=no  authenticated=no  security_definer=yes
 private.finished_same_book(uuid,uuid)  anon=no  authenticated=no  security_definer=no
+private.guard_notes_room_identity()  anon=no  authenticated=no  security_definer=yes
+private.guard_pinned_book()  anon=no  authenticated=no  security_definer=yes
+private.guard_pinned_book_work()  anon=no  authenticated=no  security_definer=yes
 private.has_work(uuid,text)  anon=no  authenticated=no  security_definer=no
 private.import_collection_order_valid(jsonb)  anon=no  authenticated=no  security_definer=no
 private.import_empty_collections_valid(jsonb)  anon=no  authenticated=no  security_definer=no
@@ -195,7 +199,7 @@ private.reading_page_review(uuid,uuid,text)  anon=no  authenticated=no  security
 private.reading_page_shown_books(reading_pages)  anon=no  authenticated=no  security_definer=no
 private.reading_page_token()  anon=no  authenticated=no  security_definer=no
 private.reading_page_year(uuid)  anon=no  authenticated=no  security_definer=no
-private.repair_book_work_identity(uuid,book_source,book_format,text,text,text,uuid,uuid)  anon=no  authenticated=no  security_definer=yes
+private.repair_book_work_identity(uuid,book_source,book_format,text,text,text,uuid,uuid,text)  anon=no  authenticated=no  security_definer=yes
 private.review_folded(uuid,uuid,uuid,boolean)  anon=no  authenticated=no  security_definer=no
 private.room_messages_check()  anon=no  authenticated=no  security_definer=yes
 private.room_messages_replies_check()  anon=no  authenticated=no  security_definer=yes
@@ -296,6 +300,7 @@ public.edge_rate_hit(uuid,text,integer,integer)  anon=no  authenticated=no  secu
 public.edit_note(uuid,text)  anon=no  authenticated=yes  security_definer=yes
 public.enrich_backfill(integer)  anon=no  authenticated=no  security_definer=yes
 public.enrich_claim(integer,interval,uuid)  anon=no  authenticated=no  security_definer=yes
+public.enrich_claim_with_token(integer,interval,uuid)  anon=no  authenticated=no  security_definer=yes
 public.enrich_failed(uuid,text)  anon=no  authenticated=no  security_definer=yes
 public.enrich_refresh(integer)  anon=no  authenticated=no  security_definer=yes
 public.enrich_request(uuid)  anon=no  authenticated=no  security_definer=yes

@@ -56,6 +56,15 @@ Deno.test('drain: every queued Book is enriched and saved, each author once', as
   assertEquals(fetchedAuthors, ['Q46248', 'Q181659', 'Q347461'])
 })
 
+Deno.test('drain: a claimed Book claim token is saved with its payload', async () => {
+  const { handler, memory } = setup({ books: ['le-guin-earthsea'] })
+  const token = '00000000-0000-4000-8000-0000000000a1'
+  memory.queue[0]!.claimToken = token
+  const response = await handler(post({ action: 'drain' }))
+  assertEquals(response.status, 200)
+  assertEquals(memory.saved[0]?.claimToken, token)
+})
+
 Deno.test('a source that fails puts the Book back in the queue; nothing of it is stored', async () => {
   const recorded = recordedFetch(ALL)
   const failing: FetchLike = (url, init) =>

@@ -45,7 +45,10 @@ export function createSupabaseStore(supabase: SupabaseClient, now: () => number 
 
   return {
     async claim(limit, bookId) {
-      const rows = await rpc<BookRow[]>('enrich_claim', { p_limit: limit, p_book: bookId ?? null })
+      const rows = await rpc<Record<string, unknown>[]>('enrich_claim_with_token', {
+        p_limit: limit,
+        p_book: bookId ?? null,
+      })
       return (rows ?? []).map((row) => pick(row))
     },
     async save(payload) {
@@ -111,6 +114,7 @@ function pick(row: Record<string, unknown>): BookRow {
   const out: Record<string, unknown> = {}
   for (const column of BOOK_COLUMNS.split(',')) out[column] = row[column] ?? null
   out.authors = Array.isArray(row.authors) ? row.authors : []
+  if (typeof row.claim_token === 'string') out.claimToken = row.claim_token
   return out as BookRow
 }
 
