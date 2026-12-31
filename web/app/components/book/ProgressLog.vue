@@ -72,8 +72,10 @@ function keepFocus() {
   from = null
   ;(add.value ?? rowEls.value?.[0]?.$el)?.focus({ preventScroll: true })
 }
-// The sheet has closed, or the row it came from has gone (the days change after the close, too).
-watch([() => reading.progressing, () => logView.value.rows.map((row) => row.day).join()], () => nextTick(keepFocus))
+// The sheet has closed, or the row it came from has gone (the days change after the close, too); the modal
+// layers release focus only after their leave, so wait for them as well.
+const modalShown = useModalShown()
+watch([() => reading.progressing, () => logView.value.rows.map((row) => row.day).join(), modalShown], () => nextTick(keepFocus))
 
 /** *See all*: the older days open in place; focus goes to the first of them (the pill is gone). */
 async function seeAll() {
