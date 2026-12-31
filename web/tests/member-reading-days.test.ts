@@ -17,7 +17,19 @@ import { squash } from './support/source'
 const COMPONENT = fileURLToPath(new URL('../app/components/friends/MemberReadingDays.vue', import.meta.url))
 const source = readFileSync(COMPONENT, 'utf8')
 const template = source.slice(source.indexOf('<template>'), source.lastIndexOf('</template>') + '</template>'.length)
-const noComments = (text: string) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+const stripHtmlComments = (text: string) => {
+  let out = ''
+  let rest = text
+  for (;;) {
+    const start = rest.indexOf('<!--')
+    if (start < 0) return out + rest
+    const end = rest.indexOf('-->', start + 4)
+    if (end < 0) return out + rest
+    out += rest.slice(0, start)
+    rest = rest.slice(end + 3)
+  }
+}
+const noComments = (text: string) => stripHtmlComments(text).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
 const code = noComments(source)
 const templateCode = noComments(template)
 const must = <T,>(value: T | null | undefined): T => {
