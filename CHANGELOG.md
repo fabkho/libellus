@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.82.3](https://github.com/fabkho/libellus/compare/v1.82.2...v1.82.3) (2026-12-31)
+
+
+### Fixes
+
+* **book-sheet:** keep rest clip on paged bodies and update the veil e2e check ([#878](https://github.com/fabkho/libellus/issues/878)) ([0ce3983](https://github.com/fabkho/libellus/commit/0ce3983437f70e1dc6c9f8be82c14710ba2f1076))
+
 ## [1.82.2](https://github.com/fabkho/libellus/compare/v1.82.1...v1.82.2) (2026-12-31)
 
 
