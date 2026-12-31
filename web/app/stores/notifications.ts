@@ -275,7 +275,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       return false
     }
     const timezone = deviceTimezone()
-    if (timezone && timezone !== effective.value.timezone) patch.timezone = timezone
+    if (timezone) patch.timezone = timezone
     const member = session.member?.id
     saving.value = true
     saveError.value = null
