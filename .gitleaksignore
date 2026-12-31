@@ -6,3 +6,6 @@ web/tests/push-subscription.test.ts:generic-api-key:30
 
 web/tests/push-device.test.ts:generic-api-key:18
 web/tests/notifications-store.test.ts:generic-api-key:14
+
+# Same public RFC 8291 test vector before the file moved from import-job to _shared (old path in earlier commits).
+supabase/functions/import-job/webpush_test.ts:generic-api-key:54
