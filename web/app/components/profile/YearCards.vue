@@ -75,7 +75,7 @@ const arriving = useArrival(() => !props.years)
             <span class="text-figure tabular-nums">{{ y.year }}</span>
             <span class="figures text-meta text-ink-muted">{{ t('profile.years.books', { count: count(y.books) }, y.books) }}</span>
           </span>
-          <UiCover
+          <UiBookCover
             v-if="y.favourite"
             decorative
             :title="y.favourite.book.title"

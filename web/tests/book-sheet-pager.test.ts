@@ -337,6 +337,26 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(genres).toContain('useArrival(() => !peeking && !!props.entry && list.value === undefined && online.value)')
     expect(genres).toContain('<BookGenreSheet\n    v-if="entry && !peeking"')
   })
+
+  it('keeps the bottom fade at the host and holds the paged cover instant until its image decodes', () => {
+    const sheet = read('components/book/DetailSheet.vue')
+    const body = read('components/book/DetailBody.vue')
+    expect(sheet).toContain('class="book-sheet-bottom-fade"')
+    expect(sheet).toContain('data-testid="book.sheet.bottomFade"')
+    expect(sheet).toContain('v-if="panelEl && !layersAbove"')
+    expect(sheet).toContain('const bottomFadeStyle = computed')
+    expect(sheet).toMatch(/\.book-sheet-bottom-fade \{[\s\S]*?position: fixed;[\s\S]*?background: linear-gradient\(to top, var\(--color-surface\) var\(--float-bottom\), transparent 100%\);/)
+    expect(sheet).toContain('.book-sheet-bottom-fade--pager')
+    expect(sheet).not.toContain('mask-image: linear-gradient(to top')
+    expect(sheet).not.toContain('pagedTimer')
+    expect(body).toContain('const coverInstantSettled = ref(false)')
+    expect(body).toContain("const coverInstantActive = computed(() => props.coverInstant && !coverInstantSettled.value && !coverFallback.value)")
+    expect(body).toContain('target.decode().then(reveal, reveal)')
+    expect(body).toContain('@load.capture="onCoverLoad"')
+    expect(body).toContain('.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .halo')
+    expect(body).toContain('opacity: var(--opacity-halo) !important;')
+    expect(body).toContain('.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .pool')
+  })
 })
 
 describe('Book sheet pager queue behaviour', () => {

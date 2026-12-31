@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { effectScope, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
-import { useSheetCoverFit } from '../app/components/book/bookSheetCoverFit'
+import { useCoverFit, useSheetCoverFit } from '../app/components/book/bookSheetCoverFit'
 
 type ImageSpec = { width?: number; height?: number; complete?: boolean }
 
@@ -13,12 +13,12 @@ function cover(spec: ImageSpec = {}) {
   return image
 }
 
-function setup(root: HTMLElement | null, sourceValue = 'book-a\0cover-a') {
+function setup(root: HTMLElement | null, sourceValue = 'book-a\0cover-a', property?: string) {
   const source = ref(sourceValue)
   const rootRef = ref<HTMLElement | null>(root)
   const scope = effectScope()
   scopes.push(scope)
-  const fit = scope.run(() => useSheetCoverFit(() => source.value, rootRef))
+  const fit = scope.run(() => (property ? useCoverFit(() => source.value, rootRef, property) : useSheetCoverFit(() => source.value, rootRef)))
   if (!fit) throw new Error('expected cover fit')
   return { fit, source, rootRef }
 }
@@ -89,5 +89,22 @@ describe('book sheet cover fit', () => {
     source.value = 'book-c\0cover-c'
     await nextTick()
     expect(fit.coverFitStyle.value).toEqual({ '--book-sheet-cover-ratio': String(2 / 3) })
+  })
+
+  it('takes a custom CSS property and remembers a measured URL cover for the next view', async () => {
+    const sourceKey = 'book-cache\0https://example.test/tall.png'
+    const root = document.createElement('div')
+    const image = cover({ complete: false, width: 300, height: 600 })
+    Object.defineProperty(image, 'src', { configurable: true, value: 'https://example.test/tall.png' })
+    root.append(image)
+    const first = setup(root, sourceKey, '--book-cover-ratio')
+    first.fit.onCoverLoad({ target: image } as unknown as Event)
+    expect(first.fit.coverFitStyle.value).toEqual({ '--book-cover-ratio': '0.5' })
+
+    const empty = document.createElement('div')
+    empty.append(cover({ complete: false, width: 0, height: 0 }))
+    const second = setup(empty, sourceKey, '--book-cover-ratio')
+    await nextTick()
+    expect(second.fit.coverFitStyle.value).toEqual({ '--book-cover-ratio': '0.5' })
   })
 })

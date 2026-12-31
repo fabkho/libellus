@@ -24,7 +24,7 @@ const { t } = useI18n()
     >
       <UiAmbient :colors="book.colors" />
       <div class="relative flex flex-col items-center">
-        <UiCover
+        <UiBookCover
           :title="book.title"
           :authors="book.authors"
           v-bind="book.covers()"

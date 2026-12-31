@@ -75,7 +75,7 @@ const where = (read: BuddyCard) => {
             class="flex items-center gap-ms rounded-lg bg-surface-raised p-ms shadow-raised edge-faint"
             data-testid="home.togetherRow"
           >
-            <UiCover
+            <UiBookCover
               decorative
               :title="read.book.title"
               :authors="read.book.authors"

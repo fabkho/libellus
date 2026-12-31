@@ -2,7 +2,7 @@
 // The shared Book detail body: the hero cover/title/metadata, actions, About, Notes/Read together pair, Collections, reading log, History, sheets and reader host. The page supplies the chrome
 // (top bar, back, title, edition address replacement); the sheet calls the same commands from its fixed controls. It renders as a fragment so the page's direct-child coordinate box stays the
 // same.
-import { computed, defineAsyncComponent, onBeforeUnmount, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, useSlots, useTemplateRef, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { sheetLightOf, type BookSheetLight } from '~/utils/bookSheetCompact'
 import { coverImage } from '~/utils/coverRef'
 import { parseBookKey } from '~/data/books'
@@ -133,11 +133,32 @@ const {
 const preview = computed(() => content.preview)
 
 const heroCoverEl = useTemplateRef<HTMLElement>('heroCoverEl')
-const { coverFitStyle, onCoverLoad } = useSheetCoverFit(
+const { coverFitStyle, onCoverLoad: applyCoverLoad } = useSheetCoverFit(
   () => (coverFallback.value || !heroBook.value ? null : `${heroIdentity.value}\0${heroBook.value.coverUrl ?? ''}`),
   heroCoverEl,
 )
-
+/** A paged-in body keeps the hero instant until its own cover has decoded, never on a fixed timer. */
+const coverInstantSettled = ref(false)
+const coverInstantActive = computed(() => props.coverInstant && !coverInstantSettled.value && !coverFallback.value)
+function onCoverLoad(event: Event) {
+  applyCoverLoad(event)
+  if (!props.coverInstant || coverInstantSettled.value) return
+  const target = event.target
+  if (!(target instanceof HTMLImageElement)) return
+  if (target.classList.contains('halo') || target.classList.contains('backing')) return
+  const reveal = () => {
+    const settle = () => {
+      coverInstantSettled.value = true
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(settle)
+    else settle()
+  }
+  if (typeof target.decode === 'function') target.decode().then(reveal, reveal)
+  else reveal()
+}
+watch(() => props.coverInstant, (value) => {
+  if (value) coverInstantSettled.value = false
+})
 const slots = useSlots()
 // Hero cover slot (Shared Book): a custom hero gets the Book/preview, identity, flip state and
 // command, labels, width and description id; default stays the flip cover. Its wrapper is the
@@ -150,6 +171,7 @@ function flipCover() {
 }
 function setCoverFallback(value: boolean) {
   coverFallback.value = value
+  if (value) coverInstantSettled.value = true
 }
 const coverSlotProps = computed(() => ({
   hero: heroBook.value,
@@ -257,7 +279,7 @@ onBeforeUnmount(() => {
     :class="frame === 'sheet' && 'sheet-hero'"
     data-flight="hero"
     data-testid="book.hero"
-    :data-cover-instant="coverInstant ? '' : undefined"
+    :data-cover-instant="coverInstantActive ? '' : undefined"
   >
     <div
       ref="heroCoverEl"
@@ -679,10 +701,18 @@ onBeforeUnmount(() => {
   aspect-ratio: auto;
 }
 /* A paged Book arrives under a revealed neighbour card whose cover was already
-   on screen: skip the cover's own fade so the handover does not flash the
-   underlay while the active body fades its cover in. */
+   on screen: skip the cover's own fade and the glow's pool-to-image swap so
+   the handover does not flash after the swipe settles. */
 .sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art img:not(.halo) {
   opacity: 1 !important;
+  transition: none !important;
+}
+.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .halo {
+  opacity: var(--opacity-halo) !important;
+  transition: none !important;
+}
+.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art .pool {
+  opacity: 0 !important;
   transition: none !important;
 }
 .sheet-hero .sheet-cover-box .flip-cover-host,

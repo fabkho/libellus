@@ -30,7 +30,7 @@ const { formatDay } = useDays()
         data-testid="readingPage.finishedBook"
         v-on="flightOf(item.book.unverified ? null : bookCardPath(token, item.book.id))"
       >
-        <UiCover
+        <UiBookCover
           decorative
           :title="shown(item.book).title"
           :authors="shown(item.book).authors"

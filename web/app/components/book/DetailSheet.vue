@@ -107,7 +107,10 @@ const pagerVisible = computed(() => Boolean(prevKey.value || nextKey.value))
 const pagerRootStyle = computed(() => ({
   zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) - 1}`,
 }))
-
+/** The sheet's bottom fade, lifted out of the scrolling body to stay still over the pager and its peeks. */
+const bottomFadeStyle = computed(() => ({
+  zIndex: `${layerSurfaceZ(Math.max(0, ownDepth.value - 1)) + 1}`,
+}))
 function applyPanelPager(panel: HTMLElement | null): void {
   panel?.toggleAttribute('data-book-pager', hasPager.value)
 }
@@ -261,23 +264,14 @@ function warmPagerAround(keys: readonly string[], index: number): void {
   ])
   for (const key of targets) warmPagerKey(key)
 }
-/** The body that replaces a paged neighbour skips its cover fade: the revealed peek already showed that cover. */
+/** Bodies reached by paging skip their cover's own fade until that cover has settled; each body clears it when its cover arrives. */
 const pagedIn = ref(false)
-let pagedTimer: ReturnType<typeof setTimeout> | undefined
 function markPagedIn(): void {
   pagedIn.value = true
-  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
-  pagedTimer = setTimeout(() => {
-    pagedTimer = undefined
-    pagedIn.value = false
-  }, 600)
 }
 function clearPagedIn(): void {
-  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
-  pagedTimer = undefined
   pagedIn.value = false
 }
-
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
   nextKey: () => nextKey.value,
@@ -600,6 +594,17 @@ onBeforeUnmount(clearPagedIn)
       </div>
     </div>
   </Teleport>
+  <Teleport to="body">
+    <div
+      v-if="panelEl && !layersAbove"
+      class="book-sheet-bottom-fade"
+      :class="hasPager && 'book-sheet-bottom-fade--pager'"
+      :style="bottomFadeStyle"
+      data-testid="book.sheet.bottomFade"
+      aria-hidden="true"
+      inert
+    />
+  </Teleport>
 </template>
 
 <style>
@@ -642,9 +647,22 @@ section.sheet[data-testid='book.sheet'] [data-sheet-body] {
   overflow-x: hidden;
   overscroll-behavior: contain;
   scroll-padding-bottom: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md));
-  /* Let the page recede under the floating tabs rather than cutting through their glass. */
-  mask-image: linear-gradient(to top, transparent var(--float-bottom), var(--color-ink) calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md)));
   scroll-padding-top: calc(var(--book-controls) + var(--spacing-ms));
+}
+/* The page recedes under the floating tabs; this layer is above the pager and
+   its peeks, so the fade stays at the screen's bottom edge through every swipe. */
+.book-sheet-bottom-fade {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--float-bottom) + var(--size-tab-bar) + var(--spacing-md));
+  pointer-events: none;
+  background: linear-gradient(to top, var(--color-surface) var(--float-bottom), transparent 100%);
+}
+.book-sheet-bottom-fade--pager {
+  right: max(var(--spacing-md), (100vw - var(--size-max-content)) / 2);
+  left: max(var(--spacing-md), (100vw - var(--size-max-content)) / 2);
 }
 /* Keep the standard fixed controls in their sibling, but float them above
    the scrolling artwork. No new hit plane over the hero. */

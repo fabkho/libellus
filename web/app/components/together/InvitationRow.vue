@@ -19,7 +19,7 @@ const title = computed(() => props.invitation.book.title)
     data-testid="buddyInvite.row"
   >
     <div class="flex items-center gap-ms">
-      <UiCover
+      <UiBookCover
         decorative
         :title="invitation.book.title"
         :authors="invitation.book.authors"

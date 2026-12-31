@@ -34,7 +34,7 @@ const { formatDay } = useDays()
           class="flex items-center gap-inset py-sm active:opacity-80"
           data-testid="memberWant.book"
         >
-          <UiCover
+          <UiBookCover
             decorative
             :title="shown(item.book).title"
             :authors="shown(item.book).authors"

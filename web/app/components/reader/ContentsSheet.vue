@@ -64,7 +64,7 @@ watch(open, async (isOpen) => {
     testid="readerContents"
   >
     <div class="mb-sm flex items-center gap-ms">
-      <UiCover
+      <UiBookCover
         :title="book.title"
         :authors="book.authors"
         v-bind="book.covers()"

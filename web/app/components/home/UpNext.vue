@@ -55,7 +55,7 @@ provideBookPagerSource(() => shown.value.map((entry) => entry.book.id))
           data-testid="home.upNextEntry"
           @press="books.prefetch(entry.book.id)"
         >
-          <UiCover
+          <UiBookCover
             :title="entry.book.title"
             :authors="entry.book.authors"
             v-bind="coverImage(entry.book, 'md', coverHosts)"

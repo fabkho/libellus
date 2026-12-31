@@ -78,7 +78,7 @@ async function unfold() {
       aria-hidden="true"
       @press="books.prefetch(book.id, book)"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"
@@ -93,7 +93,7 @@ async function unfold() {
       v-else
       class="shrink-0"
     >
-      <UiCover
+      <UiBookCover
         decorative
         :title="book.title"
         :authors="book.authors"

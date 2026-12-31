@@ -24,7 +24,7 @@ const fileName = computed(() => (comic.value ? t(comicKeys.value?.name ?? 'ebook
     class="flex gap-inset py-sm"
     :data-testid="copy ? 'ebooks.copy' : 'ebooks.waiting'"
   >
-    <UiCover
+    <UiBookCover
       decorative
       :title="title"
       :authors="authors"
