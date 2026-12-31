@@ -28,8 +28,10 @@ const props = withDefaults(
     volume?: ShelfVolumeHero | null
     /** A returned Book sheet restores the expanded About before its scroll is applied. */
     restoreAboutExpanded?: boolean
+    /** The Book replaced a paged neighbour whose cover was already on screen: show the cover without its own fade. */
+    coverInstant?: boolean
   }>(),
-  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false },
+  { withMember: null, scrollRoot: null, layersAbove: undefined, volume: null, restoreAboutExpanded: false, coverInstant: false },
 )
 const emit = defineEmits<{
   replaceKey: [key: string]
@@ -255,6 +257,7 @@ onBeforeUnmount(() => {
     :class="frame === 'sheet' && 'sheet-hero'"
     data-flight="hero"
     data-testid="book.hero"
+    :data-cover-instant="coverInstant ? '' : undefined"
   >
     <div
       ref="heroCoverEl"
@@ -674,6 +677,13 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
+}
+/* A paged Book arrives under a revealed neighbour card whose cover was already
+   on screen: skip the cover's own fade so the handover does not flash the
+   underlay while the active body fades its cover in. */
+.sheet-hero[data-cover-instant] .sheet-cover-box .book-sheet-cover-art img:not(.halo) {
+  opacity: 1 !important;
+  transition: none !important;
 }
 .sheet-hero .sheet-cover-box .flip-cover-host,
 .sheet-hero .sheet-cover-box .flip-cover,

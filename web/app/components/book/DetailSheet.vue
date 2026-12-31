@@ -8,6 +8,7 @@ import { useBookSheetCompact } from '~/composables/useBookSheetCompact'
 import { useBookStore } from '~/stores/book'
 import { useLibraryStore } from '~/stores/library'
 import { useSearchStore } from '~/stores/search'
+import { useGenresStore } from '~/stores/genres'
 import { useBookSheetScrollReset } from '~/composables/useBookSheetScroll'
 import { useBookSheetReturnSpring } from '~/composables/useBookSheetReturnSpring'
 import { useOpenOnMount } from '~/composables/useOpenOnMount'
@@ -226,6 +227,7 @@ const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), abortC
 const bookStore = useBookStore()
 const libraryStore = useLibraryStore()
 const searchStore = useSearchStore()
+const genresStore = useGenresStore()
 const coverHosts = { ...useCoverHosts(), proxy: false }
 
 /** The Book a peek edge will show, from the caches the live sheet and SheetPeek already read. */
@@ -240,6 +242,7 @@ function warmPagerKey(key: string): void {
   const warmCover = () => {
     const book = pagerPeekBook(key)
     if (!book) return
+    if ('id' in book && genresStore.lookup(book.id) === undefined) void genresStore.loadBook(book.id)
     const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
     preloadImage(coverPrefetch(book, 'xl', coverHosts, dpr))
   }
@@ -258,6 +261,22 @@ function warmPagerAround(keys: readonly string[], index: number): void {
   ])
   for (const key of targets) warmPagerKey(key)
 }
+/** The body that replaces a paged neighbour skips its cover fade: the revealed peek already showed that cover. */
+const pagedIn = ref(false)
+let pagedTimer: ReturnType<typeof setTimeout> | undefined
+function markPagedIn(): void {
+  pagedIn.value = true
+  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
+  pagedTimer = setTimeout(() => {
+    pagedTimer = undefined
+    pagedIn.value = false
+  }, 600)
+}
+function clearPagedIn(): void {
+  if (pagedTimer !== undefined) clearTimeout(pagedTimer)
+  pagedTimer = undefined
+  pagedIn.value = false
+}
 
 const pager = useBookSheetPager({
   enabled: () => sheetOpen.value && hasPager.value && !layersAbove.value,
@@ -271,7 +290,10 @@ const pager = useBookSheetPager({
   },
   panel: () => panelEl.value,
   cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value],
-  onCommit: (key) => emit('paginate', key, [...pagerKeys.value]),
+  onCommit: (key) => {
+    markPagedIn()
+    emit('paginate', key, [...pagerKeys.value])
+  },
 })
 const pagerDragging = pager.dragging
 useBookSheetReturnSpring(bodyEl, panelEl, {
@@ -377,6 +399,7 @@ function onReplaceKey(key: string) {
 
 function onAfterLeave() {
   settleFlight()
+  clearPagedIn()
   settleCoverMotion()
   panelEl.value = null
   prevBeyondPeekEl.value = null
@@ -396,6 +419,7 @@ onBeforeUnmount(() => stopNavigationAbort())
 onBeforeUnmount(() => disposeFlight())
 onBeforeUnmount(() => stopCoverNavigationAbort())
 onBeforeUnmount(() => disposeCoverMotion())
+onBeforeUnmount(clearPagedIn)
 
 </script>
 <template>
@@ -454,6 +478,7 @@ onBeforeUnmount(() => disposeCoverMotion())
           :layers-above="layersAbove"
           :volume="volumeHero"
           :restore-about-expanded="current.restore?.aboutExpanded ?? false"
+          :cover-instant="pagedIn"
           @volume-face="onVolumeFace"
           @replace-key="onReplaceKey"
           @removed="close"
