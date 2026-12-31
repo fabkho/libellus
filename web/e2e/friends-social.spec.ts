@@ -459,4 +459,3 @@ test('Privacy switches save, progress/follows gating hides the sections, and a p
   )
   expect(back).toEqual({ show_progress: true, show_follows: true })
 })
-
