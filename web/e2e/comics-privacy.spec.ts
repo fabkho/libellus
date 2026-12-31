@@ -161,7 +161,9 @@ test('comic bytes, names, covers, text, hashes, places and local metadata never 
       const parts = coverFile.split('/').filter(Boolean)
       let dir = root
       for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
-      const file = await (await dir.getFileHandle(need(parts.at(-1)))).getFile()
+      const name = parts.at(-1)
+      if (!name) throw new Error('expected a cover file name')
+      const file = await (await dir.getFileHandle(name)).getFile()
       const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer())
       return btoa(String.fromCharCode(...bytes))
     }, path)

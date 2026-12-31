@@ -158,7 +158,11 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(answerChip).toHaveText(ANSWER.chip)
         await expect(answerChip).toHaveAttribute('aria-label', ANSWER.label)
         // The body's own span, beside the quote: its words, and nothing the quote added.
-        expect(await answerChip.evaluate((element) => defined(element.parentElement).textContent)).toBe(ANSWER.body)
+        expect(await answerChip.evaluate((element) => {
+          const parent = element.parentElement
+          if (!parent) throw new Error('expected the chip parent')
+          return parent.textContent
+        })).toBe(ANSWER.body)
 
         // And Ida sees the same thing live: the quote drawn correctly over a message that holds a reference.
         const there = bubble(page, ANSWER.body)

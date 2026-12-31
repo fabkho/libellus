@@ -65,7 +65,9 @@ async function tapReal(page: Page, testid: string) {
           event.preventDefault()
           event.stopImmediatePropagation()
           window.removeEventListener('touchstart', swallow, true)
-          resolve({ x: need(event.touches[0]).clientX, y: need(event.touches[0]).clientY, dpr: devicePixelRatio })
+          const touch = event.touches[0]
+          if (!touch) throw new Error('expected a touch point')
+          resolve({ x: touch.clientX, y: touch.clientY, dpr: devicePixelRatio })
         }
         window.addEventListener('touchstart', swallow, { capture: true, passive: false })
       }),

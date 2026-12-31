@@ -397,8 +397,11 @@ test.describe('accessibility, dark', { tag: '@full' }, () => {
 async function expectLogFits(page: Page, where: string) {
   await expectNoSideScroll(page, where)
   const head = await page.getByTestId('book.logAdd').evaluate((add) => {
-    const section = defined(add.closest('section'))
-    const title = defined(section.querySelector('h2')).getBoundingClientRect()
+    const section = add.closest('section')
+    if (!section) throw new Error('expected the log section')
+    const heading = section.querySelector('h2')
+    if (!heading) throw new Error('expected the log heading')
+    const title = heading.getBoundingClientRect()
     const pill = add.getBoundingClientRect()
     return { sameRow: Math.abs(title.y + title.height / 2 - (pill.y + pill.height / 2)) < 4, pillHeight: pill.height, pillRight: pill.right, section: section.getBoundingClientRect().right }
   })

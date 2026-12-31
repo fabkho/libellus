@@ -29,7 +29,8 @@ test('the scrim covers the whole viewport and the status bar takes its colour wh
 
   const probe = await scrim.evaluate((el) => {
     const box = el.getBoundingClientRect()
-    const viewport = need(window.visualViewport)
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error('expected the visual viewport')
     const containing: string[] = []
     for (let node = el.parentElement; node; node = node.parentElement) {
       const style = getComputedStyle(node)

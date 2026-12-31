@@ -80,6 +80,8 @@ export async function showChrome(page: Page) {
   if (await page.getByTestId('comic.controls').isVisible().catch(() => false)) return
   const stage = page.locator('[data-testid="comic.stage"], [data-testid="comic.scroller"]').first()
   await expect(stage).toBeVisible()
+  await expect(page.locator('[data-testid="comic.pageCanvas"], [data-testid="comic.pageImage"]').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('comic.preparing')).toHaveCount(0, { timeout: 20_000 })
   const box = await stage.boundingBox()
   if (!box) throw new Error('comic stage has no box')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
