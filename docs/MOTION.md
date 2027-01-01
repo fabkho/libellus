@@ -647,7 +647,11 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
   `web/e2e/collections-drag-chromium.spec.ts`.
 - **Collection row swipe.** A row's `.track` follows the finger 1:1 from closed or its current position
-  up to the 80 px guard, then resists past it as the danger Remove button emerges behind it. Horizontal
+  up to the 80 px guard, then resists past it as the danger Remove action block emerges behind it: an
+  80 px full-height rail in `--color-error` with a 20 px Lucide `trash` icon over the 11 px medium
+  `collection.remove` label in `--color-on-ink`, 4 px apart and centred (the Vue Bits action look). On
+  hover-capable devices it takes an 8 % `on-ink` overlay; pressing it scales to 0.97 over `instant` on
+  `ease-standard`. Horizontal
   movement locks after a 10 px hysteresis only when `|dx| > |dy|`, so vertical drags scroll and cancel
   the swipe. On release the track and rail settle over `quick` on `ease-standard`, chosen from the last
   pointer samples' velocity (~110 px/s flick opens or closes) and the projected resting position;
@@ -657,7 +661,8 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   surface exit. The layers compose: `<li>` drag transform, `.track` swipe `translateX`, `.surface`
   press/entrance/exit; a lifted or settling drag disables swipe, and a drag lift closes any open swipe.
   Reduce Motion: the finger still moves the row 1:1, release/full-swipe/keyboard open-close snap at
-  once with no settle animation, and the list change stays instant. Flow:
+  once with no settle animation, the action takes no press scale or hover transition, and the list
+  change stays instant. Flow:
   `web/e2e/collections-swipe.spec.ts`, `web/e2e/collections-swipe-chromium.spec.ts`,
   `web/tests/collection-swipe.test.ts`.
 - **Collections are listed by last edited** (docs/parity.md, Collections): an edit moves a Collection

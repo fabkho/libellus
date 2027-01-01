@@ -590,10 +590,10 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
             @click="commitRemove(entry, index)"
           >
             <UiIcon
-              name="minus"
-              :size="18"
+              name="trash"
+              :size="20"
             />
-            {{ t('collection.remove') }}
+            <span class="remove-label">{{ t('collection.remove') }}</span>
           </button>
         </div>
       </li>
@@ -713,18 +713,54 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
   right: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xxs);
+  gap: var(--spacing-xs);
   align-items: center;
   justify-content: center;
   width: var(--swipe-action-width);
   height: 100%;
   min-height: var(--size-touch);
   overflow-wrap: anywhere;
-  color: var(--color-surface);
-  font-size: var(--text-caption);
-  line-height: var(--text-caption--line-height);
+  color: var(--color-on-ink);
   background: var(--color-error);
   transform: translateX(var(--swipe-action-width));
+}
+
+.remove-label {
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+/* The Vue Bits hover wash: 8 % of the action's own ink, in an overlay so a theme change never cross-fades the fill. */
+.remove-action::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .remove-action:not(:disabled):hover::after {
+    opacity: 0.08;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .remove-action:not(:disabled) {
+    transition: scale var(--duration-instant) var(--ease-standard);
+  }
+
+  .remove-action::after {
+    transition: opacity var(--duration-instant) var(--ease-standard);
+  }
+
+  .remove-action:not(:disabled):active {
+    scale: 0.97;
+  }
 }
 
 .remove-action:focus-visible {
