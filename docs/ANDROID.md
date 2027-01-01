@@ -22,8 +22,9 @@ What the shell adds over the PWA installed from Chrome:
   wide, with 12 dp of padding each side.
 - **A native splash**: the mark's animation on the night room, drawn by the system (Android 12+).
   A web page cannot do that. What it can and cannot do is below.
-- Links to `betterreads.de` open in the app; BetterReads is in Android's share sheet; the three
-  shortcuts are on a long press; the app survives clearing Chrome's data.
+- Links to `betterreads.de` open in the app; BetterReads is in Android's share sheet and is an
+  **Open with** choice for EPUB files; the three shortcuts are on a long press; the app survives
+  clearing Chrome's data.
 
 What it is **not**: not a second codebase (no WebView, no native screens), not offline by itself (the
 service worker and storage are Chrome's, as for the PWA), not on a public store yet (internal and closed
@@ -92,6 +93,13 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 - `.epub` as a MIME type: Bubblewrap copies the share target's file filters into an intent filter, and
   `.epub` is an extension, not a MIME type (the install fails with `MalformedMimeTypeException`);
   `patch-project.mjs` removes it. `application/epub+zip` stays.
+- Open with BetterReads: `LauncherActivity` declares a `VIEW` intent filter for `content` /
+  `application/epub+zip` (`patch-project.mjs`); `overlay/java/LauncherActivity.java` turns that view
+  into an explicit `ACTION_SEND` with `EXTRA_STREAM` before the library reads its intent (before
+  `super.onCreate`), so the file reaches the site's `/share` confirmation exactly as a share does
+  (the site takes files in no other way). Explicit class: the library's restart into its own task
+  would otherwise resolve the intent to Android's share chooser. The confirmation tap still
+  happens; the file stays on the device.
 
 ### Android gesture bar (edge-to-edge)
 
@@ -485,13 +493,15 @@ Chrome's verification skipped by the flag above, the live site (signed out).
 | Themed icon (Android 13+) | Wallpaper & style → Icons → Minimal: the monochrome layer, tinted |
 | Shortcuts | Long press: Search, Update progress, Library, with their icons; Update progress opens the app |
 | Share target | BetterReads is in Chrome's share sheet; picking it starts the app. Signed out, so the app lands on sign-in: the `/share` handling after sign-in is not exercised |
+| Open with BetterReads (EPUB) | Debug build on the emulator, `am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/document/primary%3ADownload%2Ftest-book.epub -t application/epub+zip --grant-read-uri-permission -n de.betterreads.app/.LauncherActivity`: the TWA opens, Chrome's share target keeps the file (`libellus-shared-ebooks`: `/__shared/<id>/0` and `/meta`), and signed out `/share?ebooks=<id>` keeps `libellus.pendingShare` and lands on `/sign-in`. A launcher start is unchanged, and a VIEW while the app is already open starts a fresh pending share |
 | Back | Sign-up → back → sign-in → back leaves the app, as a PWA does |
 | Deep link | `https://betterreads.de/book/<id>` opens in the app once the domain is verified (the assetlinks file is live; on the emulator the test below allows the domain's links by hand); signed out the app redirects to sign-in, so the book page itself is not seen |
 | Service worker | Registered and controlling in the TWA (`display-mode: standalone`, referrer `android-app://de.betterreads.app/`); same worker as in Chrome |
 | "New version available" sheet | Not exercised: there is no new version to find without a deploy. Nothing in the shell touches the worker |
 
-The table above does not cover verified origin, signed-in screens (voice messages, push), Android < 12,
-or `/share` with an EPUB. The separate signed-APK tests and physical phone reports are in “The splash” above.
+The table above does not cover verified origin, signed-in screens (voice messages, push; the `/share`
+confirmation and *Add* in the app), or Android < 12. The separate signed-APK tests and physical phone
+reports are in “The splash” above.
 
 ## Google Play (internal and closed testing; production not available yet)
 
