@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.84.0](https://github.com/fabkho/libellus/compare/v1.83.2...v1.84.0) (2027-01-01)
+
+
+### Features
+
+* **notifications:** Get push notifications for follow requests and accepted follows, likes on your finished books, replies to your notes, and buddy-read invitations and replies.
+* **notifications:** A daily reading-goal reminder at your chosen local time, with quiet hours, and switches for every notification type — everything on by default, each one switchable off in Settings → Notifications.
+* **notifications:** Works through Web Push in an installed Home Screen app on iOS and on Android — no extra app needed for the web app; the privacy notice explains what each notification carries.
+
 ## [1.83.2](https://github.com/fabkho/libellus/compare/v1.83.1...v1.83.2) (2027-01-01)
 
 
