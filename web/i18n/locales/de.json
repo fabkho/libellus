@@ -214,7 +214,7 @@
         "unconfigured": "Push-Benachrichtigungen sind auf diesem Server noch nicht eingerichtet."
       },
       "enable": "Für dieses Gerät einschalten",
-      "disable": "Für dieses Gerät ausschalten",
+      "enabled": "Du wirst benachrichtigt",
       "said": {
         "on": "Benachrichtigungen für dieses Gerät eingeschaltet.",
         "off": "Benachrichtigungen für dieses Gerät ausgeschaltet."

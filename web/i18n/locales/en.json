@@ -214,7 +214,7 @@
         "unconfigured": "Push notifications are not configured on this server yet."
       },
       "enable": "Turn on for this device",
-      "disable": "Turn off for this device",
+      "enabled": "You'll be notified",
       "said": {
         "on": "Notifications turned on for this device.",
         "off": "Notifications turned off for this device."
