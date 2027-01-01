@@ -1,4 +1,5 @@
 create table public.collections (
+  cover_path text,
   created_at timestamp with time zone default now() not null,
   id uuid default gen_random_uuid() not null,
   member_id uuid not null,
@@ -8,6 +9,7 @@ create table public.collections (
 );
 
 -- constraints
+alter table public.collections add constraint collections_cover_path_shape CHECK (((cover_path IS NULL) OR (cover_path ~ (((('^'::text || (member_id)::text) || '/'::text) || (id)::text) || '/[0-9a-f]{32}\.(webp|jpg)$'::text))));
 alter table public.collections add constraint collections_member_id_fkey FOREIGN KEY (member_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 alter table public.collections add constraint collections_name_present CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)));
 alter table public.collections add constraint collections_name_trimmed CHECK ((name = btrim(name)));

@@ -25,16 +25,28 @@ const HOLD_SLOP = 8
 const SCROLL_STEP = 8
 /** The default `--size-touch`, for a stylesheet that has none. */
 const TOUCH_FALLBACK = 44
+/** Tolerance for centres and edges that should meet exactly after layout rounding. */
+const EDGE_EPSILON = 1e-6
 
 /**
- * Where a row lifted at `index` would land, from the centre of the row under the finger: one place
- * down for every row whose own centre it has passed. The row being moved never counts itself.
+ * Where a row lifted at `index` lands from the lifted row's centre: direction-aware at an equal
+ * centre (down counts the row met, up waits), and reaching an end when clamped there.
  */
 export function targetFor(rows: readonly DragRow[], index: number, centerY: number): number {
   if (!rows.length) return index
+  const own = rows[index]
+  const first = rows[0]
+  const last = rows[rows.length - 1]
+  if (own && first && last) {
+    if (centerY - own.height / 2 <= first.top + EDGE_EPSILON) return 0
+    if (centerY + own.height / 2 >= last.top + last.height - EDGE_EPSILON) return rows.length - 1
+  }
   let target = 0
   rows.forEach((row, j) => {
-    if (j !== index && row.top + row.height / 2 < centerY) target++
+    if (j === index) return
+    const rowCenter = row.top + row.height / 2
+    const passed = centerY - rowCenter
+    if (passed > EDGE_EPSILON || (passed >= -EDGE_EPSILON && j > index)) target++
   })
   return target
 }
@@ -51,6 +63,20 @@ export function clampDy(rows: readonly DragRow[], index: number, dy: number): nu
   const min = first.top - own.top
   const max = last.top + last.height - own.height - own.top
   return Math.min(max, Math.max(min, dy))
+}
+
+/** The lifted row's offset and place for a pointer position. */
+export type DragPlacement = { dy: number; target: number }
+
+/**
+ * Where the lifted row sits and would land for the pointer at `pointerPageY`: the grip stays
+ * `grabOffset` below the row's top, clamped and resolved against the rows given.
+ */
+export function placementFor(rows: readonly DragRow[], index: number, grabOffset: number, pointerPageY: number): DragPlacement {
+  const own = rows[index]
+  if (!own) return { dy: 0, target: index }
+  const dy = clampDy(rows, index, pointerPageY - grabOffset - own.top)
+  return { dy, target: targetFor(rows, index, own.top + dy + own.height / 2) }
 }
 
 /**
@@ -74,10 +100,10 @@ export type Drag = {
   /** The words of the Book she lifted: said when it lands (the row at `index` may be another Book by then). */
   title: string
   pointerId: number
-  /** Where the finger went down, in page coordinates (so scrolling counts). */
-  startY: number
+  /** Where on the lifted row the finger took hold, in page coordinates. */
+  grabOffset: number
   lastClientY: number
-  /** Each row's top and height in page coordinates, as laid out when the drag began. */
+  /** Each row's top and height in page coordinates, refreshed while the page moves or reflows. */
   rows: DragRow[]
   target: number
   dy: number
@@ -86,7 +112,7 @@ export type Drag = {
 export type DragReorderOptions = {
   /** How many rows there are. */
   count: () => number
-  /** Every row's top and height, in page coordinates, as they are laid out now (read once, at the lift). */
+  /** Every row's top and height, in page coordinates, as they are laid out now (ignoring drag transforms). */
   rows: () => readonly DragRow[]
   /** Whether a row may be lifted at all (a Collection shown sorted has nothing to move). */
   canLift: () => boolean
@@ -117,6 +143,7 @@ export function useDragReorder(options: DragReorderOptions) {
   let swallowClick = false
   let frame = 0
   let settleTimer = 0
+  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reflow)
 
   // ------------------------------------------------------------------- lift
 
@@ -124,6 +151,8 @@ export function useDragReorder(options: DragReorderOptions) {
     if (!options.canLift() || index < 0 || index >= options.count()) return
     const title = options.title(index)
     const rows = [...options.rows()]
+    const own = rows[index]
+    const startY = clientY + window.scrollY
     try {
       element.setPointerCapture(pointerId)
     } catch {
@@ -134,7 +163,7 @@ export function useDragReorder(options: DragReorderOptions) {
       index,
       title,
       pointerId,
-      startY: clientY + window.scrollY,
+      grabOffset: own ? startY - own.top : 0,
       lastClientY: clientY,
       rows,
       target: index,
@@ -183,19 +212,28 @@ export function useDragReorder(options: DragReorderOptions) {
 
   // ---------------------------------------------------------------- the finger
 
-  /**
-   * Where the lifted row is, from the finger's height: the row follows it 1:1 (the difference is in
-   * page coordinates, so a page that scrolled meanwhile counts), within the list, and the place it
-   * would land follows the centre of the row.
-   */
+  /** Where the lifted row is, from the finger's height, in page coordinates, clamped to the current rows. */
   function follow(clientY: number) {
     const current = drag.value
     if (!current) return
     current.lastClientY = clientY
-    const own = current.rows[current.index]
-    if (!own) return
-    current.dy = clampDy(current.rows, current.index, clientY + window.scrollY - current.startY)
-    current.target = targetFor(current.rows, current.index, own.top + current.dy + own.height / 2)
+    const placement = placementFor(current.rows, current.index, current.grabOffset, clientY + window.scrollY)
+    current.dy = placement.dy
+    current.target = placement.target
+  }
+
+  /** Re-reads the rows while a drag is live, so scrolled or reflowed rows replace the lift's snapshot. */
+  function refreshRows(current: Drag) {
+    const next = options.rows()
+    if (next.length) current.rows = [...next]
+  }
+
+  /** The page scrolled or its layout changed: measure again, then place the row from the fresh rects. */
+  function reflow() {
+    const current = drag.value
+    if (!current) return
+    refreshRows(current)
+    follow(current.lastClientY)
   }
 
   /**
@@ -227,6 +265,8 @@ export function useDragReorder(options: DragReorderOptions) {
     const current = drag.value
     if (!current || current.pointerId !== event.pointerId || settling.value) return
     cancelAnimationFrame(frame)
+    refreshRows(current)
+    follow(event.clientY)
     settling.value = true
     // Let the row glide into its place, then make the move real.
     current.dy = settledOffset(current)
@@ -279,9 +319,7 @@ export function useDragReorder(options: DragReorderOptions) {
       const speed = y > window.innerHeight - edge ? 1 : y < edge ? -1 : 0
       if (speed) {
         window.scrollBy(0, speed * SCROLL_STEP)
-        // Known drift, kept as it was: the rows were measured once, at the lift, so while the page
-        // scrolls itself `follow` works from those stale rects (the row is placed by the scrolled
-        // distance, but the places and the edges it is clamped to are where everything was then).
+        refreshRows(current)
         follow(y)
       }
       frame = requestAnimationFrame(step)
@@ -319,11 +357,19 @@ export function useDragReorder(options: DragReorderOptions) {
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)
+    window.addEventListener('scroll', reflow, { passive: true })
+    window.addEventListener('resize', reflow)
+    window.visualViewport?.addEventListener('resize', reflow)
+    resizeObserver?.observe(document.documentElement)
   })
   onBeforeUnmount(() => {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
     window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('scroll', reflow)
+    window.removeEventListener('resize', reflow)
+    window.visualViewport?.removeEventListener('resize', reflow)
+    resizeObserver?.disconnect()
     cancelHold()
     cancelAnimationFrame(frame)
     window.clearTimeout(settleTimer)
