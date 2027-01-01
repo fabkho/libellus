@@ -5,13 +5,14 @@
 import PageReveal from '~/components/shell/PageReveal.vue'
 import type SearchSurface from '~/components/shell/SearchSurface.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'
-import { featureIntroActionTarget, featureIntroCopy, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
+import { featureIntroActionTarget, featureIntroCopy, featureIntroIds, homeFeatureIntroOrder, type FeatureIntroId } from '~/copy/featureIntro'
 import { useLibraryStore } from '~/stores/library'
 import { useManualStore } from '~/stores/manual'
 import { useReadingStore } from '~/stores/reading'
 import { useSearchStore } from '~/stores/search'
 import { useSessionStore } from '~/stores/session'
 import { featureIntroEligible, nextFeatureIntro } from '~/utils/featureIntro'
+import { notificationsAllowed } from '~/utils/notificationsFlag'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 import { provideBookDetail } from '~/composables/useBookDetail'
 
@@ -22,6 +23,7 @@ const library = useLibraryStore()
 const manual = useManualStore()
 const reading = useReadingStore()
 const search = useSearchStore()
+const config = useRuntimeConfig().public as { notifications?: unknown; shelfOwnerId?: unknown }
 // Shell's Book detail sheet (composables/useBookDetail.ts, components/book/DetailSheet.vue): provided to every Book link in shell; lazy sheet mounted outside page slot with other sheets, only when open (loaded on first open/prewarm, never with shell).
 // Owner rollout gate and layer/history live in the controller and base UiSheet.
 const bookDetail = provideBookDetail()
@@ -99,9 +101,11 @@ const introMounted = ref(false)
 const introChecked = ref(false)
 const memberId = computed(() => session.member?.id ?? null)
 const hasBooks = computed(() => library.wantToRead.length + library.reading.length + library.finished.length > 0)
+const introBaseEligible = computed(() => featureIntroEligible({ createdAt: session.member?.createdAt, hasBooks: hasBooks.value }))
 const activeIntroId = ref<FeatureIntroId | null>(null)
 const introHandledFor = ref<string | null>(null)
 const featureIntroDef = computed(() => (activeIntroId.value ? featureIntroCopy(t, activeIntroId.value) : null))
+const notificationsIntroAllowed = computed(() => notificationsAllowed(config.notifications, memberId.value, config.shelfOwnerId))
 const onHome = computed(() => screen.value === 'home' && !pushed.value)
 const launchQuiet = computed(() => Object.keys(route.query).length === 0)
 // A launch shortcut (`/?search=1`, `/?progress=1`) strips its query at once (useLaunch); remember that it asked for
@@ -133,13 +137,17 @@ watch(
     () => modalShown.value,
     introChecked,
     introOpen,
-    () => featureIntroEligible({ createdAt: session.member?.createdAt, hasBooks: hasBooks.value }),
+    () => introBaseEligible.value,
+    () => notificationsIntroAllowed.value,
   ],
-  ([id, home, quiet, shortcut, searchOpen, loaded, anyBooks, whatsNewOpen, modal, checked, alreadyOpen, eligible]) => {
+  ([id, home, quiet, shortcut, searchOpen, loaded, anyBooks, whatsNewOpen, modal, checked, alreadyOpen, eligible, notificationsAllowedNow]) => {
     if (alreadyOpen || introOpening.value || !checked || !id || !home || !quiet || shortcut || searchOpen || !loaded || !anyBooks || !eligible || whatsNewOpen || modal) return
     if (introHandledFor.value === id) return
     const next = nextFeatureIntro(
-      homeFeatureIntroOrder.map((introId) => ({ id: introId, eligible })),
+      homeFeatureIntroOrder.map((introId) => ({
+        id: introId,
+        eligible: introId === featureIntroIds.notifications ? eligible && notificationsAllowedNow : eligible,
+      })),
       (introId) => featureIntro.beenSeen(introId, id),
     )
     if (!next) return

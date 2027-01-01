@@ -3187,6 +3187,22 @@
           "text": "Tippe auf „Du folgst“ oder „Follower“. Verberge Fortschritt und Listen unter Einstellungen → Freunde → Privatsphäre."
         }
       }
+    },
+    "notifications": {
+      "eyebrow": "Gut zu wissen",
+      "title": "Auf dem Laufenden bleiben",
+      "close": "Tipps schließen",
+      "action": "Benachrichtigungen öffnen",
+      "tips": {
+        "device": {
+          "title": "Für dieses Gerät einschalten",
+          "text": "Aus, bis du auf „Benachrichtigungen auf diesem Gerät einschalten“ tippst und die Browser-Abfrage erlaubst. Auf iPhone/iPad zuerst zum Home-Bildschirm hinzufügen."
+        },
+        "choices": {
+          "title": "Wähle, was du bekommst",
+          "text": "Folgeanfragen, angenommene Anfragen, Likes auf beendeten Büchern, Notiz-Antworten, Buddy-Einladungen, Buddy-Antworten und die tägliche Leseziel-Erinnerung. Alle zuerst an, einzeln ausschaltbar. Push enthält nur Vornamen, Ereignisart und Link – nie Notizen, Rezensionen, Titel oder Nachrichten."
+        }
+      }
     }
   },
   "comics": {

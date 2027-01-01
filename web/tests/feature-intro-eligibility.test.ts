@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FEATURE_INTRO_MIN_ACCOUNT_AGE_MS, featureIntroEligible, nextFeatureIntro } from '@/utils/featureIntro'
+import { featureIntroIds, homeFeatureIntroOrder } from '@/copy/featureIntro'
+import { notificationsAllowed } from '@/utils/notificationsFlag'
 
 /**
  * Feature intro eligibility and ordering (docs/parity.md, "Feature intros on Home"): a fully
@@ -68,5 +70,50 @@ describe('the Home intro queue', () => {
       ),
     ).toBe('new')
     expect(nextFeatureIntro(candidates.map((candidate) => ({ ...candidate, eligible: false })), () => false)).toBeNull()
+  })
+})
+
+describe('the Notifications intro gate', () => {
+  const baseEligible = featureIntroEligible({ createdAt: ago(2 * DAY), now: NOW, hasBooks: true })
+  const candidates = (memberId: string | null, rollout: unknown, ownerId = 'owner', base = baseEligible) =>
+    homeFeatureIntroOrder.map((id) => ({
+      id,
+      eligible: id === featureIntroIds.notifications ? base && notificationsAllowed(rollout, memberId, ownerId) : true,
+    }))
+
+  it('queues the notifications intro after friends', () => {
+    expect(featureIntroIds.notifications).toBe('notifications-2027-01')
+    const order = [...homeFeatureIntroOrder]
+    expect(order.indexOf(featureIntroIds.notifications)).toBe(order.indexOf(featureIntroIds.friendsPage) + 1)
+  })
+
+  it('allows it only when the base eligibility and the rollout both allow the member', () => {
+    expect(notificationsAllowed('all', 'member', 'owner')).toBe(true)
+    expect(notificationsAllowed('off', 'member', 'owner')).toBe(false)
+    expect(notificationsAllowed('owner', 'member', 'owner')).toBe(false)
+    expect(notificationsAllowed('owner', 'owner', 'owner')).toBe(true)
+    expect(notificationsAllowed('all', null, 'owner')).toBe(false)
+
+    const notifications = (list: ReturnType<typeof candidates>) =>
+      list.find((candidate) => candidate.id === featureIntroIds.notifications)?.eligible
+    expect(notifications(candidates('member', 'all'))).toBe(true)
+    expect(notifications(candidates('member', 'off'))).toBe(false)
+    expect(notifications(candidates('member', 'owner'))).toBe(false)
+    expect(notifications(candidates('owner', 'owner'))).toBe(true)
+    expect(notifications(candidates('member', 'all', 'owner', false))).toBe(false)
+  })
+
+  it('waits after seen intros and is skipped when the rollout does not allow the member', () => {
+    const earlierSeen = new Set<string>([
+      featureIntroIds.homeReadingStatsGoal,
+      featureIntroIds.homeCustomization,
+      featureIntroIds.friendsPage,
+    ])
+    const seen = (id: string) => earlierSeen.has(id)
+    expect(nextFeatureIntro(candidates('member', 'all'), seen)).toBe(featureIntroIds.notifications)
+    expect(nextFeatureIntro(candidates('member', 'off'), seen)).toBeNull()
+    // An eligible earlier intro still comes first.
+    const noneSeen = () => false
+    expect(nextFeatureIntro(candidates('member', 'all'), noneSeen)).toBe(featureIntroIds.homeReadingStatsGoal)
   })
 })

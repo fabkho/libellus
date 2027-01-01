@@ -70,9 +70,11 @@ describe('useFeatureIntro', () => {
     expect(featureIntroIds.homeReadingStatsGoal).toBe('home-reading-stats-goal-2026-12')
     expect(featureIntroIds.homeCustomization).toBe('home-customization-2026-12')
     expect(featureIntroIds.friendsPage).toBe('friends-page-2026-12')
+    expect(featureIntroIds.notifications).toBe('notifications-2027-01')
     expect(beenSeen(featureIntroIds.homeReadingStatsGoal, 'member-a')).toBe(false)
     expect(beenSeen(featureIntroIds.homeCustomization, 'member-a')).toBe(false)
     expect(beenSeen(featureIntroIds.friendsPage, 'member-a')).toBe(false)
+    expect(beenSeen(featureIntroIds.notifications, 'member-a')).toBe(false)
 
     // A future intro appears once and then leaves its own record; the older one stays untouched.
     reloaded.useFeatureIntro().markSeen('intro-two', 'member-a')
