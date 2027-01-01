@@ -10,7 +10,7 @@ import { friendOf } from './buddySuggestions'
 import { expectAccessible, expectNoSideScroll, goto, signedIn, untilStill } from './support'
 
 /**
- * UiCheckbox (Vue Bits SpringCheck, @fabkho/ui 0.19.0) in the screens that use it:
+ * UiCheckbox (Vue Bits SpringCheck, @fabkho/ui 0.19.1) in the screens that use it:
  * the destructive option in the buddy read's Leave confirm (`MembersSheet`), the
  * invite checklist (`UiCheckList` through `Picker`, SetupSheet), and the
  * Collections picker's own role="checkbox" rows, which stay the app's own.
@@ -34,6 +34,50 @@ const boxOutline = (checkbox: Locator) =>
       return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) }
     })
 
+const checkVisual = (checkbox: Locator) =>
+  optionRow(checkbox).evaluate((row) => {
+    const fill = row.querySelector<HTMLElement>('.fill')
+    const box = row.querySelector<HTMLElement>('.box')
+    const tick = row.querySelector<SVGPathElement>('.tick path')
+    const word = row.querySelector<HTMLElement>('.word')
+    const input = row.querySelector<HTMLInputElement>('input[type=checkbox]')
+    const transformOf = (el: HTMLElement | null) => (el ? getComputedStyle(el).transform : '')
+    return {
+      checked: Boolean(input?.checked),
+      fillInline: fill?.style.transform ?? '',
+      fillComputed: transformOf(fill),
+      boxComputed: transformOf(box),
+      tickDashInline: tick?.style.strokeDashoffset ?? '',
+      tickDashComputed: tick ? Number.parseFloat(getComputedStyle(tick).strokeDashoffset) : Number.NaN,
+      wordOpacity: word ? Number.parseFloat(getComputedStyle(word).opacity) : Number.NaN,
+    }
+  })
+
+async function expectCheckedVisual(checkbox: Locator) {
+  await expect(checkbox).toBeChecked()
+  await expect
+    .poll(async () => {
+      const visual = await checkVisual(checkbox)
+      return {
+        checked: visual.checked,
+        fillInline: visual.fillInline,
+        fillFull: visual.fillComputed.startsWith('matrix(1, 0, 0, 1'),
+        boxFull: visual.boxComputed.startsWith('matrix(1, 0, 0, 1'),
+        tickInline: visual.tickDashInline,
+        tickLanded: Math.abs(visual.tickDashComputed) < 0.01,
+        wordsVisible: visual.wordOpacity === 1,
+      }
+    })
+    .toEqual({
+      checked: true,
+      fillInline: 'scale(1)',
+      fillFull: true,
+      boxFull: true,
+      tickInline: '0',
+      tickLanded: true,
+      wordsVisible: true,
+    })
+}
 async function openLeaveConfirm(page: Page, readId: string) {
   await goto(page, `/together/${readId}`)
   await expect(page.getByTestId('together')).toBeVisible()
@@ -64,6 +108,22 @@ async function openInviteStep(page: Page, viewer: TestMember, friends: TestMembe
   return page.getByTestId('buddySetup.picker.list')
 }
 
+async function openInviteSheet(page: Page, viewer: TestMember, friends: TestMember[]) {
+  if (!friends.length) throw new Error('expected at least one friend')
+  const made = await startRead(viewer, { title: 'Invite Sheet Book', parts: 2 })
+  await goto(page, `/together/${made.id}`)
+  await expect(page.getByTestId('together')).toBeVisible()
+  await page.getByTestId('together.more').click()
+  await expect(page.getByTestId('together.menu')).toBeVisible()
+  await untilStill(page)
+  await page.getByTestId('together.menu.invite').click()
+  await expect(page.getByTestId('buddyInvite')).toBeVisible()
+  await expect(page.getByTestId('buddyInvite.picker.list')).toBeVisible()
+  await untilStill(page)
+  await expect(page.getByTestId('buddyInvite.picker.list').getByRole('checkbox')).toHaveCount(friends.length)
+  return page.getByTestId('buddyInvite.picker.list')
+}
+
 test.describe('UiCheckbox / SpringCheck in Libellus', () => {
   test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
 
@@ -84,8 +144,8 @@ test.describe('UiCheckbox / SpringCheck in Libellus', () => {
     await expect(row.locator('.rule')).toHaveCount(0)
     expect((await wordStyle(checkbox)).textDecoration).toBe('none')
 
-    // Controlled v-model: a tap on the label ticks it, the native input follows, and the fill swells.
-    await row.locator('.words').click()
+    // Controlled v-model: a touch tap on the label text ticks it, the native input follows, and the fill swells.
+    await row.locator('.words').tap()
     await expect(checkbox).toBeChecked()
     await expect.poll(() => row.locator('.fill').evaluate((el) => (el as HTMLElement).style.transform)).toBe('scale(1)')
     await checkbox.uncheck()
@@ -252,8 +312,22 @@ test.describe('UiCheckbox / SpringCheck in Libellus', () => {
     await last.evaluate((el) => (el as HTMLElement).click())
     await expect(last).not.toBeChecked()
     await expect(count).toHaveText(status(11))
-    const disabledOpacity = await optionRow(last).evaluate((el) => getComputedStyle(el).opacity)
-    expect(Number(disabledOpacity)).toBeLessThan(1)
+    const dim = await optionRow(last).evaluate((el) => {
+      let effective = 1
+      const chain: { tag: string; testid: string | null; opacity: number }[] = []
+      for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
+        const opacity = Number.parseFloat(getComputedStyle(node).opacity)
+        effective *= Number.isFinite(opacity) ? opacity : 1
+        chain.push({ tag: node.tagName.toLowerCase(), testid: node.getAttribute('data-testid'), opacity })
+        if (node.tagName === 'FIELDSET') break
+      }
+      return { own: Number.parseFloat(getComputedStyle(el).opacity), effective, chain }
+    })
+    // Dimmed once: the checkbox row is 0.5 and no wrapper multiplies another 0.5 (~0.25).
+    expect(dim.own).toBeCloseTo(0.5, 2)
+    expect(dim.effective).toBeCloseTo(0.5, 2)
+    expect(dim.chain.filter((node) => node.tag === 'label')).toHaveLength(1)
+    expect(dim.chain.filter((node) => node.tag !== 'label').every((node) => node.opacity === 1)).toBe(true)
 
     // Untick one: it is available again and the previously disabled row can be ticked; the new unselected row is disabled.
     await options.nth(0).uncheck()
@@ -308,6 +382,137 @@ test.describe('UiCheckbox / SpringCheck in Libellus', () => {
       const box = await row.boundingBox()
       expect(box?.height ?? 0).toBeGreaterThan(44)
       expect((box?.x ?? -0.5) + (box?.width ?? 0)).toBeLessThanOrEqual(320)
+    }
+  })
+
+  test('buddy-read checklist: tapping the row label text (not the input overlay) ticks and updates the count', async ({ page }) => {
+    test.slow()
+    const viewer = await signedIn(page)
+    const setupFriends = [await friendOf(viewer, 'Label Tap One'), await friendOf(viewer, 'Label Tap Two')]
+    const fieldset = await openInviteStep(page, viewer, setupFriends)
+    const count = page.getByTestId('buddySetup.picker.list.count')
+    const status = (selected: number) => en.uiText.checkList.countMax.replace('{count}', String(selected)).replace('{max}', '11')
+    const first = page.getByTestId(`buddySetup.picker.list.option.${setupFriends[0]?.id}`)
+    const row = optionRow(first)
+    const label = row.getByText('Label Tap One', { exact: true })
+
+    // The tap lands on the label text, right of the 28 px native input overlay.
+    const labelBox = await label.boundingBox()
+    const inputBox = await row.locator('.box-wrap').boundingBox()
+    expect(labelBox?.x ?? 0).toBeGreaterThan((inputBox?.x ?? 0) + (inputBox?.width ?? 0))
+    expect(labelBox?.width ?? 0).toBeGreaterThan(0)
+    await label.tap()
+    await expect(first).toBeChecked()
+    await expect(count).toHaveText(status(1))
+    await expectCheckedVisual(first)
+
+    // Tapping the label text again unticks and ticks it in light as well as dark.
+    await page.emulateMedia({ colorScheme: 'light' })
+    await untilStill(page)
+    await label.tap()
+    await expect(first).not.toBeChecked()
+    await expect(count).toHaveText(status(0))
+    await label.tap()
+    await expect(first).toBeChecked()
+    await expect(count).toHaveText(status(1))
+    await expectCheckedVisual(first)
+    await label.tap()
+    await expect(first).not.toBeChecked()
+    await expect(count).toHaveText(status(0))
+    await expect(fieldset.getByRole('checkbox')).toHaveCount(2)
+
+  })
+
+  test('buddy-read invite sheet checklist: tapping the row label text ticks and updates the count', async ({ page }) => {
+    test.slow()
+    const viewer = await signedIn(page)
+    const sheetFriends = [await friendOf(viewer, 'Sheet Tap Friend')]
+    const sheetList = await openInviteSheet(page, viewer, sheetFriends)
+    const sheetOption = sheetList.getByRole('checkbox').first()
+    const sheetRow = optionRow(sheetOption)
+    const sheetLabel = sheetRow.getByText('Sheet Tap Friend', { exact: true })
+    const sheetCount = page.getByTestId('buddyInvite.picker.list.count')
+    const sheetStatus = (selected: number) =>
+      en.uiText.checkList.countMax.replace('{count}', String(selected)).replace('{max}', '11')
+    await expect(sheetCount).toHaveText(sheetStatus(0))
+    const sheetInputBox = await sheetRow.locator('.box-wrap').boundingBox()
+    const sheetLabelBox = await sheetLabel.boundingBox()
+    expect(sheetLabelBox?.x ?? 0).toBeGreaterThan((sheetInputBox?.x ?? 0) + (sheetInputBox?.width ?? 0))
+    await sheetLabel.tap()
+    await expect(sheetOption).toBeChecked()
+    await expect(sheetCount).toHaveText(sheetStatus(1))
+    await expectCheckedVisual(sheetOption)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await untilStill(page)
+    await sheetLabel.tap()
+    await expect(sheetOption).not.toBeChecked()
+    await expect(sheetCount).toHaveText(sheetStatus(0))
+    await sheetLabel.tap()
+    await expect(sheetOption).toBeChecked()
+    await expect(sheetCount).toHaveText(sheetStatus(1))
+    await expectCheckedVisual(sheetOption)
+    await sheetLabel.tap()
+    await expect(sheetOption).not.toBeChecked()
+    await expect(sheetCount).toHaveText(sheetStatus(0))
+  })
+
+  test('buddy-read invite checklist: ticked rows keep their checked visuals and count through filter re-renders in both themes', async ({ page }) => {
+    test.slow()
+    const viewer = await signedIn(page)
+    const friends: TestMember[] = [await friendOf(viewer, 'Maximiliane von Hohenberg-Zuppingen')]
+    for (const name of ['Friend A', 'Friend B', 'Friend C']) friends.push(await friendOf(viewer, name))
+    const fieldset = await openInviteStep(page, viewer, friends)
+    const options = fieldset.getByRole('checkbox')
+    const filter = page.getByTestId('buddySetup.picker.list.filter')
+    const count = page.getByTestId('buddySetup.picker.list.count')
+    const status = (selected: number) => en.uiText.checkList.countMax.replace('{count}', String(selected)).replace('{max}', '11')
+    const tickedA = page.getByTestId(`buddySetup.picker.list.option.${friends[1]?.id}`)
+    const tickedB = page.getByTestId(`buddySetup.picker.list.option.${friends[2]?.id}`)
+
+    for (const scheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await untilStill(page)
+      await expect(count).toHaveText(status(0))
+      await optionRow(tickedA).getByText('Friend A', { exact: true }).tap()
+      await optionRow(tickedB).getByText('Friend B', { exact: true }).tap()
+      await expect(tickedA).toBeChecked()
+      await expect(tickedB).toBeChecked()
+      await expect(count).toHaveText(status(2))
+      await expectCheckedVisual(tickedA)
+      await expectCheckedVisual(tickedB)
+
+      // Typing in the filter re-renders the list while the ticked rows stay mounted.
+      await filter.fill('Friend')
+      await expect(options).toHaveCount(3)
+      await expect(count).toHaveText(status(2))
+      await expectCheckedVisual(tickedA)
+      await expectCheckedVisual(tickedB)
+
+      // Clearing it re-renders again, all four rows back.
+      await filter.fill('')
+      await expect(options).toHaveCount(4)
+      await expect(count).toHaveText(status(2))
+      await expectCheckedVisual(tickedA)
+      await expectCheckedVisual(tickedB)
+
+      // A filter that hides the ticked rows and clears: the rows remount still ticked and filled.
+      await filter.fill('Maximiliane')
+      await expect(options).toHaveCount(1)
+      await expect(count).toHaveText(status(2))
+      await filter.fill('')
+      await expect(options).toHaveCount(4)
+      await expect(count).toHaveText(status(2))
+      await expectCheckedVisual(tickedA)
+      await expectCheckedVisual(tickedB)
+
+      // A row that lived through the re-renders still toggles off by its label.
+      await optionRow(tickedA).getByText('Friend A', { exact: true }).tap()
+      await expect(tickedA).not.toBeChecked()
+      await expect(count).toHaveText(status(1))
+      await expectCheckedVisual(tickedB)
+      await optionRow(tickedB).getByText('Friend B', { exact: true }).tap()
+      await expect(tickedB).not.toBeChecked()
+      await expect(count).toHaveText(status(0))
     }
   })
 

@@ -724,7 +724,7 @@ Actions → result:
 Edge cases: the Book must be a Catalogue Book of her Library (`buddy_book_invalid` otherwise: a Manual book cannot be read together). Her own entry is linked to the read from the start (her Section follows her reading). Invitations go to people she follows only; the database skips whoever is blocked with someone in the read. The sheet has nothing to offer on a phone narrower than 360 px beyond reflowing: every control is 44 px, the body scrolls at 200 % text, German is up to half as long again and wraps.
 Copy keys: `together.title|hint`, `together.count.*`, `together.sections.whole`, `together.setup.*`, `together.picker.*`, `together.link.share|copy|copied|failed|shareText`, `buddyRead.error.*`
 IDs: `buddySetup` (`.cancel`, `.back`), `buddySetup.step`, `.heading`, `.starts`, `.startsError`, `.next`, `.mode.count|pages`, `.count`, `.per.1|2|3`, `.pages`, `.perPart`, `.summary`, `.preview`, `.picker` (`.list`, `.list.option.<member id>`, `.more`, `.empty`, `.allIn`), `.linkOn`, `.start`, `.error`, `.existing`; result `buddySetup.result`, `.invited`, `.skipped`, `.link.value|share|copy|outcome`, `.open`
-Flow: none of its own (the buddy read's one flow is W4's, in the room); `web/e2e/ui-springcheck.spec.ts` (the Invite step's checklist: filter, tick/untick, keyboard Space and Enter, focus ring, limit and disabled rows, 320/390 px in both themes, a long German name); `web/tests/buddy-setup.test.ts` (the Sections through the layer, validation); the acceptance run is in the PR.
+Flow: none of its own (the buddy read's one flow is W4's, in the room); `web/e2e/ui-springcheck.spec.ts` (the Invite step's checklist: tapping the row label text, filter re-renders keeping ticked rows' visuals and count in both themes, tick/untick, keyboard Space and Enter, focus ring, limit and disabled rows dimmed once, 320/390 px in both themes, a long German name); `web/tests/buddy-setup.test.ts` (the Sections through the layer, validation); the acceptance run is in the PR.
 - [x] Web  - [ ] iOS  - [ ] Android
 
 ### Buddy read, invite more and the link  (web: `components/together/InviteSheet.vue`, `Picker.vue`, `Link.vue`; `stores/buddyRead.ts` (`invite`, `setLink`); database: `invite_to_buddy_read`, `buddy_read_link`)
@@ -737,7 +737,7 @@ Actions → result:
 Edge cases: only the Host (`not_host`); a finished or archived read has no link and takes no invitations.
 Copy keys: `together.invite.*`, `together.link.*`, `together.picker.*`, `together.setup.invitedCount|skippedCount|done`
 IDs: `buddyInvite` (`.action`), `buddyInvite.linkOn`, `.link.value|share|copy|outcome`, `.renew`, `.picker.*`, `.send`, `.sent`, `.full`, `.ended`, `.error`; `buddyRenew` (`.confirm`, `.cancel`, `.error`)
-Flow: the acceptance run in the PR; the repository in `web/tests/buddy-reads.test.ts`.
+Flow: the acceptance run in the PR; `web/e2e/ui-springcheck.spec.ts` (the Invite sheet's checklist inside a `UiSheet`: tapping the row label text ticks and updates the count, no strike); the repository in `web/tests/buddy-reads.test.ts`.
 - [x] Web  - [ ] iOS  - [ ] Android
 
 ### Buddy read link  (web: `app/pages/t/[token].vue` , `components/together/EntryPicker.vue`, `utils/pendingLink.ts` and `middleware/auth.global.ts` (the device's copy), `utils/signedOutRoute.ts`, `router.options.ts`; database: `buddy_read_target(token)`, `join_buddy_read(token)`, `link_buddy_entry`)
