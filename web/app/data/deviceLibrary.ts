@@ -40,7 +40,7 @@ export type SavedLibrary = {
 export type SavedCollections = {
   memberId: string
   savedAt: string
-  /** The list (Library → Collections) with each Collection's size and first covers. */
+  /** The list (Library → Collections) with each Collection's size, first covers and optional coverPath. */
   list: CollectionSummary[]
   /** The Collections opened on this device, with their entries in her order. */
   collections: Collection[]
