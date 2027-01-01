@@ -65,10 +65,10 @@ select (select id from ids where name = 'ada'), (select id from ids where name =
        timestamptz '2026-02-01 10:00+00' + i * interval '1 minute',
        timestamptz '2026-02-01 10:00+00' + i * interval '1 minute'
   from generate_series(1, 40) i;
--- She follows f3 back (her oldest follow); g35 follows her too, a year ago.
+-- She follows f3 back (her oldest follow); g35 follows her too, older than every F follower (fixed date: never now-relative).
 insert into public.follows (follower_id, followee_id, accepted_at)
 values ((select id from ids where name = 'ada'), (select id from ids where name = 'f3'), timestamptz '2025-12-01 10:00+00'),
-       ((select id from ids where name = 'g35'), (select id from ids where name = 'ada'), now() - interval '1 year');
+       ((select id from ids where name = 'g35'), (select id from ids where name = 'ada'), timestamptz '2025-11-01 10:00+00');
 insert into public.follows (follower_id, followee_id) values ((select id from ids where name = 'req'), (select id from ids where name = 'ada'));
 
 select tests.act_as((select id from ids where name = 'ada'));
