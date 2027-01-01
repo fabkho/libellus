@@ -2,7 +2,9 @@
 // Collections (D's collections) from the Library tab: each Collection as a small lit mosaic of its first
 // covers, name and Book count, last edited first; "New collection" at the end and top bar. A pushed screen
 // in the tab layout, so the Library stays alive under it.
+import { coverPathOf } from '~/data/collections'
 import { useCollectionsStore } from '~/stores/collections'
+import { useCollectionCoverStore } from '~/stores/collectionCover'
 
 definePageMeta({ layout: 'tabs', screen: 'collections', pushed: true })
 
@@ -20,6 +22,17 @@ onMounted(() => void collections.loadList())
 // edited on the way out of a sheet or on another screen moves when she is back, or, a new one, in
 // view of her once the sheet has gone: `useEditedOrder`, docs/MOTION.md, "A list changes").
 const ordered = useEditedOrder(() => collections.list, { arrival: 'first', settle: true })
+
+// A Collection's custom cover (when it has one) loads cache-first; while it is loading, failed or
+// offline uncached, its face stays the mosaic (the face never changes size).
+const coverStore = useCollectionCoverStore()
+watch(
+  () => collections.list,
+  (list) => {
+    for (const summary of list) void coverStore.load(summary.id, coverPathOf(summary))
+  },
+  { immediate: true },
+)
 
 // Collections belong to the Library tab: back always leads there, by history when it came from it.
 function back() {
@@ -71,9 +84,11 @@ function back() {
         class="item flex items-center gap-ml py-ms active:opacity-70"
         data-testid="collections.item"
       >
-        <CollectionsMosaic
+        <CollectionsFace
           :covers="collection.covers"
+          :url="coverStore.urlOf(collection.id)"
           :eager="index < 4"
+          testid="collections.itemCover"
         />
         <span class="flex min-w-0 flex-1 flex-col gap-xs">
           <span
@@ -162,7 +177,7 @@ function back() {
 /* The size of a mosaic, dashed: a shelf still to be made. */
 .new {
   width: calc(2 * var(--size-cover-sm) + 3 * var(--spacing-xs));
-  height: calc(var(--size-cover-sm) * 1.5 + 2 * var(--spacing-xs));
+  height: calc(3 * var(--size-cover-sm) + 3 * var(--spacing-xs));
   border: var(--stroke-rule) dashed var(--color-hairline-strong);
 }
 </style>

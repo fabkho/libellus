@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// Way into Collections from the Library tab (D library): a quiet row with a fan of the first
-// covers (bookends line art when none/empty/loading), the count (blank until loaded, "0" included)
-// and a chevron. It loads the list itself; the Library page only places it.
+// Way into Collections from the Library tab (D library): a quiet row with a fan of the effective
+// covers of the first three Collections (custom when loaded, else first Book; bookends when none),
+// the count and a chevron. It loads the list itself; the Library page only places it.
+import { coverPathOf } from '~/data/collections'
+import { useCollectionCoverStore } from '~/stores/collectionCover'
 import { useCollectionsStore } from '~/stores/collections'
 import { useSessionStore } from '~/stores/session'
-
-// Direct, as this screen asked before own covers: only the Library's row and the reel go through `/cover` (docs/plans/owned-covers.md §5).
-const coverHosts = { ...useCoverHosts(), proxy: false }
 
 // `onlyIfAny`: an empty Library shows the way in only while there are Collections to go to.
 const props = defineProps<{ onlyIfAny?: boolean }>()
@@ -15,12 +14,20 @@ const { t } = useI18n()
 const collections = useCollectionsStore()
 const shown = computed(() => !props.onlyIfAny || collections.list.length > 0)
 
-/** The first cover of each of the first three Collections that have one. */
+/** The first cover of each of the first three Collections that have a face: custom when loaded, else its first Book. */
+const coverStore = useCollectionCoverStore()
 const fan = computed(() =>
   collections.list
-    .map((summary) => summary.covers[0])
-    .filter((book) => book !== undefined)
+    .map((summary) => ({ id: summary.id, book: summary.covers[0], url: coverStore.urlOf(summary.id) }))
+    .filter((face) => face.url || face.book)
     .slice(0, 3),
+)
+watch(
+  () => collections.list,
+  (list) => {
+    for (const summary of list) void coverStore.load(summary.id, coverPathOf(summary))
+  },
+  { immediate: true },
 )
 
 // The Library page is kept alive: read the list when this row appears, and
@@ -85,18 +92,17 @@ watch(
           class="absolute inset-0"
         >
           <span
-            v-for="(book, i) in fan"
-            :key="book.id"
+            v-for="(face, i) in fan"
+            :key="face.id"
             class="absolute bottom-0"
             :class="`fan-${i}`"
           >
-            <UiBookCover
-              :title="book.title"
-              :authors="book.authors"
-              v-bind="coverImage(book, 'xs', coverHosts)"
-              :thumbhash="book.coverThumbhash"
-              :colors="book.coverColors"
+            <CollectionsFace
+              :covers="face.book ? [face.book] : []"
+              :url="face.url"
               size="xs"
+              :empty="false"
+              :testid="`library.collectionsFace.${i}`"
             />
           </span>
         </span>

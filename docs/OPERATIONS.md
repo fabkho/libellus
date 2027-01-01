@@ -656,7 +656,7 @@ the same: a cron that stops leaves no red run behind, only a gap in Actions → 
 
 | In it | Not in it |
 | --- | --- |
-| `public`: every Library, Book, Reading session, Collection, reader place and highlight (the member's own selected words, #131), invite code, Goodreads cache, … (schema and data) | Storage objects: the members' profile photos in the bucket `avatars` (#156) and the stored covers in the bucket `libellus-covers` (*Own covers*). See below |
+| `public`: every Library, Book, Reading session, Collection, reader place and highlight (the member's own selected words, #131), invite code, Goodreads cache, … (schema and data) | Storage objects: the members' profile photos in the bucket `avatars` (#156), their Collection covers in the bucket `collection-covers` and the stored covers in the bucket `libellus-covers` (*Own covers*). See below |
 | `private`: the error log, the shelf's publish state, the error log's salt, the cover queue and the record of the stored covers | Vault secrets (`github_dispatch_token`, `cover_store_token`): encrypted with the project's own key, useless anywhere else |
 | `auth.users` and `auth.identities`: the members and their sign-in records, with their ids, so every row that names a member still does | Sign-in sessions, refresh tokens, one-time codes, MFA challenges, the auth audit log: they belong to the project they came from (members sign in again) |
 | The rest of `auth`'s data (MFA factors, SSO, OAuth clients; all empty here) and its schema, restored only by `--mode full` | Auth settings, SMTP, email templates (dashboard; docs/SETUP.md) |
@@ -678,6 +678,17 @@ keep the photos of a project you are leaving, download the bucket first with the
 old project (`supabase storage cp -r ss:///avatars ./avatars --remote --experimental`) and copy the
 folders back into the new project's `avatars` bucket the same way; the paths stay the same, so the
 restored accounts find their photos again.
+
+**Collection covers are not in the backup either.** They live in the private bucket
+`collection-covers` (created by `supabase/migrations/20270101160000_collection_covers.sql`), one
+object per Collection at `<member>/<collection>/<hash>.webp|jpg`, while `collections.cover_path`
+is in the dump. A restore brings the paths back with no objects: the screens fall back to the
+four-Book mosaic (devices that cached the picture show it until their next online load) and the
+member can pick a cover again. To keep them, download and restore the bucket the same way as
+`avatars` (`supabase storage cp -r ss:///collection-covers ./collection-covers --remote
+--experimental`). Deleting a Collection clears its folder, deleting an account clears the member's
+folder, and both are best effort (a failed Storage call never blocks the deletion, leaving only an
+orphaned object). A cover upload is online-only and never queued offline.
 
 **The stored covers are not in the backup either**, though the database's side of them is (`private.cover_objects`, one
 row per stored image with its key, widths and size). A restore from a backup older than some objects leaves those objects
