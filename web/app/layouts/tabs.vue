@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Signed-in shell: header with avatar, page, D's floating tab bar, search overlay; phone layout first, centred column on wide screens.
 // Tab pages name header in page meta (`definePageMeta({ layout:'tabs', screen, titleSize, dated, greeting })`); `screen` is test-ID/copy prefix, `tab:'friends'` is tab only when setting on (friends-tab middleware); pushed screens draw own top bar edge to edge, keep tab bar/search, stay alive going back (search works from every page; bar steps away while page scrolls down).
-// Edge-to-edge top: installed apps with `viewport-fit=cover` (Android's Chrome short-edges cutout opt-in) report the status bar as `env(safe-area-inset-top)`, and scrolled content runs under the system icons (clock, Wi-Fi, battery). The header's controls pad to `--bar-top` so they stay clear of them; no veil sits over the inset. `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
+// Edge-to-edge top: installed apps with `viewport-fit=cover` (Android's Chrome short-edges cutout opt-in) report the status bar as `env(safe-area-inset-top)`, and scrolled content runs under the system icons (clock, Wi-Fi, battery). The header's controls pad to `--bar-top` so they stay clear of them; no shared veil sits over the inset (a screen with a pinned bar under it, like Library's finished-year header, veils its own strip). `main` with header is `data-flight="page"` (what fades for cover flights; ShellBookFlight, docs/MOTION.md).
 import PageReveal from '~/components/shell/PageReveal.vue'
 import type SearchSurface from '~/components/shell/SearchSurface.vue'
 import { useFeatureIntro } from '~/composables/useFeatureIntro'

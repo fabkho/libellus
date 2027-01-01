@@ -241,6 +241,8 @@ const years = computed(() => {
   }
   return groups
 })
+/** Whether the year headings pin under the status bar (date-read sort, grouped by year). */
+const pinnedYears = computed(() => years.value.some((group) => group.year !== null))
 const empty = computed(
   () => library.loaded && !library.wantToRead.length && !library.reading.length && !library.finished.length,
 )
@@ -378,6 +380,23 @@ watch(
             class="flex flex-col"
             data-testid="library.finished"
           >
+            <!-- Edge-to-edge status bar strip above the pinned year: the year keeps its safe-area top, and this
+                 fixed veil covers the inset with the Book sheet's masked top-edge blur, falling to the solid surface
+                 so scrolling rows never show raw under the clock and there is no seam against the pinned header. -->
+            <div
+              v-if="pinnedYears"
+              class="year-veil pointer-events-none"
+              data-testid="library.yearVeil"
+              aria-hidden="true"
+              inert
+            >
+              <div class="year-veil__layer year-veil__layer--1" />
+              <div class="year-veil__layer year-veil__layer--2" />
+              <div class="year-veil__layer year-veil__layer--3" />
+              <div class="year-veil__layer year-veil__layer--4" />
+              <div class="year-veil__tint" />
+              <div class="year-veil__fallback" />
+            </div>
             <section
               v-for="(group, g) in years"
               :key="group.year ?? 'all'"
@@ -469,9 +488,89 @@ watch(
 </template>
 
 <style scoped>
-/* A pinned year sits under the status bar, not behind it. */
+/* A pinned year sits under the status bar, not behind it; read through the inset
+   token so a screenshot run can stand in the phone's bar. */
 .year {
-  top: env(safe-area-inset-top);
+  top: var(--safe-area-top);
+}
+
+/* The edge-to-edge strip above a pinned year: the Book sheet's masked top-edge blur
+   (components/book/DetailSheet.vue) in a short band, tinted toward the surface and
+   falling to solid surface before the year header, so rows scrolling under the clock
+   never show raw and there is no seam with the pinned header. Glass off and reduced
+   transparency use the opaque surface instead. */
+.year-veil {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--safe-area-top);
+  max-width: var(--size-max-content);
+  margin-inline: auto;
+  pointer-events: none;
+}
+.year-veil__layer,
+.year-veil__tint,
+.year-veil__fallback {
+  position: absolute;
+  inset: 0;
+}
+.year-veil__layer--1 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.045 * var(--glass-scale, 1)));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.045 * var(--glass-scale, 1)));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 78%, transparent 100%);
+}
+.year-veil__layer--2 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.13 * var(--glass-scale, 1)));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.13 * var(--glass-scale, 1)));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 55%, transparent 82%);
+}
+.year-veil__layer--3 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.34 * var(--glass-scale, 1)));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.34 * var(--glass-scale, 1)));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, var(--color-ink) 30%, transparent 58%);
+}
+.year-veil__layer--4 {
+  -webkit-backdrop-filter: blur(calc(var(--blur-chrome) * 0.9 * var(--glass-scale, 1)));
+  backdrop-filter: blur(calc(var(--blur-chrome) * 0.9 * var(--glass-scale, 1)));
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
+  mask-image: linear-gradient(to bottom, var(--color-ink) 0%, transparent 32%);
+}
+.year-veil__tint {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-surface) 72%, transparent) 0%,
+    var(--color-surface) 60%
+  );
+}
+html[data-glass='medium'] .year-veil__tint {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-surface) 86%, transparent) 0%,
+    var(--color-surface) 55%
+  );
+}
+.year-veil__fallback {
+  display: none;
+  background: var(--color-surface);
+}
+html[data-glass='off'] .year-veil__layer,
+html[data-glass='off'] .year-veil__tint {
+  display: none;
+}
+html[data-glass='off'] .year-veil__fallback {
+  display: block;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .year-veil__layer,
+  .year-veil__tint {
+    display: none;
+  }
+  .year-veil__fallback {
+    display: block;
+  }
 }
 
 /* The list answers a horizontal swipe between the Status tabs; vertical scroll and pinch stay the browser's. */
