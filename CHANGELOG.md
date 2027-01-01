@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.86.1](https://github.com/fabkho/libellus/compare/v1.86.0...v1.86.1) (2027-01-01)
+
+
+### Fixes
+
+* **e2e:** make Collection list motion checks frame-timing independent ([#932](https://github.com/fabkho/libellus/issues/932)) ([a4e2ead](https://github.com/fabkho/libellus/commit/a4e2eadd308f51999171b0df202d6c293d042afb))
+
 ## [1.86.0](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.0) (2027-01-01)
 
 
