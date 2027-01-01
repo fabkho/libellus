@@ -162,6 +162,7 @@ async function seeAll() {
             chevron
             :aria-label="rowLabel(row)"
             :data-day="row.day"
+            class="log-row"
             data-testid="book.logDay"
             @click="openOn($event, row.day, true)"
           >
@@ -236,5 +237,21 @@ async function seeAll() {
 }
 .sheet-log .sheet-log-rows .ui-row + .ui-row::before {
   left: 0;
+}
+/* At 200 % text a row's date can carry its year ("25 Dec 2026") beside the amount and end: let the
+   label wrap and the value flow on its own line instead of clipping the end page off the screen. */
+.log-row {
+  flex-wrap: wrap;
+}
+.log-row :deep(span.shrink-0) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.log-row :deep(span.truncate) {
+  display: block;
+  flex: 1 1 auto;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 </style>
