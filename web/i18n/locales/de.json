@@ -1172,7 +1172,11 @@
     "errorTitle": "Sammlung konnte nicht geladen werden",
     "error": "Prüfe deine Verbindung und versuche es nochmal.",
     "retry": "Nochmal versuchen",
-    "toCollections": "Alle Sammlungen"
+    "toCollections": "Alle Sammlungen",
+    "removed": "{title} aus {name} entfernt",
+    "undo": "Rückgängig",
+    "undoing": "Zurücknehmen…",
+    "restored": "{title} wieder auf {name} gesetzt."
   },
   "history": {
     "title": "Leseverlauf",

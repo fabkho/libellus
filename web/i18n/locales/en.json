@@ -1172,7 +1172,11 @@
     "errorTitle": "This collection didn't load",
     "error": "Check your connection and try again.",
     "retry": "Try again",
-    "toCollections": "All collections"
+    "toCollections": "All collections",
+    "removed": "Removed {title} from {name}",
+    "undo": "Undo",
+    "undoing": "Undoing…",
+    "restored": "Put {title} back on {name}."
   },
   "history": {
     "title": "Reading history",
