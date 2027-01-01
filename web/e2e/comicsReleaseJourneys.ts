@@ -91,6 +91,10 @@ export async function releaseJourney(page: Page, baseURL: string, format: Releas
   await expect.poll(async () => (await localPlace(page, key))?.page ?? null).toBe(1)
   await closeComic(page)
   await expect.poll(async () => (await recordShell(member.email, title))[0]?.progress_page ?? null).toBe(2)
+  // Wait for the page to show page 2 before cutting the connection: the write answers with a
+  // reread of the entry, and going offline while that read is in flight drops it, leaving the
+  // later offline write with no loaded entry to queue against.
+  await expect(page.getByTestId('book.progressText')).toContainText('p. 2 of 3')
   const receiptsOnline = await progressReceipts(member.id)
 
   // Offline (same document, no reload): reopen from the exact local place, turn to the end.
