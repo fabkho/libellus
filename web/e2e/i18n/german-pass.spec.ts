@@ -178,7 +178,7 @@ async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   }
   const today = isoDay()
   await genred(await add(book('Dune', 'Frank Herbert', 896), [['2025-04-12', '2025-05-17', 16]]), 'sci-fi', 'fantasy')
-  await genred(await add(book('The Dispossessed', 'Ursula K. Le Guin', 387), [[addDays(today, -9), addDays(today, -3), 18]]), 'sci-fi', 'literary')
+  await genred(await add(book('The Dispossessed', 'Ursula K. Le Guin', 387), [[addDays(today, -9), today, 18]]), 'sci-fi', 'literary')
   await add(book('Piranesi', 'Susanna Clarke', 272), [['2024-11-27', '2024-12-29', null]])
   await add(book('The Lathe of Heaven', 'Ursula K. Le Guin', null), [['2024-03-02', '2024-03-20', null]])
   await add(book('Ruin', 'John Gwynne', 800), [['2025-02-04', '2025-02-04', null, 'abandoned']])

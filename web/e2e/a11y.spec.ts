@@ -88,8 +88,9 @@ async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
       await sql(`insert into public.book_genres (book_id, genre_id, rank, source, confidence, map_version) values ($1, $2, $3, 'wikidata', 1, 1)`, [entry.book.id, genre, rank + 1])
   }
   await genred(await add(book('Dune', 'Frank Herbert', 896), [['2025-04-12', '2025-05-17', 16]]), 'sci-fi', 'fantasy')
+  const today = isoDay()
   // Read this year: Home's tally counts it and opens its sheet.
-  const dispossessed = await add(book('The Dispossessed', 'Ursula K. Le Guin', 387), [[addDays(isoDay(), -9), addDays(isoDay(), -3), 18]])
+  const dispossessed = await add(book('The Dispossessed', 'Ursula K. Le Guin', 387), [[addDays(today, -9), today, 18]])
   await genred(dispossessed, 'sci-fi', 'literary')
   await genred(await add(book('Piranesi', 'Susanna Clarke', 272), [['2024-11-27', '2024-12-29', null]]), 'fantasy')
   // A finished read whose Book has no page count: the Pages card's "N without a count" line opens it.
@@ -98,9 +99,9 @@ async function seed(page: Page, client: Parameters<typeof createLibrary>[0]) {
   const upNext = await add(book('Up Next', 'Ursula K. Le Guin', 200), [])
   await linkedAuthor('Ursula K. Le Guin', [dispossessed, lathe, upNext], ['Rocannon\'s World', 'The Left Hand of Darkness', 'A Wizard of Earthsea'])
   const eden = await add(book('East of Eden', 'John Steinbeck', 608), [])
-  await library.startReading(eden.id, addDays(isoDay(), -2))
+  await library.startReading(eden.id, addDays(today, -2))
   const [read] = await sql<{ id: string }>('select id from public.reading_sessions where entry_id = $1', [eden.id])
-  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [must(read).id, isoDay()])
+  await sql('insert into public.reading_progress_days (session_id, day, start_page, end_page) values ($1, $2, 0, 24)', [must(read).id, today])
   await page.reload()
   await expect(page.getByTestId('home.title')).toBeVisible()
 }
