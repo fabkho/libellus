@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { createBookDetailController } from '../app/composables/useBookDetail'
 import { resetBookSheetScroll } from '../app/composables/useBookSheetScroll'
 import {
   bookNotesBasePath,
@@ -106,6 +108,14 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(host).toContain('restore: context.restore')
   })
 
+  it('captures the restored origin context on Notes restore and marks navigation closes as leaf', () => {
+    expect(host).toContain('const origin = originContext()')
+    expect(host).toContain('...(originValue !== undefined ? { originContext: originValue } : {})')
+    expect(host).toContain("if (to.fullPath !== from.fullPath) {\n      pendingNavigation = { to, fromPath: from.fullPath }\n      controller.markCloseReason('navigation')")
+    expect(sheet).toContain('bookSheetOriginContext(currentPageContext(), searchStore.isOpen, searchStore)')
+    expect(sheet).toContain('originContext: sheetOriginContext')
+  })
+
   it('morphs the constant full-viewport panel with clip-path/transform only and hides the grabber once expanded', () => {
     expect(sheet).toContain('@media (width < 48rem) and (prefers-reduced-motion: no-preference)')
     expect(sheet).toContain('@supports (animation-timeline: --book-sheet-scroll)')
@@ -166,5 +176,37 @@ describe('Notes handoff and scrim source contracts', () => {
     expect(about).toContain('watch(() => props.restoreExpanded, (value) => { if (value) expanded.value = true }, { immediate: true })')
     expect(about).toContain("watch(expanded, (value) => emit('expanded', value), { immediate: true, flush: 'sync' })")
     expect(about).toContain('const expanded = ref(false)\nwatch(() => props.bookKey, () => (expanded.value = false))')
+  })
+})
+
+describe('Notes restore origin context', () => {
+  it('captures the restored origin context on the restore open and blocks navigation close reasons', async () => {
+    let context = '/library|page'
+    const controller = createBookDetailController({
+      resolve: (to) => {
+        const url = new URL(typeof to === 'string' ? to : ((to as { path?: string }).path ?? '/'), 'http://app.test')
+        return { path: url.pathname, query: {}, fullPath: url.pathname }
+      },
+      currentPath: () => '/library',
+      currentFullPath: () => '/library',
+      navigate: vi.fn(),
+      memberId: ref<string | null>('member-1'),
+      ownerId: () => 'member-1',
+      rollout: () => 'all',
+      wide: () => false,
+      load: async () => ({}) as never,
+      id: () => 'restore-1',
+      originContext: () => context,
+      restoreFocus: vi.fn(),
+    })
+    await controller.openBook('/book/11111111-1111-4111-8111-111111111111', { restore: { scroll: 320, aboutExpanded: true } })
+    expect(controller.request.value?.originContext).toBe('/library|page')
+    expect(controller.request.value?.restore).toEqual({ scroll: 320, aboutExpanded: true })
+    context = '/library|search'
+    controller.markCloseReason('navigation')
+    controller.requestClose('ui')
+    expect(controller.request.value?.closeReason).toBe('navigation')
+    controller.afterLeave()
+    controller.dispose()
   })
 })

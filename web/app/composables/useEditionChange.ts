@@ -58,6 +58,8 @@ function copyOf(element: Element): HTMLElement {
     for (const attribute of IDREF_ATTRIBUTES) node.removeAttribute(attribute)
     node.removeAttribute('data-testid')
     node.removeAttribute('data-cover')
+    node.removeAttribute('data-book-cover-key')
+    node.removeAttribute('data-book-flight-id')
     node.removeAttribute('data-flight-hidden')
     if (node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1')
     if (node instanceof HTMLImageElement) {

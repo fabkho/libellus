@@ -330,6 +330,101 @@ describe('Book sheet 2D cover-origin motion', () => {
     controller2.dispose()
   })
 
+  it('takes the standard leaf slide-down for a null/navigation close with no flight layer or leftovers', async () => {
+    const dom = makeDom()
+    const heroCover = document.createElement('div')
+    heroCover.setAttribute('data-cover', '')
+    heroCover.setAttribute('data-testid', 'book.cover')
+    dom.body.append(heroCover)
+    const harness = makeEnv(window)
+    const seen: BookOpen[] = []
+    harness.env.findCloseCover = (request) => {
+      seen.push(request)
+      return null
+    }
+    const request: BookOpen = {
+      ...requestWith(makeSource(dom.srcCover)),
+      closeReason: 'navigation',
+      originContext: '/library|page',
+    }
+    const controller = createBookSheetCoverMotion({
+      request: () => request,
+      open: () => false,
+      stackZ: () => 74,
+      env: harness.env,
+    })
+    const ctx = makeCtx(dom)
+    const promise = controller.leave(ctx)
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toMatchObject({ closeReason: 'navigation', originContext: '/library|page' })
+    expect(document.querySelector('[data-testid="book.sheet.coverFlightLayer"]')).toBeNull()
+    expect(dom.srcCover.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    expect(heroCover.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    expect(dom.heroWrap.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    const panelAnimation = harness.recorded.find((record) => record.element === dom.panel)
+    expect(panelAnimation?.frames[1]?.transform).toBe('translateY(100%)')
+    expect(panelAnimation?.options.duration).toBe(100)
+    const scrimFade = harness.recorded.find((record) => record.element === dom.scrim)
+    expect(scrimFade?.frames[1]?.opacity).toBe('0')
+    expect(dom.panel.style.clipPath).toBe('')
+    expect(dom.panel.style.willChange).toBe('')
+    await harness.finishAnimations()
+    await promise
+    expect(ctx.done).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-testid="book.sheet.coverFlightLayer"]')).toBeNull()
+    expect(dom.srcCover.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    controller.dispose()
+  })
+
+  it('settles a reduced-motion close instantly without a flight layer or motion styles', async () => {
+    const dom = makeDom()
+    const harness = makeEnv(window)
+    harness.env.reducedMotion = () => true
+    harness.env.findCloseCover = () => ({ trigger: document.body, cover: dom.srcCover })
+    const controller = createBookSheetCoverMotion({
+      request: () => requestWith(makeSource(dom.srcCover)),
+      open: () => false,
+      stackZ: () => 74,
+      env: harness.env,
+    })
+    const ctx = makeCtx(dom)
+    await controller.leave(ctx)
+    expect(ctx.done).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-testid="book.sheet.coverFlightLayer"]')).toBeNull()
+    expect(harness.recorded).toHaveLength(0)
+    expect(dom.srcCover.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    controller.dispose()
+  })
+
+  it('cleans a closing cover flight on abort without hiding the target or leaving a layer', async () => {
+    const dom = makeDom()
+    const destCover = document.createElement('div')
+    destCover.setAttribute('data-cover', '')
+    stubRect(destCover, rect(16, 500, 60, 90))
+    document.body.append(destCover)
+    const harness = makeEnv(window)
+    harness.env.findCloseCover = () => ({ trigger: document.body, cover: destCover })
+    const controller = createBookSheetCoverMotion({
+      request: () => requestWith(makeSource(dom.srcCover)),
+      open: () => false,
+      stackZ: () => 74,
+      env: harness.env,
+    })
+    const abort = new AbortController()
+    const ctx = makeCtx(dom, abort.signal)
+    const promise = controller.leave(ctx)
+    expect(document.querySelector('[data-testid="book.sheet.coverFlightLayer"]')).not.toBeNull()
+    expect(destCover.hasAttribute('data-book-sheet-hidden')).toBe(true)
+    abort.abort()
+    await promise
+    expect(ctx.done).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-testid="book.sheet.coverFlightLayer"]')).toBeNull()
+    expect(destCover.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    expect(dom.heroWrap.hasAttribute('data-book-sheet-hidden')).toBe(false)
+    expect(dom.panel.style.clipPath).toBe('')
+    controller.dispose()
+  })
+
   it('enters a 2D cover morph from a visible cover and closes during it without leaving a stuck layer', async () => {
     const dom = makeDom()
     const harness = makeEnv(window)

@@ -19,6 +19,10 @@ export type CapturedCoverSource = {
   ratio?: number | null
   /** A still copy of its sheet (`[data-cover]`), for the flight layer. */
   copy: HTMLElement
+  /** The Book page key of the cover's identified wrapper/link at capture time. */
+  key?: string
+  /** The cover instance id of its rendered wrapper at capture time. */
+  flightId?: string
 }
 
 /** The ratio of the origin's already-loaded artwork (null while it is loading, a blank stand-in or the cloth). */
@@ -55,7 +59,17 @@ export function captureCoverSource(element: HTMLElement | null | undefined): Cap
     radius = '0px'
   }
   try {
-    return { element, rect, radius, ratio: loadedRatioOf(element), copy: coverCopy(element) }
+    const key = element.closest('[data-book-cover-key]')?.getAttribute('data-book-cover-key') ?? undefined
+    const flightId = element.closest('[data-book-flight-id]')?.getAttribute('data-book-flight-id') ?? undefined
+    return {
+      element,
+      rect,
+      radius,
+      ratio: loadedRatioOf(element),
+      copy: coverCopy(element),
+      ...(key ? { key } : {}),
+      ...(flightId ? { flightId } : {}),
+    }
   } catch {
     return null
   }

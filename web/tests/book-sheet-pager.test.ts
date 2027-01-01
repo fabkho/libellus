@@ -527,3 +527,158 @@ describe('Book sheet pager queue behaviour', () => {
   })
 })
 })
+
+
+describe('Book sheet pager identifiers, duplicate keys and return cover', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('captures key, flight id and max-size identifiers with the tap cover, and keeps them out of dead copies', () => {
+    document.body.innerHTML = ''
+    const link = document.createElement('a')
+    link.setAttribute('href', `/book/${A}`)
+    link.setAttribute('data-book-cover-key', A)
+    stubRect(link, rect(10, 100, 250, 80))
+    const wrapper = document.createElement('div')
+    wrapper.setAttribute('data-book-flight-id', 'flight-a')
+    const cover = document.createElement('div')
+    cover.setAttribute('data-cover', '')
+    stubRect(cover, rect(20, 110, 60, 90))
+    wrapper.append(cover)
+    link.append(wrapper)
+    document.body.append(link)
+    captureBookSheetTrigger(link)
+    const captured = takeBookSheetTrigger(link)
+    expect(captured?.cover?.key).toBe(A)
+    expect(captured?.cover?.flightId).toBe('flight-a')
+    expect(captured?.cover?.copy.hasAttribute('data-book-cover-key')).toBe(false)
+    expect(captured?.cover?.copy.hasAttribute('data-book-flight-id')).toBe(false)
+  })
+
+  it('picks the nearest valid same-key cover by reference rather than the first DOM match', () => {
+    document.body.innerHTML = ''
+    const farLink = document.createElement('a')
+    farLink.setAttribute('href', `/book/${A}`)
+    farLink.setAttribute('data-book-cover-key', A)
+    stubRect(farLink, rect(400, 10, 100, 100))
+    const farCover = document.createElement('div')
+    farCover.setAttribute('data-cover', '')
+    stubRect(farCover, rect(410, 20, 60, 90))
+    const farWrapper = document.createElement('div')
+    farWrapper.setAttribute('data-book-flight-id', 'far')
+    farWrapper.append(farCover)
+    farLink.append(farWrapper)
+
+    const nearLink = document.createElement('a')
+    nearLink.setAttribute('href', `/book/${A}`)
+    nearLink.setAttribute('data-book-cover-key', A)
+    stubRect(nearLink, rect(10, 500, 100, 100))
+    const nearCover = document.createElement('div')
+    nearCover.setAttribute('data-cover', '')
+    stubRect(nearCover, rect(20, 510, 60, 90))
+    const nearWrapper = document.createElement('div')
+    nearWrapper.setAttribute('data-book-flight-id', 'near')
+    nearWrapper.append(nearCover)
+    nearLink.append(nearWrapper)
+
+    document.body.append(farLink, nearLink)
+    // Reference near the second DOM copy: the nearest valid copy wins, not the first DOM match.
+    const reference = document.createElement('div')
+    stubRect(reference, rect(10, 500, 100, 100))
+    document.body.append(reference)
+    const hit = findBookPagerCover(A, undefined, reference)
+    expect(hit?.cover).toBe(nearCover)
+    expect(hit?.trigger).toBe(nearLink)
+    expect(findBookPagerTrigger(A, undefined, reference)).toBe(nearLink)
+
+    // Hiding the nearest copy falls back to the other valid copy.
+    nearLink.style.display = 'none'
+    expect(findBookPagerCover(A, undefined, reference)?.cover).toBe(farCover)
+  })
+
+  it('records the active paged Book return cover (not the original Book) and leaves when B has no valid cover', async () => {
+    document.body.innerHTML = ''
+    const linkA = document.createElement('a')
+    linkA.setAttribute('href', `/book/${A}`)
+    linkA.setAttribute('data-book-cover-key', A)
+    stubRect(linkA, rect(10, 50, 120, 100))
+    const coverA = document.createElement('div')
+    coverA.setAttribute('data-cover', '')
+    stubRect(coverA, rect(20, 60, 60, 90))
+    const wrapA = document.createElement('div')
+    wrapA.setAttribute('data-book-flight-id', 'flight-a')
+    wrapA.append(coverA)
+    linkA.append(wrapA)
+
+    const linkB = document.createElement('a')
+    linkB.setAttribute('href', `/book/${B}`)
+    linkB.setAttribute('data-book-cover-key', B)
+    stubRect(linkB, rect(10, 500, 120, 100))
+    const coverB = document.createElement('div')
+    coverB.setAttribute('data-cover', '')
+    stubRect(coverB, rect(20, 510, 60, 90))
+    const wrapB = document.createElement('div')
+    wrapB.setAttribute('data-book-flight-id', 'flight-b')
+    wrapB.append(coverB)
+    linkB.append(wrapB)
+    document.body.append(linkA, linkB)
+
+    const controller = createBookDetailController({
+      resolve: (to) => {
+        const url = new URL(typeof to === 'string' ? to : ((to as { path?: string }).path ?? '/'), 'http://app.test')
+        const query: Record<string, unknown> = {}
+        for (const [key, value] of url.searchParams) query[key] = value
+        return { path: url.pathname, query, fullPath: `${url.pathname}${url.search}` }
+      },
+      currentPath: () => '/library',
+      currentFullPath: () => '/library',
+      navigate: vi.fn(),
+      memberId: ref<string | null>(FRIEND),
+      ownerId: () => FRIEND,
+      rollout: () => 'owner',
+      wide: () => false,
+      load: async () => ({}) as Component,
+      id: (() => {
+        let n = 0
+        return () => `req-${++n}`
+      })(),
+    })
+    const pager = { listId: 'list-1', keys: [A, B, C] }
+    await controller.openBook(`/book/${A}`, { trigger: linkA, pager })
+    controller.paginate(B, [A, B, C])
+    const second = need(controller.request.value)
+    expect(second.key).toBe(B)
+    expect(second.cover).toBeUndefined()
+    expect(second.returnCover?.key).toBe(B)
+    expect(second.returnCover?.element).toBe(coverB)
+    expect(second.returnCover?.flightId).toBe('flight-b')
+    expect(second.returnCover?.element).not.toBe(coverA)
+    expect(second.originContext).toBe('/library')
+    controller.requestClose('ui')
+    controller.afterLeave()
+
+    // B has no live cover (removed): return cover stays absent and close resolves to leaf.
+    coverB.remove()
+    const secondController = createBookDetailController({
+      resolve: (to) => {
+        const url = new URL(typeof to === 'string' ? to : ((to as { path?: string }).path ?? '/'), 'http://app.test')
+        return { path: url.pathname, query: {}, fullPath: url.pathname }
+      },
+      currentPath: () => '/library',
+      currentFullPath: () => '/library',
+      navigate: vi.fn(),
+      memberId: ref<string | null>(FRIEND),
+      ownerId: () => FRIEND,
+      rollout: () => 'owner',
+      wide: () => false,
+      load: async () => ({}) as Component,
+      id: () => 'req-x',
+    })
+    await secondController.openBook(`/book/${A}`, { trigger: linkA, pager })
+    secondController.paginate(B, [A, B, C])
+    expect(secondController.request.value?.returnCover).toBeUndefined()
+    secondController.requestClose('ui')
+    secondController.afterLeave()
+  })
+})

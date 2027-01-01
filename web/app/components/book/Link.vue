@@ -9,7 +9,7 @@ type PressPreload = (to: PressTarget, link: HTMLElement) => boolean
 import { useBookDetail } from '~/composables/useBookDetail'
 import { injectBookPagerSource } from '~/composables/useBookPagerSource'
 import { flightOf } from '~/composables/useBookFlight'
-import type { BookOpenOrigin } from '~/utils/bookSheet'
+import { parseBookTarget, type BookOpenOrigin } from '~/utils/bookSheet'
 import { captureBookSheetTrigger } from '~/utils/bookSheetTrigger'
 
 defineOptions({ inheritAttrs: false })
@@ -37,6 +37,11 @@ const controller = useBookDetail()
 const pagerSource = injectBookPagerSource()
 const router = useRouter()
 const path = computed(() => router.resolve(props.to).path)
+/** The Book page key of this link, for cover-origin target identity. */
+const coverKey = computed(() => {
+  const target = parseBookTarget(path.value)
+  return target.kind === 'sheet' ? target.key : undefined
+})
 
 /** Whether the shell takes this destination into the sheet right now. */
 const handled = () => controller?.canOpen(props.to) ?? false
@@ -69,6 +74,7 @@ function onNavigate(link: HTMLElement) {
 <template>
   <UiPressLink
     v-bind="$attrs"
+    :data-book-cover-key="coverKey"
     :to="to"
     :take="take"
     :preload="preload"

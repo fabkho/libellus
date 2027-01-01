@@ -2,7 +2,7 @@
 // Shared Book cover frame (docs/covers.md, Tall covers): keeps UiCover's token
 // slot size for layouts and rows, narrowing tall artwork inside it at the full
 // slot height; standard 2:3 fills the slot exactly, wider art still crops.
-import { ref } from 'vue'
+import { ref, useId } from 'vue'
 import type { CoverColors } from '~/data/books'
 import { useCoverFit } from '~/components/book/bookSheetCoverFit'
 
@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
   whole?: boolean
   kind?: 'book' | 'screen'
   tilt?: boolean
+  /** The Book page key this cover opens (data-book-cover-key, for the Book sheet close target). */
+  bookKey?: string
 }>(), {
   authors: () => [],
   src: null,
@@ -43,9 +45,11 @@ const props = withDefaults(defineProps<{
   whole: false,
   kind: 'book',
   tilt: false,
+  bookKey: undefined,
 })
 
 const emit = defineEmits<{ fallback: [value: boolean] }>()
+const flightId = useId()
 
 const frameEl = useTemplateRef<HTMLElement>('frameEl')
 const fallback = ref(false)
@@ -67,6 +71,8 @@ const artStyle = computed(() => (props.whole ? { width: '100%' } : undefined))
   <div
     ref="frameEl"
     class="book-cover-frame"
+    :data-book-cover-key="bookKey"
+    :data-book-flight-id="flightId"
     :style="frameStyle"
     @load.capture="onCoverLoad"
   >

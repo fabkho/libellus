@@ -5,6 +5,9 @@
  * writes; Vitest drives it in Node/jsdom (tests/book-sheet-pager.test.ts).
  */
 
+import { findBookSheetCoverOnPage, isSearchOriginContext, pathOfHref, validateBookSheetCover } from './bookSheetCloseTarget'
+import type { Box } from './flight'
+
 /** How far the finger has to move before its axis is read (px). */
 export const PAGER_SLOP = 4
 /** Horizontal travel has to dominate the vertical one by this much at lock. */
@@ -114,100 +117,91 @@ export function pagerSettle(dx: number, velocity: number, step: number): PagerDi
   return null
 }
 
-/** A live origin element: not inside this Book sheet's layers, a child sheet or a non-origin dialog (Search's palette is an origin). */
-function isOriginElement(element: Element): boolean {
-  if (!element.isConnected) return false
-  if (element.closest('[data-flight-layer], .shelf-flight-layer, .book-cover-flight-layer, [data-testid="book.sheet"]')) return false
-  const dialog = element.closest('[role="dialog"]')
-  if (dialog && !dialog.matches('section.sheet') && dialog.getAttribute('data-testid') !== 'search.overlay') return false
-  return true
+/** The Book page key an element's nearest keyed wrapper/link or href carries, if any. */
+function keyOfElement(element: Element): string | null {
+  const keyed = element.closest('[data-book-cover-key]')?.getAttribute('data-book-cover-key')
+  if (keyed) return keyed
+  const anchor = element.matches('a[href]') ? element : element.closest('a[href]')
+  const path = pathOfHref(anchor?.getAttribute('href') ?? element.getAttribute('href'))
+  const match = path ? /^\/book\/([^/]+)$/.exec(path) : null
+  return match?.[1] ?? null
 }
 
-/** Whether an element is clipped away by an ancestor scroller/clip (a horizontal row's off-screen cover, say). */
-function clippedAway(element: Element, doc: Document): boolean {
-  const rect = element.getBoundingClientRect()
-  const win = doc.defaultView
-  const width = win?.innerWidth ?? 390
-  const height = win?.innerHeight ?? 844
-  if (rect.right <= 0 || rect.left >= width || rect.bottom <= 0 || rect.top >= height) return true
-  for (let parent = element.parentElement; parent && parent !== doc.body && parent !== doc.documentElement; parent = parent.parentElement) {
-    const style = getComputedStyle(parent)
-    const clipX = style.overflowX === 'auto' || style.overflowX === 'scroll' || style.overflowX === 'hidden' || style.overflowX === 'clip'
-    const clipY = style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowY === 'hidden' || style.overflowY === 'clip'
-    if (!clipX && !clipY) continue
-    const box = parent.getBoundingClientRect()
-    if (clipX && (rect.right <= box.left || rect.left >= box.right)) return true
-    if (clipY && (rect.bottom <= box.top || rect.top >= box.bottom)) return true
-  }
-  return false
-}
-
-function onScreen(element: Element, doc: Document): boolean {
-  const rect = element.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return false
-  const win = doc.defaultView
-  const width = win?.innerWidth ?? 390
-  const height = win?.innerHeight ?? 844
-  if (!(rect.top + rect.height > 0 && rect.top < height && rect.left + rect.width > 0 && rect.left < width)) return false
-  return !clippedAway(element, doc)
-}
-
-function pathOfHref(href: string | null): string | null {
-  if (!href) return null
-  try {
-    return new URL(href, 'http://app.test').pathname
-  } catch {
-    return null
-  }
-}
-
-/** A cover sheet (`data-cover`) on the origin page for a link. */
+/**
+ * A cover sheet (`data-cover`) on the origin page for a triggered link: the
+ * tapped link's own cover first, else the nearest valid same-key cover.
+ */
 export function findCoverForTrigger(trigger: Element, doc: Document = trigger.ownerDocument): HTMLElement | null {
-  const direct = trigger.querySelector<HTMLElement>('[data-cover]')
-  if (direct && isOriginElement(direct) && onScreen(direct, doc)) return direct
-  const path = pathOfHref(trigger.getAttribute('href'))
-  const triggerRect = trigger.getBoundingClientRect()
-  const [tx, ty] = [triggerRect.left + triggerRect.width / 2, triggerRect.top + triggerRect.height / 2]
-  let best: HTMLElement | null = null
-  let distance = Number.POSITIVE_INFINITY
-  for (const anchor of doc.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-    if (pathOfHref(anchor.getAttribute('href')) !== path) continue
-    const cover = anchor.querySelector<HTMLElement>('[data-cover]')
-    if (!cover || !isOriginElement(cover) || !onScreen(cover, doc)) continue
-    const rect = cover.getBoundingClientRect()
-    const d = Math.hypot(rect.left + rect.width / 2 - tx, rect.top + rect.height / 2 - ty)
-    if (d < distance) {
-      best = cover
-      distance = d
+  if (!doc) return null
+  const key = keyOfElement(trigger)
+  if (!key) return null
+  const direct = trigger.matches('[data-cover]') ? trigger : trigger.querySelector<HTMLElement>('[data-cover]')
+  const insideSearch = Boolean((direct ?? trigger).closest('[data-testid="search.overlay"]'))
+  if (direct) {
+    const box = validateBookSheetCover(direct, key, { document: doc, searchOrigin: insideSearch })
+    return box ? direct : null
+  }
+  return findBookSheetCoverOnPage(key, { document: doc, reference: trigger, searchOrigin: insideSearch })?.cover ?? null
+}
+
+function referenceCenterOf(reference: Element | Box | null | undefined, doc: Document): { x: number; y: number } {
+  if (reference) {
+    if ('getBoundingClientRect' in reference && typeof reference.getBoundingClientRect === 'function') {
+      const rect = (reference as Element).getBoundingClientRect()
+      if ([rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) && rect.width > 0 && rect.height > 0) {
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      }
+    } else if (typeof reference === 'object') {
+      const box = reference as Box
+      if ([box.left, box.top, box.width, box.height].every(Number.isFinite) && box.width > 0 && box.height > 0) {
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+      }
     }
   }
-  return best
+  const win = doc.defaultView
+  return { x: (win?.innerWidth || 390) / 2, y: (win?.innerHeight || 844) / 2 }
 }
 
 /**
  * The visible link on the origin page whose address is `/book/<key>`: where
- * closing focus returns and where a close morph collapses. Prefers a link that
- * carries its Book's cover (the row, not only its title) and stays on screen.
+ * closing focus returns and where a paged close collapses. Prefers a valid
+ * covered link nearest to the reference, then a bare link on screen; never an
+ * arbitrary first DOM match.
  */
-export function findBookPagerTrigger(key: string, doc: Document | undefined = typeof document === 'undefined' ? undefined : document): HTMLElement | null {
+export function findBookPagerTrigger(
+  key: string,
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+  reference?: Element | Box | null,
+  originContext?: string,
+): HTMLElement | null {
   if (!doc || !key) return null
-  const path = `/book/${key}`
-  let withoutCover: HTMLElement | null = null
+  const covered = findBookSheetCoverOnPage(key, { document: doc, reference, originContext })
+  if (covered) return covered.trigger
+  const searchOrigin = isSearchOriginContext(originContext)
+  const ref = referenceCenterOf(reference, doc)
+  const candidates: { trigger: HTMLElement; distance: number }[] = []
   for (const anchor of doc.querySelectorAll<HTMLElement>('a[href]')) {
-    if (pathOfHref(anchor.getAttribute('href')) !== path) continue
-    if (!isOriginElement(anchor) || !onScreen(anchor, doc)) continue
-    const cover = anchor.querySelector<HTMLElement>('[data-cover]')
-    if (cover && onScreen(cover, doc)) return anchor
-    withoutCover ??= anchor
+    if (pathOfHref(anchor.getAttribute('href')) !== `/book/${key}`) continue
+    const box = validateBookSheetCover(anchor, key, { document: doc, window: doc.defaultView, searchOrigin })
+    if (!box) continue
+    const distance = Math.hypot(box.left + box.width / 2 - ref.x, box.top + box.height / 2 - ref.y)
+    candidates.push({ trigger: anchor, distance })
   }
-  return withoutCover
+  candidates.sort((a, b) => {
+    if (a.distance !== b.distance) return a.distance - b.distance
+    return a.trigger.compareDocumentPosition(b.trigger) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+  })
+  return candidates[0]?.trigger ?? null
 }
 
-/** The cover a Book's row shows on the origin page (for the reverse morph), or null. */
-export function findBookPagerCover(key: string, doc: Document | undefined = typeof document === 'undefined' ? undefined : document): { trigger: HTMLElement; cover: HTMLElement } | null {
+/** The valid cover a Book's row shows on the origin page (for paging/return), or null. */
+export function findBookPagerCover(
+  key: string,
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+  reference?: Element | Box | null,
+  originContext?: string,
+): { trigger: HTMLElement; cover: HTMLElement } | null {
   if (!doc) return null
-  const trigger = findBookPagerTrigger(key, doc)
-  if (!trigger) return null
-  const cover = findCoverForTrigger(trigger, doc)
-  return cover ? { trigger, cover } : null
+  const target = findBookSheetCoverOnPage(key, { document: doc, reference, originContext })
+  return target ? { trigger: target.trigger, cover: target.cover } : null
 }

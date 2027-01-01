@@ -27,6 +27,7 @@ import { useBookPresentation } from '~/composables/useBookPresentation'
 import {
   bookOpenHref,
   bookSheetAllowed,
+  canFocusBookTrigger,
   isStandaloneBookPath,
   newBookRequestId,
   parseBookTarget,
@@ -38,7 +39,9 @@ import {
   type BookOpenResult,
   type BookSheetPhase,
 } from '~/utils/bookSheet'
-import { mergePagerKeys, findBookPagerTrigger, sanitizePagerKeys } from '~/utils/bookSheetPager'
+import { mergePagerKeys, findBookPagerCover, findBookPagerTrigger, findCoverForTrigger, sanitizePagerKeys } from '~/utils/bookSheetPager'
+import { captureCoverSource, type CapturedCoverSource } from '~/utils/bookSheetCover'
+import { bookSheetOriginContext, closeReasonBlocksMorph, mergeCloseReason } from '~/utils/bookSheetCloseTarget'
 import { takeBookSheetTrigger } from '~/utils/bookSheetTrigger'
 import {
   clearBookNotesReturn,
@@ -82,6 +85,10 @@ export type BookDetailControllerOptions = {
   findTrigger?: (key: string, fallback: HTMLElement | null) => HTMLElement | null
   /** Originating route/layer/context of an activation (default: currentFullPath). Any change invalidates a pending open. */
   originContext?: () => unknown
+  /** Activation-staleness context (defaults to originContext): Search result changes do not cancel an open, only morph eligibility. */
+  activationContext?: () => unknown
+  /** Whether a real router navigation is currently pending (a cold activation opened mid-navigation still closes as navigation). */
+  navigationPending?: () => boolean
 }
 
 export type BookDetailController = {
@@ -103,6 +110,10 @@ export type BookDetailController = {
   openBook: (to: RouteLocationRaw, context?: BookOpenContext) => Promise<BookOpenResult>
   /** Idempotent close request (✕, Escape, scrim, Back, successful remove). */
   requestClose: (reason?: string) => void
+  /** Records why the open sheet will close (navigation/tab/context force the leaf close) without closing it yet. */
+  markCloseReason: (reason: string) => void
+  /** Clears a previously marked close reason when that navigation was cancelled or failed and the sheet stayed open. */
+  clearCloseReason: (reason: string) => void
   /** Replaces the current request's address (edition change), same request id, marker/depth preserved by the base. */
   replaceKey: (key: string) => void
   /** Switches the active Book of an open paged sheet (fresh request id/body, same layer/address replace, focus row kept). */
@@ -139,8 +150,14 @@ export function createBookDetailController(options: BookDetailControllerOptions)
         const origin = closed.pager?.originTrigger ?? null
         const onOrigin = active instanceof HTMLElement && origin instanceof HTMLElement && (active === origin || origin.contains(active) || active.contains(origin))
         const target = closed.trigger
-        if (onOrigin && target instanceof HTMLElement && target.isConnected && target !== active) {
-          target.focus({ preventScroll: true })
+        if (onOrigin) {
+          if (canFocusBookTrigger(target)) {
+            if (target !== active) target.focus({ preventScroll: true })
+            return
+          }
+          // A focusable row in an open dialog (Search results) stays put; otherwise fall back to the heading.
+          if (active instanceof HTMLElement && canFocusBookTrigger(active) && active.closest('[role="dialog"]')) return
+          restoreBookFocus(target, undefined, true)
           return
         }
         restoreBookFocus(target)
@@ -154,6 +171,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       })
     })
   const originContext = options.originContext ?? (() => options.currentFullPath())
+  const activationContext = options.activationContext ?? originContext
   /** Invalidate every pending completion (close during load, account change, dispose). */
   function invalidate() {
     operation++
@@ -232,13 +250,14 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     if (open.value && request.value && request.value.href === sheetTarget.href) return 'ignored'
 
     const token = ++operation
+    const activation = activationContext()
     const origin = originContext()
     const id = idOf()
     phaseRef.value = component.value ? 'opening' : 'loading'
     /** A close, route/tab change or layer/context change makes this pending activation stale before it opens or navigates. */
     const stale = () => {
       if (token !== operation || disposed) return true
-      if (originContext() === origin) return false
+      if (activationContext() === activation) return false
       invalidate()
       phaseRef.value = open.value && request.value ? 'open' : 'idle'
       return true
@@ -269,6 +288,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     const pager = pagerContext
       ? { ...pagerContext, keys: sanitizePagerKeys(pagerContext.keys), originTrigger: context.trigger ?? null }
       : undefined
+    const originValue = typeof origin === 'string' ? origin : origin == null ? undefined : String(origin)
     const next: BookOpen = {
       id,
       key: sheetTarget.key,
@@ -278,6 +298,8 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       trigger: context.trigger ?? null,
       shelf: context.shelf,
       restore: context.restore,
+      ...(originValue !== undefined ? { originContext: originValue } : {}),
+      ...(options.navigationPending?.() ? { closeReason: 'navigation' } : {}),
       ...(pager ? { pager } : {}),
       ...(cover ? { cover } : {}),
     }
@@ -286,7 +308,7 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     phaseRef.value = 'opening'
     await nextTick()
     if (token !== operation || disposed) return 'ignored'
-    if (originContext() !== origin) {
+    if (activationContext() !== activation) {
       if (request.value?.id === id) {
         invalidate()
         request.value = null
@@ -311,8 +333,24 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     return true
   }
 
-  function requestClose(_reason?: string): void {
+  function markCloseReason(reason: string): void {
     if (disposed) return
+    const current = request.value
+    if (!current) return
+    const next = mergeCloseReason(current.closeReason, reason)
+    if (next !== current.closeReason) request.value = { ...current, closeReason: next }
+  }
+
+  function clearCloseReason(reason: string): void {
+    if (disposed || !open.value) return
+    const current = request.value
+    if (!current || current.closeReason !== reason) return
+    request.value = { ...current, closeReason: undefined }
+  }
+
+  function requestClose(reason?: string): void {
+    if (disposed) return
+    const closeReason = reason ?? 'ui'
     if (!open.value) {
       // Pending before the sheet mounted (lazy chunk still loading or before its next tick): cancel it.
       if (!request.value && phaseRef.value !== 'idle') {
@@ -326,10 +364,10 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       phaseRef.value = 'idle'
       return
     }
+    markCloseReason(closeReason)
     open.value = false
     phaseRef.value = 'closing'
   }
-
   function updateOpen(value: boolean): void {
     if (!value) requestClose('ui')
   }
@@ -341,7 +379,14 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     if (key === current.key) return
     const target = parseBookTarget(`/book/${key}`, {})
     if (target.kind !== 'sheet') return
-    request.value = { ...current, key: target.key, href: bookOpenHref(target.key, current.withMember) }
+    request.value = {
+      ...current,
+      key: target.key,
+      href: bookOpenHref(target.key, current.withMember),
+      cover: undefined,
+      returnCover: undefined,
+      closeReason: closeReasonBlocksMorph(current.closeReason) ? current.closeReason : undefined,
+    }
   }
 
   /** Switches an open paged sheet to another Book of its list: fresh request id/body, same layer and address replace. */
@@ -355,7 +400,23 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     const merged = current.pager ? mergePagerKeys(current.pager.keys, keys ?? []) : sanitizePagerKeys(keys ?? [])
     const pager = current.pager ? { ...current.pager, keys: merged.length ? merged : current.pager.keys } : undefined
     const fallback = pager?.originTrigger ?? current.trigger ?? null
-    const found = options.findTrigger ? options.findTrigger(target.key, fallback) : findBookPagerTrigger(target.key)
+    let found: HTMLElement | null
+    let returnCover: CapturedCoverSource | undefined
+    if (options.findTrigger) {
+      found = options.findTrigger(target.key, fallback)
+      if (found) {
+        const cover = findCoverForTrigger(found)
+        const captured = cover ? captureCoverSource(cover) : null
+        if (captured) returnCover = captured
+      }
+    } else {
+      const hit = findBookPagerCover(target.key, undefined, fallback, current.originContext)
+      found = hit?.trigger ?? findBookPagerTrigger(target.key, undefined, fallback, current.originContext)
+      const captured = hit ? captureCoverSource(hit.cover) : null
+      if (captured) returnCover = captured
+    }
+    const contextValue = originContext()
+    const originText = current.originContext ?? (typeof contextValue === 'string' ? contextValue : contextValue == null ? undefined : String(contextValue))
     clearBookNotesReturn()
     operation++
     request.value = {
@@ -366,6 +427,9 @@ export function createBookDetailController(options: BookDetailControllerOptions)
       trigger: found ?? fallback,
       restore: undefined,
       cover: undefined,
+      returnCover,
+      closeReason: closeReasonBlocksMorph(current.closeReason) ? current.closeReason : undefined,
+      ...(originText !== undefined ? { originContext: originText } : {}),
       ...(pager ? { pager: { ...pager, originTrigger: fallback } } : {}),
     }
     if (open.value) phaseRef.value = 'open'
@@ -403,6 +467,8 @@ export function createBookDetailController(options: BookDetailControllerOptions)
     preload,
     openBook,
     requestClose,
+    markCloseReason,
+    clearCloseReason,
     replaceKey,
     paginate,
     updateOpen,
@@ -426,7 +492,9 @@ export function provideBookDetail(): BookDetailController {
   const search = useSearchStore()
   const presentation = useBookPresentation()
   const memberId = computed(() => session.member?.id ?? null)
-  const originContext = () => `${route.fullPath}|${search.isOpen ? 'search' : 'page'}`
+  const originContext = () => bookSheetOriginContext(route.fullPath, search.isOpen, search)
+  const activationContext = () => bookSheetOriginContext(route.fullPath, search.isOpen)
+  let pendingNavigation: { to: unknown; fromPath: string } | null = null
   const controller = createBookDetailController({
     resolve: (to) => {
       const resolved = router.resolve(to)
@@ -440,12 +508,37 @@ export function provideBookDetail(): BookDetailController {
     rollout: () => config.bookSheet,
     sheetEnabled: () => presentation.mode.value === 'sheet',
     originContext,
+    activationContext,
+    navigationPending: () => pendingNavigation !== null,
+  })
+  const stopNavigationMark = router.beforeEach((to, from) => {
+    if (to.fullPath !== from.fullPath) {
+      pendingNavigation = { to, fromPath: from.fullPath }
+      controller.markCloseReason('navigation')
+    }
+  })
+  const stopNavigationFailure = router.afterEach((to, _from, failure) => {
+    if (!failure) {
+      pendingNavigation = null
+      return
+    }
+    if (!pendingNavigation) return
+    const failureTo = failure.to?.fullPath ?? null
+    if (pendingNavigation.to !== to && failureTo !== pendingNavigation.fromPath) return
+    pendingNavigation = null
+    controller.clearCloseReason('navigation')
+  })
+  const stopNavigationError = router.onError((_error, to) => {
+    if (to && pendingNavigation && pendingNavigation.to !== to) return
+    pendingNavigation = null
+    controller.clearCloseReason('navigation')
   })
   watch(
     [() => route.fullPath, () => search.isOpen],
     () => {
       // A pending cold activation (lazy chunk still loading) belongs to the route and layer it started on.
       if (!controller.open.value) controller.requestClose('context')
+      else controller.markCloseReason('context')
     },
     { flush: 'sync' },
   )
@@ -503,7 +596,12 @@ export function provideBookDetail(): BookDetailController {
     { flush: 'post' },
   )
   provide(BOOK_DETAIL_KEY, controller)
-  onScopeDispose(() => controller.dispose())
+  onScopeDispose(() => {
+    stopNavigationMark()
+    stopNavigationFailure()
+    stopNavigationError()
+    controller.dispose()
+  })
   return controller
 }
 

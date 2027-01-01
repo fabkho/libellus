@@ -54,7 +54,7 @@ function leaveBookForTab(tab: string) {
   } else {
     pendingTab = tab
   }
-  onBookSheetOpen(false)
+  bookDetail.requestClose('tab')
   if (deferSearchBack.value) void registerSearchBack()
 }
 async function registerSearchBack() {

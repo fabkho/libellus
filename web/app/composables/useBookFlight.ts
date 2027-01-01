@@ -957,7 +957,11 @@ function keep(fly: HTMLElement, cover: HTMLElement, ready: (cover: HTMLElement) 
   held.dataset.testid = 'shell.flightHeld'
   held.append(...fly.children)
   // In the page now: not a cover of its own for anything that looks for one.
-  for (const copy of held.querySelectorAll('[data-cover]')) copy.removeAttribute('data-cover')
+  for (const node of [held, ...held.querySelectorAll('*')]) {
+    node.removeAttribute('data-cover')
+    node.removeAttribute('data-book-cover-key')
+    node.removeAttribute('data-book-flight-id')
+  }
   fly.remove()
   cover.appendChild(held)
   let at = cover

@@ -45,3 +45,23 @@ describe('captureCoverSource ratio', () => {
     expect(cloth?.ratio).toBeNull()
   })
 })
+
+
+describe('captureCoverSource identifiers and dead-copy scrubbing', () => {
+  it('captures the nearest Book key and flight id and strips them from the copy', () => {
+    const anchor = document.createElement('a')
+    anchor.setAttribute('href', '/book/book-a')
+    anchor.setAttribute('data-book-cover-key', 'book-a')
+    const wrapper = document.createElement('div')
+    wrapper.setAttribute('data-book-flight-id', 'flight-a')
+    const box = coverBox()
+    wrapper.append(box)
+    anchor.append(wrapper)
+    document.body.append(anchor)
+    const captured = captureCoverSource(box)
+    expect(captured?.key).toBe('book-a')
+    expect(captured?.flightId).toBe('flight-a')
+    expect(captured?.copy.hasAttribute('data-book-cover-key')).toBe(false)
+    expect(captured?.copy.hasAttribute('data-book-flight-id')).toBe(false)
+  })
+})
