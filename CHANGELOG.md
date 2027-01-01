@@ -5,7 +5,7 @@
 
 ### Fixes
 
-* **book-sheet:** validate close origin before morphing ([#914](https://github.com/fabkho/libellus/issues/914)) ([92e2a26](https://github.com/fabkho/libellus/commit/92e2a260fb5f7e02d511c1d5d9e336b2dc01de5f))
+* **book-sheet:** Closing a book sheet now returns to the cover you tapped only when that exact cover is still visible on the page behind it. If you navigated away, opened Search, paged to another book, or the cover is hidden, covered or offscreen, the sheet slides down normally instead of flying to a stale or wrong cover.
 
 ## [1.85.0](https://github.com/fabkho/libellus/compare/v1.84.0...v1.85.0) (2027-01-01)
 
