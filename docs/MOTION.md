@@ -335,6 +335,28 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   downward wheel, Reduce Motion or a moving/pager/keyboard state cancels it. A Book → Notes → Back return
   puts the same sheet back at its remembered scroll (expanded when scrolled past the range) with no rise
   or flight.
+- **Tab bar over a Book sheet.** The open Book sheet keeps the same floating bar
+  (`components/shell/TabBar.vue`, `layouts/tabs.vue`, `utils/tabBar.ts`) visible, tappable and
+  keyboard-reachable over the panel, but minimized: a uniform `scale` of `0.84`
+  (`TAB_BAR_MINIMIZED_SCALE`) about its bottom centre (`transform-origin: 50% 100%`). The
+  capsule keeps its aspect, glass, edge, shadow and pill radii, and its icons shrink with
+  everything inside it (26 px → 21.84 px; 72 × 62 tab slots → 60.48 × 52.08, still above the
+  44 px touch target); the 296 px layout box and the floating bottom gap stay where they are
+  (`offsetWidth` and the sheet's content room do not change; only visual scale, so nothing
+  reflows and `data-morph` measures what is drawn). The bar never fades or hides. Opening the
+  Book shrinks it over `standard` on the `standard` curve only after the Teleport into the
+  Book panel has painted (two animation frames), so the transition runs in the panel instead
+  of being cut by the host swap; `still` holds the away slide while `.bar.still.over-book`
+  keeps the `scale` transition. Closing the Book — ✕, Escape/Back, scrim, swipe down, cover
+  origin/morph, tab or Search, a programmatic close — starts the grow-back at the logical
+  close while the bar is still in the panel, over the same token and curve, so it lands at
+  full size as the panel leaves and the Teleport back to `body` after after-leave has no
+  jump, flash or replay. A child sheet above the Book keeps the minimized state (the bar
+  returns to the page behind it and back into the panel without a scale change); Search from
+  Book closes the Book and morphs from the capsule as drawn, the returning bar full in the
+  page. Closing before the shrink has started cancels the pending frames and leaves the bar
+  full. Reduce Motion flips between full and minimized geometry at once with no travel (the
+  0.84 geometry is kept), and the bar stays reachable.
 - **Book sheet pager and cover origin.** From an ordered list (Library's active
   segment with filters/sort, Search results, Collections, Home's Up next, profile/member lists) the Book
   sheet carries the list's ordered keys (a tap-time snapshot extended by keys the still-mounted list loads
@@ -555,7 +577,7 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   of page (Back included) brings it back on the way. A screen that fills the room (`immersive`:
   Your shelf, a Book's chapter of Notes, a buddy read's thread) has it away for as long as it shows,
   and **draws it away from its first frame** — no slide over that screen's own content (`utils/tabBar.ts`).
-  On the Book sheet the same bar stays visible and interactive. Choosing a tab or Search closes the
+  On the Book sheet the same bar stays visible and interactive, minimized over the open sheet (see *Tab bar over a Book sheet*). Choosing a tab or Search closes the
   Book and opens the destination; the page
   fades and pads out under it.
   The bar belongs to the page being left and leaves with it: entered from a tab it used to stay where the
@@ -959,7 +981,7 @@ not touch). The push to a book is another: no cover flies and nothing rises, the
 page left cross-fade in place over `standard`, both ways. Change edition is the third: the old
 edition's hero cross-fades into the new one over `standard`, and the content below takes its new
 place at once. The tab bar away does not hide at all: a bar that pops in and out in place
-is more motion than one that stays. You both read: no 3D, no auto-play, the poster changes its front Book at once. The month rows of a year in review do not open: their covers
+is more motion than one that stays. The tab bar over an open Book sheet keeps its 0.84 minimized geometry, flipping between full and minimized at once with no travel. You both read: no 3D, no auto-play, the poster changes its front Book at once. The month rows of a year in review do not open: their covers
 stand at rest at once. Your shelf: no entrance, the Stack stands in its place as soon
 as it has drawn. The Profile's loading: the placeholders stand still (no wave; the chart's bars at
 half their wave), and the figures replace them at once. The reader: no cover flies (the reader

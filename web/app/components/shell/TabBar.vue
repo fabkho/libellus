@@ -6,6 +6,7 @@ import { useFriendsTabStore } from '~/stores/friendsTab'
 import { useSearchStore } from '~/stores/search'
 import { TABS, type Tab } from '~/utils/friendsTab'
 import { withoutSlash } from '~/utils/signedOutRoute'
+import { tabBarScale } from '~/utils/tabBar'
 import { durationToken, easingToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 const { t } = useI18n()
@@ -14,7 +15,7 @@ const search = useSearchStore()
 const chrome = useSearchChrome()
 const modal = useModalShown()
 
-const props = defineProps<{ overBook?: boolean; searchPending?: boolean }>()
+const props = defineProps<{ overBook?: boolean; minimized?: boolean; searchPending?: boolean }>()
 const emit = defineEmits<{ leaveBook: [target: string] }>()
 const nav = useTemplateRef<HTMLElement>('nav')
 
@@ -99,8 +100,10 @@ function tapped(event: MouseEvent, to: string) {
     :popover="overBook ? 'manual' : undefined"
     :aria-label="t('shell.tabsLabel')"
     class="bar float-bottom fixed left-1/2 z-20 flex -translate-x-1/2 px-xs"
-    :class="[!overBook && chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still', !friendsTab.enabled && 'no-friends']"
+    :class="[!overBook && chrome === 'palette' && 'invisible', bar.away && 'away', bar.still && 'still', overBook && 'over-book', minimized && 'minimized', !friendsTab.enabled && 'no-friends']"
+    :style="{ '--tab-bar-scale': tabBarScale(Boolean(minimized)) }"
     :data-away="bar.away || undefined"
+    :data-minimized="minimized || undefined"
     data-testid="shell.tabs"
     @focusin="reveal"
   >
@@ -188,10 +191,15 @@ function tapped(event: MouseEvent, to: string) {
 .bar {
   /* Four tab slots (the Friends one always holds its place; the visible surface is three wide off). */
   width: calc(4 * var(--size-tab) + 2 * var(--spacing-xs));
+  /* Uniform visual scale only: the layout box and its anchors stay put; bottom-centre
+     keeps the floating gap and centres a narrower capsule over the Book sheet. */
+  transform-origin: 50% 100%;
+  scale: var(--tab-bar-scale, 1);
   pointer-events: none;
   transition:
     transform var(--duration-standard) var(--ease-standard),
-    opacity var(--duration-standard) var(--ease-standard);
+    opacity var(--duration-standard) var(--ease-standard),
+    scale var(--duration-standard) var(--ease-standard);
 }
 
 /* Away and back (docs/MOTION.md, Tab bar away): down past the screen edge and
@@ -213,6 +221,11 @@ nav.away {
 
 .bar.still {
   transition: none;
+}
+/* Over the Book sheet `still` only holds the away slide; the bar's own scale still
+   transitions as the sheet opens and closes (docs/MOTION.md, "Tab bar over a Book sheet"). */
+.bar.still.over-book {
+  transition: scale var(--duration-standard) var(--ease-standard);
 }
 
 /* The capsule's surface, centred on the bar: full width with the Friends tab, three tabs wide

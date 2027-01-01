@@ -15,6 +15,7 @@ import { featureIntroEligible, nextFeatureIntro } from '~/utils/featureIntro'
 import { notificationsAllowed } from '~/utils/notificationsFlag'
 import { LAUNCH_PROGRESS, LAUNCH_SEARCH } from '~/utils/launch'
 import { provideBookDetail } from '~/composables/useBookDetail'
+import { prefersReducedMotion } from '#layers/ui/app/utils/motion'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -38,6 +39,35 @@ const {
 
 // Keep one real tab bar. Page tabs wait for the Book to leave; Search takes focus in the tap.
 const bookTabHost = shallowRef<HTMLElement | null>(null)
+// The bar minimizes while the open Book sheet owns it (docs/MOTION.md, "Tab bar over a Book sheet").
+// Shrinking waits two frames after the Teleport into the panel, so it runs on the hosted bar at rest;
+// growing starts the moment the Book begins closing, landing full size before the bar leaves the panel.
+const barMinimized = ref(false)
+let barMinimizeFrame = 0
+function cancelBarMinimizeFrame() {
+  if (barMinimizeFrame) cancelAnimationFrame(barMinimizeFrame)
+  barMinimizeFrame = 0
+}
+watch([bookSheetOpen, () => bookTabHost.value], ([open, host]) => {
+  if (!open) {
+    cancelBarMinimizeFrame()
+    barMinimized.value = false
+    return
+  }
+  if (!host || barMinimized.value || !import.meta.client) return
+  cancelBarMinimizeFrame()
+  if (prefersReducedMotion()) {
+    barMinimized.value = true
+    return
+  }
+  barMinimizeFrame = requestAnimationFrame(() => {
+    barMinimizeFrame = requestAnimationFrame(() => {
+      barMinimizeFrame = 0
+      if (bookSheetOpen.value && bookTabHost.value) barMinimized.value = true
+    })
+  })
+})
+onBeforeUnmount(cancelBarMinimizeFrame)
 const searchSurface = useTemplateRef<InstanceType<typeof SearchSurface>>('searchSurface')
 const deferSearchBack = shallowRef(false)
 const router = useRouter()
@@ -239,6 +269,7 @@ const eyebrow = computed(() => (route.meta.dated ? t('home.today', dateParts(now
     >
       <ShellTabBar
         :over-book="!!bookTabHost"
+        :minimized="barMinimized"
         :search-pending="!!bookTabHost && !searchSurface"
         @leave-book="leaveBookForTab"
       />
