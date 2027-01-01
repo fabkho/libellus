@@ -30,7 +30,7 @@ What it is **not**: not a second codebase (no WebView, no native screens), not o
 service worker and storage are Chrome's, as for the PWA), not on a public store yet (internal and closed
 testing only), not for iOS. It needs
 Chrome (or another TWA-capable browser) on the phone. It does not update itself: a new shell is a new
-APK; the web app updates as ever.
+APK on GitHub Releases (Obtainium can offer it to the phone); the web app updates as ever.
 
 Chrome gives the app the full screen only if the site vouches for it: `web/public/.well-known/assetlinks.json`
 (Digital Asset Links) has to list the SHA-256 fingerprint of the key the installed APK is signed with.
@@ -48,6 +48,7 @@ thing that needs a deploy ([Digital Asset Links](#digital-asset-links)).
 | `android/scripts/regenerate.sh` | `twa-manifest.mjs` → `bubblewrap update` → `patch-project.mjs` (manifest theme and delegation activity, adaptive icon, launcher activity, overlay Java/resources) → `render-assets.mjs` (splash PNGs, shortcut icons). |
 | `android/scripts/create-upload-key.sh` | Creates the signing key, once. |
 | `android/scripts/build-release.sh` | The signed APK (sideload) and AAB (Play). |
+| `android/scripts/release-apk.sh` | Runs `build-release.sh` and publishes the `android-<version>-<code>` GitHub release with the APK and AAB (`gh`): what Obtainium offers the phone. |
 | `android/scripts/play-*.mts`, `android/scripts/store-screenshots.mts` | Seed the private Play stack, capture the app, then frame the listing images. See [Store listing](#store-listing). |
 | `docs/play/` | The store icon, feature graphic, seven phone images and the book fixture. |
 | `web/public/.well-known/assetlinks.json` | Digital Asset Links. |
@@ -238,10 +239,21 @@ The APK is `~/Downloads/BetterReads-<version>.apk` after `build-release.sh` (als
   it has to be signed with the same key. `17901` (`versionCode` 17901) is signed with the upload key and its
   `versionCode` is higher than `17802`, `17701`, `17602`, `17501`, `17500` and `17301`, so it installs in place over all of them.
   Nothing to do for a web change.
-- **Idea, not built**: attach each APK to a GitHub Release and point
-  [Obtainium](https://obtainium.imranr.dev) at the repository: the phone then offers new APKs itself
-  (the repository is public, no token needed). It would want a release workflow that builds the APK with
-  the key as a secret; by hand, `gh release upload` of the APK from `build-release.sh` does it.
+- **Updates from GitHub Releases (Obtainium)**: every shell has a release tagged
+  `android-<version>-<code>` (e.g. `android-1.86.0-18600`) on the public repository with
+  `betterreads-<version>-<code>.apk` and `.aab` attached. Point
+  [Obtainium](https://obtainium.imranr.dev) at `fabkho/libellus`: it finds the newest release that
+  carries an APK and offers the update; the versionCode rises with every web release, so Android
+  installs it in place over the sideloaded app (the same upload key). A web release without a shell
+  build has no APK asset and is skipped. The web app updates from the site as ever.
+- **Publishing a shell (`android/scripts/release-apk.sh`)**: after a web release has bumped
+  `version.txt`, run `android/scripts/regenerate.sh`, commit and merge the regenerated `android/`
+  project, then `android/scripts/release-apk.sh` (local, owner-signed): it checks the shell matches
+  `version.txt` and `manifest-checksum.txt`, runs `build-release.sh`, and creates/uploads the
+  `android-<version>-<code>` GitHub release with the APK and AAB (or uploads over an existing one).
+  `--notes-file <file>` supplies release notes (the default notes carry version, sizes and
+  SHA-256s), `--title` the title, `--draft` a draft. It needs `gh` logged in, the upload key and its
+  Keychain passwords; no CI secret is involved. Built APKs stay downloadable from the releases page.
 - **Uninstall**: Settings → Apps → BetterReads. The site's data is Chrome's, not the app's.
 
 ### What works inside the app (microphone, vibration, push)

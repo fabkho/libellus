@@ -125,9 +125,14 @@ async function share(page: Page, names: string[]) {
   }, names)
   // The share asks first (security round F4): "Add N ebooks shared to BetterReads?"; the tap takes them in.
   await page.getByTestId('share.add').click({ timeout: 60_000 })
-  await page.waitForURL(/\/ebooks$/, { timeout: 60_000 })
-  await page.getByTestId('ebooks.reportLine').waitFor({ timeout: 60_000 })
-  console.log('shared', names.join(', '), 'in', Date.now() - started, 'ms:', await page.getByTestId('ebooks.reportLine').innerText())
+  await page.waitForURL(/\/(ebooks|book\/[^/]+)$/, { timeout: 60_000 })
+  if (new URL(page.url()).pathname === '/ebooks') {
+    await page.getByTestId('ebooks.reportLine').waitFor({ timeout: 60_000 })
+    console.log('shared', names.join(', '), 'in', Date.now() - started, 'ms:', await page.getByTestId('ebooks.reportLine').innerText())
+  } else {
+    await page.getByTestId('book.ebook').waitFor({ timeout: 60_000 })
+    console.log('shared', names.join(', '), 'in', Date.now() - started, 'ms: opened', page.url())
+  }
 }
 
 async function main() {

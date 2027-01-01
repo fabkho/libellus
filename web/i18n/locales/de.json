@@ -474,7 +474,10 @@
     "confirmText": "Füge nur Dateien hinzu, die du teilen wolltest. Sie bleiben auf diesem Gerät.",
     "skipped": "{count} geteilte Datei ist kein EPUB oder zu groß und wird übersprungen. | {count} geteilte Dateien sind keine EPUBs oder zu groß und werden übersprungen.",
     "add": "Hinzufügen",
-    "notNow": "Nicht jetzt"
+    "notNow": "Nicht jetzt",
+    "matchLinked": "Wird mit {title} verknüpft",
+    "matchCopy": "{title} hat bereits ein E-Book",
+    "matchUnreadable": "Diese Datei lässt sich nicht als EPUB lesen"
   },
   "tabs": {
     "home": "Startseite",

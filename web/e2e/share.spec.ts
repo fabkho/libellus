@@ -1,5 +1,8 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test'
+import type { BookSnapshot } from '../app/data/books'
+import { createLibrary } from '../app/data/library'
 import { buildEpub, MOBY_DICK_GUTENBERG, type EpubSpec } from '../tests/support/epub'
+import { runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
 import { goto, recordedApple, signedIn, untilStill } from './support'
 
@@ -24,6 +27,26 @@ test.beforeEach(async ({ page }) => {
 })
 
 const epub = (title: string, spec: EpubSpec = MOBY_DICK_GUTENBERG) => Array.from(buildEpub({ ...spec, title }))
+
+/** A Book in the member's Library for the preview and the link to find. */
+const bookSnapshot = (title: string): BookSnapshot => ({
+  title,
+  authors: ['Herman Melville'],
+  isbn13: null,
+  isbn10: null,
+  pageCount: 400,
+  year: 1851,
+  language: 'en',
+  publisher: TEST_PUBLISHER,
+  description: null,
+  coverUrl: null,
+  coverThumbhash: null,
+  coverColors: null,
+  source: 'apple',
+  appleId: uniqueAppleId(),
+  openLibraryEditionKey: null,
+  openLibraryWorkKey: null,
+})
 
 /** What the app's own device storage holds: the shared files not taken yet, and the copies taken in. */
 async function deviceFiles(page: Page) {
@@ -128,6 +151,8 @@ test('a share asks first: it lists the files, and only Add takes them in', async
   await expect(page.getByTestId('share.file')).toHaveCount(2)
   await expect(page.getByTestId('share.files')).toContainText('moby.epub')
   await expect(page.getByTestId('share.files')).toContainText('dracula.epub')
+  // The preview says, before the tap, that neither fits a Book in her Library yet.
+  await expect(page.getByTestId('share.match')).toHaveText(['Not in your Library yet', 'Not in your Library yet'])
   // Nothing is in her library before the tap: the files only wait.
   await expect(page).toHaveURL(/\/share\?ebooks=/)
   expect(await deviceFiles(page)).toEqual({ shared: 3, copies: 0 })
@@ -136,6 +161,26 @@ test('a share asks first: it lists the files, and only Add takes them in', async
   await expect(page).toHaveURL(/\/ebooks$/)
   await expect(page.getByTestId('ebooks.reportLine')).toContainText('2 ebooks')
   expect(await deviceFiles(page)).toEqual({ shared: 0, copies: 2 })
+})
+
+test('one EPUB that fits a Book says so; Add opens that Book', async ({ page }) => {
+  const member = await signedIn(page)
+  const title = runTitle('Moby-Dick')
+  const added = await createLibrary(member.client).addToLibrary(bookSnapshot(title), { status: 'want_to_read' })
+  if (added.error) throw new Error(`seed add failed: ${added.error}`)
+  await ready(page)
+
+  await shareFromTheOs(page, [{ name: 'moby.epub', bytes: epub(title) }])
+  await expect(page.getByTestId('share.confirm')).toBeVisible()
+  await expect(page.getByTestId('share.match')).toHaveText(`Links to ${title}`)
+  // The preview only read the file: nothing is copied or linked before the tap.
+  expect(await deviceFiles(page)).toEqual({ shared: 2, copies: 0 })
+
+  await page.getByTestId('share.add').click()
+  await expect(page).toHaveURL(new RegExp(`/book/${added.data.book.id}$`))
+  await expect(page.getByTestId('book.title')).toHaveText(title)
+  await expect(page.getByTestId('book.ebook')).toBeVisible()
+  expect(await deviceFiles(page)).toEqual({ shared: 0, copies: 1 })
 })
 
 test('Not now deletes what was shared and imports nothing', async ({ page }) => {

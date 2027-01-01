@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The Web Share Target (issue #91): sharing a link or text to BetterReads from Goodreads, Amazon, a browser or a bookstore app opens `/share?title=&text=&url=` (the service worker turns the manifest's POST into that GET, public/sw-share.js). The page reads what was shared, finds the Book and goes to its page, or to the search palette with the words typed in when no Book is certain; either way it replaces itself in the history, so Back never lands on a page that only redirects.
-// EPUB files shared to BetterReads (issue #131) arrive as `/share?ebooks=<id>`: the service worker kept them on the device and the page lists them (names and sizes) and asks "Add N ebooks shared to BetterReads?". Only the tap on Add takes them in (copies them, links what fits) and goes to the ebooks page, which says what happened ("3 ebooks · 2 linked · 1 needs you"); Not now deletes them. Any page on the web can POST to /share, so nothing is imported without that tap (security round, October 2026, F4). `ebooks=missed`: the share came before the service worker was there to keep the files (functions/share.js), or held nothing it keeps.
+// EPUB files shared to BetterReads (issue #131) arrive as `/share?ebooks=<id>`: the service worker kept them on the device and the page lists them (names and sizes) and asks "Add N ebooks shared to BetterReads?", previewing under each file the Book it fits (the member's Library, read once, only metadata; nothing is taken in yet) or that it needs her. Only the tap on Add takes them in (copies them, links what fits): one file that linked to one Book opens that Book, where "on this device" and Read now show it; anything else goes to the ebooks page, which says what happened ("3 ebooks · 2 linked · 1 needs you"); Not now deletes them. Any page on the web can POST to /share, so nothing is imported without that tap (security round, October 2026, F4). `ebooks=missed`: the share came before the service worker was there to keep the files (functions/share.js), or held nothing it keeps.
 // Signed out, the share is kept through the sign-in (middleware/auth.global.ts) and comes back here once the member is in.
 import { bookKey } from '~/data/books'
+import type { EbookReport } from '~/data/ebooks/ebooks'
+import { sizeLabel, type PendingShare, type SharedMatch, type SharedPreview } from '~/data/ebooks/shared'
 import { useEbooksStore } from '~/stores/ebooks'
+import { useLibraryStore } from '~/stores/library'
 import { useShareStore } from '~/stores/share'
-import { sizeLabel, type PendingShare } from '~/data/ebooks/shared'
 import { LAUNCH_QUERY, LAUNCH_SEARCH } from '~/utils/launch'
 import { forgetPending, takePending } from '~/utils/pendingLink'
 import type { SharedPayload } from '~/utils/shared'
@@ -16,6 +18,7 @@ const { t } = useI18n()
 const route = useRoute()
 const share = useShareStore()
 const ebooks = useEbooksStore()
+const library = useLibraryStore()
 
 useHead({ title: () => t('share.title') })
 
@@ -24,23 +27,54 @@ const first = (value: unknown): string | null => (Array.isArray(value) ? first(v
 const takingEbooks = ref(false)
 /** The files waiting under the address's `ebooks=`, shown for the member to confirm. */
 const confirming = ref<PendingShare | null>(null)
+/** What each waiting file fits, by its index, once the metadata and the Library have been read (may arrive after the list). */
+const previews = ref<SharedPreview | null>(null)
 const status = computed(() => {
   if (!takingEbooks.value) return t('share.finding')
   const busy = ebooks.busy
   return busy && busy.total > 1 ? t('share.takingMany', { done: busy.done, total: busy.total }) : t('share.taking')
 })
 
+function matchFor(index: number): SharedMatch | null {
+  return previews.value?.[index] ?? null
+}
+
+/** The quiet line under a file: the Book it fits, one that already has an ebook, its candidates, none, or unreadable. */
+function matchLabel(match: SharedMatch | null): string {
+  switch (match?.kind) {
+    case 'linked':
+      return t('share.matchLinked', { title: match.title })
+    case 'copy':
+      return t('share.matchCopy', { title: match.title })
+    case 'ambiguous':
+      return t('ebooks.couldBe', { count: match.count }, match.count)
+    case 'none':
+      return t('ebooks.noMatch')
+    case 'unreadable':
+      return t('share.matchUnreadable')
+    default:
+      return ''
+  }
+}
+
 /** The member's tap on Add: the only way a shared file reaches her device. */
 async function addShared() {
   const waiting = confirming.value
   if (!waiting || takingEbooks.value) return
   takingEbooks.value = true
+  let done: EbookReport | null = null
   try {
-    await ebooks.takeShared(waiting.id)
+    done = await ebooks.takeShared(waiting.id)
   } catch {
     // The files stay in the service worker's cache for the next try; the ebooks page shows what there is.
   }
   confirming.value = null
+  previews.value = null
+  // One file that linked to one Book opens it: where she sees it is connected (Read now, "on this device").
+  // A share of several, or one that waits for her, goes to Ebooks and its report.
+  const linked = done && done.total === 1 && done.linked === 1 ? ebooks.records.find((record) => record.id === done.ids[0] && record.state === 'linked') : null
+  const entry = linked?.bookId ? library.entryForBook(linked.bookId) : null
+  if (entry) return void (await navigateTo(`/book/${bookKey(entry.book)}`, { replace: true }))
   await navigateTo('/ebooks', { replace: true })
 }
 
@@ -48,6 +82,7 @@ async function addShared() {
 async function dropShared() {
   const waiting = confirming.value
   confirming.value = null
+  previews.value = null
   if (waiting) await ebooks.dropShared(waiting.id).catch(() => undefined)
   await navigateTo('/', { replace: true })
 }
@@ -66,10 +101,17 @@ onMounted(async () => {
 
   if (shared.ebooks) {
     if (shared.ebooks === 'missed' || !ebooks.supported) return void (await navigateTo({ path: '/ebooks', query: { missed: '1' } }, { replace: true }))
-    // Nothing is taken in here: the files wait for the tap (`addShared`).
-    const waiting = await ebooks.pendingShared(shared.ebooks).catch(() => null)
+    // Nothing is taken in here: the files wait for the tap (`addShared`); the preview only reads.
+    const id = shared.ebooks
+    const waiting = await ebooks.pendingShared(id).catch(() => null)
     if (!waiting) return void (await navigateTo({ path: '/ebooks', query: { missed: '1' } }, { replace: true }))
     confirming.value = waiting
+    void ebooks
+      .previewShared(id)
+      .then((found) => {
+        if (confirming.value?.id === id) previews.value = found
+      })
+      .catch(() => undefined)
     return
   }
 
@@ -102,17 +144,27 @@ onMounted(async () => {
         {{ t('share.confirmText') }}
       </p>
       <ul
-        class="flex flex-col gap-xs rounded-lg bg-surface-raised px-inset py-ms text-left edge-faint"
+        class="flex flex-col gap-sm rounded-lg bg-surface-raised px-inset py-ms text-left edge-faint"
         data-testid="share.files"
       >
         <li
           v-for="file in confirming.files"
           :key="file.index"
-          class="flex items-baseline justify-between gap-sm text-body text-ink"
+          class="flex flex-col gap-xs text-body text-ink"
           data-testid="share.file"
         >
-          <span class="min-w-0 truncate">{{ file.name }}</span>
-          <span class="figures shrink-0 text-caption text-ink-muted">{{ sizeLabel(file.size) }}</span>
+          <div class="flex items-baseline justify-between gap-sm">
+            <span class="min-w-0 truncate">{{ file.name }}</span>
+            <span class="figures shrink-0 text-caption text-ink-muted">{{ sizeLabel(file.size) }}</span>
+          </div>
+          <p
+            v-if="matchFor(file.index)"
+            class="text-caption text-ink-muted"
+            :data-kind="matchFor(file.index)?.kind"
+            data-testid="share.match"
+          >
+            {{ matchLabel(matchFor(file.index)) }}
+          </p>
         </li>
       </ul>
       <p
