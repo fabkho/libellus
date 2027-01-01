@@ -378,6 +378,83 @@ describe('Collections offline', () => {
     expect(synced.name).toBe(runTitle('Archipelago'))
     expect(synced.entries.map((entry) => entry.id)).toEqual([must(two.data).id])
   })
+
+  it('undoes an offline remove by queueing restore after it at the same position, and syncs in order', async () => {
+    const member = await signUpMember()
+    const phone = device(member)
+    const one = phone.keep(await phone.library.addToLibrary(book('The Farthest Shore')))
+    const two = phone.keep(await phone.library.addToLibrary(book('The Tombs of Atuan')))
+    const three = phone.keep(await phone.library.addToLibrary(book('A Wizard of Earthsea')))
+    const shelf = must((await phone.collectionsRepo.create(runTitle('Undo shelf'))).data)
+    phone.collections.set(shelf.id, shelf)
+    await phone.collectionsRepo.addEntry(shelf.id, must(one.data).book)
+    await phone.collectionsRepo.addEntry(shelf.id, must(two.data).book)
+    await phone.collectionsRepo.addEntry(shelf.id, must(three.data).book)
+
+    phone.state.offline = true
+    expect((await phone.collectionsRepo.removeEntry(shelf.id, must(two.data).id)).error).toBeNull()
+    expect((await phone.collectionsRepo.restoreEntry(shelf.id, must(two.data).id, 2)).error).toBeNull()
+    expect(phone.outbox.items().map((item) => item.action)).toEqual(['remove_from_collection', 'restore_collection_entry'])
+    expect(phone.outbox.items()[1]?.args).toMatchObject({
+      p_collection: shelf.id,
+      p_entry: must(two.data).id,
+      p_position: 2,
+    })
+
+    phone.state.offline = false
+    const report = await phone.outbox.flush()
+    expect(report.refused).toEqual([])
+    expect(report.taken.map((item) => item.action)).toEqual(['remove_from_collection', 'restore_collection_entry'])
+    const synced = must((await phone.collectionsRepo.get(shelf.id)).data)
+    expect(synced.entries.map((entry) => entry.id)).toEqual([must(one.data).id, must(two.data).id, must(three.data).id])
+    expect(synced.positions).toEqual({
+      [must(one.data).id]: 1,
+      [must(two.data).id]: 2,
+      [must(three.data).id]: 3,
+    })
+  })
+
+  it('reports a refused restore in the outbox failures and leaves the database as it was', async () => {
+    const member = await signUpMember()
+    const phone = device(member)
+    const one = phone.keep(await phone.library.addToLibrary(book('The Farthest Shore')))
+    const two = phone.keep(await phone.library.addToLibrary(book('The Tombs of Atuan')))
+    const shelf = must((await phone.collectionsRepo.create(runTitle('Refused restore'))).data)
+    phone.collections.set(shelf.id, shelf)
+    await phone.collectionsRepo.addEntry(shelf.id, must(one.data).book)
+    await phone.collectionsRepo.addEntry(shelf.id, must(two.data).book)
+
+    phone.state.offline = true
+    await phone.collectionsRepo.removeEntry(shelf.id, must(one.data).id)
+    await phone.collectionsRepo.restoreEntry(shelf.id, must(one.data).id, 2)
+    phone.state.offline = false
+    const report = await phone.outbox.flush()
+    expect(report.refused).toEqual([
+      expect.objectContaining({ action: 'restore_collection_entry', code: 'position_taken', domain: 'collections' }),
+    ])
+    expect(phone.outbox.failures()).toHaveLength(1)
+    const synced = must((await phone.collectionsRepo.get(shelf.id)).data)
+    expect(synced.entries.map((entry) => entry.id)).toEqual([must(two.data).id])
+  })
+
+  it('does not restore behind a refused remove, so no phantom row appears', async () => {
+    const member = await signUpMember()
+    const phone = device(member)
+    const one = phone.keep(await phone.library.addToLibrary(book('The Other Wind')))
+    const shelf = must((await phone.collectionsRepo.create(runTitle('Refused undo'))).data)
+    phone.collections.set(shelf.id, shelf)
+
+    phone.state.offline = true
+    expect((await phone.collectionsRepo.removeEntry(shelf.id, must(one.data).id)).error).toBeNull()
+    expect((await phone.collectionsRepo.restoreEntry(shelf.id, must(one.data).id, 1)).error).toBeNull()
+    phone.state.offline = false
+    const report = await phone.outbox.flush()
+    expect(report.refused).toEqual([expect.objectContaining({ action: 'remove_from_collection', code: 'not_in_collection' })])
+    expect(report.taken).toEqual([])
+    expect(phone.outbox.items()).toEqual([])
+    const synced = must((await phone.collectionsRepo.get(shelf.id)).data)
+    expect(synced.entries).toEqual([])
+  })
 })
 
 describe('applyWrite / applyWrites', () => {

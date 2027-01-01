@@ -37,6 +37,23 @@ export type Picking = { book: Book | BookSnapshot; key: string; entry: LibraryEn
 /** What the name sheet is doing: a new Collection, or a new name for one. */
 export type Naming = { mode: 'create' } | { mode: 'rename'; id: string }
 
+/** What an Undo after removing an entry restores: the exact position, the entry and the Collection's prior summary. */
+export type RemovalUndo = {
+  collectionId: string
+  collectionName: string
+  entryId: string
+  /** The entry's `collection_entries.position` before removal (1-based). */
+  position: number
+  /** The entry as it was on the Collection (title, book, cover, status). */
+  entry: LibraryEntry
+  title: string
+  book: Book
+  /** The Collection's list row before the removal, if the list knew it. */
+  previous: CollectionSummary | null
+  /** When the removal was recorded (ISO). */
+  removedAt: string
+}
+
 /**
  * The member's Collections as the screens show them: the list (Library →
  * Collections), one Collection's page, which Collections a Book is on (the book
@@ -72,6 +89,15 @@ export const useCollectionsStore = defineStore('collections', () => {
 
   /** Writes wait to sync: what the device shows stands until they have (issue #93). */
   const waiting = () => sync.pending > 0
+
+  // ------------------------------------------------------------- remove undo
+
+  /** The last removal waiting for Undo; cleared by Undo, dismissal, a fresh removal or sign-out. */
+  const removalUndo = ref<RemovalUndo | null>(null)
+  const undoing = ref(false)
+  let undoRun: Promise<CollectionErrorCode | null> | null = null
+  // Removals and Undo run one after another, so neither sees the other halfway.
+  let mutations: Promise<unknown> = Promise.resolve()
 
   // --------------------------------------------------------------------- list
 
@@ -167,11 +193,50 @@ export const useCollectionsStore = defineStore('collections', () => {
   }
 
   /** `edited`: the Collection's Books changed (put on, taken off, moved), not just one of them (a new edition). */
-  function setEntries(id: string, entries: LibraryEntry[], edited = true) {
+  function setEntries(id: string, entries: LibraryEntry[], edited = true, positions?: Record<string, number>) {
     freshness.invalidate()
     const current = pages.get(id)
-    if (current?.collection) pages.set(id, { ...current, collection: { ...current.collection, entries } })
+    if (current?.collection) {
+      pages.set(id, { ...current, collection: { ...current.collection, entries, ...(positions ? { positions } : {}) } })
+    }
     patchSummary(id, (summary) => ({ ...summary, count: entries.length, covers: entries.slice(0, MOSAIC_SIZE).map((e) => e.book) }), edited)
+  }
+
+  /** One Collection mutation at a time: a removal first, then its Undo (or the next removal). */
+  function serialize<T>(task: () => Promise<T>): Promise<T> {
+    const next = mutations.then(task, task)
+    mutations = next.catch(() => undefined)
+    return next
+  }
+
+  /** The position a new entry gets on the database: one past the highest (gaps included). */
+  function nextPosition(positions: Readonly<Record<string, number>>): number {
+    return Math.max(0, ...Object.values(positions)) + 1
+  }
+
+  function dropPosition(positions: Record<string, number> | undefined, entryId: string): Record<string, number> | undefined {
+    if (!positions) return undefined
+    return Object.fromEntries(Object.entries(positions).filter(([id]) => id !== entryId))
+  }
+
+  /** Puts an entry back in the saved order: by its exact position when known, otherwise by 1-based index. */
+  function insertAtPosition(
+    entries: LibraryEntry[],
+    entry: LibraryEntry,
+    position: number,
+    positions: Record<string, number> | undefined,
+  ): { entries: LibraryEntry[]; positions?: Record<string, number> } {
+    const others = entries.filter((existing) => existing.id !== entry.id)
+    if (!positions) {
+      const next = [...others]
+      next.splice(Math.min(Math.max(position - 1, 0), next.length), 0, entry)
+      return { entries: next }
+    }
+    const nextPositions = { ...positions, [entry.id]: position }
+    const nextEntries = [...others, entry].sort(
+      (a, b) => (nextPositions[a.id] ?? Number.MAX_SAFE_INTEGER) - (nextPositions[b.id] ?? Number.MAX_SAFE_INTEGER),
+    )
+    return { entries: nextEntries, positions: nextPositions }
   }
 
   // ------------------------------------------------------------- memberships
@@ -229,6 +294,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     list.value = list.value.filter((summary) => summary.id !== id)
     pages.delete(id)
     for (const [entry, ids] of memberships) memberships.set(entry, ids.filter((other) => other !== id))
+    if (removalUndo.value?.collectionId === id) removalUndo.value = null
     return null
   }
 
@@ -247,8 +313,18 @@ export const useCollectionsStore = defineStore('collections', () => {
     if (current?.collection) {
       // "Date added" has its time at once (the device's clock; the database's replaces it at the next read),
       // set before the entries so a view sorted by it finds it when the Book arrives.
-      pages.set(id, { ...current, collection: { ...current.collection, addedAt: { ...current.collection.addedAt, [entry.id]: new Date().toISOString() } } })
-      setEntries(id, [...current.collection.entries.filter((e) => e.id !== entry.id), entry])
+      const positions = current.collection.positions
+        ? { ...current.collection.positions, [entry.id]: nextPosition(current.collection.positions) }
+        : undefined
+      pages.set(id, {
+        ...current,
+        collection: {
+          ...current.collection,
+          addedAt: { ...current.collection.addedAt, [entry.id]: new Date().toISOString() },
+          ...(positions ? { positions } : {}),
+        },
+      })
+      setEntries(id, [...current.collection.entries.filter((e) => e.id !== entry.id), entry], true, positions)
     } else
       patchSummary(id, (summary) => ({
         ...summary,
@@ -277,9 +353,12 @@ export const useCollectionsStore = defineStore('collections', () => {
    */
   function entryRemoved(entryId: string) {
     memberships.delete(entryId)
+    if (removalUndo.value?.entryId === entryId) removalUndo.value = null
     for (const [id, shown] of pages) {
       const entries = shown.collection?.entries ?? []
-      if (entries.some((e) => e.id === entryId)) setEntries(id, entries.filter((e) => e.id !== entryId))
+      if (entries.some((e) => e.id === entryId)) {
+        setEntries(id, entries.filter((e) => e.id !== entryId), true, dropPosition(shown.collection?.positions, entryId))
+      }
     }
     if (loaded.value) void loadList()
   }
@@ -290,6 +369,8 @@ export const useCollectionsStore = defineStore('collections', () => {
    * place, and the list's covers are read again.
    */
   function entryChanged(entry: LibraryEntry) {
+    const undo = removalUndo.value
+    if (undo?.entryId === entry.id) removalUndo.value = { ...undo, entry, title: entry.book.title, book: entry.book }
     for (const [id, shown] of pages) {
       const entries = shown.collection?.entries ?? []
       // Another edition of a Book on it: the cover changes, the Collection was not edited.
@@ -298,20 +379,124 @@ export const useCollectionsStore = defineStore('collections', () => {
     if (loaded.value) void loadList()
   }
 
+  /** Captures the exact position and display data before a removal, reading the Collection when needed. */
+  async function captureRemoval(id: string, entryId: string) {
+    const summary = list.value.find((collection) => collection.id === id) ?? null
+    let collection = pages.get(id)?.collection ?? null
+    let entries = collection?.entries ?? []
+    let positions = collection?.positions
+    let entry = entries.find((candidate) => candidate.id === entryId) ?? null
+    let position = positions?.[entryId]
+    if (!entry || position === undefined) {
+      const collections = repo()
+      if (collections && isOnline() && !waiting()) {
+        const read = await collections.get(id)
+        if (!read.error && read.data) {
+          collection = read.data
+          entries = read.data.entries
+          positions = read.data.positions
+          if (pages.has(id)) pages.set(id, { phase: 'ready', collection: read.data })
+          entry = entries.find((candidate) => candidate.id === entryId) ?? entry
+          position = positions?.[entryId] ?? position
+        }
+      }
+    }
+    if (!entry) {
+      const inLibrary = typeof library.entryById === 'function' ? library.entryById(entryId) : null
+      if (inLibrary) entry = inLibrary
+    }
+    if (position === undefined) {
+      const index = entries.findIndex((candidate) => candidate.id === entryId)
+      if (index >= 0) position = index + 1
+    }
+    if (!entry || position === undefined) return null
+    return { collectionName: collection?.name ?? summary?.name ?? '', position, entry, previous: summary }
+  }
+
   async function removeEntry(id: string, entryId: string): Promise<CollectionErrorCode | null> {
+    return serialize(async () => {
+      removalUndo.value = null
+      const collections = repo()
+      if (!collections) return 'unknown'
+      const captured = await captureRemoval(id, entryId)
+      const result = await collections.removeEntry(id, entryId)
+      if (result.error && result.error !== 'not_in_collection') return result.error
+      const before = list.value.find((summary) => summary.id === id) ?? null
+      memberships.set(entryId, (memberships.get(entryId) ?? []).filter((other) => other !== id))
+      const current = pages.get(id)
+      if (current?.collection) {
+        setEntries(id, current.collection.entries.filter((e) => e.id !== entryId), true, dropPosition(current.collection.positions, entryId))
+      } else {
+        // Not opened here: its list entry still counts the Book, and it was edited.
+        patchSummary(id, (summary) => ({
+          ...summary,
+          count: Math.max(0, summary.count - 1),
+          covers: summary.covers.filter((book) => book.id !== captured?.entry.book.id),
+        }))
+        void loadList()
+      }
+      if (!result.error && captured) {
+        removalUndo.value = {
+          collectionId: id,
+          collectionName: captured.collectionName || before?.name || '',
+          entryId,
+          position: captured.position,
+          entry: captured.entry,
+          title: captured.entry.book.title,
+          book: captured.entry.book,
+          previous: captured.previous ?? before,
+          removedAt: new Date().toISOString(),
+        }
+      }
+      return null
+    })
+  }
+
+  async function performUndo(): Promise<CollectionErrorCode | null> {
+    const undo = removalUndo.value
+    if (!undo) return null
     const collections = repo()
     if (!collections) return 'unknown'
-    const result = await collections.removeEntry(id, entryId)
-    if (result.error && result.error !== 'not_in_collection') return result.error
-    memberships.set(entryId, (memberships.get(entryId) ?? []).filter((other) => other !== id))
-    const current = pages.get(id)
-    if (current?.collection) setEntries(id, current.collection.entries.filter((e) => e.id !== entryId))
-    else {
-      // Not opened here: its list entry still counts the Book, and it was edited.
-      patchSummary(id, (summary) => ({ ...summary, count: Math.max(0, summary.count - 1) }))
-      void loadList()
+    const member = session.member?.id
+    const result = await collections.restoreEntry(undo.collectionId, undo.entryId, undo.position)
+    if (member !== session.member?.id) return null
+    if (result.error) {
+      if (result.error === 'offline') return result.error
+      removalUndo.value = null
+      if (result.error !== 'not_signed_in') await Promise.all([loadCollection(undo.collectionId), loadList()])
+      return result.error
+    }
+    removalUndo.value = null
+    memberships.set(undo.entryId, [...new Set([...(memberships.get(undo.entryId) ?? []), undo.collectionId])])
+    const current = pages.get(undo.collectionId)
+    if (current?.collection) {
+      const restored = insertAtPosition(current.collection.entries, undo.entry, result.data.position, current.collection.positions)
+      setEntries(undo.collectionId, restored.entries, true, restored.positions)
+    } else {
+      patchSummary(undo.collectionId, (summary) => ({
+        ...summary,
+        count: undo.previous ? undo.previous.count : summary.count + 1,
+        covers: undo.previous ? undo.previous.covers : summary.covers.length < MOSAIC_SIZE ? [...summary.covers, undo.book] : summary.covers,
+      }))
     }
     return null
+  }
+
+  /** Undoes the pending removal once; a second call while it runs joins the same attempt. */
+  function undoRemoval(): Promise<CollectionErrorCode | null> {
+    if (undoRun) return undoRun
+    undoing.value = true
+    const run = serialize(performUndo).finally(() => {
+      undoing.value = false
+      undoRun = null
+    })
+    undoRun = run
+    return run
+  }
+
+  /** Drops the pending removal without restoring it (the Undo toast closed). */
+  function dismissRemovalUndo() {
+    removalUndo.value = null
   }
 
   // ------------------------------------------------------------------ reorder
@@ -335,7 +520,8 @@ export const useCollectionsStore = defineStore('collections', () => {
     const moved = entries.splice(from, 1)[0]
     if (!moved) return
     entries.splice(to, 0, moved)
-    setEntries(id, entries)
+    const positions = current.positions ? Object.fromEntries(entries.map((entry, index) => [entry.id, index + 1])) : undefined
+    setEntries(id, entries, true, positions)
     reorderError.value = null
     const order = entries.map((e) => e.id)
     saving = saving
@@ -544,6 +730,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     pickerError.value = null
     naming.value = null
     reorderError.value = null
+    removalUndo.value = null
   }
 
   watch(
@@ -574,6 +761,10 @@ export const useCollectionsStore = defineStore('collections', () => {
     remove,
     addBook,
     removeEntry,
+    removalUndo,
+    undoing,
+    undoRemoval,
+    dismissRemovalUndo,
     reorderError,
     move,
     sort,

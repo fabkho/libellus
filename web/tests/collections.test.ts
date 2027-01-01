@@ -325,6 +325,60 @@ describe('removeEntry and reorder', () => {
   })
 })
 
+describe('restoreEntry and captured positions', () => {
+  it('returns each entry\'s position and restores a removed entry at its exact gap, idempotently', async () => {
+    const ida = await signUpMember()
+    const collections = createCollections(ida.client)
+    const shelf = need((await collections.create('Sci-fi')).data)
+    const a = need((await collections.addEntry(shelf.id, book('A'))).data)
+    const b = need((await collections.addEntry(shelf.id, book('B'))).data)
+    const c = need((await collections.addEntry(shelf.id, book('C'))).data)
+
+    const initial = need((await collections.get(shelf.id)).data)
+    expect(initial.positions).toEqual({ [a.id]: 1, [b.id]: 2, [c.id]: 3 })
+
+    await collections.removeEntry(shelf.id, b.id)
+    const gap = need((await collections.get(shelf.id)).data)
+    expect(gap.entries.map((entry) => entry.id)).toEqual([a.id, c.id])
+    expect(gap.positions).toEqual({ [a.id]: 1, [c.id]: 3 })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect((await collections.restoreEntry(shelf.id, b.id, 2)).error).toBeNull()
+    const restored = need((await collections.get(shelf.id)).data)
+    expect(restored.entries.map((entry) => entry.id)).toEqual([a.id, b.id, c.id])
+    expect(restored.positions).toEqual({ [a.id]: 1, [b.id]: 2, [c.id]: 3 })
+    expect(Date.parse(restored.updatedAt)).toBeGreaterThan(Date.parse(gap.updatedAt))
+    const listed = need((await collections.list()).data)[0]
+    expect(listed).toMatchObject({ count: 3 })
+    expect(listed?.covers.map((cover) => cover.title)).toEqual([a.book.title, b.book.title, c.book.title])
+
+    const again = await collections.restoreEntry(shelf.id, b.id, 2)
+    expect(again).toEqual({ data: { position: 2 }, error: null })
+    expect(need((await collections.get(shelf.id)).data).entries.map((entry) => entry.id)).toEqual([a.id, b.id, c.id])
+
+    expect((await collections.reorder(shelf.id, [c.id, a.id, b.id])).error).toBeNull()
+    expect(need((await collections.get(shelf.id)).data).positions).toEqual({ [c.id]: 1, [a.id]: 2, [b.id]: 3 })
+  })
+
+  it('maps occupied, out-of-range, missing entry and missing collection refusals', async () => {
+    const ida = await signUpMember()
+    const collections = createCollections(ida.client)
+    const shelf = need((await collections.create('Sci-fi')).data)
+    const a = need((await collections.addEntry(shelf.id, book('A'))).data)
+    const b = need((await collections.addEntry(shelf.id, book('B'))).data)
+    await collections.addEntry(shelf.id, book('C'))
+    await collections.removeEntry(shelf.id, b.id)
+
+    expect((await collections.restoreEntry(shelf.id, b.id, 3)).error).toBe('position_taken')
+    expect((await collections.restoreEntry(shelf.id, b.id, 0)).error).toBe('position_invalid')
+    expect((await collections.restoreEntry(shelf.id, b.id, 5)).error).toBe('position_invalid')
+    expect((await collections.restoreEntry(shelf.id, '00000000-0000-4000-8000-0000000000ff', 2)).error).toBe('entry_missing')
+    expect((await collections.restoreEntry('00000000-0000-4000-8000-0000000000ee', b.id, 2)).error).toBe('collection_missing')
+    expect((await collections.restoreEntry(shelf.id, b.id, 2)).error).toBeNull()
+    expect((await collections.get(shelf.id)).data?.entries.map((entry) => entry.id)).toEqual([a.id, b.id, expect.any(String)])
+  })
+})
+
 describe('privacy', () => {
   it('keeps a member\'s Collections to herself', async () => {
     const ida = await signUpMember()

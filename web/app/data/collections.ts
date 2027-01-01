@@ -45,6 +45,11 @@ export type Collection = {
    * added" sorts by. Missing on a copy the device saved before it was read; the next read has it.
    */
   addedAt?: Record<string, string>
+  /**
+   * Each entry's `collection_entries.position` (1-based), by entry id: the membership order the
+   * database keeps (gaps after removes are fine), what Undo restores to. Missing on an old device copy.
+   */
+  positions?: Record<string, number>
 }
 
 /**
@@ -77,6 +82,12 @@ export type CollectionErrorCode =
   | 'already_in_collection'
   /** The entry is not on this Collection (taken off elsewhere). */
   | 'not_in_collection'
+  /** The Book is not in the member's Library (Undo after the entry left it). */
+  | 'entry_missing'
+  /** The restored position is below 1 or past the end of the Collection. */
+  | 'position_invalid'
+  /** Another entry already sits at that position. */
+  | 'position_taken'
   /** The order does not list exactly the Collection's entries: it changed since it was read. */
   | 'order_mismatch'
   /** No such Book for this member, or a snapshot that cannot enter the Catalogue. */
@@ -97,6 +108,9 @@ const CODES = [
   'collection_missing',
   'already_in_collection',
   'not_in_collection',
+  'entry_missing',
+  'position_invalid',
+  'position_taken',
   'order_mismatch',
   'book_invalid',
   'not_signed_in',
@@ -155,6 +169,8 @@ export type Collections = {
   addEntry: (collectionId: string, book: Book | BookSnapshot) => Promise<CollectionResult<LibraryEntry>>
   /** Takes an entry off a Collection; it stays in the Library. */
   removeEntry: (collectionId: string, entryId: string) => Promise<CollectionResult<true>>
+  /** Puts a removed entry back at its exact position (Undo); already on the Collection returns its row. */
+  restoreEntry: (collectionId: string, entryId: string, position: number) => Promise<CollectionResult<{ position: number }>>
   /** Puts the Collection's entries in this order: every entry on it, once, first to last. */
   reorder: (collectionId: string, entryIds: readonly string[]) => Promise<CollectionResult<true>>
 }
@@ -241,6 +257,7 @@ export function createCollections(client: SupabaseClient, { online = () => true,
           updatedAt: found.updated_at,
           entries: pages.data.map((item) => entryFromRow(item.entry)),
           addedAt: Object.fromEntries(pages.data.map((item) => [item.entry.id, item.added_at])),
+          positions: Object.fromEntries(pages.data.map((item) => [item.entry.id, item.position])),
         },
         error: null,
       }
@@ -335,6 +352,22 @@ export function createCollections(client: SupabaseClient, { online = () => true,
       }
       if (error) return { data: null, error: mapCollectionError(error) }
       return { data: true, error: null }
+    },
+
+    async restoreEntry(collectionId, entryId, position) {
+      const args = { p_collection: collectionId, p_entry: entryId, p_position: position }
+      const waiting = await queued('restore_collection_entry', collectionId, args, entryId)
+      if (waiting) return waiting.error ? { data: null, error: waiting.error } : { data: { position }, error: null }
+      if (!online()) return OFFLINE
+      const { data, error, status } = await client.rpc('restore_collection_entry', args)
+      if (isNoAnswer({ error, status })) {
+        const late = await queued('restore_collection_entry', collectionId, args, entryId, true)
+        if (!late) return OFFLINE
+        return late.error ? { data: null, error: late.error } : { data: { position }, error: null }
+      }
+      if (error) return { data: null, error: mapCollectionError(error) }
+      const row = (Array.isArray(data) ? data[0] : data) as { position?: unknown } | null | undefined
+      return { data: { position: typeof row?.position === 'number' ? row.position : position }, error: null }
     },
 
     async reorder(collectionId, entryIds) {
