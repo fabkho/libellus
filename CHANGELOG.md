@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.83.2](https://github.com/fabkho/libellus/compare/v1.83.1...v1.83.2) (2027-01-01)
+
+
+### Fixes
+
+* **e2e:** stabilize pager geometry and offline comic progress ([#898](https://github.com/fabkho/libellus/issues/898)) ([2fb54a0](https://github.com/fabkho/libellus/commit/2fb54a0d36305c46183a9df4ed80816e480565e8))
+* **reading-log:** keep log rows readable at 200% text and stabilize year tests ([#900](https://github.com/fabkho/libellus/issues/900)) ([3b2b36d](https://github.com/fabkho/libellus/commit/3b2b36d23f121623ffed28fba1981ee1a353bf84))
+
 ## [1.83.1](https://github.com/fabkho/libellus/compare/v1.83.0...v1.83.1) (2026-12-31)
 
 
