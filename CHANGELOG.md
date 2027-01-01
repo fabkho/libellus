@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.86.0](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.0) (2027-01-01)
+
+
+### Features
+
+* **collections:** Collections got a full round of improvements: swipe a book left to reveal a red Remove drawer (trash icon + label) or swipe further to remove it, with a 5-second Undo toast above the tab bar that restores the book to its exact place; choose a custom cover image for a Collection with a 2:3 crop, shown across the Collections list, Library row, picker and Collection page, with mosaic fallback; a top-bar sort button beside +, animated row entrance/add/remove motion, inset empty states, and a matching New collection box.
+* **friends:** The heart on the friends timeline is now an animated heart button with the like count and pop/roll motion; liking, unliking, offline and error behavior stay the same.
+* **notifications:** The Notifications "This device" control is now an animated bell toggle with off/on labels, ring and waves; turning notifications on/off, busy and offline states stay the same.
+* **ui:** Checkboxes and buddy-read invite checklists use the new spring checkbox animation; tapping row text toggles, checked visuals survive filtering, and disabled rows dim once.
+
+
+### Fixes
+
+* **collections:** Dragging a row now reaches the last position reliably and stays accurate while the page auto-scrolls.
+* **dev:** Phone previews over local HTTP no longer fail with `crypto.randomUUID is not a function`.
+
 ## [1.85.1](https://github.com/fabkho/libellus/compare/v1.85.0...v1.85.1) (2027-01-01)
 
 
