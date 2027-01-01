@@ -976,9 +976,6 @@ html[data-glass='off'] .book-sheet-veil__fallback {
   flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
-.book-sheet-page [data-testid='book.collections'] .collections-add {
-  margin-inline-end: calc(-1 * var(--spacing-inset));
-}
 .book-sheet-page .sheet-meta {
   row-gap: var(--spacing-md);
 }
