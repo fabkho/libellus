@@ -5,14 +5,10 @@
 
 ### Features
 
-* **finish:** slide to finish with UiSlideCommit, remove spark burst ([#940](https://github.com/fabkho/libellus/issues/940)) ([4319856](https://github.com/fabkho/libellus/commit/431985621f09e00013f8b60d98b728496bfe5d7f))
-* **library:** collection-grade list motion and tab-row view actions ([#943](https://github.com/fabkho/libellus/issues/943)) ([6aff043](https://github.com/fabkho/libellus/commit/6aff043a90e401f728e4bb568ce14f3dddd142b1))
-* **tab-bar:** minimize navigation over the Book sheet ([#941](https://github.com/fabkho/libellus/issues/941)) ([0f32e99](https://github.com/fabkho/libellus/commit/0f32e997af78f0b1f50830110cb60b4110b385c3))
-
-
-### Fixes
-
-* **book-sheet:** keep paged cover handoff from dropping cover and reading card ([#942](https://github.com/fabkho/libellus/issues/942)) ([54876cc](https://github.com/fabkho/libellus/commit/54876ccfe0d537dbc82ac903f54d38d9d1408756))
+* **Finish reading:** the Finish sheet now asks you to slide to finish instead of tapping a button — a spinner while it saves, a done pill on success, and a shake/spring back with the error and retry on failure; the old spark burst is gone.
+* **Library:** rows now enter, leave and press with the same soft motion as a Collection; Filter and Sort moved into icon-only round buttons in the tab row (with an active filter count badge), and the “x books” count label was removed.
+* **Tab bar:** while a Book sheet is open the navigation tab bar smoothly shrinks to 0.84× (smaller width, height and icons) and grows back to full size when the sheet closes; Reduce Motion switches instantly.
+* **Book sheet swiping:** swiping between currently-reading Books no longer flashes the cover, genre chip or reading card for a frame on Android Chrome; first-open and single-glow behavior stay intact.
 
 ## [1.86.3](https://github.com/fabkho/libellus/compare/v1.86.2...v1.86.3) (2027-01-01)
 
