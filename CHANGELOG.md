@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.86.2](https://github.com/fabkho/libellus/compare/v1.86.1...v1.86.2) (2027-01-01)
+
+
+### Fixes
+
+* **book-sheet:** Swiping between currently-reading books on the Book sheet no longer flashes a brief doubled shadow/glow behind the cover after the swipe; only one glow is painted during the handoff.
+
 ## [1.86.1](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.1) (2027-01-01)
 
 First production release of the 1.86.0 changes: the 1.86.0 build's release verification hit a CI timing issue and did not deploy; this patch fixes that verification and deploys the full release (plus the EPUB sharing preview and linked-Book landing below).
