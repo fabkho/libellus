@@ -653,6 +653,10 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   (`UiListMotion`, `standard`), the ones below glide down; one that is gone closes its room. The picker
   adds a new Collection at the end and never moves a row (the sheet may still be rising). Reduce Motion:
   the list simply changes (checked by eye; no flow).
+- **Collection Undo toast** (docs/parity.md, Collection): a waiting removal rises the last `sm` and
+  fades in over `standard` above the floating tab bar; it leaves with a fade over `exit` (its 5 s,
+  Undo, or leaving the page), and a replacement swaps its words in place without a second toast.
+  Reduce Motion: it appears and goes in place with no travel (`transition: none`).
 - **Change edition's list.** The editions arrive from several sources while the sheet is open. Each
   one that arrives opens its room and fades in over `standard` (`UiListMotion`, as a list that
   changes), so the rows after it, the line under the list and "My edition isn't listed" glide down
