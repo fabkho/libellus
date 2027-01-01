@@ -635,8 +635,8 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Collection rows.** The Books on a Collection's page keep their real `<ol>`/`<li>`, links, drag
   handles, live region and native page scroll; only their presentation follows the quiet
   AnimatedList feel (no copied listbox, selection, wheel or scroll). Each row is layered: the `<li>`
-  carries the drag transform (`useDragReorder`), a track inside it is left for a future horizontal
-  swipe, and the surface inside that carries the visual motion, so the layers compose. When the page
+  carries the drag transform (`useDragReorder`), the track inside it carries the horizontal swipe
+  (below), and the surface inside that carries the visual motion, so the layers compose. When the page
   opens, its rows enter once: opacity 0 to 1, a rise of `sm` and a scale 0.98 to 1 over `standard`
   on `standard`, two fifths of `instant` (40 ms) after the one before, capped after seven steps
   (280 ms) so the eighth and later rows land together. The list carries `data-moving` until the last
@@ -655,6 +655,25 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   in both rooms), `web/tests/collection-list-motion.test.ts` (the stagger helper and source
   contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
   `web/e2e/collections-drag-chromium.spec.ts`.
+- **Collection row swipe.** A row's `.track` follows the finger 1:1 from closed or its current position
+  up to the 80 px guard, then resists past it as the danger Remove action block emerges behind it: an
+  80 px full-height rail in `--color-error` with a 20 px Lucide `trash` icon over the 11 px medium
+  `collection.remove` label in `--color-on-ink`, 4 px apart and centred (the Vue Bits action look). On
+  hover-capable devices it takes an 8 % `on-ink` overlay; pressing it scales to 0.97 over `instant` on
+  `ease-standard`. Horizontal
+  movement locks after a 10 px hysteresis only when `|dx| > |dy|`, so vertical drags scroll and cancel
+  the swipe. On release the track and rail settle over `quick` on `ease-standard`, chosen from the last
+  pointer samples' velocity (~110 px/s flick opens or closes) and the projected resting position;
+  opening another row, tapping another row, the open surface or scrolling closes an open row with the
+  same quick settle. Past ~60% of the row width a full swipe commits the removal on release (with a
+  10 ms haptic pulse where available) and the row leaves through `UiListMotion`'s room close and
+  surface exit. The layers compose: `<li>` drag transform, `.track` swipe `translateX`, `.surface`
+  press/entrance/exit; a lifted or settling drag disables swipe, and a drag lift closes any open swipe.
+  Reduce Motion: the finger still moves the row 1:1, release/full-swipe/keyboard open-close snap at
+  once with no settle animation, the action takes no press scale or hover transition, and the list
+  change stays instant. Flow:
+  `web/e2e/collections-swipe.spec.ts`, `web/e2e/collections-swipe-chromium.spec.ts`,
+  `web/tests/collection-swipe.test.ts`.
 - **Collections are listed by last edited** (docs/parity.md, Collections): an edit moves a Collection
   to the top, but a list that is on screen never reorders under her. The Collections page and the
   picker take their order when they are entered (`useEditedOrder`) and keep it; the page's list holds
