@@ -6,8 +6,10 @@ import { ingestEbook, readEbookMetadata } from './ingest'
  * Reads ebook files off the main thread (issue #131): reads each one's metadata
  * and cover with fflate, fingerprints it and copies it into the origin private
  * file system (`ingestEbook`), or reads only the metadata for the share
- * confirmation's preview. One message per file: `{ id, file, dir, preview }`
- * in, `{ id, ok, result | error }` out. Started by `utils/ebookWorker.ts`;
+ * confirmation's preview.
+ *
+ * One message per file: `{ id, file, dir, preview }` in,
+ * `{ id, ok, result | error }` out. Started by `utils/ebookWorker.ts`;
  * fflate lives only in this worker's chunk.
  */
 const files = opfsFiles()

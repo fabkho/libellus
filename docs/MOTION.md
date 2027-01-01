@@ -353,7 +353,9 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   list cover holds that loaded cover sheet over the hero and seeds the hero frame with the list artwork's
   measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
   the warm one. While a handoff copy is held the hero's own elevation shadow is suppressed so the copy's
-  single shadow never doubles in dark mode and returns with the hero on release. A fixed bottom fade in the
+  single shadow never doubles in dark mode and returns with the hero on release; the copy owns the glow too,
+  with the hero's own halo and pool hidden without a transition until the copy leaves, so the blurred halo is
+  never painted twice or pops on release. A fixed bottom fade in the
   sheet surface sits above the pager and its peeks (below the top-layer tab bar) and stays at the screen's
   bottom edge through drags, settles and commits instead of travelling with the sheet. It is shown only
   while the open sheet surface covers the bottom (hidden while entering and throughout a cover-flight leave
