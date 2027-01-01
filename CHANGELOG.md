@@ -1,11 +1,23 @@
 # Changelog
 
-## [1.86.1](https://github.com/fabkho/libellus/compare/v1.86.0...v1.86.1) (2027-01-01)
+## [1.86.1](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.1) (2027-01-01)
+
+First production release of the 1.86.0 changes: the 1.86.0 build's release verification hit a CI timing issue and did not deploy; this patch fixes that verification and deploys the full release (plus the EPUB sharing preview and linked-Book landing below).
+
+### Features
+
+* **collections:** Collections got a full round of improvements: swipe a book left to reveal a red Remove drawer (trash icon + label) or swipe further to remove it, with a 5-second Undo toast above the tab bar that restores the book to its exact place; choose a custom cover image for a Collection with a 2:3 crop, shown across the Collections list, Library row, picker and Collection page, with mosaic fallback; a top-bar sort button beside +, animated row entrance/add/remove motion, inset empty states, and a matching New collection box.
+* **friends:** The heart on the friends timeline is now an animated heart button with the like count and pop/roll motion; liking, unliking, offline and error behavior stay the same.
+* **notifications:** The Notifications "This device" control is now an animated bell toggle with off/on labels, ring and waves; turning notifications on/off, busy and offline states stay the same.
+* **ebooks:** Sharing an EPUB now previews what it will link to in your Library before you add it ("Links to …", "already has an ebook", "could be one of … books", "not in your Library yet", or cannot read); adding a single linked EPUB opens its Book page directly instead of the Ebooks list (from the share sheet and Android's Open with BetterReads).
+* **ui:** Checkboxes and buddy-read invite checklists use the new spring checkbox animation; tapping row text toggles, checked visuals survive filtering, and disabled rows dim once.
 
 
 ### Fixes
 
-* **e2e:** make Collection list motion checks frame-timing independent ([#932](https://github.com/fabkho/libellus/issues/932)) ([a4e2ead](https://github.com/fabkho/libellus/commit/a4e2eadd308f51999171b0df202d6c293d042afb))
+* **collections:** Dragging a row now reaches the last position reliably and stays accurate while the page auto-scrolls.
+* **dev:** Phone previews over local HTTP no longer fail with `crypto.randomUUID is not a function`.
+* **release:** Stabilized the Collection list-motion verification on CI (no member-facing change).
 
 ## [1.86.0](https://github.com/fabkho/libellus/compare/v1.85.1...v1.86.0) (2027-01-01)
 
