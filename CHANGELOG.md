@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.87.0](https://github.com/fabkho/libellus/compare/v1.86.3...v1.87.0) (2027-01-01)
+
+
+### Features
+
+* **finish:** slide to finish with UiSlideCommit, remove spark burst ([#940](https://github.com/fabkho/libellus/issues/940)) ([4319856](https://github.com/fabkho/libellus/commit/431985621f09e00013f8b60d98b728496bfe5d7f))
+* **library:** collection-grade list motion and tab-row view actions ([#943](https://github.com/fabkho/libellus/issues/943)) ([6aff043](https://github.com/fabkho/libellus/commit/6aff043a90e401f728e4bb568ce14f3dddd142b1))
+* **tab-bar:** minimize navigation over the Book sheet ([#941](https://github.com/fabkho/libellus/issues/941)) ([0f32e99](https://github.com/fabkho/libellus/commit/0f32e997af78f0b1f50830110cb60b4110b385c3))
+
+
+### Fixes
+
+* **book-sheet:** keep paged cover handoff from dropping cover and reading card ([#942](https://github.com/fabkho/libellus/issues/942)) ([54876cc](https://github.com/fabkho/libellus/commit/54876ccfe0d537dbc82ac903f54d38d9d1408756))
+
 ## [1.86.3](https://github.com/fabkho/libellus/compare/v1.86.2...v1.86.3) (2027-01-01)
 
 
