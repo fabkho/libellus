@@ -5,23 +5,16 @@
 
 ### Features
 
-* **collections:** add collection cover data, encode, cache and cleanup ([#925](https://github.com/fabkho/libellus/issues/925)) ([c844652](https://github.com/fabkho/libellus/commit/c8446526120b5c685555ee840480a996f374cee7))
-* **collections:** add collection cover UI, crop sheet and effective faces ([#928](https://github.com/fabkho/libellus/issues/928)) ([dc38d52](https://github.com/fabkho/libellus/commit/dc38d52258307c27399e9f3955bf348e377f9d41))
-* **collections:** add restore RPC and custom cover storage ([#917](https://github.com/fabkho/libellus/issues/917)) ([17febd5](https://github.com/fabkho/libellus/commit/17febd5b7283a11c381183ac0ce17927e1d1b798))
-* **collections:** add swipe-to-remove row gesture ([#929](https://github.com/fabkho/libellus/issues/929)) ([2a19117](https://github.com/fabkho/libellus/commit/2a191170a6b71b0008cbf30ee16454fea3994fc7))
-* **collections:** add undo removal store and offline restore ([#921](https://github.com/fabkho/libellus/issues/921)) ([6672a18](https://github.com/fabkho/libellus/commit/6672a18b663a35df08af39338dd37d5ad874bae3))
-* **collections:** animate Collection rows with entrance and room motion ([#922](https://github.com/fabkho/libellus/issues/922)) ([166cae6](https://github.com/fabkho/libellus/commit/166cae60a11be3dacc8a73bd32615f243ba44be4))
-* **collections:** move sort to the top bar and inset empty states ([#920](https://github.com/fabkho/libellus/issues/920)) ([7b5e0a9](https://github.com/fabkho/libellus/commit/7b5e0a9e2f46c3a24ba2e7739f292652544cf6f6))
-* **collections:** show removal undo toast on the collection page ([#924](https://github.com/fabkho/libellus/issues/924)) ([9dc8684](https://github.com/fabkho/libellus/commit/9dc868436d013dcc418266b1379b8d24b318c1d5))
-* **friends:** use UiPulseHeart on the friends timeline ([#926](https://github.com/fabkho/libellus/issues/926)) ([50506c3](https://github.com/fabkho/libellus/commit/50506c3018bd598908de5e90e91957f527e32cfd))
-* **notifications:** use UiBellToggle for this device ([#923](https://github.com/fabkho/libellus/issues/923)) ([3d24255](https://github.com/fabkho/libellus/commit/3d242551da097b9776d13d2ac4bde6e6cde3b6d8))
-* **ui:** integrate UiCheckbox SpringCheck from @fabkho/ui 0.19.1 ([#927](https://github.com/fabkho/libellus/issues/927)) ([907b746](https://github.com/fabkho/libellus/commit/907b7461a138af04e1fc9f18749b72a3c607d835))
+* **collections:** Collections got a full round of improvements: swipe a book left to reveal a red Remove drawer (trash icon + label) or swipe further to remove it, with a 5-second Undo toast above the tab bar that restores the book to its exact place; choose a custom cover image for a Collection with a 2:3 crop, shown across the Collections list, Library row, picker and Collection page, with mosaic fallback; a top-bar sort button beside +, animated row entrance/add/remove motion, inset empty states, and a matching New collection box.
+* **friends:** The heart on the friends timeline is now an animated heart button with the like count and pop/roll motion; liking, unliking, offline and error behavior stay the same.
+* **notifications:** The Notifications "This device" control is now an animated bell toggle with off/on labels, ring and waves; turning notifications on/off, busy and offline states stay the same.
+* **ui:** Checkboxes and buddy-read invite checklists use the new spring checkbox animation; tapping row text toggles, checked visuals survive filtering, and disabled rows dim once.
 
 
 ### Fixes
 
-* **collections:** reach last drag position and refresh rects on scroll ([#918](https://github.com/fabkho/libellus/issues/918)) ([f035611](https://github.com/fabkho/libellus/commit/f0356119379ce81630a7d59fc42432042ff17bc9))
-* **dev:** add randomUUID fallback for LAN previews ([#930](https://github.com/fabkho/libellus/issues/930)) ([20d7677](https://github.com/fabkho/libellus/commit/20d7677e41f83891a9c665289dcd381096dd08c4))
+* **collections:** Dragging a row now reaches the last position reliably and stays accurate while the page auto-scrolls.
+* **dev:** Phone previews over local HTTP no longer fail with `crypto.randomUUID is not a function`.
 
 ## [1.85.1](https://github.com/fabkho/libellus/compare/v1.85.0...v1.85.1) (2027-01-01)
 
