@@ -3,7 +3,7 @@ import en from '../i18n/locales/en.json' with { type: 'json' }
 import { isoDay } from '../app/utils/dates'
 import { sql } from '../tests/support/stack'
 import { test } from './fixtures'
-import { dragRating, recordedApple, settledBox, signedIn } from './support'
+import { dragRating, recordedApple, settledBox, signedIn, slideToFinish } from './support'
 
 /**
  * The heart of the loop (#7): a Book on Want to read is started, finished with an end date, 3.75 stars and a review, and found under Finished with its Rating. Apple answers from the recordings; the Library is the real local stack.
@@ -98,7 +98,7 @@ test('a member starts a book, finishes it with 3.75 stars and a review, and find
   await expect(sheet).toBeVisible()
 
   await page.getByTestId('finish.review').fill('A house of tides and statues.')
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(sheet).toBeHidden()
 
   // Finished: under this year, with its Rating and the day.

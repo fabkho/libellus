@@ -117,7 +117,7 @@ function act() {
       <component
         :is="preview ? 'div' : BookLink"
         v-bind="bookLink"
-        class="relative block"
+        class="entry-book relative block"
         :tabindex="preview ? undefined : -1"
         aria-hidden="true"
       >
@@ -161,7 +161,7 @@ function act() {
       <component
         :is="preview ? 'div' : BookLink"
         v-bind="bookLink"
-        class="card-link flex flex-col gap-xs"
+        class="card-link entry-book flex flex-col gap-xs"
         :class="together && 'pr-ml'"
         :data-testid="`${scope}.entry`"
       >

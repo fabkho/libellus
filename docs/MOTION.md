@@ -371,9 +371,15 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   the standard frame width. The incoming peek's measured cover ratio carries into the committed body; its
   painted peek artwork and glow are retained over the new hero until UiCover accepts and decodes its own
   foreground candidate (a blank 1 × 1 stand-in never counts, a fallback still waits, and a stale decode is
-  ignored), so neither the cover nor its glow flashes or empties after the settle. A cold first open from a
-  list cover holds that loaded cover sheet over the hero and seeds the hero frame with the list artwork's
-  measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
+  ignored), so neither the cover nor its glow flashes or empties after the settle. The handoff copy is
+  captured and its images decoded while the settle runs, before it is inserted, so its first painted frame
+  already carries the peek cover rather than the sheet underlay (a warm swipe's whole-cover flash); an
+  immediate or Reduce Motion move waits for that decode before committing (bounded at 400 ms). The inert
+  track stays behind the live panel. On a paged handoff the glow moves from the copy onto the flip face,
+  unlike a plain list copy. Neither halo gets a separate 3D layer, and the cover paints after the genre
+  chips and reading card so Chrome need not rebuild their overlapping layer at release.
+  A cold first open from a list cover holds that loaded cover sheet over the hero and seeds the hero frame
+  with the list artwork's measured ratio until the hero's own xl image is accepted and decoded, so the first uncached open matches
   the warm one. While a handoff copy is held the hero's own elevation shadow is suppressed so the copy's
   single shadow never doubles in dark mode and returns with the hero on release; the copy owns the glow too,
   with the hero's own halo and pool hidden without a transition until the copy leaves, so the blurred halo is
@@ -679,6 +685,29 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
   in both rooms), `web/tests/collection-list-motion.test.ts` (the stagger helper and source
   contracts), with the drag flows in `web/e2e/collections-drag.spec.ts` and
   `web/e2e/collections-drag-chromium.spec.ts`.
+- **Library lists.** The Library's three Status lists (Want to read and Finished rows, Currently reading cards)
+  reuse the Collection row motion through the same shared composable and stylesheet
+  (`composables/useEntryListMotion.ts`, `assets/css/entry-motion.css`): real `<ul>`/`<li>` lists whose
+  rows are `li > .track > .surface` (`LibraryEntryRow` and `ReadingCard` are the surface). Opening a
+  segment staggers its rows once with the same 40 ms steps capped after seven, rise of `sm`, scale
+  0.98 → 1 and fade over `standard` (`entry-in`), with `data-moving` on the host until they land; a
+  press, focus, order change (sort/filter/chip), hidden tab or unmount lands them at once. A sort
+  reorders at once (`still`), and no sort, filter, chip, Undo or quiet refresh replays the opening
+  stagger. Behind the initial mount `UiListMotion`'s room hooks would see rows that were already there
+  (the Library mounts its lists after the store loads, and a cached list can fill in later): those rows
+  skip the enter hook and stay at their full box (`data-entry-opening`) while the surfaces carry the
+  stagger, so only a genuine later addition opens its room and rises/scales in, and a removal closes
+  its room and settles/fades out (`entry-out`). Finished's years are staggered as one list across their
+  year groups; the sticky headings stay still and another sort swaps to one heading-less list without
+  replaying the opening. Rows fill on hover (`fill`) and press (`fillStrong`) and scale their surface
+  to 0.99 over `instant`; Reading cards take the press scale without the fill (no double animation with
+  their internal links). Reduce Motion: no stagger, travel, scale or press scale; rows are at rest at
+  once. Flow: `web/e2e/library-motion.spec.ts` (opening stagger on the three lists, enter/leave on
+  filter/chip, sort no replay, sticky years across sorts, pointer cancellation, Reduce Motion),
+  `web/e2e/library-toolbar.spec.ts` and `web/e2e/library-toolbar-chromium.spec.ts` (the tabs row at
+  320/360/390 with the icon-only Filter and Sort buttons and the chips under it),
+  `web/tests/library-motion.test.ts` (the shared helper and source contracts); Collection's own flow is
+  `web/e2e/collections-list-motion.spec.ts` above.
 - **Collection row swipe.** A row's `.track` follows the finger 1:1 from closed or its current position
   up to the 80 px guard, then resists past it as the danger Remove action block emerges behind it: an
   80 px full-height rail in `--color-error` with a 20 px Lucide `trash` icon over the 11 px medium
@@ -734,12 +763,14 @@ dev server showed it running (`tests/motion.test.ts`, and on the emulator `e2e/a
 - **Tally mark.** A finish adds a mark to Home's tally: it fades in at full lamp with its glow and
   settles to the others' strength over twice `sheet`. Only a mark added to a count already on
   screen lights up.
-- **Finish spark.** When a Finish lands, `UiSparkBurst` (`components/ui/SparkBurst.vue`) bursts twelve
-  lamp sparks (`--color-accent`, short strokes with a soft glow) from the point tapped (button centre for
-  keyboard), over the falling sheet (`components/book/FinishSheet.vue`): twice `standard` on the `standard`
-  curve, drawn on a viewport canvas whose
-  clock starts on the first painted frame and removed when it fades; decoration only (never a tap target,
-  not announced), and a refused finish gets no spark. Reduce Motion: nothing; the sheet simply closes.
+- **Finish slide commit.** Finishing is a slide-to-confirm pill (`UiSlideCommit`,
+  `components/book/FinishSheet.vue`): the handle drags along the track with velocity, squash and a
+  landing dip and commits at the end (keyboard End commits, arrows step 10 %, Home/Escape resets);
+  while the write is in flight it stays in its spinner for at least 300 ms. Success unfurls the pill
+  in `--color-success` with `finish.done` and holds it 600 ms as the sheet falls away over `sheetExit`;
+  a refusal shakes the track, shows `finish.failed` in `--color-error` and springs the handle home,
+  ready to retry. Reduce Motion: states flip at once with no spring, dip or shake, and the spinner
+  breathes instead of spinning. The sheet closes over it, with no separate spark burst.
 - **Want to read, added in a row.** A row that offers a work (Home's *Next in your series*, its sheet,
   the author page, the series sheet) has a pill, + Want to read; when the Add sheet is confirmed her status
   takes its place. The two share one grid cell, so the row keeps its height: the pill fades away over

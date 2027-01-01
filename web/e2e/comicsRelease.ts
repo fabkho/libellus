@@ -7,7 +7,7 @@ import { createLibrary, type LibraryEntry } from '../app/data/library'
 import { addDays, isoDay } from '../app/utils/dates'
 import type { TestMember } from '../tests/support/member'
 import { runTitle, sql, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
-import { goto, untilStill } from './support'
+import { goto, slideToFinish, untilStill } from './support'
 
 export type LocalFileInput = { name: string; mimeType: string; buffer: Buffer }
 
@@ -239,7 +239,7 @@ export async function finishExplicitly(page: Page) {
   await expect(page.getByTestId('progress.sheetTitle')).toBeVisible()
   await page.getByTestId('progress.finish').click()
   await expect(page.getByTestId('finish')).toBeVisible()
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('book.status')).toHaveText(en.status.finished)
 }

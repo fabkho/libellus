@@ -21,6 +21,8 @@ export type BookSheetPagerOptions = {
   cards: () => (HTMLElement | null | undefined)[]
   /** Called once a page move commits, after the card has settled. */
   onCommit: (key: string) => void
+  /** Called as a page move starts settling, before its animation or commit, so the host can decode the handoff artwork. */
+  prepareCommit?: (key: string, direction: PagerDirection) => Promise<void> | void
 }
 
 type Sample = { x: number, time: number }
@@ -135,7 +137,6 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
   }
 
   /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
-  /** Run queued swipes one settle apart; after a commit the DOM needs a tick for its new neighbours. */
   function resumeQueue(): void {
     if (queued.length) void nextTick(drainQueue)
   }
@@ -244,6 +245,9 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
     let finished = false
     let animations: Animation[] = []
     let timer = 0
+    const direction: PagerDirection | null = commitKey ? (target < 0 ? 'next' : 'prev') : null
+    const prepared = commitKey && direction ? options.prepareCommit?.(commitKey, direction) : undefined
+    const preparation = prepared?.catch(() => undefined)
     const finish = (commit: boolean) => {
       if (finished) return
       finished = true
@@ -268,16 +272,20 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       if (commit && commitKey) options.onCommit(commitKey)
       resumeQueue()
     }
+    const complete = () => {
+      if (preparation) void preparation.then(() => finish(true))
+      else finish(true)
+    }
     settleFinish = () => finish(false)
     if (!animate) {
-      finish(true)
+      complete()
       return
     }
     const duration = Math.max(1, durationToken('standard'))
     const timing = { duration, easing: easingToken('sheet'), fill: 'both' } as const
     const span = gesture?.step ?? options.step()
     const offset = gesture?.offset ?? 0
-    if (commitKey) incoming.value = target < 0 ? 'next' : 'prev'
+    if (direction) incoming.value = direction
     for (const element of elements) {
       const from = pose(element, offset, span)
       const to = pose(element, target, span)
@@ -285,11 +293,8 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
       const veil = element.querySelector<HTMLElement>(':scope > .book-sheet-peek-dim')
       if (veil) animations.push(veil.animate([{ opacity: from.dim }, { opacity: to.dim }], timing))
     }
-    timer = window.setTimeout(() => finish(true), duration + 90)
-    Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(
-      () => finish(true),
-      () => finish(true),
-    )
+    timer = window.setTimeout(complete, duration + 90)
+    void Promise.all(animations.map((animation) => animation.finished.catch(() => undefined))).then(complete)
   }
 
   function onPointerDown(event: PointerEvent): void {
@@ -435,8 +440,7 @@ export function useBookSheetPager(options: BookSheetPagerOptions) {
   )
 
   onScopeDispose(() => {
-    removeWindowListeners()
-    settleFinish?.()
+    cancel()
     swallowedClickCleanup?.()
     unbindPanel?.()
     panel = null

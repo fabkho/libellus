@@ -595,8 +595,7 @@
       "filter": "Filter",
       "sort": "Sort",
       "sortBy": "Sort: {sort}",
-      "count": "{count} book | {count} books",
-      "countOf": "{shown} of {total} books",
+      "filterCount": "Filter, {count} active",
       "clear": "Clear",
       "clearAll": "Clear all",
       "chipsLabel": "Active filters",
@@ -1090,9 +1089,10 @@
     "review": "Review",
     "optional": "optional",
     "reviewPlaceholder": "What stayed with you?",
-    "action": "Finish",
-    "busy": "Finishing…",
-    "retry": "Try again"
+    "slide": "Slide to finish",
+    "done": "Finished",
+    "failed": "Couldn't finish",
+    "busy": "Finishing…"
   },
   "collections": {
     "title": "Collections",
@@ -3043,6 +3043,7 @@
   },
   "uiText": {
     "more": "more",
+    "dismiss": "Dismiss",
     "less": "less",
     "composerRail": {
       "label": "Composer tools",

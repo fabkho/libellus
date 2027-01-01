@@ -96,10 +96,7 @@ describe('Book sheet pager list context and DOM lookups', () => {
   it('keeps a live source registered for appended keys until its scope is disposed', () => {
     const keys = ref(['a', 'b'])
     const scope = effectScope()
-    let source: ReturnType<typeof createBookPagerSource> | null = null
-    scope.run(() => {
-      source = createBookPagerSource(() => keys.value)
-    })
+    const source = scope.run(() => createBookPagerSource(() => keys.value))
     expect(source).not.toBeNull()
     const sourceId = need(source).id
     expect(liveBookPagerKeys(sourceId)).toEqual(['a', 'b'])
@@ -303,6 +300,15 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).toMatch(/@keyframes book-sheet-peek-reveal \{\s*from \{\s*opacity: 0;\s*translate: var\(--book-sheet-peek-from, 0 0\)/)
   })
 
+  it('keeps the glow on the flip face and the other controls below its paint group across handoff', () => {
+    const body = read('components/book/DetailBody.vue').replace(/\/\*[^]*?\*\//g, '')
+    const sheet = read('components/book/DetailSheet.vue')
+    expect(body).toMatch(/\.sheet-hero \.hero-cover\s*\{[^}]*z-index:\s*1;/)
+    expect(body).toMatch(/\.sheet-hero \.hero-cover \.halo\s*\{[^}]*transform:\s*none;/)
+    expect(sheet).toMatch(/class="book-sheet-pager"[^>]*aria-hidden="true"\s+inert/)
+    expect(sheet).toMatch(/const pagerRootStyle = computed\([^]*?layerSurfaceZ\([^\n]*\) - 1/)
+  })
+
   it('warms both next and previous sides ahead so every peek edge is populated before commit', () => {
     const sheet = read('components/book/DetailSheet.vue')
     expect(sheet).toContain('function warmPagerAround')
@@ -355,6 +361,11 @@ describe('Book sheet pager settle queue and incoming reveal', () => {
     expect(sheet).not.toContain('pagedTimer')
     expect(sheet).toContain('coverHandoff')
     expect(sheet).toContain('function captureCoverHandoff(key: string)')
+    expect(sheet).toContain('function prepareCoverHandoff(key: string)')
+    expect(sheet).toContain('prepareCommit: (key) => prepareCoverHandoff(key)')
+    expect(sheet).toContain('copy.decode()')
+    expect(sheet).toContain('function syncHandoffState')
+    expect(sheet).toContain('preparedHandoff')
     expect(sheet).toContain('data-cover-handoff-art')
     expect(sheet).toContain(':cover-handoff="coverHandoff"')
     expect(sheet).toContain('@cover-ready="onCoverReady"')
@@ -394,7 +405,7 @@ describe('Book sheet pager queue behaviour', () => {
     return event
   }
 
-  function setup(keys: string[] = ['a', 'b', 'c']) {
+  function setup(keys: string[] = ['a', 'b', 'c'], prepareCommit?: (key: string, direction: 'next' | 'prev') => Promise<void> | void) {
     document.body.innerHTML = ''
     const panel = document.createElement('div')
     const prev = document.createElement('div')
@@ -421,6 +432,7 @@ describe('Book sheet pager queue behaviour', () => {
       step: () => 300,
       panel: () => panel,
       cards: () => [prev, next],
+      ...(prepareCommit ? { prepareCommit } : {}),
       onCommit: (key) => {
         const at = keys.indexOf(key)
         if (at >= 0) index = at
@@ -506,6 +518,52 @@ describe('Book sheet pager queue behaviour', () => {
     expect(pager.settling.value).toBe(true)
     await finishSettle()
     expect(commits).toEqual(['b', 'c'])
+    expect(pager.settling.value).toBe(false)
+  })
+
+  it('prepares the handoff before settling and waits for a pending decode before commit', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const prepared: [string, string][] = []
+    const { pager, commits } = setup(['a', 'b', 'c'], (key, direction) => {
+      prepared.push([key, direction])
+      return gate
+    })
+    pager.step('next')
+    expect(prepared).toEqual([['b', 'next']])
+    expect(pager.settling.value).toBe(true)
+    await finishSettle()
+    expect(commits).toEqual([])
+    expect(pager.settling.value).toBe(true)
+    release()
+    await gate
+    await nextTick()
+    await nextTick()
+    expect(commits).toEqual(['b'])
+    expect(pager.settling.value).toBe(false)
+  })
+
+  it('waits for the handoff preparation before a Reduce Motion commit', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    })
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const prepared: [string, string][] = []
+    const { pager, commits } = setup(['a', 'b', 'c'], (key, direction) => {
+      prepared.push([key, direction])
+      return gate
+    })
+    pager.step('next')
+    expect(prepared).toEqual([['b', 'next']])
+    expect(commits).toEqual([])
+    release()
+    await gate
+    await nextTick()
+    await nextTick()
+    expect(commits).toEqual(['b'])
     expect(pager.settling.value).toBe(false)
   })
 

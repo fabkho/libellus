@@ -172,6 +172,7 @@ watch(
   () => current.value?.key,
   (key, before) => {
     if (key && before && key !== before) {
+      if (pager.settling.value) pager.cancel()
       abortFlight('edition-changed')
       abortCoverFlight('edition-changed')
     }
@@ -275,6 +276,7 @@ watch(
   },
 )
 const stopCoverNavigationAbort = abortBookFlightOnNavigation(useRouter(), (reason) => {
+  pager.cancel()
   abortCoverFlight(reason)
   bookDetail?.markCloseReason('navigation')
 })
@@ -324,6 +326,7 @@ function markPagedIn(): void {
 function clearPagedIn(): void {
   pagedIn.value = false
   coverHandoff.value = null
+  preparedHandoff = null
 }
 /** A dead copy of the painted cover artwork over the hero, never a second source for queries or focus. */
 function prepareCoverHandoffClone(clone: HTMLElement): HTMLElement {
@@ -349,12 +352,61 @@ function prepareCoverHandoffClone(clone: HTMLElement): HTMLElement {
   }
   return clone
 }
+function peekHandoffArt(key: string): HTMLElement | null {
+  const peek = prevKey.value === key ? prevPeekEl.value : nextKey.value === key ? nextPeekEl.value : null
+  return peek?.querySelector<HTMLElement>('.sheet-cover-box > .book-sheet-cover-art') ?? null
+}
 /** Keeps the incoming peek's painted cover and glow over the committed hero until it is ready. */
 function captureCoverHandoff(key: string): HTMLElement | null {
-  const peek = prevKey.value === key ? prevPeekEl.value : nextKey.value === key ? nextPeekEl.value : null
-  const art = peek?.querySelector<HTMLElement>('.sheet-cover-box > .book-sheet-cover-art')
+  const art = peekHandoffArt(key)
   if (!art) return null
   return prepareCoverHandoffClone(art.cloneNode(true) as HTMLElement)
+}
+/** Copies the peek's loaded/revealed classes onto its prepared clone, if it finished loading during the settle. */
+function syncHandoffState(node: HTMLElement, art: HTMLElement | null): void {
+  if (!art) return
+  const originals = art.querySelectorAll<HTMLImageElement>('img')
+  const copies = node.querySelectorAll<HTMLImageElement>('img')
+  copies.forEach((copy, index) => {
+    const original = originals[index]
+    if (original && original.className !== copy.className) copy.className = original.className
+  })
+  const originalPool = art.querySelector<HTMLElement>('.pool')
+  const pool = node.querySelector<HTMLElement>('.pool')
+  if (originalPool && pool && originalPool.className !== pool.className) pool.className = originalPool.className
+}
+/** Longest settle waits for the clone's images; the peek stays posed underneath meanwhile. */
+const HANDOFF_DECODE_TIMEOUT_MS = 400
+type PreparedCoverHandoff = { key: string, node: HTMLElement, ready: Promise<void> }
+let preparedHandoff: PreparedCoverHandoff | null = null
+/**
+ * Captures the incoming peek's cover while the settle runs and waits for the
+ * cloned images to decode, so the clone's first painted frame already carries
+ * the artwork instead of the sheet underlay (the whole-cover flash on a warm
+ * pager swipe, where the hero is ready before a fresh clone paints).
+ */
+function prepareCoverHandoff(key: string): Promise<void> | void {
+  if (preparedHandoff?.key === key) return preparedHandoff.ready
+  const art = peekHandoffArt(key)
+  if (!art) return
+  const originals = [...art.querySelectorAll<HTMLImageElement>('img')]
+  const node = captureCoverHandoff(key)
+  if (!node) return
+  const copies = [...node.querySelectorAll<HTMLImageElement>('img')]
+  const decodes = copies.map((copy, index) => {
+    const original = originals[index]
+    if (!original?.complete || !original.naturalWidth || typeof copy.decode !== 'function') return Promise.resolve()
+    return copy.decode().catch(() => undefined)
+  })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, HANDOFF_DECODE_TIMEOUT_MS)
+  })
+  const ready = Promise.race([Promise.all(decodes).then(() => undefined), timeout]).then(() => {
+    if (timer !== undefined) clearTimeout(timer)
+  })
+  preparedHandoff = { key, node, ready }
+  return ready
 }
 /** A cold first open starts from the tapped cover sheet, not the hero's still-loading xl derivative. */
 function captureInitialCoverHandoff(): HTMLElement | null {
@@ -386,10 +438,17 @@ const pager = useBookSheetPager({
   panel: () => panelEl.value,
   cards: () => [prevBeyondPeekEl.value, prevPeekEl.value, nextPeekEl.value, nextBeyondPeekEl.value],
   onCommit: (key) => {
-    coverHandoff.value = captureCoverHandoff(key)
+    const prepared = preparedHandoff?.key === key ? preparedHandoff.node : null
+    preparedHandoff = null
+    if (prepared) syncHandoffState(prepared, peekHandoffArt(key))
+    coverHandoff.value = prepared ?? captureCoverHandoff(key)
     markPagedIn()
     emit('paginate', key, [...pagerKeys.value])
   },
+  prepareCommit: (key) => prepareCoverHandoff(key),
+})
+watch(pager.settling, (settling) => {
+  if (!settling) preparedHandoff = null
 })
 const pagerDragging = pager.dragging
 useBookSheetReturnSpring(bodyEl, panelEl, {
@@ -932,6 +991,10 @@ html[data-glass='off'] .book-sheet-veil__fallback {
   --book-card-edge: var(--color-hairline);
   min-height: 100%;
   padding: var(--book-controls) var(--safe-area-right, 0px) calc(var(--spacing-xxl) + var(--size-tab-bar) + max(var(--float-bottom), var(--safe-area-bottom, 0px)) + var(--viewport-pan, 0px)) var(--safe-area-left, 0px);
+}
+/* Keep the raised cover below the fixed header even without scroll timelines. */
+section.sheet[data-testid='book.sheet'] .book-sheet-measure {
+  isolation: isolate;
 }
 .book-sheet-measure {
   max-width: var(--size-max-content);

@@ -4,7 +4,7 @@ import type { BookSnapshot } from '../app/data/books'
 import { createLibrary } from '../app/data/library'
 import { sql, runTitle, TEST_PUBLISHER, uniqueAppleId } from '../tests/support/stack'
 import { test } from './fixtures'
-import { recordedApple, signedIn, untilStill } from './support'
+import { recordedApple, signedIn, slideToFinish, untilStill } from './support'
 
 /**
  * Reading progress (#39, #60; Update progress sheet #68, direction D): member starts a book and sets
@@ -168,7 +168,7 @@ test('a member starts a book, sets page 120 on the wheel, turns it from Home, un
   await page.getByTestId('progress.finish').click()
   await expect(page.getByTestId('finish')).toBeVisible()
   await expect(page.getByTestId('progress')).toBeHidden()
-  await page.getByTestId('finish.submit').click()
+  await slideToFinish(page)
   await expect(page.getByTestId('finish')).toBeHidden()
   await expect(page.getByTestId('home.readingCard')).toHaveCount(0)
   expect(await sessionOf(member.email)).toEqual([{ outcome: 'finished', progress_page: 410, progress_percent: null, page_count_override: null }])

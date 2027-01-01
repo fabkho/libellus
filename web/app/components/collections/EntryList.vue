@@ -3,7 +3,7 @@
 import { durationToken, prefersReducedMotion } from '#layers/ui/app/utils/motion'
 import type { CollectionErrorCode } from '~/data/collections'
 import type { LibraryEntry } from '~/data/library'
-import { useCollectionListMotion } from '~/composables/useCollectionListMotion'
+import { useEntryListMotion } from '~/composables/useEntryListMotion'
 import { offsetsFor, useDragReorder } from '~/composables/useDragReorder'
 import { useBookStore } from '~/stores/book'
 import { useCollectionsStore } from '~/stores/collections'
@@ -41,7 +41,7 @@ const railId = (id: string) => `${hintId}-rail-${id}`
 
 const group = useTemplateRef<{ $el: HTMLOListElement }>('group')
 const list = computed(() => group.value?.$el)
-const { enterRow, leaveRow, clearRow } = useCollectionListMotion(list, () => props.entries.map(entry => entry.id).join())
+const { enterRow, leaveRow, clearRow } = useEntryListMotion(list, () => props.entries.map(entry => entry.id).join())
 
 /**
  * Each row's layout top and height in page coordinates, ignoring the drag's transforms: the `<ol>`'s
@@ -470,7 +470,7 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
       <li
         v-for="(entry, index) in entries"
         :key="entry.id"
-        class="row relative rounded-md"
+        class="row entry-row relative rounded-md"
         :class="[
           drag?.index === index && 'lifted',
           drag && drag.index !== index && 'making-room',
@@ -491,7 +491,7 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
           data-testid="collection.swipeTrack"
         >
           <div
-            class="surface relative flex items-center gap-ms rounded-md pl-sm"
+            class="surface entry-surface entry-surface--fill relative flex items-center gap-ms rounded-md pl-sm"
             :class="sorted && 'pr-sm'"
             data-testid="collection.swipeSurface"
             @pointerdown.capture="onSurfaceDown($event, entry, index)"
@@ -500,7 +500,7 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
             <BookLink
               :to="`/book/${entry.book.id}`"
               origin="standard"
-              class="book flex min-w-0 flex-1 items-center gap-ms py-sm"
+              class="book entry-book flex min-w-0 flex-1 items-center gap-ms py-sm"
               data-testid="collection.entryLink"
               :aria-disabled="isRemoving(entry.id) || undefined"
               @press="books.prefetch(entry.book.id)"
@@ -629,51 +629,7 @@ function onRowKeydown(event: KeyboardEvent, entry: LibraryEntry, index: number) 
   animation: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .row .surface[data-entry-intro] {
-    animation: entry-in var(--duration-standard) var(--ease-standard) var(--entry-delay) backwards;
-  }
-
-  .row[data-entry-motion='enter'] .surface {
-    animation: entry-in var(--duration-standard) var(--ease-standard) backwards;
-    --entry-opacity: 1;
-  }
-
-  .row[data-entry-motion='leave'] .surface {
-    animation: entry-out var(--duration-exit) var(--ease-exit) forwards;
-  }
-
-  .row:not(.lifted, .making-room, .still) .surface {
-    transition: scale var(--duration-instant) var(--ease-standard);
-  }
-
-  .row:not(.lifted, .making-room, .still) .surface:has(> .book:active) {
-    scale: 0.99;
-  }
-}
-
-@keyframes entry-in {
-  from {
-    opacity: var(--entry-opacity, 0);
-    transform: translateY(var(--spacing-sm)) scale(0.98);
-  }
-}
-
-@keyframes entry-out {
-  to {
-    transform: translateY(var(--spacing-xs)) scale(0.98);
-  }
-}
-
-@media (hover: hover) {
-  .row:not(.lifted, .making-room, .still) .surface:has(> .book:hover) {
-    background-color: var(--color-fill);
-  }
-}
-
-.row:not(.lifted, .making-room, .still) .surface:has(> .book:active) {
-  background-color: var(--color-fill-strong);
-}
+/* Entry-list motion (intro, enter/leave, press scale, hover fill) is shared with the Library's lists in assets/css/entry-motion.css. */
 
 .row {
   overflow: hidden;

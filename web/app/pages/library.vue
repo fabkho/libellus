@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Library (D's library-want/reading/finished): three Status segments with counts, then chosen entries. Want to read newest first; Currently reading cards with cover light, since when, Finish, newest start first; Finished grouped by finish year with Rating; abandoned latest read dimmed ("Not finished", #10); #14 Collections.
-// Under segments: filters and sort (#169: Finished/Not finished, Read as, author, rating, year read, pages; date/rating/title/author/pages), quiet pills, active chips, count, Clear; last choice remembered per member on device. Empty Library shows lamp over shelf + search way.
+// In the tabs row: icon-only round Filter and Sort buttons (pressed when set / not the list's order), with the active filter chips + Clear under them; filters and sort (#169: Finished/Not finished, Read as, author, rating, year read, pages; date/rating/title/author/pages) remembered per member on device. Empty Library shows lamp over shelf + search way.
 // Kept alive: returning restores segment and scroll; lists refresh quietly in background.
 import type { EntryStatus, LibraryEntry } from '~/data/library'
-import { arrange, sortFor } from '~/data/libraryView'
+import { activeFilters, arrange, isDefaultSort, sortFor } from '~/data/libraryView'
 import { SEGMENTS } from '~/utils/bookStatus'
 import { useLibraryStore } from '~/stores/library'
 import { useGenresStore } from '~/stores/genres'
@@ -12,6 +12,7 @@ import { useSessionStore } from '~/stores/session'
 import { useFriendsBooksStore } from '~/stores/friendsBooks'
 import { downSwipe, moveSwipe, swipeSegment, upSwipe, type SwipeGesture, type SwipeSample } from '~/utils/librarySwipe'
 import { provideBookPagerSource } from '~/composables/useBookPagerSource'
+import { useEntryListMotion } from '~/composables/useEntryListMotion'
 
 definePageMeta({ layout: 'tabs', screen: 'library', keepalive: true })
 
@@ -217,6 +218,14 @@ onDeactivated(() => {
 const views = useSettled(() => ({ ...libraryView.views }))
 const view = computed(() => views.value[segment.value])
 const genres = computed(() => libraryView.genres)
+/** Filter and sort sheets, opened by the round buttons in the tabs row. */
+const filterOpen = ref(false)
+const sortOpen = ref(false)
+const chips = computed(() => activeFilters(segment.value, view.value, { genres: genres.value !== null }))
+const sort = computed(() => sortFor(segment.value, view.value.sort))
+const sortName = computed(() => t(`library.view.sortKey.${sort.value.key === 'dateRead' && segment.value === 'reading' ? 'dateStarted' : sort.value.key}`))
+const sortChanged = computed(() => !isDefaultSort(segment.value, view.value.sort))
+const filterLabel = computed(() => (chips.value.length ? t('library.view.filterCount', { count: chips.value.length }) : t('library.view.filter')))
 /** The entries of the chosen segment before the filters and the sort. */
 const base = computed<readonly LibraryEntry[]>(() => lists.value[segment.value])
 const arranged = computed(() => arrange(base.value, segment.value, view.value, { genres: genres.value }))
@@ -243,6 +252,33 @@ const years = computed(() => {
 })
 /** Whether the year headings pin under the status bar (date-read sort, grouped by year). */
 const pinnedYears = computed(() => years.value.some((group) => group.year !== null))
+
+// Collection-grade row motion for the three lists (docs/MOTION.md, Collection rows): real lists of
+// li > .track > .surface, an opening stagger once per list landing, and UiListMotion's room changes.
+// A sort, filter, chip, Undo or quiet refresh keeps the same list root, so it never replays the opening.
+const wantMotion = useTemplateRef<{ $el: HTMLUListElement }>('wantMotion')
+const readingMotion = useTemplateRef<{ $el: HTMLUListElement }>('readingMotion')
+const finishedMotion = useTemplateRef<HTMLElement>('finishedMotion')
+const wantMotionEl = computed(() => wantMotion.value?.$el)
+const readingMotionEl = computed(() => readingMotion.value?.$el)
+const finishedMotionEl = computed(() => finishedMotion.value ?? undefined)
+const wantOrder = () => (segment.value === 'want_to_read' ? arranged.value.map((entry) => entry.id).join() : '')
+const readingOrder = () => (segment.value === 'reading' ? arranged.value.map((entry) => entry.id).join() : '')
+const finishedOrder = () =>
+  segment.value === 'finished'
+    ? years.value.map((group) => `${group.year ?? 'all'}:${group.entries.map((entry) => entry.id).join(',')}`).join('|')
+    : ''
+const { enterRow: enterWantRow, leaveRow: leaveWantRow, clearRow: clearWantRow } = useEntryListMotion(wantMotionEl, wantOrder, { quietMount: true })
+const { enterRow: enterReadingRow, leaveRow: leaveReadingRow, clearRow: clearReadingRow } = useEntryListMotion(
+  readingMotionEl,
+  readingOrder,
+  { quietMount: true },
+)
+const { enterRow: enterFinishedRow, leaveRow: leaveFinishedRow, clearRow: clearFinishedRow } = useEntryListMotion(
+  finishedMotionEl,
+  finishedOrder,
+  { surfaces: 'ul > li > .track > .surface', quietMount: true },
+)
 const empty = computed(
   () => library.loaded && !library.wantToRead.length && !library.reading.length && !library.finished.length,
 )
@@ -290,33 +326,79 @@ watch(
     </UiEmptyState>
 
     <div v-else-if="library.loaded">
-      <div
-        ref="tabs"
-        role="tablist"
-        :aria-label="t('library.segmentsLabel')"
-        class="flex flex-wrap gap-x-ml border-b-(length:--stroke-hairline) border-hairline-strong"
-      >
-        <button
-          v-for="status in SEGMENTS"
-          :id="tabId(status)"
-          :key="status"
-          type="button"
-          role="tab"
-          :aria-selected="segment === status"
-          :aria-controls="panelId"
-          :tabindex="segment === status ? 0 : -1"
-          class="segment relative flex h-(--size-touch) items-center gap-xs text-body whitespace-nowrap"
-          :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
-          :data-testid="`library.segment.${status}`"
-          @click="segment = status"
-          @keydown="onTabsKeydown"
+      <div class="library-tabs flex items-center border-b-(length:--stroke-hairline) border-hairline-strong">
+        <div
+          ref="tabs"
+          role="tablist"
+          :aria-label="t('library.segmentsLabel')"
+          class="library-tablist flex min-w-0 flex-1 items-center"
         >
-          {{ t(`library.segment.${status}`) }}
-          <span
-            class="figures text-caption"
-            :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'"
-          >{{ counts[status] }}</span>
-        </button>
+          <button
+            v-for="status in SEGMENTS"
+            :id="tabId(status)"
+            :key="status"
+            type="button"
+            role="tab"
+            :aria-selected="segment === status"
+            :aria-controls="panelId"
+            :tabindex="segment === status ? 0 : -1"
+            class="segment relative flex h-(--size-touch) items-center whitespace-nowrap"
+            :class="segment === status ? 'on text-ink' : 'text-ink-faint'"
+            :data-testid="`library.segment.${status}`"
+            @click="segment = status"
+            @keydown="onTabsKeydown"
+          >
+            {{ t(`library.segment.${status}`) }}
+            <span
+              class="tab-count figures"
+              :class="segment === status ? 'text-ink-muted' : 'text-ink-faint'"
+            >{{ counts[status] }}</span>
+          </button>
+        </div>
+        <div
+          v-if="base.length"
+          role="group"
+          :aria-label="t('library.view.label')"
+          class="flex shrink-0 items-center"
+          data-testid="library.view"
+        >
+          <UiRoundButton
+            :label="filterLabel"
+            :pressed="chips.length > 0"
+            data-testid="library.view.filter"
+            @click="filterOpen = true"
+          >
+            <!-- Swap to icon="filter" once @fabkho/ui ships the filter icon: a crisp Lucide funnel, 20 px, stroke 2. -->
+            <span class="filter-face relative inline-flex items-center justify-center">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 5h16l-6.2 7.2V19l-3.6-1.8v-5z" />
+              </svg>
+              <span
+                v-if="chips.length"
+                class="filter-count figures"
+                data-testid="library.view.filterCount"
+                aria-hidden="true"
+              >{{ chips.length }}</span>
+            </span>
+          </UiRoundButton>
+          <UiRoundButton
+            icon="sort"
+            :label="t('library.view.sortBy', { sort: sortName })"
+            :pressed="sortChanged"
+            data-testid="library.view.sort"
+            @click="sortOpen = true"
+          />
+        </div>
       </div>
 
       <div
@@ -324,17 +406,18 @@ watch(
         role="tabpanel"
         :aria-labelledby="tabId(segment)"
       >
-        <!-- Filters and sort of the chosen list (#169), whatever there is to filter. -->
+        <!-- Active filters of the chosen list (#169), directly under the tabs row, plus their two sheets. -->
         <LibraryViewBar
           v-if="base.length"
+          v-model:filter-open="filterOpen"
+          v-model:sort-open="sortOpen"
           :status="segment"
           :view="view"
           :entries="base"
-          :shown="arranged.length"
           :genres="genres"
         />
 
-        <!-- The swipe surface: everything under the view bar, never the tabs, the pills or a sheet. -->
+        <!-- The swipe surface: everything under the tabs row and active chips, never the tabs, the round actions, fields or a sheet. -->
         <div
           ref="surface"
           class="swipe-surface"
@@ -345,38 +428,73 @@ watch(
         >
           <UiListMotion
             v-if="segment === 'want_to_read' && lists.want_to_read.length"
-            class="flex flex-col pt-xs"
+            ref="wantMotion"
+            tag="ul"
+            still
+            class="library-rows flex flex-col pt-xs"
             data-testid="library.wantToRead"
+            @enter="enterWantRow"
+            @after-enter="clearWantRow"
+            @enter-cancelled="clearWantRow"
+            @leave="leaveWantRow"
+            @after-leave="clearWantRow"
+            @leave-cancelled="clearWantRow"
           >
-            <LibraryEntryRow
+            <li
               v-for="(entry, index) in arranged"
               :key="entry.id"
-              :entry="entry"
-              :eager="index < 8"
-              :friends="friendsWant[entry.book.id]"
-            />
+              class="entry-row"
+              :data-entry="entry.id"
+            >
+              <div class="track">
+                <LibraryEntryRow
+                  class="surface entry-surface entry-surface--fill rounded-md"
+                  :entry="entry"
+                  :eager="index < 8"
+                  :friends="friendsWant[entry.book.id]"
+                />
+              </div>
+            </li>
           </UiListMotion>
 
           <UiListMotion
             v-else-if="segment === 'reading' && lists.reading.length"
-            class="flex flex-col gap-ms pt-md"
+            ref="readingMotion"
+            tag="ul"
+            still
+            class="library-cards flex flex-col gap-ms pt-md"
             data-testid="library.reading"
+            @enter="enterReadingRow"
+            @after-enter="clearReadingRow"
+            @enter-cancelled="clearReadingRow"
+            @leave="leaveReadingRow"
+            @after-leave="clearReadingRow"
+            @leave-cancelled="clearReadingRow"
           >
-            <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
-             its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
-            <ReadingCard
+            <li
               v-for="(entry, index) in arranged"
               :key="entry.id"
-              :entry="entry"
-              :eager="index < 4"
-              scope="library"
-              cover="md"
-              :since="sinceOf(entry)"
-            />
+              class="entry-row"
+              :data-entry="entry.id"
+            >
+              <div class="track">
+                <!-- The same card Home's Currently reading shows (the owner's decision, state L of docs/proposals/home-card-mocks-2026-11-15.md):
+                 its `since` line takes the slot the pace line held, and the cover keeps the Library's own `md` width. -->
+                <ReadingCard
+                  class="surface entry-surface"
+                  :entry="entry"
+                  :eager="index < 4"
+                  scope="library"
+                  cover="md"
+                  :since="sinceOf(entry)"
+                />
+              </div>
+            </li>
           </UiListMotion>
 
           <div
             v-else-if="segment === 'finished' && lists.finished.length"
+            ref="finishedMotion"
             class="flex flex-col"
             data-testid="library.finished"
           >
@@ -416,17 +534,34 @@ watch(
                 >{{ group.year || t('library.undated') }}</span>
                 <span class="eyebrow text-ink-faint">{{ group.entries.length }}</span>
               </h2>
-              <UiListMotion class="flex flex-col">
-                <LibraryEntryRow
+              <UiListMotion
+                tag="ul"
+                still
+                class="library-rows flex flex-col"
+                @enter="enterFinishedRow"
+                @after-enter="clearFinishedRow"
+                @enter-cancelled="clearFinishedRow"
+                @leave="leaveFinishedRow"
+                @after-leave="clearFinishedRow"
+                @leave-cancelled="clearFinishedRow"
+              >
+                <li
                   v-for="(entry, index) in group.entries"
                   :key="entry.id"
-                  :entry="entry"
-                  :eager="g === 0 && index < 8"
-                />
+                  class="entry-row"
+                  :data-entry="entry.id"
+                >
+                  <div class="track">
+                    <LibraryEntryRow
+                      class="surface entry-surface entry-surface--fill rounded-md"
+                      :entry="entry"
+                      :eager="g === 0 && index < 8"
+                    />
+                  </div>
+                </li>
               </UiListMotion>
             </section>
           </div>
-
           <div
             v-else
             class="px-lg pt-xxl text-center"
@@ -573,10 +708,96 @@ html[data-glass='off'] .year-veil__fallback {
   }
 }
 
+/* The Status tabs and the two round view actions share one row: the tablist takes the
+   room that is left, the actions stay put at the right, never wrapping or scrolling
+   sideways at 320–390. The labels tighten at the narrow widths so the row fits. */
+.library-tabs {
+  gap: var(--spacing-xxs);
+}
+.library-tablist {
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+.segment {
+  gap: var(--spacing-xxs);
+  padding-inline: 0;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  letter-spacing: -0.01em;
+}
+.tab-count {
+  font-size: var(--text-caption);
+}
+@media (max-width: 380px) {
+  .library-tablist {
+    gap: 0;
+  }
+
+  .segment {
+    gap: 1px;
+    font-size: 0.75rem;
+  }
+
+  .tab-count {
+    font-size: var(--text-footnote);
+  }
+}
+@media (max-width: 340px) {
+  .library-tabs {
+    margin-right: calc(-1 * var(--spacing-xs));
+    gap: 0;
+  }
+
+  .segment {
+    font-size: 0.6875rem;
+  }
+
+  .tab-count {
+    font-size: var(--text-meta);
+  }
+}
+
+/* The round Filter button's face is an inline Lucide funnel until @fabkho/ui ships `filter`
+   (then UiRoundButton's icon prop replaces it). The count rides the face's corner while filters set. */
+.filter-face {
+  display: inline-flex;
+}
+.filter-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 3px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: 0 0 0 var(--stroke-hairline) var(--color-surface);
+}
+
+/* The hairline between Library rows stays on the surface's ::before, so a row opening or
+   closing its room moves it with the row instead of shifting the next row's box. */
+.library-rows > .entry-row + .entry-row .surface::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--stroke-hairline);
+  content: '';
+  background: var(--color-hairline);
+  pointer-events: none;
+}
+
 /* The list answers a horizontal swipe between the Status tabs; vertical scroll and pinch stay the browser's. */
 .swipe-surface {
   touch-action: pan-y pinch-zoom;
 }
+
 
 /* The lit segment: a lamp hairline under it, with a little of its glow. */
 .segment.on::after {

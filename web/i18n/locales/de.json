@@ -595,8 +595,7 @@
       "filter": "Filter",
       "sort": "Sortieren",
       "sortBy": "Sortieren: {sort}",
-      "count": "{count} Buch | {count} Bücher",
-      "countOf": "{shown} von {total} Büchern",
+      "filterCount": "Filter, {count} aktiv",
       "clear": "Zurücksetzen",
       "clearAll": "Alles zurücksetzen",
       "chipsLabel": "Aktive Filter",
@@ -1090,9 +1089,10 @@
     "review": "Rezension",
     "optional": "optional",
     "reviewPlaceholder": "Was ist dir in Erinnerung geblieben?",
-    "action": "Beenden",
-    "busy": "Beende …",
-    "retry": "Nochmal versuchen"
+    "slide": "Zum Beenden wischen",
+    "done": "Gelesen",
+    "failed": "Hat nicht geklappt",
+    "busy": "Beende …"
   },
   "collections": {
     "title": "Sammlungen",
@@ -3043,6 +3043,7 @@
   },
   "uiText": {
     "more": "mehr",
+    "dismiss": "Schließen",
     "less": "weniger",
     "composerRail": {
       "label": "Eingabe-Werkzeuge",

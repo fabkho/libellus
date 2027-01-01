@@ -736,6 +736,17 @@ onBeforeUnmount(() => {
   height: 100%;
   aspect-ratio: auto;
 }
+/* Paint the flip face after the reading controls, under the edition copy.
+   Otherwise Chrome layers the genre chip and actions over the promoted halo
+   and can drop that entire group when the paged glow changes hands. */
+.sheet-hero > [data-edition-was],
+.sheet-hero .hero-cover {
+  z-index: 1;
+}
+/* Keep both glows on their owner's layer, not a separate translateZ plane. */
+.sheet-hero .hero-cover .halo {
+  transform: none;
+}
 /* A paged Book arrives under a revealed neighbour card whose cover was already
    on screen: skip the cover's own fade and the glow's pool-to-image swap so
    the handover does not flash after the swipe settles. */
