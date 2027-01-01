@@ -212,7 +212,7 @@
         </service>
 
         
-            <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+            <activity android:name="de.betterreads.app.NotificationPermissionRequestActivity" android:exported="false" />
         
 
         

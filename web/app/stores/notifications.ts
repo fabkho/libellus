@@ -90,7 +90,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     port = null
   }
 
-  async function checkDevice() {
+  async function checkDeviceNow() {
     if (typeof window === 'undefined') return
     if (!publicKey) {
       support.value = 'unsupported'
@@ -113,6 +113,11 @@ export const useNotificationsStore = defineStore('notifications', () => {
     const member = session.member?.id ?? null
     const found = await devicePushState(port, { publicKey, support: support.value, memberId: member, storage: storage() })
     if (member === (session.member?.id ?? null)) device.value = found
+  }
+
+  /** Queued with the device operations so a check cannot overwrite a newer resync/blocked state. */
+  function checkDevice() {
+    return serialize(() => checkDeviceNow())
   }
 
   async function load(force = false) {
@@ -157,7 +162,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       deviceProblem.value = 'offline'
       return
     }
-    if (!port) await checkDevice()
+    if (!port) await checkDeviceNow()
     if (!port) return
     const member = session.member?.id
     if (!member) return
@@ -202,7 +207,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       deviceProblem.value = 'offline'
       return
     }
-    if (!port) await checkDevice()
+    if (!port) await checkDeviceNow()
     const member = session.member?.id
     const remembered = member ? readDeviceEndpoint(storage(), member) : null
     deviceBusy.value = true
@@ -296,7 +301,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
     if (!member || !backend || !repository || !online.value || !publicKey) return
     const found = pushSupport(browserEnvironment())
     if (found !== 'ready') return
-    const workerPort = browserPort()
+    await checkDeviceNow()
+    const workerPort = port
     if (!workerPort) return
     const result = await resyncDevicePush(backend, workerPort, {
       publicKey,
@@ -307,7 +313,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     if (member !== session.member?.id) return
     if (result === 'on') device.value = 'on'
     else if (result === 'blocked') device.value = 'blocked'
-    else if (result === 'off' && !readDeviceEndpoint(storage(), member)) device.value = 'off'
+    else if (result === 'off') device.value = 'off'
     const timezone = deviceTimezone()
     if (timezone) await repository.saveTimezone(timezone)
   }
