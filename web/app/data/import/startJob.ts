@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { deviceOf, languagesOf, startImportJob, type ImportJobError } from '../importJob'
 import { prepareUpload, type FileError, type FileErrorDetail } from '../importUpload'
+import { randomUuid } from '../../utils/randomUuid'
 
 /**
  * The device's own key-value storage, read here so that the screen need not know a device id exists (`deviceOf` keeps it):
@@ -63,7 +64,7 @@ export async function startJobFromFile(
   const started = await startImportJob(client, {
     rows: prepared.rows,
     source: prepared.source,
-    device: opts.device ? opts.device() : (deviceOf(deviceStorage(), () => crypto.randomUUID()) ?? ''),
+    device: opts.device ? opts.device() : (deviceOf(deviceStorage(), () => randomUuid()) ?? ''),
     already: prepared.already,
     languages: languagesOf(opts.languages),
     collectionOrder: prepared.collectionOrder,

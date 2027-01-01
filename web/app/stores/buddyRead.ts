@@ -25,6 +25,7 @@ import { prepareVoice, VOICE_QUEUE_MAX_AGE_MS, VOICE_URL_REUSE_MS, type Prepared
 import { useSessionStore } from '~/stores/session'
 import { parseAppConfig } from '~/utils/appConfig'
 import { buddyPeekKey, buddyQueueKey, deviceHasBuddyLine } from '~/utils/buddyStorage'
+import { randomUuid } from '~/utils/randomUuid'
 import {
   bumpCounts,
   buddySendKey,
@@ -65,7 +66,7 @@ type Thread = { messages: BuddyBubble[]; loaded: boolean; more: boolean; loading
 /** The send's outcome for the screen: the client id its bubble goes by. */
 export type BuddySend = { ok: true; clientId: string } | { ok: false; error: BuddyErrorCode }
 
-const newId = () => globalThis.crypto.randomUUID()
+const newId = () => randomUuid()
 const deviceStorage = (): Storage | null => {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage

@@ -14,6 +14,7 @@ import { useSessionStore } from '~/stores/session'
 import { preselected } from '~/utils/buddyPreselect'
 import type { BuddyErrorCode, CreatedBuddyRead } from '~/data/buddyReads'
 import { canonicalOrigin } from '~/utils/siteOrigin'
+import { randomUuid } from '~/utils/randomUuid'
 import {
   buddyLink,
   DEFAULT_SECTION_COUNT,
@@ -105,7 +106,7 @@ watch(
   busy.value = false
   error.value = null
   existing.value = null
-  clientId = globalThis.crypto.randomUUID()
+  clientId = randomUuid()
   void tickFriend()
   },
   { immediate: true },
