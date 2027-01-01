@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.87.0](https://github.com/fabkho/libellus/compare/v1.86.3...v1.87.0) (2027-01-01)
+
+
+### Features
+
+* **Finish reading:** the Finish sheet now asks you to slide to finish instead of tapping a button — a spinner while it saves, a done pill on success, and a shake/spring back with the error and retry on failure; the old spark burst is gone.
+* **Library:** rows now enter, leave and press with the same soft motion as a Collection; Filter and Sort moved into icon-only round buttons in the tab row (with an active filter count badge), and the “x books” count label was removed.
+* **Tab bar:** while a Book sheet is open the navigation tab bar smoothly shrinks to 0.84× (smaller width, height and icons) and grows back to full size when the sheet closes; Reduce Motion switches instantly.
+* **Book sheet swiping:** swiping between currently-reading Books no longer flashes the cover, genre chip or reading card for a frame on Android Chrome; first-open and single-glow behavior stay intact.
+
 ## [1.86.3](https://github.com/fabkho/libellus/compare/v1.86.2...v1.86.3) (2027-01-01)
 
 
