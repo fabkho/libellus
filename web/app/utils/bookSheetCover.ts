@@ -4,6 +4,7 @@
  * arithmetic. The tap captures the live cover's rect, radius and dead copy
  * before the sheet mounts; the enter/leave hooks measure the hero against it.
  */
+import { isBlankCover } from '#layers/ui/app/utils/cloth'
 import { boxOf, lerpBox, transformFrom, type Box } from '~/utils/flight'
 import { coverCopy } from '~/utils/snapshot'
 
@@ -14,8 +15,20 @@ export type CapturedCoverSource = {
   rect: Box
   /** Its corner radius at capture time. */
   radius: string
+  /** The loaded artwork's shape, so the incoming hero starts at the origin's frame before its own image loads. */
+  ratio?: number | null
   /** A still copy of its sheet (`[data-cover]`), for the flight layer. */
   copy: HTMLElement
+}
+
+/** The ratio of the origin's already-loaded artwork (null while it is loading, a blank stand-in or the cloth). */
+function loadedRatioOf(element: HTMLElement): number | null {
+  const image = element.querySelector<HTMLImageElement>('img:not(.halo):not(.backing)')
+  if (!image?.complete) return null
+  const { naturalWidth, naturalHeight } = image
+  if (!naturalWidth || !naturalHeight || isBlankCover(naturalWidth, naturalHeight)) return null
+  const ratio = naturalWidth / naturalHeight
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : null
 }
 
 const finiteBox = (box: Box): Box | null => {
@@ -42,7 +55,7 @@ export function captureCoverSource(element: HTMLElement | null | undefined): Cap
     radius = '0px'
   }
   try {
-    return { element, rect, radius, copy: coverCopy(element) }
+    return { element, rect, radius, ratio: loadedRatioOf(element), copy: coverCopy(element) }
   } catch {
     return null
   }

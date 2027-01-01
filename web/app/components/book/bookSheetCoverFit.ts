@@ -96,8 +96,17 @@ function remember(key: string | null | undefined, image: HTMLImageElement, ratio
  * Only a complete, non-blank foreground candidate matching the requested artwork is measured; when the cover is the
  * Placeholder cloth (`source` null) the fit resets to the default 2:3.
  */
-export function useCoverFit(source: () => string | null, root: Ref<HTMLElement | null>, property = '--book-sheet-cover-ratio') {
-  const ratio = ref(remembered(source()) ?? DEFAULT_COVER_RATIO)
+export function useCoverFit(
+  source: () => string | null,
+  root: Ref<HTMLElement | null>,
+  property = '--book-sheet-cover-ratio',
+  initial?: () => number | null,
+) {
+  const seed = initial?.()
+  const seedKey = source()
+  const seeded = typeof seed === 'number' && Number.isFinite(seed) && seed > 0 ? seed : null
+  const seedFor = (key: string | null): number | null => (key && key === seedKey ? seeded : null)
+  const ratio = ref(remembered(source()) ?? seedFor(source()) ?? DEFAULT_COVER_RATIO)
 
   function read() {
     const key = source()
@@ -128,7 +137,7 @@ export function useCoverFit(source: () => string | null, root: Ref<HTMLElement |
   }
 
   watch(source, (key) => {
-    ratio.value = remembered(key) ?? DEFAULT_COVER_RATIO
+    ratio.value = remembered(key) ?? seedFor(key) ?? DEFAULT_COVER_RATIO
     read()
   }, { flush: 'post' })
   watch(root, read, { flush: 'post', immediate: true })
@@ -140,6 +149,6 @@ export function useCoverFit(source: () => string | null, root: Ref<HTMLElement |
 }
 
 /** The Book sheet hero's cover fit (`--book-sheet-cover-ratio`). */
-export function useSheetCoverFit(source: () => string | null, root: Ref<HTMLElement | null>) {
-  return useCoverFit(source, root)
+export function useSheetCoverFit(source: () => string | null, root: Ref<HTMLElement | null>, initial?: () => number | null) {
+  return useCoverFit(source, root, '--book-sheet-cover-ratio', initial)
 }

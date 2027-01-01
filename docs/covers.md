@@ -663,7 +663,9 @@ the standalone `/book/<key>` page's flip cover uses the same fit at the token sl
 Regal's 3D shelf/reel textures stay untouched. Contract tests: `web/tests/book-cover-fit.test.ts`,
 `web/tests/book-sheet-cover-fit.test.ts`, `web/tests/book-sheet-cover-handoff.test.ts`; browser coverage:
 `web/e2e/book-sheet-swipe-fixes.spec.ts` (390 × 844, tall and standard fixtures on Home Accordion, Library Reading,
-the Book sheet, blank-primary handoff and the standalone page).
+the Book sheet, blank-primary handoff and the standalone page) and `web/e2e/book-sheet-cover-flash.spec.ts` (cold
+uncached open holding the list cover and measured ratio until the hero xl image decodes, and a single dark-mode
+cover shadow through pager settles).
 
 ## Own covers (30 Oct 2026)
 
