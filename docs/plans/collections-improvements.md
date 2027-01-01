@@ -19,6 +19,7 @@ object storage already used by profile photos); no AWS S3/R2 cover bucket.
   toast hookup, i18n/docs/tests.
 - All Orca workers run `pi` (`--agent pi`); tiers resolve through the machine profile. No Qwen
   or other local models. No hard-tier worker is needed for this plan.
+- Reasoning levels: every DeepSeek worker and DeepSeek sub-agent is dispatched at the highest reasoning (`:xhigh`; never `max`, which scores lower). Astra 6.3 sub-agents use `:high` or `:medium` only — never `:xhigh` (and not `max`); H1/H2 default to `:high`.
 - One worker/worktree per task; disjoint files parallelize. Astra work packages live in the same
   DeepSeek interaction worker's worktree so they do not collide on `EntryList.vue`.
 
