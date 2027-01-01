@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PushEnvironment, PushKeys, PushPort } from '@/data/pushSubscription'
+import { readDeviceEndpoint, type PushEnvironment, type PushKeys, type PushPort } from '@/data/pushSubscription'
 import { deviceTimezone } from '@/data/notifications'
 
 /**
@@ -340,6 +340,23 @@ describe('categories and reminder', () => {
 })
 
 describe('resync and renewed subscriptions', () => {
+  it('a blocked device stays blocked across foreground resyncs that have no remembered endpoint', async () => {
+    rpcWorld()
+    const browser = stand('denied', 'denied', null)
+    const s = await store()
+    await s.refresh()
+    expect(s.device).toBe('blocked')
+    await s.resync()
+    expect(s.device).toBe('blocked')
+    expect(readDeviceEndpoint(storage, 'ada')).toBeNull()
+    // Once the system permission is allowed (after Chrome refreshed its cached delegation state), the
+    // same foreground resync offers Enable again instead of keeping the stale blocked state.
+    browser.state.permission = 'granted'
+    await s.resync()
+    expect(s.device).toBe('off')
+    expect(browser.log.asked).toBe(0)
+  })
+
   it('resync resumes only a remembered device, refreshes the timezone and never asks permission', async () => {
     rpcWorld()
     stand('granted', 'granted', KEYS)

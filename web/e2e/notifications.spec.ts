@@ -166,6 +166,18 @@ test('a blocked browser says so in the browser settings and offers no enable but
   await expect(page.getByTestId('notifications.device.note')).toHaveText(en.notifications.device.note.blocked)
   await expect(page.getByTestId('notifications.device.enable')).toHaveCount(0)
   expect(await asked(page)).toEqual({ asked: 0, subscribed: 0 })
+  // Returning to the foreground with the same denied permission keeps blocked; it must not fall back to Enable.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByTestId('notifications.device')).toHaveAttribute('data-state', 'blocked')
+  await expect(page.getByTestId('notifications.device.enable')).toHaveCount(0)
+  // Once the permission is allowed (browser or Android Settings) and the app returns, it re-checks.
+  await page.evaluate(() => {
+    localStorage.setItem('fake-push.permission', 'granted')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.getByTestId('notifications.device')).toHaveAttribute('data-state', 'off')
+  await expect(page.getByTestId('notifications.device.enable')).toHaveCount(1)
+  expect(await asked(page)).toEqual({ asked: 0, subscribed: 0 })
 })
 
 test('offline disables the write controls on a configured device', async ({ page, context }) => {

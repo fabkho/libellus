@@ -1246,12 +1246,16 @@ bound to the old application key). Delete the old rows (`delete from public.push
 `NUXT_PUBLIC_VAPID_PUBLIC_KEY`, and have members enable notifications again on each device. A short VAPID `sub` must stay
 `mailto:` or `https:` (Apple answers 403 otherwise).
 
-**Android TWA:** `android/twa-manifest.json` now sets `enableNotifications: true` (Bubblewrap enables `DelegationService`
-and declares `POST_NOTIFICATIONS`), so notifications use BetterReads' name/icon and Android 13+ asks for the app's own
-permission. That needs an owner-signed APK release and reinstall (`android/scripts/regenerate.sh`, then the owner's
-signing; [ANDROID.md](ANDROID.md), "Owner's steps"). Already-installed APKs keep receiving Web Push through Chrome's
-identity with `enableNotifications: false`; verify both on a phone with a signed-in member and the VAPID keys before
-relying on delegation.
+**Android TWA:** `android/twa-manifest.json` sets `enableNotifications: true` (Bubblewrap enables `DelegationService`
+and declares `POST_NOTIFICATIONS`), and the shell overrides the helper 2.8.0 notification status/request classes with
+the upstream PR #647 fix (`android/overlay/java`, [ANDROID.md](ANDROID.md), "The shell's choices"): the member's tap
+opens Android 13+'s own permission dialog, one denial keeps the next prompt reachable, and a backup restore cannot
+block a fresh install. That needs an owner-signed APK release and reinstall (`android/scripts/regenerate.sh`, then the
+owner's signing; [ANDROID.md](ANDROID.md), "Owner's steps"); after installing a new shell, close Chrome or swipe the
+app from Recents once so Chrome re-registers the TWA, and if a page still says blocked after allowing in Android
+Settings, restart Chrome (Chrome reads delegation once per process). Already-installed APKs keep receiving Web Push
+through Chrome's identity with `enableNotifications: false`; verify both on a phone with a signed-in member and the
+VAPID keys before relying on delegation.
 
 **iOS PWA:** only an installed Home Screen web app on iOS 16.4+ receives Web Push (Safari tabs cannot subscribe); the
 Settings → Notifications screen shows the install instruction there. Every push must show a visible notification (the

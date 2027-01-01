@@ -331,16 +331,20 @@ export async function resyncDevicePush(
   const key = applicationServerKey(options.publicKey)
   if (!key) return 'off'
   const remembered = readDeviceEndpoint(options.storage, options.memberId)
-  if (!remembered) return 'off'
+  // A denied permission is the state before the remembered endpoint: resync on foreground must
+  // not turn the screen's blocked state back into 'off' just because nothing was remembered yet.
   if (port.permission() === 'denied') {
-    writeDeviceEndpoint(options.storage, options.memberId, null)
-    try {
-      await client.rpc('delete_push_subscription', { p_endpoint: remembered })
-    } catch {
-      // next 410 prunes it
+    if (remembered) {
+      writeDeviceEndpoint(options.storage, options.memberId, null)
+      try {
+        await client.rpc('delete_push_subscription', { p_endpoint: remembered })
+      } catch {
+        // next 410 prunes it
+      }
     }
     return 'blocked'
   }
+  if (!remembered) return 'off'
   if (port.permission() !== 'granted') return 'off'
   let keys: PushKeys
   try {

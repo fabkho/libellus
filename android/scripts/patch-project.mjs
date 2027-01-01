@@ -26,6 +26,13 @@ patch('AndroidManifest.xml', [
   // The share target's file filter ".epub" is an extension; Bubblewrap copies it into the intent filter as a MIME
   // type and the install fails with MalformedMimeTypeException. application/epub+zip stays.
   ['<data android:mimeType=".epub" />', '<!-- no ".epub" here: an extension is not a MIME type -->'],
+  // Chrome's notification delegation starts the permission request through a PendingIntent that
+  // our DelegationService builds for our own activity; the library's 2.8.0 handler/activity has
+  // the pre-fix status logic (docs/ANDROID.md, "Building"). Replace Bubblewrap's declaration.
+  [
+    '<activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />',
+    `<activity android:name="${packageId}.NotificationPermissionRequestActivity" android:exported="false" />`,
+  ],
 ])
 
 // androidbrowserhelper 2.8.0, not Bubblewrap 1.27's 2.7.4: the splash handover (17602+) needs it
@@ -50,10 +57,16 @@ writeFileSync(new URL('res/mipmap-anydpi-v26/ic_launcher.xml', app), `<?xml vers
 // The shell's own resources (android/overlay/res: the animated splash, the themes, the icon's layers):
 // Bubblewrap empties res/ on every update, so they live beside the project and are copied in.
 cpSync(new URL('../overlay/res/', import.meta.url), new URL('res/', app), { recursive: true })
-// The launcher activity: Bubblewrap's only passes the launch URL through; the shell's holds the start
-// until the system's splash animation has played (overlay/java/LauncherActivity.java).
-writeFileSync(
-  new URL(`java/${packageId.replaceAll('.', '/')}/LauncherActivity.java`, app),
-  readFileSync(new URL('../overlay/java/LauncherActivity.java', import.meta.url), 'utf8').replace('PACKAGE_ID', packageId),
-)
-console.log('Patched the manifest theme and the adaptive icon, copied overlay/res/.')
+// The launcher activity (overlay/java/LauncherActivity.java): Bubblewrap's only passes the launch
+// URL through; the shell's holds the start until the system's splash animation has played.
+// DelegationService and NotificationPermissionRequestActivity (same overlay dir) override the
+// androidbrowserhelper 2.8.0 notification-status and permission-request classes with the upstream
+// PR #647 fix; the manifest's library activity declaration is pointed at our activity below.
+const packagePath = packageId.replaceAll('.', '/')
+for (const name of ['LauncherActivity', 'DelegationService', 'NotificationPermissionRequestActivity']) {
+  writeFileSync(
+    new URL(`java/${packagePath}/${name}.java`, app),
+    readFileSync(new URL(`../overlay/java/${name}.java`, import.meta.url), 'utf8').replace('PACKAGE_ID', packageId),
+  )
+}
+console.log('Patched the manifest, the adaptive icon and the notification delegation, copied overlay/res/.')

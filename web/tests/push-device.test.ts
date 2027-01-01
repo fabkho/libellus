@@ -151,6 +151,20 @@ describe('enable, resync and resubscribe', () => {
   })
 
 
+  it('a denied permission is blocked even before anything was ever remembered, and resync does not overwrite blocked with off', async () => {
+    const device = storage()
+    const { calls, client } = fakeClient()
+    const denied = browser('denied', null)
+    expect(await resyncDevicePush(client, denied.port, { publicKey: KEY, locale: 'en', memberId: 'ada', storage: device.storage })).toBe('blocked')
+    expect(calls).toEqual([])
+
+    // A remembered endpoint while the permission is back at 'default' (Android TWA delegation asks again): off, kept.
+    writeDeviceEndpoint(device.storage, 'ada', KEYS.endpoint)
+    const pending = browser('default', KEYS)
+    expect(await resyncDevicePush(client, pending.port, { publicKey: KEY, locale: 'en', memberId: 'ada', storage: device.storage })).toBe('off')
+    expect(readDeviceEndpoint(device.storage, 'ada')).toBe(KEYS.endpoint)
+  })
+
   it('disablePush deletes the remembered endpoint even without a browser subscription, and reports an unsubscribe that failed', async () => {
     const { calls, client } = fakeClient()
     const empty = browser('granted', null)
